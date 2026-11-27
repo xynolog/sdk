@@ -227,8 +227,7 @@ let publish t ?correlation_id channel payload =
               payload = Ok payload;
             }))
 
-let signal t ?scope channel payload =
-  ignore (emit t ?scope channel payload)
+let signal t ?scope channel payload = ignore (emit t ?scope channel payload)
 
 let drive t ?scope channel payload =
   try

@@ -52,6 +52,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Delivered` is held to its schema by a census.
+
 - A value's first fault is read as `xynolog.types.Fault`, the type of
   Protocol's `client/types/Fault.json`, where the SDK held a copy of its own;
   what it says of a fault is unchanged.

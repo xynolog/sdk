@@ -58,6 +58,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Envelope` and `Delivered` are held to their schemas by a census. `Envelope`
+  stays written by hand, holding zero values where `api.Envelope` holds nil
+  pointers, as `Delivered`'s `UserID` does.
+
 - A schema a `$ref` names at a place within a file is one type, named where
   that place is stated, wherever it is referred to: the Archivist layout's
   trees are all `ArchivistLayoutEventStreamTree`, every error vocabulary

@@ -3,6 +3,7 @@ package xynolog
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import xynolog.transport.Delivered
 import java.lang.reflect.Modifier
 
 /**

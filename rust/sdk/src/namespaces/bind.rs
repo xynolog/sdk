@@ -3,7 +3,7 @@
 use crate::channels::{BindBodyError, BindInitiate, BindUpdateBody};
 use crate::client::Links;
 use crate::errors::XynologError;
-use crate::transport::Envelope;
+use crate::types::Envelope;
 use crate::types::{AnnotationId, ResourceId};
 use crate::types::{
     BindBodyOperation, BindInitiateCommand, BindUpdateBodyCommand, ResourceErrorEvent,

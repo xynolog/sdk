@@ -6,8 +6,8 @@ mod telemetry_gateway;
 
 use serde_json::json;
 use telemetry_gateway::{Gateway, SENT, sparkle};
-use xynolog::transport::{Envelope, Transport};
-use xynolog::types::TraceCarrier;
+use xynolog::transport::Transport;
+use xynolog::types::{Envelope, TraceCarrier};
 
 const SENDER: &str = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 

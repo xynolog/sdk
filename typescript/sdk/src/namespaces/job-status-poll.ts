@@ -6,6 +6,7 @@ import type {
   EventMap,
   ITransport,
   JobErrorCode,
+  JobId,
   components,
 } from '@xynolog/core';
 
@@ -77,7 +78,7 @@ export class JobStatusPoll {
   }
 
   /** The job said something, or was just created: the silence starts again. */
-  heard(jobId: string): void {
+  heard(jobId: JobId): void {
     this.stop();
     this.silence = setTimeout(() => {
       this.ask(jobId);
@@ -99,7 +100,7 @@ export class JobStatusPoll {
     }
   }
 
-  private ask(jobId: string): void {
+  private ask(jobId: JobId): void {
     if (this.asking) return;
     this.asking = true;
     this.wire.request('job:status-requested', { jobId }).then(

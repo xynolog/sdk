@@ -712,7 +712,11 @@ describe('HttpTransport errors$ bridge (refused emits)', () => {
 describe('HttpTransport after dispose', () => {
   const request = (transport: HttpTransport) =>
     new Bus(transport)
-      .request('browse:resource-requested', { resourceId: 'r' }, 200)
+      .request(
+        'browse:resource-requested',
+        { resourceId: resourceId('r') },
+        200,
+      )
       .catch((error: unknown) => error);
 
   test('a request fails as closed at once: the transport does not build itself a new, unopened bus to wait on', async () => {

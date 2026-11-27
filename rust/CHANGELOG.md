@@ -72,6 +72,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A frame's envelope is `types::Envelope`, the type of Protocol's
+  `client/types/Envelope.json`, where it was `transport::Envelope`; its
+  members are unchanged.
+- `Delivered` is held to its schema by a census.
+
 - A frame's refusal is `types::FrameRefusal`, the type of Protocol's
   `client/types/FrameRefusal.json`, where it was `transport::FrameRefusal`.
   It says itself as before, and is `FrameRefusal::of` a frame as before.

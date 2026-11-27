@@ -120,7 +120,7 @@ describe('FaultyTransport.queueReply', () => {
 
     transport.state$.next('open');
     const result = await promise;
-    expect(result.total).toBe(7);
+    expect(result.response.total).toBe(7);
     expect(transport.requestLog).toHaveLength(1);
 
     transport.dispose();
@@ -235,6 +235,7 @@ describe('a reply that names what it answers for', () => {
     await expect(
       new Bus(transport).request(
         'gather:resource-requested',
+        // @ts-expect-error the request leaves out the resourceId its reply names
         { options: {} },
         1_000,
       ),

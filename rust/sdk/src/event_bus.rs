@@ -18,9 +18,9 @@
 use crate::bus::{Typed, payload_of};
 use crate::channels::Channel;
 use crate::errors::TransportError;
-use crate::transport::{Broadcast, Envelope, Events, Frame, Lagged, STREAM_BACKLOG};
-use crate::types::FrameRefusal;
+use crate::transport::{Broadcast, Events, Frame, Lagged, STREAM_BACKLOG};
 use crate::types::{BusFrame, ResourceId};
+use crate::types::{Envelope, FrameRefusal};
 use futures_core::Stream;
 use serde_json::{Map, Value};
 use std::collections::HashMap;

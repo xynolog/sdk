@@ -5,6 +5,7 @@ import type {
   EventBus,
   EventMap,
   ITransport,
+  JobId,
   ResourceId,
   TransportErrorCode,
   components,
@@ -144,7 +145,7 @@ export function delegated<C extends JobCompletion>(
 
     // Subscribe to the job lifecycle before the job exists: `JobFrames` holds
     // what arrives until the job's id is known, and delivers only this job's.
-    let activeJobId: string | null = null;
+    let activeJobId: JobId | null = null;
     const frames = new JobFrames(bus);
     const progress$ = frames.of('job:report-progress');
     const complete$ = frames.of('job:complete');

@@ -15,13 +15,13 @@ use xynolog::errors::{TransportErrorCode, XynologError};
 use xynolog::testing::as_id;
 use xynolog::testing::schema_fault;
 use xynolog::testing::{FaultAction, FaultyTransport};
-use xynolog::transport::{Envelope, Frame, Transport};
-use xynolog::types::BusFrame;
+use xynolog::transport::{Frame, Transport};
 use xynolog::types::FrameRefusal;
 use xynolog::types::{
     Annotation, AnnotationBodies, AnnotationTargetValue, BeckonFocusEvent,
     BrowseEntityTypesRequest, GetAnnotationsResponse, Motivation, ResourceId,
 };
+use xynolog::types::{BusFrame, Envelope};
 use xynolog::types::{Fault, FrameRefusalReason};
 
 fn object(value: Value) -> Map<String, Value> {

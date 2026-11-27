@@ -427,8 +427,9 @@ export class Bus {
     const bus = this.#transport;
     signal?.throwIfAborted();
     const correlationId = uuidV4();
-    const { result: resultChannel, failure: failureChannel } =
-      BUS_OPERATIONS[operation];
+    const resultChannel: (typeof BUS_OPERATIONS)[Op]['result'] =
+      BUS_OPERATIONS[operation].result;
+    const failureChannel = BUS_OPERATIONS[operation].failure;
 
     // A transport with a narrowed subscription set (a worker) that is not
     // subscribed to this operation's reply channels can never deliver the

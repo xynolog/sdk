@@ -30,8 +30,8 @@ use crate::namespaces::{
 use crate::resume::CoupledBookmarks;
 use crate::session::SignInKept;
 use crate::storage::SessionStorage;
-use crate::transport::{ContentTransport, Envelope, GatewayOperations, Transport};
-use crate::types::ConnectionState;
+use crate::transport::{ContentTransport, GatewayOperations, Transport};
+use crate::types::{ConnectionState, Envelope};
 use std::sync::Arc;
 use tokio::sync::watch;
 

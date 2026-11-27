@@ -12,7 +12,8 @@ use xynolog::testing::liveness::{
     DeliverySubject, Respond, assert_exactly_once_delivery, assert_liveness_axioms,
 };
 use xynolog::testing::{FaultAction, FaultyTransport};
-use xynolog::transport::{BoxFuture, Envelope, Transport};
+use xynolog::transport::{BoxFuture, Transport};
+use xynolog::types::Envelope;
 
 const TIMEOUT: Duration = Duration::from_millis(200);
 

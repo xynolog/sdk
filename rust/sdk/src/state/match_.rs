@@ -11,7 +11,7 @@ use crate::channels::{Channel, MatchSearchFailed, MatchSearchRequested, MatchSea
 use crate::client::XynologClient;
 use crate::event_bus::BusFrames;
 use crate::state_unit::StateUnit;
-use crate::transport::Envelope;
+use crate::types::Envelope;
 use crate::types::{self, MatchSearchOptions, MatchSearchRequest};
 use std::sync::Arc;
 

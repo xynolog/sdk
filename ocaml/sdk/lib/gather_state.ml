@@ -77,9 +77,7 @@ let run t side operation payload =
         let decoded value = Yojson.Safe.from_string (B.encode value) in
         let result =
           try
-            match
-              Client.request t.client operation payload
-            with
+            match Client.request t.client operation payload with
             | Ok (Subscription.Result payload) ->
                 Ok (J.member "response" (decoded payload))
             | Ok (Subscription.Failure payload) ->

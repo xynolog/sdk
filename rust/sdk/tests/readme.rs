@@ -25,8 +25,7 @@ use xynolog::testing::{
     ContentCall, FaultAction, FaultyTransport, RequestLogEntry, ScriptedSessions, SharedStorage,
     TestClientOptions, create_test_client,
 };
-use xynolog::transport::{BoxFuture, Envelope, Frame};
-use xynolog::types::BusFrame;
+use xynolog::transport::{BoxFuture, Frame};
 use xynolog::types::PutBinaryRequest;
 use xynolog::types::StoredSession;
 use xynolog::types::{
@@ -35,6 +34,7 @@ use xynolog::types::{
     KnowledgeBase, LinkingJobParams, MarkJobCompleteCommand, MarkJobDone, Motivation,
     PendingAnnotation, QuotedText, ResourceId, TextSpan, YieldJobResult,
 };
+use xynolog::types::{BusFrame, Envelope};
 
 // ── The examples ────────────────────────────────────────────────────────
 
