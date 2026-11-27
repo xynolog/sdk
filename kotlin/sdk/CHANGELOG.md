@@ -52,6 +52,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A value's first fault is read as `xynolog.types.Fault`, the type of
+  Protocol's `client/types/Fault.json`, where the SDK held a copy of its own;
+  what it says of a fault is unchanged.
+- A frame refused is a `xynolog.transport.Refused`, `Heard` and `Carried`,
+  that holds the refusal as `xynolog.types.FrameRefusal`, the type of
+  Protocol's `client/types/FrameRefusal.json`, where `xynolog.transport`
+  declared a `FrameRefusal` of its own. Kotlin matches `is Refused` and reads
+  `refusal.member`; Java reads `getRefusal().getMember()`. A refusal is made
+  as `Refused(FrameRefusal(channel = …, member = …, reason = …))`, its
+  payload, scope and correlation id named when it has them.
 - A schema a `$ref` names at a place within a file is one type, named where
   that place is stated, wherever it is referred to: the Archivist layout's
   trees are all `ArchivistLayoutEventStreamTree`, every error vocabulary
