@@ -1,12 +1,13 @@
 package xynolog_test
 
-// SearchState, JobEvent and CacheState are generic, so they are written by
-// hand; this census holds each to its schema in
+// SearchState, JobEvent, CacheState and Delivered are generic, so they are
+// written by hand; this census holds each to its schema in
 // protocol/specs/src/client/types. SearchState's members and a refusal's are
-// read off the types, so a member either side gains or loses fails.
-// JobEvent's and CacheState's branches are the lists below, since nothing
-// names every type of an interface: a branch the schema gains fails, and one
-// the SDK gains is caught only by its listing here.
+// read off the types, so a member either side gains or loses fails, and
+// CacheState's and Delivered's by the names below, so a field the census
+// does not name fails. JobEvent's and CacheState's branches are the lists
+// below, since nothing names every type of an interface: a branch the schema
+// gains fails, and one the SDK gains is caught only by its listing here.
 
 import (
 	"encoding/json"
@@ -161,5 +162,45 @@ func TestCacheStateHasTheSchemasBranchesEachOfItsMembers(t *testing.T) {
 		if want := sortedKeys(branches[status].Properties); !slices.Equal(members, want) {
 			t.Errorf("a %s state holds %v, and the schema states %v", status, members, want)
 		}
+	}
+}
+
+// deliveredMembers is the schema's name for each field of a Delivered, which
+// has no JSON form to read it by, an embedded Envelope's fields among them.
+var deliveredMembers = map[string]string{
+	"Payload":       "payload",
+	"CorrelationID": "correlationId",
+	"Scope":         "scope",
+	"UserID":        "userId",
+	"Trace":         "trace",
+}
+
+// fieldNames is t's fields by name, an embedded struct's fields in its place.
+func fieldNames(t reflect.Type) []string {
+	var names []string
+	for i := range t.NumField() {
+		field := t.Field(i)
+		if field.Anonymous {
+			names = append(names, fieldNames(field.Type)...)
+			continue
+		}
+		names = append(names, field.Name)
+	}
+	return names
+}
+
+func TestDeliveredHasTheSchemasMembers(t *testing.T) {
+	schema := clientType[objectSchema](t, "Delivered")
+	var members []string
+	for _, field := range fieldNames(reflect.TypeFor[xynolog.Delivered[any]]()) {
+		member, ok := deliveredMembers[field]
+		if !ok {
+			t.Fatalf("Delivered holds %s, which the census names no member of the schema", field)
+		}
+		members = append(members, member)
+	}
+	slices.Sort(members)
+	if want := sortedKeys(schema.Properties); !slices.Equal(members, want) {
+		t.Fatalf("Delivered holds %v, and the schema states %v", members, want)
 	}
 }

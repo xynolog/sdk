@@ -55,6 +55,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Delivered` holds Protocol's Delivered's members: its `Payload`,
+  `CorrelationId`, `Scope`, `UserId` and `Trace`, each absent when the frame
+  carries none. It held `Received`, the frame as it came, and its `Payload`. A
+  reader of the frame as it came reads the transport's frames.
+- `Delivered` is held to its schema by a census.
+
 - A schema a `$ref` names at a place within a file is one type, named where
   that place is stated, wherever it is referred to: the Archivist layout's
   trees are all `ArchivistLayoutEventStreamTree`, every error vocabulary

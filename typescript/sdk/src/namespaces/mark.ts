@@ -60,10 +60,12 @@ export class MarkNamespace implements IMarkNamespace {
     // for routing — we derive it from `input.target.source`, which is the
     // same value semantically.
     const resourceId = input.target.source;
-    return this.wire.request('mark:create-request', {
-      resourceId,
-      request: input,
-    });
+    return (
+      await this.wire.request('mark:create-request', {
+        resourceId,
+        request: input,
+      })
+    ).response;
   }
 
   async delete(

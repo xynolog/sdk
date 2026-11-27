@@ -338,13 +338,10 @@ scopesAndFrames event = rig (const (pure Nothing)) (pure ()) $ \transport input 
     case seen of
       [Bus.Refused refusal, Bus.Heard delivered, Bus.Heard untraced] -> do
         require "missing member refusal lost its path" (Bus.reason (Bus.fault refusal) == FrameRefusalReasonLacks && Bus.member (Bus.fault refusal) /= "")
-        require "frame lost its authenticated emitter" (Bus.emittedBy delivered == Just user)
-        require "frame lost its trace carrier" (Transport.frameTrace (Bus.deliveredFrame delivered) == Just carrier)
-        let raw = busFramePayloadAdditionalProperties (busFramePayload (Transport.wireFrame (Bus.deliveredFrame delivered)))
-        require "trace metadata remained in the delivered payload" (not (KM.member (Key.fromText traceField) raw))
-        require "a trace carrier the required table refuses carried a trace" (Transport.frameTrace (Bus.deliveredFrame untraced) == Nothing)
-        let refusedRaw = busFramePayloadAdditionalProperties (busFramePayload (Transport.wireFrame (Bus.deliveredFrame untraced)))
-        require "a refused trace carrier remained in the delivered payload" (not (KM.member (Key.fromText traceField) refusedRaw))
+        require "frame lost its authenticated emitter" (Bus.deliveredUserId delivered == Just user)
+        require "frame lost its trace carrier" (Bus.deliveredTrace delivered == Just carrier)
+        require "frame lost its scope" (Bus.deliveredScope delivered == Just resource)
+        require "a trace carrier the required table refuses carried a trace" (Bus.deliveredTrace untraced == Nothing)
       _ -> ioError (userError "typed frame refusal stopped the stream or lost order")
   (_, attachedAfter, _, _) <- atomically (Transport.subscriptions input)
   require "typed observation leaked its scope" (null attachedAfter)

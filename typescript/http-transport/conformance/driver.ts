@@ -270,13 +270,12 @@ const operations: Record<
     const caller = new AbortController();
     callers.set(id, caller);
     try {
-      const response: unknown = await new Bus(opened()).request(
+      return await new Bus(opened()).request(
         text(args, 'operation') as BusOperationKey,
-        object(args, 'payload'),
+        object(args, 'payload') as EventMap[BusOperationKey],
         count(args, 'timeoutMs'),
         caller.signal,
       );
-      return response === undefined ? {} : { response };
     } catch (error) {
       if (caller.signal.aborted && error === caller.signal.reason)
         throw new Abandoned();

@@ -61,6 +61,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Delivered` holds Protocol's Delivered's members: `deliveredPayload`,
+  `deliveredCorrelationId`, `deliveredScope`, `deliveredUserId` and
+  `deliveredTrace`, each absent when the frame carries none. It held
+  `deliveredFrame`, the frame as it came, and `emittedBy`. A reader of the
+  frame as it came reads the transport's frames.
+- `Delivered` is held to its schema by a census.
+
 - A held job keeps the `HeldJobRecord` its claim handed it, and `jobId`,
   `jobType`, `resourceId`, `params`, `completedUnits`, `unitCursors`,
   `retryCount` and `maxRetries` are read from it through

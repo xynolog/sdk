@@ -103,7 +103,7 @@ export class JobStatusPoll {
     if (this.asking) return;
     this.asking = true;
     this.wire.request('job:status-requested', { jobId }).then(
-      (status) => {
+      ({ response: status }) => {
         this.asking = false;
         this.onStatus(status);
       },

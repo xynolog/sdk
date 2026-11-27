@@ -448,7 +448,11 @@ let controlled () =
               (match
                  Client.request client
                    Bus_registry.Operations.browse_events_requested
-                   {|{"resourceId":"res-1"}|}
+                   (Result.get_ok
+                      (Bus_registry.decode
+                         (Bus_registry.request
+                            Bus_registry.Operations.browse_events_requested)
+                         {|{"resourceId":"res-1"}|}))
                with
               | Error Subscription.Timeout ->
                   if not count_attempts then incr count

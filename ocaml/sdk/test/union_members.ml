@@ -729,6 +729,48 @@ let unions =
           };
         ];
       ] );
+    ( "Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "member" ];
+            allowed = Some [ "member" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "parameter" ];
+            allowed = Some [ "parameter" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Client_option_defaults_defaults_item_schema_decided_decided_by",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "member" ];
+            allowed = Some [ "member" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "parameter" ];
+            allowed = Some [ "parameter" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
     ( "Conformance_step_fetches_fetches_item",
       [
         [
@@ -1532,54 +1574,6 @@ let unions =
           };
         ];
       ] );
-    ( "Client_option_defaults_defaults_item_schema",
-      [
-        [
-          {
-            kind = Object_kind;
-            required = [ "$ref" ];
-            allowed = Some [ "$ref"; "typeArguments" ];
-            fixed = [];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "type"; "description" ];
-            allowed = Some [ "type"; "minimum"; "format"; "description" ];
-            fixed =
-              [
-                ( "type",
-                  [
-                    Text_value "integer";
-                    Text_value "string";
-                    Text_value "boolean";
-                  ] );
-                ("format", [ Text_value "date-time" ]);
-              ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "typeParameter" ];
-            allowed = Some [ "typeParameter" ];
-            fixed = [];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "decided" ];
-            allowed = Some [ "decided" ];
-            fixed = [];
-            values = None;
-          };
-        ];
-      ] );
     ( "Conformance_step",
       [
         [
@@ -1986,6 +1980,27 @@ let unions =
           };
         ];
       ] );
+    ( "Client_option_defaults_defaults_item_schema_reference_type_arguments_value",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "typeParameter" ];
+            allowed = Some [ "typeParameter" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "decided" ];
+            allowed = Some [ "decided" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
     ( "Job",
       [
         [
@@ -2217,6 +2232,54 @@ let unions =
             kind = Object_kind;
             required = [ "stalled" ];
             allowed = Some [ "stalled" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Client_option_defaults_defaults_item_schema",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "$ref" ];
+            allowed = Some [ "$ref"; "typeArguments" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "type"; "description" ];
+            allowed = Some [ "type"; "minimum"; "format"; "description" ];
+            fixed =
+              [
+                ( "type",
+                  [
+                    Text_value "integer";
+                    Text_value "string";
+                    Text_value "boolean";
+                  ] );
+                ("format", [ Text_value "date-time" ]);
+              ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "typeParameter" ];
+            allowed = Some [ "typeParameter" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "decided" ];
+            allowed = Some [ "decided" ];
             fixed = [];
             values = None;
           };

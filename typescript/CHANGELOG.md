@@ -77,6 +77,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Bus.request` takes its operation's request payload, typed by the operation,
+  and resolves to the whole payload of its result channel, as Protocol's wire
+  states `request`, where it resolved to that payload's `response`.
+  `BusResult<Op>` types what it resolves to; `BusReply` is gone. A caller
+  reads `.response` itself.
+- `BusEnvelope` is Protocol's `Envelope`, where it was BusFrame's envelope
+  members, which state the same.
+- `Delivered` is held to its schema by a census.
+
 - A schema a `$ref` names at a place within a file is one type, named where
   that place is stated, wherever it is referred to: the Archivist layout's
   trees are all `ArchivistLayoutEventStreamTree`, every error vocabulary

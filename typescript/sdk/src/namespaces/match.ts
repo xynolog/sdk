@@ -67,7 +67,7 @@ export class MatchNamespace implements IMatchNamespace {
           throw new Error(
             `Cannot search resources for ${key}: nothing asked it`,
           );
-        const result = await this.wire.request(
+        const { response: result } = await this.wire.request(
           'match:resources-requested',
           {
             search: asked.search,
@@ -164,7 +164,7 @@ export class MatchNamespace implements IMatchNamespace {
           abandoned.signal,
         )
         .then(
-          (response) => {
+          ({ response }) => {
             subscriber.next({ referenceId, response });
             subscriber.complete();
           },

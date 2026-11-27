@@ -70,6 +70,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Bus.emit` and `Bus.request` (and `Client.emit` and `Client.request`) take
+  their payload as the channel's or the operation's `Bus_registry.decoded`,
+  as Protocol's wire states them, where they took raw JSON text. A payload is
+  made one by `Bus_registry.decode` against its channel.
+- The enums of channel and operation names name a member of a `:` as `_`.
+
 - A schema a `$ref` names at a place within a file is one record, named
   where that place is stated, wherever it is referred to: every error
   vocabulary of `Errors_codes` whose codes state only their docs is

@@ -89,12 +89,12 @@ public sealed partial class TransportTests
         foreach (var example in row.GetProperty("cases").EnumerateArray())
         {
             var args = ExpandSurfaceFixtures(example.GetProperty("args"));
-            await using var frames = client.Bus.Frames(BusChannels.MatchSearchRequested, cancellation: deadline.Token).GetAsyncEnumerator();
+            await using var frames = client.Transport.Frames(BusChannels.MatchSearchRequested.Name, deadline.Token).GetAsyncEnumerator();
             var next = frames.MoveNextAsync().AsTask();
             client.Match.RequestSearch(Required<MatchSearchRequest>(args.GetProperty("input")),
                 args.GetProperty("correlationId").GetString() ?? throw new InvalidOperationException("Missing correlation"));
             Assert.True(await next);
-            var frame = Assert.IsType<Heard<MatchSearchRequest>.Delivered>(frames.Current).Received.Frame;
+            var frame = Assert.IsType<ReceivedBusFrame>(frames.Current).Frame;
             Assert.Equal(row.GetProperty("via").GetProperty("local").GetString(), frame.Channel);
             Assert.Equal(example.GetProperty("correlationId").GetString(), frame.CorrelationId);
             Assert.True(JsonElement.DeepEquals(ExpandSurfaceFixtures(example.GetProperty("sends")), frame.Payload));

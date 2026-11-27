@@ -627,8 +627,8 @@ private let callsByName:
     return
   }
   #expect(good.payload.resourceId.value == "res-1")
-  #expect(good.frame.correlationId == "second")
-  #expect(good.frame.trace == trace)
+  #expect(good.correlationId == "second")
+  #expect(good.trace == trace)
   #expect(good.userId?.value == "did:web:kb.test:users:person")
   var second = source.makeAsyncIterator()
   await #expect(throws: MultipleConsumers.self) { try await second.next() }

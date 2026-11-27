@@ -77,13 +77,13 @@ public sealed partial class TransportTests
 
         async Task VerifyAsync<T>(BusChannel<T> channel, Action emit, JsonElement example) where T : class
         {
-            await using var frames = client.Bus.Frames(channel, cancellation: deadline.Token).GetAsyncEnumerator();
+            await using var frames = client.Transport.Frames(channel.Name, deadline.Token).GetAsyncEnumerator();
             var next = frames.MoveNextAsync().AsTask();
             emit();
             Assert.True(await next);
-            var delivered = Assert.IsType<Heard<T>.Delivered>(frames.Current);
-            Assert.Equal(row.GetProperty("via").GetProperty("local").GetString(), delivered.Received.Frame.Channel);
-            Assert.True(JsonElement.DeepEquals(ExpandSurfaceFixtures(example.GetProperty("sends")), delivered.Received.Frame.Payload));
+            var frame = Assert.IsType<ReceivedBusFrame>(frames.Current).Frame;
+            Assert.Equal(row.GetProperty("via").GetProperty("local").GetString(), frame.Channel);
+            Assert.True(JsonElement.DeepEquals(ExpandSurfaceFixtures(example.GetProperty("sends")), frame.Payload));
             Assert.False(server.Emits.Reader.TryPeek(out _));
         }
 
@@ -132,7 +132,6 @@ public sealed partial class TransportTests
                 server.Stream.Push("event: bus-event\ndata: " + JsonSerializer.Serialize(new { channel, payload }) + "\n\n");
                 Assert.True(await next);
                 var delivered = Assert.IsType<Heard<T>.Delivered>(frames.Current);
-                Assert.Equal(channel, delivered.Received.Frame.Channel);
                 Assert.True(JsonElement.DeepEquals(payload, JsonSerializer.SerializeToElement(delivered.Payload)));
             }
         }

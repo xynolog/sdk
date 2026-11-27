@@ -9,18 +9,13 @@ import {
 } from './error-codes';
 
 /**
- * The value a registered operation resolves to: the `response` field of its
- * result channel's payload, or `void` for a result channel that carries no
- * `response` (a confirmed-write ack with no data). Inferred from the registry,
- * so callers never annotate `Bus.request`'s return type. Relies on the reply-shape
- * standard.
+ * What a registered operation resolves to: its result channel's payload, as
+ * the wire's `request` returns it (protocol/specs/src/client/surface.json).
+ * Inferred from the registry, so callers never annotate `Bus.request`'s
+ * return type.
  */
-export type BusReply<Op extends BusOperationKey> =
-  EventMap[(typeof BUS_OPERATIONS)[Op]['result'] & EventName] extends {
-    response: infer R;
-  }
-    ? R
-    : void;
+export type BusResult<Op extends BusOperationKey> =
+  EventMap[(typeof BUS_OPERATIONS)[Op]['result']];
 
 /**
  * What a failed `Bus.request` can tell its caller: `BusRequestErrorCode`,

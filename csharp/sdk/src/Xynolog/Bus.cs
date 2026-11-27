@@ -94,10 +94,14 @@ public sealed record FrameRefusal(string Channel, string Member, FrameRefusalRea
 /// (<see cref="Refused"/>).</summary>
 public closed record Heard<T> where T : class
 {
-    /// <summary>A frame, and its payload decoded.</summary>
-    /// <param name="Received">The frame as it came.</param>
+    /// <summary>A frame, its payload decoded: with its envelope, who emitted it and the trace it was sent under.</summary>
     /// <param name="Payload">Its payload, decoded as its channel's.</param>
-    public sealed record Delivered(ReceivedBusFrame Received, T Payload) : Heard<T>;
+    /// <param name="CorrelationId">What pairs a reply with its request; null when the frame carries none.</param>
+    /// <param name="Scope">The resource whose scope it was delivered on; null when it names none.</param>
+    /// <param name="UserId">Who emitted it, as the gateway stamped it on its payload; null when no stamp names one.</param>
+    /// <param name="Trace">The trace it was sent under; the default context when it was sent under none.</param>
+    public sealed record Delivered(T Payload, string? CorrelationId, ResourceId? Scope, UserId? UserId,
+        ActivityContext Trace) : Heard<T>;
     /// <summary>The refusal of a frame, in its place.</summary>
     /// <param name="Refusal">Why the frame was refused.</param>
     public sealed record Refused(FrameRefusal Refusal) : Heard<T>;
@@ -166,7 +170,8 @@ public sealed class Bus
     {
         FrameRefusal refusal => new Heard<T>.Refused(refusal),
         ReceivedBusFrame received => TryDecode<T>(received.Frame.Payload, out var payload, out var fault)
-            ? new Heard<T>.Delivered(received, payload)
+            ? new Heard<T>.Delivered(payload, received.CorrelationId, received.Frame.Scope, received.UserId,
+                received.Trace)
             : new Heard<T>.Refused(new FrameRefusal(received.Channel, InPayload(fault.Member), fault.Reason,
                 received.Frame.Payload, received.CorrelationId, received.Frame.Scope)),
     };

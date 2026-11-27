@@ -73,9 +73,32 @@ export type ValueSchema = {
   typeParameter: string;
 };
 
+export type ByMember = {
+  member: string;
+};
+
+export type ByParameter = {
+  parameter: string;
+};
+
+export type By = ByMember | ByParameter;
+
+export type In = 'takes' | 'channels' | 'request' | 'result';
+
+export type Decided = {
+  by: By;
+  in: In;
+};
+
+export type ItemValueSchema = {
+  decided: Decided;
+};
+
+export type TypeArgumentsValue = ValueSchema | ItemValueSchema;
+
 export type Reference = {
   $ref: string;
-  typeArguments?: { [key: string]: ValueSchema };
+  typeArguments?: { [key: string]: TypeArgumentsValue };
 };
 
 export type Type = 'integer' | 'string' | 'boolean';
@@ -87,20 +110,7 @@ export type Scalar = {
   description: string;
 };
 
-export type By = {
-  member: string;
-};
-
-export type DecidedDecided = {
-  by: By;
-  in: 'takes';
-};
-
-export type Decided = {
-  decided: DecidedDecided;
-};
-
-export type Schema = Reference | Scalar | ValueSchema | Decided;
+export type Schema = Reference | Scalar | ValueSchema | ItemValueSchema;
 
 export type Value = {
   parameter: string;
@@ -194,6 +204,7 @@ export type ReturnsFunction = {
 
 export type ReturnsStream = {
   stream: Schema;
+  refused?: Reference;
 };
 
 export type Items = {
@@ -204,6 +215,7 @@ export type Returns =
   | Reference
   | Scalar
   | ValueSchema
+  | ItemValueSchema
   | Handed
   | ReturnsFunction
   | ReturnsStream
@@ -4420,42 +4432,166 @@ export const table: Table = {
         member: 'emit',
         gives: {
           form: 'function',
+          signature: {
+            parameters: [
+              {
+                parameter: 'channel',
+                schema: {
+                  $ref: 'https://xynolog.org/protocol/ChannelName.json',
+                },
+                required: true,
+              },
+              {
+                parameter: 'payload',
+                schema: {
+                  decided: {
+                    by: {
+                      parameter: 'channel',
+                    },
+                    in: 'channels',
+                  },
+                },
+                required: true,
+              },
+              {
+                parameter: 'envelope',
+                schema: {
+                  $ref: 'https://xynolog.org/protocol/Envelope.json',
+                },
+                required: false,
+              },
+            ],
+            returns: {
+              type: 'integer',
+              minimum: 0,
+              description: 'How many subscribers the emit reached.',
+            },
+            absent: true,
+          },
         },
       },
       {
         member: 'frames',
         gives: {
           form: 'function',
+          signature: {
+            parameters: [
+              {
+                parameter: 'channel',
+                schema: {
+                  $ref: 'https://xynolog.org/protocol/UnscopedChannelName.json',
+                },
+                required: true,
+              },
+            ],
+            returns: {
+              stream: {
+                $ref: 'https://xynolog.org/protocol/Delivered.json',
+                typeArguments: {
+                  P: {
+                    decided: {
+                      by: {
+                        parameter: 'channel',
+                      },
+                      in: 'channels',
+                    },
+                  },
+                },
+              },
+              refused: {
+                $ref: 'https://xynolog.org/protocol/FrameRefusal.json',
+              },
+            },
+          },
         },
       },
       {
         member: 'framesOf',
         gives: {
           form: 'function',
+          signature: {
+            parameters: [
+              {
+                parameter: 'channel',
+                schema: {
+                  $ref: 'https://xynolog.org/protocol/ScopedChannelName.json',
+                },
+                required: true,
+              },
+              {
+                parameter: 'resource',
+                schema: {
+                  $ref: 'https://xynolog.org/protocol/ResourceId.json',
+                },
+                required: true,
+              },
+            ],
+            returns: {
+              stream: {
+                $ref: 'https://xynolog.org/protocol/Delivered.json',
+                typeArguments: {
+                  P: {
+                    decided: {
+                      by: {
+                        parameter: 'channel',
+                      },
+                      in: 'channels',
+                    },
+                  },
+                },
+              },
+              refused: {
+                $ref: 'https://xynolog.org/protocol/FrameRefusal.json',
+              },
+            },
+          },
         },
       },
       {
         member: 'request',
         gives: {
           form: 'function',
-        },
-      },
-      {
-        member: 'emitOn',
-        gives: {
-          form: 'function',
-        },
-      },
-      {
-        member: 'framesOn',
-        gives: {
-          form: 'function',
-        },
-      },
-      {
-        member: 'requestOf',
-        gives: {
-          form: 'function',
+          signature: {
+            parameters: [
+              {
+                parameter: 'operation',
+                schema: {
+                  $ref: 'https://xynolog.org/protocol/OperationName.json',
+                },
+                required: true,
+              },
+              {
+                parameter: 'payload',
+                schema: {
+                  decided: {
+                    by: {
+                      parameter: 'operation',
+                    },
+                    in: 'request',
+                  },
+                },
+                required: true,
+              },
+              {
+                parameter: 'timeoutMs',
+                schema: {
+                  type: 'integer',
+                  minimum: 1,
+                  description:
+                    "How long the request has, from the call, to be answered. Left out, it is client/timing.json's busRequestTimeoutMs, as the client keeps it.",
+                },
+                required: false,
+              },
+            ],
+            returns: {
+              decided: {
+                by: {
+                  parameter: 'operation',
+                },
+                in: 'result',
+              },
+            },
+          },
         },
       },
     ],

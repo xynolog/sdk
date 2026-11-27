@@ -14,6 +14,7 @@ from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
 from xynolog.model import Empty, WireModel
 from xynolog.types import (
     AnnotationRemovedPayload,
+    ChannelName,
     EnrichedResourceEvent,
     EntityTagChangedPayload,
     EntityTypeAddedPayload,
@@ -48,7 +49,7 @@ def constant(name: str) -> str:
 def test_every_channel_of_the_registry_is_a_constant_under_its_own_name() -> None:
     names = [text(stated["channel"], "a channel's name") for stated in STATED]
     assert list(channels.CHANNEL_NAMES) == names
-    assert list(get_args(channels.ChannelName.__value__)) == names
+    assert list(get_args(get_args(ChannelName.__value__)[0])) == names
     assert list(BY_NAME) == names
     for name in names:
         assert BY_NAME[name].name == name

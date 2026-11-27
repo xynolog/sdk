@@ -125,6 +125,7 @@ val bus_subscribe_request : [ `BusSubscribeRequest ] descriptor
 val byte_source : [ `ByteSource ] descriptor
 val cache_status : [ `CacheStatus ] descriptor
 val cancelled : [ `Cancelled ] descriptor
+val channel_name : [ `ChannelName ] descriptor
 val claim_options : [ `ClaimOptions ] descriptor
 val claim_refusal : [ `ClaimRefusal ] descriptor
 val client_connection_states : [ `ClientConnectionStates ] descriptor
@@ -182,6 +183,7 @@ val enriched_resource_event : [ `EnrichedResourceEvent ] descriptor
 val entity_tag_changed_payload : [ `EntityTagChangedPayload ] descriptor
 val entity_type_added_payload : [ `EntityTypeAddedPayload ] descriptor
 val entity_types_projection : [ `EntityTypesProjection ] descriptor
+val envelope : [ `Envelope ] descriptor
 val ephemeral_event_id : [ `EphemeralEventId ] descriptor
 val error_data : [ `ErrorData ] descriptor
 val error_response : [ `ErrorResponse ] descriptor
@@ -407,6 +409,7 @@ val one_or_more_agents : [ `OneOrMoreAgents ] descriptor
 val one_or_more_strings : [ `OneOrMoreStrings ] descriptor
 val one_or_more_uris : [ `OneOrMoreUris ] descriptor
 val open_resource : [ `OpenResource ] descriptor
+val operation_name : [ `OperationName ] descriptor
 val output_stream : [ `OutputStream ] descriptor
 val pdf_class : [ `PdfClass ] descriptor
 val pdf_coordinate : [ `PdfCoordinate ] descriptor
@@ -465,6 +468,7 @@ val run_service : [ `RunService ] descriptor
 val runner : [ `Runner ] descriptor
 val runtime : [ `Runtime ] descriptor
 val runtime_state : [ `RuntimeState ] descriptor
+val scoped_channel_name : [ `ScopedChannelName ] descriptor
 val scored_resource : [ `ScoredResource ] descriptor
 val sdk_telemetry_telemetry : [ `SdkTelemetryTelemetry ] descriptor
 val secret_ref : [ `SecretRef ] descriptor
@@ -542,6 +546,7 @@ val text_span : [ `TextSpan ] descriptor
 val textual_body : [ `TextualBody ] descriptor
 val trace_carrier : [ `TraceCarrier ] descriptor
 val unit_cursor : [ `UnitCursor ] descriptor
+val unscoped_channel_name : [ `UnscopedChannelName ] descriptor
 val update_annotation_body_request : [ `UpdateAnnotationBodyRequest ] descriptor
 val upload_progress : [ `UploadProgress ] descriptor
 val user_action : [ `UserAction ] descriptor

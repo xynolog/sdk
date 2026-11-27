@@ -8,4 +8,7 @@ namespace Xynolog.Types;
 public enum ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn
 {
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("takes")] Takes,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("channels")] Channels,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("request")] Request,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("result")] Result,
 }

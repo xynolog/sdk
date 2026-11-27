@@ -82,11 +82,21 @@ let make client ~resource =
           (fun current ->
             let result =
               try
-                Client.request client B.Operations.mark_create_request
-                  (Yojson.Safe.to_string
-                     (`Assoc
-                        [ ("resourceId", source t); ("request", `Assoc fields) ]))
-                |> Result.map_error (fun _ -> "Annotation submission failed")
+                let operation = B.Operations.mark_create_request in
+                match
+                  B.decode (B.request operation)
+                    (Yojson.Safe.to_string
+                       (`Assoc
+                          [
+                            ("resourceId", source t);
+                            ("request", `Assoc fields);
+                          ]))
+                with
+                | Error _ -> Error "Annotation submission failed"
+                | Ok payload ->
+                    Client.request client operation payload
+                    |> Result.map_error (fun _ ->
+                           "Annotation submission failed")
               with Http_wire.Failed failure ->
                 Error (Error_codes.Transport.code failure.code)
             in

@@ -70,6 +70,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `ChannelName` is Protocol's, generated in `xynolog.types`, where
+  `xynolog.bus` stated it; `Delivered` is held to its schema by a census.
+
 - A schema a `$ref` names at a place within a file is one type, named where
   that place is stated, wherever it is referred to: the Archivist layout's
   trees are all `ArchivistLayoutEventStreamTree`, every error vocabulary

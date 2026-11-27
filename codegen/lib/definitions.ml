@@ -208,9 +208,11 @@ let typed (spec : Spec.t) =
   let whole = whole spec in
   fun s -> Result.map Normalize.shape_only (whole s)
 
-(* The client types each SDK writes by hand: SearchState, CacheState and
-   JobEvent, each held to its schema by a census in every SDK, CacheState
-   because its failure is the SDK's own error, which no schema states;
+(* The client types each SDK writes by hand: SearchState, CacheState,
+   JobEvent and Delivered, each held to its schema by a census in each SDK
+   that writes it, CacheState because its failure is the SDK's own error,
+   which no schema states, Delivered because its payload is the channel's,
+   which its type parameter stands for;
    ResourceRepresentationStream, which the content methods return, which
    waits on each SDK's methods returning what client/surface.json says they
    return; ByteStream, bytes read once as they arrive, which only
@@ -220,6 +222,7 @@ let hand_written_client_types =
     "SearchState";
     "CacheState";
     "JobEvent";
+    "Delivered";
     "ResourceRepresentationStream";
     "ByteStream";
   ]

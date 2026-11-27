@@ -65,6 +65,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Delivered` holds Protocol's Delivered's members: its payload,
+  `correlationId`, `scope`, `userId` and `trace`, each absent when the frame
+  carries none. It held `frame`, the frame as it came, and a computed
+  `userId`. A reader of the frame as it came reads the transport's frames.
+- `Delivered` is held to its schema by a census.
+
 - What a worker says of itself and of its claims is the generated client
   types: `ClaimRefusal` (its text is `message`, where it was `detail`),
   `WorkerVitals` with its `WorkerActiveJob`, and `HeldJobStall` (its

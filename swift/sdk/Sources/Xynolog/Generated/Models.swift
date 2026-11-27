@@ -3459,6 +3459,196 @@ public struct Cancelled: Codable, Sendable, Hashable {
   }
 }
 
+public enum ChannelName: String, Codable, Sendable, CaseIterable {
+  case yieldCreated = "yield:created"
+  case yieldCloned = "yield:cloned"
+  case yieldUpdated = "yield:updated"
+  case yieldMoved = "yield:moved"
+  case yieldRepresentationAdded = "yield:representation-added"
+  case yieldRepresentationRemoved = "yield:representation-removed"
+  case yieldCreate = "yield:create"
+  case yieldClonePersist = "yield:clone-persist"
+  case yieldUpdate = "yield:update"
+  case yieldClone = "yield:clone"
+  case yieldCloneTokenRequested = "yield:clone-token-requested"
+  case yieldCloneResourceRequested = "yield:clone-resource-requested"
+  case yieldCloneCreate = "yield:clone-create"
+  case yieldCreateOk = "yield:create-ok"
+  case yieldCreateFailed = "yield:create-failed"
+  case yieldClonePersistOk = "yield:clone-persist-ok"
+  case yieldClonePersistFailed = "yield:clone-persist-failed"
+  case yieldUpdateOk = "yield:update-ok"
+  case yieldUpdateFailed = "yield:update-failed"
+  case yieldCloneTokenGenerated = "yield:clone-token-generated"
+  case yieldCloneTokenFailed = "yield:clone-token-failed"
+  case yieldCloneResourceResult = "yield:clone-resource-result"
+  case yieldCloneResourceFailed = "yield:clone-resource-failed"
+  case yieldCloneCreated = "yield:clone-created"
+  case yieldCloneCreateFailed = "yield:clone-create-failed"
+  case markAdded = "mark:added"
+  case markRemoved = "mark:removed"
+  case markBodyUpdated = "mark:body-updated"
+  case markEntityTagAdded = "mark:entity-tag-added"
+  case markEntityTagRemoved = "mark:entity-tag-removed"
+  case markArchived = "mark:archived"
+  case markUnarchived = "mark:unarchived"
+  case markCreateRequest = "mark:create-request"
+  case markDelete = "mark:delete"
+  case markUpdateBody = "mark:update-body"
+  case markArchive = "mark:archive"
+  case markUnarchive = "mark:unarchive"
+  case markUpdateEntityTypes = "mark:update-entity-types"
+  case markCreateOk = "mark:create-ok"
+  case markCreateFailed = "mark:create-failed"
+  case markCommit = "mark:commit"
+  case markCommitOk = "mark:commit-ok"
+  case markCommitFailed = "mark:commit-failed"
+  case markDeleteOk = "mark:delete-ok"
+  case markDeleteFailed = "mark:delete-failed"
+  case markArchiveOk = "mark:archive-ok"
+  case markArchiveFailed = "mark:archive-failed"
+  case markUnarchiveOk = "mark:unarchive-ok"
+  case markUnarchiveFailed = "mark:unarchive-failed"
+  case markUpdateEntityTypesOk = "mark:update-entity-types-ok"
+  case markUpdateEntityTypesFailed = "mark:update-entity-types-failed"
+  case markBodyUpdateFailed = "mark:body-update-failed"
+  case markRequested = "mark:requested"
+  case markSubmit = "mark:submit"
+  case markDelegateTimeout = "mark:delegate-timeout"
+  case markCreateError = "mark:create-error"
+  case markDeleteError = "mark:delete-error"
+  case bindBodyError = "bind:body-error"
+  case frameEntityTypeAdded = "frame:entity-type-added"
+  case frameTagSchemaAdded = "frame:tag-schema-added"
+  case frameAddEntityType = "frame:add-entity-type"
+  case frameAddTagSchema = "frame:add-tag-schema"
+  case frameEntityTypeAddOk = "frame:entity-type-add-ok"
+  case frameEntityTypeAddFailed = "frame:entity-type-add-failed"
+  case frameTagSchemaAddOk = "frame:tag-schema-add-ok"
+  case frameTagSchemaAddFailed = "frame:tag-schema-add-failed"
+  case principalProfiled = "principal:profiled"
+  case principalProfile = "principal:profile"
+  case bindInitiate = "bind:initiate"
+  case bindUpdateBody = "bind:update-body"
+  case bindBodyUpdated = "bind:body-updated"
+  case bindBodyUpdateFailed = "bind:body-update-failed"
+  case matchSearchRequested = "match:search-requested"
+  case matchSearchResults = "match:search-results"
+  case matchSearchFailed = "match:search-failed"
+  case matchResourcesRequested = "match:resources-requested"
+  case matchResourcesResult = "match:resources-result"
+  case matchResourcesFailed = "match:resources-failed"
+  case matchLimitsRequested = "match:limits-requested"
+  case matchLimitsResult = "match:limits-result"
+  case matchLimitsFailed = "match:limits-failed"
+  case gatherRequested = "gather:requested"
+  case gatherComplete = "gather:complete"
+  case gatherFailed = "gather:failed"
+  case gatherResourceRequested = "gather:resource-requested"
+  case gatherResourceComplete = "gather:resource-complete"
+  case gatherResourceFailed = "gather:resource-failed"
+  case gatherSummaryRequested = "gather:summary-requested"
+  case gatherSummaryResult = "gather:summary-result"
+  case gatherSummaryFailed = "gather:summary-failed"
+  case gatherReferencedByRequested = "gather:referenced-by-requested"
+  case gatherReferencedByResult = "gather:referenced-by-result"
+  case gatherReferencedByFailed = "gather:referenced-by-failed"
+  case gatherLimitsRequested = "gather:limits-requested"
+  case gatherLimitsResult = "gather:limits-result"
+  case gatherLimitsFailed = "gather:limits-failed"
+  case browseResourceRequested = "browse:resource-requested"
+  case browseResourceResult = "browse:resource-result"
+  case browseResourceFailed = "browse:resource-failed"
+  case browseResourcesRequested = "browse:resources-requested"
+  case browseResourcesResult = "browse:resources-result"
+  case browseResourcesFailed = "browse:resources-failed"
+  case browseAnnotationRequested = "browse:annotation-requested"
+  case browseAnnotationResult = "browse:annotation-result"
+  case browseAnnotationFailed = "browse:annotation-failed"
+  case browseEventsRequested = "browse:events-requested"
+  case browseEventsResult = "browse:events-result"
+  case browseEventsFailed = "browse:events-failed"
+  case browseAnnotationHistoryRequested = "browse:annotation-history-requested"
+  case browseAnnotationHistoryResult = "browse:annotation-history-result"
+  case browseAnnotationHistoryFailed = "browse:annotation-history-failed"
+  case browseEntityTypesRequested = "browse:entity-types-requested"
+  case browseEntityTypesResult = "browse:entity-types-result"
+  case browseEntityTypesFailed = "browse:entity-types-failed"
+  case browseTagSchemasRequested = "browse:tag-schemas-requested"
+  case browseTagSchemasResult = "browse:tag-schemas-result"
+  case browseTagSchemasFailed = "browse:tag-schemas-failed"
+  case browseEnginesRequested = "browse:engines-requested"
+  case browseEnginesResult = "browse:engines-result"
+  case browseEnginesFailed = "browse:engines-failed"
+  case browseProfilesRequested = "browse:profiles-requested"
+  case browseProfilesResult = "browse:profiles-result"
+  case browseProfilesFailed = "browse:profiles-failed"
+  case browseKbRequested = "browse:kb-requested"
+  case browseKbResult = "browse:kb-result"
+  case browseKbFailed = "browse:kb-failed"
+  case browseDirectoryRequested = "browse:directory-requested"
+  case browseDirectoryResult = "browse:directory-result"
+  case browseDirectoryFailed = "browse:directory-failed"
+  case browseClick = "browse:click"
+  case browseResourceOpen = "browse:resource-open"
+  case browseResourceViewed = "browse:resource-viewed"
+  case browseEntityTypeClicked = "browse:entity-type-clicked"
+  case panelToggle = "panel:toggle"
+  case panelOpen = "panel:open"
+  case panelClose = "panel:close"
+  case shellSidebarToggle = "shell:sidebar-toggle"
+  case tabsClose = "tabs:close"
+  case tabsReorder = "tabs:reorder"
+  case navLinkClicked = "nav:link-clicked"
+  case navPush = "nav:push"
+  case navExternal = "nav:external"
+  case beckonHover = "beckon:hover"
+  case beckonFocus = "beckon:focus"
+  case beckonSparkle = "beckon:sparkle"
+  case jobStarted = "job:started"
+  case jobAssigned = "job:assigned"
+  case jobCompleted = "job:completed"
+  case jobFailed = "job:failed"
+  case jobStart = "job:start"
+  case jobAssign = "job:assign"
+  case jobReportProgress = "job:report-progress"
+  case jobComplete = "job:complete"
+  case jobFail = "job:fail"
+  case jobCheckpoint = "job:checkpoint"
+  case jobQueued = "job:queued"
+  case jobCancelRequested = "job:cancel-requested"
+  case jobCancel = "job:cancel"
+  case jobLimitsRequested = "job:limits-requested"
+  case jobLimitsResult = "job:limits-result"
+  case jobLimitsFailed = "job:limits-failed"
+  case jobStatusRequested = "job:status-requested"
+  case jobCreate = "job:create"
+  case jobClaim = "job:claim"
+  case jobStatusResult = "job:status-result"
+  case jobStatusFailed = "job:status-failed"
+  case jobCreated = "job:created"
+  case jobCreateFailed = "job:create-failed"
+  case jobClaimed = "job:claimed"
+  case jobClaimFailed = "job:claim-failed"
+  case jobCancelOk = "job:cancel-ok"
+  case jobCancelFailed = "job:cancel-failed"
+  case weaveApplied = "weave:applied"
+  case smeltSettled = "smelt:settled"
+  case weaveRebuild = "weave:rebuild"
+  case weaveRebuildOk = "weave:rebuild-ok"
+  case weaveRebuildFailed = "weave:rebuild-failed"
+  case smeltRebuildAnchors = "smelt:rebuild-anchors"
+  case smeltRebuildAnchorsOk = "smelt:rebuild-anchors-ok"
+  case smeltRebuildAnchorsFailed = "smelt:rebuild-anchors-failed"
+  case settingsThemeChanged = "settings:theme-changed"
+  case settingsLineNumbersToggled = "settings:line-numbers-toggled"
+  case settingsLocaleChanged = "settings:locale-changed"
+  case settingsHoverDelayChanged = "settings:hover-delay-changed"
+  case busResumeGap = "bus:resume-gap"
+  case sessionJoined = "session:joined"
+  case sessionLeft = "session:left"
+}
+
 public struct ClaimOptions: Codable, Sendable, Hashable {
   public var accepts: [JobFilter]
   public var jobClaimTimeoutMs: Int?
@@ -3803,10 +3993,13 @@ public struct ClientOptionDefaultsDefaultsItemSchemaDecided: Codable, Sendable, 
 
 public struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecided: Codable, Sendable, Hashable {
   public var by: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy
-  public let `in`: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn
-  public init(by: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy) {
+  public var `in`: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn
+  public init(
+    by: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy,
+    `in`: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn
+  ) {
     self.by = by
-    self.`in` = .takes
+    self.`in` = `in`
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
@@ -3821,14 +4014,61 @@ public struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecided: Codable, Sen
   }
 }
 
-public struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy: Codable, Sendable, Hashable {
+public indirect enum ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy: Codable, Sendable,
+  Hashable
+{
+  case byMember(ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember)
+  case byParameter(ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["member"], allowed: ["member"], fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["parameter"], allowed: ["parameter"], fixed: [], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy",
+      members: Self.members,
+      variants: [
+        (
+          "byMember",
+          { decoder in
+            try Self.byMember(
+              ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember(from: decoder))
+          }
+        ),
+        (
+          "byParameter",
+          { decoder in
+            try Self.byParameter(
+              ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter(from: decoder))
+          }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .byMember(let value): try value.encode(to: encoder)
+    case .byParameter(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+public struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember: Codable, Sendable,
+  Hashable
+{
   public var member: String
   public init(member: String) {
     self.member = member
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["member"], in: "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy")
+    try c.refuseUnknown(
+      ["member"], in: "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember")
     self.member = try c.value("member")
   }
   public func encode(to encoder: any Encoder) throws {
@@ -3837,10 +4077,32 @@ public struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy: Codable, S
   }
 }
 
+public struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter: Codable, Sendable,
+  Hashable
+{
+  public var parameter: String
+  public init(parameter: String) {
+    self.parameter = parameter
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["parameter"], in: "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter")
+    self.parameter = try c.value("parameter")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.parameter, as: "parameter")
+  }
+}
+
 public enum ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn: String, Codable, Sendable,
   CaseIterable
 {
   case takes = "takes"
+  case channels = "channels"
+  case request = "request"
+  case result = "result"
 }
 
 public struct ClientOptionDefaultsDefaultsItemSchemaReference: Codable, Sendable, Hashable {
@@ -3869,8 +4131,208 @@ public struct ClientOptionDefaultsDefaultsItemSchemaReference: Codable, Sendable
   }
 }
 
-public struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue: Codable, Sendable,
-  Hashable
+public indirect enum ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue: Codable,
+  Sendable, Hashable
+{
+  case typeParameter(ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter)
+  case decided(ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["typeParameter"], allowed: ["typeParameter"], fixed: [],
+        values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["decided"], allowed: ["decided"], fixed: [], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue",
+      members: Self.members,
+      variants: [
+        (
+          "typeParameter",
+          { decoder in
+            try Self.typeParameter(
+              ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter(
+                from: decoder))
+          }
+        ),
+        (
+          "decided",
+          { decoder in
+            try Self.decided(
+              ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided(
+                from: decoder))
+          }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .typeParameter(let value): try value.encode(to: encoder)
+    case .decided(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+public struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided: Codable,
+  Sendable, Hashable
+{
+  public var decided:
+    ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided
+  public init(
+    decided: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided
+  ) {
+    self.decided = decided
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["decided"], in: "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided")
+    self.decided = try c.value("decided")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.decided, as: "decided")
+  }
+}
+
+public struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided:
+  Codable, Sendable, Hashable
+{
+  public var by: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy
+  public var `in`: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn
+  public init(
+    by: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy,
+    `in`: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn
+  ) {
+    self.by = by
+    self.`in` = `in`
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["by", "in"],
+      in: "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided")
+    self.by = try c.value("by")
+    self.`in` = try c.value("in")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.by, as: "by")
+    try c.encode(self.`in`, as: "in")
+  }
+}
+
+public indirect enum
+  ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy: Codable,
+    Sendable, Hashable
+{
+  case byMember(
+    ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember)
+  case byParameter(
+    ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["member"], allowed: ["member"], fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object, required: ["parameter"], allowed: ["parameter"], fixed: [], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder,
+      union: "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy",
+      members: Self.members,
+      variants: [
+        (
+          "byMember",
+          { decoder in
+            try Self.byMember(
+              ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember(
+                from: decoder))
+          }
+        ),
+        (
+          "byParameter",
+          { decoder in
+            try Self.byParameter(
+              ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter(
+                from: decoder))
+          }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .byMember(let value): try value.encode(to: encoder)
+    case .byParameter(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+public struct
+  ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember:
+    Codable, Sendable, Hashable
+{
+  public var member: String
+  public init(member: String) {
+    self.member = member
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["member"],
+      in:
+        "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember")
+    self.member = try c.value("member")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.member, as: "member")
+  }
+}
+
+public struct
+  ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter:
+    Codable, Sendable, Hashable
+{
+  public var parameter: String
+  public init(parameter: String) {
+    self.parameter = parameter
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["parameter"],
+      in:
+        "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter"
+    )
+    self.parameter = try c.value("parameter")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.parameter, as: "parameter")
+  }
+}
+
+public enum ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn:
+  String, Codable, Sendable, CaseIterable
+{
+  case takes = "takes"
+  case channels = "channels"
+  case request = "request"
+  case result = "result"
+}
+
+public struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter:
+  Codable, Sendable, Hashable
 {
   public var typeParameter: String
   public init(typeParameter: String) {
@@ -3879,7 +4341,8 @@ public struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue:
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["typeParameter"], in: "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue")
+      ["typeParameter"],
+      in: "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter")
     self.typeParameter = try c.value("typeParameter")
   }
   public func encode(to encoder: any Encoder) throws {
@@ -7793,6 +8256,26 @@ public struct EntityTypesProjection: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.entityTypes, as: "entityTypes")
+  }
+}
+
+public struct Envelope: Codable, Sendable, Hashable {
+  public var correlationId: String?
+  public var scope: ResourceId?
+  public init(correlationId: String? = nil, scope: ResourceId? = nil) {
+    self.correlationId = correlationId
+    self.scope = scope
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["correlationId", "scope"], in: "Envelope")
+    self.correlationId = try c.ifPresent("correlationId")
+    self.scope = try c.ifPresent("scope")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self.correlationId, as: "correlationId")
+    try c.encodeIfPresent(self.scope, as: "scope")
   }
 }
 
@@ -15863,6 +16346,50 @@ public struct OpenResource: Codable, Sendable, Hashable {
   }
 }
 
+public enum OperationName: String, Codable, Sendable, CaseIterable {
+  case bindUpdateBody = "bind:update-body"
+  case browseResourceRequested = "browse:resource-requested"
+  case browseResourcesRequested = "browse:resources-requested"
+  case browseAnnotationRequested = "browse:annotation-requested"
+  case browseAnnotationHistoryRequested = "browse:annotation-history-requested"
+  case browseEventsRequested = "browse:events-requested"
+  case browseEntityTypesRequested = "browse:entity-types-requested"
+  case browseTagSchemasRequested = "browse:tag-schemas-requested"
+  case browseEnginesRequested = "browse:engines-requested"
+  case browseProfilesRequested = "browse:profiles-requested"
+  case browseKbRequested = "browse:kb-requested"
+  case browseDirectoryRequested = "browse:directory-requested"
+  case frameAddEntityType = "frame:add-entity-type"
+  case frameAddTagSchema = "frame:add-tag-schema"
+  case gatherRequested = "gather:requested"
+  case gatherResourceRequested = "gather:resource-requested"
+  case gatherSummaryRequested = "gather:summary-requested"
+  case gatherReferencedByRequested = "gather:referenced-by-requested"
+  case gatherLimitsRequested = "gather:limits-requested"
+  case jobCreate = "job:create"
+  case jobStatusRequested = "job:status-requested"
+  case jobLimitsRequested = "job:limits-requested"
+  case jobCancelRequested = "job:cancel-requested"
+  case jobClaim = "job:claim"
+  case markCreateRequest = "mark:create-request"
+  case markCommit = "mark:commit"
+  case markDelete = "mark:delete"
+  case markArchive = "mark:archive"
+  case markUnarchive = "mark:unarchive"
+  case markUpdateEntityTypes = "mark:update-entity-types"
+  case matchSearchRequested = "match:search-requested"
+  case matchResourcesRequested = "match:resources-requested"
+  case matchLimitsRequested = "match:limits-requested"
+  case weaveRebuild = "weave:rebuild"
+  case smeltRebuildAnchors = "smelt:rebuild-anchors"
+  case yieldCreate = "yield:create"
+  case yieldClonePersist = "yield:clone-persist"
+  case yieldUpdate = "yield:update"
+  case yieldCloneCreate = "yield:clone-create"
+  case yieldCloneResourceRequested = "yield:clone-resource-requested"
+  case yieldCloneTokenRequested = "yield:clone-token-requested"
+}
+
 public enum OutputStream: String, Codable, Sendable, CaseIterable {
   case stdout = "stdout"
   case stderr = "stderr"
@@ -18258,6 +18785,22 @@ public struct RuntimeState: Codable, Sendable, Hashable {
     try c.encode(self.name, as: "name")
     try c.encode(self.found, as: "found")
   }
+}
+
+public enum ScopedChannelName: String, Codable, Sendable, CaseIterable {
+  case yieldRepresentationAdded = "yield:representation-added"
+  case yieldRepresentationRemoved = "yield:representation-removed"
+  case markAdded = "mark:added"
+  case markRemoved = "mark:removed"
+  case markBodyUpdated = "mark:body-updated"
+  case markEntityTagAdded = "mark:entity-tag-added"
+  case markEntityTagRemoved = "mark:entity-tag-removed"
+  case markArchived = "mark:archived"
+  case markUnarchived = "mark:unarchived"
+  case jobStarted = "job:started"
+  case jobAssigned = "job:assigned"
+  case jobCompleted = "job:completed"
+  case jobFailed = "job:failed"
 }
 
 public struct ScoredResource: Codable, Sendable, Hashable {
@@ -22366,6 +22909,183 @@ public struct UnitCursor: Codable, Sendable, Hashable {
     try c.encode(self.emitted, as: "emitted")
     try c.encode(self.errors, as: "errors")
   }
+}
+
+public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
+  case yieldCreated = "yield:created"
+  case yieldCloned = "yield:cloned"
+  case yieldUpdated = "yield:updated"
+  case yieldMoved = "yield:moved"
+  case yieldCreate = "yield:create"
+  case yieldClonePersist = "yield:clone-persist"
+  case yieldUpdate = "yield:update"
+  case yieldClone = "yield:clone"
+  case yieldCloneTokenRequested = "yield:clone-token-requested"
+  case yieldCloneResourceRequested = "yield:clone-resource-requested"
+  case yieldCloneCreate = "yield:clone-create"
+  case yieldCreateOk = "yield:create-ok"
+  case yieldCreateFailed = "yield:create-failed"
+  case yieldClonePersistOk = "yield:clone-persist-ok"
+  case yieldClonePersistFailed = "yield:clone-persist-failed"
+  case yieldUpdateOk = "yield:update-ok"
+  case yieldUpdateFailed = "yield:update-failed"
+  case yieldCloneTokenGenerated = "yield:clone-token-generated"
+  case yieldCloneTokenFailed = "yield:clone-token-failed"
+  case yieldCloneResourceResult = "yield:clone-resource-result"
+  case yieldCloneResourceFailed = "yield:clone-resource-failed"
+  case yieldCloneCreated = "yield:clone-created"
+  case yieldCloneCreateFailed = "yield:clone-create-failed"
+  case markCreateRequest = "mark:create-request"
+  case markDelete = "mark:delete"
+  case markUpdateBody = "mark:update-body"
+  case markArchive = "mark:archive"
+  case markUnarchive = "mark:unarchive"
+  case markUpdateEntityTypes = "mark:update-entity-types"
+  case markCreateOk = "mark:create-ok"
+  case markCreateFailed = "mark:create-failed"
+  case markCommit = "mark:commit"
+  case markCommitOk = "mark:commit-ok"
+  case markCommitFailed = "mark:commit-failed"
+  case markDeleteOk = "mark:delete-ok"
+  case markDeleteFailed = "mark:delete-failed"
+  case markArchiveOk = "mark:archive-ok"
+  case markArchiveFailed = "mark:archive-failed"
+  case markUnarchiveOk = "mark:unarchive-ok"
+  case markUnarchiveFailed = "mark:unarchive-failed"
+  case markUpdateEntityTypesOk = "mark:update-entity-types-ok"
+  case markUpdateEntityTypesFailed = "mark:update-entity-types-failed"
+  case markBodyUpdateFailed = "mark:body-update-failed"
+  case markRequested = "mark:requested"
+  case markSubmit = "mark:submit"
+  case markDelegateTimeout = "mark:delegate-timeout"
+  case markCreateError = "mark:create-error"
+  case markDeleteError = "mark:delete-error"
+  case bindBodyError = "bind:body-error"
+  case frameEntityTypeAdded = "frame:entity-type-added"
+  case frameTagSchemaAdded = "frame:tag-schema-added"
+  case frameAddEntityType = "frame:add-entity-type"
+  case frameAddTagSchema = "frame:add-tag-schema"
+  case frameEntityTypeAddOk = "frame:entity-type-add-ok"
+  case frameEntityTypeAddFailed = "frame:entity-type-add-failed"
+  case frameTagSchemaAddOk = "frame:tag-schema-add-ok"
+  case frameTagSchemaAddFailed = "frame:tag-schema-add-failed"
+  case principalProfiled = "principal:profiled"
+  case principalProfile = "principal:profile"
+  case bindInitiate = "bind:initiate"
+  case bindUpdateBody = "bind:update-body"
+  case bindBodyUpdated = "bind:body-updated"
+  case bindBodyUpdateFailed = "bind:body-update-failed"
+  case matchSearchRequested = "match:search-requested"
+  case matchSearchResults = "match:search-results"
+  case matchSearchFailed = "match:search-failed"
+  case matchResourcesRequested = "match:resources-requested"
+  case matchResourcesResult = "match:resources-result"
+  case matchResourcesFailed = "match:resources-failed"
+  case matchLimitsRequested = "match:limits-requested"
+  case matchLimitsResult = "match:limits-result"
+  case matchLimitsFailed = "match:limits-failed"
+  case gatherRequested = "gather:requested"
+  case gatherComplete = "gather:complete"
+  case gatherFailed = "gather:failed"
+  case gatherResourceRequested = "gather:resource-requested"
+  case gatherResourceComplete = "gather:resource-complete"
+  case gatherResourceFailed = "gather:resource-failed"
+  case gatherSummaryRequested = "gather:summary-requested"
+  case gatherSummaryResult = "gather:summary-result"
+  case gatherSummaryFailed = "gather:summary-failed"
+  case gatherReferencedByRequested = "gather:referenced-by-requested"
+  case gatherReferencedByResult = "gather:referenced-by-result"
+  case gatherReferencedByFailed = "gather:referenced-by-failed"
+  case gatherLimitsRequested = "gather:limits-requested"
+  case gatherLimitsResult = "gather:limits-result"
+  case gatherLimitsFailed = "gather:limits-failed"
+  case browseResourceRequested = "browse:resource-requested"
+  case browseResourceResult = "browse:resource-result"
+  case browseResourceFailed = "browse:resource-failed"
+  case browseResourcesRequested = "browse:resources-requested"
+  case browseResourcesResult = "browse:resources-result"
+  case browseResourcesFailed = "browse:resources-failed"
+  case browseAnnotationRequested = "browse:annotation-requested"
+  case browseAnnotationResult = "browse:annotation-result"
+  case browseAnnotationFailed = "browse:annotation-failed"
+  case browseEventsRequested = "browse:events-requested"
+  case browseEventsResult = "browse:events-result"
+  case browseEventsFailed = "browse:events-failed"
+  case browseAnnotationHistoryRequested = "browse:annotation-history-requested"
+  case browseAnnotationHistoryResult = "browse:annotation-history-result"
+  case browseAnnotationHistoryFailed = "browse:annotation-history-failed"
+  case browseEntityTypesRequested = "browse:entity-types-requested"
+  case browseEntityTypesResult = "browse:entity-types-result"
+  case browseEntityTypesFailed = "browse:entity-types-failed"
+  case browseTagSchemasRequested = "browse:tag-schemas-requested"
+  case browseTagSchemasResult = "browse:tag-schemas-result"
+  case browseTagSchemasFailed = "browse:tag-schemas-failed"
+  case browseEnginesRequested = "browse:engines-requested"
+  case browseEnginesResult = "browse:engines-result"
+  case browseEnginesFailed = "browse:engines-failed"
+  case browseProfilesRequested = "browse:profiles-requested"
+  case browseProfilesResult = "browse:profiles-result"
+  case browseProfilesFailed = "browse:profiles-failed"
+  case browseKbRequested = "browse:kb-requested"
+  case browseKbResult = "browse:kb-result"
+  case browseKbFailed = "browse:kb-failed"
+  case browseDirectoryRequested = "browse:directory-requested"
+  case browseDirectoryResult = "browse:directory-result"
+  case browseDirectoryFailed = "browse:directory-failed"
+  case browseClick = "browse:click"
+  case browseResourceOpen = "browse:resource-open"
+  case browseResourceViewed = "browse:resource-viewed"
+  case browseEntityTypeClicked = "browse:entity-type-clicked"
+  case panelToggle = "panel:toggle"
+  case panelOpen = "panel:open"
+  case panelClose = "panel:close"
+  case shellSidebarToggle = "shell:sidebar-toggle"
+  case tabsClose = "tabs:close"
+  case tabsReorder = "tabs:reorder"
+  case navLinkClicked = "nav:link-clicked"
+  case navPush = "nav:push"
+  case navExternal = "nav:external"
+  case beckonHover = "beckon:hover"
+  case beckonFocus = "beckon:focus"
+  case beckonSparkle = "beckon:sparkle"
+  case jobStart = "job:start"
+  case jobAssign = "job:assign"
+  case jobReportProgress = "job:report-progress"
+  case jobComplete = "job:complete"
+  case jobFail = "job:fail"
+  case jobCheckpoint = "job:checkpoint"
+  case jobQueued = "job:queued"
+  case jobCancelRequested = "job:cancel-requested"
+  case jobCancel = "job:cancel"
+  case jobLimitsRequested = "job:limits-requested"
+  case jobLimitsResult = "job:limits-result"
+  case jobLimitsFailed = "job:limits-failed"
+  case jobStatusRequested = "job:status-requested"
+  case jobCreate = "job:create"
+  case jobClaim = "job:claim"
+  case jobStatusResult = "job:status-result"
+  case jobStatusFailed = "job:status-failed"
+  case jobCreated = "job:created"
+  case jobCreateFailed = "job:create-failed"
+  case jobClaimed = "job:claimed"
+  case jobClaimFailed = "job:claim-failed"
+  case jobCancelOk = "job:cancel-ok"
+  case jobCancelFailed = "job:cancel-failed"
+  case weaveApplied = "weave:applied"
+  case smeltSettled = "smelt:settled"
+  case weaveRebuild = "weave:rebuild"
+  case weaveRebuildOk = "weave:rebuild-ok"
+  case weaveRebuildFailed = "weave:rebuild-failed"
+  case smeltRebuildAnchors = "smelt:rebuild-anchors"
+  case smeltRebuildAnchorsOk = "smelt:rebuild-anchors-ok"
+  case smeltRebuildAnchorsFailed = "smelt:rebuild-anchors-failed"
+  case settingsThemeChanged = "settings:theme-changed"
+  case settingsLineNumbersToggled = "settings:line-numbers-toggled"
+  case settingsLocaleChanged = "settings:locale-changed"
+  case settingsHoverDelayChanged = "settings:hover-delay-changed"
+  case busResumeGap = "bus:resume-gap"
+  case sessionJoined = "session:joined"
+  case sessionLeft = "session:left"
 }
 
 public struct UpdateAnnotationBodyRequest: Codable, Sendable, Hashable {
@@ -26700,6 +27420,88 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["requestId"],
     members: ["reason": Shape(kinds: [.string]), "requestId": Shape(ref: "RequestId")],
     closed: ["reason", "requestId"])
+  shapes["ChannelName"] = Shape(
+    kinds: [.string],
+    enumeration: [
+      .string("yield:created"), .string("yield:cloned"), .string("yield:updated"),
+      .string("yield:moved"), .string("yield:representation-added"),
+      .string("yield:representation-removed"), .string("yield:create"),
+      .string("yield:clone-persist"), .string("yield:update"), .string("yield:clone"),
+      .string("yield:clone-token-requested"), .string("yield:clone-resource-requested"),
+      .string("yield:clone-create"), .string("yield:create-ok"), .string("yield:create-failed"),
+      .string("yield:clone-persist-ok"), .string("yield:clone-persist-failed"),
+      .string("yield:update-ok"), .string("yield:update-failed"),
+      .string("yield:clone-token-generated"), .string("yield:clone-token-failed"),
+      .string("yield:clone-resource-result"), .string("yield:clone-resource-failed"),
+      .string("yield:clone-created"), .string("yield:clone-create-failed"), .string("mark:added"),
+      .string("mark:removed"), .string("mark:body-updated"), .string("mark:entity-tag-added"),
+      .string("mark:entity-tag-removed"), .string("mark:archived"), .string("mark:unarchived"),
+      .string("mark:create-request"), .string("mark:delete"), .string("mark:update-body"),
+      .string("mark:archive"), .string("mark:unarchive"), .string("mark:update-entity-types"),
+      .string("mark:create-ok"), .string("mark:create-failed"), .string("mark:commit"),
+      .string("mark:commit-ok"), .string("mark:commit-failed"), .string("mark:delete-ok"),
+      .string("mark:delete-failed"), .string("mark:archive-ok"), .string("mark:archive-failed"),
+      .string("mark:unarchive-ok"), .string("mark:unarchive-failed"),
+      .string("mark:update-entity-types-ok"), .string("mark:update-entity-types-failed"),
+      .string("mark:body-update-failed"), .string("mark:requested"), .string("mark:submit"),
+      .string("mark:delegate-timeout"), .string("mark:create-error"), .string("mark:delete-error"),
+      .string("bind:body-error"), .string("frame:entity-type-added"),
+      .string("frame:tag-schema-added"), .string("frame:add-entity-type"),
+      .string("frame:add-tag-schema"), .string("frame:entity-type-add-ok"),
+      .string("frame:entity-type-add-failed"), .string("frame:tag-schema-add-ok"),
+      .string("frame:tag-schema-add-failed"), .string("principal:profiled"),
+      .string("principal:profile"), .string("bind:initiate"), .string("bind:update-body"),
+      .string("bind:body-updated"), .string("bind:body-update-failed"),
+      .string("match:search-requested"), .string("match:search-results"),
+      .string("match:search-failed"), .string("match:resources-requested"),
+      .string("match:resources-result"), .string("match:resources-failed"),
+      .string("match:limits-requested"), .string("match:limits-result"),
+      .string("match:limits-failed"), .string("gather:requested"), .string("gather:complete"),
+      .string("gather:failed"), .string("gather:resource-requested"),
+      .string("gather:resource-complete"), .string("gather:resource-failed"),
+      .string("gather:summary-requested"), .string("gather:summary-result"),
+      .string("gather:summary-failed"), .string("gather:referenced-by-requested"),
+      .string("gather:referenced-by-result"), .string("gather:referenced-by-failed"),
+      .string("gather:limits-requested"), .string("gather:limits-result"),
+      .string("gather:limits-failed"), .string("browse:resource-requested"),
+      .string("browse:resource-result"), .string("browse:resource-failed"),
+      .string("browse:resources-requested"), .string("browse:resources-result"),
+      .string("browse:resources-failed"), .string("browse:annotation-requested"),
+      .string("browse:annotation-result"), .string("browse:annotation-failed"),
+      .string("browse:events-requested"), .string("browse:events-result"),
+      .string("browse:events-failed"), .string("browse:annotation-history-requested"),
+      .string("browse:annotation-history-result"), .string("browse:annotation-history-failed"),
+      .string("browse:entity-types-requested"), .string("browse:entity-types-result"),
+      .string("browse:entity-types-failed"), .string("browse:tag-schemas-requested"),
+      .string("browse:tag-schemas-result"), .string("browse:tag-schemas-failed"),
+      .string("browse:engines-requested"), .string("browse:engines-result"),
+      .string("browse:engines-failed"), .string("browse:profiles-requested"),
+      .string("browse:profiles-result"), .string("browse:profiles-failed"),
+      .string("browse:kb-requested"), .string("browse:kb-result"), .string("browse:kb-failed"),
+      .string("browse:directory-requested"), .string("browse:directory-result"),
+      .string("browse:directory-failed"), .string("browse:click"), .string("browse:resource-open"),
+      .string("browse:resource-viewed"), .string("browse:entity-type-clicked"),
+      .string("panel:toggle"), .string("panel:open"), .string("panel:close"),
+      .string("shell:sidebar-toggle"), .string("tabs:close"), .string("tabs:reorder"),
+      .string("nav:link-clicked"), .string("nav:push"), .string("nav:external"),
+      .string("beckon:hover"), .string("beckon:focus"), .string("beckon:sparkle"),
+      .string("job:started"), .string("job:assigned"), .string("job:completed"),
+      .string("job:failed"), .string("job:start"), .string("job:assign"),
+      .string("job:report-progress"), .string("job:complete"), .string("job:fail"),
+      .string("job:checkpoint"), .string("job:queued"), .string("job:cancel-requested"),
+      .string("job:cancel"), .string("job:limits-requested"), .string("job:limits-result"),
+      .string("job:limits-failed"), .string("job:status-requested"), .string("job:create"),
+      .string("job:claim"), .string("job:status-result"), .string("job:status-failed"),
+      .string("job:created"), .string("job:create-failed"), .string("job:claimed"),
+      .string("job:claim-failed"), .string("job:cancel-ok"), .string("job:cancel-failed"),
+      .string("weave:applied"), .string("smelt:settled"), .string("weave:rebuild"),
+      .string("weave:rebuild-ok"), .string("weave:rebuild-failed"),
+      .string("smelt:rebuild-anchors"), .string("smelt:rebuild-anchors-ok"),
+      .string("smelt:rebuild-anchors-failed"), .string("settings:theme-changed"),
+      .string("settings:line-numbers-toggled"), .string("settings:locale-changed"),
+      .string("settings:hover-delay-changed"), .string("bus:resume-gap"), .string("session:joined"),
+      .string("session:left"),
+    ])
   shapes["ClaimOptions"] = Shape(
     kinds: [.object], required: ["accepts"],
     members: [
@@ -26883,15 +27685,52 @@ internal let requiredSchemas: [String: Shape] = {
                     "typeArguments": Shape(
                       kinds: [.object],
                       values: Shape(
-                        kinds: [.object], required: ["typeParameter"],
-                        members: [
-                          "typeParameter": Shape(
-                            kinds: [.string],
-                            pattern: [
-                              .step(Step(of: [65...90], min: 1, max: 1)),
-                              .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
-                            ])
-                        ], closed: ["typeParameter"]), minMembers: 1),
+                        kinds: [.object],
+                        oneOf: [
+                          Shape(
+                            kinds: [.object], required: ["typeParameter"],
+                            members: [
+                              "typeParameter": Shape(
+                                kinds: [.string],
+                                pattern: [
+                                  .step(Step(of: [65...90], min: 1, max: 1)),
+                                  .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                                ])
+                            ], closed: ["typeParameter"]),
+                          Shape(
+                            kinds: [.object], required: ["decided"],
+                            members: [
+                              "decided": Shape(
+                                kinds: [.object], required: ["by", "in"],
+                                members: [
+                                  "by": Shape(
+                                    kinds: [.object],
+                                    oneOf: [
+                                      Shape(
+                                        kinds: [.object], required: ["member"],
+                                        members: ["member": Shape(kinds: [.string], minLength: 1)],
+                                        closed: ["member"]),
+                                      Shape(
+                                        kinds: [.object], required: ["parameter"],
+                                        members: [
+                                          "parameter": Shape(
+                                            kinds: [.string],
+                                            pattern: [
+                                              .step(Step(of: [97...122], min: 1, max: 1)),
+                                              .step(
+                                                Step(of: [65...90, 97...122], min: 0, max: nil)),
+                                            ])
+                                        ], closed: ["parameter"]),
+                                    ]),
+                                  "in": Shape(
+                                    kinds: [.string],
+                                    enumeration: [
+                                      .string("takes"), .string("channels"), .string("request"),
+                                      .string("result"),
+                                    ]),
+                                ], closed: ["by", "in"])
+                            ], closed: ["decided"]),
+                        ]), minMembers: 1),
                   ], closed: ["$ref", "typeArguments"]),
                 Shape(
                   kinds: [.object], required: ["type", "description"],
@@ -26930,10 +27769,29 @@ internal let requiredSchemas: [String: Shape] = {
                       kinds: [.object], required: ["by", "in"],
                       members: [
                         "by": Shape(
-                          kinds: [.object], required: ["member"],
-                          members: ["member": Shape(kinds: [.string], minLength: 1)],
-                          closed: ["member"]),
-                        "in": Shape(kinds: [.string], enumeration: [.string("takes")]),
+                          kinds: [.object],
+                          oneOf: [
+                            Shape(
+                              kinds: [.object], required: ["member"],
+                              members: ["member": Shape(kinds: [.string], minLength: 1)],
+                              closed: ["member"]),
+                            Shape(
+                              kinds: [.object], required: ["parameter"],
+                              members: [
+                                "parameter": Shape(
+                                  kinds: [.string],
+                                  pattern: [
+                                    .step(Step(of: [97...122], min: 1, max: 1)),
+                                    .step(Step(of: [65...90, 97...122], min: 0, max: nil)),
+                                  ])
+                              ], closed: ["parameter"]),
+                          ]),
+                        "in": Shape(
+                          kinds: [.string],
+                          enumeration: [
+                            .string("takes"), .string("channels"), .string("request"),
+                            .string("result"),
+                          ]),
                       ], closed: ["by", "in"])
                   ], closed: ["decided"]),
               ]),
@@ -28214,6 +29072,11 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["entityTypes"],
     members: ["entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string]))],
     closed: ["entityTypes"])
+  shapes["Envelope"] = Shape(
+    kinds: [.object],
+    members: [
+      "correlationId": Shape(kinds: [.string], minLength: 1), "scope": Shape(ref: "ResourceId"),
+    ], closed: ["correlationId", "scope"])
   shapes["EphemeralEventId"] = Shape(
     kinds: [.string],
     pattern: [
@@ -30516,6 +31379,28 @@ internal let requiredSchemas: [String: Shape] = {
       "name": Shape(kinds: [.string]), "openedAt": Shape(kinds: [.integer], minimum: 0.0),
       "order": Shape(kinds: [.integer], minimum: 0.0), "storageUri": Shape(kinds: [.string]),
     ])
+  shapes["OperationName"] = Shape(
+    kinds: [.string],
+    enumeration: [
+      .string("bind:update-body"), .string("browse:resource-requested"),
+      .string("browse:resources-requested"), .string("browse:annotation-requested"),
+      .string("browse:annotation-history-requested"), .string("browse:events-requested"),
+      .string("browse:entity-types-requested"), .string("browse:tag-schemas-requested"),
+      .string("browse:engines-requested"), .string("browse:profiles-requested"),
+      .string("browse:kb-requested"), .string("browse:directory-requested"),
+      .string("frame:add-entity-type"), .string("frame:add-tag-schema"),
+      .string("gather:requested"), .string("gather:resource-requested"),
+      .string("gather:summary-requested"), .string("gather:referenced-by-requested"),
+      .string("gather:limits-requested"), .string("job:create"), .string("job:status-requested"),
+      .string("job:limits-requested"), .string("job:cancel-requested"), .string("job:claim"),
+      .string("mark:create-request"), .string("mark:commit"), .string("mark:delete"),
+      .string("mark:archive"), .string("mark:unarchive"), .string("mark:update-entity-types"),
+      .string("match:search-requested"), .string("match:resources-requested"),
+      .string("match:limits-requested"), .string("weave:rebuild"), .string("smelt:rebuild-anchors"),
+      .string("yield:create"), .string("yield:clone-persist"), .string("yield:update"),
+      .string("yield:clone-create"), .string("yield:clone-resource-requested"),
+      .string("yield:clone-token-requested"),
+    ])
   shapes["OutputStream"] = Shape(
     kinds: [.string], enumeration: [.string("stdout"), .string("stderr")])
   shapes["PdfClass"] = Shape(
@@ -31022,6 +31907,15 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["name", "found"],
     members: ["found": Shape(kinds: [.boolean]), "name": Shape(ref: "Runtime")],
     closed: ["found", "name"])
+  shapes["ScopedChannelName"] = Shape(
+    kinds: [.string],
+    enumeration: [
+      .string("yield:representation-added"), .string("yield:representation-removed"),
+      .string("mark:added"), .string("mark:removed"), .string("mark:body-updated"),
+      .string("mark:entity-tag-added"), .string("mark:entity-tag-removed"),
+      .string("mark:archived"), .string("mark:unarchived"), .string("job:started"),
+      .string("job:assigned"), .string("job:completed"), .string("job:failed"),
+    ])
   shapes["ScoredResource"] = Shape(
     kinds: [.object],
     allOf: [
@@ -31950,6 +32844,82 @@ internal let requiredSchemas: [String: Shape] = {
       "found": Shape(kinds: [.integer], minimum: 0.0),
       "next": Shape(kinds: [.integer], minimum: 0.0),
       "size": Shape(kinds: [.integer], minimum: 1.0),
+    ])
+  shapes["UnscopedChannelName"] = Shape(
+    kinds: [.string],
+    enumeration: [
+      .string("yield:created"), .string("yield:cloned"), .string("yield:updated"),
+      .string("yield:moved"), .string("yield:create"), .string("yield:clone-persist"),
+      .string("yield:update"), .string("yield:clone"), .string("yield:clone-token-requested"),
+      .string("yield:clone-resource-requested"), .string("yield:clone-create"),
+      .string("yield:create-ok"), .string("yield:create-failed"), .string("yield:clone-persist-ok"),
+      .string("yield:clone-persist-failed"), .string("yield:update-ok"),
+      .string("yield:update-failed"), .string("yield:clone-token-generated"),
+      .string("yield:clone-token-failed"), .string("yield:clone-resource-result"),
+      .string("yield:clone-resource-failed"), .string("yield:clone-created"),
+      .string("yield:clone-create-failed"), .string("mark:create-request"), .string("mark:delete"),
+      .string("mark:update-body"), .string("mark:archive"), .string("mark:unarchive"),
+      .string("mark:update-entity-types"), .string("mark:create-ok"), .string("mark:create-failed"),
+      .string("mark:commit"), .string("mark:commit-ok"), .string("mark:commit-failed"),
+      .string("mark:delete-ok"), .string("mark:delete-failed"), .string("mark:archive-ok"),
+      .string("mark:archive-failed"), .string("mark:unarchive-ok"),
+      .string("mark:unarchive-failed"), .string("mark:update-entity-types-ok"),
+      .string("mark:update-entity-types-failed"), .string("mark:body-update-failed"),
+      .string("mark:requested"), .string("mark:submit"), .string("mark:delegate-timeout"),
+      .string("mark:create-error"), .string("mark:delete-error"), .string("bind:body-error"),
+      .string("frame:entity-type-added"), .string("frame:tag-schema-added"),
+      .string("frame:add-entity-type"), .string("frame:add-tag-schema"),
+      .string("frame:entity-type-add-ok"), .string("frame:entity-type-add-failed"),
+      .string("frame:tag-schema-add-ok"), .string("frame:tag-schema-add-failed"),
+      .string("principal:profiled"), .string("principal:profile"), .string("bind:initiate"),
+      .string("bind:update-body"), .string("bind:body-updated"), .string("bind:body-update-failed"),
+      .string("match:search-requested"), .string("match:search-results"),
+      .string("match:search-failed"), .string("match:resources-requested"),
+      .string("match:resources-result"), .string("match:resources-failed"),
+      .string("match:limits-requested"), .string("match:limits-result"),
+      .string("match:limits-failed"), .string("gather:requested"), .string("gather:complete"),
+      .string("gather:failed"), .string("gather:resource-requested"),
+      .string("gather:resource-complete"), .string("gather:resource-failed"),
+      .string("gather:summary-requested"), .string("gather:summary-result"),
+      .string("gather:summary-failed"), .string("gather:referenced-by-requested"),
+      .string("gather:referenced-by-result"), .string("gather:referenced-by-failed"),
+      .string("gather:limits-requested"), .string("gather:limits-result"),
+      .string("gather:limits-failed"), .string("browse:resource-requested"),
+      .string("browse:resource-result"), .string("browse:resource-failed"),
+      .string("browse:resources-requested"), .string("browse:resources-result"),
+      .string("browse:resources-failed"), .string("browse:annotation-requested"),
+      .string("browse:annotation-result"), .string("browse:annotation-failed"),
+      .string("browse:events-requested"), .string("browse:events-result"),
+      .string("browse:events-failed"), .string("browse:annotation-history-requested"),
+      .string("browse:annotation-history-result"), .string("browse:annotation-history-failed"),
+      .string("browse:entity-types-requested"), .string("browse:entity-types-result"),
+      .string("browse:entity-types-failed"), .string("browse:tag-schemas-requested"),
+      .string("browse:tag-schemas-result"), .string("browse:tag-schemas-failed"),
+      .string("browse:engines-requested"), .string("browse:engines-result"),
+      .string("browse:engines-failed"), .string("browse:profiles-requested"),
+      .string("browse:profiles-result"), .string("browse:profiles-failed"),
+      .string("browse:kb-requested"), .string("browse:kb-result"), .string("browse:kb-failed"),
+      .string("browse:directory-requested"), .string("browse:directory-result"),
+      .string("browse:directory-failed"), .string("browse:click"), .string("browse:resource-open"),
+      .string("browse:resource-viewed"), .string("browse:entity-type-clicked"),
+      .string("panel:toggle"), .string("panel:open"), .string("panel:close"),
+      .string("shell:sidebar-toggle"), .string("tabs:close"), .string("tabs:reorder"),
+      .string("nav:link-clicked"), .string("nav:push"), .string("nav:external"),
+      .string("beckon:hover"), .string("beckon:focus"), .string("beckon:sparkle"),
+      .string("job:start"), .string("job:assign"), .string("job:report-progress"),
+      .string("job:complete"), .string("job:fail"), .string("job:checkpoint"),
+      .string("job:queued"), .string("job:cancel-requested"), .string("job:cancel"),
+      .string("job:limits-requested"), .string("job:limits-result"), .string("job:limits-failed"),
+      .string("job:status-requested"), .string("job:create"), .string("job:claim"),
+      .string("job:status-result"), .string("job:status-failed"), .string("job:created"),
+      .string("job:create-failed"), .string("job:claimed"), .string("job:claim-failed"),
+      .string("job:cancel-ok"), .string("job:cancel-failed"), .string("weave:applied"),
+      .string("smelt:settled"), .string("weave:rebuild"), .string("weave:rebuild-ok"),
+      .string("weave:rebuild-failed"), .string("smelt:rebuild-anchors"),
+      .string("smelt:rebuild-anchors-ok"), .string("smelt:rebuild-anchors-failed"),
+      .string("settings:theme-changed"), .string("settings:line-numbers-toggled"),
+      .string("settings:locale-changed"), .string("settings:hover-delay-changed"),
+      .string("bus:resume-gap"), .string("session:joined"), .string("session:left"),
     ])
   shapes["UpdateAnnotationBodyRequest"] = Shape(
     kinds: [.object], required: ["resourceId", "operations"],

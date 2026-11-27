@@ -48,8 +48,8 @@ export type BusFrame<T> = Readonly<
   }
 >;
 
-/** The envelope half, for `emit`: the routing facts, none of which belong in a channel's domain type. */
-export type BusEnvelope = Omit<BusFrame<never>, 'payload' | 'trace'>;
+/** The envelope half, for `emit`: the routing facts, none of which belong in a channel's domain type (Envelope). */
+export type BusEnvelope = Readonly<components['schemas']['Envelope']>;
 
 /**
  * RxJS-based event bus.

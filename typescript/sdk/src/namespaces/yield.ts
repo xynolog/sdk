@@ -176,13 +176,16 @@ export class YieldNamespace implements IYieldNamespace {
   async cloneToken(
     resourceId: ResourceId,
   ): Promise<CloneResourceWithTokenResponse> {
-    return this.wire.request('yield:clone-token-requested', { resourceId });
+    return (
+      await this.wire.request('yield:clone-token-requested', { resourceId })
+    ).response;
   }
 
   async fromToken(token: string): Promise<ResourceDescriptor> {
-    const result = await this.wire.request('yield:clone-resource-requested', {
-      token,
-    });
+    const { response: result } = await this.wire.request(
+      'yield:clone-resource-requested',
+      { token },
+    );
     return result.sourceResource as ResourceDescriptor;
   }
 

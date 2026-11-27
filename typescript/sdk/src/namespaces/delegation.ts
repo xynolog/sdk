@@ -220,7 +220,7 @@ export function delegated<C extends JobCompletion>(
 
     wire
       .request('job:create', job)
-      .then((created) => {
+      .then(({ response: created }) => {
         const { jobId } = created;
         if (jobId && !done) {
           activeJobId = jobId;

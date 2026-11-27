@@ -10,6 +10,7 @@ import BusLogCases (busLogCases)
 import CacheCases (cacheCases)
 import CacheDocumentCases (cacheDocumentCases)
 import ClientAssertionCases (clientAssertionCases)
+import ClientTypesCensus (clientTypesCensus)
 import ClockCases (cacheClockCases, clientClockCases, clockCensus, discoveryClockCases, httpClockCases, jobPollClockCases)
 import Control.Applicative ((<|>))
 import Control.Monad (forM, forM_, unless)
@@ -667,6 +668,8 @@ runCases root = do
   resourceCases root
   frameCases root
   shapeCases root
+  clientTypesCensus root
+  putStrLn "PASS Delivered has its schema's members"
   textCases root
   tokenStorageCases root
   signInStoreCases root

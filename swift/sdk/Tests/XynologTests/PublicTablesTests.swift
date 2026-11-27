@@ -102,7 +102,7 @@ private final class Answering: Transport {
   }
   _ = try await bus.emit(
     operation.failure, CommandError(message: "Not served here"),
-    correlationId: request.frame.correlationId)
+    correlationId: request.correlationId)
   #expect(transport.emitted == [[operation.failure.name, "c-1"]])
 }
 

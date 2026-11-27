@@ -21,7 +21,7 @@ public final class MatchStateUnit: StateUnit {
 
   private func answer(_ request: Delivered<MatchSearchRequest>) {
     let payload = request.payload
-    let id = request.frame.correlationId
+    let id = request.correlationId
     life.start { [weak self, match] in
       do {
         let found = try await match.search(payload).completed()

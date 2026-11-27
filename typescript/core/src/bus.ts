@@ -35,7 +35,7 @@ import { BUS_OPERATIONS, type BusOperationKey } from './bus-operations';
 import {
   BusRequestError,
   classifyFailureCode,
-  type BusReply,
+  type BusResult,
 } from './bus-request';
 import { XynologError } from './errors';
 import { readOfShape, said, within, type Fault, type Shape } from './required';
@@ -391,11 +391,11 @@ export class Bus {
    * subscribes to it (an unbridged reply pair gives no compile/runtime
    * signal).
    *
-   * The return type is INFERRED from the registry (`BusReply<Op>` = the
-   * result channel's `response` type, or `void`) — callers never annotate it.
-   * A result reply is a frame whose envelope carries the request's
-   * `correlationId` and whose payload is `{ response: T }` (data) or `{}`
-   * (void); the request matches on the envelope and reads `payload.response`.
+   * The payload is the operation's request channel's, and the return type is
+   * INFERRED from the registry (`BusResult<Op>`, the result channel's payload)
+   * — callers never annotate it. A result reply is a frame whose envelope
+   * carries the request's `correlationId`; the request matches on the
+   * envelope and resolves to the frame's payload, as its channel reads it.
    * A result or a failure that lacks a member its schema requires
    * (`CHANNEL_PAYLOADS`) rejects, as a `XynologError` coded `error` naming
    * the member; a failure's code that is none CommandError recognizes is
@@ -420,10 +420,10 @@ export class Bus {
    */
   async request<Op extends BusOperationKey>(
     operation: Op,
-    payload: Record<string, unknown>,
+    payload: EventMap[Op],
     timeoutMs = BUS_REQUEST_TIMEOUT_MS,
     signal?: AbortSignal,
-  ): Promise<BusReply<Op>> {
+  ): Promise<BusResult<Op>> {
     const bus = this.#transport;
     signal?.throwIfAborted();
     const correlationId = uuidV4();
@@ -473,7 +473,7 @@ export class Bus {
         filter(isDelivered),
         filter((frame) => frame.correlationId === correlationId),
         map(({ payload: e }) => {
-          const read = readAs(resultChannel as keyof EventMap, e);
+          const read = readAs(resultChannel, e);
           return 'fault' in read
             ? {
                 ok: false as const,
@@ -486,11 +486,7 @@ export class Bus {
                   },
                 ),
               }
-            : {
-                ok: true as const,
-                response: (read.payload as Record<string, unknown>)
-                  .response as BusReply<Op>,
-              };
+            : { ok: true as const, result: read.payload };
         }),
       ),
       bus.frames(failureChannel as keyof EventMap).pipe(
@@ -664,12 +660,7 @@ export class Bus {
       try {
         // The key goes on the ENVELOPE. A responder reads it from there and
         // echoes it back on one; no channel's domain type ever carries it.
-        await bus.emit(
-          operation as keyof EventMap,
-          payload as EventMap[keyof EventMap],
-          { correlationId },
-          ended,
-        );
+        await bus.emit(operation, payload, { correlationId }, ended);
       } catch (emitError) {
         releaseTracking?.();
         releaseTracking = undefined;
@@ -683,7 +674,7 @@ export class Bus {
       if (!result.ok) {
         throw result.error;
       }
-      return result.response;
+      return result.result;
     } finally {
       releaseTracking?.();
     }

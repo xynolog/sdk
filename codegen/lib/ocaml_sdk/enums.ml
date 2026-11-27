@@ -6,7 +6,7 @@
    tag, which is the union's constructors ([Records]), as a module of the
    OCaml SDK (ocaml/sdk/lib/enums.ml): a
    variant per member, and its name both ways. A member is a letter and then
-   letters, digits and . / + -, so it names a constructor; no two name the
+   letters, digits and . / + - :, so it names a constructor; no two name the
    same one, and no two enums name one module. *)
 
 let source = "protocol/specs/src"
@@ -29,14 +29,15 @@ let is_member value =
   && (match value.[0] with 'a' .. 'z' | 'A' .. 'Z' -> true | _ -> false)
   && String.for_all
        (function
-         | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '.' | '/' | '+' | '-' -> true
+         | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '.' | '/' | '+' | '-' | ':' ->
+             true
          | _ -> false)
        value
 
 let constructor value =
   String.capitalize_ascii
     (String.map
-       (function '.' | '/' | '-' -> '_' | c -> c)
+       (function '.' | '/' | '-' | ':' -> '_' | c -> c)
        (Text.replace_all ~sub:"+" ~by:"_plus" value))
 
 let module_name name = String.capitalize_ascii (Text.snake name)

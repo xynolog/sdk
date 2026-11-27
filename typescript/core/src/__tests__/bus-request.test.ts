@@ -127,7 +127,7 @@ describe('Bus.request', () => {
       correlationId: cid,
       payload: { response: { cancelled: true } },
     });
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 
   it('ignores result events with a non-matching correlationId', async () => {
@@ -146,7 +146,7 @@ describe('Bus.request', () => {
       payload: { response: { cancelled: false } },
     });
 
-    expect(await promise).toEqual({ cancelled: false });
+    expect(await promise).toEqual({ response: { cancelled: false } });
   });
 
   it('rejects with BusRequestError(bus.rejected) when a failure event arrives', async () => {
@@ -402,7 +402,7 @@ describe('Bus.request', () => {
       payload: { response: { cancelled: false } },
     });
 
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 
   it("re-throws emit's rejection without leaving the result subscription as an unhandled rejection", async () => {
@@ -517,7 +517,7 @@ describe('Bus.request attach gate', () => {
       correlationId: cid,
       payload: { response: { cancelled: true } },
     });
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 
   it('degraded waits — recovery via connecting → open releases the gate', async () => {
@@ -541,7 +541,7 @@ describe('Bus.request attach gate', () => {
       correlationId: cid,
       payload: { response: { cancelled: true } },
     });
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 
   it('closed rejects bus.closed without emitting and without burning the timeout', async () => {
@@ -646,7 +646,7 @@ describe('Bus.request attach gate', () => {
       correlationId: cid,
       payload: { response: { cancelled: true } },
     });
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 });
 
@@ -821,7 +821,7 @@ describe('Bus.request subscription fail-fast gate', () => {
       correlationId: cid,
       payload: { response: { cancelled: true } },
     });
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 });
 

@@ -1954,6 +1954,202 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "ChannelName",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("yield:created"),
+                Listed::Text("yield:cloned"),
+                Listed::Text("yield:updated"),
+                Listed::Text("yield:moved"),
+                Listed::Text("yield:representation-added"),
+                Listed::Text("yield:representation-removed"),
+                Listed::Text("yield:create"),
+                Listed::Text("yield:clone-persist"),
+                Listed::Text("yield:update"),
+                Listed::Text("yield:clone"),
+                Listed::Text("yield:clone-token-requested"),
+                Listed::Text("yield:clone-resource-requested"),
+                Listed::Text("yield:clone-create"),
+                Listed::Text("yield:create-ok"),
+                Listed::Text("yield:create-failed"),
+                Listed::Text("yield:clone-persist-ok"),
+                Listed::Text("yield:clone-persist-failed"),
+                Listed::Text("yield:update-ok"),
+                Listed::Text("yield:update-failed"),
+                Listed::Text("yield:clone-token-generated"),
+                Listed::Text("yield:clone-token-failed"),
+                Listed::Text("yield:clone-resource-result"),
+                Listed::Text("yield:clone-resource-failed"),
+                Listed::Text("yield:clone-created"),
+                Listed::Text("yield:clone-create-failed"),
+                Listed::Text("mark:added"),
+                Listed::Text("mark:removed"),
+                Listed::Text("mark:body-updated"),
+                Listed::Text("mark:entity-tag-added"),
+                Listed::Text("mark:entity-tag-removed"),
+                Listed::Text("mark:archived"),
+                Listed::Text("mark:unarchived"),
+                Listed::Text("mark:create-request"),
+                Listed::Text("mark:delete"),
+                Listed::Text("mark:update-body"),
+                Listed::Text("mark:archive"),
+                Listed::Text("mark:unarchive"),
+                Listed::Text("mark:update-entity-types"),
+                Listed::Text("mark:create-ok"),
+                Listed::Text("mark:create-failed"),
+                Listed::Text("mark:commit"),
+                Listed::Text("mark:commit-ok"),
+                Listed::Text("mark:commit-failed"),
+                Listed::Text("mark:delete-ok"),
+                Listed::Text("mark:delete-failed"),
+                Listed::Text("mark:archive-ok"),
+                Listed::Text("mark:archive-failed"),
+                Listed::Text("mark:unarchive-ok"),
+                Listed::Text("mark:unarchive-failed"),
+                Listed::Text("mark:update-entity-types-ok"),
+                Listed::Text("mark:update-entity-types-failed"),
+                Listed::Text("mark:body-update-failed"),
+                Listed::Text("mark:requested"),
+                Listed::Text("mark:submit"),
+                Listed::Text("mark:delegate-timeout"),
+                Listed::Text("mark:create-error"),
+                Listed::Text("mark:delete-error"),
+                Listed::Text("bind:body-error"),
+                Listed::Text("frame:entity-type-added"),
+                Listed::Text("frame:tag-schema-added"),
+                Listed::Text("frame:add-entity-type"),
+                Listed::Text("frame:add-tag-schema"),
+                Listed::Text("frame:entity-type-add-ok"),
+                Listed::Text("frame:entity-type-add-failed"),
+                Listed::Text("frame:tag-schema-add-ok"),
+                Listed::Text("frame:tag-schema-add-failed"),
+                Listed::Text("principal:profiled"),
+                Listed::Text("principal:profile"),
+                Listed::Text("bind:initiate"),
+                Listed::Text("bind:update-body"),
+                Listed::Text("bind:body-updated"),
+                Listed::Text("bind:body-update-failed"),
+                Listed::Text("match:search-requested"),
+                Listed::Text("match:search-results"),
+                Listed::Text("match:search-failed"),
+                Listed::Text("match:resources-requested"),
+                Listed::Text("match:resources-result"),
+                Listed::Text("match:resources-failed"),
+                Listed::Text("match:limits-requested"),
+                Listed::Text("match:limits-result"),
+                Listed::Text("match:limits-failed"),
+                Listed::Text("gather:requested"),
+                Listed::Text("gather:complete"),
+                Listed::Text("gather:failed"),
+                Listed::Text("gather:resource-requested"),
+                Listed::Text("gather:resource-complete"),
+                Listed::Text("gather:resource-failed"),
+                Listed::Text("gather:summary-requested"),
+                Listed::Text("gather:summary-result"),
+                Listed::Text("gather:summary-failed"),
+                Listed::Text("gather:referenced-by-requested"),
+                Listed::Text("gather:referenced-by-result"),
+                Listed::Text("gather:referenced-by-failed"),
+                Listed::Text("gather:limits-requested"),
+                Listed::Text("gather:limits-result"),
+                Listed::Text("gather:limits-failed"),
+                Listed::Text("browse:resource-requested"),
+                Listed::Text("browse:resource-result"),
+                Listed::Text("browse:resource-failed"),
+                Listed::Text("browse:resources-requested"),
+                Listed::Text("browse:resources-result"),
+                Listed::Text("browse:resources-failed"),
+                Listed::Text("browse:annotation-requested"),
+                Listed::Text("browse:annotation-result"),
+                Listed::Text("browse:annotation-failed"),
+                Listed::Text("browse:events-requested"),
+                Listed::Text("browse:events-result"),
+                Listed::Text("browse:events-failed"),
+                Listed::Text("browse:annotation-history-requested"),
+                Listed::Text("browse:annotation-history-result"),
+                Listed::Text("browse:annotation-history-failed"),
+                Listed::Text("browse:entity-types-requested"),
+                Listed::Text("browse:entity-types-result"),
+                Listed::Text("browse:entity-types-failed"),
+                Listed::Text("browse:tag-schemas-requested"),
+                Listed::Text("browse:tag-schemas-result"),
+                Listed::Text("browse:tag-schemas-failed"),
+                Listed::Text("browse:engines-requested"),
+                Listed::Text("browse:engines-result"),
+                Listed::Text("browse:engines-failed"),
+                Listed::Text("browse:profiles-requested"),
+                Listed::Text("browse:profiles-result"),
+                Listed::Text("browse:profiles-failed"),
+                Listed::Text("browse:kb-requested"),
+                Listed::Text("browse:kb-result"),
+                Listed::Text("browse:kb-failed"),
+                Listed::Text("browse:directory-requested"),
+                Listed::Text("browse:directory-result"),
+                Listed::Text("browse:directory-failed"),
+                Listed::Text("browse:click"),
+                Listed::Text("browse:resource-open"),
+                Listed::Text("browse:resource-viewed"),
+                Listed::Text("browse:entity-type-clicked"),
+                Listed::Text("panel:toggle"),
+                Listed::Text("panel:open"),
+                Listed::Text("panel:close"),
+                Listed::Text("shell:sidebar-toggle"),
+                Listed::Text("tabs:close"),
+                Listed::Text("tabs:reorder"),
+                Listed::Text("nav:link-clicked"),
+                Listed::Text("nav:push"),
+                Listed::Text("nav:external"),
+                Listed::Text("beckon:hover"),
+                Listed::Text("beckon:focus"),
+                Listed::Text("beckon:sparkle"),
+                Listed::Text("job:started"),
+                Listed::Text("job:assigned"),
+                Listed::Text("job:completed"),
+                Listed::Text("job:failed"),
+                Listed::Text("job:start"),
+                Listed::Text("job:assign"),
+                Listed::Text("job:report-progress"),
+                Listed::Text("job:complete"),
+                Listed::Text("job:fail"),
+                Listed::Text("job:checkpoint"),
+                Listed::Text("job:queued"),
+                Listed::Text("job:cancel-requested"),
+                Listed::Text("job:cancel"),
+                Listed::Text("job:limits-requested"),
+                Listed::Text("job:limits-result"),
+                Listed::Text("job:limits-failed"),
+                Listed::Text("job:status-requested"),
+                Listed::Text("job:create"),
+                Listed::Text("job:claim"),
+                Listed::Text("job:status-result"),
+                Listed::Text("job:status-failed"),
+                Listed::Text("job:created"),
+                Listed::Text("job:create-failed"),
+                Listed::Text("job:claimed"),
+                Listed::Text("job:claim-failed"),
+                Listed::Text("job:cancel-ok"),
+                Listed::Text("job:cancel-failed"),
+                Listed::Text("weave:applied"),
+                Listed::Text("smelt:settled"),
+                Listed::Text("weave:rebuild"),
+                Listed::Text("weave:rebuild-ok"),
+                Listed::Text("weave:rebuild-failed"),
+                Listed::Text("smelt:rebuild-anchors"),
+                Listed::Text("smelt:rebuild-anchors-ok"),
+                Listed::Text("smelt:rebuild-anchors-failed"),
+                Listed::Text("settings:theme-changed"),
+                Listed::Text("settings:line-numbers-toggled"),
+                Listed::Text("settings:locale-changed"),
+                Listed::Text("settings:hover-delay-changed"),
+                Listed::Text("bus:resume-gap"),
+                Listed::Text("session:joined"),
+                Listed::Text("session:left"),
+            ]),
+            ..NONE
+        },
+    ),
+    (
         "ClaimOptions",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -2241,610 +2437,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                (
-                    "defaults",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        min_items: Some(1),
-                        items: Some(&Shape {
-                            kinds: Some(&[Kind::Object]),
-                            required: &["method", "parameter", "value", "docs"],
-                            members: &[
-                                (
-                                    "docs",
-                                    Shape {
-                                        kinds: Some(&[Kind::String]),
-                                        min_length: Some(1),
-                                        ..NONE
-                                    },
-                                ),
-                                (
-                                    "method",
-                                    Shape {
-                                        kinds: Some(&[Kind::String]),
-                                        pattern: Some(&[
-                                            Term::Step(Step {
-                                                of: &[(97, 122)],
-                                                min: 1,
-                                                max: Some(1),
-                                            }),
-                                            Term::Step(Step {
-                                                of: &[(65, 90), (97, 122)],
-                                                min: 0,
-                                                max: None,
-                                            }),
-                                            Term::Step(Step {
-                                                of: &[(46, 46)],
-                                                min: 1,
-                                                max: Some(1),
-                                            }),
-                                            Term::Step(Step {
-                                                of: &[(97, 122)],
-                                                min: 1,
-                                                max: Some(1),
-                                            }),
-                                            Term::Step(Step {
-                                                of: &[(65, 90), (97, 122)],
-                                                min: 0,
-                                                max: None,
-                                            }),
-                                        ]),
-                                        ..NONE
-                                    },
-                                ),
-                                (
-                                    "option",
-                                    Shape {
-                                        kinds: Some(&[Kind::String]),
-                                        min_length: Some(1),
-                                        ..NONE
-                                    },
-                                ),
-                                (
-                                    "parameter",
-                                    Shape {
-                                        kinds: Some(&[Kind::String]),
-                                        min_length: Some(1),
-                                        ..NONE
-                                    },
-                                ),
-                                (
-                                    "schema",
-                                    Shape {
-                                        kinds: Some(&[Kind::Object]),
-                                        one_of: &[
-                                            Shape {
-                                                kinds: Some(&[Kind::Object]),
-                                                required: &["$ref"],
-                                                members: &[
-                                                    (
-                                                        "$ref",
-                                                        Shape {
-                                                            kinds: Some(&[Kind::String]),
-                                                            pattern: Some(&[
-                                                                Term::Step(Step {
-                                                                    of: &[(104, 104)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(116, 116)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(116, 116)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(112, 112)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(115, 115)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(58, 58)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(47, 47)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(47, 47)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(120, 120)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(121, 121)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(110, 110)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(111, 111)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(108, 108)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(111, 111)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(103, 103)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(46, 46)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(111, 111)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(114, 114)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(103, 103)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(47, 47)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(112, 112)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(114, 114)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(111, 111)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(116, 116)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(111, 111)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(99, 99)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(111, 111)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(108, 108)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(47, 47)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(65, 90)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(65, 90), (97, 122)],
-                                                                    min: 0,
-                                                                    max: None,
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(46, 46)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(106, 106)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(115, 115)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(111, 111)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(110, 110)],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Group(Group {
-                                                                    either: &[&[
-                                                                        Term::Step(Step {
-                                                                            of: &[(35, 35)],
-                                                                            min: 1,
-                                                                            max: Some(1),
-                                                                        }),
-                                                                        Term::Group(Group {
-                                                                            either: &[&[
-                                                                                Term::Step(Step {
-                                                                                    of: &[(47, 47)],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(
-                                                                                        112, 112,
-                                                                                    )],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(
-                                                                                        114, 114,
-                                                                                    )],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(
-                                                                                        111, 111,
-                                                                                    )],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(
-                                                                                        112, 112,
-                                                                                    )],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(
-                                                                                        101, 101,
-                                                                                    )],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(
-                                                                                        114, 114,
-                                                                                    )],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(
-                                                                                        116, 116,
-                                                                                    )],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(
-                                                                                        105, 105,
-                                                                                    )],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(
-                                                                                        101, 101,
-                                                                                    )],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(
-                                                                                        115, 115,
-                                                                                    )],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(47, 47)],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[(
-                                                                                        97, 122,
-                                                                                    )],
-                                                                                    min: 1,
-                                                                                    max: Some(1),
-                                                                                }),
-                                                                                Term::Step(Step {
-                                                                                    of: &[
-                                                                                        (65, 90),
-                                                                                        (97, 122),
-                                                                                    ],
-                                                                                    min: 0,
-                                                                                    max: None,
-                                                                                }),
-                                                                            ]],
-                                                                            min: 1,
-                                                                            max: None,
-                                                                        }),
-                                                                    ]],
-                                                                    min: 0,
-                                                                    max: Some(1),
-                                                                }),
-                                                            ]),
-                                                            ..NONE
-                                                        },
-                                                    ),
-                                                    (
-                                                        "typeArguments",
-                                                        Shape {
-                                                            kinds: Some(&[Kind::Object]),
-                                                            values: Some(&Shape {
-                                                                kinds: Some(&[Kind::Object]),
-                                                                required: &["typeParameter"],
-                                                                members: &[(
-                                                                    "typeParameter",
-                                                                    Shape {
-                                                                        kinds: Some(&[
-                                                                            Kind::String,
-                                                                        ]),
-                                                                        pattern: Some(&[
-                                                                            Term::Step(Step {
-                                                                                of: &[(65, 90)],
-                                                                                min: 1,
-                                                                                max: Some(1),
-                                                                            }),
-                                                                            Term::Step(Step {
-                                                                                of: &[
-                                                                                    (65, 90),
-                                                                                    (97, 122),
-                                                                                ],
-                                                                                min: 0,
-                                                                                max: None,
-                                                                            }),
-                                                                        ]),
-                                                                        ..NONE
-                                                                    },
-                                                                )],
-                                                                closed: Some(&["typeParameter"]),
-                                                                ..NONE
-                                                            }),
-                                                            min_members: Some(1),
-                                                            ..NONE
-                                                        },
-                                                    ),
-                                                ],
-                                                closed: Some(&["$ref", "typeArguments"]),
-                                                ..NONE
-                                            },
-                                            Shape {
-                                                kinds: Some(&[Kind::Object]),
-                                                required: &["type", "description"],
-                                                members: &[
-                                                    (
-                                                        "description",
-                                                        Shape {
-                                                            kinds: Some(&[Kind::String]),
-                                                            pattern: Some(&[
-                                                                Term::Step(Step {
-                                                                    of: &[(0, 1114111)],
-                                                                    min: 0,
-                                                                    max: None,
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[
-                                                                        (0, 8),
-                                                                        (14, 31),
-                                                                        (33, 159),
-                                                                        (161, 5759),
-                                                                        (5761, 8191),
-                                                                        (8203, 8231),
-                                                                        (8234, 8238),
-                                                                        (8240, 8286),
-                                                                        (8288, 12287),
-                                                                        (12289, 65278),
-                                                                        (65280, 1114111),
-                                                                    ],
-                                                                    min: 1,
-                                                                    max: Some(1),
-                                                                }),
-                                                                Term::Step(Step {
-                                                                    of: &[(0, 1114111)],
-                                                                    min: 0,
-                                                                    max: None,
-                                                                }),
-                                                            ]),
-                                                            ..NONE
-                                                        },
-                                                    ),
-                                                    (
-                                                        "format",
-                                                        Shape {
-                                                            kinds: Some(&[Kind::String]),
-                                                            enumeration: Some(&[Listed::Text(
-                                                                "date-time",
-                                                            )]),
-                                                            ..NONE
-                                                        },
-                                                    ),
-                                                    ("minimum", of(&[Kind::Integer])),
-                                                    (
-                                                        "type",
-                                                        Shape {
-                                                            kinds: Some(&[Kind::String]),
-                                                            enumeration: Some(&[
-                                                                Listed::Text("integer"),
-                                                                Listed::Text("string"),
-                                                                Listed::Text("boolean"),
-                                                            ]),
-                                                            ..NONE
-                                                        },
-                                                    ),
-                                                ],
-                                                closed: Some(&[
-                                                    "description",
-                                                    "format",
-                                                    "minimum",
-                                                    "type",
-                                                ]),
-                                                ..NONE
-                                            },
-                                            Shape {
-                                                kinds: Some(&[Kind::Object]),
-                                                required: &["typeParameter"],
-                                                members: &[(
-                                                    "typeParameter",
-                                                    Shape {
-                                                        kinds: Some(&[Kind::String]),
-                                                        pattern: Some(&[
-                                                            Term::Step(Step {
-                                                                of: &[(65, 90)],
-                                                                min: 1,
-                                                                max: Some(1),
-                                                            }),
-                                                            Term::Step(Step {
-                                                                of: &[(65, 90), (97, 122)],
-                                                                min: 0,
-                                                                max: None,
-                                                            }),
-                                                        ]),
-                                                        ..NONE
-                                                    },
-                                                )],
-                                                closed: Some(&["typeParameter"]),
-                                                ..NONE
-                                            },
-                                            Shape {
-                                                kinds: Some(&[Kind::Object]),
-                                                required: &["decided"],
-                                                members: &[(
-                                                    "decided",
-                                                    Shape {
-                                                        kinds: Some(&[Kind::Object]),
-                                                        required: &["by", "in"],
-                                                        members: &[
-                                                            (
-                                                                "by",
-                                                                Shape {
-                                                                    kinds: Some(&[Kind::Object]),
-                                                                    required: &["member"],
-                                                                    members: &[(
-                                                                        "member",
-                                                                        Shape {
-                                                                            kinds: Some(&[
-                                                                                Kind::String,
-                                                                            ]),
-                                                                            min_length: Some(1),
-                                                                            ..NONE
-                                                                        },
-                                                                    )],
-                                                                    closed: Some(&["member"]),
-                                                                    ..NONE
-                                                                },
-                                                            ),
-                                                            (
-                                                                "in",
-                                                                Shape {
-                                                                    kinds: Some(&[Kind::String]),
-                                                                    enumeration: Some(&[
-                                                                        Listed::Text("takes"),
-                                                                    ]),
-                                                                    ..NONE
-                                                                },
-                                                            ),
-                                                        ],
-                                                        closed: Some(&["by", "in"]),
-                                                        ..NONE
-                                                    },
-                                                )],
-                                                closed: Some(&["decided"]),
-                                                ..NONE
-                                            },
-                                        ],
-                                        ..NONE
-                                    },
-                                ),
-                                (
-                                    "sends",
-                                    Shape {
-                                        kinds: Some(&[Kind::String]),
-                                        pattern: Some(&[Term::Group(Group {
-                                            either: &[&[
-                                                Term::Step(Step {
-                                                    of: &[(47, 47)],
-                                                    min: 1,
-                                                    max: Some(1),
-                                                }),
-                                                Term::Step(Step {
-                                                    of: &[(65, 90), (97, 122)],
-                                                    min: 1,
-                                                    max: None,
-                                                }),
-                                            ]],
-                                            min: 1,
-                                            max: None,
-                                        })]),
-                                        ..NONE
-                                    },
-                                ),
-                            ],
-                            closed: Some(&[
-                                "docs",
-                                "method",
-                                "option",
-                                "parameter",
-                                "schema",
-                                "sends",
-                                "value",
-                            ]),
-                            ..NONE
-                        }),
-                        ..NONE
-                    },
-                ),
+                ("defaults", CLIENT_OPTION_DEFAULTS_DEFAULTS),
             ],
             closed: Some(&["$comment", "defaults"]),
             ..NONE
@@ -7121,6 +6714,25 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 },
             )],
             closed: Some(&["entityTypes"]),
+            ..NONE
+        },
+    ),
+    (
+        "Envelope",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            members: &[
+                (
+                    "correlationId",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                ("scope", reference("ResourceId")),
+            ],
+            closed: Some(&["correlationId", "scope"]),
             ..NONE
         },
     ),
@@ -14527,6 +14139,56 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "OperationName",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("bind:update-body"),
+                Listed::Text("browse:resource-requested"),
+                Listed::Text("browse:resources-requested"),
+                Listed::Text("browse:annotation-requested"),
+                Listed::Text("browse:annotation-history-requested"),
+                Listed::Text("browse:events-requested"),
+                Listed::Text("browse:entity-types-requested"),
+                Listed::Text("browse:tag-schemas-requested"),
+                Listed::Text("browse:engines-requested"),
+                Listed::Text("browse:profiles-requested"),
+                Listed::Text("browse:kb-requested"),
+                Listed::Text("browse:directory-requested"),
+                Listed::Text("frame:add-entity-type"),
+                Listed::Text("frame:add-tag-schema"),
+                Listed::Text("gather:requested"),
+                Listed::Text("gather:resource-requested"),
+                Listed::Text("gather:summary-requested"),
+                Listed::Text("gather:referenced-by-requested"),
+                Listed::Text("gather:limits-requested"),
+                Listed::Text("job:create"),
+                Listed::Text("job:status-requested"),
+                Listed::Text("job:limits-requested"),
+                Listed::Text("job:cancel-requested"),
+                Listed::Text("job:claim"),
+                Listed::Text("mark:create-request"),
+                Listed::Text("mark:commit"),
+                Listed::Text("mark:delete"),
+                Listed::Text("mark:archive"),
+                Listed::Text("mark:unarchive"),
+                Listed::Text("mark:update-entity-types"),
+                Listed::Text("match:search-requested"),
+                Listed::Text("match:resources-requested"),
+                Listed::Text("match:limits-requested"),
+                Listed::Text("weave:rebuild"),
+                Listed::Text("smelt:rebuild-anchors"),
+                Listed::Text("yield:create"),
+                Listed::Text("yield:clone-persist"),
+                Listed::Text("yield:update"),
+                Listed::Text("yield:clone-create"),
+                Listed::Text("yield:clone-resource-requested"),
+                Listed::Text("yield:clone-token-requested"),
+            ]),
+            ..NONE
+        },
+    ),
+    (
         "OutputStream",
         Shape {
             kinds: Some(&[Kind::String]),
@@ -16313,6 +15975,28 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("name", reference("Runtime")),
             ],
             closed: Some(&["found", "name"]),
+            ..NONE
+        },
+    ),
+    (
+        "ScopedChannelName",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("yield:representation-added"),
+                Listed::Text("yield:representation-removed"),
+                Listed::Text("mark:added"),
+                Listed::Text("mark:removed"),
+                Listed::Text("mark:body-updated"),
+                Listed::Text("mark:entity-tag-added"),
+                Listed::Text("mark:entity-tag-removed"),
+                Listed::Text("mark:archived"),
+                Listed::Text("mark:unarchived"),
+                Listed::Text("job:started"),
+                Listed::Text("job:assigned"),
+                Listed::Text("job:completed"),
+                Listed::Text("job:failed"),
+            ]),
             ..NONE
         },
     ),
@@ -19588,6 +19272,189 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "UnscopedChannelName",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("yield:created"),
+                Listed::Text("yield:cloned"),
+                Listed::Text("yield:updated"),
+                Listed::Text("yield:moved"),
+                Listed::Text("yield:create"),
+                Listed::Text("yield:clone-persist"),
+                Listed::Text("yield:update"),
+                Listed::Text("yield:clone"),
+                Listed::Text("yield:clone-token-requested"),
+                Listed::Text("yield:clone-resource-requested"),
+                Listed::Text("yield:clone-create"),
+                Listed::Text("yield:create-ok"),
+                Listed::Text("yield:create-failed"),
+                Listed::Text("yield:clone-persist-ok"),
+                Listed::Text("yield:clone-persist-failed"),
+                Listed::Text("yield:update-ok"),
+                Listed::Text("yield:update-failed"),
+                Listed::Text("yield:clone-token-generated"),
+                Listed::Text("yield:clone-token-failed"),
+                Listed::Text("yield:clone-resource-result"),
+                Listed::Text("yield:clone-resource-failed"),
+                Listed::Text("yield:clone-created"),
+                Listed::Text("yield:clone-create-failed"),
+                Listed::Text("mark:create-request"),
+                Listed::Text("mark:delete"),
+                Listed::Text("mark:update-body"),
+                Listed::Text("mark:archive"),
+                Listed::Text("mark:unarchive"),
+                Listed::Text("mark:update-entity-types"),
+                Listed::Text("mark:create-ok"),
+                Listed::Text("mark:create-failed"),
+                Listed::Text("mark:commit"),
+                Listed::Text("mark:commit-ok"),
+                Listed::Text("mark:commit-failed"),
+                Listed::Text("mark:delete-ok"),
+                Listed::Text("mark:delete-failed"),
+                Listed::Text("mark:archive-ok"),
+                Listed::Text("mark:archive-failed"),
+                Listed::Text("mark:unarchive-ok"),
+                Listed::Text("mark:unarchive-failed"),
+                Listed::Text("mark:update-entity-types-ok"),
+                Listed::Text("mark:update-entity-types-failed"),
+                Listed::Text("mark:body-update-failed"),
+                Listed::Text("mark:requested"),
+                Listed::Text("mark:submit"),
+                Listed::Text("mark:delegate-timeout"),
+                Listed::Text("mark:create-error"),
+                Listed::Text("mark:delete-error"),
+                Listed::Text("bind:body-error"),
+                Listed::Text("frame:entity-type-added"),
+                Listed::Text("frame:tag-schema-added"),
+                Listed::Text("frame:add-entity-type"),
+                Listed::Text("frame:add-tag-schema"),
+                Listed::Text("frame:entity-type-add-ok"),
+                Listed::Text("frame:entity-type-add-failed"),
+                Listed::Text("frame:tag-schema-add-ok"),
+                Listed::Text("frame:tag-schema-add-failed"),
+                Listed::Text("principal:profiled"),
+                Listed::Text("principal:profile"),
+                Listed::Text("bind:initiate"),
+                Listed::Text("bind:update-body"),
+                Listed::Text("bind:body-updated"),
+                Listed::Text("bind:body-update-failed"),
+                Listed::Text("match:search-requested"),
+                Listed::Text("match:search-results"),
+                Listed::Text("match:search-failed"),
+                Listed::Text("match:resources-requested"),
+                Listed::Text("match:resources-result"),
+                Listed::Text("match:resources-failed"),
+                Listed::Text("match:limits-requested"),
+                Listed::Text("match:limits-result"),
+                Listed::Text("match:limits-failed"),
+                Listed::Text("gather:requested"),
+                Listed::Text("gather:complete"),
+                Listed::Text("gather:failed"),
+                Listed::Text("gather:resource-requested"),
+                Listed::Text("gather:resource-complete"),
+                Listed::Text("gather:resource-failed"),
+                Listed::Text("gather:summary-requested"),
+                Listed::Text("gather:summary-result"),
+                Listed::Text("gather:summary-failed"),
+                Listed::Text("gather:referenced-by-requested"),
+                Listed::Text("gather:referenced-by-result"),
+                Listed::Text("gather:referenced-by-failed"),
+                Listed::Text("gather:limits-requested"),
+                Listed::Text("gather:limits-result"),
+                Listed::Text("gather:limits-failed"),
+                Listed::Text("browse:resource-requested"),
+                Listed::Text("browse:resource-result"),
+                Listed::Text("browse:resource-failed"),
+                Listed::Text("browse:resources-requested"),
+                Listed::Text("browse:resources-result"),
+                Listed::Text("browse:resources-failed"),
+                Listed::Text("browse:annotation-requested"),
+                Listed::Text("browse:annotation-result"),
+                Listed::Text("browse:annotation-failed"),
+                Listed::Text("browse:events-requested"),
+                Listed::Text("browse:events-result"),
+                Listed::Text("browse:events-failed"),
+                Listed::Text("browse:annotation-history-requested"),
+                Listed::Text("browse:annotation-history-result"),
+                Listed::Text("browse:annotation-history-failed"),
+                Listed::Text("browse:entity-types-requested"),
+                Listed::Text("browse:entity-types-result"),
+                Listed::Text("browse:entity-types-failed"),
+                Listed::Text("browse:tag-schemas-requested"),
+                Listed::Text("browse:tag-schemas-result"),
+                Listed::Text("browse:tag-schemas-failed"),
+                Listed::Text("browse:engines-requested"),
+                Listed::Text("browse:engines-result"),
+                Listed::Text("browse:engines-failed"),
+                Listed::Text("browse:profiles-requested"),
+                Listed::Text("browse:profiles-result"),
+                Listed::Text("browse:profiles-failed"),
+                Listed::Text("browse:kb-requested"),
+                Listed::Text("browse:kb-result"),
+                Listed::Text("browse:kb-failed"),
+                Listed::Text("browse:directory-requested"),
+                Listed::Text("browse:directory-result"),
+                Listed::Text("browse:directory-failed"),
+                Listed::Text("browse:click"),
+                Listed::Text("browse:resource-open"),
+                Listed::Text("browse:resource-viewed"),
+                Listed::Text("browse:entity-type-clicked"),
+                Listed::Text("panel:toggle"),
+                Listed::Text("panel:open"),
+                Listed::Text("panel:close"),
+                Listed::Text("shell:sidebar-toggle"),
+                Listed::Text("tabs:close"),
+                Listed::Text("tabs:reorder"),
+                Listed::Text("nav:link-clicked"),
+                Listed::Text("nav:push"),
+                Listed::Text("nav:external"),
+                Listed::Text("beckon:hover"),
+                Listed::Text("beckon:focus"),
+                Listed::Text("beckon:sparkle"),
+                Listed::Text("job:start"),
+                Listed::Text("job:assign"),
+                Listed::Text("job:report-progress"),
+                Listed::Text("job:complete"),
+                Listed::Text("job:fail"),
+                Listed::Text("job:checkpoint"),
+                Listed::Text("job:queued"),
+                Listed::Text("job:cancel-requested"),
+                Listed::Text("job:cancel"),
+                Listed::Text("job:limits-requested"),
+                Listed::Text("job:limits-result"),
+                Listed::Text("job:limits-failed"),
+                Listed::Text("job:status-requested"),
+                Listed::Text("job:create"),
+                Listed::Text("job:claim"),
+                Listed::Text("job:status-result"),
+                Listed::Text("job:status-failed"),
+                Listed::Text("job:created"),
+                Listed::Text("job:create-failed"),
+                Listed::Text("job:claimed"),
+                Listed::Text("job:claim-failed"),
+                Listed::Text("job:cancel-ok"),
+                Listed::Text("job:cancel-failed"),
+                Listed::Text("weave:applied"),
+                Listed::Text("smelt:settled"),
+                Listed::Text("weave:rebuild"),
+                Listed::Text("weave:rebuild-ok"),
+                Listed::Text("weave:rebuild-failed"),
+                Listed::Text("smelt:rebuild-anchors"),
+                Listed::Text("smelt:rebuild-anchors-ok"),
+                Listed::Text("smelt:rebuild-anchors-failed"),
+                Listed::Text("settings:theme-changed"),
+                Listed::Text("settings:line-numbers-toggled"),
+                Listed::Text("settings:locale-changed"),
+                Listed::Text("settings:hover-delay-changed"),
+                Listed::Text("bus:resume-gap"),
+                Listed::Text("session:joined"),
+                Listed::Text("session:left"),
+            ]),
+            ..NONE
+        },
+    ),
+    (
         "UpdateAnnotationBodyRequest",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -20861,3 +20728,692 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
 ];
+
+const CLIENT_OPTION_DEFAULTS_DEFAULTS_ITEMS_SCHEMA: Shape = Shape {
+    kinds: Some(&[Kind::Object]),
+    one_of: &[
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["$ref"],
+            members: &[
+                (
+                    "$ref",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[
+                            Term::Step(Step {
+                                of: &[(104, 104)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(116, 116)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(116, 116)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(112, 112)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(115, 115)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(58, 58)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(47, 47)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(47, 47)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(120, 120)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(121, 121)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(110, 110)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(111, 111)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(108, 108)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(111, 111)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(103, 103)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(46, 46)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(111, 111)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(114, 114)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(103, 103)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(47, 47)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(112, 112)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(114, 114)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(111, 111)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(116, 116)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(111, 111)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(99, 99)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(111, 111)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(108, 108)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(47, 47)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(65, 90)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(65, 90), (97, 122)],
+                                min: 0,
+                                max: None,
+                            }),
+                            Term::Step(Step {
+                                of: &[(46, 46)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(106, 106)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(115, 115)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(111, 111)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(110, 110)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Group(Group {
+                                either: &[&[
+                                    Term::Step(Step {
+                                        of: &[(35, 35)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Group(Group {
+                                        either: &[&[
+                                            Term::Step(Step {
+                                                of: &[(47, 47)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(112, 112)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(114, 114)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(111, 111)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(112, 112)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(101, 101)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(114, 114)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(116, 116)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(105, 105)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(101, 101)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(115, 115)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(47, 47)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(97, 122)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(65, 90), (97, 122)],
+                                                min: 0,
+                                                max: None,
+                                            }),
+                                        ]],
+                                        min: 1,
+                                        max: None,
+                                    }),
+                                ]],
+                                min: 0,
+                                max: Some(1),
+                            }),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "typeArguments",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        values: Some(&Shape {
+                            kinds: Some(&[Kind::Object]),
+                            one_of: &[
+                                Shape {
+                                    kinds: Some(&[Kind::Object]),
+                                    required: &["typeParameter"],
+                                    members: &[(
+                                        "typeParameter",
+                                        Shape {
+                                            kinds: Some(&[Kind::String]),
+                                            pattern: Some(&[
+                                                Term::Step(Step {
+                                                    of: &[(65, 90)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                                Term::Step(Step {
+                                                    of: &[(65, 90), (97, 122)],
+                                                    min: 0,
+                                                    max: None,
+                                                }),
+                                            ]),
+                                            ..NONE
+                                        },
+                                    )],
+                                    closed: Some(&["typeParameter"]),
+                                    ..NONE
+                                },
+                                Shape {
+                                    kinds: Some(&[Kind::Object]),
+                                    required: &["decided"],
+                                    members: &[(
+                                        "decided",
+                                        Shape {
+                                            kinds: Some(&[Kind::Object]),
+                                            required: &["by", "in"],
+                                            members: &[
+                                                (
+                                                    "by",
+                                                    Shape {
+                                                        kinds: Some(&[Kind::Object]),
+                                                        one_of: &[
+                                                            Shape {
+                                                                kinds: Some(&[Kind::Object]),
+                                                                required: &["member"],
+                                                                members: &[(
+                                                                    "member",
+                                                                    Shape {
+                                                                        kinds: Some(&[
+                                                                            Kind::String,
+                                                                        ]),
+                                                                        min_length: Some(1),
+                                                                        ..NONE
+                                                                    },
+                                                                )],
+                                                                closed: Some(&["member"]),
+                                                                ..NONE
+                                                            },
+                                                            Shape {
+                                                                kinds: Some(&[Kind::Object]),
+                                                                required: &["parameter"],
+                                                                members: &[(
+                                                                    "parameter",
+                                                                    Shape {
+                                                                        kinds: Some(&[
+                                                                            Kind::String,
+                                                                        ]),
+                                                                        pattern: Some(&[
+                                                                            Term::Step(Step {
+                                                                                of: &[(97, 122)],
+                                                                                min: 1,
+                                                                                max: Some(1),
+                                                                            }),
+                                                                            Term::Step(Step {
+                                                                                of: &[
+                                                                                    (65, 90),
+                                                                                    (97, 122),
+                                                                                ],
+                                                                                min: 0,
+                                                                                max: None,
+                                                                            }),
+                                                                        ]),
+                                                                        ..NONE
+                                                                    },
+                                                                )],
+                                                                closed: Some(&["parameter"]),
+                                                                ..NONE
+                                                            },
+                                                        ],
+                                                        ..NONE
+                                                    },
+                                                ),
+                                                (
+                                                    "in",
+                                                    Shape {
+                                                        kinds: Some(&[Kind::String]),
+                                                        enumeration: Some(&[
+                                                            Listed::Text("takes"),
+                                                            Listed::Text("channels"),
+                                                            Listed::Text("request"),
+                                                            Listed::Text("result"),
+                                                        ]),
+                                                        ..NONE
+                                                    },
+                                                ),
+                                            ],
+                                            closed: Some(&["by", "in"]),
+                                            ..NONE
+                                        },
+                                    )],
+                                    closed: Some(&["decided"]),
+                                    ..NONE
+                                },
+                            ],
+                            ..NONE
+                        }),
+                        min_members: Some(1),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["$ref", "typeArguments"]),
+            ..NONE
+        },
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["type", "description"],
+            members: &[
+                (
+                    "description",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                            Term::Step(Step {
+                                of: &[
+                                    (0, 8),
+                                    (14, 31),
+                                    (33, 159),
+                                    (161, 5759),
+                                    (5761, 8191),
+                                    (8203, 8231),
+                                    (8234, 8238),
+                                    (8240, 8286),
+                                    (8288, 12287),
+                                    (12289, 65278),
+                                    (65280, 1114111),
+                                ],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "format",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text("date-time")]),
+                        ..NONE
+                    },
+                ),
+                ("minimum", of(&[Kind::Integer])),
+                (
+                    "type",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[
+                            Listed::Text("integer"),
+                            Listed::Text("string"),
+                            Listed::Text("boolean"),
+                        ]),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["description", "format", "minimum", "type"]),
+            ..NONE
+        },
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["typeParameter"],
+            members: &[(
+                "typeParameter",
+                Shape {
+                    kinds: Some(&[Kind::String]),
+                    pattern: Some(&[
+                        Term::Step(Step {
+                            of: &[(65, 90)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(65, 90), (97, 122)],
+                            min: 0,
+                            max: None,
+                        }),
+                    ]),
+                    ..NONE
+                },
+            )],
+            closed: Some(&["typeParameter"]),
+            ..NONE
+        },
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["decided"],
+            members: &[(
+                "decided",
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["by", "in"],
+                    members: &[
+                        (
+                            "by",
+                            Shape {
+                                kinds: Some(&[Kind::Object]),
+                                one_of: &[
+                                    Shape {
+                                        kinds: Some(&[Kind::Object]),
+                                        required: &["member"],
+                                        members: &[(
+                                            "member",
+                                            Shape {
+                                                kinds: Some(&[Kind::String]),
+                                                min_length: Some(1),
+                                                ..NONE
+                                            },
+                                        )],
+                                        closed: Some(&["member"]),
+                                        ..NONE
+                                    },
+                                    Shape {
+                                        kinds: Some(&[Kind::Object]),
+                                        required: &["parameter"],
+                                        members: &[(
+                                            "parameter",
+                                            Shape {
+                                                kinds: Some(&[Kind::String]),
+                                                pattern: Some(&[
+                                                    Term::Step(Step {
+                                                        of: &[(97, 122)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                    Term::Step(Step {
+                                                        of: &[(65, 90), (97, 122)],
+                                                        min: 0,
+                                                        max: None,
+                                                    }),
+                                                ]),
+                                                ..NONE
+                                            },
+                                        )],
+                                        closed: Some(&["parameter"]),
+                                        ..NONE
+                                    },
+                                ],
+                                ..NONE
+                            },
+                        ),
+                        (
+                            "in",
+                            Shape {
+                                kinds: Some(&[Kind::String]),
+                                enumeration: Some(&[
+                                    Listed::Text("takes"),
+                                    Listed::Text("channels"),
+                                    Listed::Text("request"),
+                                    Listed::Text("result"),
+                                ]),
+                                ..NONE
+                            },
+                        ),
+                    ],
+                    closed: Some(&["by", "in"]),
+                    ..NONE
+                },
+            )],
+            closed: Some(&["decided"]),
+            ..NONE
+        },
+    ],
+    ..NONE
+};
+
+const CLIENT_OPTION_DEFAULTS_DEFAULTS_ITEMS: Shape = Shape {
+    kinds: Some(&[Kind::Object]),
+    required: &["method", "parameter", "value", "docs"],
+    members: &[
+        (
+            "docs",
+            Shape {
+                kinds: Some(&[Kind::String]),
+                min_length: Some(1),
+                ..NONE
+            },
+        ),
+        (
+            "method",
+            Shape {
+                kinds: Some(&[Kind::String]),
+                pattern: Some(&[
+                    Term::Step(Step {
+                        of: &[(97, 122)],
+                        min: 1,
+                        max: Some(1),
+                    }),
+                    Term::Step(Step {
+                        of: &[(65, 90), (97, 122)],
+                        min: 0,
+                        max: None,
+                    }),
+                    Term::Step(Step {
+                        of: &[(46, 46)],
+                        min: 1,
+                        max: Some(1),
+                    }),
+                    Term::Step(Step {
+                        of: &[(97, 122)],
+                        min: 1,
+                        max: Some(1),
+                    }),
+                    Term::Step(Step {
+                        of: &[(65, 90), (97, 122)],
+                        min: 0,
+                        max: None,
+                    }),
+                ]),
+                ..NONE
+            },
+        ),
+        (
+            "option",
+            Shape {
+                kinds: Some(&[Kind::String]),
+                min_length: Some(1),
+                ..NONE
+            },
+        ),
+        (
+            "parameter",
+            Shape {
+                kinds: Some(&[Kind::String]),
+                min_length: Some(1),
+                ..NONE
+            },
+        ),
+        ("schema", CLIENT_OPTION_DEFAULTS_DEFAULTS_ITEMS_SCHEMA),
+        (
+            "sends",
+            Shape {
+                kinds: Some(&[Kind::String]),
+                pattern: Some(&[Term::Group(Group {
+                    either: &[&[
+                        Term::Step(Step {
+                            of: &[(47, 47)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(65, 90), (97, 122)],
+                            min: 1,
+                            max: None,
+                        }),
+                    ]],
+                    min: 1,
+                    max: None,
+                })]),
+                ..NONE
+            },
+        ),
+    ],
+    closed: Some(&[
+        "docs",
+        "method",
+        "option",
+        "parameter",
+        "schema",
+        "sends",
+        "value",
+    ]),
+    ..NONE
+};
+
+const CLIENT_OPTION_DEFAULTS_DEFAULTS: Shape = Shape {
+    kinds: Some(&[Kind::Array]),
+    min_items: Some(1),
+    items: Some(&CLIENT_OPTION_DEFAULTS_DEFAULTS_ITEMS),
+    ..NONE
+};

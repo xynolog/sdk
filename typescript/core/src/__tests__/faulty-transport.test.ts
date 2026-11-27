@@ -59,9 +59,9 @@ describe('FaultyTransport.queueReply', () => {
     const r2 = await new Bus(transport).request(OP, {});
     const r3 = await new Bus(transport).request(OP, {});
 
-    expect(r1.total).toBe(1);
-    expect(r2.total).toBe(2);
-    expect(r3.total).toBe(99);
+    expect(r1.response.total).toBe(1);
+    expect(r2.response.total).toBe(2);
+    expect(r3.response.total).toBe(99);
 
     transport.dispose();
   });
@@ -80,8 +80,8 @@ describe('FaultyTransport.queueReply', () => {
     const r1 = await new Bus(transport).request(OP, {});
     const r2 = await new Bus(transport).request(OP, {});
 
-    expect(r1.total).toBe(1);
-    expect(r2.total).toBe(2);
+    expect(r1.response.total).toBe(1);
+    expect(r2.response.total).toBe(2);
 
     transport.dispose();
   });
@@ -101,7 +101,7 @@ describe('FaultyTransport.queueReply', () => {
     });
     // Second request (a B14-shaped retry) sees the NEXT page, not a replay.
     const r2 = await new Bus(transport).request(OP, {}, 1_000);
-    expect(r2.total).toBe(2);
+    expect(r2.response.total).toBe(2);
 
     transport.dispose();
   });

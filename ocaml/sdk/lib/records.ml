@@ -499,6 +499,37 @@ module Engine_with_limits = struct
         ]
 end
 
+module Envelope = struct
+  type t = {
+    correlation_id : string option;
+    scope : Identifiers.Resource_id.t option;
+  }
+
+  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* correlation_id = optional string "correlationId" members in
+        let* scope =
+          optional
+            (identifier Identifiers.Resource_id.of_string)
+            "scope" members
+        in
+        Ok { correlation_id; scope }
+    | _ -> malformed ""
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("correlationId", Option.map json_string value.correlation_id);
+          ( "scope",
+            Option.map (json_id Identifiers.Resource_id.to_string) value.scope
+          );
+        ]
+end
+
 module Fault = struct
   type t = { member : string; reason : Enums.Frame_refusal_reason.t }
 
@@ -8921,7 +8952,7 @@ module Client_discovery_absent_reasons_item = struct
 end
 
 module
-  Client_option_defaults_defaults_item_schema_reference_type_arguments_value =
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter =
 struct
   type t = { type_parameter : string }
 
@@ -8931,6 +8962,32 @@ struct
 
   let to_json (value : t) =
     write [ ("typeParameter", Some (json_string value.type_parameter)) ]
+end
+
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member =
+struct
+  type t = { member : string }
+
+  let project fields =
+    let reader = start fields in
+    { member = required reader string "member" }
+
+  let to_json (value : t) =
+    write [ ("member", Some (json_string value.member)) ]
+end
+
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter =
+struct
+  type t = { parameter : string }
+
+  let project fields =
+    let reader = start fields in
+    { parameter = required reader string "parameter" }
+
+  let to_json (value : t) =
+    write [ ("parameter", Some (json_string value.parameter)) ]
 end
 
 module Client_option_defaults_defaults_item_schema_date_time = struct
@@ -8993,7 +9050,8 @@ module Client_option_defaults_defaults_item_schema_type_parameter = struct
     write [ ("typeParameter", Some (json_string value.type_parameter)) ]
 end
 
-module Client_option_defaults_defaults_item_schema_decided_decided_by = struct
+module Client_option_defaults_defaults_item_schema_decided_decided_by_by_member =
+struct
   type t = { member : string }
 
   let project fields =
@@ -9002,6 +9060,19 @@ module Client_option_defaults_defaults_item_schema_decided_decided_by = struct
 
   let to_json (value : t) =
     write [ ("member", Some (json_string value.member)) ]
+end
+
+module
+  Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter =
+struct
+  type t = { parameter : string }
+
+  let project fields =
+    let reader = start fields in
+    { parameter = required reader string "parameter" }
+
+  let to_json (value : t) =
+    write [ ("parameter", Some (json_string value.parameter)) ]
 end
 
 module Client_refresh_queries_item_asks_value = struct
@@ -14414,77 +14485,118 @@ module Archivist_engines_actors = struct
       ]
 end
 
-module Client_option_defaults_defaults_item_schema_reference = struct
-  type t = {
-    field_ref : string;
-    type_arguments :
-      (string
-      * Client_option_defaults_defaults_item_schema_reference_type_arguments_value
-        .t)
-      list
-      option;
-  }
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by =
+struct
+  type t =
+    | ByMember of
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member
+        .t
+    | ByParameter of
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter
+        .t
 
-  let project fields =
-    let reader = start fields in
-    {
-      field_ref = required reader string "$ref";
-      type_arguments =
-        maybe reader
-          (map
-             (record
-                Client_option_defaults_defaults_item_schema_reference_type_arguments_value
-                .project))
-          "typeArguments";
-    }
-
-  let to_json (value : t) =
-    write
+  let members =
+    [
       [
-        ("$ref", Some (json_string value.field_ref));
-        ( "typeArguments",
-          Option.map
-            (json_map
-               Client_option_defaults_defaults_item_schema_reference_type_arguments_value
-               .to_json)
-            value.type_arguments );
-      ]
+        {
+          kind = Object_kind;
+          required = [ "member" ];
+          allowed = Some [ "member" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "parameter" ];
+          allowed = Some [ "parameter" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 ->
+        ByMember
+          ((record
+              Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member
+              .project)
+             value)
+    | 1 ->
+        ByParameter
+          ((record
+              Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter
+              .project)
+             value)
+    | _ -> assert false
+
+  let to_json = function
+    | ByMember value ->
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member
+        .to_json value
+    | ByParameter value ->
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter
+        .to_json value
 end
 
-module Client_option_defaults_defaults_item_schema_decided_decided = struct
-  module In_ = struct
-    type t = Takes
+module Client_option_defaults_defaults_item_schema_decided_decided_by = struct
+  type t =
+    | ByMember of
+        Client_option_defaults_defaults_item_schema_decided_decided_by_by_member
+        .t
+    | ByParameter of
+        Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter
+        .t
 
-    let to_string = function Takes -> "takes"
-    let of_string = function "takes" -> Some Takes | _ -> None
-  end
-
-  type t = {
-    by : Client_option_defaults_defaults_item_schema_decided_decided_by.t;
-    in_ : In_.t;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      by =
-        required reader
-          (record
-             Client_option_defaults_defaults_item_schema_decided_decided_by
-             .project)
-          "by";
-      in_ = required reader (enum In_.of_string) "in";
-    }
-
-  let to_json (value : t) =
-    write
+  let members =
+    [
       [
-        ( "by",
-          Some
-            (Client_option_defaults_defaults_item_schema_decided_decided_by
-             .to_json value.by) );
-        ("in", Some ((json_enum In_.to_string) value.in_));
-      ]
+        {
+          kind = Object_kind;
+          required = [ "member" ];
+          allowed = Some [ "member" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "parameter" ];
+          allowed = Some [ "parameter" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 ->
+        ByMember
+          ((record
+              Client_option_defaults_defaults_item_schema_decided_decided_by_by_member
+              .project)
+             value)
+    | 1 ->
+        ByParameter
+          ((record
+              Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter
+              .project)
+             value)
+    | _ -> assert false
+
+  let to_json = function
+    | ByMember value ->
+        Client_option_defaults_defaults_item_schema_decided_decided_by_by_member
+        .to_json value
+    | ByParameter value ->
+        Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter
+        .to_json value
 end
 
 module Client_refresh_queries_item_asks = struct
@@ -17374,28 +17486,95 @@ module Anchored_text_entry = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Client_option_defaults_defaults_item_schema_decided = struct
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided =
+struct
+  module In_ = struct
+    type t = Takes | Channels | Request | Result
+
+    let to_string = function
+      | Takes -> "takes"
+      | Channels -> "channels"
+      | Request -> "request"
+      | Result -> "result"
+
+    let of_string = function
+      | "takes" -> Some Takes
+      | "channels" -> Some Channels
+      | "request" -> Some Request
+      | "result" -> Some Result
+      | _ -> None
+  end
+
   type t = {
-    decided : Client_option_defaults_defaults_item_schema_decided_decided.t;
+    by :
+      Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by
+      .t;
+    in_ : In_.t;
   }
 
   let project fields =
     let reader = start fields in
     {
-      decided =
+      by =
         required reader
-          (record
-             Client_option_defaults_defaults_item_schema_decided_decided.project)
-          "decided";
+          Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by
+          .read "by";
+      in_ = required reader (enum In_.of_string) "in";
     }
 
   let to_json (value : t) =
     write
       [
-        ( "decided",
+        ( "by",
           Some
-            (Client_option_defaults_defaults_item_schema_decided_decided.to_json
-               value.decided) );
+            (Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by
+             .to_json value.by) );
+        ("in", Some ((json_enum In_.to_string) value.in_));
+      ]
+end
+
+module Client_option_defaults_defaults_item_schema_decided_decided = struct
+  module In_ = struct
+    type t = Takes | Channels | Request | Result
+
+    let to_string = function
+      | Takes -> "takes"
+      | Channels -> "channels"
+      | Request -> "request"
+      | Result -> "result"
+
+    let of_string = function
+      | "takes" -> Some Takes
+      | "channels" -> Some Channels
+      | "request" -> Some Request
+      | "result" -> Some Result
+      | _ -> None
+  end
+
+  type t = {
+    by : Client_option_defaults_defaults_item_schema_decided_decided_by.t;
+    in_ : In_.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      by =
+        required reader
+          Client_option_defaults_defaults_item_schema_decided_decided_by.read
+          "by";
+      in_ = required reader (enum In_.of_string) "in";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ( "by",
+          Some
+            (Client_option_defaults_defaults_item_schema_decided_decided_by
+             .to_json value.by) );
+        ("in", Some ((json_enum In_.to_string) value.in_));
       ]
 end
 
@@ -20100,93 +20279,59 @@ module Job_stored_progress = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Client_option_defaults_defaults_item_schema = struct
-  type t =
-    | Reference of Client_option_defaults_defaults_item_schema_reference.t
-    | DateTime of Client_option_defaults_defaults_item_schema_date_time.t
-    | TypeParameter of
-        Client_option_defaults_defaults_item_schema_type_parameter.t
-    | Decided of Client_option_defaults_defaults_item_schema_decided.t
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided =
+struct
+  type t = {
+    decided :
+      Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided
+      .t;
+  }
 
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "$ref" ];
-          allowed = Some [ "$ref"; "typeArguments" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "type"; "description" ];
-          allowed = Some [ "type"; "minimum"; "format"; "description" ];
-          fixed =
-            [
-              ( "type",
-                [
-                  Text_value "integer";
-                  Text_value "string";
-                  Text_value "boolean";
-                ] );
-              ("format", [ Text_value "date-time" ]);
-            ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "typeParameter" ];
-          allowed = Some [ "typeParameter" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "decided" ];
-          allowed = Some [ "decided" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-    ]
+  let project fields =
+    let reader = start fields in
+    {
+      decided =
+        required reader
+          (record
+             Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided
+             .project)
+          "decided";
+    }
 
-  let read value =
-    match member members value with
-    | 0 ->
-        Reference
-          ((record Client_option_defaults_defaults_item_schema_reference.project)
-             value)
-    | 1 ->
-        DateTime
-          ((record Client_option_defaults_defaults_item_schema_date_time.project)
-             value)
-    | 2 ->
-        TypeParameter
-          ((record
-              Client_option_defaults_defaults_item_schema_type_parameter.project)
-             value)
-    | 3 ->
-        Decided
-          ((record Client_option_defaults_defaults_item_schema_decided.project)
-             value)
-    | _ -> assert false
+  let to_json (value : t) =
+    write
+      [
+        ( "decided",
+          Some
+            (Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided
+             .to_json value.decided) );
+      ]
+end
 
-  let to_json = function
-    | Reference value ->
-        Client_option_defaults_defaults_item_schema_reference.to_json value
-    | DateTime value ->
-        Client_option_defaults_defaults_item_schema_date_time.to_json value
-    | TypeParameter value ->
-        Client_option_defaults_defaults_item_schema_type_parameter.to_json value
-    | Decided value ->
-        Client_option_defaults_defaults_item_schema_decided.to_json value
+module Client_option_defaults_defaults_item_schema_decided = struct
+  type t = {
+    decided : Client_option_defaults_defaults_item_schema_decided_decided.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      decided =
+        required reader
+          (record
+             Client_option_defaults_defaults_item_schema_decided_decided.project)
+          "decided";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ( "decided",
+          Some
+            (Client_option_defaults_defaults_item_schema_decided_decided.to_json
+               value.decided) );
+      ]
 end
 
 module Conformance_step = struct
@@ -21960,43 +22105,62 @@ module Gathered_context_focus_resource = struct
       ]
 end
 
-module Client_option_defaults_defaults_item = struct
-  type t = {
-    method_ : string;
-    parameter : string;
-    option : string option;
-    value : Yojson.Raw.t;
-    schema : Client_option_defaults_defaults_item_schema.t option;
-    sends : string option;
-    docs : string;
-  }
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value =
+struct
+  type t =
+    | TypeParameter of
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter
+        .t
+    | Decided of
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided
+        .t
 
-  let project fields =
-    let reader = start fields in
-    {
-      method_ = required reader string "method";
-      parameter = required reader string "parameter";
-      option = maybe reader string "option";
-      value = required reader raw "value";
-      schema =
-        maybe reader Client_option_defaults_defaults_item_schema.read "schema";
-      sends = maybe reader string "sends";
-      docs = required reader string "docs";
-    }
-
-  let to_json (value : t) =
-    write
+  let members =
+    [
       [
-        ("method", Some (json_string value.method_));
-        ("parameter", Some (json_string value.parameter));
-        ("option", Option.map json_string value.option);
-        ("value", Some (json_raw value.value));
-        ( "schema",
-          Option.map Client_option_defaults_defaults_item_schema.to_json
-            value.schema );
-        ("sends", Option.map json_string value.sends);
-        ("docs", Some (json_string value.docs));
-      ]
+        {
+          kind = Object_kind;
+          required = [ "typeParameter" ];
+          allowed = Some [ "typeParameter" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "decided" ];
+          allowed = Some [ "decided" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 ->
+        TypeParameter
+          ((record
+              Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter
+              .project)
+             value)
+    | 1 ->
+        Decided
+          ((record
+              Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided
+              .project)
+             value)
+    | _ -> assert false
+
+  let to_json = function
+    | TypeParameter value ->
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter
+        .to_json value
+    | Decided value ->
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided
+        .to_json value
 end
 
 module Inference_spec = struct
@@ -22044,13 +22208,14 @@ end
 
 module Annotation = struct
   module Field_context = struct
-    type t = Field_context
+    type t = Http___www_w3_org_ns_anno_jsonld
 
     let to_string = function
-      | Field_context -> "http://www.w3.org/ns/anno.jsonld"
+      | Http___www_w3_org_ns_anno_jsonld -> "http://www.w3.org/ns/anno.jsonld"
 
     let of_string = function
-      | "http://www.w3.org/ns/anno.jsonld" -> Some Field_context
+      | "http://www.w3.org/ns/anno.jsonld" ->
+          Some Http___www_w3_org_ns_anno_jsonld
       | _ -> None
   end
 
@@ -22277,40 +22442,6 @@ module Job_claimed_result = struct
 
   let to_model value =
     Models.decode Models.job_claimed_result
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Client_option_defaults = struct
-  type t = {
-    field_comment : string;
-    defaults : Client_option_defaults_defaults_item.t list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_comment = required reader string "$comment";
-      defaults =
-        required reader
-          (list (record Client_option_defaults_defaults_item.project))
-          "defaults";
-    }
-
-  let of_model (model : [ `ClientOptionDefaults ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("$comment", Some (json_string value.field_comment));
-        ( "defaults",
-          Some
-            ((json_list Client_option_defaults_defaults_item.to_json)
-               value.defaults) );
-      ]
-
-  let to_model value =
-    Models.decode Models.client_option_defaults
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -22556,6 +22687,42 @@ module Job = struct
 
   let to_model value =
     Models.decode Models.job (Yojson.Raw.to_string (to_json value))
+end
+
+module Client_option_defaults_defaults_item_schema_reference = struct
+  type t = {
+    field_ref : string;
+    type_arguments :
+      (string
+      * Client_option_defaults_defaults_item_schema_reference_type_arguments_value
+        .t)
+      list
+      option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_ref = required reader string "$ref";
+      type_arguments =
+        maybe reader
+          (map
+             Client_option_defaults_defaults_item_schema_reference_type_arguments_value
+             .read)
+          "typeArguments";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("$ref", Some (json_string value.field_ref));
+        ( "typeArguments",
+          Option.map
+            (json_map
+               Client_option_defaults_defaults_item_schema_reference_type_arguments_value
+               .to_json)
+            value.type_arguments );
+      ]
 end
 
 module Conformance_driver_line = struct
@@ -23149,6 +23316,95 @@ module Gathered_context_focus_annotation = struct
       ]
 end
 
+module Client_option_defaults_defaults_item_schema = struct
+  type t =
+    | Reference of Client_option_defaults_defaults_item_schema_reference.t
+    | DateTime of Client_option_defaults_defaults_item_schema_date_time.t
+    | TypeParameter of
+        Client_option_defaults_defaults_item_schema_type_parameter.t
+    | Decided of Client_option_defaults_defaults_item_schema_decided.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "$ref" ];
+          allowed = Some [ "$ref"; "typeArguments" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "type"; "description" ];
+          allowed = Some [ "type"; "minimum"; "format"; "description" ];
+          fixed =
+            [
+              ( "type",
+                [
+                  Text_value "integer";
+                  Text_value "string";
+                  Text_value "boolean";
+                ] );
+              ("format", [ Text_value "date-time" ]);
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "typeParameter" ];
+          allowed = Some [ "typeParameter" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "decided" ];
+          allowed = Some [ "decided" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 ->
+        Reference
+          ((record Client_option_defaults_defaults_item_schema_reference.project)
+             value)
+    | 1 ->
+        DateTime
+          ((record Client_option_defaults_defaults_item_schema_date_time.project)
+             value)
+    | 2 ->
+        TypeParameter
+          ((record
+              Client_option_defaults_defaults_item_schema_type_parameter.project)
+             value)
+    | 3 ->
+        Decided
+          ((record Client_option_defaults_defaults_item_schema_decided.project)
+             value)
+    | _ -> assert false
+
+  let to_json = function
+    | Reference value ->
+        Client_option_defaults_defaults_item_schema_reference.to_json value
+    | DateTime value ->
+        Client_option_defaults_defaults_item_schema_date_time.to_json value
+    | TypeParameter value ->
+        Client_option_defaults_defaults_item_schema_type_parameter.to_json value
+    | Decided value ->
+        Client_option_defaults_defaults_item_schema_decided.to_json value
+end
+
 module Browse_annotation_result = struct
   type t = { response : Get_annotation_response.t }
 
@@ -23278,6 +23534,45 @@ module Knowledge_graph_nodes_item = struct
     | GraphAnnotationNode value -> Graph_annotation_node.to_json value
 end
 
+module Client_option_defaults_defaults_item = struct
+  type t = {
+    method_ : string;
+    parameter : string;
+    option : string option;
+    value : Yojson.Raw.t;
+    schema : Client_option_defaults_defaults_item_schema.t option;
+    sends : string option;
+    docs : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      method_ = required reader string "method";
+      parameter = required reader string "parameter";
+      option = maybe reader string "option";
+      value = required reader raw "value";
+      schema =
+        maybe reader Client_option_defaults_defaults_item_schema.read "schema";
+      sends = maybe reader string "sends";
+      docs = required reader string "docs";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("method", Some (json_string value.method_));
+        ("parameter", Some (json_string value.parameter));
+        ("option", Option.map json_string value.option);
+        ("value", Some (json_raw value.value));
+        ( "schema",
+          Option.map Client_option_defaults_defaults_item_schema.to_json
+            value.schema );
+        ("sends", Option.map json_string value.sends);
+        ("docs", Some (json_string value.docs));
+      ]
+end
+
 module Knowledge_graph = struct
   type t = {
     nodes : Knowledge_graph_nodes_item.t list;
@@ -23311,6 +23606,40 @@ module Knowledge_graph = struct
 
   let to_model value =
     Models.decode Models.knowledge_graph (Yojson.Raw.to_string (to_json value))
+end
+
+module Client_option_defaults = struct
+  type t = {
+    field_comment : string;
+    defaults : Client_option_defaults_defaults_item.t list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_comment = required reader string "$comment";
+      defaults =
+        required reader
+          (list (record Client_option_defaults_defaults_item.project))
+          "defaults";
+    }
+
+  let of_model (model : [ `ClientOptionDefaults ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("$comment", Some (json_string value.field_comment));
+        ( "defaults",
+          Some
+            ((json_list Client_option_defaults_defaults_item.to_json)
+               value.defaults) );
+      ]
+
+  let to_model value =
+    Models.decode Models.client_option_defaults
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Gathered_context = struct

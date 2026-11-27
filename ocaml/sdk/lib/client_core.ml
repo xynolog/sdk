@@ -167,7 +167,7 @@ let delegation t = t.delegation
 
 let emit t ?scope ?correlation_id channel payload =
   Http_wire.emit t.http ~client_id:t.client_id ?scope ?correlation_id channel
-    payload
+    (Bus_registry.encode payload)
 
 let request t ?(timeout_ms = t.timing.bus_request_timeout_ms)
     ?normalize_refusals operation payload =
@@ -202,7 +202,7 @@ type error =
 
 let ask t operation payload =
   try
-    match request t operation (Bus_registry.encode payload) with
+    match request t operation payload with
     | Ok (Subscription.Result reply) -> Ok reply
     | Ok (Subscription.Failure failure) ->
         Error (Refused (Http_wire.Bus (Http_wire.bus_failure failure)))
@@ -228,11 +228,11 @@ let publish t ?correlation_id channel payload =
             }))
 
 let signal t ?scope channel payload =
-  ignore (emit t ?scope channel (Bus_registry.encode payload))
+  ignore (emit t ?scope channel payload)
 
 let drive t ?scope channel payload =
   try
-    let body = emit t ?scope channel (Bus_registry.encode payload) in
+    let body = emit t ?scope channel payload in
     let value =
       match Yojson.Safe.from_string body with
       | `Assoc fields -> (
