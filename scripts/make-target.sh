@@ -283,6 +283,9 @@ case "${1:-}" in
       cd /tmp/sdk/ocaml/sdk
       dune build @all @opam
       dune tools install ocamlformat
+      # The ocamlformat lock is solved here, through the same repositories,
+      # so its sources are held to GitHub as the committed locks are.
+      python3 ../../build-tools/ocaml/opam-overlay.py sources _build/.dev-tools.locks/ocamlformat
       dune build @fmt
       python3 test/check-installed-api.py
       python3 probes/check-interface.py
@@ -305,8 +308,10 @@ case "${1:-}" in
     # has, each base module a generated one imports stays below it, and every
     # SDK declares every item of every contract Protocol states, each schema
     # of which Typing gives a form, reading every keyword Protocol states, and
-    # the OCaml SDK holds as raw JSON only what Typing gives no type.
+    # the OCaml SDK holds as raw JSON only what Typing gives no type. The
+    # pinned opam overlay is what the pinned opam repositories derive.
     in_container xynolog-ocaml-toolchain '
+      python3 /tmp/sdk/build-tools/ocaml/opam-overlay.py check
       cd /tmp/sdk/codegen
       dune build @all @opam
       dune build @fmt
