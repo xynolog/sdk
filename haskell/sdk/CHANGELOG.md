@@ -61,6 +61,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A map whose schema names its keys by a schema of their own is keyed by that
+  schema's type: `inferenceSpecProviders` is a
+  `Map InferenceProvider Provider`, and `serviceTelemetryTelemetrySdk` is
+  keyed by `ServiceTelemetryTelemetrySpansItemServicesItem`, where each was a
+  `KeyMap`. An enumeration a map is keyed by is `Ord`, `FromJSONKey` and
+  `ToJSONKey`.
 - A frame's refusal is `FrameRefusal` of `Xynolog.Types`, the type of
   Protocol's `client/types/FrameRefusal.json`, where `Xynolog.Transport`
   declared a record of its own; `Xynolog.Bus` and `Xynolog.Transport` export
