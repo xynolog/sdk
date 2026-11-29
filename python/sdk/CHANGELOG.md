@@ -70,9 +70,6 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- Each rule of `xynolog.retry` reads Protocol's `retry/rules.json`, which
-  the package carries as the generated `xynolog.types.RetryRules`, where it
-  restated the table's statuses and methods.
 - The sign-in store holds each entry to the Required table's `SignIn`
   (`as_read(SignIn, …)`), as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an
@@ -245,6 +242,9 @@ the coming release's, and gathers its changes as they land.
   `DISCOVERY_INTERVAL_MS`. `xynolog.discovery.DISCOVERY_INTERVAL_MS` replaces
   `xynolog.discovery.DISCOVERY_INTERVAL`, which was in seconds.
 - `HoverDwell`'s `delay_ms` may be left out: it is then `HOVER_DELAY_MS`.
+- Each rule of `xynolog.retry` reads Protocol's `retry/rules.json`, which
+  the package carries as the generated `xynolog.types.RetryRules`, where it
+  restated the table's statuses and methods.
 
 ## 0.8.1
 

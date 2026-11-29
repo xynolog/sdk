@@ -58,8 +58,6 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- `JWTBearer` and `AssertionLifetimeSeconds` are generated from Protocol's
-  `session/client-assertion-cases.json`. Their values are unchanged.
 - **Breaking:** `SessionFromKeptConfig` and `ResumeConfig` take `Validate
   *bool` in place of `SkipAskingWhoTokenIs bool`. Left nil, the session asks
   the gateway who its token is, as Protocol's `client/option-defaults.json`
@@ -298,6 +296,8 @@ the coming release's, and gathers its changes as they land.
   `state.NewHoverDwell` and `state.NewSearchPipeline` take the delay and the
   debounce their caller states.
 - `discovery.DiscoveryInterval` is a constant, where it was a variable.
+- `JWTBearer` and `AssertionLifetimeSeconds` are generated from Protocol's
+  `session/client-assertion-cases.json`. Their values are unchanged.
 
 ## 0.8.1
 

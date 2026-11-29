@@ -74,11 +74,6 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- Each rule of `retry` reads Protocol's `retry/rules.json`, which the crate
-  carries as the generated `types::RetryRules`, where it restated the table's
-  statuses and methods.
-- `client_assertion::JWT_BEARER` and `LIFETIME_SECONDS` are generated from
-  `session/client-assertion-cases.json`. Their values are unchanged.
 - **Breaking:** `SessionFromKept`'s `validate` is an `Option<bool>`. Left
   `None`, a session over a kept sign-in asks the gateway who its token is, as
   `option_defaults::KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE` says. A caller
@@ -271,6 +266,11 @@ the coming release's, and gathers its changes as they land.
 - `StoragePersister::new` no longer takes `max_bytes`: a document larger than
   `timing::MAX_STORED_BYTES_COUNT` loses the entries received longest ago,
   until it fits.
+- Each rule of `retry` reads Protocol's `retry/rules.json`, which the crate
+  carries as the generated `types::RetryRules`, where it restated the table's
+  statuses and methods.
+- `client_assertion::JWT_BEARER` and `LIFETIME_SECONDS` are generated from
+  `session/client-assertion-cases.json`. Their values are unchanged.
 
 ## 0.8.1
 

@@ -72,9 +72,6 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- The conformance driver writes each line as a
-  `Records.Conformance_driver_line.t` and each failure it reports as a
-  `Records.Conformance_failure.t`, where it built their JSON by hand.
 - **Breaking:** `State_units.Session.make`'s `kb` is a `Records.Kb_target.t`,
   the knowledge base a session is with as Protocol's client surface states it,
   in place of a registered `KnowledgeBase`, and `State_units.Session.kb` gives
@@ -292,6 +289,9 @@ the coming release's, and gathers its changes as they land.
 - `Subscription.request` takes `~timeout_ms`, which it no longer defaults: a
   subscription holds no client's timing. `Client.request` still waits the
   client's `bus_request_timeout_ms` when none is stated.
+- The conformance driver writes each line as a
+  `Records.Conformance_driver_line.t` and each failure it reports as a
+  `Records.Conformance_failure.t`, where it built their JSON by hand.
 
 ### Removed
 
