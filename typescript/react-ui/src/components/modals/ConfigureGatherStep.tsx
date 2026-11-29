@@ -1,6 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
+import {
+  GATHER_RESOURCE_DEPTH,
+  GATHER_RESOURCE_INCLUDE_CONTENT,
+  GATHER_RESOURCE_MAX_RESOURCES,
+} from '@xynolog/sdk';
 import { WizardFooter } from './WizardFooter';
 
 export interface ResourceGatherConfig {
@@ -35,10 +40,15 @@ export function ConfigureGatherStep({
   translations: t,
   children,
 }: ConfigureGatherStepProps) {
-  const [includeContent, setIncludeContent] = useState(true);
+  const [includeContent, setIncludeContent] = useState(
+    GATHER_RESOURCE_INCLUDE_CONTENT,
+  );
+  // The step asks for a summary, which gather.resource leaves out unless asked.
   const [includeSummary, setIncludeSummary] = useState(true);
-  const [depth, setDepth] = useState(2);
-  const [maxResources, setMaxResources] = useState(10);
+  const [depth, setDepth] = useState(GATHER_RESOURCE_DEPTH);
+  const [maxResources, setMaxResources] = useState(
+    GATHER_RESOURCE_MAX_RESOURCES,
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
