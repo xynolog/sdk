@@ -23,7 +23,7 @@ an `AnnotationAddedPayload`, and a stored event of another type is refused.
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Final, Literal
+from typing import Final
 
 from xynolog.channel import AnyChannel, Channel, RecordedChannel, ScopedChannel
 from xynolog.model import Empty, Response

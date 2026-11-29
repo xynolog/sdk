@@ -4413,14 +4413,16 @@ union!(
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember {
+pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember
+{
     /// A member beside the function, whose value is of an enum: the schema is what the function's `takes` names for it.
     pub member: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter {
+pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter
+{
     /// Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries.
     pub parameter: String,
 }
