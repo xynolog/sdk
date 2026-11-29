@@ -11,9 +11,9 @@
 //! by dropping its future: what was sent stays sent, the reply stops being
 //! tracked, and one that comes anyway reaches nobody.
 //!
-//! Every method comes twice. By type (`emit`, `frames`, `request`), the
-//! channel is a type of `crate::channels` and the payload is that channel's
-//! own, so a wrong payload for a channel does not compile:
+//! `Bus` is typed (`emit`, `frames`, `request`): the channel is a type of
+//! `crate::channels` and the payload is that channel's own, so a wrong
+//! payload for a channel does not compile:
 //!
 //! ```
 //! # use xynolog::bus::Bus;
@@ -35,9 +35,10 @@
 //! # }
 //! ```
 //!
-//! By name (`emit_on`, `frames_on`, `request_of`), the channel is the
-//! registry's name and the payload a JSON object: for what relays frames it
-//! does not read, or is told its channels at run time.
+//! By name, the channel is the registry's name and the payload a JSON
+//! object: for what relays frames it does not read, or is told its channels
+//! at run time. That is the transport's own `emit` and `frames`, and
+//! `request` here, over a transport.
 //!
 //! A service holds the other side of an operation: `questions` gives each
 //! request that reaches it, and `Question::answer` sends its reply.
@@ -135,143 +136,120 @@ pub struct Bus {
     transport: Arc<dyn Transport>,
 }
 
-impl Bus {
-    pub fn new(transport: Arc<dyn Transport>) -> Bus {
-        Bus { transport }
-    }
+/// Send `payload` as the request of `operation` over `transport` and wait for
+/// its reply, all within `within` of the call: the reply's `response`, or
+/// `None` when it carries none. The deadline covers the wait for the stream to
+/// open, the emit with its retries and the waits between them, and the wait
+/// for the reply; when it falls due, what is still in flight is given up. For
+/// what relays requests it does not read; `Bus::request` types them.
+pub async fn request(
+    transport: &dyn Transport,
+    operation: &Operation,
+    payload: Map<String, Value>,
+    within: Duration,
+) -> Result<Option<Value>, XynologError> {
+    let mut result = result_of(transport, operation, payload, within).await?;
+    Ok(result.bus_frame.payload.remove("response"))
+}
 
-    /// Send one frame on the channel named `channel`.
-    pub async fn emit_on(
-        &self,
-        channel: &str,
-        payload: Map<String, Value>,
-        envelope: Envelope,
-    ) -> Result<Option<u64>, TransportError> {
-        self.transport.emit(channel, payload, envelope).await
-    }
-
-    /// The frames delivered on the channel named `channel` from now on.
-    pub fn frames_on(&self, channel: &str) -> Result<Frames, BusRequestError> {
-        self.transport.frames(channel)
-    }
-
-    /// Send `payload` as the request of `operation` and wait for its reply,
-    /// all within `within` of the call: the reply's `response`, or `None` when
-    /// it carries none. The deadline covers the wait for the stream to open,
-    /// the emit with its retries and the waits between them, and the wait for
-    /// the reply; when it falls due, what is still in flight is given up.
-    pub async fn request_of(
-        &self,
-        operation: &Operation,
-        payload: Map<String, Value>,
-        within: Duration,
-    ) -> Result<Option<Value>, XynologError> {
-        let mut result = self.result_of(operation, payload, within).await?;
-        Ok(result.bus_frame.payload.remove("response"))
-    }
-
-    /// A request, as far as its result: the frame that answers it on its
-    /// operation's result channel. A failure is the request's error, and one
-    /// that is not its channel's is refused. Its one deadline, taken at the
-    /// call, is over all of it.
-    async fn result_of(
-        &self,
-        operation: &Operation,
-        payload: Map<String, Value>,
-        within: Duration,
-    ) -> Result<Frame, XynologError> {
-        let deadline = Instant::now() + within;
-        for channel in [operation.result, operation.failure] {
-            if !self.transport.is_subscribed(channel) {
-                return Err(BusRequestError::new(
-                    BusRequestErrorCode::Unsubscribed,
-                    format!(
-                        "Transport is not subscribed to reply channel {channel}: a reply to {} can never arrive. Add this operation's reply channels to the transport's channels.",
-                        operation.request
-                    ),
-                )
-                .into());
-            }
-        }
-        let timed_out = || {
-            BusRequestError::new(
-                BusRequestErrorCode::Timeout,
+/// A request, as far as its result: the frame that answers it on its
+/// operation's result channel. A failure is the request's error, and one
+/// that is not its channel's is refused. Its one deadline, taken at the
+/// call, is over all of it.
+async fn result_of(
+    transport: &dyn Transport,
+    operation: &Operation,
+    payload: Map<String, Value>,
+    within: Duration,
+) -> Result<Frame, XynologError> {
+    let deadline = Instant::now() + within;
+    for channel in [operation.result, operation.failure] {
+        if !transport.is_subscribed(channel) {
+            return Err(BusRequestError::new(
+                BusRequestErrorCode::Unsubscribed,
                 format!(
-                    "Bus request timed out after {}ms on {}",
-                    within.as_millis(),
-                    operation.result
+                    "Transport is not subscribed to reply channel {channel}: a reply to {} can never arrive. Add this operation's reply channels to the transport's channels.",
+                    operation.request
                 ),
             )
-        };
-
-        let request = async {
-            // No request before its reply can arrive: wait for the stream to
-            // be open. Only `Open` delivers; a closed bus fails at once rather
-            // than burning the deadline.
-            let closed_before_emit = || {
-                BusRequestError::new(
-                    BusRequestErrorCode::Closed,
-                    format!("Bus closed before emit on {}", operation.request),
-                )
-            };
-            let mut state = self.transport.state();
-            loop {
-                match *state.borrow_and_update() {
-                    ConnectionState::Open => break,
-                    ConnectionState::Closed => return Err(closed_before_emit().into()),
-                    _ => {}
-                }
-                if state.changed().await.is_err() {
-                    return Err(closed_before_emit().into());
-                }
-            }
-
-            // Tracked before the emit, so a stream opened while the emit is
-            // in flight already names the reply.
-            let correlation_id = uuid::Uuid::new_v4().to_string();
-            let mut pending = self
-                .transport
-                .track_reply(&correlation_id, &[operation.result, operation.failure]);
-            let envelope = Envelope {
-                correlation_id: Some(correlation_id),
-                scope: None,
-            };
-            self.transport
-                .emit(operation.request, payload, envelope)
-                .await?;
-            Ok::<_, XynologError>(pending.frame().await)
-        };
-        // The whole request is under its deadline: the wait for the stream,
-        // the emit with its retries and the waits between them, and the wait
-        // for the reply. Dropped when it falls due, what is in flight is
-        // given up. A reply ready at that instant is still taken: the request
-        // is polled before its deadline.
-        let reply = match tokio::time::timeout_at(deadline, request).await {
-            Ok(reply) => reply?,
-            Err(_) => return Err(timed_out().into()),
-        };
-        let reply = match reply {
-            Some(Ok(reply)) => reply,
-            Some(Err(refusal)) => {
-                return Err(TransportError::without_response(
-                    refusal.to_string(),
-                    TransportErrorCode::Error,
-                )
-                .into());
-            }
-            None => {
-                return Err(BusRequestError::new(
-                    BusRequestErrorCode::Closed,
-                    format!("Bus closed before a reply on {}", operation.result),
-                )
-                .into());
-            }
-        };
-        if reply.bus_frame.channel == operation.result {
-            return Ok(reply);
+            .into());
         }
-        Err(answered(operation.failure, reply.bus_frame.payload))
     }
+    let timed_out = || {
+        BusRequestError::new(
+            BusRequestErrorCode::Timeout,
+            format!(
+                "Bus request timed out after {}ms on {}",
+                within.as_millis(),
+                operation.result
+            ),
+        )
+    };
+
+    let request = async {
+        // No request before its reply can arrive: wait for the stream to
+        // be open. Only `Open` delivers; a closed bus fails at once rather
+        // than burning the deadline.
+        let closed_before_emit = || {
+            BusRequestError::new(
+                BusRequestErrorCode::Closed,
+                format!("Bus closed before emit on {}", operation.request),
+            )
+        };
+        let mut state = transport.state();
+        loop {
+            match *state.borrow_and_update() {
+                ConnectionState::Open => break,
+                ConnectionState::Closed => return Err(closed_before_emit().into()),
+                _ => {}
+            }
+            if state.changed().await.is_err() {
+                return Err(closed_before_emit().into());
+            }
+        }
+
+        // Tracked before the emit, so a stream opened while the emit is
+        // in flight already names the reply.
+        let correlation_id = uuid::Uuid::new_v4().to_string();
+        let mut pending =
+            transport.track_reply(&correlation_id, &[operation.result, operation.failure]);
+        let envelope = Envelope {
+            correlation_id: Some(correlation_id),
+            scope: None,
+        };
+        transport.emit(operation.request, payload, envelope).await?;
+        Ok::<_, XynologError>(pending.frame().await)
+    };
+    // The whole request is under its deadline: the wait for the stream,
+    // the emit with its retries and the waits between them, and the wait
+    // for the reply. Dropped when it falls due, what is in flight is
+    // given up. A reply ready at that instant is still taken: the request
+    // is polled before its deadline.
+    let reply = match tokio::time::timeout_at(deadline, request).await {
+        Ok(reply) => reply?,
+        Err(_) => return Err(timed_out().into()),
+    };
+    let reply = match reply {
+        Some(Ok(reply)) => reply,
+        Some(Err(refusal)) => {
+            return Err(TransportError::without_response(
+                refusal.to_string(),
+                TransportErrorCode::Error,
+            )
+            .into());
+        }
+        None => {
+            return Err(BusRequestError::new(
+                BusRequestErrorCode::Closed,
+                format!("Bus closed before a reply on {}", operation.result),
+            )
+            .into());
+        }
+    };
+    if reply.bus_frame.channel == operation.result {
+        return Ok(reply);
+    }
+    Err(answered(operation.failure, reply.bus_frame.payload))
 }
 
 /// The failure a request was answered with on `channel`, its operation's
@@ -468,13 +446,19 @@ impl Stream for ScopedFrames {
 }
 
 impl Bus {
+    pub fn new(transport: Arc<dyn Transport>) -> Bus {
+        Bus { transport }
+    }
+
     /// Send one frame on the channel `C`.
     pub async fn emit<C: Channel>(
         &self,
         payload: &C::Payload,
         envelope: Envelope,
     ) -> Result<Option<u64>, TransportError> {
-        self.emit_on(C::NAME, payload_of(payload)?, envelope).await
+        self.transport
+            .emit(C::NAME, payload_of(payload)?, envelope)
+            .await
     }
 
     /// The frames delivered on the channel `C` from now on.
@@ -492,7 +476,7 @@ impl Bus {
     /// }
     /// ```
     pub fn frames<C: Unscoped>(&self) -> Result<Typed<C>, BusRequestError> {
-        Ok(Typed::of(self.frames_on(C::NAME)?))
+        Ok(Typed::of(self.transport.frames(C::NAME)?))
     }
 
     /// The frames delivered on the channel `C` for `resource` from now on.
@@ -520,7 +504,7 @@ impl Bus {
         &self,
         resource: &ResourceId,
     ) -> Result<Typed<C, ScopedFrames>, BusRequestError> {
-        let frames = self.frames_on(C::NAME)?;
+        let frames = self.transport.frames(C::NAME)?;
         Ok(Typed::of(ScopedFrames {
             frames,
             resource: resource.clone(),
@@ -547,9 +531,13 @@ impl Bus {
         payload: &R::Payload,
         within: Duration,
     ) -> Result<Delivered<R::Result>, XynologError> {
-        let result = self
-            .result_of(&Operation::of::<R>(), payload_of(payload)?, within)
-            .await?;
+        let result = result_of(
+            &*self.transport,
+            &Operation::of::<R>(),
+            payload_of(payload)?,
+            within,
+        )
+        .await?;
         delivered::<R::Result, _>(result, |fault, _| {
             TransportError::without_response(
                 format!(

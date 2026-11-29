@@ -691,9 +691,14 @@ let contains text sub =
 
 let writers =
   [
-    case "Rust writes a shape that fits its line in its place" (fun () ->
+    case "Rust writes a shape too deep for its line as a constant of its own"
+      (fun () ->
+        let text = (Required.Rust.file [ ("Deep", nested 12) ]).text in
         Alcotest.(check bool)
-          "no constant" false
+          "the deep shape is a constant" true
+          (contains text "\nconst DEEP_A");
+        Alcotest.(check bool)
+          "a shape that fits is not" false
           (contains (Required.Rust.file [ ("Shallow", nested 2) ]).text
              "\nconst "));
     case "the JSON table, a schema to a line" (fun () ->

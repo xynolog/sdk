@@ -28,27 +28,15 @@ type Wire struct {
 // NewWire is the bus over transport.
 func NewWire(transport Transport) *Wire { return &Wire{transport: transport} }
 
-// EmitOn sends one frame on channel.
-func (w *Wire) EmitOn(ctx context.Context, channel bus.Channel, payload map[string]any, envelope Envelope) (subscribers int, counted bool, err error) {
-	return w.transport.Emit(ctx, channel, payload, envelope)
-}
-
-// FramesOn is the frames delivered on any of channels from now on, in the
-// order they were delivered, until the loop stops or ctx is done. A frame
-// the transport refused is given as the channel and scope it names, with
-// its *api.FrameRefusal as the error.
-func (w *Wire) FramesOn(ctx context.Context, channels ...bus.Channel) (iter.Seq2[Frame, error], error) {
-	return w.transport.Frames(ctx, channels...)
-}
-
-// RequestOf sends payload as the request of the operation whose request
-// channel is request, and waits up to within for its reply: the reply's
-// response, or nil when it carries none. A context that is done abandons
-// the request: what was sent stays sent, the reply stops being tracked, and
-// its error is returned. Abandoned while it waits for the stream, it is
-// never sent.
-func (w *Wire) RequestOf(ctx context.Context, request bus.Channel, payload map[string]any, within time.Duration) (json.RawMessage, error) {
-	reply, err := w.result(ctx, request, payload, within, nil)
+// RequestOf sends payload over transport as the request of the operation
+// whose request channel is request, and waits up to within for its reply:
+// the reply's response, or nil when it carries none. A context that is done
+// abandons the request: what was sent stays sent, the reply stops being
+// tracked, and its error is returned. Abandoned while it waits for the
+// stream, it is never sent. For what relays requests it does not read;
+// Request types them.
+func RequestOf(ctx context.Context, transport Transport, request bus.Channel, payload map[string]any, within time.Duration) (json.RawMessage, error) {
+	reply, err := result(ctx, transport, request, payload, within, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -66,13 +54,13 @@ func (w *Wire) RequestOf(ctx context.Context, request bus.Channel, payload map[s
 // its transport refused, or a failure that is not its channel's, is a
 // *TransportError saying so, at once. asking, when it is not nil, is called
 // as the request is sent.
-func (w *Wire) result(ctx context.Context, request bus.Channel, payload map[string]any, within time.Duration, asking func()) (Frame, error) {
+func result(ctx context.Context, transport Transport, request bus.Channel, payload map[string]any, within time.Duration, asking func()) (Frame, error) {
 	operation, ok := bus.Operations[request]
 	if !ok {
 		return Frame{}, fmt.Errorf("%s is the request of no operation of the registry", request)
 	}
 	for _, channel := range []bus.Channel{operation.Result, operation.Failure} {
-		if !w.transport.IsSubscribed(channel) {
+		if !transport.IsSubscribed(channel) {
 			return Frame{}, &BusRequestError{
 				Code:    api.BusRequestErrorCodeUnsubscribed,
 				Message: fmt.Sprintf("Transport is not subscribed to reply channel %s: a reply to %s can never arrive. Add this operation's reply channels to the transport's channels.", channel, request),
@@ -96,7 +84,7 @@ func (w *Wire) result(ctx context.Context, request bus.Channel, payload map[stri
 	// deadline, for the stream to be open. Only open delivers; a closed bus
 	// fails at once rather than burning the deadline.
 	open := false
-	for state := range w.transport.State().Changes(waiting) {
+	for state := range transport.State().Changes(waiting) {
 		if state == api.ConnectionStateOpen {
 			open = true
 			break
@@ -112,12 +100,12 @@ func (w *Wire) result(ctx context.Context, request bus.Channel, payload map[stri
 	// Tracked before the emit, so a stream opened while the emit is in flight
 	// already names the reply.
 	correlationID := uuid.NewString()
-	pending := w.transport.TrackReply(correlationID, operation.Result, operation.Failure)
+	pending := transport.TrackReply(correlationID, operation.Result, operation.Failure)
 	defer pending.Release()
 	if asking != nil {
 		asking()
 	}
-	if _, _, err := w.transport.Emit(waiting, request, payload, Envelope{CorrelationID: correlationID}); err != nil {
+	if _, _, err := transport.Emit(waiting, request, payload, Envelope{CorrelationID: correlationID}); err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return Frame{}, ended()
 		}
@@ -323,7 +311,7 @@ func requestAsking[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q
 	if err != nil {
 		return none, err
 	}
-	reply, err := w.result(ctx, op.Request().Channel(), object, within, asking)
+	reply, err := result(ctx, w.transport, op.Request().Channel(), object, within, asking)
 	if err != nil {
 		return none, err
 	}

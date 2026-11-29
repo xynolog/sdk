@@ -68,7 +68,8 @@ the coming release's, and gathers its changes as they land.
   `deliveredTrace`, each absent when the frame carries none. It held
   `deliveredFrame`, the frame as it came, and `emittedBy`. A reader of the
   frame as it came reads the transport's frames.
-- `Delivered` is held to its schema by a census.
+- `Delivered` is held to its schema by the client types census, beside
+  `CacheState`.
 - **Breaking:** `Session.signInDevice` and `Session.fromIssuedSession` take
   `KeptSessionOptions`, as `Session.fromKeptSession` does, in place of
   `SessionOptions`, so the session each opens over the sign-in it keeps asks
