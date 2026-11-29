@@ -79,6 +79,17 @@ the coming release's, and gathers its changes as they land.
   `option_defaults::KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE` says. A caller
   who set `validate: true` may leave it out; one who set `false` writes
   `Some(false)`.
+- The sign-in store reads each entry with `required::read_as`, held to the
+  Required table's `SignIn`, as every SDK does: an entry with a fault as
+  Protocol's `SignIn` states it, such as an empty access token (an
+  `AccessToken` is at least one character), is no sign-in.
+- A map whose schema names its keys by a schema of their own is keyed by that
+  schema's type: `InferenceSpec::providers` is a
+  `BTreeMap<InferenceProvider, Provider>`, and
+  `ServiceTelemetryTelemetry::sdk` is keyed by
+  `ServiceTelemetryTelemetrySpansItemServicesItem`.
+- Each `DiscoveryAbsentReason` variant says what it means, as
+  `client/discovery-absent.json` says it.
 - What browsing files, gathering a resource's context, searching for a match
   and a test session take for an option left out is generated from
   Protocol's `client/option-defaults.json`. The values are as they were.
