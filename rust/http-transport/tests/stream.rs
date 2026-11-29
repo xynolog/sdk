@@ -26,7 +26,7 @@ use std::time::Duration;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
-use xynolog::bus::{Bus, operation};
+use xynolog::bus::{self, operation};
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::{EMIT_ON_BUS, SUBSCRIBE_TO_BUS};
 use xynolog::testing::as_id;
@@ -726,10 +726,10 @@ fn a_request_settles_whatever_the_gateway_does_with_its_emit() {
                 let gateway = Gateway::start().await;
                 *gateway.staged.emits.lock().unwrap() = (schedule.clone(), 0);
                 let transport = gateway.client(Duration::from_millis(60));
-                let bus = Bus::new(Arc::new(transport.clone()));
                 let read = operation(READ).expect("a registry operation");
                 for request in 0..3 {
-                    let asked = bus.request_of(
+                    let asked = bus::request(
+                        &transport,
                         read,
                         json!({ "resourceId": "r1" })
                             .as_object()

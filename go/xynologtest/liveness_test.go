@@ -49,11 +49,10 @@ func wantViolation(t *testing.T, err error, said string) {
 func TestARequestSettlesUnderEverySchedule(t *testing.T) {
 	drawn := spec(
 		func(_ *testing.T, transport *xynologtest.FaultyTransport) xynologtest.LivenessScenario {
-			wire := xynolog.NewWire(transport)
 			settled := make(chan struct{})
 			go func() {
 				defer close(settled)
-				_, _ = wire.RequestOf(context.Background(), read.Request().Channel(), asking(), timeout)
+				_, _ = xynolog.RequestOf(context.Background(), transport, read.Request().Channel(), asking(), timeout)
 			}()
 			return xynologtest.LivenessScenario{Settlements: []<-chan struct{}{settled}}
 		},
@@ -85,12 +84,11 @@ func TestAWaitWithNoDeadlineBreaksL2(t *testing.T) {
 func TestARequestSentAgainPastItsBudgetBreaksL2(t *testing.T) {
 	err := xynologtest.AssertLivenessAxioms(t, spec(
 		func(_ *testing.T, transport *xynologtest.FaultyTransport) xynologtest.LivenessScenario {
-			wire := xynolog.NewWire(transport)
 			settled := make(chan struct{})
 			go func() {
 				defer close(settled)
 				for range 3 {
-					if _, err := wire.RequestOf(context.Background(), read.Request().Channel(), asking(), timeout); err == nil {
+					if _, err := xynolog.RequestOf(context.Background(), transport, read.Request().Channel(), asking(), timeout); err == nil {
 						return
 					}
 				}
@@ -105,11 +103,10 @@ func TestARequestSentAgainPastItsBudgetBreaksL2(t *testing.T) {
 func TestASwallowedFailureBreaksL2(t *testing.T) {
 	err := xynologtest.AssertLivenessAxioms(t, spec(
 		func(_ *testing.T, transport *xynologtest.FaultyTransport) xynologtest.LivenessScenario {
-			wire := xynolog.NewWire(transport)
 			said := make(chan struct{})
 			go func() {
 				// The failure goes nowhere: the output is told only of success.
-				if _, err := wire.RequestOf(context.Background(), read.Request().Channel(), asking(), timeout); err == nil {
+				if _, err := xynolog.RequestOf(context.Background(), transport, read.Request().Channel(), asking(), timeout); err == nil {
 					close(said)
 				}
 			}()

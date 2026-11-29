@@ -2,7 +2,8 @@ name: CodeQL
 
 # Code scanning of each SDK, in the languages its directory holds, and of the
 # repository's own code outside them (scripts/codeql-analyses.py). A pull
-# request scans the SDKs it builds; main and the weekly run scan every one.
+# request scans the units its change touches; main and the weekly run scan
+# every one.
 
 on:
   push:
@@ -35,9 +36,8 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          sdks="$(bash scripts/languages-to-build.sh "$EVENT")"
-          main="$(bash scripts/languages-to-build.sh push)"
-          analyses="$(python3 scripts/codeql-analyses.py "$sdks" "$main")"
+          sdks="$(bash scripts/languages-to-build.sh push)"
+          analyses="$(python3 scripts/codeql-analyses.py "$EVENT" "$sdks")"
           echo "Scanning: $analyses"
           echo "analyses=$analyses" >> "$GITHUB_OUTPUT"
 
@@ -72,6 +72,52 @@ jobs:
         name: Select Xcode 26
         run: sudo xcode-select --switch /Applications/Xcode_26.6.app
 
+      # CodeQL's tracer is x86_64 code, so the traced build runs under Rosetta
+      # and builds for x86_64, where compiling the package's dependencies takes
+      # most of the scan. Main's runs compile them untraced and save the build,
+      # keyed on the toolchain and Package.resolved; a run that restores it
+      # compiles under the tracer only what it removes, the package's own
+      # targets, which CodeQL reads. None of the package's own objects is
+      # taken as current, since a build restored by such a key can be far
+      # older than its sources, and the saved build holds none of them.
+      - if: matrix.language == 'swift'
+        name: Name the Swift toolchain
+        id: swift-toolchain
+        run: echo "digest=$(swift --version 2>&1 | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - if: matrix.language == 'swift'
+        name: Restore the x86_64 build of the Swift SDK's dependencies
+        id: swift-dependencies
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: swift/sdk/.build
+          key: ${{ runner.os }}-${{ runner.arch }}-codeql-swift-x86_64-${{ steps.swift-toolchain.outputs.digest }}-${{ hashFiles('swift/sdk/Package.resolved') }}
+
+      - if: github.event_name == 'push' && matrix.language == 'swift' && steps.swift-dependencies.outputs.cache-hit != 'true'
+        name: Compile the Swift SDK and its dependencies for x86_64, untraced
+        run: arch -x86_64 swift build --package-path swift/sdk --build-tests
+
+      - if: matrix.language == 'swift'
+        name: Remove the build of the Swift SDK's own targets
+        id: swift-own
+        run: |
+          bin="$(arch -x86_64 swift build --package-path swift/sdk --show-bin-path)"
+          description="$(swift package --package-path swift/sdk describe --type json)"
+          targets="$(jq -r '[.targets[].name] | join(" ")' <<< "$description")"
+          test -n "$targets" || { echo 'swift package describe names no target' >&2; exit 1; }
+          for target in $targets; do
+            rm -rf "$bin/$target.build" "$bin/Modules/$target".*
+          done
+          echo "bin=$bin" >> "$GITHUB_OUTPUT"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+
+      - if: github.event_name == 'push' && matrix.language == 'swift' && steps.swift-dependencies.outputs.cache-hit != 'true'
+        name: Save the x86_64 build of the Swift SDK's dependencies
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: swift/sdk/.build
+          key: ${{ steps.swift-dependencies.outputs.cache-primary-key }}
+
       - uses: github/codeql-action/init@v4.39.3
         with:
           languages: ${{ matrix.language }}
@@ -86,9 +132,18 @@ jobs:
         working-directory: kotlin/sdk
         run: ./gradlew --no-daemon --console=plain classes testClasses fromJavaClasses conformanceClasses
 
+      # Each of the package's own targets was compiled here, under the tracer,
+      # into the build directory the removal emptied of it.
       - if: matrix.language == 'swift'
         name: Compile the Swift SDK
-        run: swift build --package-path swift/sdk --build-tests
+        env:
+          BIN: ${{ steps.swift-own.outputs.bin }}
+          TARGETS: ${{ steps.swift-own.outputs.targets }}
+        run: |
+          swift build --package-path swift/sdk --build-tests
+          for target in $TARGETS; do
+            test -d "$BIN/$target.build" || { echo "The traced build compiled no $target into $BIN" >&2; exit 1; }
+          done
 
       - if: matrix.language == 'go'
         name: Compile the unit's Go modules
