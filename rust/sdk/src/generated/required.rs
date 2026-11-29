@@ -16371,6 +16371,19 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "SearchState",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["results", "isSearching"],
+            members: &[
+                ("isSearching", of(&[Kind::Boolean])),
+                ("results", of(&[Kind::Array])),
+            ],
+            closed: Some(&["isSearching", "results"]),
+            ..NONE
+        },
+    ),
+    (
         "SecretRef",
         Shape {
             kinds: Some(&[Kind::Object]),

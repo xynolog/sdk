@@ -193,6 +193,7 @@ and object_type st ~from_ ?(prefix : string option) ~document name
       (Some
          (G.Type
             {
+              params = [];
               doc = G.prose (name ^ ": " ^ description);
               name;
               def = Struct { fields; spacing = Spaced };

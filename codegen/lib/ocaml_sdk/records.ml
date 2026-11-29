@@ -374,6 +374,8 @@ type base =
   | List_base of base
   | Map_base of base  (** an object of no named member, each of [base] *)
   | Json_base  (** any value, as it is given *)
+  | Parameter_base of string
+      (** a type parameter of its record, read and written as its caller says *)
 
 type field = {
   json : string;
@@ -385,6 +387,7 @@ type field = {
 
 type tabled = {
   module_ : string;
+  parameters : string list;  (** Its type parameters, each as OCaml names it. *)
   form : form;
   needs : string list;  (** The modules of the records its members name. *)
 }
@@ -431,6 +434,13 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
      stated in place is a record of its own, [named]. *)
   let rec base_of key at ~named (ty : T.ty) =
     match ty with
+    | T.Named name when (typing.find name).parameters <> [] ->
+        refuse key at "names a generic record with no type arguments"
+    | T.Parameter { name; bound = None } ->
+        (Parameter_base (String.uncapitalize_ascii name), None)
+    | T.Parameter { bound = Some _; _ } ->
+        refuse key at
+          "holds a bounded type parameter, which OCaml does not bound"
     | T.Named name -> (
         match (enum_of name, module_of name) with
         | Some m, _ -> (Enum_base m, None)
@@ -464,7 +474,13 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
     | T.Inline { form = T.Record { members = ms; _ }; _ } ->
         let fields, fixed, needs = members key at ~owner:named ms in
         stated :=
-          { module_ = named; form = Fields { fields; fixed }; needs } :: !stated;
+          {
+            module_ = named;
+            parameters = [];
+            form = Fields { fields; fixed };
+            needs;
+          }
+          :: !stated;
         (Record_base named, Some named)
     | T.Any -> (Json_base, None)
     | _ -> refuse key at "is no member the OCaml SDK has a type for"
@@ -506,18 +522,36 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
     let file, pointer = Enums.place key in
     let refuse at message = refuse file (pointer ^ at) message in
     let module_ = Enums.module_name title in
-    match (typing.find title).form with
+    let declared = typing.find title in
+    match declared.form with
     | T.Record { members = ms; _ } ->
         let fields, fixed, needs = members key "" ~owner:module_ ms in
-        { module_; form = Fields { fields; fixed }; needs }
+        let parameters =
+          List.map
+            (fun (p : T.parameter) -> String.uncapitalize_ascii p.name)
+            declared.parameters
+        in
+        { module_; parameters; form = Fields { fields; fixed }; needs }
+    | _ when declared.parameters <> [] ->
+        refuse "" "is generic, and no record of members"
     | T.Map { value; _ } ->
         let base, need =
           base_of key "/additionalProperties" ~named:(module_ ^ "_value") value
         in
-        { module_; form = Map base; needs = Option.to_list need }
+        {
+          module_;
+          parameters = [];
+          form = Map base;
+          needs = Option.to_list need;
+        }
     | T.Alias (T.List (Some item)) ->
         let base, need = base_of key "/items" ~named:(module_ ^ "_item") item in
-        { module_; form = Items base; needs = Option.to_list need }
+        {
+          module_;
+          parameters = [];
+          form = Items base;
+          needs = Option.to_list need;
+        }
     | T.Union { tag = Some { property; _ }; branches } ->
         (* The value a branch's members fix its tag to, and the constructor
            it names. *)
@@ -576,12 +610,39 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
         then refuse "/oneOf" "names two variants alike";
         {
           module_;
+          parameters = [];
           form = Variants { property; variants = List.map fst variants };
           needs = List.concat_map snd variants;
         }
     | _ -> refuse "" "is no object, no union, no list and no string enum"
   in
   let derived = List.map derive written in
+  let rec parameters_of = function
+    | Parameter_base p -> [ p ]
+    | List_base b | Map_base b -> parameters_of b
+    | _ -> []
+  in
+  List.iter
+    (fun t ->
+      match t.form with
+      | Fields { fields; _ } ->
+          List.iter
+            (fun f ->
+              List.iter
+                (fun p ->
+                  if not (List.mem p t.parameters) then
+                    refuse "protocol/specs/src" ""
+                      (Printf.sprintf "%s's %s holds %s, which it states not"
+                         t.module_ f.json p);
+                  if List.mem f.label [ "read_" ^ p; "write_" ^ p ] then
+                    refuse "protocol/specs/src" ""
+                      (Printf.sprintf
+                         "%s's member %s is named as its codec's own" t.module_
+                         f.json))
+                (parameters_of f.base))
+            fields
+      | Map _ | Items _ | Variants _ -> ())
+    (List.rev !stated @ derived);
   let derived = List.rev !stated @ derived in
   let rec after placed = function
     | [] -> List.rev placed
@@ -967,6 +1028,7 @@ let rec base_type = function
   | Map_base b ->
       O.type_ "list" ~args:[ O.type_tuple [ O.type_ "string"; base_type b ] ]
   | Json_base -> O.type_ "Yojson.Safe.t"
+  | Parameter_base p -> O.type_var p
 
 let rec base_reader = function
   | Text_base -> O.ident "string"
@@ -982,6 +1044,7 @@ let rec base_reader = function
   | List_base b -> O.call "list" [ base_reader b ]
   | Map_base b -> O.call "assoc" [ base_reader b ]
   | Json_base -> O.ident "any"
+  | Parameter_base p -> O.call "record" [ O.ident ("read_" ^ p) ]
 
 let rec base_writer = function
   | Text_base -> O.ident "json_string"
@@ -997,6 +1060,7 @@ let rec base_writer = function
   | List_base b -> O.call "json_list" [ base_writer b ]
   | Map_base b -> O.call "json_map" [ base_writer b ]
   | Json_base -> O.ident "json_any"
+  | Parameter_base p -> O.ident ("write_" ^ p)
 
 let field_type f =
   if f.required && not f.nullable then base_type f.base
@@ -1069,12 +1133,14 @@ let written_fields value fields =
 
 let files (entries, tabled) =
   let table t =
+    let params = List.map O.type_var t.parameters in
+    let self = O.type_ "t" ~args:params in
     let declaration =
       match t.form with
       | Fields { fields = []; _ } ->
           O.type_declaration "t" O.Abstract ~manifest:(O.type_ "unit")
       | Fields { fields; _ } ->
-          O.type_declaration "t"
+          O.type_declaration ~params:t.parameters "t"
             (O.Record (List.map (fun f -> (f.label, field_type f)) fields))
       | Map base ->
           O.type_declaration "t" O.Abstract
@@ -1175,82 +1241,97 @@ let files (entries, tabled) =
                     ]))
     in
     let json = O.type_ "Yojson.Safe.t" in
+    let result held = O.type_ "result" ~args:[ held; O.type_ "Models.fault" ] in
+    (* Each type parameter's reader or writer, which the caller passes
+       first, and then [last]. *)
+    let taking each last =
+      List.fold_right (fun p into -> O.arrow (each p) into) t.parameters last
+    in
+    let taken prefix body =
+      match t.parameters with
+      | [] -> body
+      | ps -> O.fun_ (List.map (fun p -> O.Pattern.var (prefix ^ p)) ps) body
+    in
+    let of_json_type =
+      taking
+        (fun p -> O.arrow json (result (O.type_var p)))
+        (O.arrow json (result self))
+    in
+    let to_json_type =
+      taking (fun p -> O.arrow (O.type_var p) json) (O.arrow self json)
+    in
     let of_json =
-      O.let_ "of_json"
-        ~type_:
-          (O.arrow json
-             (O.type_ "result" ~args:[ O.type_ "t"; O.type_ "Models.fault" ]))
-        (O.open_in "Table_codec" read)
+      O.let_ "of_json" ~type_:of_json_type
+        (taken "read_" (O.open_in "Table_codec" read))
     in
     let value = O.ident "value" in
     let to_json =
-      O.let_ "to_json"
-        ~type_:(O.arrow (O.type_ "t") json)
-        (O.open_in "Table_codec"
-           (match t.form with
-           | Fields { fields; fixed } ->
-               O.fun_
-                 [
-                   (if fields = [] then O.Pattern.unit
-                    else O.Pattern.var "value");
-                 ]
-                 (O.call "write"
-                    [
-                      O.list
-                        (List.map
-                           (fun (member, fixed) ->
-                             O.tuple
-                               [
-                                 O.string member;
-                                 O.some
-                                   (O.call "json_string" [ O.string fixed ]);
-                               ])
-                           fixed
-                        @ written_fields value fields);
-                    ])
-           | Map base -> O.call "json_map" [ base_writer base ]
-           | Items base -> base_writer (List_base base)
-           | Variants { property; variants } ->
-               O.function_
-                 (List.map
-                    (fun v ->
-                      let tag =
-                        O.tuple
-                          [
-                            O.string property;
-                            O.some (O.call "json_string" [ O.string v.tag ]);
-                          ]
-                      in
-                      match v.body with
-                      | Stated [] ->
-                          O.case
-                            (O.Pattern.construct v.constructor)
-                            (O.call "write" [ O.list [ tag ] ])
-                      | Stated fields ->
-                          O.case
-                            (O.Pattern.construct v.constructor
-                               ~arg:(O.Pattern.var "value"))
-                            (O.call "write"
-                               [ O.list (tag :: written_fields value fields) ])
-                      | Branch { module_; unit = true } ->
-                          O.case
-                            (O.Pattern.construct v.constructor)
-                            (O.call (module_ ^ ".to_json") [ O.unit ])
-                      | Branch { module_; unit = false } ->
-                          O.case
-                            (O.Pattern.construct v.constructor
-                               ~arg:(O.Pattern.var "value"))
-                            (O.call (module_ ^ ".to_json") [ O.ident "value" ]))
-                    variants)))
+      O.let_ "to_json" ~type_:to_json_type
+        (taken "write_"
+        @@ O.open_in "Table_codec"
+             (match t.form with
+             | Fields { fields; fixed } ->
+                 O.fun_
+                   [
+                     (if fields = [] then O.Pattern.unit
+                      else O.Pattern.var "value");
+                   ]
+                   (O.call "write"
+                      [
+                        O.list
+                          (List.map
+                             (fun (member, fixed) ->
+                               O.tuple
+                                 [
+                                   O.string member;
+                                   O.some
+                                     (O.call "json_string" [ O.string fixed ]);
+                                 ])
+                             fixed
+                          @ written_fields value fields);
+                      ])
+             | Map base -> O.call "json_map" [ base_writer base ]
+             | Items base -> base_writer (List_base base)
+             | Variants { property; variants } ->
+                 O.function_
+                   (List.map
+                      (fun v ->
+                        let tag =
+                          O.tuple
+                            [
+                              O.string property;
+                              O.some (O.call "json_string" [ O.string v.tag ]);
+                            ]
+                        in
+                        match v.body with
+                        | Stated [] ->
+                            O.case
+                              (O.Pattern.construct v.constructor)
+                              (O.call "write" [ O.list [ tag ] ])
+                        | Stated fields ->
+                            O.case
+                              (O.Pattern.construct v.constructor
+                                 ~arg:(O.Pattern.var "value"))
+                              (O.call "write"
+                                 [ O.list (tag :: written_fields value fields) ])
+                        | Branch { module_; unit = true } ->
+                            O.case
+                              (O.Pattern.construct v.constructor)
+                              (O.call (module_ ^ ".to_json") [ O.unit ])
+                        | Branch { module_; unit = false } ->
+                            O.case
+                              (O.Pattern.construct v.constructor
+                                 ~arg:(O.Pattern.var "value"))
+                              (O.call (module_ ^ ".to_json")
+                                 [ O.ident "value" ]))
+                      variants)))
     in
     ( O.module_ t.module_ [ O.type_item declaration; of_json; to_json ],
       O.module_spec t.module_
         [
           O.type_spec declaration;
-          O.val_ "of_json"
-            (O.arrow json
-               (O.type_ "result" ~args:[ O.type_ "t"; O.type_ "Models.fault" ]));
-          O.val_ "to_json" (O.arrow (O.type_ "t") json);
+          O.val_ "of_json" of_json_type;
+          O.val_ "to_json" to_json_type;
         ] )
   in
   let banner =

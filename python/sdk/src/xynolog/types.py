@@ -702,6 +702,7 @@ __all__ = [
     "SdkTelemetryTelemetrySpansItemAttributesItem",
     "SdkTelemetryTelemetrySpansItemAttributesItemValuesItem",
     "SdkTelemetryTelemetrySpansItemTransport",
+    "SearchState",
     "SecretRef",
     "Selector",
     "SemanticMatch",
@@ -9979,6 +9980,15 @@ class SdkTelemetryTelemetry(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
     spans: list[SdkTelemetryTelemetrySpansItem]
     metrics: list[SdkTelemetryTelemetryMetricsItem]
+
+
+class SearchState[R](WireModel, frozen=True, extra="forbid"):
+    """
+    A search pipeline's state: the results of the last query answered, and whether a query is still on its way. What a result is, R, is the search's source's.
+    """
+
+    results: Annotated[list[R], Field(description="The last answered query's results, as its source gives them.")]
+    is_searching: Annotated[bool, Field(alias="isSearching", description="Whether a query is on its way.")]
 
 
 type ServiceTelemetryTelemetrySpansItemServicesItem = Annotated[

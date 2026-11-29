@@ -27,7 +27,7 @@ pub use gather::GatherStateUnit;
 pub use hover::HoverDwell;
 pub use mark::MarkStateUnit;
 pub use match_::MatchStateUnit;
-pub use search::{SearchPipeline, SearchPipelineOptions, SearchState};
+pub use search::{SearchPipeline, SearchPipelineOptions};
 pub use yield_::YieldStateUnit;
 
 use crate::bus::decoded;

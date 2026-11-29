@@ -405,6 +405,17 @@ module Resource_search_filters : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Search_state : sig
+  type 'r t = { results : 'r list; is_searching : bool }
+
+  val of_json :
+    (Yojson.Safe.t -> ('r, Models.fault) result) ->
+    Yojson.Safe.t ->
+    ('r t, Models.fault) result
+
+  val to_json : ('r -> Yojson.Safe.t) -> 'r t -> Yojson.Safe.t
+end
+
 module Session_ended : sig
   type t = { reason : Enums.Session_end_reason.t }
 

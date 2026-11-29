@@ -458,6 +458,7 @@
     "generated/Xynolog/Internal/Generated/Models/ScopedChannelName.hs": "81918d3e45b7bc36660379aa0d69fbdae995c99a259f24da36cb777cf8aeb473",
     "generated/Xynolog/Internal/Generated/Models/ScoredResource.hs": "dc2f3063322eb529913ffacdd77aab6ab2077a630234c6da2ad348020ddcd30e",
     "generated/Xynolog/Internal/Generated/Models/SdkTelemetryTelemetry.hs": "378dd315fce2c076bf06bf76f02360518cbb2154775853ecc4e65eff01060418",
+    "generated/Xynolog/Internal/Generated/Models/SearchState.hs": "f545dcf1607d8fafebced47765b361fb7423397729f771dd676619b1e5168c46",
     "generated/Xynolog/Internal/Generated/Models/SecretRef.hs": "a3efa723210b726a64ab0cd760a2bcb538a59091e083e073e2aa5641f9d8ce5b",
     "generated/Xynolog/Internal/Generated/Models/Selector.hs": "facd2e941ff4e6db5c0460eaa354d50913194251aab9f4cc42ce8550a4165f79",
     "generated/Xynolog/Internal/Generated/Models/SemanticMatch.hs": "3e57fbafe70b6c9ddea29dd9250e771c062c717058a047ab66f19a31b613bea9",
@@ -584,9 +585,8 @@
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "7eb92aeff0b101e76be356133a496b11fe6e8a238e3b9d662b574093de4151a9",
     "generated/Xynolog/Internal/Generated/PendingAnnotation.hs": "92d649918dbb3c601b8ecb95ad0f690d1d19f8bebb505734c6730bbdef89e830",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
-    "generated/Xynolog/Internal/Generated/Required.hs": "d61c9aded90d0b6e4610ec5dd531bf8265376abb9b6131f8db51d44fcf424b1b",
-    "generated/Xynolog/Internal/Generated/Schemas.hs": "058596f1b579e881d7c483c62be5d0bc073a96a9717d14d2be907a30b8be7d7a",
-    "generated/Xynolog/Internal/Generated/SearchState.hs": "fb79e9d6897aeca96d41e60679bbe940f5c70a4abd8a7c3f75369be9c5a71529",
+    "generated/Xynolog/Internal/Generated/Required.hs": "7a412aa31abe4ab228fe3e5fa10967f859e6a51e220ca695e33c85fd0e891031",
+    "generated/Xynolog/Internal/Generated/Schemas.hs": "1bb36d0b56a9e6bfc5dff505362f0b1c4f3a4d3762948a35c4b8ccc98382cc96",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "86e44db90b1ac4a3713f4794f4f1f2f32bdf7eeeb7ad24e12046c050f8acadaf",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "cf9e2aab7df377a0e6d4a343b63cc23a7171a48325bb04b1d68df86c75766a26",
@@ -701,7 +701,7 @@
     "src/Xynolog/State/HoverDwell.hs": "96277d28b161eda056da1b542493ef662f6afca2ccb2057177981fd148c8c298",
     "src/Xynolog/State/Mark.hs": "c6a55e56ce741a9de4ed36f59dec8a6c6019b6ad8e5e6505f6b8aa230c0277d3",
     "src/Xynolog/State/Match.hs": "2f6054c86feb317c2f56e3595cb774df3db3b8b0a59bc7a01c07577139994e87",
-    "src/Xynolog/State/Search.hs": "8c19e3e748de65ee9a425f5b7f073121d5c4c8beea7bcb36b40590f048acce5c",
+    "src/Xynolog/State/Search.hs": "9e04b069ab3a2cc37e0b35d1aa8b2be31c26a25ecef6c0989fc4b9ecea208d0f",
     "src/Xynolog/State/SessionSignals.hs": "75be7d6f0be054a6a4f2859e765fe398f98e6c94f89a16e6b119c89af468cd0f",
     "src/Xynolog/State/Yield.hs": "71904b899b7709d22298985578d6b1701cfed4162e520002c5fd9a4a19285721",
     "src/Xynolog/StateValue.hs": "02b60eb1456875a28f141af392f92472ff11ec56e444bca350deae9773b8d32a",
@@ -719,10 +719,10 @@
     "src/Xynolog/Tokens.hs": "42a2095c01a0a4a2d7d9a4f0f25e5fa3b34d987e3268f53774b290d46b09aabe",
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
-    "src/Xynolog/Types.hs": "b1e545ce598aa4d4ef6ffa22a59f82a0bccdec0b59bef2251d91444f4f5bbeea",
+    "src/Xynolog/Types.hs": "10aeb2acb74784f33a1a53ec5ebc55ace1fe520280a88a0086f95d39cd91c9f8",
     "src/Xynolog/Worker.hs": "b70ba07ad086e540ad29f342607c7d288d7338afa620d1d548c691e72460f037",
     "src/Xynolog/Yield.hs": "591b83ed53bf6af381c539738b2d4993d196912f4131bd26d4d7b0624354a562",
-    "xynolog.cabal.in": "ed978a8501edd6ef915ac3b8991cd4471ee5d589fcc04dcd98af479c6e7778dd"
+    "xynolog.cabal.in": "a8ee8499b9de0bf3fd1db7b97d909d96f00387b5cca305a404402442c5d92af1"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -2576,19 +2576,19 @@
           "kind": "* -> *"
         },
         "SearchState": {
-          "definition": "data Xynolog.Internal.Generated.SearchState.SearchState r = ...",
+          "definition": "data Xynolog.Internal.Generated.Models.SearchState.SearchState r = ...",
           "kind": "* -> *"
         }
       },
       "values": {
-        "SearchState": "[r] -> Bool -> Xynolog.Internal.Generated.SearchState.SearchState r",
+        "SearchState": "[r] -> Bool -> Xynolog.Internal.Generated.Models.SearchState.SearchState r",
         "dispose": "Xynolog.State.Search.SearchPipeline value -> IO ()",
         "newSearchPipeline": "Xynolog.Retry.RetryOptions -> Integer -> Data.Text.Internal.Text -> (Data.Text.Internal.Text -> (Maybe [value] -> IO ()) -> IO ()) -> IO (Xynolog.State.Search.SearchPipeline value)",
         "query": "Xynolog.State.Search.SearchPipeline value -> Xynolog.Internal.StateValue.StateValue Data.Text.Internal.Text",
-        "searchStateIsSearching": "Xynolog.Internal.Generated.SearchState.SearchState r -> Bool",
-        "searchStateResults": "Xynolog.Internal.Generated.SearchState.SearchState r -> [r]",
+        "searchStateIsSearching": "Xynolog.Internal.Generated.Models.SearchState.SearchState r -> Bool",
+        "searchStateResults": "Xynolog.Internal.Generated.Models.SearchState.SearchState r -> [r]",
         "setQuery": "Xynolog.State.Search.SearchPipeline value -> Data.Text.Internal.Text -> IO ()",
-        "state": "Xynolog.State.Search.SearchPipeline value -> Xynolog.Internal.StateValue.StateValue (Xynolog.Internal.Generated.SearchState.SearchState value)"
+        "state": "Xynolog.State.Search.SearchPipeline value -> Xynolog.Internal.StateValue.StateValue (Xynolog.Internal.Generated.Models.SearchState.SearchState value)"
       }
     },
     "Xynolog.State.SessionSignals": {
@@ -6395,6 +6395,10 @@
           "definition": "data Xynolog.Internal.Generated.Models.SdkTelemetryTelemetry.SdkTelemetryTelemetrySpansItemTransport = ...",
           "kind": "*"
         },
+        "SearchState": {
+          "definition": "data Xynolog.Internal.Generated.Models.SearchState.SearchState r = ...",
+          "kind": "* -> *"
+        },
         "SecretRef": {
           "definition": "data Xynolog.Internal.Generated.Models.SecretRef.SecretRef = ...",
           "kind": "*"
@@ -8615,6 +8619,7 @@
         "SdkTelemetryTelemetrySpansItemAttributesItemValuesItemText": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SdkTelemetryTelemetry.SdkTelemetryTelemetrySpansItemAttributesItemValuesItem",
         "SdkTelemetryTelemetrySpansItemTransportBus": "Xynolog.Internal.Generated.Models.SdkTelemetryTelemetry.SdkTelemetryTelemetrySpansItemTransport",
         "SdkTelemetryTelemetrySpansItemTransportContent": "Xynolog.Internal.Generated.Models.SdkTelemetryTelemetry.SdkTelemetryTelemetrySpansItemTransport",
+        "SearchState": "[r] -> Bool -> Xynolog.Internal.Generated.Models.SearchState.SearchState r",
         "SecretRef": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.SecretRef.SecretRef",
         "SelectorFragmentSelector": "Xynolog.Internal.Generated.Models.FragmentSelector.FragmentSelector -> Xynolog.Internal.Generated.Models.Selector.Selector",
         "SelectorSvgSelector": "Xynolog.Internal.Generated.Models.SvgSelector.SvgSelector -> Xynolog.Internal.Generated.Models.Selector.Selector",
@@ -11205,6 +11210,8 @@
         "sdkTelemetryTelemetrySpansItemName": "Xynolog.Internal.Generated.Models.SdkTelemetryTelemetry.SdkTelemetryTelemetrySpansItem -> Data.Text.Internal.Text",
         "sdkTelemetryTelemetrySpansItemTransport": "Xynolog.Internal.Generated.Models.SdkTelemetryTelemetry.SdkTelemetryTelemetrySpansItem -> Xynolog.Internal.Generated.Models.SdkTelemetryTelemetry.SdkTelemetryTelemetrySpansItemTransport",
         "sdkTelemetryTelemetrySpansItemTransportText": "Xynolog.Internal.Generated.Models.SdkTelemetryTelemetry.SdkTelemetryTelemetrySpansItemTransport -> Data.Text.Internal.Text",
+        "searchStateIsSearching": "Xynolog.Internal.Generated.Models.SearchState.SearchState r -> Bool",
+        "searchStateResults": "Xynolog.Internal.Generated.Models.SearchState.SearchState r -> [r]",
         "secretRefFromEnv": "Xynolog.Internal.Generated.Models.SecretRef.SecretRef -> Data.Text.Internal.Text",
         "semanticMatchAnnotationId": "Xynolog.Internal.Generated.Models.SemanticMatch.SemanticMatch -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId",
         "semanticMatchEntityTypes": "Xynolog.Internal.Generated.Models.SemanticMatch.SemanticMatch -> Maybe [Data.Text.Internal.Text]",

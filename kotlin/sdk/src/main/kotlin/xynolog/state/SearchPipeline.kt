@@ -9,13 +9,8 @@ import xynolog.StateUnit
 import xynolog.Timings
 import xynolog.transport.Variable
 import xynolog.transport.Watched
+import xynolog.types.SearchState
 import kotlin.coroutines.CoroutineContext
-
-/** What a search shows: its results, and whether more are on their way. Written `{"results", "isSearching"}`. */
-public data class SearchState<T>(
-    public val results: List<T>,
-    public val isSearching: Boolean,
-)
 
 /**
  * A search as it is typed: a query, and the results of the query it last

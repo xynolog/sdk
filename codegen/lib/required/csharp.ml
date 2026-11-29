@@ -71,6 +71,7 @@ let file (derivation : Shape.t) (reg : Tables.Bus_registry.t) =
                       modifiers = [ Internal; Static; Partial ];
                       kind = Class;
                       name = "Required";
+                      generics = [];
                       params = None;
                       base = None;
                       body =

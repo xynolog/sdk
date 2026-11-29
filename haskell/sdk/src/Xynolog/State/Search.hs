@@ -11,7 +11,7 @@ import Control.Monad (unless, void, when)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import OpenTelemetry.Context.ThreadLocal.Propagation (propagateContext)
-import Xynolog.Internal.Generated.SearchState (SearchState (..))
+import Xynolog.Internal.Generated.Models.SearchState (SearchState (..))
 import Xynolog.Internal.StateTasks qualified as Tasks
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.UnicodeCase qualified as Unicode

@@ -427,7 +427,7 @@ let run_case ~fixture (row : Units.cases_item) =
             watch "state" (U.Search.state unit) (fun state ->
                 assoc
                   [
-                    ("results", `List state.results);
+                    ("results", `List state.Records.Search_state.results);
                     ("isSearching", `Bool state.is_searching);
                   ]);
           ] )

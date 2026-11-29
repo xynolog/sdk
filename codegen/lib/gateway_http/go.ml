@@ -123,6 +123,7 @@ let file (m : Model.t) =
             [
               G.Type
                 {
+                  params = [];
                   doc =
                     G.prose
                       "GatewayRoute is an operation of the gateway: its method \
@@ -176,6 +177,7 @@ let file (m : Model.t) =
                   };
                 G.Type
                   {
+                    params = [];
                     doc =
                       G.prose
                         "uploadField is a member of an upload \

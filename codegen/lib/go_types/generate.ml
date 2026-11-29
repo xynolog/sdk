@@ -142,16 +142,33 @@ let mark st member union =
   if not (List.mem union unions) then
     Hashtbl.replace st.markers member (unions @ [ union ])
 
+(* [name] of [parameters], each passed as itself. *)
+let of_parameters name (parameters : T.parameter list) =
+  match parameters with
+  | [] -> named name
+  | ps -> G.Generic (name, List.map (fun (p : T.parameter) -> named p.name) ps)
+
+(* The type parameters [name]'s schema states. *)
+let d_parameters st name = (st.typing.find name).parameters
+
 let identifier st name =
   match (st.typing.find name).form with T.Identifier _ -> true | _ -> false
 
+(* [name] where a type refers to it, declared: never a generic one, which no
+   schema refers to without its arguments. *)
 let rec named_type st name =
+  declare_named st name;
+  if d_parameters st name <> [] then
+    refuse "%s is generic, and named with no type arguments" name;
+  named name
+
+and declare_named st name =
   if (not (identifier st name)) && not (Hashtbl.mem st.written name) then (
     let d = st.typing.find name in
     Hashtbl.replace st.written name [];
     Hashtbl.replace st.written name
-      (declaration st name d.form (doc_of name d.node_description)));
-  named name
+      (declaration st name ~parameters:d.parameters d.form
+         (doc_of name d.node_description)))
 
 (* A type of its own written in place, declared by the name [Typing] gives
    it. *)
@@ -159,8 +176,17 @@ and declared st (i : T.inline) =
   if not (Hashtbl.mem st.written i.name) then (
     Hashtbl.replace st.written i.name [];
     Hashtbl.replace st.written i.name
-      (declaration st i.name i.form (doc_of i.name i.node_description)));
-  named i.name
+      (declaration st i.name ~parameters:i.parameters i.form
+         (doc_of i.name i.node_description)));
+  of_parameters i.name i.parameters
+
+(* [name]'s type parameters, each with its constraint: the type its schema
+   says a value of it always is, else any. *)
+and type_params st (parameters : T.parameter list) =
+  List.map
+    (fun (p : T.parameter) ->
+      (p.name, Option.fold ~none:any ~some:(named_type st) p.bound))
+    parameters
 
 and empty st =
   if not (Hashtbl.mem st.written empty_object) then
@@ -168,6 +194,7 @@ and empty st =
       [
         G.Type
           {
+            params = [];
             doc = G.prose (empty_object ^ " is an object with no properties.");
             name = empty_object;
             def = G.Struct { fields = []; spacing = Packed };
@@ -180,7 +207,8 @@ and empty st =
 and type_of st what (ty : T.ty) =
   match ty with
   | T.Named name -> named_type st name
-  | T.Parameter _ | T.Sdk_error | T.Stream ->
+  | T.Parameter p -> named p.name
+  | T.Sdk_error | T.Stream ->
       refuse "%s holds %s" what
         "a type parameter, the SDK's own error or a read-once stream, which \
          this writer does not write"
@@ -211,25 +239,37 @@ and in_place st what (i : T.inline) =
   | T.Map { key; value }, None -> map_of st what key value
   | (T.Alias _ | T.Identifier _ | T.Json), None -> shape what
 
-and declaration st name (form : T.form) doc =
+and declaration st name ~parameters (form : T.form) doc =
   match form with
+  | T.Record { members; rest } -> structure st name ~parameters members rest doc
+  | _ when parameters <> [] ->
+      refuse "%s: a generic schema other than a struct of members" name
   | T.Union u -> union_declaration st name u doc
   | T.Enum { base; values; docs } -> enumeration name base values docs doc
   | T.Alias ((T.Scalar _ | T.List _) as ty) ->
       [ G.Aliases { doc; specs = [ (name, type_of st name ty) ] } ]
-  | T.Record { members; rest } -> structure st name members rest doc
   | T.Empty { rest = T.Open | T.Of _; none = false } ->
       (* A type of its own, not an alias: the required table holds a value
          of it to whatever rules its schema states. *)
-      [ G.Type { doc; name; def = G.Is (G.Map (string_, any)) } ]
+      [ G.Type { params = []; doc; name; def = G.Is (G.Map (string_, any)) } ]
   | T.Empty _ ->
       (* One that holds no member, or says nothing of the members it does
          not name, which are read past. *)
-      [ G.Type { doc; name; def = G.Struct { fields = []; spacing = Packed } } ]
+      [
+        G.Type
+          {
+            params = [];
+            doc;
+            name;
+            def = G.Struct { fields = []; spacing = Packed };
+          };
+      ]
   | T.Map { key; value } ->
       (* A type of its own too: an alias is read by its kind alone, and this
          one states its keys and values. *)
-      [ G.Type { doc; name; def = G.Is (map_of st name key value) } ]
+      [
+        G.Type { params = []; doc; name; def = G.Is (map_of st name key value) };
+      ]
   | T.Alias _ | T.Identifier _ | T.Json -> shape name
 
 (* A map whose keys are each a [key], where it says. *)
@@ -279,7 +319,7 @@ and enumeration name (base : T.scalar option) values docs doc =
         refuse "%s: two values are both the constant %s" name c)
     names;
   [
-    G.Type { doc; name; def = G.Is (named base) };
+    G.Type { params = []; doc; name; def = G.Is (named base) };
     G.Consts
       {
         doc = G.prose ("The values of " ^ name ^ ".");
@@ -316,7 +356,8 @@ and enumeration name (base : T.scalar option) values docs doc =
          ]);
   ]
 
-and structure st name (members : T.member list) (rest : T.rest) doc =
+and structure st name ~parameters (members : T.member list) (rest : T.rest) doc
+    =
   let open_ =
     match rest with
     | T.Open -> true
@@ -376,10 +417,11 @@ and structure st name (members : T.member list) (rest : T.rest) doc =
         match t with G.Slice _ when held_as_value -> Some field | _ -> None)
       fields
   in
-  marshalers st name ~lists ~open_;
+  marshalers st name ~parameters ~lists ~open_;
   [
     G.Type
       {
+        params = type_params st parameters;
         doc;
         name;
         def = G.Struct { fields = List.map snd fields @ rest; spacing = Packed };
@@ -388,8 +430,9 @@ and structure st name (members : T.member list) (rest : T.rest) doc =
 
 (* How [name] is written, where it holds a list its schema requires or keeps
    the members its schema does not name, and how such an object is read. *)
-and marshalers st name ~lists ~open_ =
+and marshalers st name ~parameters ~lists ~open_ =
   let v = G.Name "v" in
+  let self = of_parameters name parameters in
   let listed =
     List.map
       (fun field ->
@@ -412,11 +455,11 @@ and marshalers st name ~lists ~open_ =
                 else
                   "MarshalJSON writes v, each list its schema requires that Go \
                    holds as nil written as the empty list."))
-          ~receiver:("v", named name)
+          ~receiver:("v", self)
           ~results:(G.Unnamed [ G.Slice (named "byte"); named "error" ])
           "MarshalJSON"
           (G.Block
-             ((G.Local_type ("written", named name) :: listed)
+             ((G.Local_type ("written", self) :: listed)
              @ [
                  G.Return
                    [
@@ -439,13 +482,13 @@ and marshalers st name ~lists ~open_ =
             (G.prose
                "UnmarshalJSON reads v, and each member its schema does not \
                 name into its AdditionalProperties.")
-          ~receiver:("v", G.Pointer (named name))
+          ~receiver:("v", G.Pointer self)
           ~params:[ ("raw", G.Slice (named "byte")) ]
           ~results:(G.Unnamed [ named "error" ])
           "UnmarshalJSON"
           (G.Block
              [
-               G.Local_type ("read", named name);
+               G.Local_type ("read", self);
                G.Return
                  [
                    G.call "readOpen"
@@ -486,6 +529,7 @@ and union_declaration st name (u : T.union) doc =
             [
               G.Type
                 {
+                  params = [];
                   doc = G.prose (t ^ " is a " ^ name ^ " that is " ^ what ^ ".");
                   name = t;
                   def = G.Is held;
@@ -618,6 +662,7 @@ and union_declaration st name (u : T.union) doc =
   [
     G.Type
       {
+        params = [];
         doc;
         name;
         def =
@@ -637,6 +682,7 @@ and union_declaration st name (u : T.union) doc =
       };
     G.Type
       {
+        params = [];
         doc =
           G.prose
             (interface ^ " is a member of " ^ name ^ ": "
@@ -691,7 +737,7 @@ let generate (typing : T.t) =
       json = false;
     }
   in
-  List.iter (fun name -> ignore (named_type st name)) typing.names;
+  List.iter (declare_named st) typing.names;
   let names =
     List.sort_uniq String.compare
       (Hashtbl.fold (fun n _ acc -> n :: acc) st.written []

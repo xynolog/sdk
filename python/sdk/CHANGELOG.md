@@ -71,6 +71,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`
+  as `xynolog.types.SearchState`, which `xynolog.state` exports;
+  `xynolog.state.search` no longer does. Its `results` is a list, as the
+  schema's array is everywhere else, not a tuple, and it refuses a member the
+  schema does not state. Its own census is gone.
 - Each `JobEvent`'s `kind` is typed `JobEventKind`, where each was its own
   `Literal`, as `CacheState`'s `status` is typed `CacheStatus`.
 - `ChannelName` is Protocol's, generated in `xynolog.types`, where

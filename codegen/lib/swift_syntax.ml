@@ -123,7 +123,13 @@ and decl_body =
       layout : layout;
       members : decl list;
     }
-  | Extension of { name : string; layout : layout; members : decl list }
+  | Extension of {
+      name : string;
+      inherits : type_ list;
+      where_ : generic list;  (** What each type parameter conforms to. *)
+      layout : layout;
+      members : decl list;
+    }
   | Typealias of { name : string; type_ : type_ }
   | Property of {
       var : bool;
@@ -1351,9 +1357,9 @@ let rec decl b { doc; modifiers = mods; body } =
   | Enum { name = n; inherits; layout; members } ->
       type_decl b ~doc ~mods ~keyword:"enum" ~name:n ~generics:[] ~inherits
         ~layout members
-  | Extension { name = n; layout; members } ->
-      type_decl b ~doc ~mods ~keyword:"extension" ~name:n ~generics:[]
-        ~inherits:[] ~layout members
+  | Extension { name = n; inherits; where_; layout; members } ->
+      type_decl b ~doc ~mods ~keyword:"extension" ~name:n ~generics:[] ~where_
+        ~inherits ~layout members
   | Typealias { name = n; type_ = t } ->
       let o = visit b in
       let ms = modifiers b o mods in
@@ -1445,8 +1451,8 @@ let rec decl b { doc; modifiers = mods; body } =
       span keyword last Other
 
 (* swift-format's arrangeTypeDeclBlock. *)
-and type_decl b ~doc ~mods ~keyword ~name:n ~generics ~inherits ~layout members
-    =
+and type_decl b ~doc ~mods ~keyword ~name:n ~generics ?(where_ = []) ~inherits
+    ~layout members =
   let o = visit b in
   let ms = modifiers b o mods in
   let keyword_tok = tok b keyword in
@@ -1477,6 +1483,26 @@ and type_decl b ~doc ~mods ~keyword ~name:n ~generics ~inherits ~layout members
           ts;
         colon
   in
+  (match where_ with
+  | [] -> ()
+  | requirements ->
+      let ow = visit b in
+      let keyword = tok b "where" in
+      before b ow keyword [ continue_ ];
+      after b ow keyword [ continue_ ];
+      let ol = visit b in
+      let rs =
+        entries b
+          (fun { name = n; conforms } ->
+            let op = visit b in
+            let t = tok b (name n) in
+            let colon = tok b ":" in
+            after b op colon [ continue_ ];
+            let c = type_ b conforms in
+            (span t c.last Other, c.last))
+          requirements
+      in
+      delimited b ol ~grouped:false ~collection:false rs);
   let first = match ms with m :: _ -> m | [] -> keyword_tok in
   before b o first [ group ];
   before b o first [ group ];

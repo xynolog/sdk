@@ -48,9 +48,9 @@ internal static partial class Required
         [NotNullWhen(false)] out Fault? fault) where T : class
     {
         decoded = null;
-        fault = FaultOf(typeof(T).Name, value, out var read);
+        fault = FaultOf(WireJson.SchemaOf(typeof(T)), value, out var read);
         if (fault is not null) return false;
-        try { decoded = read.Deserialize<T>() ?? throw new JsonException(typeof(T).Name + " is null."); }
+        try { decoded = read.Deserialize<T>() ?? throw new JsonException(WireJson.SchemaOf(typeof(T)) + " is null."); }
         catch (JsonException)
         {
             fault = Undecoded;

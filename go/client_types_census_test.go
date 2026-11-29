@@ -1,11 +1,11 @@
 package xynolog_test
 
-// SearchState, JobEvent, CacheState and Delivered are generic, so they are
-// written by hand, as is Envelope, for its zero values; this census holds
-// each to its schema in protocol/specs/src/client/types. SearchState's
-// members and a refusal's are read off the types, so a member either side
-// gains or loses fails, and CacheState's, Delivered's and Envelope's by the
-// names below, so a field the census does not name fails. JobEvent's and
+// JobEvent, CacheState and Delivered are generic, so they are written by
+// hand, as is Envelope, for its zero values; this census holds each to its
+// schema in protocol/specs/src/client/types. A refusal's members are read
+// off its type, so a member either side gains or loses fails, and
+// CacheState's, Delivered's and Envelope's by the names below, so a field
+// the census does not name fails. JobEvent's and
 // CacheState's branches are the lists below, since nothing names every type
 // of an interface: a branch the schema gains fails, and one the SDK gains is
 // caught only by its listing here.
@@ -21,7 +21,6 @@ import (
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
-	"github.com/xynolog/sdk/go/state"
 )
 
 type objectSchema struct {
@@ -62,13 +61,6 @@ func jsonMembers(t reflect.Type) []string {
 	}
 	slices.Sort(members)
 	return members
-}
-
-func TestSearchStateHasTheSchemasMembers(t *testing.T) {
-	schema := clientType[objectSchema](t, "SearchState")
-	if got, want := jsonMembers(reflect.TypeFor[state.SearchState[any]]()), sortedKeys(schema.Properties); !slices.Equal(got, want) {
-		t.Fatalf("SearchState is written with %v, and the schema states %v", got, want)
-	}
 }
 
 // jobEvents is one of each JobEvent, each carrying what it must to be

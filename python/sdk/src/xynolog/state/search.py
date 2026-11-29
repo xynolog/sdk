@@ -15,26 +15,16 @@ is closed (`aclose`).
 import asyncio
 from collections.abc import AsyncGenerator, Callable, Sequence
 from types import TracebackType
-from typing import Annotated, Final, Self, final, override
-
-from pydantic import Field
+from typing import Final, Self, final, override
 
 from xynolog._reading import Reading
-from xynolog.model import WireModel
 from xynolog.state._tasks import Tasks
 from xynolog.state_unit import StateUnit
 from xynolog.timing import SEARCH_DEBOUNCE_MS
+from xynolog.types import SearchState
 from xynolog.watched import Variable, Watched
 
-__all__ = ["SearchPipeline", "SearchState"]
-
-
-@final
-class SearchState[T](WireModel, frozen=True):
-    """What a search shows: its results, and whether more are on their way. Written `{"results", "isSearching"}`."""
-
-    results: tuple[T, ...]
-    is_searching: Annotated[bool, Field(alias="isSearching")]
+__all__ = ["SearchPipeline"]
 
 
 @final
@@ -51,7 +41,7 @@ class SearchPipeline[T](StateUnit):
         self._search: Final = search
         self._debounce: Final = debounce_ms / 1000
         self._query: Final = Variable(initial_query)
-        self._state: Final = Variable[SearchState[T]](SearchState(results=(), is_searching=False))
+        self._state: Final = Variable[SearchState[T]](SearchState(results=[], is_searching=False))
         self._tasks: Final = Tasks()
         self._searched: str | None = None
         """The query last searched for."""
@@ -94,16 +84,16 @@ class SearchPipeline[T](StateUnit):
             self._following = None
         wanted = settled.strip()
         if not wanted:
-            self._state.set(SearchState(results=(), is_searching=False))
+            self._state.set(SearchState(results=[], is_searching=False))
             return
-        self._state.set(SearchState(results=(), is_searching=True))
+        self._state.set(SearchState(results=[], is_searching=True))
         self._following = self._tasks.run(self._follow(self._search(wanted)))
 
     async def _follow(self, answers: AsyncGenerator[Sequence[T] | None, None]) -> None:
         try:
             async for found in answers:
                 self._state.set(
-                    SearchState(results=(), is_searching=True) if found is None else SearchState(results=tuple(found), is_searching=False)
+                    SearchState(results=[], is_searching=True) if found is None else SearchState(results=list(found), is_searching=False)
                 )
         finally:
             await answers.aclose()

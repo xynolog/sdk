@@ -832,6 +832,7 @@ roundTrip name value = case name of
   "SdkTelemetryTelemetrySpansItemAttributesItem" -> toJSON <$> (parseEither parseJSON value :: Either String SdkTelemetryTelemetrySpansItemAttributesItem)
   "SdkTelemetryTelemetrySpansItemAttributesItemValuesItem" -> toJSON <$> (parseEither parseJSON value :: Either String SdkTelemetryTelemetrySpansItemAttributesItemValuesItem)
   "SdkTelemetryTelemetrySpansItemTransport" -> toJSON <$> (parseEither parseJSON value :: Either String SdkTelemetryTelemetrySpansItemTransport)
+  "SearchState" -> toJSON <$> (parseEither parseJSON value :: Either String (SearchState Value))
   "SecretRef" -> toJSON <$> (parseEither parseJSON value :: Either String SecretRef)
   "Selector" -> toJSON <$> (parseEither parseJSON value :: Either String Selector)
   "SemanticMatch" -> toJSON <$> (parseEither parseJSON value :: Either String SemanticMatch)

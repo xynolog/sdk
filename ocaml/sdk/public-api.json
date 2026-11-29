@@ -182,8 +182,8 @@
     "lib/media_facts.ml": "462bb526a754d71c947d838d618ffdc3ad255ab8b61307ac3aa05ddc498fcf2a",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "be63445cea6b22b27db843b393f4a288bf7b7dee74acee23b5bf2fcd9f3070ae",
-    "lib/models.mli": "46de481a5064a14b2d48858e849563f6f38b0f17b9b07f3a44630505e4d19135",
+    "lib/models.ml": "f2f16898f899c012e20f29b8774a61661ed5fb0f42960f32957c6fc8c8d9d10c",
+    "lib/models.mli": "36cb458cdc64d0bca9ed2a605775278aa1c493dd561d3fbd9eab3049c01c2f0a",
     "lib/namespace_methods.ml": "37178853cd16d5975132820d07bf0ee703039b946557167dd39560f0b5025147",
     "lib/oauth.ml": "d908e2497f7a14f92a98e35cd9be8b92f717faaa2e20480e703efd6fb8ef09a0",
     "lib/oauth.mli": "b535175120377dd42d5d60ce71dbf893b51839f4fe61db06135f6f525728543d",
@@ -193,8 +193,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "19a654dd8a7c61a4a60bfb6306c7c7c0f8ce41fc13fa06178361ca7f1f9dd180",
     "lib/record_reader.mli": "8fb0c34c1116a5ab43113c3c0d0b24bd5ed5bfa1e3137b210938f098c0bd0bbd",
-    "lib/records.ml": "a697f5e69af3facf5de6d9c1e7170e771f0d01b96f8bde2d378f53c9cd8fb620",
-    "lib/records.mli": "6c1c5e570c742b294d236e3daaa67be060bd91381e77f8173bc2e15cb438e904",
+    "lib/records.ml": "d3ac3f9bb7ef5438c556a93fca1fdbe68f469f6d0d617e693e28ee2cae4a94e2",
+    "lib/records.mli": "24a1cfd31a67ef488e8733819403a5fe558e243f2a62b4964fdb424159d9d16c",
     "lib/redirect_sign_in.ml": "80c9bafb2de127baf0cd4f7148041d5445e442b17737be235afdee854eb821e9",
     "lib/refusals.ml": "c0a3bde6ba2077f34560c132a6c6feaa6d33c2d4cae8f01aeb668497dd6e61ca",
     "lib/registry.ml": "b0ae885fbe618775bb821efbba0a6acd233557ba043cfa160ba1469994e86e7f",
@@ -208,9 +208,9 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "1a446ac9da40c767de40d10e730552081bb9c3a8d405140d0c9d6fa9dde5e793",
     "lib/schema_shape.ml": "d81d5e9313ecb2bb7cb3613072538c36290c95c879c9cfe168d6f2b7e97b74ee",
-    "lib/schema_shapes.ml": "8d68aa893b010c0b6407e596c7370502bc2ab32cc8d80c9a76cb859732ebd599",
-    "lib/search_pipeline.ml": "c686787cea18854164219082e02d586aa34f7a0801c876cb011648bd72222ba0",
-    "lib/search_pipeline.mli": "8569d48ac54fb0e5b0165613f479fce0d4dcd897d89dae4699c8d25f6d5db0d3",
+    "lib/schema_shapes.ml": "051ccfe16c3679ee6f39512900ec4731b1641b22cbc305486965ce49aea9639a",
+    "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
+    "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "f631bad7d16a82910665c02614d271aa21ec4e8f8262848c82b360f95072e07a",
     "lib/selector_codec.ml": "9da5402df199a9efdc73ff84e4cbe823735339e47c3a77bf8e8cde1d9b6d784f",
     "lib/selector_codec.mli": "df9b5a9e17ee1634c1fe107d7285dccb23f6282581b5db0b5090bd0a705dc296",
@@ -8683,6 +8683,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Models.search_state",
+      "declaration": "val search_state : [ `SearchState ] descriptor"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Models.secret_ref",
       "declaration": "val secret_ref : [ `SecretRef ] descriptor"
     },
@@ -10311,6 +10316,31 @@
       "kind": "value",
       "path": "Xynolog.Records.Resource_search_filters.to_json",
       "declaration": "val to_json : t -> Yojson.Safe.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Search_state",
+      "declaration": "module Search_state :\n  sig\n    type 'r t = { results : 'r list; is_searching : bool; }\n    val of_json :\n      (Yojson.Safe.t -> ('r, Xynolog__.Models.fault) result) ->\n      Yojson.Safe.t -> ('r t, Xynolog__.Models.fault) result\n    val to_json : ('r -> Yojson.Safe.t) -> 'r t -> Yojson.Safe.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Search_state.t",
+      "declaration": "type 'r t = { results : 'r list; is_searching : bool; }",
+      "representation": "record",
+      "fields": [
+        "results",
+        "is_searching"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Search_state.of_json",
+      "declaration": "val of_json :\n  (Yojson.Safe.t -> ('r, Xynolog__.Models.fault) result) ->\n  Yojson.Safe.t -> ('r t, Xynolog__.Models.fault) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Search_state.to_json",
+      "declaration": "val to_json : ('r -> Yojson.Safe.t) -> 'r t -> Yojson.Safe.t"
     },
     {
       "kind": "module",
@@ -41604,16 +41634,6 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.State_units.Search.search_state",
-      "declaration": "type search_state = { results : Yojson.Safe.t list; is_searching : bool; }",
-      "representation": "record",
-      "fields": [
-        "results",
-        "is_searching"
-      ]
-    },
-    {
-      "kind": "type",
       "path": "Xynolog.State_units.Search.lookup",
       "declaration": "type lookup = string -> (Yojson.Safe.t list option -> unit) -> unit -> unit",
       "representation": "abstract"
@@ -41637,7 +41657,7 @@
     {
       "kind": "value",
       "path": "Xynolog.State_units.Search.state",
-      "declaration": "val state : t -> search_state Xynolog__.State_value.t"
+      "declaration": "val state :\n  t -> Yojson.Safe.t Xynolog__.Records.Search_state.t Xynolog__.State_value.t"
     },
     {
       "kind": "value",

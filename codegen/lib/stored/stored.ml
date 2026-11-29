@@ -670,6 +670,7 @@ let csharp t =
                     modifiers = [ Public; Static; Partial ];
                     kind = Class;
                     name = class_;
+                    generics = [];
                     params = None;
                     base = None;
                     body = Some (Spaced, members);

@@ -9338,6 +9338,15 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['$comment', 'metrics', 'spans'],
   },
+  SearchState: {
+    kinds: ['object'],
+    required: ['results', 'isSearching'],
+    members: {
+      isSearching: { kinds: ['boolean'] },
+      results: { kinds: ['array'] },
+    },
+    closed: ['isSearching', 'results'],
+  },
   SecretRef: {
     kinds: ['object'],
     required: ['fromEnv'],

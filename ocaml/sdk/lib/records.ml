@@ -1324,6 +1324,33 @@ module Resource_search_filters = struct
         ]
 end
 
+module Search_state = struct
+  type 'r t = { results : 'r list; is_searching : bool }
+
+  let of_json :
+      (Yojson.Safe.t -> ('r, Models.fault) result) ->
+      Yojson.Safe.t ->
+      ('r t, Models.fault) result =
+   fun read_r ->
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* results = required (list (record read_r)) "results" members in
+        let* is_searching = required bool "isSearching" members in
+        Ok { results; is_searching }
+    | _ -> malformed ""
+
+  let to_json : ('r -> Yojson.Safe.t) -> 'r t -> Yojson.Safe.t =
+   fun write_r ->
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("results", Some ((json_list write_r) value.results));
+          ("isSearching", Some (json_bool value.is_searching));
+        ]
+end
+
 module Session_ended = struct
   type t = { reason : Enums.Session_end_reason.t }
 

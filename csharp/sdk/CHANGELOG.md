@@ -56,6 +56,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`
+  as `Xynolog.Types.SearchState<R>`, a record of `required` `init`
+  properties read and written as its schema states. The positional record
+  `Xynolog.State.SearchState<T>` is gone. Its own census is gone.
 - `Delivered` holds Protocol's Delivered's members: its `Payload`,
   `CorrelationId`, `Scope`, `UserId` and `Trace`, each absent when the frame
   carries none. It held `Received`, the frame as it came, and its `Payload`. A

@@ -19197,6 +19197,35 @@ public enum SdkTelemetryTelemetrySpansItemTransport: String, Codable, Sendable, 
   case content = "content"
 }
 
+public struct SearchState<R: Sendable>: Sendable {
+  public var results: [R]
+  public var isSearching: Bool
+  public init(results: [R], isSearching: Bool) {
+    self.results = results
+    self.isSearching = isSearching
+  }
+}
+
+extension SearchState: Codable where R: Codable {
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["results", "isSearching"], in: "SearchState")
+    self.results = try c.value("results")
+    self.isSearching = try c.value("isSearching")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.results, as: "results")
+    try c.encode(self.isSearching, as: "isSearching")
+  }
+}
+
+extension SearchState: Equatable where R: Equatable {
+}
+
+extension SearchState: Hashable where R: Hashable {
+}
+
 public struct SecretRef: Codable, Sendable, Hashable {
   public var fromEnv: String
   public init(fromEnv: String) {
@@ -32046,6 +32075,10 @@ internal let requiredSchemas: [String: Shape] = {
               kinds: [.string], enumeration: [.string("bus"), .string("content")]),
           ], closed: ["attributes", "kind", "meaning", "name", "transport"])),
     ], closed: ["$comment", "metrics", "spans"])
+  shapes["SearchState"] = Shape(
+    kinds: [.object], required: ["results", "isSearching"],
+    members: ["isSearching": Shape(kinds: [.boolean]), "results": Shape(kinds: [.array])],
+    closed: ["isSearching", "results"])
   shapes["SecretRef"] = Shape(
     kinds: [.object], required: ["fromEnv"],
     members: [

@@ -112,6 +112,7 @@ let record records n =
 let fault (f : T.fault_actions_item) =
   P.Class
     {
+      params = [];
       decorators =
         [
           name "final";

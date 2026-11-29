@@ -183,9 +183,7 @@ let accessor type_name member = lower type_name ^ String.capitalize_ascii member
 let aeson_records =
   H.import "Data.Aeson" ~items:[ All "ToJSON"; Plain "object"; Op ".=" ]
 
-(* A record of a client type, written to its JSON: every member required,
-   and each type parameter its members hold a type variable of the record,
-   named in lower case. *)
+(* A record of a client type, written to its JSON: every member required. *)
 let record_module ~shape name =
   let* s = found ~shape name in
   let* members =
@@ -193,18 +191,11 @@ let record_module ~shape name =
     | Fields members -> Ok members
     | _ -> Error [ refusal name "is no record" ]
   in
-  let rec parameters = function
-    | Parameter p -> [ String.uncapitalize_ascii p ]
-    | List held -> parameters held
-    | _ -> []
-  in
   let rec type_of = function
     | Scalar t -> scalar name t
     | Named n -> Ok (H.T_name n)
-    | Parameter p -> Ok (H.T_name (String.uncapitalize_ascii p))
     | List held -> Result.map (fun t -> H.T_list t) (type_of held)
-    | _ ->
-        Error [ refusal name "holds no scalar, type, type parameter or list" ]
+    | _ -> Error [ refusal name "holds no scalar, type or list" ]
   in
   let* fields =
     Spec.all
@@ -217,20 +208,7 @@ let record_module ~shape name =
            else Result.bind (type_of m.held) field)
          members)
   in
-  let params =
-    List.fold_left
-      (fun params m ->
-        params
-        @ List.filter (fun p -> not (List.mem p params)) (parameters m.held))
-      [] members
-  in
-  let instance class_ =
-    H.instance class_
-      ~context:(List.map (fun v -> (class_, v)) params)
-      (match params with
-      | [] -> H.T_name name
-      | vs -> H.T_apply (name, List.map (fun v -> H.T_name v) vs))
-  in
+  let instance class_ = H.instance class_ (H.T_name name) in
   let rec names = function
     | Named n -> [ n ]
     | List held -> names held
@@ -260,8 +238,8 @@ let record_module ~shape name =
                  ]);
             body =
               [
-                H.record name ~constructor:name ~params
-                  ~deriving:[ "Eq"; "Show" ] fields;
+                H.record name ~constructor:name ~deriving:[ "Eq"; "Show" ]
+                  fields;
                 instance "ToJSON"
                   [
                     ( "toJSON",
@@ -291,7 +269,6 @@ let record_module ~shape name =
     }
 
 let pending_annotation ~shape = record_module ~shape "PendingAnnotation"
-let search_state ~shape = record_module ~shape "SearchState"
 
 (* Each member of a refused frame's report, as the FrameRefusal of
    Xynolog.Types holds it: by its field, when it is one of [holds], the

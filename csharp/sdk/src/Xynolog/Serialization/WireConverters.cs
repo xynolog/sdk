@@ -61,7 +61,7 @@ internal sealed class WireConstantAttribute(object value) : JsonConverterAttribu
 internal sealed class WireObjectConverter<T> : JsonConverter<T>
     where T : class
 {
-    private static readonly string Schema = typeof(T).Name;
+    private static readonly string Schema = WireJson.SchemaOf(typeof(T));
     private static readonly Member[] Members = typeof(T)
         .GetProperties(BindingFlags.Public | BindingFlags.Instance)
         .Select(Member.Of)

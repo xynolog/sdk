@@ -9,6 +9,9 @@ internal static partial class WireJson
 
     internal static JsonElement Definition(string name) => Schemas.RootElement.GetProperty(name);
 
+    // A generic model's schema is its name without the count of type parameters .NET appends (SearchState`1).
+    internal static string SchemaOf(Type type) => type.IsGenericType ? type.Name[..type.Name.IndexOf('`')] : type.Name;
+
     internal static bool Declares(string schema, string member) => Declares(Definition(schema), member);
 
     private static bool Declares(JsonElement schema, string member)

@@ -15,7 +15,12 @@ let wire_constant wire = G.Name ("CommandErrorCode" ^ Naming.variant wire)
 let vocabulary (v : Table.vocabulary) =
   [
     G.Type
-      { doc = G.prose v.docs; name = v.go_name; def = G.Is (G.Named "string") };
+      {
+        params = [];
+        doc = G.prose v.docs;
+        name = v.go_name;
+        def = G.Is (G.Named "string");
+      };
     G.Consts
       {
         doc = [];
@@ -76,6 +81,7 @@ let control_answers (t : Table.t) =
   [
     G.Type
       {
+        params = [];
         doc =
           G.prose
             "ControlRpcCode is a JSON-RPC error code the launcher's control \
@@ -242,6 +248,7 @@ let text (t : Table.t) =
         @ [
             G.Type
               {
+                params = [];
                 doc =
                   G.prose
                     "LimitRefusalTransportCode is a gateway refusal of a limit \

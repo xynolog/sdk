@@ -43,7 +43,13 @@ let fixture_declaration () =
   M.generate models;
   M.declarations models
 
-let decls ~names ~identifiers =
+(* A generic model's round trip holds JSON where its parameters stand. *)
+let instance (models : M.t) n =
+  match (models.find n).parameters with
+  | [] -> S.Named n
+  | parameters -> S.Generic (n, List.map (fun _ -> json_value) parameters)
+
+let decls ~(models : M.t) ~identifiers =
   let encoder = call (name "JSONEncoder") []
   and decoder = call (name "JSONDecoder") [] in
   let round_trip =
@@ -148,12 +154,12 @@ let decls ~names ~identifiers =
                                       (S.Try
                                          (call (name "roundTrip")
                                             [
-                                              M.type_self (S.Named n);
+                                              M.type_self (instance models n);
                                               name "value";
                                             ])));
                                ];
                            })
-                         names
+                         models.names
                        @ [
                            {
                              S.patterns = [];

@@ -1,4 +1,3 @@
-type search_state = { results : Yojson.Safe.t list; is_searching : bool }
 type lookup = string -> (Yojson.Safe.t list option -> unit) -> unit -> unit
 
 type t = {
@@ -8,8 +7,8 @@ type t = {
   lookup : lookup;
   query : string State_value.t;
   query_writer : string State_value.writer;
-  state : search_state State_value.t;
-  state_writer : search_state State_value.writer;
+  state : Yojson.Safe.t Records.Search_state.t State_value.t;
+  state_writer : Yojson.Safe.t Records.Search_state.t State_value.writer;
   task : State_task.t;
   mutable settled : string;
   mutable generation : unit ref;
@@ -18,7 +17,7 @@ type t = {
 
 let query t = t.query
 let state t = t.state
-let empty = { results = []; is_searching = false }
+let empty = { Records.Search_state.results = []; is_searching = false }
 
 let set_query t value =
   if (not (State_task.disposed t.task)) && State_value.get t.query <> value then (
@@ -46,7 +45,7 @@ let set_query t value =
                     | None -> ()
                     | Some results ->
                         State_value.set t.state_writer
-                          { results; is_searching = false })))))
+                          { Records.Search_state.results; is_searching = false })))))
 
 let make ?(debounce_ms = Client_timing.search_debounce_ms) ?(initial_query = "")
     ~sw ~clock ~search () =

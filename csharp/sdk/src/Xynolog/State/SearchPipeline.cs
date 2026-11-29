@@ -1,11 +1,7 @@
 using Xynolog.Protocol;
+using Xynolog.Types;
 
 namespace Xynolog.State;
-
-/// <summary>What a <see cref="SearchPipeline{T}"/> has found for its settled query.</summary>
-/// <param name="Results">The results found so far.</param>
-/// <param name="IsSearching">Whether answers to the query are still awaited.</param>
-public sealed record SearchState<T>(IReadOnlyList<T> Results, bool IsSearching);
 
 /// <summary>Debounces the typed query and follows the latest settled query's answers.</summary>
 public sealed class SearchPipeline<T> : IStateUnit
@@ -21,7 +17,7 @@ public sealed class SearchPipeline<T> : IStateUnit
     /// <summary>The query as last typed.</summary>
     public StateValue<string> Query { get; }
     /// <summary>The results of the latest settled query, and whether it is still being searched.</summary>
-    public StateValue<SearchState<T>> State { get; } = new(new SearchState<T>([], false));
+    public StateValue<SearchState<T>> State { get; } = new(new SearchState<T> { Results = [], IsSearching = false });
 
     /// <summary>Makes a pipeline that runs <paramref name="search"/> on each query that stays unchanged for
     /// <paramref name="debounce"/> (the protocol's searchDebounceMs when none is given), starting with
@@ -73,7 +69,7 @@ public sealed class SearchPipeline<T> : IStateUnit
                 following?.Cancel();
                 following = null;
                 var wanted = value.Trim();
-                State.Set(new SearchState<T>([], wanted.Length != 0));
+                State.Set(new SearchState<T> { Results = [], IsSearching = wanted.Length != 0 });
                 if (wanted.Length == 0) return;
                 var reading = CancellationTokenSource.CreateLinkedTokenSource(work.Token);
                 following = reading;
@@ -99,7 +95,7 @@ public sealed class SearchPipeline<T> : IStateUnit
                 lock (work.Gate)
                 {
                     if (!work.Active || following != reading) return;
-                    State.Set(new SearchState<T>(results is null ? [] : Array.AsReadOnly(results.ToArray()), results is null));
+                    State.Set(new SearchState<T> { Results = results is null ? [] : Array.AsReadOnly(results.ToArray()), IsSearching = results is null });
                 }
             }
         }
@@ -110,7 +106,7 @@ public sealed class SearchPipeline<T> : IStateUnit
                 if (following == reading)
                 {
                     following = null;
-                    if (work.Active && State.Value.IsSearching) State.Set(new SearchState<T>([], false));
+                    if (work.Active && State.Value.IsSearching) State.Set(new SearchState<T> { Results = [], IsSearching = false });
                 }
                 reading.Dispose();
             }

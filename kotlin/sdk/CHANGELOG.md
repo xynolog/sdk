@@ -53,6 +53,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`
+  as `xynolog.types.SearchState`, `@Serializable`, with a `builder` for Java.
+  `xynolog.state.SearchState` is gone. Its own census is gone.
 - `JobEvent.kind` is a `JobEventKind`, where it was a `String`. Its `value`
   is the word it was.
 - `Delivered` is held to its schema by a census.

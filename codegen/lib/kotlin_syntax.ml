@@ -25,6 +25,8 @@ type type_ =
   | Generic of string * type_ list
   | Nullable of type_
   | Star
+  | Type_parameter of string
+      (** A type parameter of the declaration it is within: never imported. *)
   | Function_type of type_ list * type_
 
 type binary = Or | And | Eq | Ge | In | Is | Range | Plus | To
@@ -149,6 +151,7 @@ type decl =
       annotations : annotation list;
       visibility : visibility;
       override : bool;
+      type_params : string list;
       name : string;
       params : (string * type_) list;
       returns : type_ option;
@@ -160,6 +163,7 @@ type decl =
       visibility : visibility;
       kind : kind;
       name : string;
+      type_params : string list;
       constructor : constructor option;
       supers : super list;
       entries : entry list;
@@ -216,12 +220,23 @@ let property ?about ?(annotations = []) ?(visibility = Default)
     }
 
 let function_ ?about ?(annotations = []) ?(visibility = Default)
-    ?(override = false) ?(params = []) ?returns name body =
+    ?(override = false) ?(type_params = []) ?(params = []) ?returns name body =
   Function
-    { about; annotations; visibility; override; name; params; returns; body }
+    {
+      about;
+      annotations;
+      visibility;
+      override;
+      type_params;
+      name;
+      params;
+      returns;
+      body;
+    }
 
-let class_ ?about ?(annotations = []) ?(visibility = Default) ?constructor
-    ?(supers = []) ?(entries = []) ?(members = []) kind name =
+let class_ ?about ?(annotations = []) ?(visibility = Default)
+    ?(type_params = []) ?constructor ?(supers = []) ?(entries = [])
+    ?(members = []) kind name =
   Class_decl
     {
       about;
@@ -229,6 +244,7 @@ let class_ ?about ?(annotations = []) ?(visibility = Default) ?constructor
       visibility;
       kind;
       name;
+      type_params;
       constructor;
       supers;
       entries;
@@ -402,6 +418,7 @@ let rec type_ = function
       checked name ^ "<" ^ String.concat ", " (List.map type_ args) ^ ">"
   | Nullable t -> type_ t ^ "?"
   | Star -> "*"
+  | Type_parameter name -> checked name
   | Function_type (params, result) ->
       "(" ^ String.concat ", " (List.map type_ params) ^ ") -> " ^ type_ result
 
@@ -664,6 +681,7 @@ let rec decl ~depth d =
         annotations;
         visibility = v;
         override;
+        type_params;
         name;
         params;
         returns;
@@ -672,7 +690,11 @@ let rec decl ~depth d =
       lines_text (about_lines ~depth about @ annotation_lines ~depth annotations)
       ^ at ^ visibility v
       ^ (if override then "override " else "")
-      ^ "fun " ^ simple name ^ "("
+      ^ "fun "
+      ^ (match type_params with
+        | [] -> ""
+        | ps -> "<" ^ String.concat ", " (List.map simple ps) ^ "> ")
+      ^ simple name ^ "("
       ^ String.concat ", "
           (List.map (fun (p, t) -> simple p ^ ": " ^ type_ t) params)
       ^ ")"
@@ -685,6 +707,7 @@ let rec decl ~depth d =
         visibility = v;
         kind;
         name;
+        type_params;
         constructor;
         supers;
         entries;
@@ -692,7 +715,11 @@ let rec decl ~depth d =
       } ->
       let head =
         at ^ visibility v ^ kind_text kind
-        ^ if kind = Companion_object then "" else " " ^ simple name
+        ^ (if kind = Companion_object then "" else " " ^ simple name)
+        ^
+        match type_params with
+        | [] -> ""
+        | ps -> "<" ^ String.concat ", " (List.map simple ps) ^ ">"
       in
       let constructor_text, multi_line =
         match constructor with
@@ -828,7 +855,7 @@ let referenced decls =
     | Type name -> [ first name ]
     | Generic (name, args) -> first name :: List.concat_map of_type args
     | Nullable t -> of_type t
-    | Star -> []
+    | Star | Type_parameter _ -> []
     | Function_type (params, result) ->
         List.concat_map of_type (result :: params)
   in

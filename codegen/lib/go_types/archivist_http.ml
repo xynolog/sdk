@@ -33,6 +33,7 @@ let text (spec : Spec.t) =
         [
           G.Type
             {
+              params = [];
               doc =
                 G.prose
                   (route_type

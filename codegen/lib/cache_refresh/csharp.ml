@@ -26,6 +26,7 @@ let file (t : Table.t) =
                   modifiers = [ Internal; Static ];
                   kind = Class;
                   name = "CacheQuery";
+                  generics = [];
                   params = None;
                   base = None;
                   body =

@@ -241,6 +241,7 @@ let text (t : Table.t) =
                      channels)));
           G.Type
             {
+              params = [];
               doc =
                 G.verbatim
                   "cacheActs is what the client's refresher does to each live \

@@ -128,7 +128,7 @@ type t = {
   defined : string -> bool;
   schema : string -> D.t;
       (** A schema as the writer of tables reads it, by its name. *)
-  written : (string, S.decl option) Hashtbl.t;
+  written : (string, S.decl list option) Hashtbl.t;
       (** Each declaration by its name; [None] while it is being written. *)
   keys : string list;  (** The types a map's members are named by. *)
 }
@@ -165,30 +165,48 @@ let single_ref = function
 
 let schema t n = t.schema n
 
+(* [n] where a type refers to it, declared: never a generic one, which no
+   schema refers to without its arguments. A name no schema has, a
+   vocabulary a table declares in place, is no generic one. *)
 let rec named t n =
+  declare_named t n;
+  if List.mem n t.names && (t.find n).parameters <> [] then
+    refuse "%s is generic, and named with no type arguments" n;
+  S.Named n
+
+and declare_named t n =
   if not (Hashtbl.mem t.written n) then (
     Hashtbl.replace t.written n None;
     let d = t.find n in
     Hashtbl.replace t.written n
-      (Some (declaration t ~modifiers:[ "public" ] n d.form d.composition)));
-  S.Named n
+      (Some
+         (declaration t ~modifiers:[ "public" ] ~parameters:d.parameters n
+            d.form d.composition)))
 
 (* A type of its own written in place, declared by the name [Typing] gives
    it. *)
 and declare t ~modifiers (i : T.inline) =
-  let declared = declaration t ~modifiers i.name i.form i.composition in
+  let declared =
+    declaration t ~modifiers ~parameters:i.parameters i.name i.form
+      i.composition
+  in
   (match Hashtbl.find_opt t.written i.name with
   | Some (Some old) when old <> declared ->
       refuse "two different inline schemas named %s" i.name
   | _ -> ());
   Hashtbl.replace t.written i.name (Some declared);
-  S.Named i.name
+  match i.parameters with
+  | [] -> S.Named i.name
+  | parameters ->
+      S.Generic
+        (i.name, List.map (fun (p : T.parameter) -> S.Named p.name) parameters)
 
 (* The Swift type of a value of [ty], not null. *)
 and type_of t what (ty : T.ty) =
   match ty with
   | T.Named n -> named t n
-  | T.Parameter _ | T.Sdk_error | T.Stream ->
+  | T.Parameter p -> S.Named p.name
+  | T.Sdk_error | T.Stream ->
       refuse "%s holds %s" what
         "a type parameter, the SDK's own error or a read-once stream, which \
          this writer does not write"
@@ -240,27 +258,34 @@ and inline t ~modifiers owner part raw =
   | T.Inline i when i.name = n -> declare t ~modifiers i
   | _ -> refuse "%s%s is no type of its own" owner part
 
-and declaration t ~modifiers n (form : T.form) composition =
-  let alias type_ = decl modifiers (S.Typealias { name = n; type_ }) in
+and declaration t ~modifiers ~parameters n (form : T.form) composition =
+  let alias type_ = [ decl modifiers (S.Typealias { name = n; type_ }) ] in
   match (form, single_ref composition) with
-  | T.Identifier { pattern }, _ -> identifier n pattern
+  | T.Record { members; rest }, None when parameters <> [] ->
+      object_ t ~modifiers ~parameters n members ~rest ~closed:(rest = T.Closed)
+  | _ when parameters <> [] ->
+      refuse "%s: a generic schema other than a struct of members" n
+  | T.Identifier { pattern }, _ -> [ identifier n pattern ]
   | _, Some r -> alias (named t r)
   | T.Union u, None when Deviations.text_union u -> alias string_type
-  | T.Union u, None -> union t ~modifiers n u
+  | T.Union u, None -> [ union t ~modifiers n u ]
   | T.Enum { base; values; docs }, None ->
-      enumeration ~modifiers n values docs
-        ~text:(match base with Some (T.Text _) -> true | _ -> false)
-        ~key:(List.mem n t.keys)
+      [
+        enumeration ~modifiers n values docs
+          ~text:(match base with Some (T.Text _) -> true | _ -> false)
+          ~key:(List.mem n t.keys);
+      ]
   | T.Empty { rest = T.Open; _ }, None -> alias (dictionary_of json_value)
   | T.Map { key; value }, None -> alias (map_of t n key value)
   | T.Alias ty, None -> alias (type_of t n ty)
   | T.Empty { rest; _ }, None ->
-      object_ t ~modifiers n [] ~rest ~closed:(T.holds_none form)
+      object_ t ~modifiers ~parameters:[] n [] ~rest ~closed:(T.holds_none form)
   | T.Record { members; rest }, None ->
-      object_ t ~modifiers n members ~rest ~closed:(rest = T.Closed)
+      object_ t ~modifiers ~parameters:[] n members ~rest
+        ~closed:(rest = T.Closed)
   | T.Json, None -> refuse "%s: schema without a type" n
 
-and object_ t ~modifiers n (members : T.member list) ~rest ~closed =
+and object_ t ~modifiers ~parameters n (members : T.member list) ~rest ~closed =
   let open_ =
     match rest with
     | T.Open -> true
@@ -419,17 +444,53 @@ and object_ t ~modifiers n (members : T.member list) ~rest ~closed =
           else on_c "encodeIfPresent" [ unlabelled value; as_ ])
         fields
   in
-  decl modifiers
-    (S.Struct
-       {
-         name = n;
-         generics = [];
-         inherits = schema_value;
-         layout = S.Lines;
-         members =
-           stored
-           @ [ init; decoding_init decoding; encoding_func S.Lines encoding ];
-       })
+  let codec = [ decoding_init decoding; encoding_func S.Lines encoding ] in
+  match parameters with
+  | [] ->
+      [
+        decl modifiers
+          (S.Struct
+             {
+               name = n;
+               generics = [];
+               inherits = schema_value;
+               layout = S.Lines;
+               members = stored @ (init :: codec);
+             });
+      ]
+  | parameters ->
+      (* Generic, it is Sendable, and Codable, Equatable and Hashable where
+         what it is of is: a conditional Hashable implies no Equatable. *)
+      let where_ protocol =
+        List.map
+          (fun (p : T.parameter) -> { S.name = p.name; conforms = protocol })
+          parameters
+      in
+      let extension protocol members =
+        decl []
+          (S.Extension
+             {
+               name = n;
+               inherits = [ protocol ];
+               where_ = where_ protocol;
+               layout = S.Lines;
+               members;
+             })
+      in
+      [
+        decl modifiers
+          (S.Struct
+             {
+               name = n;
+               generics = where_ (S.Named "Sendable");
+               inherits = [ S.Named "Sendable" ];
+               layout = S.Lines;
+               members = stored @ [ init ];
+             });
+        extension (S.Named "Codable") codec;
+        extension (S.Named "Equatable") [];
+        extension (S.Named "Hashable") [];
+      ]
 
 (* An enumeration of [values]: of text when [text], else of one integer or
    boolean. *)
@@ -1088,6 +1149,6 @@ let declarations t =
       | None -> refuse "%s is still being written" n)
     t.written []
   |> List.sort (fun (a, _) (b, _) -> String.compare a b)
-  |> List.map snd
+  |> List.concat_map snd
 
-let generate t = List.iter (fun n -> ignore (named t n)) t.names
+let generate t = List.iter (declare_named t) t.names

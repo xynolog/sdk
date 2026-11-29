@@ -5,7 +5,7 @@ using Xynolog.State;
 
 namespace Xynolog.Tests;
 
-// SearchState, JobEvent, CacheState and Delivered, generic and written by hand, held to their schemas
+// JobEvent, CacheState and Delivered, generic and written by hand, held to their schemas
 // in protocol/specs/src/client/types: a member or a branch either side gains or loses fails.
 public sealed partial class TransportTests
 {
@@ -15,13 +15,6 @@ public sealed partial class TransportTests
 
     private static string[] Properties(JsonElement schema) =>
         schema.GetProperty("properties").EnumerateObject().Select(property => property.Name).Order().ToArray();
-
-    [Fact]
-    public void SearchStateHasTheSchemasMembers()
-    {
-        using var schema = ReadSpec("client/types/SearchState.json");
-        Assert.Equal(Properties(schema.RootElement), Members(typeof(SearchState<>)));
-    }
 
     [Fact]
     public void DeliveredHasTheSchemasMembers()

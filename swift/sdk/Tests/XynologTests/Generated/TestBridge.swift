@@ -460,6 +460,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> JSONValue {
   case "ScopedChannelName": return try roundTrip(ScopedChannelName.self, value)
   case "ScoredResource": return try roundTrip(ScoredResource.self, value)
   case "SdkTelemetryTelemetry": return try roundTrip(SdkTelemetryTelemetry.self, value)
+  case "SearchState": return try roundTrip(SearchState<JSONValue>.self, value)
   case "SecretRef": return try roundTrip(SecretRef.self, value)
   case "Selector": return try roundTrip(Selector.self, value)
   case "SemanticMatch": return try roundTrip(SemanticMatch.self, value)

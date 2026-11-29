@@ -175,6 +175,7 @@ let csharp path =
                   modifiers = [ Public; Static; Partial ];
                   kind = Class;
                   name = "LauncherDiscovery";
+                  generics = [];
                   params = None;
                   base = None;
                   body =

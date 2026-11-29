@@ -1,6 +1,6 @@
 /**
  * The client types the generator leaves to each SDK (protocol/specs/src/client/types):
- * SearchState, JobEvent, CacheState and Delivered, which are generic, and
+ * JobEvent, CacheState and Delivered, which are generic, and
  * ResourceRepresentationStream, which holds a stream. This census holds each to
  * its schema. The compiler holds each list below to the type's members (and
  * which it requires) and branches, and the test holds the list to the
@@ -11,19 +11,12 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { Delivered, ResourceRepresentationStream } from '@xynolog/core';
 import type { JobEvent } from '../awaitable';
 import type { CacheState } from '../cache';
-import type { SearchState } from '../state/lib/search-pipeline';
 import { schema as jobEvent } from './cases/client_types_job_event_schema';
 import { schema as cacheState } from './cases/client_types_cache_state_schema';
 import { schema as delivered } from './cases/client_types_delivered_schema';
-import { schema as searchState } from './cases/client_types_search_state_schema';
 import { schema as resourceRepresentationStream } from './cases/client_types_resource_representation_stream_schema';
 
 const sorted = (names: readonly string[]) => [...names].sort();
-
-const SEARCH_STATE = [
-  'results',
-  'isSearching',
-] as const satisfies readonly (keyof SearchState<unknown>)[];
 
 type Branch<K extends JobEvent['kind']> = Extract<JobEvent, { kind: K }>;
 
@@ -61,15 +54,6 @@ const CACHE_STATE = {
 };
 
 describe('the generic client types (protocol/specs/src/client/types)', () => {
-  it('SearchState has the schema’s members', () => {
-    expectTypeOf<
-      Exclude<keyof SearchState<unknown>, (typeof SEARCH_STATE)[number]>
-    >().toBeNever();
-    expect(sorted(Object.keys(searchState.properties))).toEqual(
-      sorted(SEARCH_STATE),
-    );
-  });
-
   it('JobEvent has the schema’s branches, each of its members', () => {
     expectTypeOf<
       Exclude<keyof Branch<'created'>, (typeof JOB_EVENT.created)[number]>

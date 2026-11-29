@@ -19,8 +19,6 @@ let reads : Coverage_sdk.t -> (read * string list) list = function
           ] );
         (Table "client/state-units.json", [ "ocaml/sdk/test/state_behavior.ml" ]);
         (Table "client/surface.json", [ "ocaml/sdk/test/surface_behavior.ml" ]);
-        ( Schema "client/types/SearchState.json",
-          [ "ocaml/sdk/test/client_types_census.ml" ] );
         ( Schema "client/types/JobEvent.json",
           [ "ocaml/sdk/test/client_types_census.ml" ] );
         ( Schema "client/types/CacheState.json",
@@ -62,8 +60,6 @@ let reads : Coverage_sdk.t -> (read * string list) list = function
         ( Table "sign-in-store/owner-only.json",
           [ "typescript/sdk/src/session/__tests__/sign-in-store.test.ts" ] );
         ( Schema "client/types/JobEvent.json",
-          [ "typescript/sdk/src/__tests__/client-types-census.test.ts" ] );
-        ( Schema "client/types/SearchState.json",
           [ "typescript/sdk/src/__tests__/client-types-census.test.ts" ] );
         ( Schema "client/types/CacheState.json",
           [ "typescript/sdk/src/__tests__/client-types-census.test.ts" ] );

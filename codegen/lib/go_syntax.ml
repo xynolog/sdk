@@ -117,7 +117,13 @@ type decl =
   | Consts of { doc : doc; specs : spec list; spacing : spacing }
   | Var of spec
   | Vars of { doc : doc; specs : spec list; spacing : spacing }
-  | Type of { doc : doc; name : string; def : type_def }
+  | Type of {
+      doc : doc;
+      name : string;
+      params : (string * type_) list;
+          (** Its type parameters, each with its constraint. *)
+      def : type_def;
+    }
   | Aliases of { doc : doc; specs : (string * type_) list }
   | Func of func
   | Adjacent of decl list  (** Declarations with no blank line between. *)
@@ -478,9 +484,19 @@ let rec decl = function
             ~cells:(fun (name, t) -> [ checked name; "= " ^ type_text t ])
             specs
         ^ "\n)")
-  | Type { doc; name; def } ->
+  | Type { doc; name; params; def } ->
       with_doc doc
-        ("type " ^ checked name ^ " "
+        ("type " ^ checked name
+        ^ (match params with
+          | [] -> ""
+          | params ->
+              "["
+              ^ listed
+                  (fun (param, constraint_) ->
+                    checked param ^ " " ^ type_text constraint_)
+                  params
+              ^ "]")
+        ^ " "
         ^
         match def with
         | Is t -> type_text t

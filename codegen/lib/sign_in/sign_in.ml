@@ -57,6 +57,7 @@ let go_entry (entry : Flat.t) =
             [
               G.Type
                 {
+                  params = [];
                   doc = G.prose (entry.title ^ ": " ^ entry.description);
                   name = entry.title;
                   def =
@@ -184,6 +185,7 @@ let python_entry (entry : Flat.t) =
                 ~value:(P.List (P.items [ P.item (P.Str entry.title) ]));
               P.Class
                 {
+                  params = [];
                   decorators = [ P.Name "final" ];
                   name = entry.title;
                   bases =

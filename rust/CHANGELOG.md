@@ -75,6 +75,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`
+  as `xynolog::types::SearchState<R>`, which reads as well as writes and
+  refuses a member the schema does not state. `xynolog::state::SearchState`
+  is gone. Its own census is gone.
 - A frame's envelope is `types::Envelope`, the type of Protocol's
   `client/types/Envelope.json`, where it was `transport::Envelope`; its
   members are unchanged.

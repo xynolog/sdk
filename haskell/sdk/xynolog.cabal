@@ -127,7 +127,6 @@ library internal
     Xynolog.Internal.Generated.MarkMotivation
     Xynolog.State.HoverDwell
     Xynolog.State.Search
-    Xynolog.Internal.Generated.SearchState
     Xynolog.Internal.StateTasks
     Xynolog.StoragePersister
     Xynolog.Internal.Coupled
@@ -659,6 +658,7 @@ library internal
     Xynolog.Internal.Generated.Models.ScopedChannelName
     Xynolog.Internal.Generated.Models.ScoredResource
     Xynolog.Internal.Generated.Models.SdkTelemetryTelemetry
+    Xynolog.Internal.Generated.Models.SearchState
     Xynolog.Internal.Generated.Models.SecretRef
     Xynolog.Internal.Generated.Models.Selector
     Xynolog.Internal.Generated.Models.SemanticMatch

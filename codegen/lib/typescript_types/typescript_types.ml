@@ -79,16 +79,25 @@ let aliased (i : Typing.inline) =
       true
   | _ -> false
 
+(* [name] of [parameters], each passed as itself. *)
+let generic name (parameters : Typing.parameter list) : T.type_ =
+  match parameters with
+  | [] -> T_name name
+  | ps ->
+      T_generic
+        (name, List.map (fun (p : Typing.parameter) -> T.T_name p.name) ps)
+
 (* A type's TypeScript type, each schema it names and each type of its own in
    place by its name in [names], any other written in place as the schema
    states it. *)
 let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
   match ty with
   | Typing.Named name -> names.named name
-  | Parameter _ | Sdk_error | Stream ->
+  | Parameter p -> T_name p.name
+  | Sdk_error | Stream ->
       Definitions.refuse "%s"
-        "a type parameter, the SDK's own error or a read-once stream, which \
-         this writer does not write"
+        "the SDK's own error or a read-once stream, which this writer does not \
+         write"
   | Null -> T_name "null"
   | Any -> unknown
   | Nothing -> T_name "never"
@@ -105,9 +114,18 @@ let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
         names.met <- i.name :: names.met;
         Hashtbl.replace names.aliases i.name
           (T.type_alias i.name ~about:(about i.description)
+             ~params:(type_params ~names i.parameters)
              (form_of ~names i.form i.composition)));
-      T_name i.name
+      generic i.name i.parameters
   | Inline i -> form_of ~names i.form i.composition
+
+(* Type parameters, each bounded by the type its schema says a value of it
+   always is. *)
+and type_params ~names (parameters : Typing.parameter list) =
+  List.map
+    (fun (p : Typing.parameter) ->
+      { T.param = p.name; bound = Option.map names.named p.bound })
+    parameters
 
 (* A declaration's or an inline's type: an [allOf] as its parts and what it
    states beside them, each held to the values it states, as a union's tag
@@ -222,15 +240,39 @@ let text (spec : Spec.t) =
             (fun table -> Definitions.stem (Places.schema_of table))
             tables))
   in
+  let stated_records = records in
+  let generics, records =
+    List.partition (fun name -> (typing.find name).parameters <> []) records
+  in
   let named name =
-    if List.mem name records then record name
+    if List.mem name generics then
+      Definitions.refuse "%s is generic, and named with no type arguments" name
+    else if List.mem name records then record name
     else if List.mem name table_names then table name
     else T.schema name
   in
   let names = names ~typing named in
+  let declare_generic name =
+    let d = typing.find name in
+    T.type_alias name ~about:(about d.description)
+      ~params:(type_params ~names d.parameters)
+      (declared ~names d)
+  in
+  let generics = List.map declare_generic generics in
   let schema name =
     let d = typing.find name in
     T.member (key name) (declared ~names d) ~about:(about d.description)
+  in
+  (* A generic record is held as a value of any type where its parameters
+     stand, so its name is among the records'. *)
+  let record_member name =
+    let d = typing.find name in
+    match d.parameters with
+    | [] -> schema name
+    | parameters ->
+        T.member (key name)
+          (T_generic (name, List.map (fun _ -> T.T_name "unknown") parameters))
+          ~about:(about d.description)
   in
   let interfaces =
     [
@@ -259,7 +301,7 @@ let text (spec : Spec.t) =
             ];
           export = true;
           name = "records";
-          members = List.map schema records;
+          members = List.map record_member stated_records;
         };
       T.Interface
         {
@@ -302,7 +344,7 @@ let text (spec : Spec.t) =
                   (List.map (fun v -> fst (Code_names.named v)) vocabularies)
                   "./error-codes";
               ])
-        @ interfaces @ aliases names;
+        @ interfaces @ generics @ aliases names;
     }
 
 (* The launcher's control API as the TypeScript SDK reads it

@@ -30,7 +30,6 @@ let files ~root:_ (spec : Spec.t) =
              Result.map
                (fun file -> [ file ])
                (Haskell.pending_annotation ~shape);
-             Result.map (fun file -> [ file ]) (Haskell.search_state ~shape);
              Result.map
                (fun file -> [ file ])
                (Result.bind (holds spec) (fun holds ->

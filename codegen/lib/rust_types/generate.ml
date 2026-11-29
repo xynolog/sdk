@@ -279,11 +279,31 @@ let signature (s : T.signature) =
 
 let shape what = refuse "%s: a schema shape the generator does not know" what
 
+(* [name] of [parameters], each passed as itself. *)
+let of_parameters name (parameters : T.parameter list) =
+  generic name (List.map (fun (p : T.parameter) -> ty p.name) parameters)
+
+(* Type parameters, each unbounded: Rust bounds a type parameter by a trait,
+   and the schema a value of one always is, is no trait. *)
+let type_params (parameters : T.parameter list) =
+  List.map (fun (p : T.parameter) -> R.Type_param (p.name, [])) parameters
+
+(* [name] where a type refers to it, declared: never a generic one, which no
+   schema refers to without its arguments. *)
 let rec named st name =
+  declare_named st name;
+  if (st.typing.find name).parameters <> [] then
+    refuse "%s is generic, and named with no type arguments" name;
+  ty name
+
+and declare_named st name =
   if not (Hashtbl.mem st.written name) then (
     let d = st.typing.find name in
     Hashtbl.replace st.written name [];
-    let items = declaration st name d.form (describe d.node_description) in
+    let items =
+      declaration st name ~parameters:d.parameters d.form
+        (describe d.node_description)
+    in
     let alias =
       List.exists
         (function R.Type_alias { name = n; _ } -> n = name | _ -> false)
@@ -297,17 +317,37 @@ let rec named st name =
           | R.Blank :: (R.Macro_item _ :: _ as before) -> List.rev before
           | _ -> items
         in
-        calls_before @ [ R.Macro_item ("schema", [ R.p name ]) ]
+        calls_before
+        @
+        match d.parameters with
+        | [] -> [ R.Macro_item ("schema", [ R.p name ]) ]
+        | parameters ->
+            [
+              impl ~generics:(type_params parameters)
+                ~trait_:(R.named "crate::types::Schema")
+                (of_parameters name parameters)
+                [
+                  R.I_const
+                    {
+                      doc = [];
+                      vis = Private;
+                      name = "NAME";
+                      ty = R.static_str;
+                      value = Some (R.Str name);
+                    };
+                ];
+              R.Blank;
+            ]
     in
-    Hashtbl.replace st.written name items);
-  ty name
+    Hashtbl.replace st.written name items)
 
 (* A type of its own written in place, declared by the name [Typing] gives
    it. *)
 and declared st (i : T.inline) =
   Hashtbl.replace st.written i.name
-    (declaration st i.name i.form (describe i.node_description));
-  ty i.name
+    (declaration st i.name ~parameters:i.parameters i.form
+       (describe i.node_description));
+  of_parameters i.name i.parameters
 
 and empty st =
   if not (Hashtbl.mem st.written empty_object) then
@@ -343,7 +383,8 @@ and empty st =
 and type_of st what (ty_ : T.ty) =
   match ty_ with
   | T.Named name -> named st name
-  | T.Parameter _ | T.Sdk_error | T.Stream ->
+  | T.Parameter p -> ty p.name
+  | T.Sdk_error | T.Stream ->
       refuse "%s holds %s" what
         "a type parameter, the SDK's own error or a read-once stream, which \
          this writer does not write"
@@ -376,9 +417,12 @@ and in_place st what (i : T.inline) =
   | (T.Enum { base = None; _ } | T.Alias _ | T.Identifier _ | T.Json), None ->
       shape what
 
-and declaration st name (form : T.form) doc =
+and declaration st name ~parameters (form : T.form) doc =
   let alias ty = [ R.Type_alias { doc; vis = Pub; name; ty } ] in
   match form with
+  | T.Record { members; rest } -> structure st name ~parameters members rest doc
+  | _ when parameters <> [] ->
+      refuse "%s: a generic schema other than a struct of members" name
   | T.Union u -> union_declaration st name u doc
   | T.Enum { base = Some (T.Text _); values; docs } ->
       enumeration name
@@ -405,8 +449,7 @@ and declaration st name (form : T.form) doc =
   | T.Identifier { pattern } -> identifier name pattern doc
   | T.Alias ((T.Scalar _ | T.List _) as held) -> alias (type_of st name held)
   | T.Map { key; value } -> alias (map_of st name key value)
-  | T.Record { members; rest } -> structure st name members rest doc
-  | T.Empty { rest; _ } -> structure st name [] rest doc
+  | T.Empty { rest; _ } -> structure st name ~parameters:[] [] rest doc
   | T.Alias _ | T.Json -> shape name
 
 (* A map, each of its keys a [key] (text, where it says none), of what
@@ -710,7 +753,10 @@ and identifier name pattern doc =
       eq (R.Ref (None, ty "str")) (R.Deref (R.p "other"));
     ]
 
-and structure st name (members : T.member list) (rest : T.rest) doc =
+and structure st name ~parameters:generic_parameters (members : T.member list)
+    (rest : T.rest) doc =
+  let self = of_parameters name generic_parameters in
+  let generics = type_params generic_parameters in
   let fields = List.map (fun (m : T.member) -> R.snake m.wire) members in
   List.iteri
     (fun i f ->
@@ -817,7 +863,7 @@ and structure st name (members : T.member list) (rest : T.rest) doc =
           (if closed then [ serde [ R.Word [ "deny_unknown_fields" ] ] ] else []);
         vis = Pub;
         name;
-        generics = [];
+        generics;
         body = Fields (rust_fields @ rest);
       }
   in
@@ -833,7 +879,7 @@ and structure st name (members : T.member list) (rest : T.rest) doc =
     let default =
       if !parameters = [] then
         [
-          impl ~trait_:(ty "Default") (ty name)
+          impl ~generics ~trait_:(ty "Default") self
             [
               R.I_fn
                 (R.fn_ "default" ~ret:(ty "Self")
@@ -845,7 +891,7 @@ and structure st name (members : T.member list) (rest : T.rest) doc =
     blank_between
       ([ declared ] @ default
       @ [
-          impl (ty name)
+          impl ~generics self
             [
               R.I_fn
                 (R.fn_
@@ -1016,7 +1062,7 @@ let run (typing : T.t) ~accessors =
         refuse "%s is a schema's name, and the SDK's own" own)
     own_names;
   let st = { typing; accessors; written = Hashtbl.create 512 } in
-  List.iter (fun root -> ignore (named st root)) typing.names;
+  List.iter (declare_named st) typing.names;
   let names =
     List.sort String.compare
       (Hashtbl.fold (fun n _ acc -> n :: acc) st.written [])
@@ -1025,31 +1071,44 @@ let run (typing : T.t) ~accessors =
 
 (* The types written whose every member is [Eq] and [Hash], so that a value
    of one can key a map: none reaches an [f64]. Found as the greatest set
-   that holds of itself, since types reach one another in cycles. *)
+   that holds of itself, since types reach one another in cycles. A type
+   parameter is [Eq] and [Hash] where its argument is, which the derive
+   bounds it by. *)
 let hashable st names =
+  let parameters generics =
+    List.filter_map
+      (function R.Type_param (p, _) -> Some p | R.Lifetime_param _ -> None)
+      generics
+  in
+  (* What [name] holds, and its type parameters. *)
   let declared name =
     List.find_map
       (function
-        | R.Struct_def { name = n; body = Fields fields; _ } when n = name ->
-            Some (List.map (fun (f : R.field) -> f.ty) fields)
-        | R.Struct_def { name = n; body = Tuple_fields tys; _ } when n = name ->
-            Some tys
+        | R.Struct_def { name = n; generics; body = Fields fields; _ }
+          when n = name ->
+            Some
+              (parameters generics, List.map (fun (f : R.field) -> f.ty) fields)
+        | R.Struct_def { name = n; generics; body = Tuple_fields tys; _ }
+          when n = name ->
+            Some (parameters generics, tys)
         | R.Enum { name = n; variants; _ } when n = name ->
-            Some (List.filter_map (fun (v : R.variant) -> v.payload) variants)
-        | R.Type_alias { name = n; ty; _ } when n = name -> Some [ ty ]
+            Some
+              ([], List.filter_map (fun (v : R.variant) -> v.payload) variants)
+        | R.Type_alias { name = n; ty; _ } when n = name -> Some ([], [ ty ])
         | _ -> None)
       (Hashtbl.find st.written name)
   in
   let held =
     List.filter_map
-      (fun name -> Option.map (fun tys -> (name, tys)) (declared name))
+      (fun name -> Option.map (fun d -> (name, d)) (declared name))
       names
   in
   let excluded = Hashtbl.create 64 in
-  let rec admits = function
+  let rec admits ~params = function
     | R.Named ([ "f64" ], []) -> false
+    | R.Named ([ p ], []) when List.mem p params -> true
     | R.Named ([ name ], args) when Hashtbl.mem st.written name ->
-        (not (Hashtbl.mem excluded name)) && List.for_all admits args
+        (not (Hashtbl.mem excluded name)) && List.for_all (admits ~params) args
     (* An error code, which [Error_codes.Rust] derives Eq and Hash of. *)
     | R.Named ([ "crate"; "errors"; _ ], []) -> true
     | R.Named
@@ -1061,7 +1120,7 @@ let hashable st names =
           | [ "std"; "collections"; "BTreeMap" ]
           | [ "serde_json"; ("Map" | "Value") ] ),
           args ) ->
-        List.for_all admits args
+        List.for_all (admits ~params) args
     | R.Named (segments, _) ->
         refuse "%s: a type whose Eq and Hash the generator does not know"
           (String.concat "::" segments)
@@ -1070,8 +1129,9 @@ let hashable st names =
   let rec settle () =
     let dropped =
       List.filter
-        (fun (name, tys) ->
-          (not (Hashtbl.mem excluded name)) && not (List.for_all admits tys))
+        (fun (name, (params, tys)) ->
+          (not (Hashtbl.mem excluded name))
+          && not (List.for_all (admits ~params) tys))
         held
     in
     List.iter (fun (name, _) -> Hashtbl.replace excluded name ()) dropped;

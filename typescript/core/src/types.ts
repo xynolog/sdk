@@ -8019,6 +8019,12 @@ export interface records {
     | 'job:completed'
     | 'job:failed';
   /**
+   * A search pipeline's state: the results of the last query answered, and
+   * whether a query is still on its way. What a result is, R, is the search's
+   * source's.
+   */
+  SearchState: SearchState<unknown>;
+  /**
    * Why a session ended: `expired`, the issuer refused to renew its token;
    * `refused`, the gateway refused a token its issuer had just issued.
    */
@@ -8740,6 +8746,18 @@ export interface tables {
     logged: SmelterMessagesLoggedItem[];
   };
 }
+
+/**
+ * A search pipeline's state: the results of the last query answered, and
+ * whether a query is still on its way. What a result is, R, is the search's
+ * source's.
+ */
+export type SearchState<R> = {
+  /** The last answered query's results, as its source gives them. */
+  results: R[];
+  /** Whether a query is on its way. */
+  isSearching: boolean;
+};
 
 /** A resource's event stream: a directory of event files. */
 export type ArchivistLayoutEventStream = {

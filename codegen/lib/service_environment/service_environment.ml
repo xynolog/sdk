@@ -164,6 +164,7 @@ let csharp (t : T.t) =
                   modifiers = [ Public; Static ];
                   kind = Class;
                   name = group;
+                  generics = [];
                   params = None;
                   base = None;
                   body =

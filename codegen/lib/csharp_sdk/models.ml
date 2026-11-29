@@ -133,7 +133,23 @@ type field = {
   constant : C.expr option;
 }
 
+(* [name] of [parameters], each passed as itself. *)
+let of_parameters name = function
+  | [] -> C.T name
+  | parameters ->
+      C.Generic (name, List.map (fun (p : T.parameter) -> C.T p.name) parameters)
+
+let type_params = List.map (fun (p : T.parameter) -> p.name)
+
+(* [name] where a type refers to it, declared: never a generic one, which no
+   schema refers to without its arguments. *)
 let rec named state name =
+  let type_ = declare_named state name in
+  if (state.find name).parameters <> [] then
+    refuse "%s is generic, and named with no type arguments." name;
+  type_
+
+and declare_named state name =
   let d = state.find name in
   match d.form with
   | T.Identifier _ -> C.T ("global::Xynolog.Identifiers." ^ name)
@@ -151,7 +167,8 @@ let rec named state name =
           if not (Hashtbl.mem state.written name) then (
             Hashtbl.replace state.written name [];
             Hashtbl.replace state.written name
-              (declare state name form d.composition (validated state name)));
+              (declare state name ~parameters:d.parameters form d.composition
+                 (validated state name)));
           C.T (types ^ name))
 
 (* A dictionary of [owner]'s [property], each of its keys a [key] (text,
@@ -172,9 +189,10 @@ and inline state owner property (i : T.inline) validated =
     define state i.name validated;
     Hashtbl.replace state.written i.name [];
     Hashtbl.replace state.written i.name
-      (declare state i.name i.form i.composition validated));
+      (declare state i.name ~parameters:i.parameters i.form i.composition
+         validated));
   Hashtbl.replace state.inlined (owner ^ "." ^ property) i.name;
-  C.T (types ^ i.name)
+  of_parameters (types ^ i.name) i.parameters
 
 (* The type of a value of [owner]'s [property], of [ty], validated as
    [validated]. *)
@@ -182,7 +200,8 @@ and type_of state owner property ((ty : T.ty), validated) =
   match ty with
   | T.Nullable inner -> type_of state owner property (inner, validated)
   | T.Named name -> named state name
-  | T.Parameter _ | T.Sdk_error | T.Stream ->
+  | T.Parameter p -> C.T p.name
+  | T.Sdk_error | T.Stream ->
       refuse "%s.%s holds %s." owner property
         "a type parameter, the SDK's own error or a read-once stream, which \
          this writer does not write"
@@ -220,7 +239,7 @@ and in_place state owner property (i : T.inline) validated =
 (* A model as the record, union or enumeration it is, named to the
    hand-written converter that reads and writes it, validated as
    [validated], or what its allOf's validated parts merge to. *)
-and declare state name (form : T.form) composition validated =
+and declare state name ~parameters (form : T.form) composition validated =
   let read_as attribute : C.attribute =
     { name = "global::Xynolog.Serialization." ^ attribute; args = [] }
   in
@@ -230,17 +249,20 @@ and declare state name (form : T.form) composition validated =
     | None -> validated
   in
   match form with
+  | T.Record { members; rest } ->
+      object_ state name ~parameters ~attribute:(read_as "WireObject") members
+        rest validated
+  | _ when parameters <> [] ->
+      refuse "%s: a generic schema other than a record of members." name
   | T.Enum
       { values = [ ((Schema.Int_literal _ | Schema.Bool_literal _) as v) ]; _ }
     ->
       constant name v
   | T.Enum { values; _ } -> enum name ~attribute:(read_as "WireEnum") values
   | T.Union u -> union state name u validated
-  | T.Record { members; rest } ->
-      object_ state name ~attribute:(read_as "WireObject") members rest
-        validated
   | T.Empty { rest; _ } ->
-      object_ state name ~attribute:(read_as "WireObject") [] rest validated
+      object_ state name ~parameters:[] ~attribute:(read_as "WireObject") []
+        rest validated
   | T.Map _ | T.Alias _ | T.Identifier _ | T.Json ->
       refuse "%s is not an object schema." name
 
@@ -277,6 +299,7 @@ and constant name (value : Schema.literal) =
         modifiers = [ Public; Sealed ];
         kind = Record;
         name;
+        generics = [];
         params = None;
         base = None;
         body =
@@ -328,8 +351,8 @@ and enum name ~attribute values =
       };
   ]
 
-and object_ state name ~attribute (members : T.member list) (rest : T.rest)
-    validated =
+and object_ state name ~parameters ~attribute (members : T.member list)
+    (rest : T.rest) validated =
   (* An object whose other members are anything keeps them as JSON; one whose
      other members are of a schema keeps them as that schema's type. *)
   let rest =
@@ -451,6 +474,7 @@ and object_ state name ~attribute (members : T.member list) (rest : T.rest)
         modifiers = [ Public; Sealed ];
         kind = Record;
         name;
+        generics = type_params parameters;
         params = None;
         base = None;
         body = Some (Packed, members);
@@ -542,6 +566,7 @@ and union state name (u : T.union) validated =
         modifiers = [ Public; Closed ];
         kind = Record;
         name;
+        generics = [];
         params = None;
         base = None;
         body =
@@ -557,6 +582,7 @@ and union state name (u : T.union) validated =
                             modifiers = [ Public; Sealed ];
                             kind = Record;
                             name = case;
+                            generics = [];
                             params =
                               Some
                                 [ { by = `Value; type_ = t; name = "Value" } ];
@@ -605,7 +631,7 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
       roots;
     List.iter (fun (name, validated) -> define state name validated) made;
     List.iter
-      (fun name -> ignore (named state name))
+      (fun name -> ignore (declare_named state name))
       (List.sort String.compare (List.rev state.order));
     Ok
       {

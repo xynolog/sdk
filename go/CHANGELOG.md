@@ -60,6 +60,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`
+  as `api.SearchState[R]`. `state.SearchState` is gone; `SearchPipeline`
+  holds an `api.SearchState`. Its own census is gone.
 - `Envelope` and `Delivered` are held to their schemas by a census. `Envelope`
   stays written by hand, holding zero values where `api.Envelope` holds nil
   pointers, as `Delivered`'s `UserID` does.

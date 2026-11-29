@@ -63,6 +63,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is written by the models' writer, and `Xynolog.Types`
+  exports it beside every other model; it reads as well as writes (`FromJSON`
+  where its result is) and refuses a member the schema does not state.
+  `Xynolog.State.Search` still exports it.
 - `Delivered` holds Protocol's Delivered's members: `deliveredPayload`,
   `deliveredCorrelationId`, `deliveredScope`, `deliveredUserId` and
   `deliveredTrace`, each absent when the frame carries none. It held

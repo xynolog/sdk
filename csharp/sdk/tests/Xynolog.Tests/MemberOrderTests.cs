@@ -14,7 +14,7 @@ public sealed class MemberOrderTests
     {
         var models = typeof(HttpEndpoint).Assembly.GetTypes()
             .Where(type => type.Namespace == "Xynolog.Types" && type.GetCustomAttribute<WireObjectAttribute>() is not null)
-            .Select(type => (Type: type, Schema: WireJson.Definition(type.Name)))
+            .Select(type => (Type: type, Schema: WireJson.Definition(WireJson.SchemaOf(type))))
             .Where(model => model.Schema.TryGetProperty("properties", out _))
             .ToArray();
         Assert.True(models.Length > 100, models.Length + " models");

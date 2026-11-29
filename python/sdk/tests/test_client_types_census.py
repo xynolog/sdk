@@ -1,4 +1,4 @@
-"""SearchState, JobEvent, CacheState and Delivered, generic and written by hand, held to their schemas.
+"""JobEvent, CacheState and Delivered, generic and written by hand, held to their schemas.
 
 The schemas are in `protocol/specs/src/client/types`. Each type's members and branches are read off the type itself, so a member or
 a branch either side gains or loses fails.
@@ -13,7 +13,6 @@ from spec import SPEC, JsonObject, read
 from xynolog.bus import Delivered
 from xynolog.cache import CacheState
 from xynolog.namespaces.follow import JobEvent, RefusedFrame
-from xynolog.state.search import SearchState
 
 
 def _properties(schema: JsonValue) -> set[str]:
@@ -32,11 +31,6 @@ def _member(schema: JsonValue, name: str) -> JsonValue:
 
 def _schema(name: str) -> JsonObject:
     return read(SPEC / "client/types" / f"{name}.json")
-
-
-def test_search_state_has_the_schemas_members() -> None:
-    written = {info.alias or name for name, info in SearchState.model_fields.items()}
-    assert written == _properties(_schema("SearchState"))
 
 
 def _branches(name: str, tag: str) -> dict[str, JsonValue]:

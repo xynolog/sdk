@@ -184,10 +184,29 @@ let serializer_of type_ = K.call (K.Name (type_ ^ ".serializer")) []
 let empty_json_object =
   K.call (K.Name "JsonObject") [ K.call (K.Name "emptyMap") [] ]
 
-(* The type a schema of the generation names: written once, here. *)
+(* [name] of [parameters], each passed as itself. *)
+let of_parameters name = function
+  | [] -> t name
+  | parameters ->
+      K.Generic
+        ( name,
+          List.map (fun (p : T.parameter) -> K.Type_parameter p.name) parameters
+        )
+
+let type_params = List.map (fun (p : T.parameter) -> p.name)
+
+(* The type a schema of the generation names: never a generic one, which no
+   schema refers to without its arguments. *)
 let rec named st name =
+  declare_named st name;
+  if (st.spec.find name).parameters <> [] then
+    refuse "%s is generic, and named with no type arguments" name;
+  name
+
+(* The declaration of a schema of the generation: written once, here. *)
+and declare_named st name =
   let d = st.spec.find name in
-  (match d.form with
+  match d.form with
   | T.Identifier { pattern } ->
       if not (Hashtbl.mem st.identifiers_written name) then
         Hashtbl.replace st.identifiers_written name
@@ -196,8 +215,8 @@ let rec named st name =
       if not (Hashtbl.mem st.written name) then (
         Hashtbl.replace st.written name Pending;
         Hashtbl.replace st.written name
-          (declaration st name form (doc d.node_description))));
-  name
+          (declaration st name ~parameters:d.parameters form
+             (doc d.node_description)))
 
 (* A type of its own written in place, declared by the name [Typing] gives
    it. *)
@@ -205,14 +224,16 @@ and inline st (i : T.inline) =
   if not (Hashtbl.mem st.written i.name) then (
     Hashtbl.replace st.written i.name Pending;
     Hashtbl.replace st.written i.name
-      (declaration st i.name i.form (doc i.node_description)));
-  t i.name
+      (declaration st i.name ~parameters:i.parameters i.form
+         (doc i.node_description)));
+  of_parameters i.name i.parameters
 
 (* The Kotlin type of a value of [ty], not null. *)
 and type_of st what (ty : T.ty) =
   match ty with
   | T.Named name -> t (named st name)
-  | T.Parameter _ | T.Sdk_error | T.Stream ->
+  | T.Parameter p -> K.Type_parameter p.name
+  | T.Sdk_error | T.Stream ->
       refuse "%s holds %s" what
         "a type parameter, the SDK's own error or a read-once stream, which \
          this writer does not write"
@@ -272,11 +293,15 @@ and the_empty_object st =
   t empty_object
 
 (* The declaration of [name], of [form]. *)
-and declaration st name (form : T.form) about : written =
+and declaration st name ~parameters (form : T.form) about : written =
   let alias type_ =
     Alias (K.Typealias { about; visibility = K.Public; name; type_ })
   in
   match form with
+  | T.Record { members; rest } ->
+      object_declaration st name ~parameters members rest about
+  | _ when parameters <> [] ->
+      refuse "%s: a generic schema other than a data class of members" name
   | T.Union u -> union_declaration st name u about
   | T.Enum { base = Some (T.Text _); values; docs } ->
       enum_declaration name values docs about
@@ -307,7 +332,6 @@ and declaration st name (form : T.form) about : written =
                  else [ K.annotation "JsonIgnoreUnknownKeys" ]))
               ~visibility:K.Public ~supers:(supers unions) K.Data_object name;
           ])
-  | T.Record { members; rest } -> object_declaration st name members rest about
   | T.Alias _ | T.Identifier _ | T.Json ->
       refuse "%s: a schema shape the generator does not know" name
 
@@ -385,8 +409,8 @@ and holds_bytes st what (ty : T.ty) =
       refuse "%s: a list of bytes, which Kotlin compares array by array" what
   | _ -> false
 
-and object_declaration st name (members : T.member list) (rest_ : T.rest) about
-    : written =
+and object_declaration st name ~parameters (members : T.member list)
+    (rest_ : T.rest) about : written =
   let open_ =
     match rest_ with
     | T.Open -> true
@@ -399,6 +423,11 @@ and object_declaration st name (members : T.member list) (rest_ : T.rest) about
   in
   let closed = rest_ = T.Closed in
   let props = List.map (property st name) members in
+  if parameters <> [] && (open_ || List.exists (fun p -> p.bytes) props) then
+    refuse
+      "%s: a generic data class that is open or holds bytes, whose equality \
+       and serializer the generator does not write generic"
+      name;
   List.iteri
     (fun i p ->
       if
@@ -435,14 +464,14 @@ and object_declaration st name (members : T.member list) (rest_ : T.rest) about
             @
             if closed || open_ then []
             else [ K.annotation "JsonIgnoreUnknownKeys" ])
-          ~visibility:K.Public
+          ~visibility:K.Public ~type_params:(type_params parameters)
           ~constructor:
             (K.constructor
                (List.map declared props @ if open_ then [ rest_param ] else []))
           ~supers:(supers unions)
           ~members:
             (by_content name props open_
-            @ builder name props open_
+            @ builder name ~parameters props open_
             @ if open_ then open_serializer name else [])
           K.Data_class name;
       ])
@@ -529,7 +558,9 @@ and packed members =
   in
   go [] members
 
-and builder name props open_ =
+and builder name ~parameters props open_ =
+  let type_params = type_params parameters in
+  let builder_type = of_parameters "Builder" parameters in
   let given =
     List.filter
       (fun p ->
@@ -558,7 +589,7 @@ and builder name props open_ =
   let setter ~annotations field type_ value =
     K.function_ ~annotations ~visibility:K.Public
       ~params:[ (field, type_) ]
-      ~returns:(t "Builder") field
+      ~returns:builder_type field
       (K.Same_line
          (K.call
             ~lambda:
@@ -585,7 +616,9 @@ and builder name props open_ =
     @ if open_ then [ (rest, K.Name rest) ] else []
   in
   let build =
-    K.function_ ~visibility:K.Public ~returns:(t name) "build"
+    K.function_ ~visibility:K.Public
+      ~returns:(of_parameters name parameters)
+      "build"
       (K.Same_line (K.named_call (K.Name name) arguments))
   in
   [
@@ -596,7 +629,7 @@ and builder name props open_ =
               "How Java makes a `%s`: `builder` takes what it must state, a \
                setter each thing it may, and `build` makes it."
               name))
-      ~visibility:K.Public
+      ~visibility:K.Public ~type_params
       ~constructor:
         (K.constructor ~visibility:K.Internal
            (List.map
@@ -626,9 +659,9 @@ and builder name props open_ =
               (if List.exists (fun p -> p.boxed) given then
                  [ K.annotation "JvmExposeBoxed" ]
                else []))
-            ~visibility:K.Public
+            ~visibility:K.Public ~type_params
             ~params:(List.map (fun p -> (p.name, taken p)) given)
-            ~returns:(t "Builder") "builder"
+            ~returns:builder_type "builder"
             (K.Same_line
                (K.call (K.Name "Builder")
                   (List.map (fun p -> K.Name p.name) given)));
@@ -1028,7 +1061,7 @@ let generate spec =
       then refuse "%s is a schema's name, and one the SDK declares by hand" name)
     spec.names;
   let st = state spec in
-  List.iter (fun name -> ignore (named st name)) spec.names;
+  List.iter (declare_named st) spec.names;
   let types =
     List.map
       (fun (name, written) ->
@@ -1098,6 +1131,6 @@ let rec imports_of spec = function
   | K.Generic (name, args) ->
       imports_of spec (K.Type name) @ List.concat_map (imports_of spec) args
   | K.Nullable t -> imports_of spec t
-  | K.Star -> []
+  | K.Star | K.Type_parameter _ -> []
   | K.Function_type (params, result) ->
       List.concat_map (imports_of spec) (result :: params)

@@ -3,17 +3,12 @@ import Testing
 
 @testable import Xynolog
 
-// SearchState, JobEvent, CacheState and Delivered, generic and written by hand, held to their
+// JobEvent, CacheState and Delivered, generic and written by hand, held to their
 // schemas in protocol/specs/src/client/types: a member or a branch either side gains or loses
 // fails.
 
 private func properties(_ schema: JSONValue) throws -> Set<String> {
   Set(try required(schema.object, "properties").object.keys)
-}
-
-@Test func searchStateHasTheSchemasMembers() throws {
-  let written = try encoded(SearchState<Int>(results: [], isSearching: false)).object
-  #expect(Set(written.keys) == (try properties(Spec.read("client/types/SearchState.json"))))
 }
 
 /// One event of each case; the switch fails to compile on a case JobEvent gains, for a sample of it.

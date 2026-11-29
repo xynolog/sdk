@@ -9,12 +9,9 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BehaviorSubject, of } from 'rxjs';
+import type { SearchState } from '@xynolog/core';
 import { assertStateUnitAxioms } from '@xynolog/core/testing/axioms';
-import {
-  createSearchPipeline,
-  type SearchPipeline,
-  type SearchState,
-} from '../search-pipeline';
+import { createSearchPipeline, type SearchPipeline } from '../search-pipeline';
 
 describe('createSearchPipeline', () => {
   beforeEach(() => {

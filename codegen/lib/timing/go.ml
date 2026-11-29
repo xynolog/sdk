@@ -68,6 +68,7 @@ let record (t : Table.t) record =
   [
     G.Type
       {
+        params = [];
         doc =
           G.prose
             (Printf.sprintf

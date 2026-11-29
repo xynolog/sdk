@@ -73,6 +73,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`
+  as `Records.Search_state`, `'r t` with its `of_json` and `to_json` taking
+  the result's reader and writer. `Search_pipeline`'s state is a
+  `Yojson.Safe.t Records.Search_state.t`, and its own record is gone, as is
+  its census.
 - `Bus.emit` and `Bus.request` (and `Client.emit` and `Client.request`) take
   their payload as the channel's or the operation's `Bus_registry.decoded`,
   as Protocol's wire states them, where they took raw JSON text. A payload is

@@ -394,6 +394,8 @@ let control_answers (codes : Error_codes.Table.t) =
       (S.Extension
          {
            name = codes.control.go_name;
+           inherits = [];
+           where_ = [];
            layout = S.Lines;
            members =
              [
@@ -1315,6 +1317,8 @@ let kept models ~shapes (refresh : Tables.Client_refresh.t)
         (S.Extension
            {
              name = "KeptQuery";
+             inherits = [];
+             where_ = [];
              layout = S.Lines;
              members =
                [
@@ -1519,6 +1523,8 @@ let declarations models ~(spec : Spec.t) ~view ~shapes ~timing ~codes
       (S.Extension
          {
            name = "ReceivedFrame";
+           inherits = [];
+           where_ = [];
            layout = S.Inline;
            members =
              [

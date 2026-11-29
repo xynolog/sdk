@@ -19078,6 +19078,21 @@ impl SdkTelemetryTelemetrySpansItemTransport {
     }
 }
 
+/// A search pipeline's state: the results of the last query answered, and whether a query is still on its way. What a result is, R, is the search's source's.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SearchState<R> {
+    /// The last answered query's results, as its source gives them.
+    pub results: Vec<R>,
+    /// Whether a query is on its way.
+    #[serde(rename = "isSearching")]
+    pub is_searching: bool,
+}
+
+impl<R> crate::types::Schema for SearchState<R> {
+    const NAME: &'static str = "SearchState";
+}
+
 /// A secret the document names and does not hold. The launcher hands it to the service that needs it, from where the reference says it is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
