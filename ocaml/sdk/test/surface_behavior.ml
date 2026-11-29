@@ -143,13 +143,13 @@ let seen : Surface.item_via -> seen = function
   | Content { content = operation } | Gateway { gateway = operation } ->
       Over_http operation
 
-let tests env ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
+let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
   Switch.run @@ fun sw ->
   let stream = Eio.Stream.create 32 in
-  let read, write = Eio.Process.pipe ~sw (Eio.Stdenv.process_mgr env) in
+  let bus = Served_body.create () in
   let clock =
-    Clock.make ~wall:(Eio.Stdenv.clock env)
-      ~monotonic:(Eio.Stdenv.mono_clock env)
+    Clock.make ~wall:(Eio_mock.Clock.make ())
+      ~monotonic:(Eio_mock.Clock.Mono.make ())
       ~jitter:(Random.State.make [| 1 |])
   in
   let serial = ref 0 in
@@ -169,7 +169,7 @@ let tests env ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         @ Option.to_list
             (Option.map (fun key -> ("correlationId", text key)) correlation))
     in
-    Eio.Flow.copy_string ("event: bus-event\ndata: " ^ json body ^ "\n\n") write
+    Eio.Stream.add bus ("event: bus-event\ndata: " ^ json body ^ "\n\n")
   in
   let args = resolved row.args in
   let request =
@@ -186,7 +186,7 @@ let tests env ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
       (status, [ ("content-type", "text/plain") ], Eio.Flow.string_source body)
     in
     match path with
-    | "/bus/subscribe" -> (200, [], (read :> Eio.Flow.source_ty Eio.Resource.t))
+    | "/bus/subscribe" -> (200, [], Served_body.source bus)
     | "/bus/emit" ->
         let envelope = Yojson.Safe.from_string body in
         let channel = string "channel" envelope in
@@ -456,14 +456,12 @@ let tests env ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
             expect ~seen:(Over_http content) (resolved sends))
       (Option.value row.then_ ~default:[])
   in
-  let deadline = Eio.Stdenv.clock env in
-  Eio.Time.with_timeout_exn deadline 2.0 (fun () ->
-      let pending, _ = Promise.create () in
-      Fiber.first
-        (fun () ->
-          invoke ();
-          Promise.await pending)
-        expected);
+  let pending, _ = Promise.create () in
+  Fiber.first
+    (fun () ->
+      invoke ();
+      Promise.await pending)
+    expected;
   C.close client;
   Session.close session
 
@@ -482,8 +480,8 @@ let () =
                     (Printf.sprintf "%s %d" name (index + 1))
                     `Quick
                     (fun () ->
-                      Eio_main.run (fun env ->
-                          tests env ~name ~via:method_.via ~row)))
+                      Eio_mock.Backend.run (fun () ->
+                          tests ~name ~via:method_.via ~row)))
                 method_.cases)
             namespace.methods ))
       Surface.table.namespaces

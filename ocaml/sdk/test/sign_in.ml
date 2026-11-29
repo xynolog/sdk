@@ -96,7 +96,7 @@ let token_response label =
       ] )
 
 let store () =
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run_full @@ fun env ->
   let directory = Filename.temp_file "xynolog-sign-in" "" in
   Unix.unlink directory;
   Unix.mkdir directory 0o700;
@@ -188,7 +188,7 @@ let store () =
    AccessToken, whose least length is one. The same entry with a token is
    one. *)
 let empty_token () =
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run_full @@ fun env ->
   let directory = Filename.temp_file "xynolog-sign-in" "" in
   Unix.unlink directory;
   Unix.mkdir directory 0o700;
@@ -236,7 +236,7 @@ let get_text name value = Option.get (optional (field name value))
    require it. A member the schema gains, or one the store adds, fails
    here. *)
 let sign_in_census () =
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run_full @@ fun env ->
   let directory = Filename.temp_file "xynolog-sign-in" "" in
   Unix.unlink directory;
   Unix.mkdir directory 0o700;
@@ -317,9 +317,17 @@ let paths () =
     Store_cases.table.cases
 
 let renewals () =
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run_full @@ fun env ->
+  (* The store reads its file at the instant the kept tokens were obtained,
+     after the expired ones' expiry and before the others'. *)
+  let obtained_at = "2026-01-01T00:00:00Z" in
+  let wall = Eio_mock.Clock.make () in
+  (match Ptime.of_rfc3339 obtained_at with
+  | Ok (instant, _, _) ->
+      Eio_mock.Clock.set_time wall (Ptime.to_float_s instant)
+  | Error _ -> invalid_arg obtained_at);
   let clock =
-    Clock.make ~wall:(Eio.Stdenv.clock env)
+    Clock.make ~wall
       ~monotonic:(Eio.Stdenv.mono_clock env)
       ~jitter:(Random.State.make [| 1 |])
   in
@@ -350,7 +358,7 @@ let renewals () =
                       @ [
                           ("issuer", str issuer_url);
                           ("tokenEndpoint", str endpoint);
-                          ("obtainedAt", str "2026-01-01T00:00:00Z");
+                          ("obtainedAt", str obtained_at);
                           ( "expiresAt",
                             str
                               (if List.mem kept.token row.expired then
@@ -412,7 +420,7 @@ let renewals () =
 
 (* Shared rows from session/client-assertion-cases.json. *)
 let rsa () =
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run_full @@ fun env ->
   Mirage_crypto_rng_unix.use_default ();
   let pem =
     In_channel.with_open_bin "../probes/peer-key.pem" In_channel.input_all
@@ -531,7 +539,7 @@ let revoke () =
     = Ok ())
 
 let agent () =
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run_full @@ fun env ->
   Eio.Switch.run @@ fun sw ->
   let clock =
     Clock.make ~wall:(Eio.Stdenv.clock env)
@@ -582,7 +590,7 @@ let agent () =
 (* A gateway that does not name the agent fails the sign-in at once: one grant,
    one request, whatever it answers. *)
 let agent_named_once () =
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run_full @@ fun env ->
   Eio.Switch.run @@ fun sw ->
   let clock =
     Clock.make ~wall:(Eio.Stdenv.clock env)

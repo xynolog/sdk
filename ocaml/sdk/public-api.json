@@ -278,7 +278,7 @@
     "lib/yield_state.ml": "a309edbd34cbc30d13e6d4475e0e8f8ee7c8d025ff851e76daa4e3e03dc72472",
     "lib/yield_state.mli": "fe746d0f5b1657d53c8a2856e1ee7b0626dd570e0c855ba57fe502958686b978",
     "probes/api_inventory.ml": "97b819335b2d6d55f2f4a7c73422ad4df34ca5e459fe4df300f01a0ff5efb36a",
-    "probes/dune": "a6dfea54d41769a2f81ab943f4e8d1ce3588830d6bf690ce9d8248cba9abe4d3",
+    "probes/dune": "ec2eeed334c03aefcc76fcd653e8f237e7f41985beca342be06d2119d2d92cad",
     "public-api.inputs.json": "d51dffdaf5479e46082425ce99f6a1de24d4e0443fc1dff943e91df103ee14e0",
     "xynolog.opam": "68040d9729a552220494a7a9055d55a470629e5259b7ac5d6b2156a4e696f095"
   },

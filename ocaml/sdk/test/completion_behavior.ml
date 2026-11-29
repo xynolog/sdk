@@ -274,7 +274,7 @@ let redirect () =
   check (!exchanges = 1) "issuer rediscovery not required"
 
 let testing () =
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run_full @@ fun env ->
   let clock =
     Clock.make
       ~monotonic:(Eio.Stdenv.mono_clock env)
@@ -417,7 +417,7 @@ let testing () =
   check duplicate "duplicate output violates L3"
 
 let real_delivery () =
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run_full @@ fun env ->
   Switch.run @@ fun sw ->
   let clock =
     Clock.make
@@ -569,7 +569,7 @@ let real_delivery () =
       Client.close client;
       test.close ();
       Client.await_closed client)
-    (fun () -> Eio.Time.with_timeout_exn (Eio.Stdenv.clock env) 2. checked_run)
+    checked_run
 
 let test_annotation =
   Yojson.Safe.from_string
@@ -1203,7 +1203,7 @@ let list_write_rides () =
       check (Queue.is_empty asks) "writing into a list asked again")
 
 let observe_during_invalidation () =
-  Eio_main.run @@ fun _ ->
+  Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let clock, _, _ = mock_clock () in
   let reply, send_reply = Promise.create () in
