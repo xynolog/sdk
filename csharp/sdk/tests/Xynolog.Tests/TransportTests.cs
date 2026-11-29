@@ -30,11 +30,9 @@ public sealed partial class TransportTests
 
         async Task VerifyAsync<T>(BusChannel<T> channel, Action signal, JsonElement example) where T : class
         {
-            await using var frames = client.Transport.Frames(channel.Name, deadline.Token).GetAsyncEnumerator();
-            var next = frames.MoveNextAsync().AsTask();
+            using var listening = client.Bus.Listen([channel.Name]);
             signal();
-            Assert.True(await next);
-            var frame = Assert.IsType<ReceivedBusFrame>(frames.Current).Frame;
+            var frame = Assert.IsType<ReceivedBusFrame>(await listening.Reader.ReadAsync(deadline.Token)).Frame;
             Assert.Equal(expected, frame.Channel);
             Assert.True(JsonElement.DeepEquals(example.GetProperty("sends"), frame.Payload));
             Assert.False(server.Emits.Reader.TryPeek(out _));
