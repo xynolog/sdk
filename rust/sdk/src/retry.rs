@@ -23,7 +23,7 @@ use getrandom::SysRng;
 use rand_core::{Rng, UnwrapErr};
 use serde_json::Error;
 use std::future::Future;
-use std::sync::{LazyLock, Mutex};
+use std::sync::Mutex;
 use std::time::Duration;
 
 /// What is known of a failure when someone asks whether to try again. A
@@ -51,12 +51,13 @@ impl RetryRule {
 
 include!("generated/retry_rules.rs");
 
-/// protocol/specs/src/retry/rules.json, which every rule asks. Its text is
-/// the crate's own, so a table that does not read is a defect of the build.
-static RULES: LazyLock<types::RetryRules> = LazyLock::new(|| {
+/// protocol/specs/src/retry/rules.json, which every rule asks when it is
+/// asked, as the services' tables are read. Its text is the crate's own, so a
+/// table that does not read is a defect of the build.
+fn rules() -> types::RetryRules {
     retry_rules()
         .unwrap_or_else(|error| panic!("retry/rules.json does not read as RetryRules: {error}"))
-});
+}
 
 /// A boot pass or a bus request, where the peer is usually seconds from being
 /// ready: the statuses that say "up, but not now". A `500` is not among them:
@@ -66,7 +67,7 @@ pub const BOOT: RetryRule = RetryRule {
     retryable: |facts| {
         facts
             .status
-            .is_some_and(|status| RULES.boot.statuses.contains(&status))
+            .is_some_and(|status| rules().boot.statuses.contains(&status))
     },
 };
 
@@ -75,9 +76,10 @@ pub const BOOT: RetryRule = RetryRule {
 pub const JOB: RetryRule = RetryRule {
     name: "job",
     retryable: |facts| {
-        facts.status.is_some_and(|status| {
-            RULES.job.statuses.contains(&status) || status >= RULES.job.status_from
-        })
+        let rule = rules().job;
+        facts
+            .status
+            .is_some_and(|status| rule.statuses.contains(&status) || status >= rule.status_from)
     },
 };
 
@@ -93,7 +95,7 @@ pub const TRANSPORT: RetryRule = RetryRule {
         let Some(status) = facts.status else {
             return false;
         };
-        let rule = &RULES.transport;
+        let rule = rules().transport;
         let repeatable = facts.keyed
             || facts.method.is_some_and(|method| {
                 rule.idempotent_methods
@@ -112,7 +114,7 @@ pub const TRANSPORT: RetryRule = RetryRule {
 pub const REFRESH: RetryRule = RetryRule {
     name: "refresh",
     retryable: |facts| {
-        let rule = &RULES.refresh;
+        let rule = rules().refresh;
         match facts.status {
             None => rule.no_response,
             Some(status) => rule.statuses.contains(&status) || status >= rule.status_from,
