@@ -61,6 +61,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `Session.signInDevice` and `Session.fromIssuedSession` take
+  `KeptSessionOptions`, as `Session.fromKeptSession` does, in place of
+  `SessionOptions`, so the session each opens over the sign-in it keeps asks
+  the gateway who its token is unless `keptSessionValidate` is `Just False`,
+  as Protocol's `client/option-defaults.json` says
+  (`keptSignInSessionFromKeptValidate`). This changes what a caller sees: such
+  a session asked nobody unless its caller supplied a `sessionValidate`
+  callback, and now asks unless told not to; given storage, it keeps for the
+  person the gateway names once the sign-in records them. A caller who
+  supplied no callback and wants none sets `keptSessionValidate = Just False`.
 - **Breaking:** `Session.fromKeptSession` takes `KeptSessionOptions`: the
   session's id, knowledge base, kept sign-in, `keptSessionValidate`, what is
   told when its sign-in ends, and the wall clock. `keptSessionValidate` left
