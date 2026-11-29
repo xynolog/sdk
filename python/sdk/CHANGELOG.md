@@ -75,7 +75,30 @@ the coming release's, and gathers its changes as they land.
   `Literal`, as `CacheState`'s `status` is typed `CacheStatus`.
 - `ChannelName` is Protocol's, generated in `xynolog.types`, where
   `xynolog.bus` stated it; `Delivered` is held to its schema by a census.
-
+- The sign-in store holds each entry to the Required table's `SignIn`
+  (`as_read(SignIn, …)`), as every SDK does: an entry with a fault as
+  Protocol's `SignIn` states it, such as an empty access token (an
+  `AccessToken` is at least one character), is no sign-in.
+- A map whose schema names its keys by a schema of their own is keyed by that
+  schema's type: `InferenceSpec.providers` is a
+  `dict[InferenceProvider, Provider]`, and `ServiceTelemetryTelemetry.sdk` is
+  keyed by `ServiceTelemetryTelemetrySpansItemServicesItem`.
+- `DiscoveryAbsentReason` says what each of its values means, as
+  `client/discovery-absent.json` says it.
+- A frame's refusal is `xynolog.types.FrameRefusal`, the type of Protocol's
+  `client/types/FrameRefusal.json`, where `xynolog.transport` declared a
+  dataclass of its own; import it from `xynolog.types`. It carries no
+  `status`: a reader tells it from a `Delivered` by its class, as a `match`
+  does.
+- A value's first fault is `xynolog.types.Fault`, the type of Protocol's
+  `client/types/Fault.json`, where `xynolog.required` declared a dataclass of
+  its own. What every SDK says of it is `xynolog.required.said(fault)`, where
+  it was `str(fault)`; the fault of the value that holds it is
+  `xynolog.required.within(fault, name)`, where it was `fault.within(name)`.
+- What `browse.files`, `gather.resource`, `match.search`, a session opened
+  over a kept sign-in and a test session take for an option left out is
+  generated from Protocol's `client/option-defaults.json`. The values are as
+  they were.
 - A schema a `$ref` names at a place within a file is one type, named where
   that place is stated, wherever it is referred to: the Archivist layout's
   trees are all `ArchivistLayoutEventStreamTree`, every error vocabulary

@@ -9,6 +9,8 @@ the coming release's, and gathers its changes as they land.
 ### Added
 
 - `Enums.Job_event_kind`, Protocol's kinds of a delegation's event.
+- `Option_defaults`, what an option the client decides is when its caller
+  leaves it out, generated from Protocol's `client/option-defaults.json`.
 - `Client_timing.client` and `Client_timing.transport`, the records of what a
   caller may override of the timing a client and its transport keep, with the
   protocol's values of them, `client_defaults` and `transport_defaults`.
@@ -76,7 +78,15 @@ the coming release's, and gathers its changes as they land.
   as Protocol's wire states them, where they took raw JSON text. A payload is
   made one by `Bus_registry.decode` against its channel.
 - The enums of channel and operation names name a member of a `:` as `_`.
-
+- `Sign_in_store` holds each entry to the Required table's `SignIn`
+  (`Models.sign_in`), as every SDK does: an entry with a fault as Protocol's
+  `SignIn` states it, such as an empty access token (an `AccessToken` is at
+  least one character), is no sign-in. An empty `issuer` or `tokenEndpoint`,
+  which the schema allows, no longer makes an entry none.
+- `Live_query.state` is `Live_query.cache_state`, as Protocol's
+  `client/types/CacheState.json` names a live query's state.
+- What gathering a resource's context takes for an option left out is
+  `Option_defaults`. The values are as they were.
 - A schema a `$ref` names at a place within a file is one record, named
   where that place is stated, wherever it is referred to: every error
   vocabulary of `Errors_codes` whose codes state only their docs is

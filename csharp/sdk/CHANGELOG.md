@@ -61,7 +61,27 @@ the coming release's, and gathers its changes as they land.
   carries none. It held `Received`, the frame as it came, and its `Payload`. A
   reader of the frame as it came reads the transport's frames.
 - `Delivered` is held to its schema by a census.
-
+- The sign-in store reads each entry with `Required.TryRead<SignIn>`, held to
+  the Required table's `SignIn`, as every SDK does: an entry with a fault as
+  Protocol's `SignIn` states it, such as an empty access token (an
+  `AccessToken` is at least one character), is no sign-in.
+- A map whose schema names its keys by a schema of their own is keyed by that
+  schema's type: `InferenceSpec.Providers` is an
+  `IReadOnlyDictionary<InferenceProvider, Provider>`, and
+  `ServiceTelemetryTelemetry.Sdk` is keyed by
+  `ServiceTelemetryTelemetrySpansItemServicesItem`. A generated enumeration
+  reads and writes itself as a property name.
+- A frame's refusal is `Xynolog.Types.FrameRefusal`, the type of Protocol's
+  `client/types/FrameRefusal.json`, where `Xynolog` declared a
+  `FrameRefusal` record of its own. A transport delivers it as a
+  `RefusedBusFrame`, `Carried` beside `ReceivedBusFrame`, that holds it as
+  `Refusal`; `Heard<T>.Refused` holds it as before. A refusal is made with an
+  object initializer (`new FrameRefusal { Channel = …, Member = …, Reason =
+  … }`).
+- What `FilesAsync`, gathering a resource's context, searching for a match,
+  a session opened over a kept sign-in and a test session take for an option
+  left out is generated from Protocol's `client/option-defaults.json`. The
+  values are as they were.
 - A schema a `$ref` names at a place within a file is one type, named where
   that place is stated, wherever it is referred to: the Archivist layout's
   trees are all `ArchivistLayoutEventStreamTree`, every error vocabulary

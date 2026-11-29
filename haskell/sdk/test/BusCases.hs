@@ -327,7 +327,7 @@ scopesAndFrames event = rig (const (pure Nothing)) (pure ()) $ \transport input 
   (_, held, _, _) <- atomically (Transport.subscriptions input)
   require "scope references did not compose" (Set.fromList held == Set.fromList [resource, other])
   two >> different
-  Bus.frames bus MarkAdded (InScope resource) $ \values -> do
+  Bus.frames bus MarkAdded (InScope resource) $ \values -> Transport.stream transport (channelName MarkAdded) $ \carried -> do
     (_, attached, _, _) <- atomically (Transport.subscriptions input)
     require "typed observation did not hold its scope" (attached == [resource])
     Transport.receive input (frame other payload)
@@ -335,13 +335,16 @@ scopesAndFrames event = rig (const (pure Nothing)) (pure ()) $ \transport input 
     Transport.receive input (frame resource payload)
     Transport.receive input (frame resource refusedTrace)
     seen <- Stream.toList_ (Stream.take 3 values)
+    arrived <- timeout 5000000 (Stream.toList_ (Stream.take 4 carried))
+    payloads <- maybe (ioError (userError "the transport did not carry the channel's four frames")) pure arrived
     case seen of
       [Bus.Refused refusal, Bus.Heard delivered, Bus.Heard untraced] -> do
-        require "missing member refusal lost its path" (Bus.reason (Bus.fault refusal) == FrameRefusalReasonLacks && Bus.member (Bus.fault refusal) /= "")
+        require "missing member refusal lost its path" (Bus.frameRefusalReason refusal == FrameRefusalReasonLacks && Bus.frameRefusalMember refusal /= "")
         require "frame lost its authenticated emitter" (Bus.deliveredUserId delivered == Just user)
         require "frame lost its trace carrier" (Bus.deliveredTrace delivered == Just carrier)
         require "frame lost its scope" (Bus.deliveredScope delivered == Just resource)
         require "a trace carrier the required table refuses carried a trace" (Bus.deliveredTrace untraced == Nothing)
+        require "trace metadata remained in a carried payload" (not (any (either (const False) (KM.member (Key.fromText traceField))) payloads))
       _ -> ioError (userError "typed frame refusal stopped the stream or lost order")
   (_, attachedAfter, _, _) <- atomically (Transport.subscriptions input)
   require "typed observation leaked its scope" (null attachedAfter)

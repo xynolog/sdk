@@ -87,7 +87,35 @@ the coming release's, and gathers its changes as they land.
 - `BusEnvelope` is Protocol's `Envelope`, where it was BusFrame's envelope
   members, which state the same.
 - `Delivered` is held to its schema by a census.
-
+- The sign-in store holds each entry to the Required table's `SignIn`
+  (`faultOf('SignIn', …)`), as every SDK does: an entry with a fault as
+  Protocol's `SignIn` states it, such as an empty access token (an
+  `AccessToken` is at least one character), is no sign-in.
+- A map whose schema names its keys by a schema of their own is keyed by that
+  schema's type: `InferenceSpec.providers` is a
+  `Partial<Record<InferenceProvider, Provider>>`, and
+  `ServiceTelemetryTelemetry.sdk` is keyed by
+  `ServiceTelemetryTelemetrySpansItemServicesItem`.
+- Each `DiscoveryAbsentReason` value says what it means, as
+  `client/discovery-absent.json` says it.
+- A frame's refusal is `FrameRefusal`, the type of Protocol's
+  `client/types/FrameRefusal.json`, where `@xynolog/core` declared a
+  `FrameRefusal` class of its own. A transport and a typed read deliver it,
+  in place of a frame, as a `Refused`, which holds it as `refusal`: a reader
+  tells one apart with `instanceof Refused` or by its `status`, and reads
+  `refused.refusal.member` where it read `refusal.member`. Its `channel` is a
+  `string`, as Protocol states it, where it was a `keyof EventMap`. A refusal
+  is made as `new Refused({ channel, member, reason, payload })`. A refusal
+  of a frame delivered on a resource's scope carries that `scope`, as every
+  SDK's does, and `asDeclared` takes the frame's envelope where it took its
+  correlation id.
+- A value's first fault is `Fault`, the type of Protocol's
+  `client/types/Fault.json`, where `@xynolog/core` declared an interface of
+  its own.
+- What `browse.files`, `gather.resource`, `match.search`,
+  `XynologSession.fromKept` and `createTestSession` take for an option left
+  out is generated from Protocol's `client/option-defaults.json`. The values
+  are as they were.
 - A schema a `$ref` names at a place within a file is one type, named where
   that place is stated, wherever it is referred to: the Archivist layout's
   trees are all `ArchivistLayoutEventStreamTree`, every error vocabulary
@@ -220,6 +248,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Removed
 
+- `isSignIn`, which held a value only to the members `SignIn` requires: the
+  store holds an entry to the Required table's `SignIn`.
 - `STARTUP_FETCH_RETRY`. An agent's sign-in (`agentToken`, and so
   `startAgentSession`) is made once, as every SDK makes it: a failure is
   thrown as it came, and starting the sign-in again is the service's, on its
@@ -232,6 +262,9 @@ the coming release's, and gathers its changes as they land.
   nothing wrote or read.
 - `createCache`'s `saveDebounceMs`: a cache saves `SAVE_DEBOUNCE_MS` after
   its values change.
+- `ResourceGatherOptions`, for `@xynolog/core`'s generated
+  `GatherResourceOptions`. A gather state unit's `gatherAnnotation` takes
+  the generated `GatherAnnotationOptions`.
 
 ## 0.8.1
 
