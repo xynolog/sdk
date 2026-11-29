@@ -472,7 +472,7 @@ let real_delivery () =
       {|{"id":"kb","label":"Test","did":"did:web:kb.example","endpoint":{"kind":"http","host":"localhost","port":4010,"protocol":"http"}}|}
     |> Result.get_ok
   in
-  let test = Testing.create_test_session { client; kb; id = "kb" } in
+  let test = Testing.create_test_session { client; id = "kb" } in
   Testing.queue_session scripted "kb" (fun _ ->
       let description =
         Models.decode Models.kb_description

@@ -22,6 +22,9 @@ pub const GATHER_RESOURCE_INCLUDE_SUMMARY: bool = false;
 /// The most candidates the search answers.
 pub const MATCH_SEARCH_LIMIT: u16 = 10;
 
+/// Whether a session opened over a kept sign-in asks the gateway who its token is.
+pub const KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE: bool = true;
+
 /// The knowledge base a test session is with: test-kb, at http://localhost:4000.
 pub fn testing_create_test_session_kb() -> crate::types::KbTarget {
     crate::types::KbTarget {

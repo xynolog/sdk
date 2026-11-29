@@ -7,9 +7,10 @@
 module K = Kotlin_syntax
 
 let types = Kotlin_sdk.Types.types_package
+let name (e : Table.entry) = Kotlin_sdk.Names.camel_constant e.name
 
 let member (e : Table.entry) =
-  let name = Kotlin_sdk.Names.camel_constant e.name and about = K.Doc e.docs in
+  let name = name e and about = K.Doc e.docs in
   let const type_ value =
     K.property ~about ~const:true ~type_:(K.Type type_)
       ~value:(K.Same_line value) name
@@ -37,7 +38,6 @@ let member (e : Table.entry) =
         name
 
 let file (t : Table.t) =
-  let t = Table.written ~language:"Kotlin" ~lacks:[] t in
   let named =
     List.sort_uniq String.compare
       (List.filter_map

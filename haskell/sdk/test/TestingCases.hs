@@ -20,6 +20,7 @@ import Xynolog.Bus qualified as Bus
 import Xynolog.Channels qualified as Channel
 import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
+import Xynolog.Internal.Generated.OptionDefaults qualified as OptionDefaults
 import Xynolog.Registry.Factory qualified as Factory
 import Xynolog.Registry.Stored qualified as Stored
 import Xynolog.Retry (RetryOptions (..))
@@ -175,17 +176,17 @@ sessionCases fixtures = do
       require "scripted factory did not build a real validating session" . (== Just user) =<< atomically (State.current (Session.user (Session.openedSession opened)))
       require "scripted factory did not retain its carrier" . (== 1) . length =<< Sessions.transports scripted "consumer-kb"
       let options =
-            Session.SessionOptions
+            Testing.TestSessionOptions
+              (Session.client (Session.openedSession opened))
               "borrowed"
-              (Session.kb (Session.openedSession opened))
+              Nothing
               (Stored.keptIn store "none")
-              Nothing
-              Nothing
-              Nothing
-              (const (pure ()))
               (pure 1800000000)
-      bracket (Testing.createTestSession (Testing.TestSessionOptions (Session.client (Session.openedSession opened)) options clock Settings.protocolTransportTiming)) Testing.closeTestSession $ \made ->
+              clock
+              Settings.protocolTransportTiming
+      bracket (Testing.createTestSession options) Testing.closeTestSession $ \made -> do
         Session.ready (Testing.testSessionSession made)
+        require "a test session given no knowledge base is not with the default one" (Session.kb (Testing.testSessionSession made) == OptionDefaults.testingCreateTestSessionKb)
       require "test session disposed its borrowed client" . (/= Transport.ConnectionStateClosed) =<< atomically (State.current (Client.state (Session.client (Session.openedSession opened))))
     Factory.revokeSession (Sessions.factory scripted) grant
     require "scripted revocation was not recorded" . (== [grant]) =<< Sessions.revoked scripted

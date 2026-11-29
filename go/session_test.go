@@ -1499,7 +1499,7 @@ func TestASignInUnreadableAtARenewalIsARenewalWithNoAnswer(t *testing.T) {
 				client := testClient()
 				session, err := xynolog.ResumeSession(context.Background(), xynolog.ResumeConfig{
 					Kb: localTarget(t), Client: client.Client, Kept: kept, Token: xynolog.NewVariable(""),
-					HTTP: &http.Client{}, Timing: waits, SkipAskingWhoTokenIs: true,
+					HTTP: &http.Client{}, Timing: waits, Validate: new(false),
 					OnAuthFailed: func(reason api.SessionEndReason) {
 						mu.Lock()
 						defer mu.Unlock()

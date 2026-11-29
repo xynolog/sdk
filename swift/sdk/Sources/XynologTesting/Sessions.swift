@@ -11,7 +11,7 @@ public struct TestSessionOptions: Sendable {
   public let onAuthFailed: (@Sendable (SessionEndReason) -> Void)?
 
   public init(
-    kb: KbTarget, kept: any SignInKept = MemorySignIn(),
+    kb: KbTarget = OptionDefaults.testingCreateTestSessionKb, kept: any SignInKept = MemorySignIn(),
     transport: ScriptedTransport = ScriptedTransport(channels: bridgedChannels),
     random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator(),
     validate: @escaping @Sendable (String) async throws -> UserResponse = { _ in

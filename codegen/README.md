@@ -98,8 +98,8 @@ writes:
   holds each row to its option's type, as `client/surface.json` states the
   method's parameter or the row's own `schema` states it, and a value of a
   named schema to that schema's members. Each SDK's writer gives a constant
-  per row it takes a default of, and names each other row with why its SDK
-  takes none; a name that is no row of the table is refused.
+  per row, a value of a named schema written as the SDK's types build it,
+  under the name the contracts census looks for it by.
 - `cache-refresh`: what a client's live queries hold, and what each event on
   the bus, the reopening of a dropped stream and an event that cannot be read
   does to them, from `client/refresh.json`, for the Go, Python, TypeScript

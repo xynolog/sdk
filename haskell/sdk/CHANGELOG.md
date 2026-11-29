@@ -61,6 +61,22 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `Session.fromKeptSession` takes `KeptSessionOptions`: the
+  session's id, knowledge base, kept sign-in, `keptSessionValidate`, what is
+  told when its sign-in ends, and the wall clock. `keptSessionValidate` left
+  `Nothing`, the session asks the gateway who its token is, as Protocol's
+  `client/option-defaults.json` says (`keptSignInSessionFromKeptValidate`), over
+  its own client's `Auth.me`; `Just False` tells it not to. This changes what a
+  caller sees: a session `fromKeptSession` opened asked nobody unless its caller
+  supplied a `sessionValidate` callback, and now asks unless told not to. The
+  HTTP session factory's sessions asked, and still do.
+- **Breaking:** `Testing.Client.TestSessionOptions` holds the test's client,
+  the session's id, the knowledge base (`testSessionOptionsKb`), the kept
+  sign-in, the wall clock, the clock and the timing, in place of a whole
+  `SessionOptions`. `testSessionOptionsKb` left `Nothing`, the session is with
+  `testingCreateTestSessionKb`, test-kb at `http://localhost:4000`. It takes no
+  initial token, renewal, validate callback or sign-in-ended callback: a test
+  session renews nothing and asks nobody who its token is.
 - A map whose schema names its keys by a schema of their own is keyed by that
   schema's type: `inferenceSpecProviders` is a
   `Map InferenceProvider Provider`, and `serviceTelemetryTelemetrySdk` is

@@ -2,8 +2,7 @@
    caller leaves it out, where the client decides it
    (protocol/specs/src/client/option-defaults.json), for every SDK. Table
    holds each row to its option's type; each writer writes its language's
-   file of the rows its SDK takes a default of, and names each other row with
-   why its SDK takes none. *)
+   file of every row. *)
 
 module Table = Table
 module Typescript = Typescript

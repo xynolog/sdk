@@ -20,4 +20,8 @@ public enum OptionDefaults {
   public static let matchSearchLimit: Int = 10
   /// Whether a session opened over a kept sign-in asks the gateway who its token is.
   public static let keptSignInSessionFromKeptValidate: Bool = true
+  /// The knowledge base a test session is with: test-kb, at http://localhost:4000.
+  public static let testingCreateTestSessionKb: KbTarget = KbTarget(
+    id: "test-kb", label: "Test KB",
+    endpoint: KbEndpoint.httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)))
 }

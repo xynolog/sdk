@@ -124,7 +124,7 @@ let opened = session_from_kept(SessionFromKept {
         gateway.protocol,
     ),
     kept,
-    validate: true,
+    validate: None,
     storage: None,
     on_auth_failed: None,
     http,
@@ -165,7 +165,7 @@ sign_in_device(
 let opened = session_from_kept(SessionFromKept {
     kb,
     kept,
-    validate: true,
+    validate: None,
     storage: None,
     on_auth_failed: None,
     http,

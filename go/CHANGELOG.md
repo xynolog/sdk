@@ -58,6 +58,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `SessionFromKeptConfig` and `ResumeConfig` take `Validate
+  *bool` in place of `SkipAskingWhoTokenIs bool`. Left nil, the session asks
+  the gateway who its token is, as Protocol's `client/option-defaults.json`
+  says (`keptSignInSessionFromKeptValidate`); `new(false)` tells it not to.
+  A caller who left `SkipAskingWhoTokenIs` false changes nothing; one who set
+  it true sets `Validate: new(false)`.
 - The sign-in store holds each entry to the Required table's `SignIn`, as
   every SDK does: an entry with a fault as Protocol's `SignIn` states it, such
   as an empty access token (an `AccessToken` is at least one character), is no

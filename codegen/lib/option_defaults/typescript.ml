@@ -5,9 +5,10 @@
 module T = Typescript_syntax
 
 let path = "typescript/sdk/src/option-defaults.ts"
+let name (e : Table.entry) = Text.upper_snake e.name
 
 let constant (e : Table.entry) =
-  let about = [ T.Doc e.docs ] and name = Text.upper_snake e.name in
+  let about = [ T.Doc e.docs ] and name = name e in
   match e.value with
   | Text s -> T.const ~about name (T.Str s)
   | Integer { value; _ } -> T.const ~about name (T.Int value)
@@ -17,7 +18,6 @@ let constant (e : Table.entry) =
       T.const ~about ~annotation:(T.T_name schema) name (T.Json_rows json)
 
 let file (t : Table.t) =
-  let t = Table.written ~language:"TypeScript" ~lacks:[] t in
   let schemas =
     List.sort_uniq String.compare
       (List.filter_map

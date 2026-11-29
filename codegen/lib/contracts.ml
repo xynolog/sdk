@@ -468,6 +468,53 @@ let timing t (spec : Spec.t) =
             (t.generated "ocaml/sdk/lib/client_timing.ml")
             ("\nlet ", " =") (Timing.Ocaml.name e))
 
+(* What a public option is when its caller leaves it out
+   (client/option-defaults.json): each SDK's constant of a row, in the file
+   its option-defaults writer writes, by the name that writer gives it. *)
+let option_defaults t (spec : Spec.t) =
+  let module O = Option_defaults in
+  kind "option defaults" (O.Table.derive spec)
+    ~item:(fun (e : O.Table.entry) -> e.name)
+    ~declared:(fun sdk (e : O.Table.entry) ->
+      match sdk with
+      | Go -> declares (t.generated (O.Go.path e)) ("\nconst ", " =") e.name
+      | Typescript ->
+          any
+            (t.generated O.Typescript.path)
+            [ ("export const ", " ="); ("export const ", ":") ]
+            (O.Typescript.name e)
+      | Python ->
+          declares
+            (t.generated O.Python.path)
+            ("\n", ": Final") (O.Python.name e)
+      | Rust ->
+          any (t.generated O.Rust.path)
+            [ ("pub const ", ":"); ("pub fn ", "(") ]
+            (O.Rust.name e)
+      | Swift ->
+          declares
+            (block ~opening:"public enum OptionDefaults {" ~closing:"\n}"
+               (t.generated O.Swift.path))
+            ("public static let ", ":")
+            e.name
+      | Kotlin ->
+          declares
+            (t.generated (kotlin_generated ^ "OptionDefaults.kt"))
+            ("val ", ":") (O.Kotlin.name e)
+      | Csharp ->
+          any
+            (t.generated O.Csharp.path)
+            [ (" ", " ="); (" ", " { get; }") ]
+            (O.Csharp.name e)
+      | Haskell ->
+          declares
+            (t.generated (haskell_generated ^ "OptionDefaults.hs"))
+            ("\n", " ::") e.name
+      | Ocaml ->
+          declares
+            (t.generated "ocaml/sdk/lib/option_defaults.mli")
+            ("\nval ", " :") (O.Ocaml.name e))
+
 (* The fixed keys a registry and its sessions keep what they keep under
    (session/stored.json): each SDK's, as the stored group writes it. OCaml's
    are the facts it keeps of the registry (Ocaml_sdk.Facts). *)
@@ -1192,6 +1239,7 @@ let kinds ~written t spec =
     error_codes t spec;
     identifier_kinds t spec;
     timing t spec;
+    option_defaults t spec;
     stored_keys t spec;
     environment t spec;
     spans t spec;

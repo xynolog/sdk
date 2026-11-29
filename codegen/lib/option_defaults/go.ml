@@ -7,18 +7,6 @@
 
 module G = Go_syntax
 
-let validate = "keptSignInSessionFromKeptValidate"
-
-(* Go's SessionFromKeptConfig takes the default as its zero value:
-   SkipAskingWhoTokenIs left false asks who the token is. That holds only
-   while the table's default is to ask. *)
-let lacks =
-  [
-    ( validate,
-      "SessionFromKeptConfig.SkipAskingWhoTokenIs states it as its zero value"
-    );
-  ]
-
 let header =
   G.verbatim
     ("Code generated from protocol/specs/src/" ^ Table.file
@@ -58,17 +46,16 @@ let file ~path ~package entries =
         };
   }
 
+let sdk_path = "go/option_defaults_gen.go"
+let kit_path = "go/xynologtest/option_defaults_gen.go"
+
+(* The file a row is in: a row of the testing kit's is in the kit's. *)
+let path (e : Table.entry) =
+  if Table.owner e = "testing" then kit_path else sdk_path
+
 let files (t : Table.t) =
-  (match Table.value_named validate t with
-  | Boolean true -> ()
-  | _ ->
-      Definitions.refuse
-        "%s: %s is no longer true, and Go states it as a zero value that asks"
-        Table.file validate);
-  let t = Table.written ~language:"Go" ~lacks t in
-  let kit, sdk = List.partition (fun e -> Table.owner e = "testing") t in
+  let at p = List.filter (fun e -> path e = p) t in
   [
-    file ~path:"go/option_defaults_gen.go" ~package:"xynolog" sdk;
-    file ~path:"go/xynologtest/option_defaults_gen.go" ~package:"xynologtest"
-      kit;
+    file ~path:sdk_path ~package:"xynolog" (at sdk_path);
+    file ~path:kit_path ~package:"xynologtest" (at kit_path);
   ]

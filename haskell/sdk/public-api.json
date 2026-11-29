@@ -575,7 +575,7 @@
     "generated/Xynolog/Internal/Generated/OAuth.hs": "d465af47d90148c06df0f2c76fed0818e7a1159cd2f51267d181d0676a285467",
     "generated/Xynolog/Internal/Generated/OperationFailure.hs": "fc77af245bb9ab64745c8c7d75819dea350d374381f8b048a22c6cba90e512c4",
     "generated/Xynolog/Internal/Generated/OperationReports.hs": "d3aa816afcf906ff3a37969748c55f264c3a514cc12ee54e64b8728a0a1cf101",
-    "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "9481897486bf3e560d6514aacdec13c24cd14141cc56904e4589a0f30461a272",
+    "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "7eb92aeff0b101e76be356133a496b11fe6e8a238e3b9d662b574093de4151a9",
     "generated/Xynolog/Internal/Generated/PendingAnnotation.hs": "92d649918dbb3c601b8ecb95ad0f690d1d19f8bebb505734c6730bbdef89e830",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
     "generated/Xynolog/Internal/Generated/Required.hs": "6a66e9a1dc793835e24c9e5c3562dd91c8c306fd4f5c26ec823283dca655a900",
@@ -676,7 +676,7 @@
     "src/Xynolog/Match.hs": "2948b5d3a433a1f529758a6f6937ced30c64ddc5aa48ee567091df69bf017bab",
     "src/Xynolog/MediaTypes.hs": "5c8d2ee7fba09ff13a885846879d12d765e10a55dee585698dab06b1da7e539a",
     "src/Xynolog/Registry.hs": "ac0f00b424adf4fe3a147709baf10457d69e9a0d81a6a8e10823588996da4abc",
-    "src/Xynolog/Registry/Factory.hs": "b3c813699ac47f5a44a325246bc26518da0e4f65d2492dadb77265c67f8c39b6",
+    "src/Xynolog/Registry/Factory.hs": "8bf3fd9f5bd774c9d4005f3ed9a0c6c3556b92cd4a2d06ea9fca7bba604103e9",
     "src/Xynolog/Registry/Identity.hs": "31416f329ceccccf4788b0346f0948a0dbe0ba1cbe0cda571e2ec663ef7c206c",
     "src/Xynolog/Registry/Resources.hs": "a41e917cfde7f72f5f5fb58b287df75d3a294338013bd7647df374a4926849ff",
     "src/Xynolog/Registry/Stored.hs": "72dc724e97f1bc50013c0b313299e5ab5a89a4d542134f592e03b7a7144e3769",
@@ -686,7 +686,7 @@
     "src/Xynolog/ServiceEnvironment.hs": "8abe635a88470d6376ec42827ff02fed24ea215ec4cd1eeefa5f1ea6fa9b75f8",
     "src/Xynolog/ServiceTables.hs": "aebb44d2d2254f466af2f560c214f4fca4c539c1b29988c36c5d14b9fd938f52",
     "src/Xynolog/ServiceToken.hs": "8988d4ca2c986b73958309a8bf5cea376d98ca1c12072f0bd07205c0e3d5dae2",
-    "src/Xynolog/Session.hs": "41c55a1b22f0bd2fa6dfd8aa76e0654af0b11026619af044356f8a1efb233522",
+    "src/Xynolog/Session.hs": "8a3a85b84c7f72d7fd07ea6b058c058fd7035156bb375618ca2d082532340c80",
     "src/Xynolog/SessionStorage.hs": "df2c1c25c872b501a8ba43f49e4eb00e5626de3e1a9466993aa8a0f01796e404",
     "src/Xynolog/SignIn.hs": "00e99fbbf689da48a389108e82934bdb178633df0a4bb24d376e30a999e8b7e6",
     "src/Xynolog/SignInStore.hs": "1e83a8d1f5f289627323df0e3878f29b6cbb46727826ebb84c9842c3d44fd42f",
@@ -703,7 +703,7 @@
     "src/Xynolog/System.hs": "77a1552d357095689081183f3ec6b60b8254c606643468600390dbf912ba144a",
     "src/Xynolog/Tables.hs": "2cd01738ba114386016bad4adcd0578d988f090b1a164f9bfec5a959fd373b68",
     "src/Xynolog/Testing.hs": "4e62b2c167784f45b01703ad7a8857997b1141058b857389cb9e487a74e25976",
-    "src/Xynolog/Testing/Client.hs": "14bd5303fde4c710083dcf5ab5649cdfcb3c17bfbb5f4b750dd4337202269740",
+    "src/Xynolog/Testing/Client.hs": "d4cb51a7bfa3ddf276c588e923a0ea0d0cbe0220c25fd9be7f4e4255db4322f4",
     "src/Xynolog/Testing/Liveness.hs": "9154c65fcf31661c0998efb11379f09c3ae053415cafe712e4c3e5d582a046c5",
     "src/Xynolog/Testing/Sessions.hs": "c21f552fbf5543677f91e4286f8e52356f2782207ac337d77dfcb37f55fb3867",
     "src/Xynolog/Testing/Storage.hs": "e0b914eecd3a20417272adc2fb49c359422ac28cc89f6a6d104feac8af5e115b",
@@ -716,7 +716,7 @@
     "src/Xynolog/Types.hs": "0f192d1e2eafc6e222e19117a2dc2e8834965a2f698f494988a1fda68a034b37",
     "src/Xynolog/Worker.hs": "83992d20c0ca8a05de8780b7c43090236bd7c8196e5c1a85592466353b8bd660",
     "src/Xynolog/Yield.hs": "591b83ed53bf6af381c539738b2d4993d196912f4131bd26d4d7b0624354a562",
-    "xynolog.cabal.in": "9f26076672f24ebf3c80259c08c451d62b9ae77fb99660eaa97b0de56f417f12"
+    "xynolog.cabal.in": "898947a5c1fb7a7c77a301fbcb7aa571f850b9f27ff040453cdd99437fa18cfa"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -2347,6 +2347,10 @@
     },
     "Xynolog.Session": {
       "types": {
+        "KeptSessionOptions": {
+          "definition": "data Xynolog.Session.KeptSessionOptions = ...",
+          "kind": "*"
+        },
         "OpenedSession": {
           "definition": "data Xynolog.Session.OpenedSession = ...",
           "kind": "*"
@@ -2365,6 +2369,7 @@
         }
       },
       "values": {
+        "KeptSessionOptions": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.KbTarget.KbTarget -> Xynolog.Internal.SignIn.KeptSignIn -> Maybe Bool -> (Xynolog.Internal.Generated.Models.SessionEndReason.SessionEndReason -> IO ()) -> IO Data.Scientific.Scientific -> Xynolog.Session.KeptSessionOptions",
         "OpenedSession": "Xynolog.Session.Session -> IO () -> Xynolog.Session.OpenedSession",
         "SessionEndReasonExpired": "Xynolog.Internal.Generated.Models.SessionEndReason.SessionEndReason",
         "SessionEndReasonRefused": "Xynolog.Internal.Generated.Models.SessionEndReason.SessionEndReason",
@@ -2376,9 +2381,15 @@
         "expiresAt": "Xynolog.Session.Session -> GHC.Internal.Conc.Sync.STM (Maybe Data.Scientific.Scientific)",
         "fromHttp": "Xynolog.Internal.Http.HttpOptions -> Xynolog.Internal.Generated.ClientTiming.ClientTiming -> Maybe Xynolog.SessionStorage.SessionStorage -> Xynolog.Session.SessionOptions -> IO Xynolog.Session.OpenedSession",
         "fromIssuedSession": "Xynolog.Internal.Http.HttpOptions -> Xynolog.Internal.Generated.ClientTiming.ClientTiming -> Maybe Xynolog.SessionStorage.SessionStorage -> Xynolog.Session.SessionOptions -> Xynolog.Internal.Generated.Models.StoredSession.StoredSession -> IO Xynolog.Session.OpenedSession",
-        "fromKeptSession": "Xynolog.Internal.Http.HttpOptions -> Xynolog.Internal.Generated.ClientTiming.ClientTiming -> Maybe Xynolog.SessionStorage.SessionStorage -> Xynolog.Session.SessionOptions -> IO Xynolog.Session.OpenedSession",
+        "fromKeptSession": "Xynolog.Internal.Http.HttpOptions -> Xynolog.Internal.Generated.ClientTiming.ClientTiming -> Maybe Xynolog.SessionStorage.SessionStorage -> Xynolog.Session.KeptSessionOptions -> IO Xynolog.Session.OpenedSession",
         "id": "Xynolog.Session.Session -> Data.Text.Internal.Text",
         "kb": "Xynolog.Session.Session -> Xynolog.Internal.Generated.Models.KbTarget.KbTarget",
+        "keptSessionId": "Xynolog.Session.KeptSessionOptions -> Data.Text.Internal.Text",
+        "keptSessionKb": "Xynolog.Session.KeptSessionOptions -> Xynolog.Internal.Generated.Models.KbTarget.KbTarget",
+        "keptSessionKept": "Xynolog.Session.KeptSessionOptions -> Xynolog.Internal.SignIn.KeptSignIn",
+        "keptSessionOnAuthFailed": "Xynolog.Session.KeptSessionOptions -> Xynolog.Internal.Generated.Models.SessionEndReason.SessionEndReason -> IO ()",
+        "keptSessionValidate": "Xynolog.Session.KeptSessionOptions -> Maybe Bool",
+        "keptSessionWallNow": "Xynolog.Session.KeptSessionOptions -> IO Data.Scientific.Scientific",
         "newSession": "Xynolog.Client.Client -> Xynolog.Session.SessionOptions -> Xynolog.Retry.RetryOptions -> Xynolog.Internal.Generated.TransportTiming.TransportTiming -> IO Xynolog.Session.Session",
         "openedSession": "Xynolog.Session.OpenedSession -> Xynolog.Session.Session",
         "ready": "Xynolog.Session.Session -> IO ()",
@@ -2743,7 +2754,7 @@
         "LivenessSpec": "(Xynolog.Internal.Generated.Testing.FaultyTransport -> (Xynolog.Internal.Generated.Testing.LivenessScenario -> IO ()) -> IO ()) -> Integer -> Integer -> Int -> Test.QuickCheck.Gen.Gen [Xynolog.Internal.Generated.Testing.FaultAction] -> Xynolog.Internal.Generated.Testing.Respond -> Xynolog.Retry.RetryOptions -> Xynolog.Internal.Generated.Testing.LivenessSpec",
         "RejectEmit": "Xynolog.Internal.Generated.Testing.FaultAction",
         "TestSession": "Xynolog.Session.Session -> IO () -> Xynolog.Testing.Client.TestSession",
-        "TestSessionOptions": "Xynolog.Client.Client -> Xynolog.Session.SessionOptions -> Xynolog.Retry.RetryOptions -> Xynolog.Internal.Generated.TransportTiming.TransportTiming -> Xynolog.Testing.Client.TestSessionOptions",
+        "TestSessionOptions": "Xynolog.Client.Client -> Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.KbTarget.KbTarget -> Xynolog.Internal.SignIn.KeptSignIn -> IO Data.Scientific.Scientific -> Xynolog.Retry.RetryOptions -> Xynolog.Internal.Generated.TransportTiming.TransportTiming -> Xynolog.Testing.Client.TestSessionOptions",
         "Transition": "Xynolog.Internal.Generated.Testing.DeliveryOp",
         "Write": "Xynolog.Internal.Generated.Testing.DeliveryOp",
         "assertExactlyOnceDelivery": "Test.QuickCheck.Test.Args -> Test.QuickCheck.Gen.Gen [Xynolog.Internal.Generated.Testing.DeliveryOp] -> ((Xynolog.Testing.Liveness.DeliverySubject -> IO ()) -> IO ()) -> IO ()",
@@ -2768,8 +2779,11 @@
         "newSharedStorage": "IO Xynolog.Testing.Storage.SharedStorage",
         "testSessionOptionsClient": "Xynolog.Testing.Client.TestSessionOptions -> Xynolog.Client.Client",
         "testSessionOptionsClock": "Xynolog.Testing.Client.TestSessionOptions -> Xynolog.Retry.RetryOptions",
-        "testSessionOptionsSession": "Xynolog.Testing.Client.TestSessionOptions -> Xynolog.Session.SessionOptions",
+        "testSessionOptionsId": "Xynolog.Testing.Client.TestSessionOptions -> Data.Text.Internal.Text",
+        "testSessionOptionsKb": "Xynolog.Testing.Client.TestSessionOptions -> Maybe Xynolog.Internal.Generated.Models.KbTarget.KbTarget",
+        "testSessionOptionsKept": "Xynolog.Testing.Client.TestSessionOptions -> Xynolog.Internal.SignIn.KeptSignIn",
         "testSessionOptionsTiming": "Xynolog.Testing.Client.TestSessionOptions -> Xynolog.Internal.Generated.TransportTiming.TransportTiming",
+        "testSessionOptionsWallNow": "Xynolog.Testing.Client.TestSessionOptions -> IO Data.Scientific.Scientific",
         "testSessionSession": "Xynolog.Testing.Client.TestSession -> Xynolog.Session.Session",
         "transition": "Xynolog.Testing.Liveness.DeliverySubject -> IO ()",
         "write": "Xynolog.Testing.Liveness.DeliverySubject -> Data.Text.Internal.Text -> IO ()"
@@ -2788,13 +2802,16 @@
       },
       "values": {
         "TestSession": "Xynolog.Session.Session -> IO () -> Xynolog.Testing.Client.TestSession",
-        "TestSessionOptions": "Xynolog.Client.Client -> Xynolog.Session.SessionOptions -> Xynolog.Retry.RetryOptions -> Xynolog.Internal.Generated.TransportTiming.TransportTiming -> Xynolog.Testing.Client.TestSessionOptions",
+        "TestSessionOptions": "Xynolog.Client.Client -> Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.KbTarget.KbTarget -> Xynolog.Internal.SignIn.KeptSignIn -> IO Data.Scientific.Scientific -> Xynolog.Retry.RetryOptions -> Xynolog.Internal.Generated.TransportTiming.TransportTiming -> Xynolog.Testing.Client.TestSessionOptions",
         "closeTestSession": "Xynolog.Testing.Client.TestSession -> IO ()",
         "createTestSession": "Xynolog.Testing.Client.TestSessionOptions -> IO Xynolog.Testing.Client.TestSession",
         "testSessionOptionsClient": "Xynolog.Testing.Client.TestSessionOptions -> Xynolog.Client.Client",
         "testSessionOptionsClock": "Xynolog.Testing.Client.TestSessionOptions -> Xynolog.Retry.RetryOptions",
-        "testSessionOptionsSession": "Xynolog.Testing.Client.TestSessionOptions -> Xynolog.Session.SessionOptions",
+        "testSessionOptionsId": "Xynolog.Testing.Client.TestSessionOptions -> Data.Text.Internal.Text",
+        "testSessionOptionsKb": "Xynolog.Testing.Client.TestSessionOptions -> Maybe Xynolog.Internal.Generated.Models.KbTarget.KbTarget",
+        "testSessionOptionsKept": "Xynolog.Testing.Client.TestSessionOptions -> Xynolog.Internal.SignIn.KeptSignIn",
         "testSessionOptionsTiming": "Xynolog.Testing.Client.TestSessionOptions -> Xynolog.Internal.Generated.TransportTiming.TransportTiming",
+        "testSessionOptionsWallNow": "Xynolog.Testing.Client.TestSessionOptions -> IO Data.Scientific.Scientific",
         "testSessionSession": "Xynolog.Testing.Client.TestSession -> Xynolog.Session.Session"
       }
     },

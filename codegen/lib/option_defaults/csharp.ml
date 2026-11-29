@@ -9,9 +9,10 @@ module C = Csharp_syntax
 module Sdk = Csharp_sdk
 
 let path = Sdk.generated ^ "OptionDefaults.g.cs"
+let name (e : Table.entry) = Text.pascal e.name
 
 let member (e : Table.entry) =
-  let name = Text.pascal e.name in
+  let name = name e in
   C.Documented
     ( e.docs,
       match e.value with
@@ -40,7 +41,6 @@ let member (e : Table.entry) =
             } )
 
 let file (t : Table.t) =
-  let t = Table.written ~language:"C#" ~lacks:[] t in
   {
     Output.path;
     text =
