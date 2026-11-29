@@ -584,8 +584,8 @@
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "9481897486bf3e560d6514aacdec13c24cd14141cc56904e4589a0f30461a272",
     "generated/Xynolog/Internal/Generated/PendingAnnotation.hs": "92d649918dbb3c601b8ecb95ad0f690d1d19f8bebb505734c6730bbdef89e830",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
-    "generated/Xynolog/Internal/Generated/Required.hs": "6a66e9a1dc793835e24c9e5c3562dd91c8c306fd4f5c26ec823283dca655a900",
-    "generated/Xynolog/Internal/Generated/Schemas.hs": "230644d9846c37232e191f43869d6c1d7317dc1c12de80f2b07d173ff37a0000",
+    "generated/Xynolog/Internal/Generated/Required.hs": "d61c9aded90d0b6e4610ec5dd531bf8265376abb9b6131f8db51d44fcf424b1b",
+    "generated/Xynolog/Internal/Generated/Schemas.hs": "058596f1b579e881d7c483c62be5d0bc073a96a9717d14d2be907a30b8be7d7a",
     "generated/Xynolog/Internal/Generated/SearchState.hs": "fb79e9d6897aeca96d41e60679bbe940f5c70a4abd8a7c3f75369be9c5a71529",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "86e44db90b1ac4a3713f4794f4f1f2f32bdf7eeeb7ad24e12046c050f8acadaf",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
@@ -605,7 +605,7 @@
     "internal/Xynolog/Internal/Annotations/Spans.hs": "554d49dbde1e6be8b8556a021e528562d7017e28066e939ffa16b99122417bc6",
     "internal/Xynolog/Internal/Broadcast.hs": "336246ac6d68e996f3a618dc295e2ca88445c7c04c6aa189b8271a763bc19ee8",
     "internal/Xynolog/Internal/Browse.hs": "681525298fc92c2391e184bc709465209170538253c2530cabc1a6625e3105d7",
-    "internal/Xynolog/Internal/Bus.hs": "a9a85c08c718aedf0c731ef8823b46da5d2ad473b89d59c84a44e82cdb2d45af",
+    "internal/Xynolog/Internal/Bus.hs": "2191c5574a9996cf00a4fc4ad53b7db4086e7586e4aa62186058766998fbcd04",
     "internal/Xynolog/Internal/BusLog.hs": "0ad7baef1b416579ad51a626ce85cbdbc9989418bb74303207b1419833bba32e",
     "internal/Xynolog/Internal/Cache.hs": "f9eb43602f5f0e44ab7879412e41d0012fb170cbb17e0c58f64495b6652120b3",
     "internal/Xynolog/Internal/CacheDocument.hs": "2fc480b4263d4ee660ab958b7b3579c3aaef9cd6c905e83b28749d77dac1f807",
@@ -722,7 +722,7 @@
     "src/Xynolog/Types.hs": "b1e545ce598aa4d4ef6ffa22a59f82a0bccdec0b59bef2251d91444f4f5bbeea",
     "src/Xynolog/Worker.hs": "b70ba07ad086e540ad29f342607c7d288d7338afa620d1d548c691e72460f037",
     "src/Xynolog/Yield.hs": "591b83ed53bf6af381c539738b2d4993d196912f4131bd26d4d7b0624354a562",
-    "xynolog.cabal.in": "9f26076672f24ebf3c80259c08c451d62b9ae77fb99660eaa97b0de56f417f12"
+    "xynolog.cabal.in": "de433cca07b27d9f853c489338b4194bff998130f4ae4be3055ad807600ddd53"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -965,7 +965,7 @@
       "values": {
         "Arrived": "Xynolog.Internal.Transport.Frame -> Xynolog.Internal.Transport.Carried",
         "BusOptions": "IO Integer -> (Integer -> IO ()) -> IO Data.Text.Internal.Text -> Xynolog.Internal.Bus.BusOptions",
-        "Delivered": "payload -> Xynolog.Internal.Transport.Frame -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId -> Xynolog.Internal.Bus.Delivered payload",
+        "Delivered": "payload -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId -> Maybe Xynolog.Internal.Generated.Models.TraceCarrier.TraceCarrier -> Xynolog.Internal.Bus.Delivered payload",
         "Fault": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.FrameRefusalReason.FrameRefusalReason -> Xynolog.Internal.Generated.Models.Fault.Fault",
         "FrameRefusal": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.FrameRefusalReason.FrameRefusalReason -> Maybe Data.Aeson.Types.Internal.Value -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.FrameRefusal.FrameRefusal",
         "FrameRefusalReasonLacks": "Xynolog.Internal.Generated.Models.FrameRefusalReason.FrameRefusalReason",
@@ -973,13 +973,12 @@
         "FrameRejected": "Xynolog.Internal.Generated.Models.FrameRefusal.FrameRefusal -> Xynolog.Internal.Transport.Carried",
         "Heard": "Xynolog.Internal.Bus.Delivered payload -> Xynolog.Internal.Bus.Heard payload",
         "Refused": "Xynolog.Internal.Generated.Models.FrameRefusal.FrameRefusal -> Xynolog.Internal.Bus.Heard payload",
-        "deliveredFrame": "Xynolog.Internal.Bus.Delivered payload -> Xynolog.Internal.Transport.Frame",
+        "deliveredCorrelationId": "Xynolog.Internal.Bus.Delivered payload -> Maybe Data.Text.Internal.Text",
         "deliveredPayload": "Xynolog.Internal.Bus.Delivered payload -> payload",
         "deliveredScope": "Xynolog.Internal.Bus.Delivered payload -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId",
         "deliveredTrace": "Xynolog.Internal.Bus.Delivered payload -> Maybe Xynolog.Internal.Generated.Models.TraceCarrier.TraceCarrier",
         "deliveredUserId": "Xynolog.Internal.Bus.Delivered payload -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId",
         "emit": "Xynolog.Internal.Bus.Bus -> Xynolog.Channels.Channel scope payload -> payload -> Xynolog.Channels.ScopeArg scope -> Maybe Data.Text.Internal.Text -> IO (Maybe Integer)",
-        "emittedBy": "Xynolog.Internal.Bus.Delivered payload -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId",
         "faultMember": "Xynolog.Internal.Generated.Models.Fault.Fault -> Data.Text.Internal.Text",
         "faultReason": "Xynolog.Internal.Generated.Models.Fault.Fault -> Xynolog.Internal.Generated.Models.FrameRefusalReason.FrameRefusalReason",
         "frameRefusalChannel": "Xynolog.Internal.Generated.Models.FrameRefusal.FrameRefusal -> Data.Text.Internal.Text",
