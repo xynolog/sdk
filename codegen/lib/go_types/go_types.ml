@@ -3,11 +3,12 @@
    in its tables ([Table_records]) and the client types it generates, with every
    schema they reach, but the kinds of id, which go/api/ids_gen.go declares;
    and why no launcher was found. Beside them, the launcher's control API
-   typed by those types ([Control], go/control/methods_gen.go), the retry
-   rules ([Retry], go/retry_gen.go), the environment variables a service
-   reads ([Environment], go/serviceenvironment_gen.go), the tables the
-   services keep to ([Service_tables], go/servicetables/tables_gen.go) and the
-   Archivist's routes ([Archivist_http], go/archivisthttp_gen.go). *)
+   typed by those types ([Control], go/control/methods_gen.go), the
+   environment variables a service reads ([Environment],
+   go/serviceenvironment_gen.go), the tables the services keep to
+   ([Service_tables], go/servicetables/tables_gen.go) and the Archivist's
+   routes ([Archivist_http], go/archivisthttp_gen.go). The retry rules are
+   the retry-rules group's. *)
 
 module Generate = Generate
 module Control = Control
@@ -75,7 +76,6 @@ let files ~root (spec : Spec.t) =
     [
       file spec;
       Control.file spec ~declared;
-      Retry.file spec;
       Environment.file spec;
       Service_tables.file ~root spec ~table_model;
       Archivist_http.file spec;

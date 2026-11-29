@@ -36,73 +36,44 @@ pub struct RetryFacts<'a> {
     pub keyed: bool,
 }
 
-/// Which failures one context tries again.
+/// Which failures one context tries again: one rule of
+/// protocol/specs/src/retry/rules.json, whose values generated/retry_rules.rs
+/// writes.
 pub struct RetryRule {
+    /// The rule's name in the table.
     pub name: &'static str,
-    retryable: fn(&RetryFacts<'_>) -> bool,
+    /// The statuses it retries.
+    pub statuses: &'static [u16],
+    /// When the rule states it, a status at or above which every status is
+    /// retried too.
+    pub status_from: Option<u16>,
+    /// When the rule states them, the methods a repeat of which cannot cause
+    /// a second effect: a request of another method is retried only when it
+    /// carries an `Idempotency-Key`. A rule that states none does not ask
+    /// about the request.
+    pub idempotent_methods: Option<&'static [&'static str]>,
+    /// Whether it retries a failure that had no response.
+    pub no_response: bool,
 }
 
 impl RetryRule {
     pub fn retryable(&self, facts: &RetryFacts<'_>) -> bool {
-        (self.retryable)(facts)
+        let Some(status) = facts.status else {
+            return self.no_response;
+        };
+        if let Some(methods) = self.idempotent_methods
+            && !facts.keyed
+            && !facts
+                .method
+                .is_some_and(|method| methods.iter().any(|m| m.eq_ignore_ascii_case(method)))
+        {
+            return false;
+        }
+        self.statuses.contains(&status) || self.status_from.is_some_and(|from| status >= from)
     }
 }
 
-/// Repeating these cannot cause a second effect upstream (RFC 9110 §9.2.2).
-const IDEMPOTENT_METHODS: [&str; 6] = ["GET", "HEAD", "PUT", "DELETE", "OPTIONS", "TRACE"];
-
-/// A boot pass or a bus request, where the peer is usually seconds from being
-/// ready: the statuses that say "up, but not now". A `500` is not among them:
-/// replaying it in a boot pass re-runs whatever broke it.
-pub const BOOT: RetryRule = RetryRule {
-    name: "boot",
-    retryable: |facts| matches!(facts.status, Some(429 | 503 | 504)),
-};
-
-/// A job's retry budget, where not retrying discards a long attempt already
-/// paid for: any server fault, a limit, and an explicit timeout.
-pub const JOB: RetryRule = RetryRule {
-    name: "job",
-    retryable: |facts| matches!(facts.status, Some(status) if status == 408 || status == 429 || status >= 500),
-};
-
-/// An HTTP client's request. A retryable status applies only when a repeat
-/// cannot cause a second effect: its method cannot, or it carries an
-/// `Idempotency-Key`, whose repeat the server answers as it answered the
-/// first. An unkeyed POST answered `502` may already have been processed. A
-/// `401` is not retried: a refused credential is renewed before any
-/// rule is asked, and the same token gets the same answer.
-pub const TRANSPORT: RetryRule = RetryRule {
-    name: "transport",
-    retryable: |facts| {
-        let Some(status) = facts.status else {
-            return false;
-        };
-        let repeatable = facts.keyed
-            || facts.method.is_some_and(|method| {
-                IDEMPOTENT_METHODS
-                    .iter()
-                    .any(|m| m.eq_ignore_ascii_case(method))
-            });
-        repeatable && matches!(status, 408 | 413 | 429 | 500 | 502 | 503 | 504)
-    },
-};
-
-/// Exchanging a refresh token at its issuer. The issuer's answer is the
-/// verdict and its absence never is: no response at all, or one saying "not
-/// now", is transient; a refused grant, and any fault this rule does not
-/// name, is terminal, because retrying only delays a sign-in the user must
-/// perform anyway.
-pub const REFRESH: RetryRule = RetryRule {
-    name: "refresh",
-    retryable: |facts| match facts.status {
-        None => true,
-        Some(status) => status == 408 || status == 429 || status >= 500,
-    },
-};
-
-/// Every rule: a rule that is not here cannot be reached.
-pub const RETRY_RULES: [&RetryRule; 4] = [&BOOT, &JOB, &REFRESH, &TRANSPORT];
+include!("generated/retry_rules.rs");
 
 /// The wait a `Retry-After` header states, when it gives whole seconds, the
 /// form the gateway sends; none otherwise.

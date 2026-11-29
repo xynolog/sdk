@@ -18,7 +18,7 @@ its issuer, and the issuer names its endpoints.
 **A refusal and an outage are different events.** A `SignInError` that carries
 a status is the issuer's answer. One that carries none got no answer. A kept
 sign-in's renewal is tried again only on the second kind, and on an answer
-that says "not now" (`xynolog.retry.REFRESH`), inside a bounded budget: a
+that says "not now" (`xynolog.retry_rules.REFRESH`), inside a bounded budget: a
 refused grant is final, because trying again only delays a sign-in the person
 has to perform anyway.
 
@@ -48,7 +48,8 @@ from xynolog.http.transport import HttpTransport
 from xynolog.identity import encode_uri_component
 from xynolog.oauth_clients import BROWSER_CLIENT_ID, SCRIPT_CLIENT_ID, SIGN_IN_SCOPE
 from xynolog.required import read_as
-from xynolog.retry import REFRESH, RetryFacts, retry_with_backoff
+from xynolog.retry import RetryFacts, retry_with_backoff
+from xynolog.retry_rules import REFRESH
 from xynolog.session import SignInKept, is_token_expired
 from xynolog.storage import SessionStorage
 from xynolog.stored import PENDING_AUTHORIZATION_KEY

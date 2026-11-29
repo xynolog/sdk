@@ -1,6 +1,6 @@
 // Code generated from protocol/specs/src/retry/rules.json — DO NOT EDIT.
 //
-// Regenerate: make generate (codegen/lib/go_types/retry.ml)
+// Regenerate: make generate (codegen/lib/retry_rules/go.ml)
 
 package xynolog
 

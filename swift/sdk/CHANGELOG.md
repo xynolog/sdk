@@ -67,6 +67,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The client assertion's type and lifetime, which a service token's
+  assertion carries, are generated from Protocol's
+  `session/client-assertion-cases.json`. Their values are unchanged.
 - `TestSessionOptions`' `kb` may be left out: a test session given none is
   with `OptionDefaults.testingCreateTestSessionKb`, test-kb at
   `http://localhost:4000`.

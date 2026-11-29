@@ -25,8 +25,8 @@ the coming release's, and gathers its changes as they land.
   pattern's groups and alternatives (`^(GET|POST) /`), a set of members an
   object may not carry together, the fewest members it carries, and what its
   members' names must be.
-- `xynolog.retry.JOB`, the `job` rule of the retry table: whether a job a
-  worker failed with a status is tried again. `RETRY_RULES` holds it.
+- `xynolog.retry_rules.JOB`, the `job` rule of the retry table: whether a
+  job a worker failed with a status is tried again. `RETRY_RULES` holds it.
 - A held job's `accepted` says whether its claim accepts it.
 - `xynolog.http.gateway_http`, the gateway's routes as `openapi.json`
   states them (was private).
@@ -70,6 +70,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `BOOT`, `REFRESH`, `TRANSPORT` and `RETRY_RULES` are in
+  `xynolog.retry_rules`, generated from Protocol's `retry/rules.json`, and no
+  longer in `xynolog.retry`. A `RetryRule` is a rule's values, built by
+  keyword: `statuses`, `status_from`, `idempotent_methods` and `no_response`,
+  which `retryable` asks.
 - The sign-in store holds each entry to the Required table's `SignIn`
   (`as_read(SignIn, …)`), as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an

@@ -160,6 +160,19 @@ writes:
   `MarkJobParams` is told apart by, for the TypeScript SDK.
 - `limits`: each gateway operation's `x-xynolog-limits` and each component
   property's `maxItems`, from `openapi.json`, for the TypeScript SDK.
+- `client-assertion`: the type and lifetime of the assertion a service
+  account that holds a key signs in with, from
+  `session/client-assertion-cases.json`, for the Go, Python, TypeScript,
+  Rust, Kotlin and Swift SDKs, under the name each SDK's assertion module
+  reads. The `ocaml-sdk`, `haskell-sdk` and `csharp-sdk` groups write theirs
+  from the same table.
+- `retry-rules`: what each rule of `retry/rules.json` retries, for the Go,
+  Rust, Python and Kotlin SDKs: a constant per rule, of the `RetryRule` the
+  SDK's retry module declares and asks, and every rule by its name.
+  `Retry_rules.Rules` holds the table's rules to one form, and names every
+  rule, so a rule the table gains fails the build until it is written. The
+  `typescript-types`, `swift-sdk`, `csharp-sdk` and `haskell-sdk` groups
+  carry the table as their own.
 - `worker-channels`: each constant of `client/surface.json` that is the
   channels a stream names (`jobClaimChannels`, `jobCommitChannels`), each
   operation's result and failure channel from `bus/registry.json` then each

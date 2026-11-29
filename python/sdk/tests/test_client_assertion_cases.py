@@ -12,7 +12,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey, RSAPublicNumbers
 from spec import SPEC, JsonObject, objects, read, text
 
-from xynolog.http._client_assertion import JWT_BEARER, LIFETIME_SECONDS, claims, header, thumbprint
+from xynolog.http._client_assertion import claims, header, thumbprint
 
 TABLE = read(SPEC / "session/client-assertion-cases.json")
 THUMBPRINTS = objects(TABLE["thumbprints"], "thumbprints")
@@ -55,9 +55,3 @@ def test_an_assertion_carries_the_header_and_claims_the_table_states(case: JsonO
         jti=text(case["jti"], "jti"),
     )
     assert stated == case["claims"]
-
-
-def test_an_assertion_is_of_the_tables_type_and_lives_as_long_as_it_says() -> None:
-    # The form a grant posts is held where a grant is made, in test_key_credential.py.
-    assert TABLE["assertionType"] == JWT_BEARER
-    assert TABLE["lifetimeSeconds"] == LIFETIME_SECONDS

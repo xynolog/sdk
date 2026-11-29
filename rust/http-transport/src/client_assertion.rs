@@ -13,11 +13,7 @@ use ring::rand::SystemRandom;
 use ring::signature::{RSA_PKCS1_SHA256, RsaKeyPair, RsaPublicKeyComponents};
 use serde_json::{Value, json};
 
-/// The grant's `client_assertion_type` for an assertion that is a JWT.
-pub const JWT_BEARER: &str = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
-
-/// How long after it is made an assertion is good for, in seconds.
-pub const LIFETIME_SECONDS: u64 = 60;
+include!("generated/client_assertion.rs");
 
 /// The JWK thumbprint (RFC 7638) of the RSA key whose modulus is `n` and
 /// whose exponent is `e`, each big-endian with no leading zero byte: the

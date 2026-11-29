@@ -17,7 +17,8 @@
  * code that has no other reason to know it.
  */
 
-import { JWT_BEARER, clientAssertion } from './client-assertion';
+import { clientAssertion } from './client-assertion';
+import { JWT_BEARER } from './client-assertion-facts';
 import { withinDeadline } from './deadline';
 import type { ClientSecretForm } from './gateway-http';
 import { HTTP_REQUEST_TIMEOUT_MS } from './client-timing';

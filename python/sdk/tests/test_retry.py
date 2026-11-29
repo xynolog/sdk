@@ -1,8 +1,7 @@
 """Trying again, held to the cases every SDK runs (`protocol/specs/src/retry/cases.json`).
 
-The table states four rules. This SDK keeps the ones it has a use for, and the
-rest are named below with what will bring each: a rule the table gains, or one
-this SDK comes to keep, fails here until this file says so.
+The rules are `protocol/specs/src/retry/rules.json`'s, which `xynolog.retry_rules`
+holds; the cases are examples of them.
 """
 
 import asyncio
@@ -12,7 +11,8 @@ from aio import run
 from spec import SPEC, JsonObject, objects, read, text
 
 from xynolog.errors import TransportError, XynologError
-from xynolog.retry import BOOT, RETRY_RULES, RetryFacts, equal_jitter, retry_after_ms, retry_with_backoff
+from xynolog.retry import RetryFacts, equal_jitter, retry_after_ms, retry_with_backoff
+from xynolog.retry_rules import BOOT, RETRY_RULES
 from xynolog.types import RetryBudget
 
 TABLE = read(SPEC / "retry/cases.json")

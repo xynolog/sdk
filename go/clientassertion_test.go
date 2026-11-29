@@ -25,11 +25,9 @@ type assertionJWK struct {
 }
 
 type assertionTable struct {
-	Form            []string `json:"form"`
-	GrantType       string   `json:"grantType"`
-	AssertionType   string   `json:"assertionType"`
-	LifetimeSeconds int64    `json:"lifetimeSeconds"`
-	Thumbprints     []struct {
+	Form        []string `json:"form"`
+	GrantType   string   `json:"grantType"`
+	Thumbprints []struct {
 		Why        string       `json:"why"`
 		JWK        assertionJWK `json:"jwk"`
 		Thumbprint string       `json:"thumbprint"`
@@ -109,17 +107,5 @@ func TestAnAssertionCarriesTheHeaderAndClaimsTheTableStates(t *testing.T) {
 		if got := asJSON(t, assertionClaimsOf(c.ClientID, c.TokenEndpoint, c.IssuedAt, c.JTI)); !reflect.DeepEqual(got, c.Claims) {
 			t.Errorf("%s: claims %v, want %v", c.Why, got, c.Claims)
 		}
-	}
-}
-
-// The form a grant posts is held where a grant is made, in
-// keycredential_test.go.
-func TestAnAssertionIsOfTheTablesTypeAndLivesAsLongAsItSays(t *testing.T) {
-	table := readAssertionTable(t)
-	if table.AssertionType != JWTBearer {
-		t.Errorf("the table's assertion type is %q, the SDK's %q", table.AssertionType, JWTBearer)
-	}
-	if table.LifetimeSeconds != AssertionLifetimeSeconds {
-		t.Errorf("the table's assertion lives %d seconds, the SDK's %d", table.LifetimeSeconds, AssertionLifetimeSeconds)
 	}
 }

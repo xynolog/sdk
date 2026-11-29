@@ -80,6 +80,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The client assertion's type and lifetime, which a key credential's
+  assertion carries, are generated from Protocol's
+  `session/client-assertion-cases.json`. Their values are unchanged.
 - `@xynolog/react-ui`'s gather step starts at the depth, the number of
   resources and the content choice `gather.resource` takes when they are
   left out, and the reference wizard searches with `match.search`'s limit.

@@ -74,6 +74,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `retry::RetryRule` is a rule's values, generated from Protocol's
+  `retry/rules.json`: `statuses`, `status_from`, `idempotent_methods` and
+  `no_response`, which `retryable` asks. `BOOT`, `JOB`, `TRANSPORT`,
+  `REFRESH` and `RETRY_RULES` are generated, and `RETRY_RULES` lists them in
+  the table's order.
+- `client_assertion::JWT_BEARER` and `LIFETIME_SECONDS` are generated from
+  `session/client-assertion-cases.json`. Their values are unchanged.
 - **Breaking:** `SessionFromKept`'s `validate` is an `Option<bool>`. Left
   `None`, a session over a kept sign-in asks the gateway who its token is, as
   `option_defaults::KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE` says. A caller

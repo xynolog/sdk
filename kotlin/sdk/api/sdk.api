@@ -1156,10 +1156,6 @@ public final class xynolog/retry/RetryKt {
 	public static final fun equalJitter (J)J
 	public static final fun equalJitter (JLkotlin/random/Random;)J
 	public static synthetic fun equalJitter$default (JLkotlin/random/Random;ILjava/lang/Object;)J
-	public static final fun getBOOT ()Lxynolog/retry/RetryRule;
-	public static final fun getREFRESH ()Lxynolog/retry/RetryRule;
-	public static final fun getRETRY_RULES ()Ljava/util/Map;
-	public static final fun getTRANSPORT ()Lxynolog/retry/RetryRule;
 	public static final fun retryAfterMs (Ljava/lang/String;)Ljava/lang/Long;
 	public static final fun retryWithBackoff (Lxynolog/types/RetryBudget;Lkotlin/jvm/functions/Function1;Lkotlin/random/Random;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun retryWithBackoff$default (Lxynolog/types/RetryBudget;Lkotlin/jvm/functions/Function1;Lkotlin/random/Random;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -1170,7 +1166,11 @@ public final class xynolog/retry/RetryKt {
 }
 
 public final class xynolog/retry/RetryRule {
+	public final fun getIdempotentMethods ()Ljava/util/Set;
 	public final fun getName ()Ljava/lang/String;
+	public final fun getNoResponse ()Z
+	public final fun getStatusFrom ()Ljava/lang/Integer;
+	public final fun getStatuses ()Ljava/util/Set;
 	public final fun retryable (Lxynolog/retry/RetryFacts;)Z
 	public fun toString ()Ljava/lang/String;
 }

@@ -20,14 +20,6 @@ import (
 	"math/big"
 )
 
-// JWTBearer is the grant's client_assertion_type for an assertion that is a
-// JWT.
-const JWTBearer = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
-
-// AssertionLifetimeSeconds is how long after it is made an assertion is good
-// for.
-const AssertionLifetimeSeconds = 60
-
 func base64url(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
 
 // JWKThumbprint is the key's JWK thumbprint (RFC 7638): the SHA-256 of its
