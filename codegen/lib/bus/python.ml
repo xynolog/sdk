@@ -146,7 +146,7 @@ let channels (bus : Registry.t) =
           [
             P.From ("collections.abc", [ "Mapping" ]);
             P.From ("types", [ "MappingProxyType" ]);
-            P.From ("typing", [ "Final"; "Literal" ]);
+            P.From ("typing", [ "Final" ]);
           ];
           [
             From
