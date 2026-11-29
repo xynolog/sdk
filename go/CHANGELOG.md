@@ -58,6 +58,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `SessionFromKeptConfig` and `ResumeConfig` take `Validate
+  *bool` in place of `SkipAskingWhoTokenIs bool`. Left nil, the session asks
+  the gateway who its token is, as Protocol's `client/option-defaults.json`
+  says (`keptSignInSessionFromKeptValidate`); `new(false)` tells it not to.
+  A caller who left `SkipAskingWhoTokenIs` false changes nothing; one who set
+  it true sets `Validate: new(false)`.
 - What browsing files, gathering a resource's context and searching for a
   match take for an option left out, and the knowledge base
   `xynologtest.NewTestSession` is with when its config names none, are

@@ -16,6 +16,16 @@ let text value = `String value
 let decode schema value =
   Result.get_ok (Models.decode schema (Yojson.Safe.to_string value))
 
+(* The target a registered knowledge base is: where it is, and what it is
+   called. *)
+let kb_target kb : Records.Kb_target.t =
+  let registered = Records.Knowledge_base.of_model kb in
+  {
+    id = registered.id;
+    label = registered.label;
+    endpoint = registered.endpoint;
+  }
+
 module Registry_cases = Protocol_cases.Session_registry_cases
 module Gateway_cases = Protocol_cases.Session_gateway_url_cases
 module Clock_cases = Protocol_cases.Client_clock_cases
@@ -992,7 +1002,10 @@ let session_unit startup () =
       ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
   let module S = State_units.Session in
-  let unit = S.make ~id:"kb" ~kb:registered.kb client in
+  let unit =
+    S.make ~validate:(startup <> `Unasked) ~id:"kb"
+      ~kb:(kb_target registered.kb) client
+  in
   S.ready unit;
   (match startup with
   | `Reject ->
@@ -1004,6 +1017,11 @@ let session_unit startup () =
       assert (!asks = 2 && !renewals = 1);
       assert (State_value.get (S.token unit) = Some "next");
       assert (Option.is_some (State_value.get (S.user unit)))
+  | `Unasked ->
+      assert (!asks = 0 && !renewals = 0);
+      assert (
+        State_value.get (S.token unit) = Some "original"
+        && State_value.get (S.user unit) = None)
   | `Accept ->
       assert (State_value.get (S.token unit) = Some "original");
       assert (Option.is_some (State_value.get (S.user unit)));
@@ -1502,7 +1520,7 @@ let scripted_session ~sw ~clock ~handed ?persister
       ~call:(Testing.call ~content transport)
       ?persister ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
-  State_units.Session.make ~id:"session-a" ~kb:options.kb client
+  State_units.Session.make ~id:"session-a" ~kb:(kb_target options.kb) client
 
 let saying : Errors_cases.said_item -> Client.said = function
   | Own { own = code } ->
@@ -1846,6 +1864,8 @@ let () =
             (session_unit `Renew);
           Alcotest.test_case "startup rejects a renewed credential" `Quick
             (session_unit `Reject);
+          Alcotest.test_case "a session told not to validate asks nobody" `Quick
+            (session_unit `Unasked);
         ] );
       ( "discovery",
         [

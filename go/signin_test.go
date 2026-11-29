@@ -625,12 +625,12 @@ func TestAWaitThatRanOutForATokenSinceReplacedRenewsNothing(t *testing.T) {
 // once, and so knows who is signed in, unless it is told not to.
 func TestASessionFromAKeptSignInAsksWhoItsTokenIsUnlessToldNotTo(t *testing.T) {
 	for _, row := range []struct {
-		why  string
-		skip bool
-		asks int
+		why      string
+		validate *bool
+		asks     int
 	}{
-		{"left to ask", false, 1},
-		{"told not to", true, 0},
+		{"left to ask", nil, 1},
+		{"told not to", new(false), 0},
 	} {
 		t.Run(row.why, func(t *testing.T) {
 			s := newStack(t)
@@ -639,7 +639,7 @@ func TestASessionFromAKeptSignInAsksWhoItsTokenIsUnlessToldNotTo(t *testing.T) {
 			defer cancel()
 			session, end, err := SessionFromKept(ctx, SessionFromKeptConfig{
 				Kb: gatewayTarget(t, "local", s.gateway.URL), Kept: entry, HTTP: &http.Client{},
-				ClientTiming: DefaultClientTiming(), TransportTiming: quickTiming(), SkipAskingWhoTokenIs: row.skip,
+				ClientTiming: DefaultClientTiming(), TransportTiming: quickTiming(), Validate: row.validate,
 			})
 			if err != nil {
 				t.Fatal(err)

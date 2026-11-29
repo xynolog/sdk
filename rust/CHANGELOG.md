@@ -74,6 +74,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `SessionFromKept`'s `validate` is an `Option<bool>`. Left
+  `None`, a session over a kept sign-in asks the gateway who its token is, as
+  `option_defaults::KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE` says. A caller
+  who set `validate: true` may leave it out; one who set `false` writes
+  `Some(false)`.
 - What browsing files, gathering a resource's context, searching for a match
   and a test session take for an option left out is generated from
   Protocol's `client/option-defaults.json`. The values are as they were.

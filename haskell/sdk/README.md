@@ -212,13 +212,13 @@ import qualified Xynolog.SignInStore as Store
 import Xynolog.Timing.Settings (ClientTiming)
 import Xynolog.Types (kbTargetId)
 
-withKeptSession :: Http.HttpOptions -> ClientTiming -> Session.SessionOptions
+withKeptSession :: Http.HttpOptions -> ClientTiming -> Session.KeptSessionOptions
   -> Store.SignInStoreOptions -> FilePath
   -> (Session.Session -> IO result) -> IO result
 withKeptSession http timing options storeOptions filename use = do
   store <- Store.newSignInStore storeOptions filename
-  let actual = options { Session.sessionKept =
-        Store.entry store (kbTargetId (Session.sessionKb options)) }
+  let actual = options { Session.keptSessionKept =
+        Store.entry store (kbTargetId (Session.keptSessionKb options)) }
   bracket (Session.fromKeptSession http timing Nothing actual)
     Session.closeOpenedSession (use . Session.openedSession)
 ```
@@ -441,8 +441,8 @@ Cache persistence is opt-in, and kept for a person. Give a session builder
 such as `Session.fromKeptSession` `Just storage` in place of `Nothing`, and its
 client keeps under `session/stored.json`'s keys for the knowledge base and the
 person the kept sign-in names (their key is the unpadded base64url SHA-256 of
-their DID): from the start when the sign-in names them already, or, with a
-validate callback, once the gateway has said who the token is and the sign-in
+their DID): from the start when the sign-in names them already, or, when the
+session asks, once the gateway has said who the token is and the sign-in
 has recorded it. Each write is checked against the sign-in and made in
 one step: once the sign-in is forgotten, or names nobody or another person,
 nothing more is written, so no write puts back what forgetting deleted.
@@ -775,7 +775,9 @@ in the scopes it holds and delivers a frame on no other. Queue typed JSON
 responses by operation; requests left unscripted fail by name. A dropped reply
 still consumes the peer's answer. `SharedStorage`
 gives several contexts atomic access to the same values and notifies only other
-contexts. `createTestSession` builds a real session over a supplied real client.
+contexts. `createTestSession` builds a real session over a supplied real client,
+with `testingCreateTestSessionKb` when its options name no knowledge base; it
+renews nothing and asks nobody who its token is.
 `ScriptedSessions` supplies a registry factory and records its transports,
 renewals and revocations; script its users, answers and renewal results explicitly.
 

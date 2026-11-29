@@ -2,15 +2,18 @@ type t
 
 val make :
   ?on_auth_failed:(Enums.Session_end_reason.t -> unit) ->
+  ?validate:bool ->
   id:string ->
-  kb:[ `KnowledgeBase ] Models.t ->
+  kb:Records.Kb_target.t ->
   Client.t ->
   t
 (** Takes ownership of the client's credentials. The caller still owns the
-    client. *)
+    client. [validate] is whether the gateway is asked who the token is, at the
+    start and after each renewal a refusal asked for; left out,
+    [Option_defaults.kept_sign_in_session_from_kept_validate]. *)
 
 val id : t -> string
-val kb : t -> [ `KnowledgeBase ] Models.t
+val kb : t -> Records.Kb_target.t
 val client : t -> Client.t
 val token : t -> string option State_value.t
 val user : t -> [ `UserResponse ] Models.t option State_value.t

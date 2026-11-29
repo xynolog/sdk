@@ -88,10 +88,10 @@ type ResumeConfig struct {
 	// Random is what the jitter of the session's renewals tried again is
 	// drawn from, as EqualJitter draws it.
 	Random *rand.Rand
-	// SkipAskingWhoTokenIs is whether the gateway is not asked who the token
-	// is. Left false, it is asked at the start and after each renewal a
-	// refusal asked for.
-	SkipAskingWhoTokenIs bool
+	// Validate is whether the gateway is asked who the token is: at the start
+	// and after each renewal a refusal asked for. Nil,
+	// keptSignInSessionFromKeptValidate.
+	Validate *bool
 	// OnAuthFailed is the session's (SessionConfig).
 	OnAuthFailed func(api.SessionEndReason)
 }
@@ -128,10 +128,20 @@ func resumed(config ResumeConfig, baseURL string) SessionConfig {
 		Timing:       config.Timing,
 		Random:       config.Random,
 	}
-	if !config.SkipAskingWhoTokenIs {
+	if asksWhoTokenIs(config.Validate) {
 		session.Validate = asking(baseURL, config.HTTP, config.Timing, config.Random)
 	}
 	return session
+}
+
+// asksWhoTokenIs is whether a session over a kept sign-in asks the gateway who
+// its token is, as validate says or, nil, as keptSignInSessionFromKeptValidate
+// does.
+func asksWhoTokenIs(validate *bool) bool {
+	if validate == nil {
+		return keptSignInSessionFromKeptValidate
+	}
+	return *validate
 }
 
 // gatewayOf is the origin of the gateway kb's HTTP endpoint names; a
@@ -174,10 +184,10 @@ type SessionFromKeptConfig struct {
 	// Random is what the jitter of every backoff of the transport and the
 	// session is drawn from, as EqualJitter draws it.
 	Random *rand.Rand
-	// SkipAskingWhoTokenIs is whether the gateway is not asked who the token
-	// is. Left false, it is asked, and so names the person whose things
-	// Storage keeps when the kept sign-in names nobody yet.
-	SkipAskingWhoTokenIs bool
+	// Validate is whether the gateway is asked who the token is, and so names
+	// the person whose things Storage keeps when the kept sign-in names nobody
+	// yet. Nil, keptSignInSessionFromKeptValidate.
+	Validate *bool
 	// Channels is the global channels the transport's stream names
 	// (bus.BridgedChannels for every channel a client hears).
 	Channels []bus.Channel
@@ -233,7 +243,7 @@ func SessionFromKept(ctx context.Context, config SessionFromKeptConfig) (session
 	client := NewClient(ClientConfig{Transport: transport, Content: NewHTTPContentTransport(transport), Gateway: transport, Timing: config.ClientTiming})
 	sessionConfig := resumed(ResumeConfig{
 		Kb: config.Kb, Client: client, Kept: config.Kept, Token: token, HTTP: config.HTTP, Timing: config.TransportTiming, Random: config.Random,
-		SkipAskingWhoTokenIs: config.SkipAskingWhoTokenIs, OnAuthFailed: config.OnAuthFailed,
+		Validate: config.Validate, OnAuthFailed: config.OnAuthFailed,
 	}, baseURL)
 	failures := kept.NewStream[Error](timing.ErrorsKeptForFirstReaderCount)
 	var keeps *keptFor
@@ -243,7 +253,7 @@ func SessionFromKept(ctx context.Context, config SessionFromKeptConfig) (session
 			keeps.attach(*held.PersonKey)
 		}
 		sessionConfig.Kept = keeps
-		if !config.SkipAskingWhoTokenIs {
+		if asksWhoTokenIs(config.Validate) {
 			sessionConfig.Validate = keeps.recording(sessionConfig.Validate)
 		}
 	}

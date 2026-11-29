@@ -67,6 +67,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `TestSessionOptions`' `kb` may be left out: a test session given none is
+  with `OptionDefaults.testingCreateTestSessionKb`, test-kb at
+  `http://localhost:4000`.
 - What browsing files, gathering a resource's context, searching for a match
   and a session opened over a kept sign-in take for an option left out is
   `OptionDefaults`. The values are as they were.

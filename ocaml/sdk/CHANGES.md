@@ -72,6 +72,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `State_units.Session.make`'s `kb` is a `Records.Kb_target.t`,
+  the knowledge base a session is with as Protocol's client surface states it,
+  in place of a registered `KnowledgeBase`, and `State_units.Session.kb` gives
+  it. A caller with a registered knowledge base passes its id, label and
+  endpoint.
+- `State_units.Session.make` takes `?validate`: whether the session asks the
+  gateway who its token is, at the start and after each renewal a refusal
+  asked for. Left out, it asks, as Protocol's `client/option-defaults.json`
+  says (`Option_defaults.kept_sign_in_session_from_kept_validate`), and as
+  every session did before; `~validate:false` asks nobody.
+- **Breaking:** `Testing.create_test_session` takes the knowledge base as
+  `?kb`, and `test_session_options` holds none. Left out, the session is with
+  `Option_defaults.testing_create_test_session_kb`, test-kb at
+  `http://localhost:4000`.
 - What gathering a resource's context takes for an option left out is
   `Option_defaults`. The values are as they were.
 - A schema a `$ref` names at a place within a file is one record, named

@@ -6,8 +6,6 @@ module Xynolog.Registry.Factory (SessionFactory (..), SessionFactoryOptions (..)
 import Control.Concurrent.STM (atomically)
 import Control.Monad (void)
 import Data.Scientific (Scientific)
-import Xynolog.Auth qualified as Auth
-import Xynolog.Client qualified as Client
 import Xynolog.Http qualified as Http
 import Xynolog.Internal.Generated.SessionFactoryOptions
 import Xynolog.Internal.Issuer qualified as Issuer
@@ -31,16 +29,11 @@ newHttpSessionFactory http timing wall = SessionFactory open revoke
       let kb = sessionFactoryOptionsKb options
           kept = Stored.keptIn (sessionFactoryOptionsStorage options) (knowledgeBaseId kb)
           settings =
-            Session.SessionOptions
+            Session.KeptSessionOptions
               (knowledgeBaseId kb)
               (KbTarget {kbTargetEndpoint = (knowledgeBaseEndpoint kb), kbTargetId = (knowledgeBaseId kb), kbTargetLabel = (knowledgeBaseLabel kb)})
               kept
               Nothing
-              Nothing
-              (Just validate)
               (atomically . Signals.notifySessionEnded (sessionFactoryOptionsSignals options))
               wall
       Session.fromKeptSession http timing (Just (sessionFactoryOptionsStorage options)) settings
-    validate client access = case Client.auth client of
-      Nothing -> ioError (userError "The HTTP session factory built no gateway identity operation")
-      Just auth -> Just <$> Auth.me auth (Just access)

@@ -515,7 +515,14 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
   let module S = State_units.Session in
   let told = ref None in
   let session =
-    S.make ~id:"kb" ~kb:registered.kb client ~on_auth_failed:(fun reason ->
+    let kb = Xynolog.Records.Knowledge_base.of_model registered.kb in
+    S.make ~id:"kb"
+      ~kb:
+        {
+          Xynolog.Records.Kb_target.id = kb.id;
+          label = kb.label;
+          endpoint = kb.endpoint;
+        } client ~on_auth_failed:(fun reason ->
         told := Some (Enums.Session_end_reason.to_string reason))
   in
   let reported = ref None in

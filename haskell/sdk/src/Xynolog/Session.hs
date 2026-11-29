@@ -8,6 +8,7 @@
 module Xynolog.Session
   ( Session,
     SessionOptions (..),
+    KeptSessionOptions (..),
     OpenedSession (..),
     SessionEndReason (..),
     newSession,
@@ -38,7 +39,7 @@ import Control.Exception (SomeAsyncException, SomeException, displayException, f
 import Control.Monad (forM_, unless, void, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.IORef
-import Data.Maybe (isJust)
+import Data.Maybe (fromMaybe, isJust)
 import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -51,6 +52,7 @@ import Xynolog.Errors
 import Xynolog.Gateway qualified as Gateway
 import Xynolog.Http qualified as Http
 import Xynolog.Internal.Broadcast qualified as Broadcast
+import Xynolog.Internal.Generated.OptionDefaults qualified as Option
 import Xynolog.Internal.Issuer qualified as Issuer
 import Xynolog.Internal.Kept (personKey)
 import Xynolog.Internal.Lifetime qualified as Lifetime
@@ -78,6 +80,21 @@ data SessionOptions = SessionOptions
     sessionOnAuthFailed :: SessionEndReason -> IO (),
     -- | Epoch seconds. Waits use the separate monotonic clock, never this reading.
     sessionWallNow :: IO Scientific
+  }
+
+-- | A session over a kept sign-in: the knowledge base, where its sign-in is
+-- kept, and whether the gateway is asked who its token is.
+data KeptSessionOptions = KeptSessionOptions
+  { keptSessionId :: Text,
+    keptSessionKb :: KbTarget,
+    keptSessionKept :: SignIn.KeptSignIn,
+    -- | Whether the gateway is asked who the token is: at the start and after
+    -- each renewal a refusal asked for. Nothing,
+    -- 'Option.keptSignInSessionFromKeptValidate'.
+    keptSessionValidate :: Maybe Bool,
+    keptSessionOnAuthFailed :: SessionEndReason -> IO (),
+    -- | Epoch seconds. Waits use the separate monotonic clock, never this reading.
+    keptSessionWallNow :: IO Scientific
   }
 
 data OpenedSession = OpenedSession
@@ -349,8 +366,30 @@ fromIssuedSession http timing storage options issued = do
 
 -- | Open the actual kept grant, renewing it only when due or refused. An
 -- absent grant opens a signed-out session without manufacturing credentials.
-fromKeptSession :: Http.HttpOptions -> Settings.ClientTiming -> Maybe Storage.SessionStorage -> SessionOptions -> IO OpenedSession
-fromKeptSession http timing storage options = openKept http timing storage options Nothing
+fromKeptSession :: Http.HttpOptions -> Settings.ClientTiming -> Maybe Storage.SessionStorage -> KeptSessionOptions -> IO OpenedSession
+fromKeptSession http timing storage options = openKept http timing storage actual Nothing
+  where
+    kbId = kbTargetId (keptSessionKb options)
+    actual =
+      SessionOptions
+        { sessionId = keptSessionId options,
+          sessionKb = keptSessionKb options,
+          sessionKept = keptSessionKept options,
+          sessionInitialToken = Nothing,
+          sessionRefresh = Nothing,
+          sessionValidate =
+            if fromMaybe Option.keptSignInSessionFromKeptValidate (keptSessionValidate options)
+              then Just (askGateway kbId)
+              else Nothing,
+          sessionOnAuthFailed = keptSessionOnAuthFailed options,
+          sessionWallNow = keptSessionWallNow options
+        }
+
+-- | Who the gateway says the token is, asked over the session's client.
+askGateway :: Text -> Client.Client -> Text -> IO (Maybe UserResponse)
+askGateway kbId owned access = case Client.auth owned of
+  Nothing -> throwIO (SessionError Code.SessionConstructFailed "The session's client has no HTTP identity operation" kbId)
+  Just auth -> Just <$> Auth.me auth (Just access)
 
 openKept :: Http.HttpOptions -> Settings.ClientTiming -> Maybe Storage.SessionStorage -> SessionOptions -> Maybe Text -> IO OpenedSession
 openKept http timing storage options initial = do
@@ -405,13 +444,11 @@ signInAgent http timing options service = do
   access <- Service.token service
   ephemeral <- SignIn.newMemorySignIn
   refused <- newIORef Nothing
-  let validateAgent owned credential = case Client.auth owned of
-        Nothing -> throwIO (SessionError Code.SessionConstructFailed "The agent's client has no HTTP identity operation" (kbTargetId (sessionKb options)))
-        Just auth -> do
-          answer <- trySync (Auth.me auth (Just credential))
-          case answer of
-            Left failure -> writeIORef refused (Just failure) >> throwIO failure
-            Right person -> pure (Just person)
+  let validateAgent owned credential = do
+        answer <- trySync (askGateway (kbTargetId (sessionKb options)) owned credential)
+        case answer of
+          Left failure -> writeIORef refused (Just failure) >> throwIO failure
+          Right person -> pure person
       actual =
         options
           { sessionKept = ephemeral,

@@ -188,8 +188,8 @@
     "lib/oauth.ml": "d908e2497f7a14f92a98e35cd9be8b92f717faaa2e20480e703efd6fb8ef09a0",
     "lib/oauth.mli": "b535175120377dd42d5d60ce71dbf893b51839f4fe61db06135f6f525728543d",
     "lib/oauth_facts.ml": "8d318f922bc93b766445f8e0f3f0fc2deb2e9a78244e7553f717d620d69127b2",
-    "lib/option_defaults.ml": "b85fe90bb2d865c7662c44f3c3243d30d905462d2b751fe8e714327f55dcec2c",
-    "lib/option_defaults.mli": "cdc288dd01b8117d836c09964c5bf821228dbc404cca9ba681361fea13144ce6",
+    "lib/option_defaults.ml": "12b1cdefe31ecd8017cac750ef52533a7e0d60c961916c35e58505df6cdd0257",
+    "lib/option_defaults.mli": "20c21d848b863151fccec8404c2ff20e4203dcad31bcb6e5daa56595dfcb770d",
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "19a654dd8a7c61a4a60bfb6306c7c7c0f8ce41fc13fa06178361ca7f1f9dd180",
     "lib/record_reader.mli": "8fb0c34c1116a5ab43113c3c0d0b24bd5ed5bfa1e3137b210938f098c0bd0bbd",
@@ -227,8 +227,8 @@
     "lib/session_notices.ml": "cccea843423b06e5802f1675a614063b9533b8a5ea8038fa19d76db1f8eeec59",
     "lib/session_signals.ml": "7241256a68a2a0b4703d06a95d7867cc4f739268c32612fe1401c924608acef4",
     "lib/session_signals.mli": "75d9e803669a38f99e84aa96938790d283100139f1dc35ae9a28d642fe21db5b",
-    "lib/session_state.ml": "e37d27a40b24138dba753797521206e02b8c3f7c24c45aa485167ca38d7b999b",
-    "lib/session_state.mli": "0c8500f016d8e498c20ccd34471a3707fd26415781b8c4aba9c7aea1e6b7abf5",
+    "lib/session_state.ml": "add0eaea2303c6f2a607925241ce9d1b2ea01ba9424450d688279056d60c6178",
+    "lib/session_state.mli": "dfe35bb3858d6a9ab6d038b6ea05cb11dde71fe225a9a00b9c35707d9874d2fe",
     "lib/sign_in_store.ml": "f5463e9e0ed8fb0a2b8f3d06b6a72077df513c3658a41ca690f1eafbf0a1d24f",
     "lib/sign_in_store.mli": "5850fcc03ed8a5ffc5f0c3100112396f859ff8743d599cb39284a4533fcfcd38",
     "lib/sign_in_store_names.ml": "3339dba3b41d74a767840d9afeb9e41390c025c28a5e98659e518cd9b25ae514",
@@ -253,8 +253,8 @@
     "lib/telemetry.ml": "34a37e065b0e01d85e631334204d4f6df3432544a3909227ee3e9722841c6e61",
     "lib/telemetry.mli": "621a2b22cc1c772d6759995561e88c666d566da26e7fdfc026459912b0b5d6db",
     "lib/telemetry_facts.ml": "abd1ec8dd54a246db71223dcf1cb7b4085df79c48de53dca7a36f5a747ee0f83",
-    "lib/testing.ml": "1e1028e8d857bc17cbc5b0bdf145a6c5f642a02c9950731dd75921483bbfeca4",
-    "lib/testing.mli": "10b6a61833fa0f78c5e0c7610f7d67135f7e1b8ee508447964579a1ed37ec691",
+    "lib/testing.ml": "65c02fa4b9729eb75d5e6d4b9d1daad70b4c16f56494dab092ef9d5c3b4beaa8",
+    "lib/testing.mli": "471a297f9c5f2b9690144bc2067634967ac6372f5fef73713ed675899a5c1c32",
     "lib/testing_facts.ml": "d1271b34e26f2c8dc2f3d137913ba98019b528e7adc7c327beb9f1696761f567",
     "lib/text_encoding.ml": "905bc2c16c4fc1416236a3e2751e5d61627d6dddf431941e36e8f233f5589dad",
     "lib/text_encoding.mli": "60ca2f5b3a32d1c92e3ee786afb1ae8a38b893b3764052fb1b62897eb115da6e",
@@ -39057,7 +39057,7 @@
     {
       "kind": "value",
       "path": "Xynolog.State_units.Session.make",
-      "declaration": "val make :\n  ?on_auth_failed:(Xynolog__.Enums.Session_end_reason.t -> unit) ->\n  id:string ->\n  kb:[ `KnowledgeBase ] Xynolog__.Models.t -> Xynolog__.Client.t -> t"
+      "declaration": "val make :\n  ?on_auth_failed:(Xynolog__.Enums.Session_end_reason.t -> unit) ->\n  ?validate:bool ->\n  id:string -> kb:Xynolog__.Records.Kb_target.t -> Xynolog__.Client.t -> t"
     },
     {
       "kind": "value",
@@ -39067,7 +39067,7 @@
     {
       "kind": "value",
       "path": "Xynolog.State_units.Session.kb",
-      "declaration": "val kb : t -> [ `KnowledgeBase ] Xynolog__.Models.t"
+      "declaration": "val kb : t -> Xynolog__.Records.Kb_target.t"
     },
     {
       "kind": "value",
@@ -39926,6 +39926,16 @@
       "declaration": "val match_search_limit : int"
     },
     {
+      "kind": "value",
+      "path": "Xynolog.Option_defaults.kept_sign_in_session_from_kept_validate",
+      "declaration": "val kept_sign_in_session_from_kept_validate : bool"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Option_defaults.testing_create_test_session_kb",
+      "declaration": "val testing_create_test_session_kb : Xynolog__.Records.Kb_target.t"
+    },
+    {
       "kind": "module",
       "path": "Xynolog.Storage_persister",
       "declaration": "module Storage_persister = Xynolog__.Storage_persister",
@@ -40312,12 +40322,11 @@
     {
       "kind": "type",
       "path": "Xynolog.Testing.test_session_options",
-      "declaration": "type test_session_options = {\n  client : Xynolog__.Client.t;\n  id : string;\n  kb : Xynolog__.Registry.knowledge_base;\n}",
+      "declaration": "type test_session_options = { client : Xynolog__.Client.t; id : string; }",
       "representation": "record",
       "fields": [
         "client",
-        "id",
-        "kb"
+        "id"
       ]
     },
     {
@@ -40333,7 +40342,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Testing.create_test_session",
-      "declaration": "val create_test_session : test_session_options -> test_session"
+      "declaration": "val create_test_session :\n  ?kb:Xynolog__.Records.Kb_target.t -> test_session_options -> test_session"
     },
     {
       "kind": "value",

@@ -2,7 +2,7 @@ open Eio.Std
 
 type t = {
   id : string;
-  kb : [ `KnowledgeBase ] Models.t;
+  kb : Records.Kb_target.t;
   client : Client.t;
   token : string option State_value.t * string option State_value.writer;
   user :
@@ -44,7 +44,9 @@ let refresh t ?refused () =
   State_value.set (snd t.user) (if held = None then None else t.confirmed);
   result
 
-let make ?(on_auth_failed = ignore) ~id ~kb client =
+let make ?(on_auth_failed = ignore)
+    ?validate:(asks = Option_defaults.kept_sign_in_session_from_kept_validate)
+    ~id ~kb client =
   let session = Client.session client in
   let bus = Client.subscription client in
   let initial_token = Session.credential session in
@@ -87,7 +89,8 @@ let make ?(on_auth_failed = ignore) ~id ~kb client =
   let refresh_context = ref `Running in
   let validate ~current ~refused outcome =
     match outcome with
-    | Session.Renewed token when refused <> None || t.confirmed = None -> (
+    | Session.Renewed token when asks && (refused <> None || t.confirmed = None)
+      -> (
         match check token with
         | _ when not (current ()) -> outcome
         | `Confirmed user ->
@@ -140,6 +143,7 @@ let make ?(on_auth_failed = ignore) ~id ~kb client =
                  (Session.token_expiry token) ->
             refresh_context := `Expired;
             ignore (Session.refresh_outcome session)
+        | Some _ when not asks -> ()
         | Some token -> (
             match check token with
             | `Confirmed user -> t.confirmed <- Some user

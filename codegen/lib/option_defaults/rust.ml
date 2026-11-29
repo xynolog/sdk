@@ -9,22 +9,13 @@
 module R = Rust_syntax
 
 let path = "rust/sdk/src/generated/option_defaults.rs"
-
-(* The SDK's session_from_kept takes [validate] as a required member of
-   SessionFromKept, which states no default. *)
-let lacks =
-  [
-    ( "keptSignInSessionFromKeptValidate",
-      "SessionFromKept's validate is a member every caller states" );
-  ]
-
 let types name = [ "crate"; "types"; name ]
 
 let rec literal : Table.typed -> R.expr = function
   | T_text s -> R.Method (R.Str s, "to_owned", [])
   | T_integer n -> R.Int n
   | T_boolean b -> R.Bool b
-  | T_member { enum; value } -> R.Path (types enum @ [ Naming.variant value ])
+  | T_member { enum; value; _ } -> R.Path (types enum @ [ Naming.variant value ])
   | T_record { record; fields } ->
       R.Struct
         ( types record,
@@ -32,24 +23,23 @@ let rec literal : Table.typed -> R.expr = function
             (fun (f : Table.field) ->
               ( R.snake f.wire,
                 match f.given with
-                | Some v -> literal v
+                | Some v when f.required -> literal v
+                | Some v -> R.Call (R.Path [ "Some" ], [ literal v ])
                 | None -> R.Path [ "None" ] ))
             fields,
           None )
   | T_branch { union; variant; value } ->
       R.Call (R.Path (types union @ [ variant ]), [ literal value ])
 
+(* A row's name: a constant's in screaming case, the function that builds a
+   value of a named schema's in snake case. *)
+let name (e : Table.entry) =
+  match e.value with Read _ -> R.snake e.name | _ -> R.screaming e.name
+
 let item (e : Table.entry) =
   let const ty value =
     R.Const
-      {
-        doc = [ e.docs ];
-        attrs = [];
-        vis = Pub;
-        name = R.screaming e.name;
-        ty;
-        value;
-      }
+      { doc = [ e.docs ]; attrs = []; vis = Pub; name = name e; ty; value }
   in
   match e.value with
   | Text s -> const R.str_ty (R.Str s)
@@ -66,11 +56,10 @@ let item (e : Table.entry) =
       R.Fn
         (R.fn_ ~doc:[ e.docs ] ~vis:Pub
            ~ret:(R.Named (types schema, []))
-           (R.snake e.name)
+           (name e)
            [ R.Tail (literal typed) ])
 
 let file (t : Table.t) =
-  let t = Table.written ~language:"Rust" ~lacks t in
   {
     Output.path;
     text =
