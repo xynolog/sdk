@@ -73,6 +73,9 @@ the coming release's, and gathers its changes as they land.
   Protocol's `client/types/Fault.json`, where `Xynolog.Bus` exported a record
   of its own; `Xynolog.Bus` exports it as before. Its fields are
   `faultMember` and `faultReason`, where they were `member` and `reason`.
+- What browsing files, gathering a resource's context and searching for a
+  match take for an option left out is generated from Protocol's
+  `client/option-defaults.json`. The values are as they were.
 - A held job keeps the `HeldJobRecord` its claim handed it, and `jobId`,
   `jobType`, `resourceId`, `params`, `completedUnits`, `unitCursors`,
   `retryCount` and `maxRetries` are read from it through

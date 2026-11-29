@@ -80,6 +80,10 @@ the coming release's, and gathers its changes as they land.
   its own. What every SDK says of it is `xynolog.required.said(fault)`, where
   it was `str(fault)`; the fault of the value that holds it is
   `xynolog.required.within(fault, name)`, where it was `fault.within(name)`.
+- What `browse.files`, `gather.resource`, `match.search`, a session opened
+  over a kept sign-in and a test session take for an option left out is
+  generated from Protocol's `client/option-defaults.json`. The values are as
+  they were.
 - A schema a `$ref` names at a place within a file is one type, named where
   that place is stated, wherever it is referred to: the Archivist layout's
   trees are all `ArchivistLayoutEventStreamTree`, every error vocabulary
