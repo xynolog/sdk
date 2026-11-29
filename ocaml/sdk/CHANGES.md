@@ -8,6 +8,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Enums.Job_event_kind`, Protocol's kinds of a delegation's event.
 - `Client_timing.client` and `Client_timing.transport`, the records of what a
   caller may override of the timing a client and its transport keep, with the
   protocol's values of them, `client_defaults` and `transport_defaults`.

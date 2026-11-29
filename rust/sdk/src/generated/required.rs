@@ -10816,6 +10816,20 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "JobEventKind",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("created"),
+                Listed::Text("progress"),
+                Listed::Text("failed"),
+                Listed::Text("refused"),
+                Listed::Text("complete"),
+            ]),
+            ..NONE
+        },
+    ),
+    (
         "JobFailCommand",
         Shape {
             kinds: Some(&[Kind::Object]),

@@ -8600,6 +8600,30 @@ func (e JobDeclinedReason) Valid() bool {
 	return false
 }
 
+// JobEventKind What a delegation's event reports of its job
+// (contract/JOBS.md): created, the queue's naming of the job; progress;
+// failed, a failure the queue will try again; refused, a frame of the job's
+// that was refused; or complete, its completion.
+type JobEventKind string
+
+// The values of JobEventKind.
+const (
+	JobEventKindCreated  JobEventKind = "created"
+	JobEventKindProgress JobEventKind = "progress"
+	JobEventKindFailed   JobEventKind = "failed"
+	JobEventKindRefused  JobEventKind = "refused"
+	JobEventKindComplete JobEventKind = "complete"
+)
+
+// Valid is whether e is one of JobEventKind's values.
+func (e JobEventKind) Valid() bool {
+	switch e {
+	case JobEventKindCreated, JobEventKindProgress, JobEventKindFailed, JobEventKindRefused, JobEventKindComplete:
+		return true
+	}
+	return false
+}
+
 // JobFailCommand Command to mark a job as failed
 type JobFailCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.

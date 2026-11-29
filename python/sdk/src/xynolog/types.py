@@ -465,6 +465,7 @@ __all__ = [
     "JobCreatedResultResponse",
     "JobDeclined",
     "JobDeclinedReason",
+    "JobEventKind",
     "JobFailCommand",
     "JobFailed",
     "JobFailedPayload",
@@ -7610,6 +7611,14 @@ class JobCreatedResult(WireModel, frozen=True):
     """
 
     response: JobCreatedResultResponse
+
+
+type JobEventKind = Annotated[
+    Literal["created", "progress", "failed", "refused", "complete"],
+    Field(
+        description="What a delegation's event reports of its job (contract/JOBS.md): created, the queue's naming of the job; progress; failed, a failure the queue will try again; refused, a frame of the job's that was refused; or complete, its completion."
+    ),
+]
 
 
 class JobFailCommand(WireModel, frozen=True):

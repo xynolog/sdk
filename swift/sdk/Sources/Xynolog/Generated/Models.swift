@@ -12232,6 +12232,14 @@ public enum JobDeclinedReason: String, Codable, Sendable, CaseIterable {
   case empty = "empty"
 }
 
+public enum JobEventKind: String, Codable, Sendable, CaseIterable {
+  case created = "created"
+  case progress = "progress"
+  case failed = "failed"
+  case refused = "refused"
+  case complete = "complete"
+}
+
 public struct JobFailCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var resourceId: ResourceId
@@ -30384,6 +30392,12 @@ internal let requiredSchemas: [String: Shape] = {
           .string("empty"),
         ]),
     ], closed: ["declined", "reason"])
+  shapes["JobEventKind"] = Shape(
+    kinds: [.string],
+    enumeration: [
+      .string("created"), .string("progress"), .string("failed"), .string("refused"),
+      .string("complete"),
+    ])
   shapes["JobFailCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "jobId", "jobType", "error"],
     members: [

@@ -11695,6 +11695,38 @@ impl JobDeclinedReason {
     }
 }
 
+/// What a delegation's event reports of its job (contract/JOBS.md): created, the queue's naming of the job; progress; failed, a failure the queue will try again; refused, a frame of the job's that was refused; or complete, its completion.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum JobEventKind {
+    #[serde(rename = "created")]
+    Created,
+    #[serde(rename = "progress")]
+    Progress,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "refused")]
+    Refused,
+    #[serde(rename = "complete")]
+    Complete,
+}
+
+impl JobEventKind {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            JobEventKind::Created => "created",
+            JobEventKind::Progress => "progress",
+            JobEventKind::Failed => "failed",
+            JobEventKind::Refused => "refused",
+            JobEventKind::Complete => "complete",
+        }
+    }
+}
+
+schema!(JobEventKind);
+
 /// Command to mark a job as failed
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobFailCommand {

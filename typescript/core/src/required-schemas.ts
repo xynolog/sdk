@@ -6366,6 +6366,10 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['declined', 'reason'],
   },
+  JobEventKind: {
+    kinds: ['string'],
+    enum: ['created', 'progress', 'failed', 'refused', 'complete'],
+  },
   JobFailCommand: {
     kinds: ['object'],
     required: ['resourceId', 'jobId', 'jobType', 'error'],

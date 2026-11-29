@@ -37,7 +37,7 @@ completion.
 import asyncio
 from collections.abc import AsyncIterator, Callable, Generator
 from dataclasses import dataclass, field
-from typing import Final, Literal, final
+from typing import Final, final
 
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
@@ -58,6 +58,7 @@ from xynolog.types import (
     JobCreateCommand,
     JobCreatedResult,
     JobCreatedResultResponse,
+    JobEventKind,
     JobFailCommand,
     JobProgress,
     JobReportProgressCommand,
@@ -86,7 +87,7 @@ class JobCreated:
     """The queue's answer to the job's creation, naming the job. A follower's first value."""
 
     data: JobCreatedResultResponse
-    kind: Literal["created"] = field(default="created", init=False)
+    kind: JobEventKind = field(default="created", init=False)
 
 
 @final
@@ -95,7 +96,7 @@ class JobProgressed:
     """The job's progress."""
 
     data: JobProgress
-    kind: Literal["progress"] = field(default="progress", init=False)
+    kind: JobEventKind = field(default="progress", init=False)
 
 
 @final
@@ -104,7 +105,7 @@ class JobAttemptFailed:
     """An attempt failed and the queue will try again. The job is not over."""
 
     data: JobFailCommand
-    kind: Literal["failed"] = field(default="failed", init=False)
+    kind: JobEventKind = field(default="failed", init=False)
 
 
 @final
@@ -128,7 +129,7 @@ class JobRefused:
     """
 
     data: RefusedFrame
-    kind: Literal["refused"] = field(default="refused", init=False)
+    kind: JobEventKind = field(default="refused", init=False)
 
 
 @final
@@ -137,7 +138,7 @@ class JobCompleted[C: JobCompleteCommand]:
     """The job completed, with the completion its verb's jobs give. A follower's last value."""
 
     data: C
-    kind: Literal["complete"] = field(default="complete", init=False)
+    kind: JobEventKind = field(default="complete", init=False)
 
 
 type JobEvent[C: JobCompleteCommand] = JobCreated | JobProgressed | JobAttemptFailed | JobRefused | JobCompleted[C]

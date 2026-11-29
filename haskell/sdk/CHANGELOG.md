@@ -8,6 +8,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Types` exports `JobEventKind`, Protocol's kinds of a delegation's
+  event.
 - `Xynolog.Timing.Settings` exports `ClientTiming` and `TransportTiming`, the
   records of what a caller may set of the timing a client and a transport keep,
   with the protocol's values of them, `protocolClientTiming` and

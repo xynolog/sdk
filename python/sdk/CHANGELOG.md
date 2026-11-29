@@ -8,6 +8,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.types.JobEventKind`, Protocol's kinds of a delegation's event.
 - A type for ten of Protocol's tables that no service keeps, each typed by
   the table's own schema: `ClientDiscoveryAbsent`, `ClientRefresh`,
   `ClientTesting`, `ControlCli`, `ErrorsCodes`, `IdentifiersKinds`,
@@ -70,6 +71,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Each `JobEvent`'s `kind` is typed `JobEventKind`, where each was its own
+  `Literal`, as `CacheState`'s `status` is typed `CacheStatus`.
 - `ChannelName` is Protocol's, generated in `xynolog.types`, where
   `xynolog.bus` stated it; `Delivered` is held to its schema by a census.
 

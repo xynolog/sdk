@@ -1233,6 +1233,25 @@ module Frame_refusal_reason = struct
     | _ -> None
 end
 
+module Job_event_kind = struct
+  type t = Created | Progress | Failed | Refused | Complete
+
+  let to_string = function
+    | Created -> "created"
+    | Progress -> "progress"
+    | Failed -> "failed"
+    | Refused -> "refused"
+    | Complete -> "complete"
+
+  let of_string = function
+    | "created" -> Some Created
+    | "progress" -> Some Progress
+    | "failed" -> Some Failed
+    | "refused" -> Some Refused
+    | "complete" -> Some Complete
+    | _ -> None
+end
+
 module Match_quality = struct
   type t = Normalized | Case_insensitive | Fuzzy
 

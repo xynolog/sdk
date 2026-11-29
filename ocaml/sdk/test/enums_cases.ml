@@ -1670,6 +1670,29 @@ let () =
   Alcotest.check Alcotest.bool "Frame_refusal_reason rejects unknown values"
     true
     (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Job_event_kind in
+  Alcotest.check Alcotest.string "Job_event_kind encode" "created"
+    (Model.to_string Model.Created);
+  Alcotest.check Alcotest.bool "Job_event_kind decode" true
+    (Model.of_string "created" = Some Model.Created);
+  Alcotest.check Alcotest.string "Job_event_kind encode" "progress"
+    (Model.to_string Model.Progress);
+  Alcotest.check Alcotest.bool "Job_event_kind decode" true
+    (Model.of_string "progress" = Some Model.Progress);
+  Alcotest.check Alcotest.string "Job_event_kind encode" "failed"
+    (Model.to_string Model.Failed);
+  Alcotest.check Alcotest.bool "Job_event_kind decode" true
+    (Model.of_string "failed" = Some Model.Failed);
+  Alcotest.check Alcotest.string "Job_event_kind encode" "refused"
+    (Model.to_string Model.Refused);
+  Alcotest.check Alcotest.bool "Job_event_kind decode" true
+    (Model.of_string "refused" = Some Model.Refused);
+  Alcotest.check Alcotest.string "Job_event_kind encode" "complete"
+    (Model.to_string Model.Complete);
+  Alcotest.check Alcotest.bool "Job_event_kind decode" true
+    (Model.of_string "complete" = Some Model.Complete);
+  Alcotest.check Alcotest.bool "Job_event_kind rejects unknown values" true
+    (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Match_quality in
   Alcotest.check Alcotest.string "Match_quality encode" "normalized"
     (Model.to_string Model.Normalized);

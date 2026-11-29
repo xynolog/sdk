@@ -73,7 +73,7 @@ class ClientTypesCensusTest {
     @Test
     fun jobEventHasTheSchemasBranchesEachOfItsMembers() {
         val branches = branches("JobEvent", "kind")
-        val written = events().associate { it.kind to held(it.javaClass) + "kind" }
+        val written = events().associate { it.kind.value to held(it.javaClass) + "kind" }
         assertEquals(branches.keys, written.keys)
         for ((kind, members) in written) assertEquals(properties(branches.getValue(kind)), members, kind)
         val refused = branches.getValue("refused").jsonObject.getValue("properties").jsonObject.getValue("data")

@@ -479,6 +479,7 @@ library internal
     Xynolog.Internal.Generated.Models.JobCreatedResult
     Xynolog.Internal.Generated.Models.JobCreatedResultResponse
     Xynolog.Internal.Generated.Models.JobDeclined
+    Xynolog.Internal.Generated.Models.JobEventKind
     Xynolog.Internal.Generated.Models.JobFailCommand
     Xynolog.Internal.Generated.Models.JobFailed
     Xynolog.Internal.Generated.Models.JobFailedPayload

@@ -283,6 +283,7 @@ val job_create_command : [ `JobCreateCommand ] descriptor
 val job_created_result : [ `JobCreatedResult ] descriptor
 val job_created_result_response : [ `JobCreatedResultResponse ] descriptor
 val job_declined : [ `JobDeclined ] descriptor
+val job_event_kind : [ `JobEventKind ] descriptor
 val job_fail_command : [ `JobFailCommand ] descriptor
 val job_failed : [ `JobFailed ] descriptor
 val job_failed_payload : [ `JobFailedPayload ] descriptor
