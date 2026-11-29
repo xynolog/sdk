@@ -357,33 +357,35 @@ stop keeper = modifyMVar_ (keeperState keeper) (const (pure Over))
 tell :: Keeper -> Code.SessionCode -> Text -> IO ()
 tell keeper code message = atomically (Broadcast.publish (keeperSaid keeper) (Left (SessionError code message (keeperKbId keeper))))
 
--- | Persist an issued grant and own its rotating refresh callback. A person's
--- confirmation, when required, is the validate callback in SessionOptions.
-fromIssuedSession :: Http.HttpOptions -> Settings.ClientTiming -> Maybe Storage.SessionStorage -> SessionOptions -> StoredSession -> IO OpenedSession
+-- | Persist an issued grant and open a session over it, which owns its
+-- rotating refresh callback.
+fromIssuedSession :: Http.HttpOptions -> Settings.ClientTiming -> Maybe Storage.SessionStorage -> KeptSessionOptions -> StoredSession -> IO OpenedSession
 fromIssuedSession http timing storage options issued = do
-  SignIn.keep (sessionKept options) issued
-  openKept http timing storage options (Just (accessTokenValue (storedSessionAccess issued)))
+  SignIn.keep (keptSessionKept options) issued
+  openKept http timing storage (overKept options) (Just (accessTokenValue (storedSessionAccess issued)))
 
 -- | Open the actual kept grant, renewing it only when due or refused. An
 -- absent grant opens a signed-out session without manufacturing credentials.
 fromKeptSession :: Http.HttpOptions -> Settings.ClientTiming -> Maybe Storage.SessionStorage -> KeptSessionOptions -> IO OpenedSession
-fromKeptSession http timing storage options = openKept http timing storage actual Nothing
-  where
-    kbId = kbTargetId (keptSessionKb options)
-    actual =
-      SessionOptions
-        { sessionId = keptSessionId options,
-          sessionKb = keptSessionKb options,
-          sessionKept = keptSessionKept options,
-          sessionInitialToken = Nothing,
-          sessionRefresh = Nothing,
-          sessionValidate =
-            if fromMaybe Option.keptSignInSessionFromKeptValidate (keptSessionValidate options)
-              then Just (askGateway kbId)
-              else Nothing,
-          sessionOnAuthFailed = keptSessionOnAuthFailed options,
-          sessionWallNow = keptSessionWallNow options
-        }
+fromKeptSession http timing storage options = openKept http timing storage (overKept options) Nothing
+
+-- | A session over a kept sign-in, which asks the gateway who its token is
+-- unless told not to.
+overKept :: KeptSessionOptions -> SessionOptions
+overKept options =
+  SessionOptions
+    { sessionId = keptSessionId options,
+      sessionKb = keptSessionKb options,
+      sessionKept = keptSessionKept options,
+      sessionInitialToken = Nothing,
+      sessionRefresh = Nothing,
+      sessionValidate =
+        if fromMaybe Option.keptSignInSessionFromKeptValidate (keptSessionValidate options)
+          then Just (askGateway (kbTargetId (keptSessionKb options)))
+          else Nothing,
+      sessionOnAuthFailed = keptSessionOnAuthFailed options,
+      sessionWallNow = keptSessionWallNow options
+    }
 
 -- | Who the gateway says the token is, asked over the session's client.
 askGateway :: Text -> Client.Client -> Text -> IO (Maybe UserResponse)
@@ -393,7 +395,7 @@ askGateway kbId owned access = case Client.auth owned of
 
 openKept :: Http.HttpOptions -> Settings.ClientTiming -> Maybe Storage.SessionStorage -> SessionOptions -> Maybe Text -> IO OpenedSession
 openKept http timing storage options initial = do
-  endpoint <- httpTarget options
+  endpoint <- httpTarget (sessionKb options)
   base <-
     either
       (\message -> throwIO (SessionError Code.SessionConstructFailed message (kbTargetId (sessionKb options))))
@@ -419,9 +421,11 @@ signOut http kept = do
   SignIn.forget kept
   pure revoked
 
-signInDevice :: Http.HttpOptions -> Settings.ClientTiming -> Maybe Storage.SessionStorage -> SessionOptions -> (DeviceCode -> IO ()) -> IO OpenedSession
+-- | Sign a person in by the device grant, keep the sign-in, and open a
+-- session over it.
+signInDevice :: Http.HttpOptions -> Settings.ClientTiming -> Maybe Storage.SessionStorage -> KeptSessionOptions -> (DeviceCode -> IO ()) -> IO OpenedSession
 signInDevice http timing storage options onCode = do
-  endpoint <- httpTarget options
+  endpoint <- httpTarget (keptSessionKb options)
   let issuerOptions = Issuer.IssuerOptions (Http.httpClient http) (Http.httpTime http) (Http.httpTiming http)
   (issuer, issued) <- Issuer.signInWithDeviceGrant issuerOptions endpoint onCode
   let stored =
@@ -435,7 +439,7 @@ signInDevice http timing storage options onCode = do
 -- own backoff (protocol/contract/WORKER-SERVICE.md, R3).
 signInAgent :: Http.HttpOptions -> Settings.ClientTiming -> SessionOptions -> Service.ServiceToken -> IO OpenedSession
 signInAgent http timing options service = do
-  endpoint <- httpTarget options
+  endpoint <- httpTarget (sessionKb options)
   base <-
     either
       (\message -> throwIO (SessionError Code.SessionConstructFailed message (kbTargetId (sessionKb options))))
@@ -466,15 +470,15 @@ signInAgent http timing options service = do
       failure <- readIORef refused
       maybe (throwIO (SessionError Code.SessionAuthFailed "The gateway did not confirm the account" (kbTargetId (sessionKb options)))) throwIO failure
 
-httpTarget :: SessionOptions -> IO HttpEndpoint
-httpTarget options = case kbTargetEndpoint (sessionKb options) of
+httpTarget :: KbTarget -> IO HttpEndpoint
+httpTarget target = case kbTargetEndpoint target of
   KbEndpointHttpEndpoint endpoint -> pure endpoint
   KbEndpointLocalEndpoint _ ->
     throwIO
       ( SessionError
           Code.SessionConstructFailed
           "This sign-in requires an HTTP knowledge base"
-          (kbTargetId (sessionKb options))
+          (kbTargetId target)
       )
 
 -- | The session over @stream@ and the relay @unrelay@ stops, both from
