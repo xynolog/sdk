@@ -236,6 +236,15 @@ issuerCases fixtures = do
           Nothing
           (const (ioError (userError "factory unexpectedly ended sign-in")))
           (pure 1800000000)
+      keptOptions =
+        Session.KeptSessionOptions
+          "http-factory"
+          targetKb
+          (Stored.keptIn storage (kbTargetId targetKb))
+          Nothing
+          (const (ioError (userError "factory unexpectedly ended sign-in")))
+          (pure 1800000000)
+      identityAsks = length . filter ((== gatewayPath GetCurrentUser) . route) <$> readTVarIO seen
       http =
         Http.HttpOptions
           "http://unused.test:1"
@@ -263,15 +272,24 @@ issuerCases fixtures = do
   SignIn.keep unrevocable stored
   require "sign-out said a sign-in that names no revocation endpoint was revoked" . not =<< Session.signOut http unrevocable
   require "sign-out kept a sign-in that names no revocation endpoint" . (== Nothing) =<< SignIn.held unrevocable
-  bracket (Session.fromIssuedSession http Settings.protocolClientTiming Nothing sessionOptions stored) Session.closeOpenedSession $ \opened -> do
+  expected <- case Map.lookup "UserResponse" fixtures of
+    Just value -> case fromJSON value of Success parsed -> pure parsed; Error message -> ioError (userError message)
+    Nothing -> ioError (userError "missing UserResponse")
+  unasked <- identityAsks
+  bracket (Session.fromIssuedSession http Settings.protocolClientTiming Nothing keptOptions {Session.keptSessionValidate = Just False} stored) Session.closeOpenedSession $ \opened -> do
+    require "an issued session told not to validate asked the gateway who its token is" . (== unasked) =<< identityAsks
+    require "an issued session told not to validate named a person" . (== Nothing)
+      =<< atomically (State.current (Session.user (Session.openedSession opened)))
+  asking <- identityAsks
+  bracket (Session.fromIssuedSession http Settings.protocolClientTiming Nothing keptOptions stored) Session.closeOpenedSession $ \opened -> do
     let session = Session.openedSession opened
     require "issued-session factory did not renew its expired grant" . (== Just "fresh")
       =<< atomically (State.current (Session.token session))
+    require "an issued session left to validate did not ask the gateway who its token is once" . (== asking + 1) =<< identityAsks
+    require "an issued session left to validate did not name the gateway's person" . (== Just expected)
+      =<< atomically (State.current (Session.user session))
     auth <- maybe (ioError (userError "HTTP session has no auth namespace")) pure (Client.auth (Session.client session))
     person <- Auth.me auth Nothing
-    expected <- case Map.lookup "UserResponse" fixtures of
-      Just value -> case fromJSON value of Success parsed -> pure parsed; Error message -> ioError (userError message)
-      Nothing -> ioError (userError "missing UserResponse")
     require "opened session client did not use its typed gateway" (person == expected)
     requests <- readTVarIO seen
     require
@@ -283,7 +301,6 @@ issuerCases fixtures = do
     require "factory said a startup failure" (null (lefts startup))
   let agentKb = targetKb {kbTargetId = "agent-factory"}
       agentOptions = sessionOptions {Session.sessionKb = agentKb}
-      identityAsks = length . filter ((== gatewayPath GetCurrentUser) . route) <$> readTVarIO seen
   -- A gateway not yet ready fails the sign-in at once: starting it again is the service's.
   atomically (writeTVar identities [503])
   bracket (Service.newServiceTokenSecret options "http://issuer.test" "account" "test-only-secret") Service.dispose $ \service -> do
@@ -297,9 +314,6 @@ issuerCases fixtures = do
     let session = Session.openedSession opened
     bracket (pure opened) Session.closeOpenedSession $ \_ -> do
       person <- atomically (State.current (Session.user session))
-      expected <- case Map.lookup "UserResponse" fixtures of
-        Just value -> case fromJSON value of Success parsed -> pure parsed; Error message -> ioError (userError message)
-        Nothing -> ioError (userError "missing agent identity fixture")
       require "agent did not retain the gateway's actual identity" (person == Just expected)
       require "agent manufactured a stored refresh grant" . (== Nothing) =<< Stored.storedSession storage (kbTargetId agentKb)
       auth <- maybe (ioError (userError "agent has no identity operation")) pure (Client.auth (Session.client session))

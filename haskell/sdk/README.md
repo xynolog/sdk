@@ -104,14 +104,19 @@ returns the pending identity and issued tokens. Both use the application's
 HTTP pool and controlled clock. The client ids and scope come from the shared
 OAuth registration table.
 
-`Xynolog.Session.signInDevice` opens a client/session from a device grant.
+`Xynolog.Session.signInDevice` signs a person in by the device grant, keeps
+the sign-in, and opens a session over it.
 `Session.signOut http kept` signs out of a kept sign-in: it revokes the refresh
 token at the issuer where the sign-in names a revocation endpoint, forgets the
 sign-in however that went, and says whether the issuer revoked it.
-`fromIssuedSession` persists an already issued grant and installs its rotating
-refresh callback. `SessionOptions` carries the knowledge base, typed kept grant, wall
-clock and host callbacks; provide `sessionValidate` to confirm a person with
-the supplied client and token. A service can omit that callback. `ready` waits for startup;
+`fromIssuedSession` keeps an already issued grant and opens a session over it,
+which owns its rotating refresh callback. Both take `KeptSessionOptions`, as
+`fromKeptSession` does: the knowledge base, typed kept grant, wall clock and
+what is told when the sign-in ends. A session over a kept sign-in asks the
+gateway who its token is unless `keptSessionValidate` is `Just False`.
+`SessionOptions`, which `newSession`, `fromHttp` and `signInAgent` take, carries
+the host callbacks too; provide `sessionValidate` to confirm a person with the
+supplied client and token. A service can omit that callback. `ready` waits for startup;
 `token`, `user` and `streamState` are read-only observations. Refusals that arrive
 together share one renewal. An issuer refusal forgets the grant; an outage
 keeps it and retries with reconnect backoff. What goes wrong, the session's
@@ -141,7 +146,7 @@ import qualified Xynolog.Session as Session
 import Xynolog.Timing.Settings (ClientTiming)
 import Xynolog.Types (DeviceCode)
 
-withDeviceSession :: Http.HttpOptions -> ClientTiming -> Session.SessionOptions
+withDeviceSession :: Http.HttpOptions -> ClientTiming -> Session.KeptSessionOptions
   -> (DeviceCode -> IO ()) -> (Session.Session -> IO result) -> IO result
 withDeviceSession http timing options showCode use =
   bracket (Session.signInDevice http timing Nothing options showCode)
