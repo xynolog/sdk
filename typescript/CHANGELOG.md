@@ -76,6 +76,9 @@ the coming release's, and gathers its changes as they land.
   each control error code is answered with, and whether a request it failed is
   worth sending again, generated from `control/rpc-codes.json` and
   `errors/codes.json`.
+- `@xynolog/sdk` exports what each public option is when its caller leaves
+  it out (`BROWSE_FILES_DIR_PATH`, `GATHER_RESOURCE_DEPTH`,
+  `MATCH_SEARCH_LIMIT`, …), generated from `client/option-defaults.json`.
 
 ### Changed
 
@@ -87,6 +90,11 @@ the coming release's, and gathers its changes as they land.
 - `BusEnvelope` is Protocol's `Envelope`, where it was BusFrame's envelope
   members, which state the same.
 - `Delivered` is held to its schema by a census.
+- `@xynolog/react-ui`'s gather step starts at the depth, the number of
+  resources and the content choice `gather.resource` takes when they are
+  left out, and the reference wizard searches with `match.search`'s limit.
+  It still asks for a summary, which `gather.resource` leaves out unless
+  asked.
 - The sign-in store holds each entry to the Required table's `SignIn`
   (`faultOf('SignIn', …)`), as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an

@@ -98,8 +98,8 @@ writes:
   holds each row to its option's type, as `client/surface.json` states the
   method's parameter or the row's own `schema` states it, and a value of a
   named schema to that schema's members. Each SDK's writer gives a constant
-  per row it takes a default of, and names each other row with why its SDK
-  takes none; a name that is no row of the table is refused.
+  per row, a value of a named schema written as the SDK's types build it,
+  under the name the contracts census looks for it by.
 - `cache-refresh`: what a client's live queries hold, and what each event on
   the bus, the reopening of a dropped stream and an event that cannot be read
   does to them, from `client/refresh.json`, for the Go, Python, TypeScript
@@ -288,9 +288,11 @@ cli's launcher (`xynolog/cli`) validates what it reads against Protocol's
 schemas and reads it through Go types of their shape. `lib/cli/` writes
 them, into a cli checkout, from the Protocol that checkout pins:
 
-- `control`: the control API's types and the schemas a control message is
-  read against, from `control/methods.json`, with the control group of
-  `errors/codes.json` (`internal/launcher/control_*_gen.go`).
+- `control`: the schemas a control message is read against, and the
+  method and notification tables, from `control/methods.json`
+  (`internal/launcher/control_schemas_gen.go`). The launcher reads the
+  messages, and fails under the control group of `errors/codes.json`, as
+  the Go SDK's `api` types and constants.
 - `stack`: the stack's documents' types and their schemas, from `stack/`
   and `kb-identity/ProjectConfig.json` (`internal/launcher/stack/*_gen.go`).
 - `mcp-tools`: the tools `xynolog mcp` serves, each with self-contained

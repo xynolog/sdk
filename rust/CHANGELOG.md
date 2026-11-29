@@ -79,6 +79,11 @@ the coming release's, and gathers its changes as they land.
   `client/types/Envelope.json`, where it was `transport::Envelope`; its
   members are unchanged.
 - `Delivered` is held to its schema by a census.
+- **Breaking:** `SessionFromKept`'s `validate` is an `Option<bool>`. Left
+  `None`, a session over a kept sign-in asks the gateway who its token is, as
+  `option_defaults::KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE` says. A caller
+  who set `validate: true` may leave it out; one who set `false` writes
+  `Some(false)`.
 - The sign-in store reads each entry with `required::read_as`, held to the
   Required table's `SignIn`, as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an

@@ -1161,7 +1161,7 @@ fn from_kept(world: &World, kept: Arc<dyn SignInKept>) -> SessionFromKept {
     SessionFromKept {
         kb: world.kb("a-script"),
         kept,
-        validate: true,
+        validate: Some(true),
         storage: None,
         on_auth_failed: None,
         http: world.http.clone(),
@@ -1589,7 +1589,7 @@ async fn startup_without_asking_keeps_for_the_person_the_sign_in_names() {
         .expect("kept");
 
     let opened = session_from_kept(SessionFromKept {
-        validate: false,
+        validate: Some(false),
         storage: Some(storage.clone()),
         ..from_kept(&world, kept_in(storage.clone(), "a-script"))
     })
@@ -1757,7 +1757,7 @@ async fn a_renewal_the_issuer_did_not_answer_is_made_again_for_the_token_it_rene
     let (first, renewed) = (jwt(3600, 1), jwt(3600, 2));
     let kept = kept_holding(&world, &first).await;
     let opened = session_from_kept(SessionFromKept {
-        validate: false,
+        validate: Some(false),
         ..from_kept(&world, kept.clone())
     })
     .await
@@ -2131,7 +2131,7 @@ async fn a_session_takes_the_renewal_another_holder_of_its_sign_in_made() {
     let (first, theirs) = (jwt(3600, 1), jwt(3600, 9));
     let kept = kept_holding(&world, &first).await;
     let opened = session_from_kept(SessionFromKept {
-        validate: false,
+        validate: Some(false),
         ..from_kept(&world, kept.clone())
     })
     .await
@@ -2159,7 +2159,7 @@ async fn a_token_the_gateway_refuses_is_renewed_and_the_request_made_again() {
     let (first, second) = (jwt(3600, 1), jwt(3600, 2));
     let kept = kept_holding(&world, &first).await;
     let opened = session_from_kept(SessionFromKept {
-        validate: false,
+        validate: Some(false),
         ..from_kept(&world, kept)
     })
     .await
@@ -2211,7 +2211,7 @@ async fn a_script_signs_in_by_the_device_grant_and_keeps_the_sign_in() {
         })
     );
     let opened = session_from_kept(SessionFromKept {
-        validate: false,
+        validate: Some(false),
         ..from_kept(&world, kept.clone())
     })
     .await
@@ -3782,7 +3782,7 @@ async fn a_script(
             gateway.protocol,
         ),
         kept,
-        validate: true,
+        validate: None,
         storage: None,
         on_auth_failed: None,
         http,
@@ -3823,7 +3823,7 @@ async fn a_first_sign_in(
     let opened = session_from_kept(SessionFromKept {
         kb,
         kept,
-        validate: true,
+        validate: None,
         storage: None,
         on_auth_failed: None,
         http,
@@ -4116,7 +4116,7 @@ async fn a_session_over_a_kept_sign_in_renews_at_the_issuer_the_sign_in_names() 
     world.answers([granted(&renewed, Some("r2"))]);
 
     let opened = session_from_kept(SessionFromKept {
-        validate: false,
+        validate: Some(false),
         ..from_kept(&world, kept.clone())
     })
     .await

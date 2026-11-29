@@ -30,7 +30,6 @@ import SessionCases (jwt)
 import Streaming.Prelude qualified as Stream
 import System.FilePath ((</>))
 import System.Timeout (timeout)
-import Xynolog.Auth qualified as Auth
 import Xynolog.Browse qualified as Browse
 import Xynolog.Bus qualified as Bus
 import Xynolog.Cache qualified as Cache
@@ -581,17 +580,12 @@ inProcessPart table jo = do
     caches <- Storage.newMemoryStorage
     http <- stageHttp stage time
     let kb = registered "kb-a"
-        whoIs client access = case Client.auth client of
-          Nothing -> failure why "has a client with no gateway identity operation"
-          Just auth -> Just <$> Auth.me auth (Just access)
         options =
-          Session.SessionOptions
+          Session.KeptSessionOptions
             "kb-a"
             (KbTarget {kbTargetEndpoint = (knowledgeBaseEndpoint kb), kbTargetId = "kb-a", kbTargetLabel = "KB A"})
             memory
             Nothing
-            Nothing
-            (Just whoIs)
             (const (pure ()))
             wallNow
     opened <- withAsync (Session.fromKeptSession http Settings.protocolClientTiming (Just caches) options) $ \opening -> do

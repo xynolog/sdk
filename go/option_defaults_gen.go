@@ -29,3 +29,7 @@ const gatherResourceIncludeSummary = false
 
 // matchSearchLimit is the most candidates the search answers.
 const matchSearchLimit = 10
+
+// keptSignInSessionFromKeptValidate is whether a session opened over a kept
+// sign-in asks the gateway who its token is.
+const keptSignInSessionFromKeptValidate = true

@@ -92,15 +92,13 @@ type delivery_subject = {
 val assert_exactly_once_delivery :
   delivery_op list -> ((delivery_subject -> unit) -> unit) -> unit
 
-type test_session_options = {
-  client : Client.t;
-  id : string;
-  kb : Registry.knowledge_base;
-}
-
+type test_session_options = { client : Client.t; id : string }
 type test_session = { session : State_units.Session.t; close : unit -> unit }
 
-val create_test_session : test_session_options -> test_session
+val create_test_session :
+  ?kb:Records.Kb_target.t -> test_session_options -> test_session
+(** [kb] is the knowledge base the session is with; left out,
+    [Option_defaults.testing_create_test_session_kb]. *)
 
 val say_on : State_units.Session.t -> Client.said -> unit
 (** Say [said] on the errors of a session's client, which the session says on

@@ -6,6 +6,7 @@
 module P = Python_syntax
 
 let path = "python/sdk/src/xynolog/_option_defaults.py"
+let name (e : Table.entry) = Text.upper_snake e.name
 let final t = P.sub "Final" [ P.item (P.Name t) ]
 
 let constant (e : Table.entry) =
@@ -21,10 +22,9 @@ let constant (e : Table.entry) =
             (schema ^ ".model_validate_json")
             [ P.item (P.Str (Yojson.Safe.to_string json)) ] )
   in
-  P.assign ~annotation ~value ~doc:(P.Wrapped e.docs) (Text.upper_snake e.name)
+  P.assign ~annotation ~value ~doc:(P.Wrapped e.docs) (name e)
 
 let file (t : Table.t) =
-  let t = Table.written ~language:"Python" ~lacks:[] t in
   let types =
     List.sort_uniq String.compare
       (List.filter_map
@@ -59,8 +59,7 @@ let file (t : Table.t) =
                 (P.List
                    (P.items ~magic:true
                       (List.map
-                         (fun (e : Table.entry) ->
-                           P.item (P.Str (Text.upper_snake e.name)))
+                         (fun (e : Table.entry) -> P.item (P.Str (name e)))
                          t)))
             :: List.map constant t;
         };

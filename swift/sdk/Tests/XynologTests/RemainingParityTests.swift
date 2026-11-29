@@ -62,6 +62,12 @@ import XynologTesting
   try session.client.bus.emit(Channels.yieldClone, BusEmptyPayload())
 }
 
+@Test func aTestSessionGivenNoKnowledgeBaseIsWithTheDefaultOne() async throws {
+  let test = try await createTestSession(TestSessionOptions())
+  defer { test.opened.dispose() }
+  #expect(test.opened.session.kb == OptionDefaults.testingCreateTestSessionKb)
+}
+
 private var registryEndpoint: KbEndpoint {
   .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http))
 }

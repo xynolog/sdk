@@ -63,6 +63,12 @@ the coming release's, and gathers its changes as they land.
 - `Envelope` and `Delivered` are held to their schemas by a census. `Envelope`
   stays written by hand, holding zero values where `api.Envelope` holds nil
   pointers, as `Delivered`'s `UserID` does.
+- **Breaking:** `SessionFromKeptConfig` and `ResumeConfig` take `Validate
+  *bool` in place of `SkipAskingWhoTokenIs bool`. Left nil, the session asks
+  the gateway who its token is, as Protocol's `client/option-defaults.json`
+  says (`keptSignInSessionFromKeptValidate`); `new(false)` tells it not to.
+  A caller who left `SkipAskingWhoTokenIs` false changes nothing; one who set
+  it true sets `Validate: new(false)`.
 - The sign-in store holds each entry to the Required table's `SignIn`, as
   every SDK does: an entry with a fault as Protocol's `SignIn` states it, such
   as an empty access token (an `AccessToken` is at least one character), is no
@@ -88,6 +94,9 @@ the coming release's, and gathers its changes as they land.
   `xynologtest.NewTestSession` is with when its config names none, are
   generated from Protocol's `client/option-defaults.json`. The values are
   as they were.
+- `xynologtest`'s tests check the knowledge base a test session that names
+  none is with against that table's row, where they stated `"test-kb"` and
+  `"Test KB"`.
 - A schema a `$ref` names at a place within a file is one type, named where
   that place is stated, wherever it is referred to: the Archivist layout's
   trees are all `ArchivistLayoutEventStreamTree`, every error vocabulary

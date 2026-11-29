@@ -73,6 +73,9 @@ the coming release's, and gathers its changes as they land.
   carries none. It held `frame`, the frame as it came, and a computed
   `userId`. A reader of the frame as it came reads the transport's frames.
 - `Delivered` is held to its schema by a census.
+- `TestSessionOptions`' `kb` may be left out: a test session given none is
+  with `OptionDefaults.testingCreateTestSessionKb`, test-kb at
+  `http://localhost:4000`.
 - The sign-in store reads each entry with `readAs(SignIn.self, …)`, held to
   the Required table's `SignIn`, as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an

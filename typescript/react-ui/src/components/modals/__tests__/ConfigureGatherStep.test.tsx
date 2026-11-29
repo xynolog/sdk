@@ -8,6 +8,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import {
+  GATHER_RESOURCE_DEPTH,
+  GATHER_RESOURCE_INCLUDE_CONTENT,
+  GATHER_RESOURCE_MAX_RESOURCES,
+} from '@xynolog/sdk';
 import { ConfigureGatherStep } from '../ConfigureGatherStep';
 
 const t = {
@@ -23,10 +28,15 @@ describe('ConfigureGatherStep', () => {
   it('renders the intro and the default option values', () => {
     render(<ConfigureGatherStep onGather={vi.fn()} translations={t} />);
     expect(screen.getByText('Choose what to include.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Include content')).toBeChecked();
+    expect(screen.getByLabelText('Include content')).toHaveProperty(
+      'checked',
+      GATHER_RESOURCE_INCLUDE_CONTENT,
+    );
     expect(screen.getByLabelText('Include summary')).toBeChecked();
-    expect(screen.getByLabelText('Depth')).toHaveValue(2);
-    expect(screen.getByLabelText('Max resources')).toHaveValue(10);
+    expect(screen.getByLabelText('Depth')).toHaveValue(GATHER_RESOURCE_DEPTH);
+    expect(screen.getByLabelText('Max resources')).toHaveValue(
+      GATHER_RESOURCE_MAX_RESOURCES,
+    );
   });
 
   it('emits the default config on submit', () => {
@@ -34,10 +44,10 @@ describe('ConfigureGatherStep', () => {
     render(<ConfigureGatherStep onGather={onGather} translations={t} />);
     fireEvent.click(screen.getByRole('button', { name: /Gather/ }));
     expect(onGather).toHaveBeenCalledWith({
-      includeContent: true,
+      includeContent: GATHER_RESOURCE_INCLUDE_CONTENT,
       includeSummary: true,
-      depth: 2,
-      maxResources: 10,
+      depth: GATHER_RESOURCE_DEPTH,
+      maxResources: GATHER_RESOURCE_MAX_RESOURCES,
     });
   });
 
@@ -54,7 +64,7 @@ describe('ConfigureGatherStep', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Gather/ }));
     expect(onGather).toHaveBeenCalledWith({
-      includeContent: false,
+      includeContent: !GATHER_RESOURCE_INCLUDE_CONTENT,
       includeSummary: false,
       depth: 3,
       maxResources: 25,

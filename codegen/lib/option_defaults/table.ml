@@ -20,14 +20,22 @@ type typed =
   | T_text of string
   | T_integer of int
   | T_boolean of bool
-  | T_member of { enum : string; value : string }
+  | T_member of { enum : string; value : string; stated : bool }
+      (** The value [value] of the enumeration [enum], [stated] in place in the
+          record that holds it rather than named. *)
   | T_record of { record : string; fields : field list }
   | T_branch of { union : string; variant : string; value : typed }
       (** The value of the union [union]'s branch [variant]. *)
 
 (* A member of a record, in the order its schema states them: its value, if
-   the JSON gives one, and whether its schema states its one value. *)
-and field = { wire : string; fixed : bool; given : typed option }
+   the JSON gives one, whether its schema states its one value, and whether
+   the record requires it. *)
+and field = {
+  wire : string;
+  fixed : bool;
+  required : bool;
+  given : typed option;
+}
 
 type value =
   | Text of string
@@ -60,13 +68,15 @@ let rec typed (typing : T.t) ~at (ty : T.ty) (json : Yojson.Safe.t) =
   | T.Scalar (T.Text _), `String s -> T_text s
   | T.Scalar (T.Integer _), `Int n -> T_integer n
   | T.Scalar T.Boolean, `Bool b -> T_boolean b
-  | T.Named name, _ -> of_form typing ~at name (typing.find name).form json
-  | T.Inline { name; form; _ }, _ -> of_form typing ~at name form json
+  | T.Named name, _ ->
+      of_form typing ~at ~stated:false name (typing.find name).form json
+  | T.Inline { name; form; _ }, _ ->
+      of_form typing ~at ~stated:true name form json
   | _ ->
       D.refuse "%s %s: holds %s, of a type no writer writes in place" file at
         (Yojson.Safe.to_string json)
 
-and of_form typing ~at name (form : T.form) json =
+and of_form typing ~at ~stated name (form : T.form) json =
   match (form, json) with
   | T.Record { members; _ }, `Assoc given ->
       List.iter
@@ -89,12 +99,17 @@ and of_form typing ~at name (form : T.form) json =
                 if m.required && given = None then
                   D.refuse "%s %s: gives no %s, which %s requires" file at
                     m.wire name;
-                { wire = m.wire; fixed = m.fixed <> None; given })
+                {
+                  wire = m.wire;
+                  fixed = m.fixed <> None;
+                  required = m.required;
+                  given;
+                })
               members;
         }
   | T.Enum { values; _ }, `String s
     when List.mem (Schema.String_literal s) values ->
-      T_member { enum = name; value = s }
+      T_member { enum = name; value = s; stated }
   | T.Union { branches; tag = Some { property; _ } }, `Assoc given -> (
       let says =
         match List.assoc_opt property given with
@@ -259,18 +274,6 @@ let derive (spec : Spec.t) =
     entries;
   entries
 
-(* What a writer writes of [t]: every row but those [lacks] names, each with
-   why its SDK takes no default of it. A name in [lacks] that is no row is
-   refused, so a reason outlives no row. *)
-let written ~language ~(lacks : (string * string) list) (t : t) =
-  List.iter
-    (fun (name, _) ->
-      if not (List.exists (fun e -> e.name = name) t) then
-        D.refuse "%s: %s lacks %s, which is no row" file language name)
-    lacks;
-  List.filter (fun e -> not (List.mem_assoc e.name lacks)) t
-
 (* The module or namespace of what takes [e]: [testing] for
    [testing.createTestSession]. *)
 let owner (e : entry) = List.hd (String.split_on_char '.' e.method_)
-let value_named name (t : t) = (List.find (fun e -> e.name = name) t).value

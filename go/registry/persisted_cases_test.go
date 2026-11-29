@@ -1320,14 +1320,14 @@ func TestASessionThatDoesNotAskKeepsForThePersonItsSignInNames(t *testing.T) {
 	must(t, kept.Keep(ctx, s.heldSignIn(jwt(time.Hour), "r1", &jo)))
 	issuer := s.issuerOf()
 	session, end, err := xynolog.SessionFromKept(ctx, xynolog.SessionFromKeptConfig{
-		Kb:                   api.KbTarget{Endpoint: s.registered(t, kbA).Endpoint, Id: kbA, Label: "KB A"},
-		Kept:                 kept,
-		HTTP:                 issuer.HTTP,
-		ClientTiming:         xynolog.DefaultClientTiming(),
-		TransportTiming:      issuer.Timing,
-		Channels:             bus.BridgedChannels,
-		Storage:              caches,
-		SkipAskingWhoTokenIs: true,
+		Kb:              api.KbTarget{Endpoint: s.registered(t, kbA).Endpoint, Id: kbA, Label: "KB A"},
+		Kept:            kept,
+		HTTP:            issuer.HTTP,
+		ClientTiming:    xynolog.DefaultClientTiming(),
+		TransportTiming: issuer.Timing,
+		Channels:        bus.BridgedChannels,
+		Storage:         caches,
+		Validate:        new(false),
 	})
 	must(t, err)
 	defer end()

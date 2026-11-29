@@ -283,18 +283,12 @@ let assert_exactly_once_delivery operations setup =
       if subject.delivered () <> written then
         failwith "L3: events were lost, duplicated, or reordered")
 
-type test_session_options = {
-  client : Client.t;
-  id : string;
-  kb : Registry.knowledge_base;
-}
-
+type test_session_options = { client : Client.t; id : string }
 type test_session = { session : State_units.Session.t; close : unit -> unit }
 
-let create_test_session options =
-  let session =
-    State_units.Session.make ~id:options.id ~kb:options.kb options.client
-  in
+let create_test_session ?(kb = Option_defaults.testing_create_test_session_kb)
+    options =
+  let session = State_units.Session.make ~id:options.id ~kb options.client in
   { session; close = (fun () -> State_units.Session.dispose session) }
 
 let say_on session said =

@@ -37,6 +37,7 @@ use xynolog::errors::{
     BusRequestErrorCode, IdentityUnverifiable, IdentityUnverifiableReason, SessionError,
     SessionErrorCode, SignInError, SignInErrorCode, XynologError,
 };
+use xynolog::option_defaults::KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE;
 use xynolog::resume::CoupledBookmarks;
 use xynolog::session::{
     BROWSER_CLIENT_ID, OnAuthFailed, OpenedSession, Refresh, SCRIPT_CLIENT_ID, SessionFactory,
@@ -235,8 +236,9 @@ pub struct SessionFromKept {
     pub kept: Arc<dyn SignInKept>,
     /// Whether the gateway is asked who the token is: how the session
     /// learns whose caches its client keeps when the sign-in names nobody
-    /// yet.
-    pub validate: bool,
+    /// yet. Absent,
+    /// `xynolog::option_defaults::KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE`.
+    pub validate: Option<bool>,
     /// Where the client keeps what a registry's session's client keeps
     /// (`HttpSessionFactory`): its persisted queries and where its stream
     /// was, for the person the kept sign-in names, from the start, asked or
@@ -270,13 +272,16 @@ pub async fn session_from_kept(
 ) -> Result<OpenedSession, Box<dyn Error + Send + Sync>> {
     let base_url = gateway_of(&options.kb)?;
     let held = options.kept.held().await?;
-    let asking = options.validate.then(|| {
-        asking_the_gateway(
-            base_url.clone(),
-            options.http.clone(),
-            options.transport_timing.clone(),
-        )
-    });
+    let asking = options
+        .validate
+        .unwrap_or(KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE)
+        .then(|| {
+            asking_the_gateway(
+                base_url.clone(),
+                options.http.clone(),
+                options.transport_timing.clone(),
+            )
+        });
     let keeping = options.storage.map(|storage| {
         Arc::new(Keeping {
             storage,
