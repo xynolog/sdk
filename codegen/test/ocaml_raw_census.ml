@@ -47,7 +47,7 @@ let untyped ty =
   | Any | Null | Nothing -> true
   | Named name -> untyped_form (typing.find name).form
   | Inline i -> untyped_form i.form
-  | Scalar _ | List _ | Nullable _ -> false
+  | Scalar _ | List _ | Nullable _ | Parameter _ | Sdk_error | Stream -> false
 
 (* The type of a map's every member, as Typing states the map. *)
 let map_value ty =

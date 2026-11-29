@@ -36,6 +36,120 @@ let apart_by_pattern_only schemas =
   | Typing.Union u -> Typing.apart_by_pattern_only u
   | _ -> Alcotest.fail "U is no union"
 
+(* [name]'s declaration among [schemas], rooted on it. *)
+let declared name schemas =
+  (Typing.make (definitions schemas) ~roots:[ name ] ~identifiers:[]
+     ~value_docs:[])
+    .find
+    name
+
+let parameters (ps : Typing.parameter list) =
+  List.map (fun (p : Typing.parameter) -> (p.name, p.bound)) ps
+
+let stated_parameters = Alcotest.(list (pair string (option string)))
+
+(* A record generic over [R], its results each an R. *)
+let search_state =
+  {|{"type": "object", "x-xynolog-typeParameters": ["R"],
+     "properties": {"results": {"type": "array",
+                                "items": {"x-xynolog-typeParameter": "R"}},
+                    "isSearching": {"type": "boolean"}},
+     "required": ["results", "isSearching"], "additionalProperties": false}|}
+
+(* A union generic over [C], a [Bound], whose last branch holds one. *)
+let job_event =
+  {|{"x-xynolog-typeParameters": ["C"], "discriminator": {"propertyName": "kind"},
+     "oneOf": [
+       {"type": "object", "properties": {"kind": {"type": "string", "enum": ["progress"]},
+                                         "data": {"type": "integer"}},
+        "required": ["kind", "data"], "additionalProperties": false},
+       {"type": "object", "properties": {"kind": {"type": "string", "enum": ["complete"]},
+                                         "data": {"$ref": "Bound.json",
+                                                  "x-xynolog-typeParameter": "C"}},
+        "required": ["kind", "data"], "additionalProperties": false}]}|}
+
+let bound = {|{"type": "object", "properties": {"id": {"type": "string"}}}|}
+
+let generics =
+  [
+    case "a record's members hold its type parameter" (fun () ->
+        let d = declared "S" [ ("S", search_state) ] in
+        Alcotest.check stated_parameters "S's"
+          [ ("R", None) ]
+          (parameters d.parameters);
+        match d.form with
+        | Record { members = [ results; _ ]; _ } -> (
+            match results.ty with
+            | List (Some (Parameter { name = "R"; bound = None })) -> ()
+            | _ -> Alcotest.fail "results holds no list of R")
+        | _ -> Alcotest.fail "S is no record of two members");
+    case "a parameter stated beside a $ref is bound by it, in place too"
+      (fun () ->
+        let d = declared "J" [ ("J", job_event); ("Bound", bound) ] in
+        Alcotest.check stated_parameters "J's"
+          [ ("C", Some "Bound") ]
+          (parameters d.parameters);
+        match d.form with
+        | Union { branches = [ progress; complete ]; _ } -> (
+            match (progress.ty, complete.ty) with
+            | Inline p, Inline c ->
+                Alcotest.check stated_parameters "progress holds none" []
+                  (parameters p.parameters);
+                Alcotest.check stated_parameters "complete holds C"
+                  [ ("C", Some "Bound") ]
+                  (parameters c.parameters)
+            | _ -> Alcotest.fail "the branches are not in place")
+        | _ -> Alcotest.fail "J is no union of two branches");
+    case "a member that is the SDK's own error, and a stream of bytes"
+      (fun () ->
+        (match
+           (declared "F"
+              [
+                ( "F",
+                  {|{"type": "object", "properties": {"error": {"x-xynolog-sdkError": true}},
+                     "required": ["error"], "additionalProperties": false}|}
+                );
+              ])
+             .form
+         with
+        | Record { members = [ { ty = Sdk_error; _ } ]; _ } -> ()
+        | _ -> Alcotest.fail "F's error is not the SDK's own");
+        match
+          (declared "B"
+             [
+               ( "B",
+                 {|{"type": "string", "format": "binary", "x-xynolog-stream": true}|}
+               );
+             ])
+            .form
+        with
+        | Alias Stream -> ()
+        | _ -> Alcotest.fail "B is no stream");
+    case "a type parameter its schema does not state is refused"
+      (refused "S holds the type parameter R, which it does not state"
+         (fun () ->
+           ignore
+             (declared "S"
+                [
+                  ( "S",
+                    {|{"type": "object", "properties": {"r": {"x-xynolog-typeParameter": "R"}}}|}
+                  );
+                ]);
+           ""));
+    case "a type parameter nothing holds is refused"
+      (refused "S states the type parameter T, which nothing it holds is"
+         (fun () ->
+           ignore
+             (declared "S"
+                [
+                  ( "S",
+                    {|{"type": "object", "x-xynolog-typeParameters": ["T"],
+                       "properties": {"r": {"type": "string"}}}|}
+                  );
+                ]);
+           ""));
+  ]
+
 let cases =
   [
     case "members only a pattern tells apart are named" (fun () ->
@@ -125,4 +239,4 @@ let cases =
         check "lookahead" false (Text_patterns.disjoint "^(?=a)" "^b$"));
   ]
 
-let () = Alcotest.run "typing" [ ("typing", cases) ]
+let () = Alcotest.run "typing" [ ("typing", cases); ("generics", generics) ]

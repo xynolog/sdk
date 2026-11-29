@@ -51,6 +51,18 @@ and node = {
   codes : string option;
       (** The vocabulary of errors/codes.json its text is a code of
           ([x-xynolog-codes]). *)
+  type_parameters : string list option;
+      (** The types its caller decides, by their names
+          ([x-xynolog-typeParameters]). *)
+  type_parameter : string option;
+      (** The type parameter of the schema it is within that it holds a value of
+          ([x-xynolog-typeParameter]). *)
+  bound : string option;
+      (** What a value of its type parameter always is, a schema by its name:
+          the [$ref] it states beside it. *)
+  sdk_error : bool;  (** Whether it is the SDK's own error. *)
+  stream : bool;
+      (** Whether it is bytes read once, as they arrive ([x-xynolog-stream]). *)
 }
 
 (* A place a [$ref] names, by its key ([Schema_names.place_key]): where it is
@@ -82,6 +94,11 @@ let node keys =
     discriminator = None;
     pattern = None;
     codes = None;
+    type_parameters = None;
+    type_parameter = None;
+    bound = None;
+    sdk_error = false;
+    stream = false;
   }
 
 (* A schema as what it means: one that states an [allOf], what its parts
@@ -322,8 +339,21 @@ let view ~ids ~named ~schemas ~referred =
     let s = Schema.map snd l in
     if Option.is_some s.unevaluated_properties then closed l context
     else
-      match s.ref_ with
-      | Some r -> (
+      match (s.ref_, s.type_parameter) with
+      | Some r, Some parameter -> (
+          match referent ~ids ~named ~schemas r with
+          | Some (Named bound) ->
+              Node
+                {
+                  (node (Schema.keywords s)) with
+                  description = s.description;
+                  type_parameter = Some parameter;
+                  bound = Some bound;
+                }
+          | _ ->
+              refuse "the type parameter %s is bound by %s, which is no schema"
+                parameter r.target)
+      | Some r, None -> (
           let description =
             match Schema_names.said_of_reference s r with
             | Ok d -> d
@@ -340,10 +370,10 @@ let view ~ids ~named ~schemas ~referred =
                   within_ref = true;
                 }
           | None -> refuse "$ref %s names no schema" r.target)
-      | None
+      | None, _
         when Schema.keywords s = [ "type" ] && s.type_ = Some [ Schema.Null ] ->
           Null
-      | None ->
+      | None, _ ->
           let sub segments f =
             f { context with at = below context.at segments }
           in
@@ -412,6 +442,11 @@ let view ~ids ~named ~schemas ~referred =
                   s.discriminator;
               pattern = s.pattern;
               codes = s.codes;
+              type_parameters = s.type_parameters;
+              type_parameter = s.type_parameter;
+              bound = None;
+              sdk_error = Option.is_some s.sdk_error;
+              stream = Option.is_some s.stream;
             }
           in
           Node own

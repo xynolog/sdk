@@ -85,6 +85,10 @@ let aliased (i : Typing.inline) =
 let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
   match ty with
   | Typing.Named name -> names.named name
+  | Parameter _ | Sdk_error | Stream ->
+      Definitions.refuse "%s"
+        "a type parameter, the SDK's own error or a read-once stream, which \
+         this writer does not write"
   | Null -> T_name "null"
   | Any -> unknown
   | Nothing -> T_name "never"

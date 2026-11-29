@@ -216,6 +216,11 @@ let components spec (typing : T.t) ~tabled ~enum_of =
     | T.Named name -> named name
     | T.Inline i -> inline ~stated_in i
     | T.Null | T.Any | T.Nothing -> Raw
+    | T.Parameter _ | T.Sdk_error | T.Stream ->
+        Definitions.refuse
+          "%s holds a type parameter, the SDK's own error or a read-once \
+           stream, which this writer does not write"
+          stated_in
   and named name =
     let module_ = Enums.module_name name in
     let file = Option.value (List.assoc_opt name roots) ~default:name in

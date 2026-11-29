@@ -562,6 +562,11 @@ and stated state at original (ty : T.ty) =
   | Inline i -> inline state original i
   | List None | Null | Nothing | Nullable _ ->
       Error (at ^ ": unsupported type shape")
+  | Parameter _ | Sdk_error | Stream ->
+      Error
+        (at
+       ^ " holds a type parameter, the SDK's own error or a read-once stream, \
+          which this writer does not write")
 
 (* The map [original] states, its members named by [key] and each of
    [value]: a [Map] by a named key's type, else a [KM.KeyMap]. *)
