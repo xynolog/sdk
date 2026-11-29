@@ -457,7 +457,7 @@ let subscription_replay () =
   end in
   let monotonic = Eio.Resource.T ((), Eio.Time.Pi.clock (module Timer)) in
   let clock =
-    Xynolog.Clock.make ~monotonic ~wall:(Eio.Stdenv.clock env) ~jitter
+    Xynolog.Clock.make ~monotonic ~wall:(Eio_mock.Clock.make ()) ~jitter
   in
   let sent, send = Promise.create () in
   let release, release_peer = Promise.create () in
@@ -564,7 +564,7 @@ let subscription_replay () =
 let scope_handoff () =
   let module B = Xynolog.Bus_registry in
   let module S = Xynolog.Subscription in
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let base = Eio_mock.Clock.Mono.make () in
   let timers = Eio.Stream.create 64 in
@@ -580,21 +580,9 @@ let scope_handoff () =
   end in
   let monotonic = Eio.Resource.T ((), Eio.Time.Pi.clock (module Timer)) in
   let clock =
-    Xynolog.Clock.make ~monotonic ~wall:(Eio.Stdenv.clock env)
+    Xynolog.Clock.make ~monotonic ~wall:(Eio_mock.Clock.make ())
       ~jitter:(Random.State.make [| 0 |])
   in
-  let module Source = struct
-    type t = string Eio.Stream.t
-
-    let read_methods = []
-
-    let single_read chunks buffer =
-      let chunk = Eio.Stream.take chunks in
-      let length = String.length chunk in
-      if length > Cstruct.length buffer then failwith "probe frame too large";
-      Cstruct.blit_from_string chunk 0 buffer 0 length;
-      length
-  end in
   let openings = Eio.Stream.create 4 in
   let events = Eio.Stream.create 8 in
   let closed = ref [] in
@@ -603,14 +591,13 @@ let scope_handoff () =
   let connect ~sw snapshot =
     incr opened;
     let index = !opened in
-    let chunks = Eio.Stream.create 8 in
+    let chunks = Served_body.create () in
     let resume, ready = Promise.create () in
     Eio.Switch.on_release sw (fun () -> closed := index :: !closed);
     Eio.Stream.add openings (snapshot, chunks, ready);
     Promise.await resume;
-    let source = Eio.Resource.T (chunks, Eio.Flow.Pi.source (module Source)) in
     if index = 1 then Promise.resolve (snd first_read) ();
-    Ok (Eio.Buf_read.of_flow ~max_size:65536 source)
+    Ok (Eio.Buf_read.of_flow ~max_size:65536 (Served_body.source chunks))
   in
   let subscription =
     S.start ~sw ~clock ~client_id:"client"

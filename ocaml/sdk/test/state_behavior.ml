@@ -93,11 +93,11 @@ let elapsed_json = function
 (* Public units driven by the shared client/state-units.json cases. *)
 let run_case ~fixture (row : Units.cases_item) =
   let sub = substitute fixture in
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let mono = Eio_mock.Clock.Mono.make () in
   let clock =
-    Clock.make ~monotonic:mono ~wall:(Eio.Stdenv.clock env)
+    Clock.make ~monotonic:mono ~wall:(Eio_mock.Clock.make ())
       ~jitter:(Random.State.make [| 1 |])
   in
   let settle () =
@@ -117,7 +117,7 @@ let run_case ~fixture (row : Units.cases_item) =
           :: !heard
     | _ -> ()
   in
-  let read, write = Eio.Process.pipe ~sw (Eio.Stdenv.process_mgr env) in
+  let bus = Served_body.create () in
   let sent = ref [] in
   let send_frame ?correlation_id channel payload =
     let fields =
@@ -125,9 +125,8 @@ let run_case ~fixture (row : Units.cases_item) =
       @ Option.to_list
           (Option.map (fun id -> ("correlationId", text id)) correlation_id)
     in
-    Eio.Flow.copy_string
+    Eio.Stream.add bus
       ("event: bus-event\ndata: " ^ json (assoc fields) ^ "\n\n")
-      write
   in
   let transport = row.transport in
   let replies = Hashtbl.create 4 in
@@ -199,7 +198,7 @@ let run_case ~fixture (row : Units.cases_item) =
   in
   let call ~sw:_ ~meth:_ ~path ~headers:_ ~body ~progress:_ =
     match path with
-    | "/bus/subscribe" -> (200, [], (read :> Eio.Flow.source_ty Eio.Resource.t))
+    | "/bus/subscribe" -> (200, [], Served_body.source bus)
     | "/bus/emit" ->
         let request = Yojson.Safe.from_string body in
         sent := !sent @ [ request ];

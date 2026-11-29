@@ -194,18 +194,7 @@ let controlled () =
               ()
           in
           let never, _ = Promise.create () in
-          let module Source = struct
-            type t = unit Promise.t
-
-            let read_methods = []
-
-            let single_read never _ =
-              Promise.await never;
-              0
-          end in
-          let source =
-            Eio.Resource.T (never, Eio.Flow.Pi.source (module Source))
-          in
+          let source = Served_body.source (Served_body.create ()) in
           let call ~sw ~meth:_ ~path ~headers:_ ~body:_ ~progress:_ =
             assert (path = "/bus/subscribe");
             if subject = Clock_cases.Handoff_linger then
@@ -281,21 +270,6 @@ let controlled () =
               ~renew:(fun ~holding:_ -> Session.Refused)
               ()
           in
-          let module Source = struct
-            type t = string Eio.Stream.t * string ref
-
-            let read_methods = []
-
-            let single_read (stream, pending) buffer =
-              if !pending = "" then pending := Eio.Stream.take stream;
-              let length =
-                min (Cstruct.length buffer) (String.length !pending)
-              in
-              Cstruct.blit_from_string !pending 0 buffer 0 length;
-              pending :=
-                String.sub !pending length (String.length !pending - length);
-              length
-          end in
           let newest = ref None in
           let frame ?correlation_id channel payload =
             let fields =
@@ -311,12 +285,9 @@ let controlled () =
           let read = Yojson.Safe.from_string in
           let call ~sw:_ ~meth:_ ~path ~headers:_ ~body ~progress:_ =
             if path = "/bus/subscribe" then (
-              let queue = Eio.Stream.create 16 in
+              let queue = Served_body.create () in
               newest := Some queue;
-              ( 200,
-                [],
-                Eio.Resource.T
-                  ((queue, ref ""), Eio.Flow.Pi.source (module Source)) ))
+              (200, [], Served_body.source queue))
             else (
               assert (path = "/bus/emit");
               let envelope = read body in
@@ -623,7 +594,7 @@ let controlled () =
     Clock_cases.table.cases
 
 let sign_in () =
-  Eio_main.run @@ fun env ->
+  Eio_mock.Backend.run_full @@ fun env ->
   let clock =
     Clock.make
       ~monotonic:(Eio.Stdenv.mono_clock env)

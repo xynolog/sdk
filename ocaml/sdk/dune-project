@@ -38,5 +38,5 @@
   (alcotest :with-test)
   (qcheck :with-test)
   (bisect_ppx_ng :with-test)
-  (ocamlformat (and :with-dev-setup (= 0.29.0)))
+  (ocamlformat (and :with-test (= 0.29.0)))
   (odoc :with-doc)))

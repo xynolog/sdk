@@ -78,6 +78,11 @@ the coming release's, and gathers its changes as they land.
   the result's reader and writer. `Search_pipeline`'s state is a
   `Yojson.Safe.t Records.Search_state.t`, and its own record is gone, as is
   its census.
+- ocamlformat is a test dependency (`with-test`) again, where 0.8.1 made it
+  a development tool (`with-dev-setup`): the package's lock holds it and what
+  it is built from, each fetched from where the lock names, in place of a
+  lock dune solved apart on every run. `opam install --with-test xynolog`
+  installs it again.
 - `Bus.emit` and `Bus.request` (and `Client.emit` and `Client.request`) take
   their payload as the channel's or the operation's `Bus_registry.decoded`,
   as Protocol's wire states them, where they took raw JSON text. A payload is

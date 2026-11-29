@@ -85,6 +85,11 @@ the coming release's, and gathers its changes as they land.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   and exported by `@xynolog/core`; `@xynolog/sdk`'s state units export the
   same type. Its own census is gone.
+- The cases the tests read are the pinned Protocol's: `JobEvent` states its
+  completion's type parameter, `C`; `CacheState` marks its failure as the
+  SDK's own error; and the client surface names the members of a discovery's
+  read `DiscoveryAbsent`, `DiscoveryManaged` and `DiscoveryUnchanged`. What
+  the SDK exports is unchanged.
 - `Bus.request` takes its operation's request payload, typed by the operation,
   and resolves to the whole payload of its result channel, as Protocol's wire
   states `request`, where it resolved to that payload's `response`.
