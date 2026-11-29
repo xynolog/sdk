@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.future.await
+import xynolog.Tables
 import xynolog.errors.XynologError
 import xynolog.telemetry.futureOf
 import xynolog.types.RetryBudget
@@ -21,28 +22,48 @@ import kotlin.random.Random
  */
 public data class RetryFacts(public val status: Int? = null, public val method: String? = null, public val keyed: Boolean)
 
-/** Which failures one context tries again: one rule of protocol/specs/src/retry/rules.json, whose values RetryRules.kt writes. A 401 is in none: a refused credential is renewed, never retried. */
+/** Which failures one context tries again (protocol/specs/src/retry/cases.json). A 401 is in none: a refused credential is renewed, never retried. */
 public class RetryRule internal constructor(
     /** The rule's name in the table. */
     public val name: String,
-    /** The statuses it retries. */
-    public val statuses: Set<Int>,
-    /** When the rule states it, a status at or above which every status is retried too. */
-    public val statusFrom: Int?,
-    /** When the rule states them, the methods a repeat of which cannot cause a second effect: a request of another method is retried only when it carries an `Idempotency-Key`. A rule that states none does not ask about the request. */
-    public val idempotentMethods: Set<String>?,
-    /** Whether it retries a failure that had no response. */
-    public val noResponse: Boolean,
+    private val rule: (RetryFacts) -> Boolean,
 ) {
     /** Whether a failure of these facts is worth another attempt. */
-    public fun retryable(facts: RetryFacts): Boolean {
-        val status = facts.status ?: return noResponse
-        if (idempotentMethods != null && !facts.keyed && facts.method?.uppercase() !in idempotentMethods) return false
-        return status in statuses || (statusFrom != null && status >= statusFrom)
-    }
+    public fun retryable(facts: RetryFacts): Boolean = rule(facts)
 
     override fun toString(): String = name
 }
+
+/**
+ * A boot pass or a bus request, where the peer is usually seconds from ready:
+ * the statuses that say "up, but not now". A 500 is not among them: replaying
+ * it re-runs whatever broke it.
+ */
+public val BOOT: RetryRule = RetryRule("boot") { it.status?.toLong() in Tables.RETRY_RULES.boot.statuses }
+
+/**
+ * An HTTP client's request: a retryable status, when a repeat cannot cause a
+ * second effect. Its method cannot, or it carries an `Idempotency-Key`, whose
+ * repeat the server answers as it answered the first. An unkeyed POST answered
+ * 502 may already have been processed.
+ */
+public val TRANSPORT: RetryRule = RetryRule("transport") {
+    val rule = Tables.RETRY_RULES.transport
+    it.status != null && (it.keyed || it.method?.uppercase() in rule.idempotentMethods) && it.status.toLong() in rule.statuses
+}
+
+/**
+ * Exchanging a refresh token at its issuer. Its answer is the verdict and its
+ * absence never is: no answer, or one saying "not now", is transient; a
+ * refused grant, and any fault this rule does not name, is final.
+ */
+public val REFRESH: RetryRule = RetryRule("refresh") {
+    val rule = Tables.RETRY_RULES.refresh
+    if (it.status == null) rule.noResponse else it.status.toLong() in rule.statuses || it.status >= rule.statusFrom
+}
+
+/** Every rule this SDK keeps, by its name in the table. */
+public val RETRY_RULES: Map<String, RetryRule> = listOf(BOOT, REFRESH, TRANSPORT).associateBy { it.name }
 
 private val wholeSeconds = Regex("[0-9]+")
 

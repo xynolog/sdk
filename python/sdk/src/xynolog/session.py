@@ -75,8 +75,7 @@ from xynolog._reading import Reading
 from xynolog.client import XynologClient
 from xynolog.errors import SessionError, SignInError, TransportError, XynologError
 from xynolog.events import Events
-from xynolog.retry import RetryFacts, equal_jitter
-from xynolog.retry_rules import REFRESH
+from xynolog.retry import REFRESH, RetryFacts, equal_jitter
 from xynolog.state_unit import StateUnit
 from xynolog.timing import MAX_RECONNECT_MS, MIN_REFRESH_DELAY_MS, RECONNECT_MS, REFRESH_BEFORE_EXP_MS
 from xynolog.transport import ConnectionState, Transport

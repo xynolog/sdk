@@ -166,13 +166,13 @@ writes:
   Rust, Kotlin and Swift SDKs, under the name each SDK's assertion module
   reads. The `ocaml-sdk`, `haskell-sdk` and `csharp-sdk` groups write theirs
   from the same table.
-- `retry-rules`: what each rule of `retry/rules.json` retries, for the Go,
-  Rust, Python and Kotlin SDKs: a constant per rule, of the `RetryRule` the
-  SDK's retry module declares and asks, and every rule by its name.
-  `Retry_rules.Rules` holds the table's rules to one form, and names every
-  rule, so a rule the table gains fails the build until it is written. The
-  `typescript-types`, `swift-sdk`, `csharp-sdk` and `haskell-sdk` groups
-  carry the table as their own.
+- `retry-rules`: `retry/rules.json`, one of the clients' tables
+  (`Roots.client_tables`), as the Go, Rust and Python SDKs carry it: a value
+  of its schema's type, `RetryRules`, read from the table's JSON, which each
+  SDK's retry rules ask. The `typescript-types`, `swift-sdk`, `kotlin-sdk`
+  and `haskell-sdk` groups carry it among their other tables, and every
+  SDK's types hold `RetryRules` because the clients' tables are typed as the
+  services' are.
 - `worker-channels`: each constant of `client/surface.json` that is the
   channels a stream names (`jobClaimChannels`, `jobCommitChannels`), each
   operation's result and failure channel from `bus/registry.json` then each

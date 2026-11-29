@@ -8,8 +8,6 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
-- `xynolog.retry.JOB`, the `job` rule of the retry table. `RETRY_RULES`
-  holds it.
 - A type for ten of Protocol's tables that no service keeps, each typed by
   the table's own schema: `ClientDiscoveryAbsent`, `ClientRefresh`,
   `ClientTesting`, `ControlCli`, `ErrorsCodes`, `IdentifiersKinds`,
@@ -54,11 +52,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- **Breaking:** A `RetryRule` is a rule's values, generated from Protocol's
-  `retry/rules.json`: `statuses`, `statusFrom`, `idempotentMethods` and
-  `noResponse`, which `retryable` asks. From Java, `BOOT`, `JOB`,
-  `TRANSPORT`, `REFRESH` and `RETRY_RULES` are `RetryRulesKt`'s, not
-  `RetryKt`'s.
+- `BOOT`, `TRANSPORT` and `REFRESH` read Protocol's `retry/rules.json`,
+  which `xynolog.Tables.RETRY_RULES` carries as the generated
+  `xynolog.types.RetryRules`, where each restated the table's statuses and
+  methods.
 - The sign-in store holds each entry to the Required table's `SignIn`, as
   every SDK does: an entry with a fault as Protocol's `SignIn` states it, such
   as an empty access token (an `AccessToken` is at least one character), is no

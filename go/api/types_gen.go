@@ -12635,6 +12635,100 @@ type RetryBudget struct {
 	MaxDelayMs int `json:"maxDelayMs"`
 }
 
+// RetryRules retry/rules.json: what each of the four retry rules retries, as
+// sets. retry/cases.json's rows are examples of them.
+type RetryRules struct {
+	// Comment The rule the table states, in prose.
+	Comment string `json:"$comment"`
+	// Boot A boot pass or a bus request, asked about a response's status.
+	Boot RetryRulesBoot `json:"boot"`
+	// Job A job's retry budget, asked about a response's status.
+	Job RetryRulesJob `json:"job"`
+	// Transport An HTTP client's request, asked about a response's status, the
+	// request's method, and whether it carries an `Idempotency-Key`. It is
+	// retried at one of `statuses` when it carries a key or its method is one of
+	// `idempotentMethods`, and at no other status.
+	Transport RetryRulesTransport `json:"transport"`
+	// Refresh Exchanging a refresh token at its issuer, asked about the issuer's
+	// answer.
+	Refresh RetryRulesRefresh `json:"refresh"`
+}
+
+// RetryRulesBoot A boot pass or a bus request, asked about a response's
+// status.
+type RetryRulesBoot struct {
+	// Statuses The statuses the rule retries, in ascending order.
+	Statuses []HttpStatus `json:"statuses"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v RetryRulesBoot) MarshalJSON() ([]byte, error) {
+	type written RetryRulesBoot
+	v.Statuses = listOf(v.Statuses)
+	return json.Marshal(written(v))
+}
+
+// RetryRulesJob A job's retry budget, asked about a response's status.
+type RetryRulesJob struct {
+	// Statuses The statuses the rule retries, in ascending order.
+	Statuses []HttpStatus `json:"statuses"`
+	// StatusFrom Every status at or above this one is retried too. It is above
+	// every status of `statuses`.
+	StatusFrom HttpStatus `json:"statusFrom"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v RetryRulesJob) MarshalJSON() ([]byte, error) {
+	type written RetryRulesJob
+	v.Statuses = listOf(v.Statuses)
+	return json.Marshal(written(v))
+}
+
+// RetryRulesRefresh Exchanging a refresh token at its issuer, asked about the
+// issuer's answer.
+type RetryRulesRefresh struct {
+	// Statuses The statuses the rule retries, in ascending order.
+	Statuses []HttpStatus `json:"statuses"`
+	// StatusFrom Every status at or above this one is retried too. It is above
+	// every status of `statuses`.
+	StatusFrom HttpStatus `json:"statusFrom"`
+	// NoResponse Whether the exchange is retried when the issuer gave no answer
+	// at all.
+	NoResponse bool `json:"noResponse"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v RetryRulesRefresh) MarshalJSON() ([]byte, error) {
+	type written RetryRulesRefresh
+	v.Statuses = listOf(v.Statuses)
+	return json.Marshal(written(v))
+}
+
+// RetryRulesTransport An HTTP client's request, asked about a response's
+// status, the request's method, and whether it carries an `Idempotency-Key`.
+// It is retried at one of `statuses` when it carries a key or its method is
+// one of `idempotentMethods`, and at no other status.
+type RetryRulesTransport struct {
+	// Statuses The statuses the rule retries, in ascending order.
+	Statuses []HttpStatus `json:"statuses"`
+	// IdempotentMethods The methods a repeat of which cannot cause a second
+	// effect (RFC 9110 § 9.2.2), in capitals. A request's method is read in any
+	// case.
+	IdempotentMethods []string `json:"idempotentMethods"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v RetryRulesTransport) MarshalJSON() ([]byte, error) {
+	type written RetryRulesTransport
+	v.Statuses = listOf(v.Statuses)
+	v.IdempotentMethods = listOf(v.IdempotentMethods)
+	return json.Marshal(written(v))
+}
+
 // Root One knowledge base this machine knows: a registered or running local
 // clone, or a codespace stack recorded here. Registration, the directory, the
 // stack and the forward are separate facts, each stated as it is.

@@ -28,9 +28,9 @@ the coming release's, and gathers its changes as they land.
   what it may send, and who sends a notification (`api.ControlSender`).
 - `ControlErrorCode`, the control API's error codes, generated with the other
   error codes.
-- `RetryRuleJob`, the rule a job's retry budget follows. Every rule's sets
-  (`Statuses`, `StatusFrom`, `IdempotentMethods`, `NoResponse`) are now
-  generated from `retry/rules.json`.
+- `RetryRuleJob`, the rule a job's retry budget follows. Every rule reads
+  Protocol's `retry/rules.json`, which the package carries as the generated
+  `api.RetryRules`, where it restated the table's statuses and methods.
 - The gateway's routes are exported (`GatewayRoute`, `RouteGetHealth`, …), as
   are the headers its operations name (`HeaderIdempotencyKey`, …) and the
   query parameter a media token goes in (`MediaTokenQuery`).

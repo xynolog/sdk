@@ -4,7 +4,7 @@ A request carries the token the transport has now, and the trace it is made
 in. A request whose credential is refused (`refusal`) is made again at once,
 on any method, once its refresher has given a token other than the one
 refused: it was refused, not processed. Otherwise it is made a second time when
-that is worth it and safe (`xynolog.retry_rules.TRANSPORT`): a status that promises
+that is worth it and safe (`xynolog.retry.TRANSPORT`): a status that promises
 recovery, or no answer at all, when a repeat cannot cause a second effect: its
 method cannot, or it carries an `Idempotency-Key`, as an upload does.
 A request whose answer has not begun by its deadline fails as one that got no
@@ -33,8 +33,7 @@ from xynolog.http._withheld import why_unanswered
 from xynolog.http.gateway_http import IDEMPOTENCY_KEY, RETRY_AFTER
 from xynolog.model import WireModel
 from xynolog.required import read_as, said
-from xynolog.retry import RetryFacts, retry_after_ms
-from xynolog.retry_rules import TRANSPORT
+from xynolog.retry import TRANSPORT, RetryFacts, retry_after_ms
 from xynolog.timing import REQUEST_RETRY_PAUSE_MS
 from xynolog.types import ErrorResponse, Fault, LimitRefusal
 from xynolog.watched import Watched

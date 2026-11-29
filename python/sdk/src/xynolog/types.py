@@ -667,6 +667,11 @@ __all__ = [
     "Resources",
     "ResourcesLimits",
     "RetryBudget",
+    "RetryRules",
+    "RetryRulesBoot",
+    "RetryRulesJob",
+    "RetryRulesRefresh",
+    "RetryRulesTransport",
     "Root",
     "RootCurrent",
     "RootsForgetParams",
@@ -9373,6 +9378,68 @@ class RetryBudget(WireModel, frozen=True, extra="forbid"):
     attempts: Annotated[int, Field(description="How many attempts the budget allows.")]
     initial_delay_ms: Annotated[int, Field(alias="initialDelayMs", description="The delay before the second attempt, in milliseconds.")]
     max_delay_ms: Annotated[int, Field(alias="maxDelayMs", description="The longest delay between attempts, in milliseconds.")]
+
+
+class RetryRulesBoot(WireModel, frozen=True, extra="forbid"):
+    """
+    A boot pass or a bus request, asked about a response's status.
+    """
+
+    statuses: Annotated[list[HttpStatus], Field(description="The statuses the rule retries, in ascending order.")]
+
+
+class RetryRulesJob(WireModel, frozen=True, extra="forbid"):
+    """
+    A job's retry budget, asked about a response's status.
+    """
+
+    statuses: Annotated[list[HttpStatus], Field(description="The statuses the rule retries, in ascending order.")]
+    status_from: Annotated[
+        HttpStatus,
+        Field(alias="statusFrom", description="Every status at or above this one is retried too. It is above every status of `statuses`."),
+    ]
+
+
+class RetryRulesTransport(WireModel, frozen=True, extra="forbid"):
+    """
+    An HTTP client's request, asked about a response's status, the request's method, and whether it carries an `Idempotency-Key`. It is retried at one of `statuses` when it carries a key or its method is one of `idempotentMethods`, and at no other status.
+    """
+
+    statuses: Annotated[list[HttpStatus], Field(description="The statuses the rule retries, in ascending order.")]
+    idempotent_methods: Annotated[
+        list[str],
+        Field(
+            alias="idempotentMethods",
+            description="The methods a repeat of which cannot cause a second effect (RFC 9110 § 9.2.2), in capitals. A request's method is read in any case.",
+        ),
+    ]
+
+
+class RetryRulesRefresh(WireModel, frozen=True, extra="forbid"):
+    """
+    Exchanging a refresh token at its issuer, asked about the issuer's answer.
+    """
+
+    statuses: Annotated[list[HttpStatus], Field(description="The statuses the rule retries, in ascending order.")]
+    status_from: Annotated[
+        HttpStatus,
+        Field(alias="statusFrom", description="Every status at or above this one is retried too. It is above every status of `statuses`."),
+    ]
+    no_response: Annotated[
+        bool, Field(alias="noResponse", description="Whether the exchange is retried when the issuer gave no answer at all.")
+    ]
+
+
+class RetryRules(WireModel, frozen=True, extra="forbid"):
+    """
+    retry/rules.json: what each of the four retry rules retries, as sets. retry/cases.json's rows are examples of them.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    boot: RetryRulesBoot
+    job: RetryRulesJob
+    transport: RetryRulesTransport
+    refresh: RetryRulesRefresh
 
 
 type RootCurrent = Annotated[

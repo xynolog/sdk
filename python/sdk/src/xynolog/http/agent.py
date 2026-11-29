@@ -45,8 +45,7 @@ from xynolog.http.gateway_http import GET_CURRENT_USER, RETRY_AFTER, client_secr
 from xynolog.http.oauth import issuer_client, object_in, post_form, seconds_in, text_in
 from xynolog.identifiers import UserId
 from xynolog.required import read_as, said
-from xynolog.retry import RetryFacts, retry_after_ms, retry_with_backoff
-from xynolog.retry_rules import REFRESH
+from xynolog.retry import REFRESH, RetryFacts, retry_after_ms, retry_with_backoff
 from xynolog.session import refresh_delay, renew_when_due, renewal_delay
 from xynolog.timing import HTTP_REQUEST_TIMEOUT_MS, REFRESH_RETRY
 from xynolog.types import Fault, UserResponse
@@ -233,7 +232,7 @@ def _transient(error: XynologError) -> bool:
     """Whether a renewal that failed this way is worth another attempt.
 
     A renewal is a grant at the issuer, whose answer is the verdict
-    (`xynolog.retry_rules.REFRESH`): no answer, or one saying "not now", is worth
+    (`xynolog.retry.REFRESH`): no answer, or one saying "not now", is worth
     another; a refused grant is not, because the same account gets the same answer.
     """
     return REFRESH.retryable(RetryFacts(status=error.status, method="POST"))
@@ -362,7 +361,7 @@ class AgentToken:
         Each attempt renews `due` only while the agent still holds it: one
         renewed some other way meanwhile is not renewed again. One that fails
         is tried again inside the renewal budget when the failure is transient
-        (`xynolog.retry_rules.REFRESH`); spent or refused, the token is left as it is
+        (`xynolog.retry.REFRESH`); spent or refused, the token is left as it is
         and the next is due an interval later, by the schedule's floor.
         """
         try:

@@ -9,14 +9,21 @@ client keeps are `protocol/specs/src/client/timing.json`'s (`xynolog.timing`).
 import asyncio
 import random
 import re
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Final, final
 
+from xynolog._retry_rules import RULES
 from xynolog.errors import XynologError
 from xynolog.types import RetryBudget
 
 __all__ = [
+    "BOOT",
+    "JOB",
+    "REFRESH",
+    "RETRY_RULES",
+    "TRANSPORT",
     "RetryFacts",
     "RetryRule",
     "equal_jitter",
@@ -37,38 +44,71 @@ class RetryFacts:
 
 
 @final
-@dataclass(frozen=True, slots=True, kw_only=True)
+@dataclass(frozen=True, slots=True)
 class RetryRule:
-    """Which failures one context tries again: one rule of `protocol/specs/src/retry/rules.json`.
-
-    `xynolog.retry_rules` holds each rule's values.
-    """
+    """Which failures one context tries again."""
 
     name: str
-    """The rule's name in the table."""
-    statuses: tuple[int, ...]
-    """The statuses it retries."""
-    status_from: int | None
-    """When the rule states it, a status at or above which every status is retried too."""
-    idempotent_methods: tuple[str, ...] | None
-    """When the rule states them, the methods a repeat of which cannot cause a second effect: a request of
-    another method is retried only when it carries an `Idempotency-Key`. A rule that states none does not
-    ask about the request."""
-    no_response: bool
-    """Whether it retries a failure that had no response."""
+    retryable: Callable[[RetryFacts], bool]
 
-    def retryable(self, facts: RetryFacts) -> bool:
-        """Whether a failure of these facts is worth another attempt."""
-        if facts.status is None:
-            return self.no_response
-        if (
-            self.idempotent_methods is not None
-            and not facts.keyed
-            and (facts.method is None or facts.method.upper() not in self.idempotent_methods)
-        ):
-            return False
-        return facts.status in self.statuses or (self.status_from is not None and facts.status >= self.status_from)
 
+def _boot(facts: RetryFacts) -> bool:
+    return facts.status in RULES.boot.statuses
+
+
+BOOT: Final = RetryRule("boot", _boot)
+"""A boot pass or a bus request, where the peer is usually seconds from ready:
+the statuses that say "up, but not now". A `500` is not among them: replaying
+it re-runs whatever broke it."""
+
+
+def _transport(facts: RetryFacts) -> bool:
+    rule = RULES.transport
+    if facts.status is None:
+        return False
+    repeatable = facts.keyed or (facts.method is not None and facts.method.upper() in rule.idempotent_methods)
+    return repeatable and facts.status in rule.statuses
+
+
+TRANSPORT: Final = RetryRule("transport", _transport)
+"""An HTTP client's request. A retryable status applies only when a repeat
+cannot cause a second effect: its method cannot, or it carries an
+`Idempotency-Key`, whose repeat the server answers as it answered the first.
+An unkeyed POST answered `502` may already have been processed. A `401` is not
+retried: a refused credential is renewed before any rule is asked, and the
+same token gets the same answer."""
+
+
+def _refresh(facts: RetryFacts) -> bool:
+    rule = RULES.refresh
+    if facts.status is None:
+        return rule.no_response
+    return facts.status in rule.statuses or facts.status >= rule.status_from
+
+
+REFRESH: Final = RetryRule("refresh", _refresh)
+"""Exchanging a refresh token at its issuer. The issuer's answer is the verdict
+and its absence never is: no response at all, or one saying "not now", is
+transient; a refused grant, and any fault this rule does not name, is
+terminal, because trying again only delays a sign-in the person must perform
+anyway."""
+
+
+def _job(facts: RetryFacts) -> bool:
+    rule = RULES.job
+    return facts.status is not None and (facts.status in rule.statuses or facts.status >= rule.status_from)
+
+
+JOB: Final = RetryRule("job", _job)
+"""A job, which a worker failed, tried again: where not trying again discards
+paid work. A status from 500 up is retried here where a boot pass refuses it,
+because the alternative is throwing a long attempt away over one fault, and a
+retried job takes its units up where their cursors stand. A worker that
+classes a failure it was given a status for asks this rule whether it is
+`transient` (`FailureClass`)."""
+
+RETRY_RULES: Final[Mapping[str, RetryRule]] = MappingProxyType({rule.name: rule for rule in (BOOT, JOB, REFRESH, TRANSPORT)})
+"""Every rule this SDK keeps, by its name in the table."""
 
 _WHOLE_SECONDS: Final = re.compile(r"[0-9]+", re.ASCII)
 
