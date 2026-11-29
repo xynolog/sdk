@@ -35,7 +35,7 @@ states :: [CacheState ()]
 states = [Pending, Ready (), Failed (toException (ErrorCall "failed"))]
 
 fields :: Value -> KM.KeyMap Value
-fields (Object members) = members
+fields (Object held) = held
 fields _ = error "a client type's schema is not an object"
 
 member :: Text -> Value -> Value
