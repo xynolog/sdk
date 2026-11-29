@@ -963,7 +963,8 @@ func Read(ctx context.Context, origin, token string, resource api.ResourceId) er
   carries its payload's type: `xynolog.Emit`, `xynolog.Frames`,
   `xynolog.FramesOf` and `xynolog.Request` refuse another channel's payload,
   and a request's reply is its operation's result. By name, with JSON
-  objects, it is the `Wire`'s `EmitOn`, `FramesOn` and `RequestOf`.
+  objects, it is the transport's own `Emit` and `Frames`, and
+  `xynolog.RequestOf` over a transport.
 - **A request** waits for the stream to be open before it is sent, is
   answered once, and is abandoned by cancelling its context.
 - **Frames** are a sequence: each reader is given every one, in order, however

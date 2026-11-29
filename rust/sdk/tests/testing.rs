@@ -11,7 +11,7 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 use std::time::Duration;
-use xynolog::bus::{Bus, operation};
+use xynolog::bus::{self, operation};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientOptions, ClientTiming};
 use xynolog::errors::{SessionError, SessionErrorCode, TransportError, XynologError};
@@ -515,7 +515,6 @@ async fn a_reply_that_names_what_it_answers_for_names_what_its_request_named() {
         serde_json::from_value(gathered).expect("a gathered context")
     );
 
-    let bus = Bus::new(Arc::new(test.transport.clone()));
     let within = Duration::from_secs(5);
     let object = |value: Value| value.as_object().cloned().expect("an object");
     for (request, named, asked) in [
@@ -539,7 +538,7 @@ async fn a_reply_that_names_what_it_answers_for_names_what_its_request_named() {
         let mut replies = test.client.bus().frames(op.result);
         test.transport
             .queue_reply(request, [Some(json!("scripted"))]);
-        bus.request_of(op, object(asked.clone()), within)
+        bus::request(&test.transport, op, object(asked.clone()), within)
             .await
             .expect("it was scripted");
         let reply = tokio::time::timeout(Duration::from_millis(1), replies.next())
@@ -560,9 +559,14 @@ async fn a_reply_that_names_what_it_answers_for_names_what_its_request_named() {
     let mut replies = test.client.bus().frames(read.result);
     test.transport
         .queue_reply(read.request, [Some(json!("scripted"))]);
-    bus.request_of(read, object(json!({ "resourceId": "res-1" })), within)
-        .await
-        .expect("it was scripted");
+    bus::request(
+        &test.transport,
+        read,
+        object(json!({ "resourceId": "res-1" })),
+        within,
+    )
+    .await
+    .expect("it was scripted");
     let reply = tokio::time::timeout(Duration::from_millis(1), replies.next())
         .await
         .expect("the reply reached the client's bus")
@@ -579,10 +583,14 @@ async fn a_reply_that_names_what_it_answers_for_names_what_its_request_named() {
     let gather = operation("gather:resource-requested").expect("a registry operation");
     test.transport
         .queue_reply(gather.request, [Some(json!("scripted"))]);
-    let unanswerable = bus
-        .request_of(gather, object(json!({ "options": {} })), within)
-        .await
-        .expect_err("the request states no resourceId");
+    let unanswerable = bus::request(
+        &test.transport,
+        gather,
+        object(json!({ "options": {} })),
+        within,
+    )
+    .await
+    .expect_err("the request states no resourceId");
     assert!(
         message(unanswerable)
             .contains("the reply to gather:resource-requested names \"resourceId\""),

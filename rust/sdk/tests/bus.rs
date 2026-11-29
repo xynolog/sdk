@@ -3,9 +3,8 @@
 //! § Requests).
 
 use serde_json::{Map, Value, json};
-use std::sync::Arc;
 use std::time::Duration;
-use xynolog::bus::{Bus, Operation, operation};
+use xynolog::bus::{self, Operation, operation};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::errors::{TransportErrorCode, XynologError};
 use xynolog::testing::{FaultAction, FaultyTransport};
@@ -26,9 +25,8 @@ fn asking(resource: &str) -> Map<String, Value> {
         .expect("an object")
 }
 
-fn bus(schedule: Vec<FaultAction>) -> (Bus, FaultyTransport) {
-    let transport = FaultyTransport::new(BRIDGED_CHANNELS, schedule);
-    (Bus::new(Arc::new(transport.clone())), transport)
+fn faulty(schedule: Vec<FaultAction>) -> FaultyTransport {
+    FaultyTransport::new(BRIDGED_CHANNELS, schedule)
 }
 
 fn code(outcome: Result<Option<Value>, XynologError>) -> &'static str {
@@ -37,14 +35,17 @@ fn code(outcome: Result<Option<Value>, XynologError>) -> &'static str {
 
 #[tokio::test(start_paused = true)]
 async fn a_request_resolves_with_its_replys_response() {
-    let (bus, transport) = bus(vec![]);
+    let transport = faulty(vec![]);
     transport.queue_reply(read().request, [Some(json!({ "name": "r" })), None]);
     assert_eq!(
-        bus.request_of(read(), asking("r1"), WITHIN).await,
+        bus::request(&transport, read(), asking("r1"), WITHIN).await,
         Ok(Some(json!({ "name": "r" })))
     );
     // A reply that carries no response resolves with none.
-    assert_eq!(bus.request_of(read(), asking("r1"), WITHIN).await, Ok(None));
+    assert_eq!(
+        bus::request(&transport, read(), asking("r1"), WITHIN).await,
+        Ok(None)
+    );
     let log = transport.request_log();
     assert_eq!(log.len(), 2);
     assert!(log[0].correlation_id.is_some());
@@ -55,10 +56,10 @@ async fn a_request_resolves_with_its_replys_response() {
 
 #[tokio::test(start_paused = true)]
 async fn a_request_nobody_answers_times_out_and_is_tracked_no_more() {
-    let (bus, transport) = bus(vec![FaultAction::DropReply]);
+    let transport = faulty(vec![FaultAction::DropReply]);
     transport.queue_reply(read().request, [None]);
     assert_eq!(
-        code(bus.request_of(read(), asking("r1"), WITHIN).await),
+        code(bus::request(&transport, read(), asking("r1"), WITHIN).await),
         "bus.timeout"
     );
     assert!(transport.pending_replies().is_empty());
@@ -91,11 +92,11 @@ async fn a_failure_reply_fails_under_the_code_its_own_code_becomes() {
     cases.push((Some("not-invented-yet"), unrecognized, None));
     cases.push((None, unrecognized, None));
     for (stated, expected, kept) in cases {
-        let (bus, transport) = bus(vec![FaultAction::DropReply]);
+        let transport = faulty(vec![FaultAction::DropReply]);
         transport.queue_reply(read().request, [None]);
         let asked = tokio::spawn({
-            let bus = bus.clone();
-            async move { bus.request_of(read(), asking("r1"), WITHIN).await }
+            let transport = transport.clone();
+            async move { bus::request(&transport, read(), asking("r1"), WITHIN).await }
         });
         tokio::time::sleep(Duration::from_millis(1)).await;
         let correlation_id = transport.request_log()[0].correlation_id.clone();
@@ -143,11 +144,11 @@ async fn a_failure_reply_that_is_not_its_channels_is_refused_naming_its_fault() 
             "its `code` is malformed",
         ),
     ] {
-        let (bus, transport) = bus(vec![FaultAction::DropReply]);
+        let transport = faulty(vec![FaultAction::DropReply]);
         transport.queue_reply(read().request, [None]);
         let asked = tokio::spawn({
-            let bus = bus.clone();
-            async move { bus.request_of(read(), asking("r1"), WITHIN).await }
+            let transport = transport.clone();
+            async move { bus::request(&transport, read(), asking("r1"), WITHIN).await }
         });
         tokio::time::sleep(Duration::from_millis(1)).await;
         let correlation_id = transport.request_log()[0].correlation_id.clone();
@@ -179,9 +180,8 @@ async fn a_failure_reply_that_is_not_its_channels_is_refused_naming_its_fault() 
 
 #[tokio::test(start_paused = true)]
 async fn a_refused_emit_fails_the_request_as_the_transport_failed_it() {
-    let (bus, transport) = bus(vec![FaultAction::RejectEmit]);
-    let error = bus
-        .request_of(read(), asking("r1"), WITHIN)
+    let transport = faulty(vec![FaultAction::RejectEmit]);
+    let error = bus::request(&transport, read(), asking("r1"), WITHIN)
         .await
         .expect_err("the emit is refused");
     assert!(matches!(error, XynologError::Transport(_)), "{error:?}");
@@ -190,12 +190,12 @@ async fn a_refused_emit_fails_the_request_as_the_transport_failed_it() {
 
 #[tokio::test(start_paused = true)]
 async fn a_request_waits_for_the_stream_to_open_inside_its_own_deadline() {
-    let (bus, transport) = bus(vec![]);
+    let transport = faulty(vec![]);
     transport.queue_reply(read().request, [None, None]);
     transport.set_state(ConnectionState::Connecting);
     let asked = tokio::spawn({
-        let bus = bus.clone();
-        async move { bus.request_of(read(), asking("r1"), WITHIN).await }
+        let transport = transport.clone();
+        async move { bus::request(&transport, read(), asking("r1"), WITHIN).await }
     });
     tokio::time::sleep(Duration::from_secs(1)).await;
     assert!(
@@ -213,7 +213,7 @@ async fn a_request_waits_for_the_stream_to_open_inside_its_own_deadline() {
     // A stream that never opens: the wait is the request's deadline.
     transport.set_state(ConnectionState::Reconnecting);
     assert_eq!(
-        code(bus.request_of(read(), asking("r1"), WITHIN).await),
+        code(bus::request(&transport, read(), asking("r1"), WITHIN).await),
         "bus.timeout"
     );
     assert_eq!(transport.request_log().len(), 1, "it was never sent");
@@ -221,11 +221,11 @@ async fn a_request_waits_for_the_stream_to_open_inside_its_own_deadline() {
 
 #[tokio::test(start_paused = true)]
 async fn a_request_of_a_closed_bus_fails_at_once_and_sends_nothing() {
-    let (bus, transport) = bus(vec![]);
+    let transport = faulty(vec![]);
     transport.close().await;
     let started = tokio::time::Instant::now();
     assert_eq!(
-        code(bus.request_of(read(), asking("r1"), WITHIN).await),
+        code(bus::request(&transport, read(), asking("r1"), WITHIN).await),
         "bus.closed"
     );
     assert_eq!(started.elapsed(), Duration::ZERO);
@@ -234,11 +234,11 @@ async fn a_request_of_a_closed_bus_fails_at_once_and_sends_nothing() {
 
 #[tokio::test(start_paused = true)]
 async fn a_bus_closed_while_a_request_waits_fails_it_as_closed() {
-    let (bus, transport) = bus(vec![FaultAction::DropReply]);
+    let transport = faulty(vec![FaultAction::DropReply]);
     transport.queue_reply(read().request, [None]);
     let asked = tokio::spawn({
-        let bus = bus.clone();
-        async move { bus.request_of(read(), asking("r1"), WITHIN).await }
+        let transport = transport.clone();
+        async move { bus::request(&transport, read(), asking("r1"), WITHIN).await }
     });
     tokio::time::sleep(Duration::from_millis(1)).await;
     transport.close().await;
@@ -247,11 +247,11 @@ async fn a_bus_closed_while_a_request_waits_fails_it_as_closed() {
 
 #[tokio::test(start_paused = true)]
 async fn an_abandoned_request_is_tracked_no_more() {
-    let (bus, transport) = bus(vec![FaultAction::DropReply]);
+    let transport = faulty(vec![FaultAction::DropReply]);
     transport.queue_reply(read().request, [None]);
     let asked = tokio::spawn({
-        let bus = bus.clone();
-        async move { bus.request_of(read(), asking("r1"), WITHIN).await }
+        let transport = transport.clone();
+        async move { bus::request(&transport, read(), asking("r1"), WITHIN).await }
     });
     tokio::time::sleep(Duration::from_millis(1)).await;
     assert_eq!(transport.pending_replies().len(), 1);
@@ -267,11 +267,11 @@ async fn an_abandoned_request_is_tracked_no_more() {
 /// read the channel would find its reply evicted, and time out.
 #[tokio::test(start_paused = true)]
 async fn a_reply_buried_under_its_channels_traffic_is_still_delivered() {
-    let (bus, transport) = bus(vec![FaultAction::DropReply]);
+    let transport = faulty(vec![FaultAction::DropReply]);
     transport.queue_reply(read().request, [None]);
     let asked = tokio::spawn({
-        let bus = bus.clone();
-        async move { bus.request_of(read(), asking("r1"), WITHIN).await }
+        let transport = transport.clone();
+        async move { bus::request(&transport, read(), asking("r1"), WITHIN).await }
     });
     tokio::time::sleep(Duration::from_millis(1)).await;
     let correlation_id = transport.request_log()[0].correlation_id.clone();

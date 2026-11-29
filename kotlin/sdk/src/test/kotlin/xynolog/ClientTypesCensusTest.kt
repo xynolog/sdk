@@ -7,6 +7,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import xynolog.cache.CacheState
+import xynolog.transport.Delivered
 import xynolog.types.FrameRefusalReason
 import xynolog.types.JobCompleteCommand
 import xynolog.types.JobCreatedResultResponse
@@ -58,12 +59,17 @@ private fun branches(name: String, tag: String): Map<String, JsonElement> =
     }
 
 /**
- * The client types written by hand, each held to what states it: JobEvent
- * and CacheState, generic, to their schemas in
+ * The client types written by hand, each held to what states it: Delivered,
+ * JobEvent and CacheState, generic, to their schemas in
  * protocol/specs/src/client/types. A member or a branch either side gains or
  * loses fails.
  */
 class ClientTypesCensusTest {
+    @Test
+    fun deliveredHasTheSchemasMembers() {
+        assertEquals(properties(schema("Delivered")), held(Delivered::class.java))
+    }
+
     @Test
     fun jobEventHasTheSchemasBranchesEachOfItsMembers() {
         val branches = branches("JobEvent", "kind")

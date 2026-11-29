@@ -474,7 +474,7 @@ func (h *heldJob) answered(ctx context.Context, request bus.Channel, payload any
 	if err != nil {
 		return err
 	}
-	_, err = h.claims.links.wire.result(h.inTrace(ctx), request, object, h.claims.markCommitTimeout, nil)
+	_, err = result(h.inTrace(ctx), h.claims.links.transport, request, object, h.claims.markCommitTimeout, nil)
 	return err
 }
 
@@ -1172,7 +1172,7 @@ func claimed(ctx context.Context, l *links, accepts []api.JobFilter, timeout tim
 	if err != nil {
 		return Delivered[api.JobClaimedResult]{}, err
 	}
-	reply, err := l.wire.result(ctx, bus.JobClaim.Request().Channel(), object, timeout, nil)
+	reply, err := result(ctx, l.transport, bus.JobClaim.Request().Channel(), object, timeout, nil)
 	if err != nil {
 		return Delivered[api.JobClaimedResult]{}, err
 	}

@@ -539,7 +539,30 @@ let prefer_next_line orig next =
 let atom text shape =
   if String.length text <= shape.width then Some text else None
 
+(* What an expression is laid out as in a shape, while a chain may or may not
+   break: each is laid out once. A list's last item is tried in several
+   shapes, and each try lays out all it holds, so without this a nested shape
+   costs some power of its depth. An expression is its own key: one laid out
+   is the very one tried again. *)
+module Laid = Hashtbl.Make (struct
+  type t = expr * shape * bool
+
+  let equal (e, s, f) (e', s', f') = e == e' && s = s' && f = f'
+  let hash (e, s, f) = Hashtbl.hash (Hashtbl.hash e, s, f)
+end)
+
+let laid : string option Laid.t = Laid.create 1024
+
 let rec rewrite e shape =
+  let key = (e, shape, !force_one_line_chain) in
+  match Laid.find_opt laid key with
+  | Some r -> r
+  | None ->
+      let r = lay_out e shape in
+      Laid.replace laid key r;
+      r
+
+and lay_out e shape =
   match e with
   | Int n -> atom (string_of_int n) shape
   | Octal n -> atom (Printf.sprintf "0o%o" n) shape
@@ -1441,12 +1464,14 @@ let item_text = function
 (* A file: its opening comment lines, then its items. A blank line ending
    the file is none: rustfmt drops it. *)
 let text ~header items =
+  Laid.reset laid;
   let items = List.rev (List.drop_while (( = ) Blank) (List.rev items)) in
   String.concat "\n" (List.map line_comment header @ List.map item_text items)
   ^ "\n"
 
 (* One expression laid out at an indent, for the printer's tests. *)
 let expr_text ?(indent = 0) e =
+  Laid.reset laid;
   match rewrite e (indented indent) with
   | Some s -> s
   | None -> invalid_arg "Rust_syntax: an expression that does not fit"

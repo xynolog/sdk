@@ -75,6 +75,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `Bus` is typed alone. `Bus::emit_on` and `Bus::frames_on`
+  are gone: a channel named at run time is emitted on and read with the
+  transport's own `emit` and `frames`. `Bus::request_of` is
+  `bus::request(transport, operation, payload, within)`, over a transport,
+  as Python's and Kotlin's untyped request is. Protocol's wire leaves these
+  untyped members to the transport.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `xynolog::types::SearchState<R>`, which reads as well as writes and
   refuses a member the schema does not state. `xynolog::state::SearchState`

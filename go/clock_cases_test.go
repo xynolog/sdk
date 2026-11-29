@@ -452,9 +452,9 @@ func unansweredEmit(t *testing.T, _ clockGiven) clockSubject {
 // ended is told how it ended, unless the case was over first.
 func refusedRequest(t *testing.T, given clockGiven, ended func(err error)) *fakeGateway {
 	gateway := newFakeGateway(t, streamHeld, given.RetryAfterSeconds, []string{emitPath})
-	wire := xynolog.NewWire(gateway.transport(t))
+	transport := gateway.transport(t)
 	background(t, func(ctx context.Context) {
-		_, err := wire.RequestOf(ctx, bus.BrowseEventsRequested.Request().Channel(), map[string]any{"resourceId": "res-1"}, xynolog.DefaultClientTiming().BusRequestTimeout)
+		_, err := xynolog.RequestOf(ctx, transport, bus.BrowseEventsRequested.Request().Channel(), map[string]any{"resourceId": "res-1"}, xynolog.DefaultClientTiming().BusRequestTimeout)
 		if ctx.Err() == nil {
 			ended(err)
 		}
