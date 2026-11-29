@@ -4,13 +4,13 @@
     ".ocamlformat": "a389416000f8e8466aad27a9209661717699f30fd6fd6f8e36342f646e086354",
     "api.py": "56754abc5d864bb90351a67b139667d063c7cc67bec52776ae1f534c62222907",
     "dune-project": "d96caec7ee334602752aa523caaf2c34fc9fb521016454ea4d7b36c690dc64ce",
-    "dune-workspace": "438506487c4eda554c0910f3678debdc577581ab2b5ecc2d8e60bfd7420d35d8",
+    "dune-workspace": "a05168a2b2240ae9270cea5abbd2e8613ae48f8f3dd7f65c46e3a5424224bb84",
     "dune.lock/alcotest.1.9.1.pkg": "73922332861e22a3d354aad41ab3e58b637b4bf6ddb04f65bbef1ddca728e34d",
     "dune.lock/ambient-context-eio.0.2.pkg": "78fd6f543af740d9ea110059e4f27eb4b5fe66e4b1a74b30f4eec66788c9c36a",
     "dune.lock/ambient-context.0.2.pkg": "e920dec2a08ef6fc257aa5787806d3d4562604579a2381a522bbee04571d74c9",
     "dune.lock/angstrom.0.16.1.pkg": "307c2f47215ebe9649c08b2a672584c176e3380e988bbe5e9ccb03d48c331b96",
     "dune.lock/asn1-combinators.0.3.3.pkg": "88a88f26ba7a1e4801443ca4d6b87053961dcf074137819c66e118098642475b",
-    "dune.lock/astring.0.8.5.pkg": "ebb30ed3187c86f70f4ef99d905f81af1a14832c07c8a86e1b83ca8ba15b5e7d",
+    "dune.lock/astring.0.8.5.pkg": "52db955212dddf7b1ef54ea386ed112643d95da90ccddb35eb03d85467576f8d",
     "dune.lock/base-domains.base.pkg": "f1f6fc31db56c8aac884ac5bb6251955297ba56112a765f0fe271966682c7b57",
     "dune.lock/base-threads.base.pkg": "4104e7dfca350cc463bd7236ccc1f0193a620c5d29d4256f441ad6cf53a0b652",
     "dune.lock/base-unix.base.pkg": "4104e7dfca350cc463bd7236ccc1f0193a620c5d29d4256f441ad6cf53a0b652",
@@ -18,7 +18,7 @@
     "dune.lock/base64.3.5.2.pkg": "19b4706bfcb7f310349887878b64c4edab99fe2fbf23c5c4b29e4bde67ac8b0f",
     "dune.lock/bigstringaf.0.10.0.pkg": "12faef77bbefcb4003cf7b624febcd3e3c1427bff8e3a3e4c94651c3854927d9",
     "dune.lock/bisect_ppx_ng.3.0.0.pkg": "1e53487ac6234bd6a888f1ac162d48f418ef1b9c198168e74828732b3fefac1e",
-    "dune.lock/cmdliner.2.1.1.pkg": "4b67c4f4ee38a905fc8c6a66f90046bc5430b26343b2c56b98c7b13e532fec37",
+    "dune.lock/cmdliner.2.1.1.pkg": "fe0e593934eb6a38065081a5a6c4208601103e5ba3204ba83a02fac7dd6e4f0b",
     "dune.lock/cohttp-eio.6.3.0.pkg": "41990858058d1092aad621c4fba65a5e73dafe4f9b6c7ca4899b88b13dccee1b",
     "dune.lock/cohttp.6.3.0.pkg": "21ab8c7cdc0106fe90164969fdf34b2d9b3d30d71ca7b748f1f1cfaf8d6b1492",
     "dune.lock/compiler-cloning.enabled.pkg": "a8ca1a9ea364e755c48f4971fb7bbb7e070f37643b65ff1aaa564032c61de6e9",
@@ -38,22 +38,22 @@
     "dune.lock/eio_main.1.6.pkg": "beb24e257853625fea6b06902e183793456bc7ce5818194e17d20af34dfb0b67",
     "dune.lock/eio_posix.1.6.pkg": "91e5cb8d2106c20cd720155b2c26ddb2de6f81c4421435513f3ebfc8e0492026",
     "dune.lock/eqaf.0.10.pkg": "71a5982cc24da187fc4bd9d9389c0372f681d7b6395480623158bd91be338179",
-    "dune.lock/fmt.0.11.0.pkg": "2fd6d6e969ddfeec08b704606fca7bef9af9b971b023e36a3010ff8a2326cdd1",
+    "dune.lock/fmt.0.11.0.pkg": "73fcef698bc8f48b36c01fcd34b3c40f281d64d62515a0b7b94653993191e6b8",
     "dune.lock/gmap.0.3.0.pkg": "57c51719ddc9bc7a3f1910a1e3d7bb25f9cbec2ddc04dd6e52ceae45c6f2b641",
-    "dune.lock/hmap.0.8.1.pkg": "5f933ed0af396119e58caf1c2c328f4e5c4485f750eb6463b446bc5ef9258b34",
+    "dune.lock/hmap.0.8.1.pkg": "2bc95342fded2e4430f3b2b791700c7de46a95e0ddaee65410d0e0fcc82cd494",
     "dune.lock/http.6.3.0.pkg": "1dcfa53ccd75d9a05efe15658770c22374a17f53783a938569adb3a0ee827787",
     "dune.lock/iomux.0.4.pkg": "d139c9404b8fa7c34eea329e939f83fe4f15faf039aa0325cb0e8852af2c01fe",
     "dune.lock/ipaddr.5.6.2.pkg": "f451a2ce111b990e7fb37f3d792f9cee278af9fd010c041c80c98fc41539b66f",
     "dune.lock/kdf.1.1.2.pkg": "d4639b3daa24b7ec9dc0d903a8ebbfa27e8c4e6aa7834cc1b07cd9efff5c5906",
-    "dune.lock/lock.dune": "22a798259ee6c9f2dd4f62db929705d625fa31f5e82c902dcceebfb92467ed50",
-    "dune.lock/logs.0.10.0.pkg": "31c8fe5814797a85b22673c2fc3d337d1ef59173ee8cfd86c6060cf3012f5d04",
+    "dune.lock/lock.dune": "82d0eba8e1df151941ae12ccced54f0756ae7b5d11897d24f7fb889e8b6e00a7",
+    "dune.lock/logs.0.10.0.pkg": "4e9427d8102074fe1dd89df8524b9cd3440ee006ed8865b194452b01349cc5e2",
     "dune.lock/lwt-dllist.1.1.0.pkg": "72cb6b9b6d506bf02178e3a0c2c0ee6fb529d8fddc9f4c339e273baa2fa3ec65",
     "dune.lock/macaddr.5.6.2.pkg": "5eb4292c994af7d587b64ad9459851d0adcf02c19b958e0a4c7182090ad182f3",
     "dune.lock/mirage-crypto-ec.2.4.1.pkg": "3fe83aefa2cea067868bea108d4d6c009a44c22c106bb02223c180ef2f4ee6f4",
     "dune.lock/mirage-crypto-pk.2.4.1.pkg": "1bea08d2cb26371834622ba888470be4f433f6d985d538a33fb47759a01613b7",
     "dune.lock/mirage-crypto-rng.2.4.1.pkg": "36e3a25662d6871e4d866617d9b22eb3e4472ad1647b82a0b6adf8c826b88859",
     "dune.lock/mirage-crypto.2.4.1.pkg": "171005ea5d25f2247c79a7d6a6d5f23524e0bc9e283ff8bb4debba702edb24d9",
-    "dune.lock/mtime.2.2.0.pkg": "22be1478775c4804c1c6c17d7c8c3255da39f16828b0aec1dd36fc157e3e90cd",
+    "dune.lock/mtime.2.2.0.pkg": "5c4c842376763b9ebc3c973a6f335176de68fa94d401881d3db994f1e4edef25",
     "dune.lock/ocaml-base-compiler.5.5.2.pkg": "09bd1c13914f8a385ee1714b3321a9fbcb44a46c830c901b62b52f85dcd218dc",
     "dune.lock/ocaml-compiler-libs.v0.17.0.pkg": "6bbd3f807c164506e60c1c476a1fc3f64ff1dce3c85fed499374ee60eff2c283",
     "dune.lock/ocaml-compiler.5.5.2.pkg": "a735e08727f125b2815a47654330527c6943d594d78b078b1fe086be9ec85a51",
@@ -73,7 +73,7 @@
     "dune.lock/ppxlib.0.39.0.pkg": "2ec68132fc8ea8e9d4daa91967528ca79a3e2c7b807db2ebd86fad0dfa419bd2",
     "dune.lock/ppxlib_jane.v0.17.4.pkg": "fcc07028d9715ea2b2cc4bfb9c9123d5ad70b146aaf6bbabc9f41bdc1014b280",
     "dune.lock/psq.0.2.1.pkg": "476f41ec72331e5e2f5e9b85aaa8a16c8f94be2fb4411e9461375b6495ca41cd",
-    "dune.lock/ptime.1.2.0.pkg": "efc6c31948ac5c7aed1e75923107aaa62d919aeb663d10eae227558b10c4ee61",
+    "dune.lock/ptime.1.2.0.pkg": "0bb3dab571f2c6bb560919a29e58232c0b3008afda7f931dfc204318dbdb2319",
     "dune.lock/qcheck-core.0.91.pkg": "0dc605143a928d2b547bcd044e19a502a3237aea3d8b6b709fc26e22d02b1964",
     "dune.lock/qcheck-ounit.0.91.pkg": "9e7c753d135a63ccd1cfc7c7dc6dd15d48eea6aa174dd9d385b04d758ed8d059",
     "dune.lock/qcheck.0.91.pkg": "ff0cbabe7ff7297f53f1b5782d0657d4e1c9331c30ed428a4b29751667ade58c",
@@ -85,12 +85,12 @@
     "dune.lock/thread-table.1.0.0.pkg": "70899d87635075dbe6d6c46108b11b52ddf4d6f61317383321cbbaf73b2dd795",
     "dune.lock/tls-eio.2.1.5.pkg": "dd097a476846bc38d1c5caa41dc15e3170951caeb79f2c9e2295cc8b265091c7",
     "dune.lock/tls.2.1.5.pkg": "bd652a68cb562d6b20da4d20307f34bffbb50c03c9684c1498f1b89feec9867e",
-    "dune.lock/topkg.1.1.1.pkg": "fdd3d82aa7b4e92694524ca74707135b294402855238a59977455eefe8b2ec78",
+    "dune.lock/topkg.1.1.1.pkg": "4ab90ea013441c1c685c859dacc5856e9b66c39a58d4a01dc0e164f0bccc789b",
     "dune.lock/uri-sexp.4.4.0.pkg": "0a29f51bbc95afb335598b7c105a9ddae7d336265b02456ef37abe276dd33240",
     "dune.lock/uri.4.4.0.pkg": "26c08c2fb617ee2e2e6aca5c0a08015da8f9a1fd942ac164952aac26e3a631bb",
     "dune.lock/uring.2.15.0.pkg": "6c2d8c8c6bab74af39a709e43c877a90834379d62e7999c7d84973c857a6f4c7",
-    "dune.lock/uucp.18.0.0.pkg": "a0d698f28f00e8b27b94935d751933b735de24187541ab10a2faf0656d6f2f05",
-    "dune.lock/uutf.1.0.4.pkg": "d39955c5edb88ba160e8ae6ecd8b254a8f18af6743e6bbf969e08b493a7da49d",
+    "dune.lock/uucp.18.0.0.pkg": "5aa127386171dc02cbac77d14edb558f9318ecdfe589a46dabe16ddfcb8e5185",
+    "dune.lock/uutf.1.0.4.pkg": "93a36d26c4609a113b8b85473ec40faf01855e5227ae30fe32d00f9aa896a012",
     "dune.lock/x509.1.2.0.pkg": "57d1481d367b6687543ebab5b194f2b4ce6eb4509d70354cbfbac22a1744fb8e",
     "dune.lock/yojson.3.0.0.pkg": "d1536ef266187c4f3c66bbcef7998bac8497c175450463e075b552e0e99dc3a3",
     "dune.lock/zarith.1.14.pkg": "fd76eda421de026914a0de1c4d81d4140fd0d685f596dfe5aae1a5b83f06b75c",
@@ -120,8 +120,8 @@
     "lib/claims.mli": "4996e729b6dc400b97b4854e7f00e3b07e8a5a956d67441d2bd6f54d0250cf2d",
     "lib/client.ml": "bd8b8934d2931bd1037c34763287324828ae26e726ecaa832e3e11cbc91340ad",
     "lib/client.mli": "6e08b6b7851820acced98ca320e6ec093455f2d0340828149b2f43e255d30e39",
-    "lib/client_core.ml": "57e9fbee449ba234b23404593bd1a97d997de3d832dfc1a1c4658f68b472707f",
-    "lib/client_core.mli": "4084cc272d79b25a0848c9fed33d6ed40e0379c74742555f03c58aadb4358f57",
+    "lib/client_core.ml": "081af437102efd117116a3b8ba208cfb7e5e8ffee9e057744e945b73b7e61ba1",
+    "lib/client_core.mli": "0bb676229e3e30296a7d59a9a59d12f32ead9f0658ece9b8d7cde833193dfb83",
     "lib/client_query.ml": "3b6ac0b18f6355d48c820f630413af174a5cb395a3dce5af93d9f4f8a55e2785",
     "lib/client_record.ml": "d09a4ac6b0d5158b9250a03ae798ff8237d2f2ef5c1482990ffb1f3f9b207f77",
     "lib/client_timing.ml": "d2e1c504c3f2fc6a9f5941244cb241b4d12aaacf236e3195b447b3e19bd6fe84",
@@ -138,7 +138,7 @@
     "lib/dune": "1518991b807af927b4e71d57d6097ef120d03f5e773f5ea4adf31ac6baa9f4a6",
     "lib/embedding_requests.ml": "cae3ff1469b45d5421de0048d70e2fea9d2f0e5f5a060de176910b70aefec950",
     "lib/encoding_facts.ml": "dc9602d08894d9a3bd5334cb3254218f7a74dad0528d552acb00cec4061bb9bb",
-    "lib/enums.ml": "599d400d6ca0662532b1fd92408ada95169b35e90332507fea551606b42c0359",
+    "lib/enums.ml": "df654e2df0c385a41f06929f4b15365c01fd538d0a90aaaa4efc234e1860c6ee",
     "lib/error_codes.ml": "42a5f061d3acb50b47b870155c09f7f30066db6474099917d76fe946003e3a00",
     "lib/frame.ml": "6e0ba59a959758ccdc672cec1d8d802be2f882a5d1354ded4e5ab21398716d54",
     "lib/gateway_http.ml": "cbcd0c640321c0ec910cb7f23f3991a766b24587e8b4e0dcb0c9870ab43cf251",
@@ -146,7 +146,7 @@
     "lib/gateway_messages.ml": "25f713862810dc3325fd6068e96c752bc0765e6eaa4ca8956cbe012a22764765",
     "lib/gateway_response_headers.ml": "ec26450be954b4758c1ac2d5e0568cc0d89feb3fecde9097a33c254b32ed6275",
     "lib/gather.ml": "79ce316d7cb74f60d07da80acbf3570d57ba949e4a3fbec81e4da34a6ca9ce6f",
-    "lib/gather_state.ml": "4e94866590cf17cbea721e7f69b018209eb884208d93e772920fb6e28c055f26",
+    "lib/gather_state.ml": "b2c08c9ffb9cfd9a4169fdd988be8291f31428b2f6d84160633c7e490c6803f2",
     "lib/gather_state.mli": "f5da939b80588f462f13befe2c6974e46448be17e64bb43bfaabfaf848cfe6ae",
     "lib/graph_schema.ml": "60629639fec1c9666f455a28e28eb511500f519c604d138363bd3b6246837c40",
     "lib/held_job_members.ml": "956498482537e526b9c0a187437d0c7342ac30423088d882eff2600fc46d097f",
@@ -173,17 +173,17 @@
     "lib/log_facts.ml": "1bf6dc1bb379d78ebf88e28eaad640364552b8f2f469926f7f62333313d04d97",
     "lib/mark.ml": "7bb5dc6de229d81c29c5349f719a2902263b1026d02a10e274facc4781d82b82",
     "lib/mark.mli": "daa70a35284997cf8b5796bda5f3262c19e8690a40090dc415729c4e3dddbbb3",
-    "lib/mark_state.ml": "8b90c42dfaa937d0f5eb09e20371c16fbe2e347a8681f45c5f2636281980482c",
+    "lib/mark_state.ml": "90f4c1457e0b5d76a30ba5ce5659b247d8f3bf3ff1f03bfe0c7589f4b9e8eba8",
     "lib/mark_state.mli": "f58f22c5da0e978832c2dbfa15f1554472912379a798135f81640b812c25c90d",
     "lib/match.ml": "688566865cf768c0b4bfb6cddeda957366e7dedce57ddd19d8a2588927f821e6",
     "lib/match.mli": "54ac094a6a9f8e8a09b7bc5f175ae198788c3d82b9b80a1f7efc9014fd135179",
-    "lib/match_state.ml": "8d3d588b7ab99009b18a659570975d30f14c349e9c6aedd145e84333c7720107",
+    "lib/match_state.ml": "d1239e06e357974f00824f4afdf5d3a1d0fb1e77752284977b2bf18ddbb79b1d",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
     "lib/media_facts.ml": "462bb526a754d71c947d838d618ffdc3ad255ab8b61307ac3aa05ddc498fcf2a",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "5f824077be42f50607e9645c741c20569860708b2a8fcfe7188a8e643267ebaf",
-    "lib/models.mli": "9517568403e77e5ff45dd0d011ae388d053208014157ce48c84803e61e4068c1",
+    "lib/models.ml": "be63445cea6b22b27db843b393f4a288bf7b7dee74acee23b5bf2fcd9f3070ae",
+    "lib/models.mli": "46de481a5064a14b2d48858e849563f6f38b0f17b9b07f3a44630505e4d19135",
     "lib/namespace_methods.ml": "37178853cd16d5975132820d07bf0ee703039b946557167dd39560f0b5025147",
     "lib/oauth.ml": "d908e2497f7a14f92a98e35cd9be8b92f717faaa2e20480e703efd6fb8ef09a0",
     "lib/oauth.mli": "b535175120377dd42d5d60ce71dbf893b51839f4fe61db06135f6f525728543d",
@@ -193,8 +193,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "19a654dd8a7c61a4a60bfb6306c7c7c0f8ce41fc13fa06178361ca7f1f9dd180",
     "lib/record_reader.mli": "8fb0c34c1116a5ab43113c3c0d0b24bd5ed5bfa1e3137b210938f098c0bd0bbd",
-    "lib/records.ml": "e19922fc9c32ce7722a6ce2480538d96361cd26a2cac09c58ad043ec4e82613f",
-    "lib/records.mli": "8ce17fe7d72a47b592db5e1981b4157a7d43d3e473288d5f90f10ed552bafddf",
+    "lib/records.ml": "a697f5e69af3facf5de6d9c1e7170e771f0d01b96f8bde2d378f53c9cd8fb620",
+    "lib/records.mli": "6c1c5e570c742b294d236e3daaa67be060bd91381e77f8173bc2e15cb438e904",
     "lib/redirect_sign_in.ml": "80c9bafb2de127baf0cd4f7148041d5445e442b17737be235afdee854eb821e9",
     "lib/refusals.ml": "c0a3bde6ba2077f34560c132a6c6feaa6d33c2d4cae8f01aeb668497dd6e61ca",
     "lib/registry.ml": "b0ae885fbe618775bb821efbba0a6acd233557ba043cfa160ba1469994e86e7f",
@@ -208,7 +208,7 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "1a446ac9da40c767de40d10e730552081bb9c3a8d405140d0c9d6fa9dde5e793",
     "lib/schema_shape.ml": "d81d5e9313ecb2bb7cb3613072538c36290c95c879c9cfe168d6f2b7e97b74ee",
-    "lib/schema_shapes.ml": "a52a4badc1944509e0a3d438a1d4803e4053592aead1f4bd4c979d0f14d0867e",
+    "lib/schema_shapes.ml": "8d68aa893b010c0b6407e596c7370502bc2ab32cc8d80c9a76cb859732ebd599",
     "lib/search_pipeline.ml": "c686787cea18854164219082e02d586aa34f7a0801c876cb011648bd72222ba0",
     "lib/search_pipeline.mli": "8569d48ac54fb0e5b0165613f479fce0d4dcd897d89dae4699c8d25f6d5db0d3",
     "lib/selector.ml": "f631bad7d16a82910665c02614d271aa21ec4e8f8262848c82b360f95072e07a",
@@ -1996,6 +1996,1153 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Enums.Channel_name",
+      "declaration": "module Channel_name :\n  sig\n    type t =\n        Yield_created\n      | Yield_cloned\n      | Yield_updated\n      | Yield_moved\n      | Yield_representation_added\n      | Yield_representation_removed\n      | Yield_create\n      | Yield_clone_persist\n      | Yield_update\n      | Yield_clone\n      | Yield_clone_token_requested\n      | Yield_clone_resource_requested\n      | Yield_clone_create\n      | Yield_create_ok\n      | Yield_create_failed\n      | Yield_clone_persist_ok\n      | Yield_clone_persist_failed\n      | Yield_update_ok\n      | Yield_update_failed\n      | Yield_clone_token_generated\n      | Yield_clone_token_failed\n      | Yield_clone_resource_result\n      | Yield_clone_resource_failed\n      | Yield_clone_created\n      | Yield_clone_create_failed\n      | Mark_added\n      | Mark_removed\n      | Mark_body_updated\n      | Mark_entity_tag_added\n      | Mark_entity_tag_removed\n      | Mark_archived\n      | Mark_unarchived\n      | Mark_create_request\n      | Mark_delete\n      | Mark_update_body\n      | Mark_archive\n      | Mark_unarchive\n      | Mark_update_entity_types\n      | Mark_create_ok\n      | Mark_create_failed\n      | Mark_commit\n      | Mark_commit_ok\n      | Mark_commit_failed\n      | Mark_delete_ok\n      | Mark_delete_failed\n      | Mark_archive_ok\n      | Mark_archive_failed\n      | Mark_unarchive_ok\n      | Mark_unarchive_failed\n      | Mark_update_entity_types_ok\n      | Mark_update_entity_types_failed\n      | Mark_body_update_failed\n      | Mark_requested\n      | Mark_submit\n      | Mark_delegate_timeout\n      | Mark_create_error\n      | Mark_delete_error\n      | Bind_body_error\n      | Frame_entity_type_added\n      | Frame_tag_schema_added\n      | Frame_add_entity_type\n      | Frame_add_tag_schema\n      | Frame_entity_type_add_ok\n      | Frame_entity_type_add_failed\n      | Frame_tag_schema_add_ok\n      | Frame_tag_schema_add_failed\n      | Principal_profiled\n      | Principal_profile\n      | Bind_initiate\n      | Bind_update_body\n      | Bind_body_updated\n      | Bind_body_update_failed\n      | Match_search_requested\n      | Match_search_results\n      | Match_search_failed\n      | Match_resources_requested\n      | Match_resources_result\n      | Match_resources_failed\n      | Match_limits_requested\n      | Match_limits_result\n      | Match_limits_failed\n      | Gather_requested\n      | Gather_complete\n      | Gather_failed\n      | Gather_resource_requested\n      | Gather_resource_complete\n      | Gather_resource_failed\n      | Gather_summary_requested\n      | Gather_summary_result\n      | Gather_summary_failed\n      | Gather_referenced_by_requested\n      | Gather_referenced_by_result\n      | Gather_referenced_by_failed\n      | Gather_limits_requested\n      | Gather_limits_result\n      | Gather_limits_failed\n      | Browse_resource_requested\n      | Browse_resource_result\n      | Browse_resource_failed\n      | Browse_resources_requested\n      | Browse_resources_result\n      | Browse_resources_failed\n      | Browse_annotation_requested\n      | Browse_annotation_result\n      | Browse_annotation_failed\n      | Browse_events_requested\n      | Browse_events_result\n      | Browse_events_failed\n      | Browse_annotation_history_requested\n      | Browse_annotation_history_result\n      | Browse_annotation_history_failed\n      | Browse_entity_types_requested\n      | Browse_entity_types_result\n      | Browse_entity_types_failed\n      | Browse_tag_schemas_requested\n      | Browse_tag_schemas_result\n      | Browse_tag_schemas_failed\n      | Browse_engines_requested\n      | Browse_engines_result\n      | Browse_engines_failed\n      | Browse_profiles_requested\n      | Browse_profiles_result\n      | Browse_profiles_failed\n      | Browse_kb_requested\n      | Browse_kb_result\n      | Browse_kb_failed\n      | Browse_directory_requested\n      | Browse_directory_result\n      | Browse_directory_failed\n      | Browse_click\n      | Browse_resource_open\n      | Browse_resource_viewed\n      | Browse_entity_type_clicked\n      | Panel_toggle\n      | Panel_open\n      | Panel_close\n      | Shell_sidebar_toggle\n      | Tabs_close\n      | Tabs_reorder\n      | Nav_link_clicked\n      | Nav_push\n      | Nav_external\n      | Beckon_hover\n      | Beckon_focus\n      | Beckon_sparkle\n      | Job_started\n      | Job_assigned\n      | Job_completed\n      | Job_failed\n      | Job_start\n      | Job_assign\n      | Job_report_progress\n      | Job_complete\n      | Job_fail\n      | Job_checkpoint\n      | Job_queued\n      | Job_cancel_requested\n      | Job_cancel\n      | Job_limits_requested\n      | Job_limits_result\n      | Job_limits_failed\n      | Job_status_requested\n      | Job_create\n      | Job_claim\n      | Job_status_result\n      | Job_status_failed\n      | Job_created\n      | Job_create_failed\n      | Job_claimed\n      | Job_claim_failed\n      | Job_cancel_ok\n      | Job_cancel_failed\n      | Weave_applied\n      | Smelt_settled\n      | Weave_rebuild\n      | Weave_rebuild_ok\n      | Weave_rebuild_failed\n      | Smelt_rebuild_anchors\n      | Smelt_rebuild_anchors_ok\n      | Smelt_rebuild_anchors_failed\n      | Settings_theme_changed\n      | Settings_line_numbers_toggled\n      | Settings_locale_changed\n      | Settings_hover_delay_changed\n      | Bus_resume_gap\n      | Session_joined\n      | Session_left\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Enums.Channel_name.t",
+      "declaration": "type t =\n    Yield_created\n  | Yield_cloned\n  | Yield_updated\n  | Yield_moved\n  | Yield_representation_added\n  | Yield_representation_removed\n  | Yield_create\n  | Yield_clone_persist\n  | Yield_update\n  | Yield_clone\n  | Yield_clone_token_requested\n  | Yield_clone_resource_requested\n  | Yield_clone_create\n  | Yield_create_ok\n  | Yield_create_failed\n  | Yield_clone_persist_ok\n  | Yield_clone_persist_failed\n  | Yield_update_ok\n  | Yield_update_failed\n  | Yield_clone_token_generated\n  | Yield_clone_token_failed\n  | Yield_clone_resource_result\n  | Yield_clone_resource_failed\n  | Yield_clone_created\n  | Yield_clone_create_failed\n  | Mark_added\n  | Mark_removed\n  | Mark_body_updated\n  | Mark_entity_tag_added\n  | Mark_entity_tag_removed\n  | Mark_archived\n  | Mark_unarchived\n  | Mark_create_request\n  | Mark_delete\n  | Mark_update_body\n  | Mark_archive\n  | Mark_unarchive\n  | Mark_update_entity_types\n  | Mark_create_ok\n  | Mark_create_failed\n  | Mark_commit\n  | Mark_commit_ok\n  | Mark_commit_failed\n  | Mark_delete_ok\n  | Mark_delete_failed\n  | Mark_archive_ok\n  | Mark_archive_failed\n  | Mark_unarchive_ok\n  | Mark_unarchive_failed\n  | Mark_update_entity_types_ok\n  | Mark_update_entity_types_failed\n  | Mark_body_update_failed\n  | Mark_requested\n  | Mark_submit\n  | Mark_delegate_timeout\n  | Mark_create_error\n  | Mark_delete_error\n  | Bind_body_error\n  | Frame_entity_type_added\n  | Frame_tag_schema_added\n  | Frame_add_entity_type\n  | Frame_add_tag_schema\n  | Frame_entity_type_add_ok\n  | Frame_entity_type_add_failed\n  | Frame_tag_schema_add_ok\n  | Frame_tag_schema_add_failed\n  | Principal_profiled\n  | Principal_profile\n  | Bind_initiate\n  | Bind_update_body\n  | Bind_body_updated\n  | Bind_body_update_failed\n  | Match_search_requested\n  | Match_search_results\n  | Match_search_failed\n  | Match_resources_requested\n  | Match_resources_result\n  | Match_resources_failed\n  | Match_limits_requested\n  | Match_limits_result\n  | Match_limits_failed\n  | Gather_requested\n  | Gather_complete\n  | Gather_failed\n  | Gather_resource_requested\n  | Gather_resource_complete\n  | Gather_resource_failed\n  | Gather_summary_requested\n  | Gather_summary_result\n  | Gather_summary_failed\n  | Gather_referenced_by_requested\n  | Gather_referenced_by_result\n  | Gather_referenced_by_failed\n  | Gather_limits_requested\n  | Gather_limits_result\n  | Gather_limits_failed\n  | Browse_resource_requested\n  | Browse_resource_result\n  | Browse_resource_failed\n  | Browse_resources_requested\n  | Browse_resources_result\n  | Browse_resources_failed\n  | Browse_annotation_requested\n  | Browse_annotation_result\n  | Browse_annotation_failed\n  | Browse_events_requested\n  | Browse_events_result\n  | Browse_events_failed\n  | Browse_annotation_history_requested\n  | Browse_annotation_history_result\n  | Browse_annotation_history_failed\n  | Browse_entity_types_requested\n  | Browse_entity_types_result\n  | Browse_entity_types_failed\n  | Browse_tag_schemas_requested\n  | Browse_tag_schemas_result\n  | Browse_tag_schemas_failed\n  | Browse_engines_requested\n  | Browse_engines_result\n  | Browse_engines_failed\n  | Browse_profiles_requested\n  | Browse_profiles_result\n  | Browse_profiles_failed\n  | Browse_kb_requested\n  | Browse_kb_result\n  | Browse_kb_failed\n  | Browse_directory_requested\n  | Browse_directory_result\n  | Browse_directory_failed\n  | Browse_click\n  | Browse_resource_open\n  | Browse_resource_viewed\n  | Browse_entity_type_clicked\n  | Panel_toggle\n  | Panel_open\n  | Panel_close\n  | Shell_sidebar_toggle\n  | Tabs_close\n  | Tabs_reorder\n  | Nav_link_clicked\n  | Nav_push\n  | Nav_external\n  | Beckon_hover\n  | Beckon_focus\n  | Beckon_sparkle\n  | Job_started\n  | Job_assigned\n  | Job_completed\n  | Job_failed\n  | Job_start\n  | Job_assign\n  | Job_report_progress\n  | Job_complete\n  | Job_fail\n  | Job_checkpoint\n  | Job_queued\n  | Job_cancel_requested\n  | Job_cancel\n  | Job_limits_requested\n  | Job_limits_result\n  | Job_limits_failed\n  | Job_status_requested\n  | Job_create\n  | Job_claim\n  | Job_status_result\n  | Job_status_failed\n  | Job_created\n  | Job_create_failed\n  | Job_claimed\n  | Job_claim_failed\n  | Job_cancel_ok\n  | Job_cancel_failed\n  | Weave_applied\n  | Smelt_settled\n  | Weave_rebuild\n  | Weave_rebuild_ok\n  | Weave_rebuild_failed\n  | Smelt_rebuild_anchors\n  | Smelt_rebuild_anchors_ok\n  | Smelt_rebuild_anchors_failed\n  | Settings_theme_changed\n  | Settings_line_numbers_toggled\n  | Settings_locale_changed\n  | Settings_hover_delay_changed\n  | Bus_resume_gap\n  | Session_joined\n  | Session_left",
+      "representation": "variant",
+      "constructors": [
+        "Yield_created",
+        "Yield_cloned",
+        "Yield_updated",
+        "Yield_moved",
+        "Yield_representation_added",
+        "Yield_representation_removed",
+        "Yield_create",
+        "Yield_clone_persist",
+        "Yield_update",
+        "Yield_clone",
+        "Yield_clone_token_requested",
+        "Yield_clone_resource_requested",
+        "Yield_clone_create",
+        "Yield_create_ok",
+        "Yield_create_failed",
+        "Yield_clone_persist_ok",
+        "Yield_clone_persist_failed",
+        "Yield_update_ok",
+        "Yield_update_failed",
+        "Yield_clone_token_generated",
+        "Yield_clone_token_failed",
+        "Yield_clone_resource_result",
+        "Yield_clone_resource_failed",
+        "Yield_clone_created",
+        "Yield_clone_create_failed",
+        "Mark_added",
+        "Mark_removed",
+        "Mark_body_updated",
+        "Mark_entity_tag_added",
+        "Mark_entity_tag_removed",
+        "Mark_archived",
+        "Mark_unarchived",
+        "Mark_create_request",
+        "Mark_delete",
+        "Mark_update_body",
+        "Mark_archive",
+        "Mark_unarchive",
+        "Mark_update_entity_types",
+        "Mark_create_ok",
+        "Mark_create_failed",
+        "Mark_commit",
+        "Mark_commit_ok",
+        "Mark_commit_failed",
+        "Mark_delete_ok",
+        "Mark_delete_failed",
+        "Mark_archive_ok",
+        "Mark_archive_failed",
+        "Mark_unarchive_ok",
+        "Mark_unarchive_failed",
+        "Mark_update_entity_types_ok",
+        "Mark_update_entity_types_failed",
+        "Mark_body_update_failed",
+        "Mark_requested",
+        "Mark_submit",
+        "Mark_delegate_timeout",
+        "Mark_create_error",
+        "Mark_delete_error",
+        "Bind_body_error",
+        "Frame_entity_type_added",
+        "Frame_tag_schema_added",
+        "Frame_add_entity_type",
+        "Frame_add_tag_schema",
+        "Frame_entity_type_add_ok",
+        "Frame_entity_type_add_failed",
+        "Frame_tag_schema_add_ok",
+        "Frame_tag_schema_add_failed",
+        "Principal_profiled",
+        "Principal_profile",
+        "Bind_initiate",
+        "Bind_update_body",
+        "Bind_body_updated",
+        "Bind_body_update_failed",
+        "Match_search_requested",
+        "Match_search_results",
+        "Match_search_failed",
+        "Match_resources_requested",
+        "Match_resources_result",
+        "Match_resources_failed",
+        "Match_limits_requested",
+        "Match_limits_result",
+        "Match_limits_failed",
+        "Gather_requested",
+        "Gather_complete",
+        "Gather_failed",
+        "Gather_resource_requested",
+        "Gather_resource_complete",
+        "Gather_resource_failed",
+        "Gather_summary_requested",
+        "Gather_summary_result",
+        "Gather_summary_failed",
+        "Gather_referenced_by_requested",
+        "Gather_referenced_by_result",
+        "Gather_referenced_by_failed",
+        "Gather_limits_requested",
+        "Gather_limits_result",
+        "Gather_limits_failed",
+        "Browse_resource_requested",
+        "Browse_resource_result",
+        "Browse_resource_failed",
+        "Browse_resources_requested",
+        "Browse_resources_result",
+        "Browse_resources_failed",
+        "Browse_annotation_requested",
+        "Browse_annotation_result",
+        "Browse_annotation_failed",
+        "Browse_events_requested",
+        "Browse_events_result",
+        "Browse_events_failed",
+        "Browse_annotation_history_requested",
+        "Browse_annotation_history_result",
+        "Browse_annotation_history_failed",
+        "Browse_entity_types_requested",
+        "Browse_entity_types_result",
+        "Browse_entity_types_failed",
+        "Browse_tag_schemas_requested",
+        "Browse_tag_schemas_result",
+        "Browse_tag_schemas_failed",
+        "Browse_engines_requested",
+        "Browse_engines_result",
+        "Browse_engines_failed",
+        "Browse_profiles_requested",
+        "Browse_profiles_result",
+        "Browse_profiles_failed",
+        "Browse_kb_requested",
+        "Browse_kb_result",
+        "Browse_kb_failed",
+        "Browse_directory_requested",
+        "Browse_directory_result",
+        "Browse_directory_failed",
+        "Browse_click",
+        "Browse_resource_open",
+        "Browse_resource_viewed",
+        "Browse_entity_type_clicked",
+        "Panel_toggle",
+        "Panel_open",
+        "Panel_close",
+        "Shell_sidebar_toggle",
+        "Tabs_close",
+        "Tabs_reorder",
+        "Nav_link_clicked",
+        "Nav_push",
+        "Nav_external",
+        "Beckon_hover",
+        "Beckon_focus",
+        "Beckon_sparkle",
+        "Job_started",
+        "Job_assigned",
+        "Job_completed",
+        "Job_failed",
+        "Job_start",
+        "Job_assign",
+        "Job_report_progress",
+        "Job_complete",
+        "Job_fail",
+        "Job_checkpoint",
+        "Job_queued",
+        "Job_cancel_requested",
+        "Job_cancel",
+        "Job_limits_requested",
+        "Job_limits_result",
+        "Job_limits_failed",
+        "Job_status_requested",
+        "Job_create",
+        "Job_claim",
+        "Job_status_result",
+        "Job_status_failed",
+        "Job_created",
+        "Job_create_failed",
+        "Job_claimed",
+        "Job_claim_failed",
+        "Job_cancel_ok",
+        "Job_cancel_failed",
+        "Weave_applied",
+        "Smelt_settled",
+        "Weave_rebuild",
+        "Weave_rebuild_ok",
+        "Weave_rebuild_failed",
+        "Smelt_rebuild_anchors",
+        "Smelt_rebuild_anchors_ok",
+        "Smelt_rebuild_anchors_failed",
+        "Settings_theme_changed",
+        "Settings_line_numbers_toggled",
+        "Settings_locale_changed",
+        "Settings_hover_delay_changed",
+        "Bus_resume_gap",
+        "Session_joined",
+        "Session_left"
+      ],
+      "variants": [
+        {
+          "name": "Yield_created",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_cloned",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_updated",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_moved",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_representation_added",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_representation_removed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_create",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_persist",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_update",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_token_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_resource_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_create",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_create_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_create_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_persist_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_persist_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_update_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_update_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_token_generated",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_token_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_resource_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_resource_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_created",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_create_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_added",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_removed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_body_updated",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_entity_tag_added",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_entity_tag_removed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_archived",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_unarchived",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_create_request",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_delete",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_update_body",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_archive",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_unarchive",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_update_entity_types",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_create_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_create_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_commit",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_commit_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_commit_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_delete_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_delete_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_archive_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_archive_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_unarchive_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_unarchive_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_update_entity_types_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_update_entity_types_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_body_update_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_submit",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_delegate_timeout",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_create_error",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_delete_error",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bind_body_error",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_entity_type_added",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_tag_schema_added",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_add_entity_type",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_add_tag_schema",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_entity_type_add_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_entity_type_add_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_tag_schema_add_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_tag_schema_add_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Principal_profiled",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Principal_profile",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bind_initiate",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bind_update_body",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bind_body_updated",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bind_body_update_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_search_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_search_results",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_search_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_resources_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_resources_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_resources_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_limits_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_limits_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_limits_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_complete",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_resource_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_resource_complete",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_resource_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_summary_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_summary_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_summary_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_referenced_by_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_referenced_by_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_referenced_by_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_limits_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_limits_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_limits_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resource_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resource_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resource_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resources_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resources_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resources_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_events_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_events_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_events_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_history_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_history_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_history_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_entity_types_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_entity_types_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_entity_types_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_tag_schemas_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_tag_schemas_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_tag_schemas_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_engines_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_engines_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_engines_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_profiles_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_profiles_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_profiles_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_kb_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_kb_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_kb_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_directory_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_directory_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_directory_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_click",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resource_open",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resource_viewed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_entity_type_clicked",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Panel_toggle",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Panel_open",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Panel_close",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Shell_sidebar_toggle",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Tabs_close",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Tabs_reorder",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Nav_link_clicked",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Nav_push",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Nav_external",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Beckon_hover",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Beckon_focus",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Beckon_sparkle",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_started",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_assigned",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_completed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_start",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_assign",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_report_progress",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_complete",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_fail",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_checkpoint",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_queued",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_cancel_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_cancel",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_limits_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_limits_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_limits_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_status_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_create",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_claim",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_status_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_status_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_created",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_create_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_claimed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_claim_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_cancel_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_cancel_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Weave_applied",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Smelt_settled",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Weave_rebuild",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Weave_rebuild_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Weave_rebuild_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Smelt_rebuild_anchors",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Smelt_rebuild_anchors_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Smelt_rebuild_anchors_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Settings_theme_changed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Settings_line_numbers_toggled",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Settings_locale_changed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Settings_hover_delay_changed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bus_resume_gap",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Session_joined",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Session_left",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Channel_name.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Channel_name.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Enums.Connection_state",
       "declaration": "module Connection_state :\n  sig\n    type t =\n        Initial\n      | Connecting\n      | Open\n      | Reconnecting\n      | Degraded\n      | Unauthenticated\n      | Closed\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
@@ -2155,6 +3302,61 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Enums.Job_event_kind",
+      "declaration": "module Job_event_kind :\n  sig\n    type t = Created | Progress | Failed | Refused | Complete\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Enums.Job_event_kind.t",
+      "declaration": "type t = Created | Progress | Failed | Refused | Complete",
+      "representation": "variant",
+      "constructors": [
+        "Created",
+        "Progress",
+        "Failed",
+        "Refused",
+        "Complete"
+      ],
+      "variants": [
+        {
+          "name": "Created",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Progress",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Refused",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Complete",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Job_event_kind.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Job_event_kind.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Enums.Match_quality",
       "declaration": "module Match_quality :\n  sig\n    type t = Normalized | Case_insensitive | Fuzzy\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
@@ -2194,6 +3396,1449 @@
     {
       "kind": "value",
       "path": "Xynolog.Enums.Match_quality.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Enums.Operation_name",
+      "declaration": "module Operation_name :\n  sig\n    type t =\n        Bind_update_body\n      | Browse_resource_requested\n      | Browse_resources_requested\n      | Browse_annotation_requested\n      | Browse_annotation_history_requested\n      | Browse_events_requested\n      | Browse_entity_types_requested\n      | Browse_tag_schemas_requested\n      | Browse_engines_requested\n      | Browse_profiles_requested\n      | Browse_kb_requested\n      | Browse_directory_requested\n      | Frame_add_entity_type\n      | Frame_add_tag_schema\n      | Gather_requested\n      | Gather_resource_requested\n      | Gather_summary_requested\n      | Gather_referenced_by_requested\n      | Gather_limits_requested\n      | Job_create\n      | Job_status_requested\n      | Job_limits_requested\n      | Job_cancel_requested\n      | Job_claim\n      | Mark_create_request\n      | Mark_commit\n      | Mark_delete\n      | Mark_archive\n      | Mark_unarchive\n      | Mark_update_entity_types\n      | Match_search_requested\n      | Match_resources_requested\n      | Match_limits_requested\n      | Weave_rebuild\n      | Smelt_rebuild_anchors\n      | Yield_create\n      | Yield_clone_persist\n      | Yield_update\n      | Yield_clone_create\n      | Yield_clone_resource_requested\n      | Yield_clone_token_requested\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Enums.Operation_name.t",
+      "declaration": "type t =\n    Bind_update_body\n  | Browse_resource_requested\n  | Browse_resources_requested\n  | Browse_annotation_requested\n  | Browse_annotation_history_requested\n  | Browse_events_requested\n  | Browse_entity_types_requested\n  | Browse_tag_schemas_requested\n  | Browse_engines_requested\n  | Browse_profiles_requested\n  | Browse_kb_requested\n  | Browse_directory_requested\n  | Frame_add_entity_type\n  | Frame_add_tag_schema\n  | Gather_requested\n  | Gather_resource_requested\n  | Gather_summary_requested\n  | Gather_referenced_by_requested\n  | Gather_limits_requested\n  | Job_create\n  | Job_status_requested\n  | Job_limits_requested\n  | Job_cancel_requested\n  | Job_claim\n  | Mark_create_request\n  | Mark_commit\n  | Mark_delete\n  | Mark_archive\n  | Mark_unarchive\n  | Mark_update_entity_types\n  | Match_search_requested\n  | Match_resources_requested\n  | Match_limits_requested\n  | Weave_rebuild\n  | Smelt_rebuild_anchors\n  | Yield_create\n  | Yield_clone_persist\n  | Yield_update\n  | Yield_clone_create\n  | Yield_clone_resource_requested\n  | Yield_clone_token_requested",
+      "representation": "variant",
+      "constructors": [
+        "Bind_update_body",
+        "Browse_resource_requested",
+        "Browse_resources_requested",
+        "Browse_annotation_requested",
+        "Browse_annotation_history_requested",
+        "Browse_events_requested",
+        "Browse_entity_types_requested",
+        "Browse_tag_schemas_requested",
+        "Browse_engines_requested",
+        "Browse_profiles_requested",
+        "Browse_kb_requested",
+        "Browse_directory_requested",
+        "Frame_add_entity_type",
+        "Frame_add_tag_schema",
+        "Gather_requested",
+        "Gather_resource_requested",
+        "Gather_summary_requested",
+        "Gather_referenced_by_requested",
+        "Gather_limits_requested",
+        "Job_create",
+        "Job_status_requested",
+        "Job_limits_requested",
+        "Job_cancel_requested",
+        "Job_claim",
+        "Mark_create_request",
+        "Mark_commit",
+        "Mark_delete",
+        "Mark_archive",
+        "Mark_unarchive",
+        "Mark_update_entity_types",
+        "Match_search_requested",
+        "Match_resources_requested",
+        "Match_limits_requested",
+        "Weave_rebuild",
+        "Smelt_rebuild_anchors",
+        "Yield_create",
+        "Yield_clone_persist",
+        "Yield_update",
+        "Yield_clone_create",
+        "Yield_clone_resource_requested",
+        "Yield_clone_token_requested"
+      ],
+      "variants": [
+        {
+          "name": "Bind_update_body",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resource_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resources_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_history_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_events_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_entity_types_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_tag_schemas_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_engines_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_profiles_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_kb_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_directory_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_add_entity_type",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_add_tag_schema",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_resource_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_summary_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_referenced_by_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_limits_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_create",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_status_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_limits_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_cancel_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_claim",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_create_request",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_commit",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_delete",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_archive",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_unarchive",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_update_entity_types",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_search_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_resources_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_limits_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Weave_rebuild",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Smelt_rebuild_anchors",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_create",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_persist",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_update",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_create",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_resource_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_token_requested",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Operation_name.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Operation_name.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Enums.Scoped_channel_name",
+      "declaration": "module Scoped_channel_name :\n  sig\n    type t =\n        Yield_representation_added\n      | Yield_representation_removed\n      | Mark_added\n      | Mark_removed\n      | Mark_body_updated\n      | Mark_entity_tag_added\n      | Mark_entity_tag_removed\n      | Mark_archived\n      | Mark_unarchived\n      | Job_started\n      | Job_assigned\n      | Job_completed\n      | Job_failed\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Enums.Scoped_channel_name.t",
+      "declaration": "type t =\n    Yield_representation_added\n  | Yield_representation_removed\n  | Mark_added\n  | Mark_removed\n  | Mark_body_updated\n  | Mark_entity_tag_added\n  | Mark_entity_tag_removed\n  | Mark_archived\n  | Mark_unarchived\n  | Job_started\n  | Job_assigned\n  | Job_completed\n  | Job_failed",
+      "representation": "variant",
+      "constructors": [
+        "Yield_representation_added",
+        "Yield_representation_removed",
+        "Mark_added",
+        "Mark_removed",
+        "Mark_body_updated",
+        "Mark_entity_tag_added",
+        "Mark_entity_tag_removed",
+        "Mark_archived",
+        "Mark_unarchived",
+        "Job_started",
+        "Job_assigned",
+        "Job_completed",
+        "Job_failed"
+      ],
+      "variants": [
+        {
+          "name": "Yield_representation_added",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_representation_removed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_added",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_removed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_body_updated",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_entity_tag_added",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_entity_tag_removed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_archived",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_unarchived",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_started",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_assigned",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_completed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_failed",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Scoped_channel_name.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Scoped_channel_name.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Enums.Unscoped_channel_name",
+      "declaration": "module Unscoped_channel_name :\n  sig\n    type t =\n        Yield_created\n      | Yield_cloned\n      | Yield_updated\n      | Yield_moved\n      | Yield_create\n      | Yield_clone_persist\n      | Yield_update\n      | Yield_clone\n      | Yield_clone_token_requested\n      | Yield_clone_resource_requested\n      | Yield_clone_create\n      | Yield_create_ok\n      | Yield_create_failed\n      | Yield_clone_persist_ok\n      | Yield_clone_persist_failed\n      | Yield_update_ok\n      | Yield_update_failed\n      | Yield_clone_token_generated\n      | Yield_clone_token_failed\n      | Yield_clone_resource_result\n      | Yield_clone_resource_failed\n      | Yield_clone_created\n      | Yield_clone_create_failed\n      | Mark_create_request\n      | Mark_delete\n      | Mark_update_body\n      | Mark_archive\n      | Mark_unarchive\n      | Mark_update_entity_types\n      | Mark_create_ok\n      | Mark_create_failed\n      | Mark_commit\n      | Mark_commit_ok\n      | Mark_commit_failed\n      | Mark_delete_ok\n      | Mark_delete_failed\n      | Mark_archive_ok\n      | Mark_archive_failed\n      | Mark_unarchive_ok\n      | Mark_unarchive_failed\n      | Mark_update_entity_types_ok\n      | Mark_update_entity_types_failed\n      | Mark_body_update_failed\n      | Mark_requested\n      | Mark_submit\n      | Mark_delegate_timeout\n      | Mark_create_error\n      | Mark_delete_error\n      | Bind_body_error\n      | Frame_entity_type_added\n      | Frame_tag_schema_added\n      | Frame_add_entity_type\n      | Frame_add_tag_schema\n      | Frame_entity_type_add_ok\n      | Frame_entity_type_add_failed\n      | Frame_tag_schema_add_ok\n      | Frame_tag_schema_add_failed\n      | Principal_profiled\n      | Principal_profile\n      | Bind_initiate\n      | Bind_update_body\n      | Bind_body_updated\n      | Bind_body_update_failed\n      | Match_search_requested\n      | Match_search_results\n      | Match_search_failed\n      | Match_resources_requested\n      | Match_resources_result\n      | Match_resources_failed\n      | Match_limits_requested\n      | Match_limits_result\n      | Match_limits_failed\n      | Gather_requested\n      | Gather_complete\n      | Gather_failed\n      | Gather_resource_requested\n      | Gather_resource_complete\n      | Gather_resource_failed\n      | Gather_summary_requested\n      | Gather_summary_result\n      | Gather_summary_failed\n      | Gather_referenced_by_requested\n      | Gather_referenced_by_result\n      | Gather_referenced_by_failed\n      | Gather_limits_requested\n      | Gather_limits_result\n      | Gather_limits_failed\n      | Browse_resource_requested\n      | Browse_resource_result\n      | Browse_resource_failed\n      | Browse_resources_requested\n      | Browse_resources_result\n      | Browse_resources_failed\n      | Browse_annotation_requested\n      | Browse_annotation_result\n      | Browse_annotation_failed\n      | Browse_events_requested\n      | Browse_events_result\n      | Browse_events_failed\n      | Browse_annotation_history_requested\n      | Browse_annotation_history_result\n      | Browse_annotation_history_failed\n      | Browse_entity_types_requested\n      | Browse_entity_types_result\n      | Browse_entity_types_failed\n      | Browse_tag_schemas_requested\n      | Browse_tag_schemas_result\n      | Browse_tag_schemas_failed\n      | Browse_engines_requested\n      | Browse_engines_result\n      | Browse_engines_failed\n      | Browse_profiles_requested\n      | Browse_profiles_result\n      | Browse_profiles_failed\n      | Browse_kb_requested\n      | Browse_kb_result\n      | Browse_kb_failed\n      | Browse_directory_requested\n      | Browse_directory_result\n      | Browse_directory_failed\n      | Browse_click\n      | Browse_resource_open\n      | Browse_resource_viewed\n      | Browse_entity_type_clicked\n      | Panel_toggle\n      | Panel_open\n      | Panel_close\n      | Shell_sidebar_toggle\n      | Tabs_close\n      | Tabs_reorder\n      | Nav_link_clicked\n      | Nav_push\n      | Nav_external\n      | Beckon_hover\n      | Beckon_focus\n      | Beckon_sparkle\n      | Job_start\n      | Job_assign\n      | Job_report_progress\n      | Job_complete\n      | Job_fail\n      | Job_checkpoint\n      | Job_queued\n      | Job_cancel_requested\n      | Job_cancel\n      | Job_limits_requested\n      | Job_limits_result\n      | Job_limits_failed\n      | Job_status_requested\n      | Job_create\n      | Job_claim\n      | Job_status_result\n      | Job_status_failed\n      | Job_created\n      | Job_create_failed\n      | Job_claimed\n      | Job_claim_failed\n      | Job_cancel_ok\n      | Job_cancel_failed\n      | Weave_applied\n      | Smelt_settled\n      | Weave_rebuild\n      | Weave_rebuild_ok\n      | Weave_rebuild_failed\n      | Smelt_rebuild_anchors\n      | Smelt_rebuild_anchors_ok\n      | Smelt_rebuild_anchors_failed\n      | Settings_theme_changed\n      | Settings_line_numbers_toggled\n      | Settings_locale_changed\n      | Settings_hover_delay_changed\n      | Bus_resume_gap\n      | Session_joined\n      | Session_left\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Enums.Unscoped_channel_name.t",
+      "declaration": "type t =\n    Yield_created\n  | Yield_cloned\n  | Yield_updated\n  | Yield_moved\n  | Yield_create\n  | Yield_clone_persist\n  | Yield_update\n  | Yield_clone\n  | Yield_clone_token_requested\n  | Yield_clone_resource_requested\n  | Yield_clone_create\n  | Yield_create_ok\n  | Yield_create_failed\n  | Yield_clone_persist_ok\n  | Yield_clone_persist_failed\n  | Yield_update_ok\n  | Yield_update_failed\n  | Yield_clone_token_generated\n  | Yield_clone_token_failed\n  | Yield_clone_resource_result\n  | Yield_clone_resource_failed\n  | Yield_clone_created\n  | Yield_clone_create_failed\n  | Mark_create_request\n  | Mark_delete\n  | Mark_update_body\n  | Mark_archive\n  | Mark_unarchive\n  | Mark_update_entity_types\n  | Mark_create_ok\n  | Mark_create_failed\n  | Mark_commit\n  | Mark_commit_ok\n  | Mark_commit_failed\n  | Mark_delete_ok\n  | Mark_delete_failed\n  | Mark_archive_ok\n  | Mark_archive_failed\n  | Mark_unarchive_ok\n  | Mark_unarchive_failed\n  | Mark_update_entity_types_ok\n  | Mark_update_entity_types_failed\n  | Mark_body_update_failed\n  | Mark_requested\n  | Mark_submit\n  | Mark_delegate_timeout\n  | Mark_create_error\n  | Mark_delete_error\n  | Bind_body_error\n  | Frame_entity_type_added\n  | Frame_tag_schema_added\n  | Frame_add_entity_type\n  | Frame_add_tag_schema\n  | Frame_entity_type_add_ok\n  | Frame_entity_type_add_failed\n  | Frame_tag_schema_add_ok\n  | Frame_tag_schema_add_failed\n  | Principal_profiled\n  | Principal_profile\n  | Bind_initiate\n  | Bind_update_body\n  | Bind_body_updated\n  | Bind_body_update_failed\n  | Match_search_requested\n  | Match_search_results\n  | Match_search_failed\n  | Match_resources_requested\n  | Match_resources_result\n  | Match_resources_failed\n  | Match_limits_requested\n  | Match_limits_result\n  | Match_limits_failed\n  | Gather_requested\n  | Gather_complete\n  | Gather_failed\n  | Gather_resource_requested\n  | Gather_resource_complete\n  | Gather_resource_failed\n  | Gather_summary_requested\n  | Gather_summary_result\n  | Gather_summary_failed\n  | Gather_referenced_by_requested\n  | Gather_referenced_by_result\n  | Gather_referenced_by_failed\n  | Gather_limits_requested\n  | Gather_limits_result\n  | Gather_limits_failed\n  | Browse_resource_requested\n  | Browse_resource_result\n  | Browse_resource_failed\n  | Browse_resources_requested\n  | Browse_resources_result\n  | Browse_resources_failed\n  | Browse_annotation_requested\n  | Browse_annotation_result\n  | Browse_annotation_failed\n  | Browse_events_requested\n  | Browse_events_result\n  | Browse_events_failed\n  | Browse_annotation_history_requested\n  | Browse_annotation_history_result\n  | Browse_annotation_history_failed\n  | Browse_entity_types_requested\n  | Browse_entity_types_result\n  | Browse_entity_types_failed\n  | Browse_tag_schemas_requested\n  | Browse_tag_schemas_result\n  | Browse_tag_schemas_failed\n  | Browse_engines_requested\n  | Browse_engines_result\n  | Browse_engines_failed\n  | Browse_profiles_requested\n  | Browse_profiles_result\n  | Browse_profiles_failed\n  | Browse_kb_requested\n  | Browse_kb_result\n  | Browse_kb_failed\n  | Browse_directory_requested\n  | Browse_directory_result\n  | Browse_directory_failed\n  | Browse_click\n  | Browse_resource_open\n  | Browse_resource_viewed\n  | Browse_entity_type_clicked\n  | Panel_toggle\n  | Panel_open\n  | Panel_close\n  | Shell_sidebar_toggle\n  | Tabs_close\n  | Tabs_reorder\n  | Nav_link_clicked\n  | Nav_push\n  | Nav_external\n  | Beckon_hover\n  | Beckon_focus\n  | Beckon_sparkle\n  | Job_start\n  | Job_assign\n  | Job_report_progress\n  | Job_complete\n  | Job_fail\n  | Job_checkpoint\n  | Job_queued\n  | Job_cancel_requested\n  | Job_cancel\n  | Job_limits_requested\n  | Job_limits_result\n  | Job_limits_failed\n  | Job_status_requested\n  | Job_create\n  | Job_claim\n  | Job_status_result\n  | Job_status_failed\n  | Job_created\n  | Job_create_failed\n  | Job_claimed\n  | Job_claim_failed\n  | Job_cancel_ok\n  | Job_cancel_failed\n  | Weave_applied\n  | Smelt_settled\n  | Weave_rebuild\n  | Weave_rebuild_ok\n  | Weave_rebuild_failed\n  | Smelt_rebuild_anchors\n  | Smelt_rebuild_anchors_ok\n  | Smelt_rebuild_anchors_failed\n  | Settings_theme_changed\n  | Settings_line_numbers_toggled\n  | Settings_locale_changed\n  | Settings_hover_delay_changed\n  | Bus_resume_gap\n  | Session_joined\n  | Session_left",
+      "representation": "variant",
+      "constructors": [
+        "Yield_created",
+        "Yield_cloned",
+        "Yield_updated",
+        "Yield_moved",
+        "Yield_create",
+        "Yield_clone_persist",
+        "Yield_update",
+        "Yield_clone",
+        "Yield_clone_token_requested",
+        "Yield_clone_resource_requested",
+        "Yield_clone_create",
+        "Yield_create_ok",
+        "Yield_create_failed",
+        "Yield_clone_persist_ok",
+        "Yield_clone_persist_failed",
+        "Yield_update_ok",
+        "Yield_update_failed",
+        "Yield_clone_token_generated",
+        "Yield_clone_token_failed",
+        "Yield_clone_resource_result",
+        "Yield_clone_resource_failed",
+        "Yield_clone_created",
+        "Yield_clone_create_failed",
+        "Mark_create_request",
+        "Mark_delete",
+        "Mark_update_body",
+        "Mark_archive",
+        "Mark_unarchive",
+        "Mark_update_entity_types",
+        "Mark_create_ok",
+        "Mark_create_failed",
+        "Mark_commit",
+        "Mark_commit_ok",
+        "Mark_commit_failed",
+        "Mark_delete_ok",
+        "Mark_delete_failed",
+        "Mark_archive_ok",
+        "Mark_archive_failed",
+        "Mark_unarchive_ok",
+        "Mark_unarchive_failed",
+        "Mark_update_entity_types_ok",
+        "Mark_update_entity_types_failed",
+        "Mark_body_update_failed",
+        "Mark_requested",
+        "Mark_submit",
+        "Mark_delegate_timeout",
+        "Mark_create_error",
+        "Mark_delete_error",
+        "Bind_body_error",
+        "Frame_entity_type_added",
+        "Frame_tag_schema_added",
+        "Frame_add_entity_type",
+        "Frame_add_tag_schema",
+        "Frame_entity_type_add_ok",
+        "Frame_entity_type_add_failed",
+        "Frame_tag_schema_add_ok",
+        "Frame_tag_schema_add_failed",
+        "Principal_profiled",
+        "Principal_profile",
+        "Bind_initiate",
+        "Bind_update_body",
+        "Bind_body_updated",
+        "Bind_body_update_failed",
+        "Match_search_requested",
+        "Match_search_results",
+        "Match_search_failed",
+        "Match_resources_requested",
+        "Match_resources_result",
+        "Match_resources_failed",
+        "Match_limits_requested",
+        "Match_limits_result",
+        "Match_limits_failed",
+        "Gather_requested",
+        "Gather_complete",
+        "Gather_failed",
+        "Gather_resource_requested",
+        "Gather_resource_complete",
+        "Gather_resource_failed",
+        "Gather_summary_requested",
+        "Gather_summary_result",
+        "Gather_summary_failed",
+        "Gather_referenced_by_requested",
+        "Gather_referenced_by_result",
+        "Gather_referenced_by_failed",
+        "Gather_limits_requested",
+        "Gather_limits_result",
+        "Gather_limits_failed",
+        "Browse_resource_requested",
+        "Browse_resource_result",
+        "Browse_resource_failed",
+        "Browse_resources_requested",
+        "Browse_resources_result",
+        "Browse_resources_failed",
+        "Browse_annotation_requested",
+        "Browse_annotation_result",
+        "Browse_annotation_failed",
+        "Browse_events_requested",
+        "Browse_events_result",
+        "Browse_events_failed",
+        "Browse_annotation_history_requested",
+        "Browse_annotation_history_result",
+        "Browse_annotation_history_failed",
+        "Browse_entity_types_requested",
+        "Browse_entity_types_result",
+        "Browse_entity_types_failed",
+        "Browse_tag_schemas_requested",
+        "Browse_tag_schemas_result",
+        "Browse_tag_schemas_failed",
+        "Browse_engines_requested",
+        "Browse_engines_result",
+        "Browse_engines_failed",
+        "Browse_profiles_requested",
+        "Browse_profiles_result",
+        "Browse_profiles_failed",
+        "Browse_kb_requested",
+        "Browse_kb_result",
+        "Browse_kb_failed",
+        "Browse_directory_requested",
+        "Browse_directory_result",
+        "Browse_directory_failed",
+        "Browse_click",
+        "Browse_resource_open",
+        "Browse_resource_viewed",
+        "Browse_entity_type_clicked",
+        "Panel_toggle",
+        "Panel_open",
+        "Panel_close",
+        "Shell_sidebar_toggle",
+        "Tabs_close",
+        "Tabs_reorder",
+        "Nav_link_clicked",
+        "Nav_push",
+        "Nav_external",
+        "Beckon_hover",
+        "Beckon_focus",
+        "Beckon_sparkle",
+        "Job_start",
+        "Job_assign",
+        "Job_report_progress",
+        "Job_complete",
+        "Job_fail",
+        "Job_checkpoint",
+        "Job_queued",
+        "Job_cancel_requested",
+        "Job_cancel",
+        "Job_limits_requested",
+        "Job_limits_result",
+        "Job_limits_failed",
+        "Job_status_requested",
+        "Job_create",
+        "Job_claim",
+        "Job_status_result",
+        "Job_status_failed",
+        "Job_created",
+        "Job_create_failed",
+        "Job_claimed",
+        "Job_claim_failed",
+        "Job_cancel_ok",
+        "Job_cancel_failed",
+        "Weave_applied",
+        "Smelt_settled",
+        "Weave_rebuild",
+        "Weave_rebuild_ok",
+        "Weave_rebuild_failed",
+        "Smelt_rebuild_anchors",
+        "Smelt_rebuild_anchors_ok",
+        "Smelt_rebuild_anchors_failed",
+        "Settings_theme_changed",
+        "Settings_line_numbers_toggled",
+        "Settings_locale_changed",
+        "Settings_hover_delay_changed",
+        "Bus_resume_gap",
+        "Session_joined",
+        "Session_left"
+      ],
+      "variants": [
+        {
+          "name": "Yield_created",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_cloned",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_updated",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_moved",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_create",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_persist",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_update",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_token_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_resource_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_create",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_create_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_create_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_persist_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_persist_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_update_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_update_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_token_generated",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_token_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_resource_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_resource_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_created",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Yield_clone_create_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_create_request",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_delete",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_update_body",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_archive",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_unarchive",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_update_entity_types",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_create_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_create_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_commit",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_commit_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_commit_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_delete_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_delete_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_archive_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_archive_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_unarchive_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_unarchive_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_update_entity_types_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_update_entity_types_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_body_update_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_submit",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_delegate_timeout",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_create_error",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Mark_delete_error",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bind_body_error",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_entity_type_added",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_tag_schema_added",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_add_entity_type",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_add_tag_schema",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_entity_type_add_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_entity_type_add_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_tag_schema_add_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Frame_tag_schema_add_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Principal_profiled",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Principal_profile",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bind_initiate",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bind_update_body",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bind_body_updated",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bind_body_update_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_search_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_search_results",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_search_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_resources_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_resources_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_resources_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_limits_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_limits_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Match_limits_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_complete",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_resource_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_resource_complete",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_resource_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_summary_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_summary_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_summary_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_referenced_by_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_referenced_by_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_referenced_by_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_limits_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_limits_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Gather_limits_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resource_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resource_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resource_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resources_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resources_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resources_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_events_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_events_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_events_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_history_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_history_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_annotation_history_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_entity_types_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_entity_types_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_entity_types_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_tag_schemas_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_tag_schemas_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_tag_schemas_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_engines_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_engines_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_engines_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_profiles_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_profiles_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_profiles_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_kb_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_kb_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_kb_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_directory_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_directory_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_directory_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_click",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resource_open",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_resource_viewed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Browse_entity_type_clicked",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Panel_toggle",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Panel_open",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Panel_close",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Shell_sidebar_toggle",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Tabs_close",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Tabs_reorder",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Nav_link_clicked",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Nav_push",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Nav_external",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Beckon_hover",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Beckon_focus",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Beckon_sparkle",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_start",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_assign",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_report_progress",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_complete",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_fail",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_checkpoint",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_queued",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_cancel_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_cancel",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_limits_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_limits_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_limits_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_status_requested",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_create",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_claim",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_status_result",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_status_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_created",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_create_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_claimed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_claim_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_cancel_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Job_cancel_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Weave_applied",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Smelt_settled",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Weave_rebuild",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Weave_rebuild_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Weave_rebuild_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Smelt_rebuild_anchors",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Smelt_rebuild_anchors_ok",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Smelt_rebuild_anchors_failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Settings_theme_changed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Settings_line_numbers_toggled",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Settings_locale_changed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Settings_hover_delay_changed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Bus_resume_gap",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Session_joined",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Session_left",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Unscoped_channel_name.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Unscoped_channel_name.of_string",
       "declaration": "val of_string : string -> t option"
     },
     {
@@ -4453,6 +7098,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Models.channel_name",
+      "declaration": "val channel_name : [ `ChannelName ] descriptor"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Models.claim_options",
       "declaration": "val claim_options : [ `ClaimOptions ] descriptor"
     },
@@ -4720,6 +7370,11 @@
       "kind": "value",
       "path": "Xynolog.Models.entity_types_projection",
       "declaration": "val entity_types_projection : [ `EntityTypesProjection ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.envelope",
+      "declaration": "val envelope : [ `Envelope ] descriptor"
     },
     {
       "kind": "value",
@@ -5170,6 +7825,11 @@
       "kind": "value",
       "path": "Xynolog.Models.job_declined",
       "declaration": "val job_declined : [ `JobDeclined ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.job_event_kind",
+      "declaration": "val job_event_kind : [ `JobEventKind ] descriptor"
     },
     {
       "kind": "value",
@@ -5728,6 +8388,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Models.operation_name",
+      "declaration": "val operation_name : [ `OperationName ] descriptor"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Models.output_stream",
       "declaration": "val output_stream : [ `OutputStream ] descriptor"
     },
@@ -6000,6 +8665,11 @@
       "kind": "value",
       "path": "Xynolog.Models.runtime_state",
       "declaration": "val runtime_state : [ `RuntimeState ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.scoped_channel_name",
+      "declaration": "val scoped_channel_name : [ `ScopedChannelName ] descriptor"
     },
     {
       "kind": "value",
@@ -6375,6 +9045,11 @@
       "kind": "value",
       "path": "Xynolog.Models.unit_cursor",
       "declaration": "val unit_cursor : [ `UnitCursor ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.unscoped_channel_name",
+      "declaration": "val unscoped_channel_name : [ `UnscopedChannelName ] descriptor"
     },
     {
       "kind": "value",
@@ -7026,6 +9701,31 @@
     {
       "kind": "value",
       "path": "Xynolog.Records.Engine_with_limits.to_json",
+      "declaration": "val to_json : t -> Yojson.Safe.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Envelope",
+      "declaration": "module Envelope :\n  sig\n    type t = {\n      correlation_id : string option;\n      scope : Xynolog__.Identifiers.Resource_id.t option;\n    }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Models.fault) result\n    val to_json : t -> Yojson.Safe.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Envelope.t",
+      "declaration": "type t = {\n  correlation_id : string option;\n  scope : Xynolog__.Identifiers.Resource_id.t option;\n}",
+      "representation": "record",
+      "fields": [
+        "correlation_id",
+        "scope"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Envelope.of_json",
+      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Models.fault) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Envelope.to_json",
       "declaration": "val to_json : t -> Yojson.Safe.t"
     },
     {
@@ -17580,12 +20280,12 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value",
-      "declaration": "module Client_option_defaults_defaults_item_schema_reference_type_arguments_value :\n  sig\n    type t = { type_parameter : string; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter",
+      "declaration": "module Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter :\n  sig\n    type t = { type_parameter : string; }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "type",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value.t",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter.t",
       "declaration": "type t = { type_parameter : string; }",
       "representation": "record",
       "fields": [
@@ -17594,7 +20294,45 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value.to_json",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member",
+      "declaration": "module Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member :\n  sig type t = { member : string; } val to_json : t -> Yojson.Raw.t end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member.t",
+      "declaration": "type t = { member : string; }",
+      "representation": "record",
+      "fields": [
+        "member"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter",
+      "declaration": "module Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter :\n  sig type t = { parameter : string; } val to_json : t -> Yojson.Raw.t end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter.t",
+      "declaration": "type t = { parameter : string; }",
+      "representation": "record",
+      "fields": [
+        "parameter"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter.to_json",
       "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
@@ -17714,12 +20452,12 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by",
-      "declaration": "module Client_option_defaults_defaults_item_schema_decided_decided_by :\n  sig type t = { member : string; } val to_json : t -> Yojson.Raw.t end"
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by_by_member",
+      "declaration": "module Client_option_defaults_defaults_item_schema_decided_decided_by_by_member :\n  sig type t = { member : string; } val to_json : t -> Yojson.Raw.t end"
     },
     {
       "kind": "type",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by.t",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by_by_member.t",
       "declaration": "type t = { member : string; }",
       "representation": "record",
       "fields": [
@@ -17728,7 +20466,26 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by.to_json",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by_by_member.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter",
+      "declaration": "module Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter :\n  sig type t = { parameter : string; } val to_json : t -> Yojson.Raw.t end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter.t",
+      "declaration": "type t = { parameter : string; }",
+      "representation": "record",
+      "fields": [
+        "parameter"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter.to_json",
       "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
@@ -23472,73 +26229,66 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference",
-      "declaration": "module Client_option_defaults_defaults_item_schema_reference :\n  sig\n    type t = {\n      field_ref : string;\n      type_arguments :\n        (string *\n         Client_option_defaults_defaults_item_schema_reference_type_arguments_value.t)\n        list option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by",
+      "declaration": "module Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by :\n  sig\n    type t =\n        ByMember of\n          Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member.t\n      | ByParameter of\n          Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter.t\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "type",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference.t",
-      "declaration": "type t = {\n  field_ref : string;\n  type_arguments :\n    (string *\n     Client_option_defaults_defaults_item_schema_reference_type_arguments_value.t)\n    list option;\n}",
-      "representation": "record",
-      "fields": [
-        "field_ref",
-        "type_arguments"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided",
-      "declaration": "module Client_option_defaults_defaults_item_schema_decided_decided :\n  sig\n    module In_ :\n      sig\n        type t = Takes\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      by : Client_option_defaults_defaults_item_schema_decided_decided_by.t;\n      in_ : In_.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.In_",
-      "declaration": "module In_ :\n  sig\n    type t = Takes\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.In_.t",
-      "declaration": "type t = Takes",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by.t",
+      "declaration": "type t =\n    ByMember of\n      Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member.t\n  | ByParameter of\n      Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter.t",
       "representation": "variant",
       "constructors": [
-        "Takes"
+        "ByMember",
+        "ByParameter"
       ],
       "variants": [
         {
-          "name": "Takes",
+          "name": "ByMember",
           "fields": [],
-          "unit": true
+          "unit": false
+        },
+        {
+          "name": "ByParameter",
+          "fields": [],
+          "unit": false
         }
       ]
     },
     {
       "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.In_.to_string",
-      "declaration": "val to_string : t -> string"
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
-      "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.In_.of_string",
-      "declaration": "val of_string : string -> t option"
+      "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by",
+      "declaration": "module Client_option_defaults_defaults_item_schema_decided_decided_by :\n  sig\n    type t =\n        ByMember of\n          Client_option_defaults_defaults_item_schema_decided_decided_by_by_member.t\n      | ByParameter of\n          Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter.t\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "type",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.t",
-      "declaration": "type t = {\n  by : Client_option_defaults_defaults_item_schema_decided_decided_by.t;\n  in_ : In_.t;\n}",
-      "representation": "record",
-      "fields": [
-        "by",
-        "in_"
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by.t",
+      "declaration": "type t =\n    ByMember of\n      Client_option_defaults_defaults_item_schema_decided_decided_by_by_member.t\n  | ByParameter of\n      Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter.t",
+      "representation": "variant",
+      "constructors": [
+        "ByMember",
+        "ByParameter"
+      ],
+      "variants": [
+        {
+          "name": "ByMember",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "ByParameter",
+          "fields": [],
+          "unit": false
+        }
       ]
     },
     {
       "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.to_json",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided_by.to_json",
       "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
@@ -26308,21 +29058,140 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided",
-      "declaration": "module Client_option_defaults_defaults_item_schema_decided :\n  sig\n    type t = {\n      decided : Client_option_defaults_defaults_item_schema_decided_decided.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided",
+      "declaration": "module Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided :\n  sig\n    module In_ :\n      sig\n        type t = Takes | Channels | Request | Result\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      by :\n        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by.t;\n      in_ : In_.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided.In_",
+      "declaration": "module In_ :\n  sig\n    type t = Takes | Channels | Request | Result\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
     {
       "kind": "type",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided.t",
-      "declaration": "type t = {\n  decided : Client_option_defaults_defaults_item_schema_decided_decided.t;\n}",
-      "representation": "record",
-      "fields": [
-        "decided"
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided.In_.t",
+      "declaration": "type t = Takes | Channels | Request | Result",
+      "representation": "variant",
+      "constructors": [
+        "Takes",
+        "Channels",
+        "Request",
+        "Result"
+      ],
+      "variants": [
+        {
+          "name": "Takes",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Channels",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Request",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Result",
+          "fields": [],
+          "unit": true
+        }
       ]
     },
     {
       "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided.to_json",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided.In_.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided.In_.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided.t",
+      "declaration": "type t = {\n  by :\n    Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by.t;\n  in_ : In_.t;\n}",
+      "representation": "record",
+      "fields": [
+        "by",
+        "in_"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided",
+      "declaration": "module Client_option_defaults_defaults_item_schema_decided_decided :\n  sig\n    module In_ :\n      sig\n        type t = Takes | Channels | Request | Result\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      by : Client_option_defaults_defaults_item_schema_decided_decided_by.t;\n      in_ : In_.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.In_",
+      "declaration": "module In_ :\n  sig\n    type t = Takes | Channels | Request | Result\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.In_.t",
+      "declaration": "type t = Takes | Channels | Request | Result",
+      "representation": "variant",
+      "constructors": [
+        "Takes",
+        "Channels",
+        "Request",
+        "Result"
+      ],
+      "variants": [
+        {
+          "name": "Takes",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Channels",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Request",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Result",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.In_.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.In_.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.t",
+      "declaration": "type t = {\n  by : Client_option_defaults_defaults_item_schema_decided_decided_by.t;\n  in_ : In_.t;\n}",
+      "representation": "record",
+      "fields": [
+        "by",
+        "in_"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided_decided.to_json",
       "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
@@ -28688,46 +31557,40 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema",
-      "declaration": "module Client_option_defaults_defaults_item_schema :\n  sig\n    type t =\n        Reference of Client_option_defaults_defaults_item_schema_reference.t\n      | DateTime of Client_option_defaults_defaults_item_schema_date_time.t\n      | TypeParameter of\n          Client_option_defaults_defaults_item_schema_type_parameter.t\n      | Decided of Client_option_defaults_defaults_item_schema_decided.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided",
+      "declaration": "module Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided :\n  sig\n    type t = {\n      decided :\n        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "type",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema.t",
-      "declaration": "type t =\n    Reference of Client_option_defaults_defaults_item_schema_reference.t\n  | DateTime of Client_option_defaults_defaults_item_schema_date_time.t\n  | TypeParameter of\n      Client_option_defaults_defaults_item_schema_type_parameter.t\n  | Decided of Client_option_defaults_defaults_item_schema_decided.t",
-      "representation": "variant",
-      "constructors": [
-        "Reference",
-        "DateTime",
-        "TypeParameter",
-        "Decided"
-      ],
-      "variants": [
-        {
-          "name": "Reference",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "DateTime",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "TypeParameter",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Decided",
-          "fields": [],
-          "unit": false
-        }
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided.t",
+      "declaration": "type t = {\n  decided :\n    Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided.t;\n}",
+      "representation": "record",
+      "fields": [
+        "decided"
       ]
     },
     {
       "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema.to_json",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided",
+      "declaration": "module Client_option_defaults_defaults_item_schema_decided :\n  sig\n    type t = {\n      decided : Client_option_defaults_defaults_item_schema_decided_decided.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided.t",
+      "declaration": "type t = {\n  decided : Client_option_defaults_defaults_item_schema_decided_decided.t;\n}",
+      "representation": "record",
+      "fields": [
+        "decided"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_decided.to_json",
       "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
@@ -30377,27 +33240,34 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item",
-      "declaration": "module Client_option_defaults_defaults_item :\n  sig\n    type t = {\n      method_ : string;\n      parameter : string;\n      option : string option;\n      value : Yojson.Raw.t;\n      schema : Client_option_defaults_defaults_item_schema.t option;\n      sends : string option;\n      docs : string;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value",
+      "declaration": "module Client_option_defaults_defaults_item_schema_reference_type_arguments_value :\n  sig\n    type t =\n        TypeParameter of\n          Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter.t\n      | Decided of\n          Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided.t\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "type",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item.t",
-      "declaration": "type t = {\n  method_ : string;\n  parameter : string;\n  option : string option;\n  value : Yojson.Raw.t;\n  schema : Client_option_defaults_defaults_item_schema.t option;\n  sends : string option;\n  docs : string;\n}",
-      "representation": "record",
-      "fields": [
-        "method_",
-        "parameter",
-        "option",
-        "value",
-        "schema",
-        "sends",
-        "docs"
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value.t",
+      "declaration": "type t =\n    TypeParameter of\n      Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter.t\n  | Decided of\n      Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided.t",
+      "representation": "variant",
+      "constructors": [
+        "TypeParameter",
+        "Decided"
+      ],
+      "variants": [
+        {
+          "name": "TypeParameter",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Decided",
+          "fields": [],
+          "unit": false
+        }
       ]
     },
     {
       "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults_defaults_item.to_json",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference_type_arguments_value.to_json",
       "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
@@ -30442,24 +33312,24 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Annotation",
-      "declaration": "module Annotation :\n  sig\n    module Field_context :\n      sig\n        type t = Field_context\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    module Type_ :\n      sig\n        type t = Annotation\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      field_context : Field_context.t;\n      type_ : Type_.t;\n      id : string;\n      motivation : Xynolog__.Enums.Motivation.t;\n      target : Annotation_target_value.t;\n      body : Annotation_bodies.t option;\n      creator : Agent.t option;\n      created : string;\n      modified : string option;\n      generator : One_or_more_agents.t option;\n      was_attributed_to : One_or_more_agents.t option;\n    }\n    val of_model : [ `Annotation ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `Annotation ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Annotation :\n  sig\n    module Field_context :\n      sig\n        type t = Http___www_w3_org_ns_anno_jsonld\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    module Type_ :\n      sig\n        type t = Annotation\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      field_context : Field_context.t;\n      type_ : Type_.t;\n      id : string;\n      motivation : Xynolog__.Enums.Motivation.t;\n      target : Annotation_target_value.t;\n      body : Annotation_bodies.t option;\n      creator : Agent.t option;\n      created : string;\n      modified : string option;\n      generator : One_or_more_agents.t option;\n      was_attributed_to : One_or_more_agents.t option;\n    }\n    val of_model : [ `Annotation ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `Annotation ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "module",
       "path": "Xynolog.Records.Annotation.Field_context",
-      "declaration": "module Field_context :\n  sig\n    type t = Field_context\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+      "declaration": "module Field_context :\n  sig\n    type t = Http___www_w3_org_ns_anno_jsonld\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Annotation.Field_context.t",
-      "declaration": "type t = Field_context",
+      "declaration": "type t = Http___www_w3_org_ns_anno_jsonld",
       "representation": "variant",
       "constructors": [
-        "Field_context"
+        "Http___www_w3_org_ns_anno_jsonld"
       ],
       "variants": [
         {
-          "name": "Field_context",
+          "name": "Http___www_w3_org_ns_anno_jsonld",
           "fields": [],
           "unit": true
         }
@@ -30746,36 +33616,6 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Client_option_defaults",
-      "declaration": "module Client_option_defaults :\n  sig\n    type t = {\n      field_comment : string;\n      defaults : Client_option_defaults_defaults_item.t list;\n    }\n    val of_model : [ `ClientOptionDefaults ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ClientOptionDefaults ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Client_option_defaults.t",
-      "declaration": "type t = {\n  field_comment : string;\n  defaults : Client_option_defaults_defaults_item.t list;\n}",
-      "representation": "record",
-      "fields": [
-        "field_comment",
-        "defaults"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults.of_model",
-      "declaration": "val of_model : [ `ClientOptionDefaults ] Xynolog__.Models.t -> t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Client_option_defaults.to_model",
-      "declaration": "val to_model :\n  t ->\n  ([ `ClientOptionDefaults ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
-    },
-    {
-      "kind": "module",
       "path": "Xynolog.Records.Inference",
       "declaration": "module Inference :\n  sig\n    module Kind :\n      sig\n        type t = Inference\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      api_version : Xynolog__.Enums.Stack_api_version.t;\n      kind : Kind.t;\n      metadata : Metadata.t;\n      spec : Inference_spec.t;\n    }\n    val of_model : [ `Inference ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `Inference ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -30990,6 +33830,26 @@
       "kind": "value",
       "path": "Xynolog.Records.Job.to_model",
       "declaration": "val to_model :\n  t -> ([ `Job ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference",
+      "declaration": "module Client_option_defaults_defaults_item_schema_reference :\n  sig\n    type t = {\n      field_ref : string;\n      type_arguments :\n        (string *\n         Client_option_defaults_defaults_item_schema_reference_type_arguments_value.t)\n        list option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference.t",
+      "declaration": "type t = {\n  field_ref : string;\n  type_arguments :\n    (string *\n     Client_option_defaults_defaults_item_schema_reference_type_arguments_value.t)\n    list option;\n}",
+      "representation": "record",
+      "fields": [
+        "field_ref",
+        "type_arguments"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema_reference.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
       "kind": "module",
@@ -31494,6 +34354,50 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema",
+      "declaration": "module Client_option_defaults_defaults_item_schema :\n  sig\n    type t =\n        Reference of Client_option_defaults_defaults_item_schema_reference.t\n      | DateTime of Client_option_defaults_defaults_item_schema_date_time.t\n      | TypeParameter of\n          Client_option_defaults_defaults_item_schema_type_parameter.t\n      | Decided of Client_option_defaults_defaults_item_schema_decided.t\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema.t",
+      "declaration": "type t =\n    Reference of Client_option_defaults_defaults_item_schema_reference.t\n  | DateTime of Client_option_defaults_defaults_item_schema_date_time.t\n  | TypeParameter of\n      Client_option_defaults_defaults_item_schema_type_parameter.t\n  | Decided of Client_option_defaults_defaults_item_schema_decided.t",
+      "representation": "variant",
+      "constructors": [
+        "Reference",
+        "DateTime",
+        "TypeParameter",
+        "Decided"
+      ],
+      "variants": [
+        {
+          "name": "Reference",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "DateTime",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "TypeParameter",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Decided",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item_schema.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Browse_annotation_result",
       "declaration": "module Browse_annotation_result :\n  sig\n    type t = { response : Get_annotation_response.t; }\n    val of_model : [ `BrowseAnnotationResult ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `BrowseAnnotationResult ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -31618,6 +34522,31 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item",
+      "declaration": "module Client_option_defaults_defaults_item :\n  sig\n    type t = {\n      method_ : string;\n      parameter : string;\n      option : string option;\n      value : Yojson.Raw.t;\n      schema : Client_option_defaults_defaults_item_schema.t option;\n      sends : string option;\n      docs : string;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item.t",
+      "declaration": "type t = {\n  method_ : string;\n  parameter : string;\n  option : string option;\n  value : Yojson.Raw.t;\n  schema : Client_option_defaults_defaults_item_schema.t option;\n  sends : string option;\n  docs : string;\n}",
+      "representation": "record",
+      "fields": [
+        "method_",
+        "parameter",
+        "option",
+        "value",
+        "schema",
+        "sends",
+        "docs"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults_defaults_item.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Knowledge_graph",
       "declaration": "module Knowledge_graph :\n  sig\n    type t = {\n      nodes : Knowledge_graph_nodes_item.t list;\n      edges : Knowledge_graph_edges_item.t list;\n      truncated : bool option;\n    }\n    val of_model : [ `KnowledgeGraph ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `KnowledgeGraph ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -31646,6 +34575,36 @@
       "kind": "value",
       "path": "Xynolog.Records.Knowledge_graph.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `KnowledgeGraph ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Client_option_defaults",
+      "declaration": "module Client_option_defaults :\n  sig\n    type t = {\n      field_comment : string;\n      defaults : Client_option_defaults_defaults_item.t list;\n    }\n    val of_model : [ `ClientOptionDefaults ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ClientOptionDefaults ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Client_option_defaults.t",
+      "declaration": "type t = {\n  field_comment : string;\n  defaults : Client_option_defaults_defaults_item.t list;\n}",
+      "representation": "record",
+      "fields": [
+        "field_comment",
+        "defaults"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults.of_model",
+      "declaration": "val of_model : [ `ClientOptionDefaults ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Client_option_defaults.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `ClientOptionDefaults ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",
@@ -33885,12 +36844,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.emit",
-      "declaration": "val emit :\n  t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?correlation_id:string ->\n  'payload Xynolog__.Bus_registry.channel -> string -> string"
+      "declaration": "val emit :\n  t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?correlation_id:string ->\n  'payload Xynolog__.Bus_registry.channel ->\n  'payload Xynolog__.Bus_registry.decoded -> string"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.request",
-      "declaration": "val request :\n  t ->\n  ?timeout_ms:int ->\n  ?normalize_refusals:bool ->\n  ('request, 'reply, 'failure) Xynolog__.Bus_registry.operation ->\n  string ->\n  (('reply, 'failure) Xynolog__.Subscription.reply,\n   Xynolog__.Subscription.request_error)\n  result"
+      "declaration": "val request :\n  t ->\n  ?timeout_ms:int ->\n  ?normalize_refusals:bool ->\n  ('request, 'reply, 'failure) Xynolog__.Bus_registry.operation ->\n  'request Xynolog__.Bus_registry.decoded ->\n  (('reply, 'failure) Xynolog__.Subscription.reply,\n   Xynolog__.Subscription.request_error)\n  result"
     },
     {
       "kind": "value",
@@ -39134,12 +42093,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Bus.emit",
-      "declaration": "val emit :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?correlation_id:string ->\n  'a Xynolog__.Bus_registry.channel -> string -> string"
+      "declaration": "val emit :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?correlation_id:string ->\n  'a Xynolog__.Bus_registry.channel ->\n  'a Xynolog__.Bus_registry.decoded -> string"
     },
     {
       "kind": "value",
       "path": "Xynolog.Bus.request",
-      "declaration": "val request :\n  Xynolog__.Client_core.t ->\n  ?timeout_ms:int ->\n  ('a, 'b, 'c) Xynolog__.Bus_registry.operation ->\n  string ->\n  (('b, 'c) Xynolog__.Subscription.reply,\n   Xynolog__.Subscription.request_error)\n  result"
+      "declaration": "val request :\n  Xynolog__.Client_core.t ->\n  ?timeout_ms:int ->\n  ('a, 'b, 'c) Xynolog__.Bus_registry.operation ->\n  'a Xynolog__.Bus_registry.decoded ->\n  (('b, 'c) Xynolog__.Subscription.reply,\n   Xynolog__.Subscription.request_error)\n  result"
     },
     {
       "kind": "type",

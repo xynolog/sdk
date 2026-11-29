@@ -50,10 +50,10 @@ use xynolog::state_unit::StateUnit;
 use xynolog::storage::{SessionStorage, StorageChange, StorageSubscription};
 use xynolog::testing::{FaultyTransport, InMemoryContent, SharedStorage, as_id};
 use xynolog::transport::{
-    BoxFuture, Envelope, FailureListener, Failures, Frames, PendingReply, ResourceHold, Transport,
+    BoxFuture, FailureListener, Failures, Frames, PendingReply, ResourceHold, Transport,
 };
-use xynolog::types::ConnectionState;
 use xynolog::types::StoredSession;
+use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{
     HttpEndpoint, HttpEndpointProtocol, KbEndpoint, KnowledgeBase, LocalEndpoint,
     ResourceDescriptor, ResourceId,

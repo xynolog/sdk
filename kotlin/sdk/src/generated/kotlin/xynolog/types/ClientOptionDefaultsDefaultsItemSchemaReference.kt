@@ -11,7 +11,7 @@ public data class ClientOptionDefaultsDefaultsItemSchemaReference(
     /** The $id of a component, a member within one, or a client type of specs/src/client/types: an object is always one of these, so that it is named. */
     @SerialName("\$ref")
     public val ref: String,
-    /** What each of the client type's type parameters is here, by its name: a type parameter of the unit it is given in, one for each the client type's x-xynolog-typeParameters states, and only where it states any. */
+    /** What each of the client type's type parameters is here, by its name: a type parameter of the unit it is given in, or a schema a value decides; one for each the client type's x-xynolog-typeParameters states, and only where it states any. */
     public val typeArguments: kotlin.collections.Map<String, ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue>? = null,
 ) : ClientOptionDefaultsDefaultsItemSchema {
     /** How Java makes a `ClientOptionDefaultsDefaultsItemSchemaReference`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

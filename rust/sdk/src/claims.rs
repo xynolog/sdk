@@ -65,8 +65,7 @@ use crate::locked;
 use crate::required::read_as;
 use crate::rfc3339::to_the_millisecond;
 use crate::timing::{HELD_JOB_STALL, HELD_JOB_STALL_CHECK, JOB_CLAIM_TIMEOUT, MARK_COMMIT_TIMEOUT};
-use crate::transport::{Envelope, Events, Transport};
-use crate::types::ConnectionState;
+use crate::transport::{Events, Transport};
 use crate::types::{
     Annotation, AnnotationId, BrowseAnnotationRequest, ClaimOptions, ClaimRefusal,
     DurabilityEvidence, Engine, FailureClass, GatheredContext, GatheredContextFocus, HeldJobRecord,
@@ -76,6 +75,7 @@ use crate::types::{
     MarkCommitCommand, MarkJobCompleteCommand, MarkJobResult, ResourceId, TraceCarrier, UnitCursor,
     WorkerActiveJob, WorkerEngineHealth, WorkerVitals, YieldJobCompleteCommand, YieldJobResult,
 };
+use crate::types::{ConnectionState, Envelope};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::future::Future;

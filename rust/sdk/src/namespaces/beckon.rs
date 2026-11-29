@@ -6,7 +6,7 @@
 use crate::channels::{BeckonFocus, BeckonHover, BeckonSparkle, BrowseClick, BrowseResourceOpen};
 use crate::client::Links;
 use crate::errors::XynologError;
-use crate::transport::Envelope;
+use crate::types::Envelope;
 use crate::types::{AnnotationId, ResourceId};
 use crate::types::{
     BeckonFocusEvent, BeckonHoverEvent, BeckonSparkleEvent, BrowseClickEvent,

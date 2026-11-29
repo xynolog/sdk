@@ -9,7 +9,7 @@ use crate::client::Links;
 use crate::option_defaults::MATCH_SEARCH_LIMIT;
 use crate::running::Running;
 use crate::state_unit::StateUnit;
-use crate::transport::Envelope;
+use crate::types::Envelope;
 use crate::types::{
     AnnotationId, GatheredContext, MatchResourcesRequest, MatchResourcesResponse,
     MatchSearchOptions, MatchSearchRequest, MatchSearchResult, ResourceId, ResourceSearchFilters,

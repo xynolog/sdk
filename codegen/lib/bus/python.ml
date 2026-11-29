@@ -146,7 +146,7 @@ let channels (bus : Registry.t) =
           [
             P.From ("collections.abc", [ "Mapping" ]);
             P.From ("types", [ "MappingProxyType" ]);
-            P.From ("typing", [ "Final"; "Literal" ]);
+            P.From ("typing", [ "Final" ]);
           ];
           [
             From
@@ -157,7 +157,7 @@ let channels (bus : Registry.t) =
             From
               ( "xynolog.types",
                 List.sort_uniq String.compare
-                  (List.concat_map names reg.channels) );
+                  ("ChannelName" :: List.concat_map names reg.channels) );
           ];
         ];
       body =
@@ -172,13 +172,7 @@ let channels (bus : Registry.t) =
                "TRACE_FIELD";
                "USER_FIELD";
              ]
-            @ List.sort String.compare (List.map constant all_names)
-            @ [ "ChannelName" ]);
-          P.alias
-            ~about:[ Line "Every channel's name." ]
-            "ChannelName"
-            (P.sub ~magic:true "Literal"
-               (List.map (fun n -> P.item (P.Str n)) all_names));
+            @ List.sort String.compare (List.map constant all_names));
           P.assign "CHANNEL_NAMES"
             ~annotation:(final_tuple "ChannelName")
             ~value:(P.strings ~magic:true all_names);

@@ -8,6 +8,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Types` exports `JobEventKind`, Protocol's kinds of a delegation's
+  event.
 - `Xynolog.Timing.Settings` exports `ClientTiming` and `TransportTiming`, the
   records of what a caller may set of the timing a client and a transport keep,
   with the protocol's values of them, `protocolClientTiming` and
@@ -61,6 +63,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Delivered` holds Protocol's Delivered's members: `deliveredPayload`,
+  `deliveredCorrelationId`, `deliveredScope`, `deliveredUserId` and
+  `deliveredTrace`, each absent when the frame carries none. It held
+  `deliveredFrame`, the frame as it came, and `emittedBy`. A reader of the
+  frame as it came reads the transport's frames.
+- `Delivered` is held to its schema by a census.
 - **Breaking:** `Session.signInDevice` and `Session.fromIssuedSession` take
   `KeptSessionOptions`, as `Session.fromKeptSession` does, in place of
   `SessionOptions`, so the session each opens over the sign-in it keeps asks

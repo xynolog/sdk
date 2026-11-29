@@ -56,7 +56,7 @@ val emit :
   ?scope:Identifiers.Resource_id.t ->
   ?correlation_id:string ->
   'payload Bus_registry.channel ->
-  string ->
+  'payload Bus_registry.decoded ->
   string
 
 val request :
@@ -64,7 +64,7 @@ val request :
   ?timeout_ms:int ->
   ?normalize_refusals:bool ->
   ('request, 'reply, 'failure) Bus_registry.operation ->
-  string ->
+  'request Bus_registry.decoded ->
   (('reply, 'failure) Subscription.reply, Subscription.request_error) result
 
 val errors :

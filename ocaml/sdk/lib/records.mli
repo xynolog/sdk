@@ -164,6 +164,16 @@ module Engine_with_limits : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Envelope : sig
+  type t = {
+    correlation_id : string option;
+    scope : Identifiers.Resource_id.t option;
+  }
+
+  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val to_json : t -> Yojson.Safe.t
+end
+
 module Fault : sig
   type t = { member : string; reason : Enums.Frame_refusal_reason.t }
 
@@ -3650,8 +3660,22 @@ module Client_discovery_absent_reasons_item : sig
 end
 
 module
-  Client_option_defaults_defaults_item_schema_reference_type_arguments_value : sig
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter : sig
   type t = { type_parameter : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member : sig
+  type t = { member : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter : sig
+  type t = { parameter : string }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -3687,8 +3711,15 @@ module Client_option_defaults_defaults_item_schema_type_parameter : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Client_option_defaults_defaults_item_schema_decided_decided_by : sig
+module Client_option_defaults_defaults_item_schema_decided_decided_by_by_member : sig
   type t = { member : string }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module
+  Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter : sig
+  type t = { parameter : string }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -5591,32 +5622,27 @@ module Archivist_engines_actors : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Client_option_defaults_defaults_item_schema_reference : sig
-  type t = {
-    field_ref : string;
-    type_arguments :
-      (string
-      * Client_option_defaults_defaults_item_schema_reference_type_arguments_value
-        .t)
-      list
-      option;
-  }
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by : sig
+  type t =
+    | ByMember of
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_member
+        .t
+    | ByParameter of
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by_by_parameter
+        .t
 
   val to_json : t -> Yojson.Raw.t
 end
 
-module Client_option_defaults_defaults_item_schema_decided_decided : sig
-  module In_ : sig
-    type t = Takes
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    by : Client_option_defaults_defaults_item_schema_decided_decided_by.t;
-    in_ : In_.t;
-  }
+module Client_option_defaults_defaults_item_schema_decided_decided_by : sig
+  type t =
+    | ByMember of
+        Client_option_defaults_defaults_item_schema_decided_decided_by_by_member
+        .t
+    | ByParameter of
+        Client_option_defaults_defaults_item_schema_decided_decided_by_by_parameter
+        .t
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -6587,9 +6613,36 @@ module Anchored_text_entry : sig
     t -> ([ `AnchoredTextEntry ] Models.t, Models.decode_error) result
 end
 
-module Client_option_defaults_defaults_item_schema_decided : sig
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided : sig
+  module In_ : sig
+    type t = Takes | Channels | Request | Result
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
   type t = {
-    decided : Client_option_defaults_defaults_item_schema_decided_decided.t;
+    by :
+      Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided_by
+      .t;
+    in_ : In_.t;
+  }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Client_option_defaults_defaults_item_schema_decided_decided : sig
+  module In_ : sig
+    type t = Takes | Channels | Request | Result
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    by : Client_option_defaults_defaults_item_schema_decided_decided_by.t;
+    in_ : In_.t;
   }
 
   val to_json : t -> Yojson.Raw.t
@@ -7512,13 +7565,21 @@ module Job_stored_progress : sig
     t -> ([ `JobStoredProgress ] Models.t, Models.decode_error) result
 end
 
-module Client_option_defaults_defaults_item_schema : sig
-  type t =
-    | Reference of Client_option_defaults_defaults_item_schema_reference.t
-    | DateTime of Client_option_defaults_defaults_item_schema_date_time.t
-    | TypeParameter of
-        Client_option_defaults_defaults_item_schema_type_parameter.t
-    | Decided of Client_option_defaults_defaults_item_schema_decided.t
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided : sig
+  type t = {
+    decided :
+      Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided_decided
+      .t;
+  }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Client_option_defaults_defaults_item_schema_decided : sig
+  type t = {
+    decided : Client_option_defaults_defaults_item_schema_decided_decided.t;
+  }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -8079,16 +8140,15 @@ module Gathered_context_focus_resource : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Client_option_defaults_defaults_item : sig
-  type t = {
-    method_ : string;
-    parameter : string;
-    option : string option;
-    value : Yojson.Raw.t;
-    schema : Client_option_defaults_defaults_item_schema.t option;
-    sends : string option;
-    docs : string;
-  }
+module
+  Client_option_defaults_defaults_item_schema_reference_type_arguments_value : sig
+  type t =
+    | TypeParameter of
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_type_parameter
+        .t
+    | Decided of
+        Client_option_defaults_defaults_item_schema_reference_type_arguments_value_decided
+        .t
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -8110,7 +8170,7 @@ end
 
 module Annotation : sig
   module Field_context : sig
-    type t = Field_context
+    type t = Http___www_w3_org_ns_anno_jsonld
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -8212,19 +8272,6 @@ module Job_claimed_result : sig
     t -> ([ `JobClaimedResult ] Models.t, Models.decode_error) result
 end
 
-module Client_option_defaults : sig
-  type t = {
-    field_comment : string;
-    defaults : Client_option_defaults_defaults_item.t list;
-  }
-
-  val of_model : [ `ClientOptionDefaults ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `ClientOptionDefaults ] Models.t, Models.decode_error) result
-end
-
 module Inference : sig
   module Kind : sig
     type t = Inference
@@ -8288,6 +8335,20 @@ module Job : sig
   val of_model : [ `Job ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `Job ] Models.t, Models.decode_error) result
+end
+
+module Client_option_defaults_defaults_item_schema_reference : sig
+  type t = {
+    field_ref : string;
+    type_arguments :
+      (string
+      * Client_option_defaults_defaults_item_schema_reference_type_arguments_value
+        .t)
+      list
+      option;
+  }
+
+  val to_json : t -> Yojson.Raw.t
 end
 
 module Conformance_driver_line : sig
@@ -8468,6 +8529,17 @@ module Gathered_context_focus_annotation : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Client_option_defaults_defaults_item_schema : sig
+  type t =
+    | Reference of Client_option_defaults_defaults_item_schema_reference.t
+    | DateTime of Client_option_defaults_defaults_item_schema_date_time.t
+    | TypeParameter of
+        Client_option_defaults_defaults_item_schema_type_parameter.t
+    | Decided of Client_option_defaults_defaults_item_schema_decided.t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Browse_annotation_result : sig
   type t = { response : Get_annotation_response.t }
 
@@ -8506,6 +8578,20 @@ module Knowledge_graph_nodes_item : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Client_option_defaults_defaults_item : sig
+  type t = {
+    method_ : string;
+    parameter : string;
+    option : string option;
+    value : Yojson.Raw.t;
+    schema : Client_option_defaults_defaults_item_schema.t option;
+    sends : string option;
+    docs : string;
+  }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Knowledge_graph : sig
   type t = {
     nodes : Knowledge_graph_nodes_item.t list;
@@ -8516,6 +8602,19 @@ module Knowledge_graph : sig
   val of_model : [ `KnowledgeGraph ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `KnowledgeGraph ] Models.t, Models.decode_error) result
+end
+
+module Client_option_defaults : sig
+  type t = {
+    field_comment : string;
+    defaults : Client_option_defaults_defaults_item.t list;
+  }
+
+  val of_model : [ `ClientOptionDefaults ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ClientOptionDefaults ] Models.t, Models.decode_error) result
 end
 
 module Gathered_context : sig

@@ -8,6 +8,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `JobEventKind`, Protocol's kinds of a delegation's event. Each `JobEvent`
+  branch's `kind` is held to it.
 - A type for ten of Protocol's tables that no service keeps, each typed by
   the table's own schema: `ClientDiscoveryAbsent`, `ClientRefresh`,
   `ClientTesting`, `ControlCli`, `ErrorsCodes`, `IdentifiersKinds`,
@@ -80,6 +82,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Bus.request` takes its operation's request payload, typed by the operation,
+  and resolves to the whole payload of its result channel, as Protocol's wire
+  states `request`, where it resolved to that payload's `response`.
+  `BusResult<Op>` types what it resolves to; `BusReply` is gone. A caller
+  reads `.response` itself.
+- `BusEnvelope` is Protocol's `Envelope`, where it was BusFrame's envelope
+  members, which state the same.
+- `Delivered` is held to its schema by a census.
 - `@xynolog/react-ui`'s gather step starts at the depth, the number of
   resources and the content choice `gather.resource` takes when they are
   left out, and the reference wizard searches with `match.search`'s limit.

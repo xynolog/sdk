@@ -38,6 +38,7 @@ import xynolog.types.CreateFromTokenOptions;
 import xynolog.types.GatherAnnotationComplete;
 import xynolog.types.HighlightingJobParams;
 import xynolog.types.JobCompleteCommand;
+import xynolog.types.JobEventKind;
 import xynolog.types.MarkJobCompleteCommand;
 import xynolog.types.Motivation;
 import xynolog.types.PutBinaryRequest;
@@ -194,7 +195,7 @@ final class ClientTest {
             assertTrue(opened.gateway.next().contains("\"jobType\":\"mark\""));
             opened.gateway.send("{\"channel\":\"job:complete\",\"payload\":{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"mark\"}}");
             List<JobEvent<MarkJobCompleteCommand>> followed = events.get(10, SECONDS);
-            assertEquals(List.of("created", "complete"), followed.stream().map(JobEvent::getKind).toList());
+            assertEquals(List.of(JobEventKind.Created, JobEventKind.Complete), followed.stream().map(JobEvent::getKind).toList());
             assertEquals(new JobId("job-1"), assertInstanceOf(JobCreated.class, followed.get(0)).getData().getJobId());
 
             CompletableFuture<MarkJobCompleteCommand> awaited = opened.client.getMark().delegate(new ResourceId("res-1"), HighlightingJobParams.builder().build()).awaitFuture();

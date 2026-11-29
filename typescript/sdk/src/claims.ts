@@ -821,11 +821,13 @@ class ClaimLoop implements Holder {
     // every SDK refuses it.
     let claimed: ClaimedJob;
     try {
-      claimed = await this.wire.request(
-        'job:claim',
-        { accepts: this.accepts },
-        this.jobClaimTimeoutMs,
-      );
+      claimed = (
+        await this.wire.request(
+          'job:claim',
+          { accepts: this.accepts },
+          this.jobClaimTimeoutMs,
+        )
+      ).response;
     } catch (error) {
       if (error instanceof BusRequestError) {
         if (error.code === 'bus.none-pending') return { declined: true };

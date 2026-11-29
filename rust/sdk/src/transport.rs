@@ -29,7 +29,7 @@ use crate::types::{
     HealthResponse, MediaTokenResponse, ProtectedResourceMetadata, PutBinaryRequest,
     ResourceRepresentation, StatusResponse, UploadProgress, UploadProgressFinished, UserResponse,
 };
-use crate::types::{BusFrame, Fault, FrameRefusal, ResourceId, Schema, TraceCarrier};
+use crate::types::{BusFrame, Envelope, Fault, FrameRefusal, ResourceId, Schema, TraceCarrier};
 use bytes::Bytes;
 use futures_core::Stream;
 use serde_json::{Map, Value};
@@ -55,15 +55,6 @@ pub const STREAM_BACKLOG: usize = 1024;
 include!("generated/connection_states.rs");
 
 // ── Frames ──────────────────────────────────────────────────────────────
-
-/// The routing facts beside a payload, never inside it: the correlation id
-/// that pairs a reply with its request, and the resource scope of a
-/// resource-bound broadcast.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Envelope {
-    pub correlation_id: Option<String>,
-    pub scope: Option<ResourceId>,
-}
 
 /// Where on the stream a frame was delivered: the resource scope it came
 /// on, and the id the stream gave it. An id `LastEventIds` holds in the

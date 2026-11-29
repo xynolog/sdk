@@ -8,6 +8,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `JobEventKind`, Protocol's kinds of a delegation's event.
 - `OptionDefaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.
 - A type for ten of Protocol's tables that no service keeps, each typed by
@@ -67,6 +68,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Delivered` holds Protocol's Delivered's members: its payload,
+  `correlationId`, `scope`, `userId` and `trace`, each absent when the frame
+  carries none. It held `frame`, the frame as it came, and a computed
+  `userId`. A reader of the frame as it came reads the transport's frames.
+- `Delivered` is held to its schema by a census.
 - `TestSessionOptions`' `kb` may be left out: a test session given none is
   with `OptionDefaults.testingCreateTestSessionKb`, test-kb at
   `http://localhost:4000`.

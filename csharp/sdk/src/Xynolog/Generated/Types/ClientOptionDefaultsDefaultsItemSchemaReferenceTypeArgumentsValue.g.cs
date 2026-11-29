@@ -4,8 +4,10 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireObject]
-public sealed record ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue
+[global::Xynolog.Serialization.WireUnion(typeof(ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue.TypeParameter), typeof(ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue.Decided))]
+public closed record ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue
 {
-    [global::Xynolog.Serialization.Wire("typeParameter")] public required string TypeParameter { get; init; }
+    internal static readonly global::Xynolog.Serialization.Signature[][] Members = [[new(global::Xynolog.Serialization.Kind.Object, ["typeParameter"], ["typeParameter"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["decided"], ["decided"], [], null)]];
+    public sealed record TypeParameter(global::Xynolog.Types.ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter Value) : ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue;
+    public sealed record Decided(global::Xynolog.Types.ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided Value) : ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue;
 }

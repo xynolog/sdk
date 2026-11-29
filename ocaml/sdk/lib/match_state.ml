@@ -13,7 +13,7 @@ let make client =
   let operation = B.Operations.match_search_requested in
   let listener = function
     | Ok (Wire_stream.Frame { route; payload = Ok payload; _ })
-      when route.channel = B.name request ->
+      when route.channel = B.name request -> (
         let raw = B.encode payload in
         let correlation_id = route.correlation_id in
         let rejected code =
@@ -34,25 +34,30 @@ let make client =
                 B.Channels.match_search_failed payload
           | Error _ -> ()
         in
-        Fiber.fork_daemon ~sw:(Client.switch client) (fun () ->
-            Fiber.first
-              (fun () ->
-                try
-                  match Client.request client operation raw with
-                  | Ok (Subscription.Result payload) ->
-                      Client.publish client ?correlation_id
-                        B.Channels.match_search_results payload
-                  | Ok (Subscription.Failure payload) ->
-                      Client.publish client ?correlation_id
-                        B.Channels.match_search_failed payload
-                  | Error Subscription.Timeout ->
-                      rejected (Http_wire.Bus Error_codes.Bus_request.Timeout)
-                  | Error _ ->
-                      rejected (Http_wire.Bus Error_codes.Bus_request.Closed)
-                with Http_wire.Failed failure ->
-                  rejected (Http_wire.Transport failure.code))
-              (fun () -> Promise.await closed);
-            `Stop_daemon)
+        match B.decode request raw with
+        | Error _ -> ()
+        | Ok payload ->
+            Fiber.fork_daemon ~sw:(Client.switch client) (fun () ->
+                Fiber.first
+                  (fun () ->
+                    try
+                      match Client.request client operation payload with
+                      | Ok (Subscription.Result payload) ->
+                          Client.publish client ?correlation_id
+                            B.Channels.match_search_results payload
+                      | Ok (Subscription.Failure payload) ->
+                          Client.publish client ?correlation_id
+                            B.Channels.match_search_failed payload
+                      | Error Subscription.Timeout ->
+                          rejected
+                            (Http_wire.Bus Error_codes.Bus_request.Timeout)
+                      | Error _ ->
+                          rejected
+                            (Http_wire.Bus Error_codes.Bus_request.Closed)
+                    with Http_wire.Failed failure ->
+                      rejected (Http_wire.Transport failure.code))
+                  (fun () -> Promise.await closed);
+                `Stop_daemon))
     | _ -> ()
   in
   let release = Client.on_frame client listener in

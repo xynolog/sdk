@@ -5,21 +5,35 @@ package xynolog.types
 
 import kotlinx.serialization.Serializable
 
-@Serializable
-public data class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue(
-    /** A type parameter of the state unit the member is of, by its name: what it is, the unit's maker says. */
-    public val typeParameter: String,
-) {
-    /** How Java makes a `ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
-    public class Builder internal constructor(
-        private val typeParameter: String,
-    ) {
-        public fun build(): ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue = ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue(typeParameter = typeParameter)
-    }
+@Serializable(with = ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueSerializer::class)
+public sealed interface ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue
 
-    public companion object {
-        /** A builder of a `ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue` that states these, and what its setters add. */
-        @JvmStatic
-        public fun builder(typeParameter: String): Builder = Builder(typeParameter)
-    }
-}
+internal object ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueSerializer : SignatureUnionSerializer<ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue>(
+    ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue::class,
+    members = listOf(
+        listOf(
+            Signature(
+                kind = Kind.OBJECT,
+                required = listOf("typeParameter"),
+                allowed = listOf("typeParameter"),
+                fixed = emptyList(),
+                values = null,
+            ),
+        ),
+        listOf(
+            Signature(
+                kind = Kind.OBJECT,
+                required = listOf("decided"),
+                allowed = listOf("decided"),
+                fixed = emptyList(),
+                values = null,
+            ),
+        ),
+    ),
+    variants = {
+        listOf(
+            ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter.serializer(),
+            ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided.serializer(),
+        )
+    },
+)

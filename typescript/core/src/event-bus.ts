@@ -20,7 +20,7 @@ import {
   warnUnobservedRepliesEnabled,
 } from './bus-log';
 import type { EventMap } from './bus-protocol';
-import type { components } from './types';
+import type { components, records } from './types';
 import type { TraceCarrier } from './payload-types';
 import type { ResourceId } from './identifiers';
 
@@ -48,8 +48,8 @@ export type BusFrame<T> = Readonly<
   }
 >;
 
-/** The envelope half, for `emit`: the routing facts, none of which belong in a channel's domain type. */
-export type BusEnvelope = Omit<BusFrame<never>, 'payload' | 'trace'>;
+/** The envelope half, for `emit`: the routing facts, none of which belong in a channel's domain type (Envelope). */
+export type BusEnvelope = Readonly<records['Envelope']>;
 
 /**
  * RxJS-based event bus.

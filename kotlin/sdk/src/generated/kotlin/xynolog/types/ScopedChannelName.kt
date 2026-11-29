@@ -1,0 +1,53 @@
+// Generated from the component schemas in protocol/specs/src; do not edit.
+// Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+
+package xynolog.types
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** A channel a resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` lists, in the registry's order. One is read for a resource. */
+@Serializable
+public enum class ScopedChannelName(
+    /** The value as the wire spells it. */
+    public val value: String,
+) {
+    @SerialName("yield:representation-added")
+    YieldRepresentationAdded("yield:representation-added"),
+
+    @SerialName("yield:representation-removed")
+    YieldRepresentationRemoved("yield:representation-removed"),
+
+    @SerialName("mark:added")
+    MarkAdded("mark:added"),
+
+    @SerialName("mark:removed")
+    MarkRemoved("mark:removed"),
+
+    @SerialName("mark:body-updated")
+    MarkBodyUpdated("mark:body-updated"),
+
+    @SerialName("mark:entity-tag-added")
+    MarkEntityTagAdded("mark:entity-tag-added"),
+
+    @SerialName("mark:entity-tag-removed")
+    MarkEntityTagRemoved("mark:entity-tag-removed"),
+
+    @SerialName("mark:archived")
+    MarkArchived("mark:archived"),
+
+    @SerialName("mark:unarchived")
+    MarkUnarchived("mark:unarchived"),
+
+    @SerialName("job:started")
+    JobStarted("job:started"),
+
+    @SerialName("job:assigned")
+    JobAssigned("job:assigned"),
+
+    @SerialName("job:completed")
+    JobCompleted("job:completed"),
+
+    @SerialName("job:failed")
+    JobFailed("job:failed"),
+}

@@ -8,6 +8,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `types::JobEventKind`, Protocol's kinds of a delegation's event.
 - `option_defaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.
 - A type for ten of Protocol's tables that no service keeps, each typed by
@@ -74,6 +75,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A frame's envelope is `types::Envelope`, the type of Protocol's
+  `client/types/Envelope.json`, where it was `transport::Envelope`; its
+  members are unchanged.
+- `Delivered` is held to its schema by a census.
 - **Breaking:** `SessionFromKept`'s `validate` is an `Option<bool>`. Left
   `None`, a session over a kept sign-in asks the gateway who its token is, as
   `option_defaults::KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE` says. A caller

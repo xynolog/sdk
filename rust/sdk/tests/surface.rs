@@ -21,8 +21,8 @@ use xynolog::testing::{
     ContentCall, FaultyTransport, InMemoryContent, StubGateway, TestClientOptions,
     create_test_client,
 };
-use xynolog::transport::{Envelope, Frame};
-use xynolog::types::{AnchorRect, GatherAnnotationOptions, PutBinaryRequest};
+use xynolog::transport::Frame;
+use xynolog::types::{AnchorRect, Envelope, GatherAnnotationOptions, PutBinaryRequest};
 
 fn table() -> Value {
     serde_json::from_str(include_str!("../specs/client/surface.json"))

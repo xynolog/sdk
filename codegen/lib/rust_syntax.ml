@@ -1370,6 +1370,11 @@ let line_comment text =
     invalid_arg "Rust_syntax: a line comment of lines";
   if text = "" then "//" else "// " ^ text
 
+(* A struct's or an enum's head and its opening brace: on one line where they
+   fit, else the brace on a line of its own, as rustfmt lays it. *)
+let opening head =
+  if String.length head + 2 > max_width then [ head; "{" ] else [ head ^ " {" ]
+
 let item_text = function
   | Blank -> ""
   | Line_comment text -> line_comment text
@@ -1386,7 +1391,7 @@ let item_text = function
         match body with
         | Fields [] -> [ head ^ " {}" ]
         | Fields fields ->
-            [ head ^ " {" ]
+            opening head
             @ List.concat_map (field_text ~indent:4) fields
             @ [ "}" ]
         | Tuple_fields tys ->
@@ -1403,7 +1408,7 @@ let item_text = function
       String.concat "\n"
         (doc_lines ~indent:0 doc
         @ attrs_lines ~indent:0 attrs
-        @ [ vis_text vis ^ "enum " ^ ident name ^ " {" ]
+        @ opening (vis_text vis ^ "enum " ^ ident name)
         @ List.concat_map (variant_text ~indent:4) variants
         @ [ "}" ])
   | Impl { generics; trait_; for_; items } ->

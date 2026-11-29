@@ -8,5 +8,5 @@ namespace Xynolog.Types;
 public sealed record ClientOptionDefaultsDefaultsItemSchemaDecidedDecided
 {
     [global::Xynolog.Serialization.Wire("by")] public required global::Xynolog.Types.ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy By { get; init; }
-    [global::Xynolog.Serialization.Wire("in")] public global::Xynolog.Types.ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn In => global::Xynolog.Types.ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn.Takes;
+    [global::Xynolog.Serialization.Wire("in")] public required global::Xynolog.Types.ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn In { get; init; }
 }

@@ -8,6 +8,7 @@ import kotlinx.coroutines.jdk9.asPublisher
 import xynolog.types.FrameRefusalReason
 import xynolog.types.JobCompleteCommand
 import xynolog.types.JobCreatedResultResponse
+import xynolog.types.JobEventKind
 import xynolog.types.JobFailCommand
 import xynolog.types.JobProgress
 import java.util.concurrent.CompletableFuture
@@ -20,22 +21,22 @@ import java.util.concurrent.Flow.Publisher
  */
 public sealed interface JobEvent<out C : JobCompleteCommand> {
     /** Which event it is, as every SDK spells it. */
-    public val kind: String
+    public val kind: JobEventKind
 }
 
 /** The queue's answer to the job's creation, naming the job. A follower's first value. */
 public data class JobCreated(public val data: JobCreatedResultResponse) : JobEvent<Nothing> {
-    override val kind: String get() = "created"
+    override val kind: JobEventKind get() = JobEventKind.Created
 }
 
 /** The job's progress. */
 public data class JobProgressed(public val data: JobProgress) : JobEvent<Nothing> {
-    override val kind: String get() = "progress"
+    override val kind: JobEventKind get() = JobEventKind.Progress
 }
 
 /** An attempt failed and the queue will try again. The job is not over. */
 public data class JobAttemptFailed(public val data: JobFailCommand) : JobEvent<Nothing> {
-    override val kind: String get() = "failed"
+    override val kind: JobEventKind get() = JobEventKind.Failed
 }
 
 /**
@@ -45,7 +46,7 @@ public data class JobAttemptFailed(public val data: JobFailCommand) : JobEvent<N
  * silence goes on being counted. It comes only after `JobCreated`.
  */
 public data class JobRefused(public val data: RefusedFrame) : JobEvent<Nothing> {
-    override val kind: String get() = "refused"
+    override val kind: JobEventKind get() = JobEventKind.Refused
 }
 
 /** A refused frame as a follower reports one: its channel, and the member and reason of its fault. */
@@ -57,7 +58,7 @@ public data class RefusedFrame(
 
 /** The job completed, with the completion its verb's jobs give. A follower's last value. */
 public data class JobCompleted<out C : JobCompleteCommand>(public val data: C) : JobEvent<C> {
-    override val kind: String get() = "complete"
+    override val kind: JobEventKind get() = JobEventKind.Complete
 }
 
 /**
@@ -78,7 +79,7 @@ public class Delegation<C : JobCompleteCommand> internal constructor(private val
 
     private fun completionOf(last: JobEvent<C>): C = when (last) {
         is JobCompleted -> last.data
-        else -> throw IllegalStateException("a delegated job ended on a ${last.kind} event, not on its completion")
+        else -> throw IllegalStateException("a delegated job ended on a ${last.kind.value} event, not on its completion")
     }
 
     override suspend fun collect(collector: FlowCollector<JobEvent<C>>): Unit = following.collect(collector)

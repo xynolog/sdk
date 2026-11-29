@@ -19,8 +19,8 @@ use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_RESOURCE_REPRESENTATION, SUBSCRIBE_TO_BUS,
 };
 use xynolog::testing::as_id;
-use xynolog::transport::{ContentTransport, Envelope, GatewayOperations, Transport};
-use xynolog::types::ConnectionState;
+use xynolog::transport::{ContentTransport, GatewayOperations, Transport};
+use xynolog::types::{ConnectionState, Envelope};
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
 

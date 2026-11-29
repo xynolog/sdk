@@ -15,6 +15,12 @@ import type { GatheredContext } from '../payload-types';
 
 const OP = 'gather:resource-requested' as const;
 const RESULT = 'gather:resource-complete' as const;
+const OPTIONS = {
+  depth: 1,
+  maxResources: 10,
+  includeContent: false,
+  includeSummary: false,
+};
 
 /** The context a responder gathers for `rid`. */
 function contextFor(rid: ResourceId): GatheredContext {
@@ -76,7 +82,10 @@ describe('correlation rides the envelope', () => {
   test('Bus.request puts the key on the ENVELOPE, not in the payload', async () => {
     const { bus, seen } = respondingBus();
 
-    await new Bus(bus).request(OP, { resourceId: 'res-1' });
+    await new Bus(bus).request(OP, {
+      resourceId: resourceId('res-1'),
+      options: OPTIONS,
+    });
 
     expect(seen).toHaveLength(1);
     expect(seen[0]!.correlationId, 'the envelope carries it').toEqual(
@@ -95,12 +104,18 @@ describe('correlation rides the envelope', () => {
     // pairing can only come from the envelope, because the requester reads no
     // payload to pair on.
     const [a, b] = await Promise.all([
-      new Bus(bus).request(OP, { resourceId: 'res-a' }),
-      new Bus(bus).request(OP, { resourceId: 'res-b' }),
+      new Bus(bus).request(OP, {
+        resourceId: resourceId('res-a'),
+        options: OPTIONS,
+      }),
+      new Bus(bus).request(OP, {
+        resourceId: resourceId('res-b'),
+        options: OPTIONS,
+      }),
     ]);
 
-    expect(a).toEqual(contextFor(resourceId('res-a')));
-    expect(b).toEqual(contextFor(resourceId('res-b')));
+    expect(a.response).toEqual(contextFor(resourceId('res-a')));
+    expect(b.response).toEqual(contextFor(resourceId('res-b')));
   });
 
   test('a reply whose envelope carries the WRONG key is not delivered to this requester', async () => {
@@ -123,7 +138,11 @@ describe('correlation rides the envelope', () => {
     } as BusPrimitive;
 
     await expect(
-      new Bus(bus).request(OP, { resourceId: 'res-1' }, 120),
+      new Bus(bus).request(
+        OP,
+        { resourceId: resourceId('res-1'), options: OPTIONS },
+        120,
+      ),
     ).rejects.toMatchObject({
       code: 'bus.timeout',
     });

@@ -8,6 +8,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Enums.Job_event_kind`, Protocol's kinds of a delegation's event.
 - `Option_defaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.
 - `Client_timing.client` and `Client_timing.transport`, the records of what a
@@ -72,6 +73,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Bus.emit` and `Bus.request` (and `Client.emit` and `Client.request`) take
+  their payload as the channel's or the operation's `Bus_registry.decoded`,
+  as Protocol's wire states them, where they took raw JSON text. A payload is
+  made one by `Bus_registry.decode` against its channel.
+- The enums of channel and operation names name a member of a `:` as `_`.
 - **Breaking:** `State_units.Session.make`'s `kb` is a `Records.Kb_target.t`,
   the knowledge base a session is with as Protocol's client surface states it,
   in place of a registered `KnowledgeBase`, and `State_units.Session.kb` gives

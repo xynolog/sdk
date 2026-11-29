@@ -85,7 +85,7 @@ private fun <T> state(state: CacheState<T>, written: (T) -> JsonElement): JsonOb
 
 /** A job event as the suite reads one: its kind, and what it carries. */
 private fun event(event: JobEvent<JobCompleteCommand>): JsonObject = Say.of(
-    "kind" to JsonPrimitive(event.kind),
+    "kind" to JsonPrimitive(event.kind.value),
     "data" to when (event) {
         is JobCreated -> wire.encodeToJsonElement(JobCreatedResultResponse.serializer(), event.data)
         is JobProgressed -> wire.encodeToJsonElement(JobProgress.serializer(), event.data)

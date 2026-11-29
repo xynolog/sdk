@@ -24,6 +24,7 @@ import type { ConnectionState } from '../payload-types';
 
 import { BusRequestError } from '../bus-request';
 import { Bus, type BusPrimitive } from '../bus';
+import { jobId, resourceId } from '../identifiers';
 
 interface MockBus extends BusPrimitive {
   emitChannel: string | null;
@@ -109,16 +110,17 @@ describe('Bus.request', () => {
   const EMIT = 'job:cancel-requested';
   const RESULT = 'job:cancel-ok';
   const FAILURE = 'job:cancel-failed';
+  const CANCEL = { jobId: jobId('job-1') };
 
   it('emits the request with a generated correlationId and resolves on the matching result', async () => {
     const bus = makeBus(RESULT, FAILURE);
-    const promise = new Bus(bus).request(EMIT, { foo: 'bar' });
+    const promise = new Bus(bus).request(EMIT, CANCEL);
 
     // Let the synchronous emit run.
     await Promise.resolve();
     expect(bus.emit).toHaveBeenCalledTimes(1);
     expect(bus.emitChannel).toBe(EMIT);
-    expect(bus.emitPayload).toMatchObject({ foo: 'bar' });
+    expect(bus.emitPayload).toMatchObject(CANCEL);
     const cid = bus.emitEnvelope!.correlationId as string;
     expect(typeof cid).toBe('string');
     expect(cid.length).toBeGreaterThan(0);
@@ -127,12 +129,12 @@ describe('Bus.request', () => {
       correlationId: cid,
       payload: { response: { cancelled: true } },
     });
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 
   it('ignores result events with a non-matching correlationId', async () => {
     const bus = makeBus(RESULT, FAILURE);
-    const promise = new Bus(bus).request(EMIT, {});
+    const promise = new Bus(bus).request(EMIT, CANCEL);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -146,12 +148,12 @@ describe('Bus.request', () => {
       payload: { response: { cancelled: false } },
     });
 
-    expect(await promise).toEqual({ cancelled: false });
+    expect(await promise).toEqual({ response: { cancelled: false } });
   });
 
   it('rejects with BusRequestError(bus.rejected) when a failure event arrives', async () => {
     const bus = makeBus(RESULT, FAILURE);
-    const captured = new Bus(bus).request(EMIT, {}).catch((e) => e);
+    const captured = new Bus(bus).request(EMIT, CANCEL).catch((e) => e);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -182,7 +184,7 @@ describe('Bus.request', () => {
     // instead, every consumer would reach through the nesting and there would be
     // two ways to ask the same question.
     const bus = makeBus(RESULT, FAILURE);
-    const captured = new Bus(bus).request(EMIT, {}).catch((e) => e);
+    const captured = new Bus(bus).request(EMIT, CANCEL).catch((e) => e);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -220,7 +222,7 @@ describe('Bus.request', () => {
       // strings they are indistinguishable except by matching the prose; as
       // promoted codes the loop branches on `err.code` like every other consumer.
       const bus = makeBus(RESULT, FAILURE);
-      const captured = new Bus(bus).request(EMIT, {}).catch((e) => e);
+      const captured = new Bus(bus).request(EMIT, CANCEL).catch((e) => e);
       await Promise.resolve();
       const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -243,7 +245,7 @@ describe('Bus.request', () => {
     // keeps it on everything else, so collapsing it to 'bus.rejected' here
     // would make the two decisions the same one.
     const bus = makeBus(RESULT, FAILURE);
-    const captured = new Bus(bus).request(EMIT, {}).catch((e) => e);
+    const captured = new Bus(bus).request(EMIT, CANCEL).catch((e) => e);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -261,7 +263,7 @@ describe('Bus.request', () => {
     // `code` is optional on the wire; a failure without one is a plain
     // rejection.
     const bus = makeBus(RESULT, FAILURE);
-    const captured = new Bus(bus).request(EMIT, {}).catch((e) => e);
+    const captured = new Bus(bus).request(EMIT, CANCEL).catch((e) => e);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -277,7 +279,7 @@ describe('Bus.request', () => {
     // build. An unknown value must not become a `BusRequestErrorCode` nobody can
     // handle — it degrades to 'bus.rejected', which is what it would have been.
     const bus = makeBus(RESULT, FAILURE);
-    const captured = new Bus(bus).request(EMIT, {}).catch((e) => e);
+    const captured = new Bus(bus).request(EMIT, CANCEL).catch((e) => e);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -292,7 +294,7 @@ describe('Bus.request', () => {
 
   it('attaches structured details on bus.rejected', async () => {
     const bus = makeBus(RESULT, FAILURE);
-    const captured = new Bus(bus).request(EMIT, {}).catch((e) => e);
+    const captured = new Bus(bus).request(EMIT, CANCEL).catch((e) => e);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -323,7 +325,7 @@ describe('Bus.request', () => {
     'refuses a failure with %s, naming its fault',
     async (_why, payload, said) => {
       const bus = makeBus(RESULT, FAILURE);
-      const captured = new Bus(bus).request(EMIT, {}).catch((e) => e);
+      const captured = new Bus(bus).request(EMIT, CANCEL).catch((e) => e);
       await Promise.resolve();
       const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -346,7 +348,7 @@ describe('Bus.request', () => {
       // Attach the catch handler synchronously so the rejection is never
       // unhandled — chained `await expect(...).rejects` triggers an
       // unhandled-rejection window that vitest reports as a failure.
-      const captured = new Bus(bus).request(EMIT, {}, 100).catch((e) => e);
+      const captured = new Bus(bus).request(EMIT, CANCEL, 100).catch((e) => e);
 
       await vi.advanceTimersByTimeAsync(101);
 
@@ -365,7 +367,7 @@ describe('Bus.request', () => {
     vi.useFakeTimers();
     try {
       const bus = makeBus(RESULT, FAILURE);
-      const captured = new Bus(bus).request(EMIT, {}, 50).catch((e) => e);
+      const captured = new Bus(bus).request(EMIT, CANCEL, 50).catch((e) => e);
       await Promise.resolve();
       const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -389,7 +391,7 @@ describe('Bus.request', () => {
 
   it('uses the first matching result and ignores any after', async () => {
     const bus = makeBus(RESULT, FAILURE);
-    const promise = new Bus(bus).request(EMIT, {});
+    const promise = new Bus(bus).request(EMIT, CANCEL);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -402,7 +404,7 @@ describe('Bus.request', () => {
       payload: { response: { cancelled: false } },
     });
 
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 
   it("re-throws emit's rejection without leaving the result subscription as an unhandled rejection", async () => {
@@ -428,7 +430,7 @@ describe('Bus.request', () => {
         throw new Error('emit failed');
       }) as BusPrimitive['emit'];
 
-      await expect(new Bus(bus).request(EMIT, {})).rejects.toThrow(
+      await expect(new Bus(bus).request(EMIT, CANCEL)).rejects.toThrow(
         'emit failed',
       );
 
@@ -465,7 +467,7 @@ describe('Bus.request', () => {
       ) as BusPrimitive['emit'];
 
       // Fire-and-forget: do NOT await the returned promise.
-      void new Bus(bus).request(EMIT, {});
+      void new Bus(bus).request(EMIT, CANCEL);
       await Promise.resolve();
 
       // Dispose: complete the underlying subjects, as `xynolog.dispose()` does.
@@ -481,7 +483,7 @@ describe('Bus.request', () => {
 
   it('rejects an awaited request with BusRequestError(bus.closed) when the bus is disposed before a reply', async () => {
     const bus = makeBus(RESULT, FAILURE);
-    const promise = new Bus(bus).request(EMIT, {});
+    const promise = new Bus(bus).request(EMIT, CANCEL);
     await Promise.resolve(); // let emit resolve; Bus.request now awaits the reply
 
     // Dispose before any reply arrives.
@@ -500,10 +502,11 @@ describe('Bus.request attach gate', () => {
   const EMIT = 'job:cancel-requested';
   const RESULT = 'job:cancel-ok';
   const FAILURE = 'job:cancel-failed';
+  const CANCEL = { jobId: jobId('job-1') };
 
   it('does not emit while connecting; flip to open → exactly one emit, and the reply resolves', async () => {
     const bus = makeBus(RESULT, FAILURE, 'connecting');
-    const promise = new Bus(bus).request(EMIT, { foo: 'bar' });
+    const promise = new Bus(bus).request(EMIT, CANCEL);
 
     // Give a premature emit every chance to surface.
     await new Promise((r) => setTimeout(r, 10));
@@ -517,12 +520,12 @@ describe('Bus.request attach gate', () => {
       correlationId: cid,
       payload: { response: { cancelled: true } },
     });
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 
   it('degraded waits — recovery via connecting → open releases the gate', async () => {
     const bus = makeBus(RESULT, FAILURE, 'degraded');
-    const promise = new Bus(bus).request(EMIT, {});
+    const promise = new Bus(bus).request(EMIT, CANCEL);
 
     await new Promise((r) => setTimeout(r, 10));
     expect(bus.emit).not.toHaveBeenCalled();
@@ -541,7 +544,7 @@ describe('Bus.request attach gate', () => {
       correlationId: cid,
       payload: { response: { cancelled: true } },
     });
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 
   it('closed rejects bus.closed without emitting and without burning the timeout', async () => {
@@ -559,7 +562,7 @@ describe('Bus.request attach gate', () => {
       // fast, this test would blow vitest's own deadline, and the elapsed
       // check pins the intent explicitly.
       await expect(
-        new Bus(bus).request(EMIT, {}, 30_000),
+        new Bus(bus).request(EMIT, CANCEL, 30_000),
       ).rejects.toMatchObject({
         code: 'bus.closed',
       });
@@ -583,7 +586,7 @@ describe('Bus.request attach gate', () => {
     try {
       const bus = makeBus(RESULT, FAILURE, 'connecting');
       const started = Date.now();
-      const promise = new Bus(bus).request(EMIT, {}, 30_000);
+      const promise = new Bus(bus).request(EMIT, CANCEL, 30_000);
 
       await new Promise((r) => setTimeout(r, 10));
       bus.stateSubject.next('closed');
@@ -604,7 +607,7 @@ describe('Bus.request attach gate', () => {
     // event, no reply-stream completion — only state$ completing. The gate
     // must not hang on a vanished state machine.
     const bus = makeBus(RESULT, FAILURE, 'connecting');
-    const promise = new Bus(bus).request(EMIT, {}, 30_000);
+    const promise = new Bus(bus).request(EMIT, CANCEL, 30_000);
 
     await new Promise((r) => setTimeout(r, 10));
     bus.stateSubject.complete();
@@ -617,7 +620,7 @@ describe('Bus.request attach gate', () => {
     const bus = makeBus(RESULT, FAILURE, 'connecting');
     const started = Date.now();
 
-    await expect(new Bus(bus).request(EMIT, {}, 80)).rejects.toMatchObject({
+    await expect(new Bus(bus).request(EMIT, CANCEL, 80)).rejects.toMatchObject({
       code: 'bus.timeout',
     });
 
@@ -630,7 +633,7 @@ describe('Bus.request attach gate', () => {
 
   it('a state flap after emission does not re-emit', async () => {
     const bus = makeBus(RESULT, FAILURE, 'open');
-    const promise = new Bus(bus).request(EMIT, {});
+    const promise = new Bus(bus).request(EMIT, CANCEL);
 
     await vi.waitFor(() => expect(bus.emit).toHaveBeenCalledTimes(1));
 
@@ -646,7 +649,7 @@ describe('Bus.request attach gate', () => {
       correlationId: cid,
       payload: { response: { cancelled: true } },
     });
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 });
 
@@ -673,6 +676,7 @@ describe('Bus.request reply tracking (correlated-reply retention, client side)',
   const EMIT = 'job:cancel-requested';
   const RESULT = 'job:cancel-ok';
   const FAILURE = 'job:cancel-failed';
+  const CANCEL = { jobId: jobId('job-1') };
 
   function makeTrackingBus(initialState: ConnectionState = 'open') {
     const bus = makeBus(RESULT, FAILURE, initialState);
@@ -701,7 +705,7 @@ describe('Bus.request reply tracking (correlated-reply retention, client side)',
 
   it('tracks the cid BEFORE the emit and releases on the success reply', async () => {
     const { bus, order, tracked, released } = makeTrackingBus();
-    const promise = new Bus(bus).request(EMIT, {});
+    const promise = new Bus(bus).request(EMIT, CANCEL);
     await Promise.resolve();
 
     const cid = bus.emitEnvelope!.correlationId as string;
@@ -721,7 +725,7 @@ describe('Bus.request reply tracking (correlated-reply retention, client side)',
 
   it('releases on a failure reply', async () => {
     const { bus, tracked, released } = makeTrackingBus();
-    const promise = new Bus(bus).request(EMIT, {});
+    const promise = new Bus(bus).request(EMIT, CANCEL);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -736,7 +740,7 @@ describe('Bus.request reply tracking (correlated-reply retention, client side)',
 
   it('releases on timeout', async () => {
     const { bus, released } = makeTrackingBus();
-    const promise = new Bus(bus).request(EMIT, {}, 20);
+    const promise = new Bus(bus).request(EMIT, CANCEL, 20);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -746,7 +750,7 @@ describe('Bus.request reply tracking (correlated-reply retention, client side)',
 
   it('releases when the bus closes before a reply (streams complete)', async () => {
     const { bus, released } = makeTrackingBus();
-    const promise = new Bus(bus).request(EMIT, {});
+    const promise = new Bus(bus).request(EMIT, CANCEL);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -762,7 +766,7 @@ describe('Bus.request reply tracking (correlated-reply retention, client side)',
       throw new Error('emit refused');
     }) as BusPrimitive['emit'];
 
-    await expect(new Bus(bus).request(EMIT, {})).rejects.toThrow(
+    await expect(new Bus(bus).request(EMIT, CANCEL)).rejects.toThrow(
       'emit refused',
     );
     expect(tracked).toHaveLength(1);
@@ -771,7 +775,7 @@ describe('Bus.request reply tracking (correlated-reply retention, client side)',
 
   it('never tracks when the bus is closed before emit (gate fast-fail)', async () => {
     const { bus, tracked } = makeTrackingBus('closed');
-    await expect(new Bus(bus).request(EMIT, {})).rejects.toMatchObject({
+    await expect(new Bus(bus).request(EMIT, CANCEL)).rejects.toMatchObject({
       code: 'bus.closed',
     });
     expect(tracked).toEqual([]);
@@ -780,7 +784,7 @@ describe('Bus.request reply tracking (correlated-reply retention, client side)',
   it("never tracks when the reply machinery settles before the gate opens (the 'settled' race arm)", async () => {
     const { bus, tracked } = makeTrackingBus('connecting');
     // Never opens: the reply timeout settles first, the emit is skipped.
-    await expect(new Bus(bus).request(EMIT, {}, 20)).rejects.toMatchObject({
+    await expect(new Bus(bus).request(EMIT, CANCEL, 20)).rejects.toMatchObject({
       code: 'bus.timeout',
     });
     expect(bus.emit).not.toHaveBeenCalled();
@@ -792,11 +796,12 @@ describe('Bus.request subscription fail-fast gate', () => {
   const EMIT = 'job:cancel-requested';
   const RESULT = 'job:cancel-ok';
   const FAILURE = 'job:cancel-failed';
+  const CANCEL = { jobId: jobId('job-1') };
 
   it('rejects bus.unsubscribed without emitting when the result channel is outside the subscription set', async () => {
     const bus = makeBus(RESULT, FAILURE);
     bus.isSubscribed = (channel) => channel !== RESULT;
-    await expect(new Bus(bus).request(EMIT, {})).rejects.toMatchObject({
+    await expect(new Bus(bus).request(EMIT, CANCEL)).rejects.toMatchObject({
       code: 'bus.unsubscribed',
       details: { channel: EMIT, resultChannel: RESULT },
     });
@@ -806,7 +811,7 @@ describe('Bus.request subscription fail-fast gate', () => {
   it('gates the failure channel too — a lost rejection hangs the caller as surely as a lost result', async () => {
     const bus = makeBus(RESULT, FAILURE);
     bus.isSubscribed = (channel) => channel !== FAILURE;
-    await expect(new Bus(bus).request(EMIT, {})).rejects.toMatchObject({
+    await expect(new Bus(bus).request(EMIT, CANCEL)).rejects.toMatchObject({
       code: 'bus.unsubscribed',
     });
     expect(bus.emit).not.toHaveBeenCalled();
@@ -814,14 +819,14 @@ describe('Bus.request subscription fail-fast gate', () => {
 
   it('does not gate when both reply channels are subscribed', async () => {
     const bus = makeBus(RESULT, FAILURE);
-    const promise = new Bus(bus).request(EMIT, {});
+    const promise = new Bus(bus).request(EMIT, CANCEL);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
     bus.resultSubject.next({
       correlationId: cid,
       payload: { response: { cancelled: true } },
     });
-    expect(await promise).toEqual({ cancelled: true });
+    expect(await promise).toEqual({ response: { cancelled: true } });
   });
 });
 
@@ -829,6 +834,7 @@ describe('Bus.request abandoned by its caller', () => {
   const EMIT = 'job:cancel-requested';
   const RESULT = 'job:cancel-ok';
   const FAILURE = 'job:cancel-failed';
+  const CANCEL = { jobId: jobId('job-1') };
 
   /** A bus that records what is tracked and released, as a wire transport would. */
   function tracking(initialState: ConnectionState = 'open') {
@@ -845,7 +851,7 @@ describe('Bus.request abandoned by its caller', () => {
   it("rejects with the signal's reason, keeps what it sent, and stops tracking the reply", async () => {
     const { bus, tracked, released } = tracking();
     const caller = new AbortController();
-    const promise = new Bus(bus).request(EMIT, {}, 5_000, caller.signal);
+    const promise = new Bus(bus).request(EMIT, CANCEL, 5_000, caller.signal);
     await Promise.resolve();
     expect(bus.emit).toHaveBeenCalledTimes(1);
 
@@ -877,7 +883,7 @@ describe('Bus.request abandoned by its caller', () => {
       },
     ) as BusPrimitive['emit'];
     const caller = new AbortController();
-    const promise = new Bus(bus).request(EMIT, {}, 5_000, caller.signal);
+    const promise = new Bus(bus).request(EMIT, CANCEL, 5_000, caller.signal);
     await Promise.resolve();
     expect(handed?.aborted).toBe(false);
 
@@ -892,7 +898,7 @@ describe('Bus.request abandoned by its caller', () => {
   it('reports nothing for a reply that arrives afterwards: nothing is left listening for it', async () => {
     const { bus } = tracking();
     const caller = new AbortController();
-    const promise = new Bus(bus).request(EMIT, {}, 5_000, caller.signal);
+    const promise = new Bus(bus).request(EMIT, CANCEL, 5_000, caller.signal);
     await Promise.resolve();
     const cid = bus.emitEnvelope!.correlationId as string;
 
@@ -909,7 +915,7 @@ describe('Bus.request abandoned by its caller', () => {
   it('sends nothing when abandoned while it waits for the stream to open', async () => {
     const { bus, tracked } = tracking('connecting');
     const caller = new AbortController();
-    const promise = new Bus(bus).request(EMIT, {}, 5_000, caller.signal);
+    const promise = new Bus(bus).request(EMIT, CANCEL, 5_000, caller.signal);
 
     caller.abort();
     await expect(promise).rejects.toBe(caller.signal.reason);
@@ -925,7 +931,7 @@ describe('Bus.request abandoned by its caller', () => {
     caller.abort();
 
     await expect(
-      new Bus(bus).request(EMIT, {}, 5_000, caller.signal),
+      new Bus(bus).request(EMIT, CANCEL, 5_000, caller.signal),
     ).rejects.toBe(caller.signal.reason);
     expect(bus.emit).not.toHaveBeenCalled();
     expect(bus.frames).not.toHaveBeenCalled();
@@ -936,7 +942,7 @@ describe('Bus.request abandoned by its caller', () => {
     const answered = tracking();
     const first = new Bus(answered.bus).request(
       EMIT,
-      {},
+      CANCEL,
       5_000,
       new AbortController().signal,
     );
@@ -945,12 +951,12 @@ describe('Bus.request abandoned by its caller', () => {
       correlationId: answered.bus.emitEnvelope!.correlationId,
       payload: { response: { cancelled: true } },
     });
-    expect(await first).toEqual({ cancelled: true });
+    expect(await first).toEqual({ response: { cancelled: true } });
 
     const closed = tracking();
     const second = new Bus(closed.bus).request(
       EMIT,
-      {},
+      CANCEL,
       5_000,
       new AbortController().signal,
     );
@@ -975,7 +981,9 @@ describe('Bus.request holds a result to what its schema requires', () => {
 
   async function answered(payload: unknown): Promise<unknown> {
     const bus = makeBus(RESULT, FAILURE);
-    const promise = new Bus(bus).request(EMIT, { resourceId: 'res-1' });
+    const promise = new Bus(bus).request(EMIT, {
+      resourceId: resourceId('res-1'),
+    });
     await Promise.resolve();
     bus.resultSubject.next({
       correlationId: bus.emitEnvelope!.correlationId,
@@ -1081,7 +1089,7 @@ describe('Bus.request holds a result to what its schema requires', () => {
   it('refuses a result with no response, where its registry entry wraps one', async () => {
     const bus = makeBus('job:cancel-ok', 'job:cancel-failed');
     const promise = new Bus(bus).request('job:cancel-requested', {
-      jobId: 'job-1',
+      jobId: jobId('job-1'),
     });
     await Promise.resolve();
     bus.resultSubject.next({
@@ -1097,7 +1105,7 @@ describe('Bus.request holds a result to what its schema requires', () => {
 
   it('resolves a result that carries what its schema requires, and leaves what it may leave out', async () => {
     expect(await answered({ response: { resource, lastSequence: 1 } })).toEqual(
-      { resource, lastSequence: 1 },
+      { response: { resource, lastSequence: 1 } },
     );
     const attributed = {
       ...resource,
@@ -1105,6 +1113,6 @@ describe('Bus.request holds a result to what its schema requires', () => {
     };
     expect(
       await answered({ response: { resource: attributed, lastSequence: 1 } }),
-    ).toEqual({ resource: attributed, lastSequence: 1 });
+    ).toEqual({ response: { resource: attributed, lastSequence: 1 } });
   });
 });

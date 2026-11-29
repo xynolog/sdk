@@ -30,14 +30,14 @@ use crate::refresh::CacheQuery;
 use crate::resources::decode_representation;
 use crate::session::{WHOLE_KEY, cache_key};
 use crate::state_unit::StateUnit;
-use crate::transport::{BoxFuture, ContentStream, ContentTransport, Envelope};
+use crate::transport::{BoxFuture, ContentStream, ContentTransport};
 use crate::types::{
     AnchorRect, AnchoredTextAnswer, Annotation, AttributedEvent, BrowseAnnotationHistoryRequest,
     BrowseAnnotationRequest, BrowseClickEvent, BrowseDirectoryRequest, BrowseDirectoryRequestSort,
     BrowseDirectoryResultResponse, BrowseEnginesRequest, BrowseEntityTypesRequest,
     BrowseEventsRequest, BrowseKbRequest, BrowseResourceOpenEvent, BrowseResourceRequest,
     BrowseResourceViewedEvent, BrowseResourcesRequest, BrowseTagSchemasRequest, EngineEntry,
-    EngineLimits, EngineWithLimits, EnginesWithLimits, GetAnnotationHistoryResponse,
+    EngineLimits, EngineWithLimits, EnginesWithLimits, Envelope, GetAnnotationHistoryResponse,
     GetAnnotationsResponse, GetResourceResponse, InferenceLimitsResultResponse, KbDescription,
     ListResourcesResponse, ResourceDescriptor, TagSchema,
 };

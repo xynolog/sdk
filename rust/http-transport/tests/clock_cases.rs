@@ -62,13 +62,13 @@ use xynolog::gateway_http::{
 use xynolog::session::{XynologSession, XynologSessionConfig, kept_in, store_session};
 use xynolog::storage::InMemorySessionStorage;
 use xynolog::testing::{FaultyTransport, TestClientOptions, as_id, create_test_client};
-use xynolog::transport::{BoxFuture, Envelope, Frame, GatewayOperations, ResourceHold, Transport};
-use xynolog::types::ConnectionState;
+use xynolog::transport::{BoxFuture, Frame, GatewayOperations, ResourceHold, Transport};
 use xynolog::types::{
     BusFrame, DiscoveredKB, HighlightingJobParams, HttpEndpoint, HttpEndpointProtocol, JobFilter,
     JobPollOptions, JobProgress, JobStatusResponse, KbTarget, UserResponse,
 };
 use xynolog::types::{ClaimOptions, StoredSession};
+use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
 use xynolog_http_transport::agent::AgentToken;
 use xynolog_http_transport::oauth::sign_in_with_device_grant;

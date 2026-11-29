@@ -668,8 +668,34 @@ let go =
           (check [ ("E", string_shape) ]));
   ]
 
+(* An object [depth] members deep, each member [a], around a string of at
+   least one character. *)
+let rec nested depth =
+  if depth = 0 then
+    Required.Shape.Shape
+      { Required.Shape.empty with kinds = Some [ String ]; min_length = Some 1 }
+  else
+    Required.Shape.Shape
+      {
+        Required.Shape.empty with
+        kinds = Some [ Object ];
+        members = [ ("a", nested (depth - 1)) ];
+      }
+
+let contains text sub =
+  let n = String.length sub in
+  let rec at i =
+    i + n <= String.length text && (String.sub text i n = sub || at (i + 1))
+  in
+  at 0
+
 let writers =
   [
+    case "Rust writes a shape that fits its line in its place" (fun () ->
+        Alcotest.(check bool)
+          "no constant" false
+          (contains (Required.Rust.file [ ("Shallow", nested 2) ]).text
+             "\nconst "));
     case "the JSON table, a schema to a line" (fun () ->
         Alcotest.(check string)
           "text"

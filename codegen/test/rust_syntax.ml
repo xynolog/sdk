@@ -257,6 +257,26 @@ let cases =
                       ];
                 };
             ]));
+    case "a struct's head too long for its brace's line puts the brace below"
+      (writes
+         "pub struct \
+          AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n\
+          {\n\
+         \    pub a: String,\n\
+          }\n"
+         (file
+            [
+              R.Struct_def
+                {
+                  doc = [];
+                  attrs = [];
+                  vis = Pub;
+                  name =
+                    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+                  generics = [];
+                  body = Fields [ R.field "a" (R.named "String") ];
+                };
+            ]));
     case "a blank ending the file is none"
       (writes "pub struct A;\n"
          (file

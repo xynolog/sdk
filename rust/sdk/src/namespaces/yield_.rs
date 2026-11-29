@@ -10,14 +10,14 @@ use crate::resources::primary_media_type;
 use crate::timing::{
     GENERATION_STALL_ASSUMED_TOKENS_COUNT, GENERATION_STALL_FLOOR, GENERATION_STALL_PER_TOKEN,
 };
-use crate::transport::{ContentTransport, Envelope, Upload};
-use crate::types::PutBinaryRequest;
+use crate::transport::{ContentTransport, Upload};
 use crate::types::ResourceId;
 use crate::types::{
     CloneResourceWithTokenResponse, CreateFromTokenOptions, CreateResourceResponse,
     GatheredContextFocus, GenerationJobParams, ResourceDescriptor, YieldCloneResourceRequest,
     YieldCloneTokenRequest, YieldJobCompleteCommand, YieldJobCreateCommand,
 };
+use crate::types::{Envelope, PutBinaryRequest};
 use bytes::Bytes;
 use std::sync::Arc;
 use std::time::Duration;
