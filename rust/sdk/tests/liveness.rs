@@ -6,7 +6,7 @@ use proptest::strategy::Strategy;
 use serde_json::{Map, Value, json};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use xynolog::bus::{Bus, Operation, operation};
+use xynolog::bus::{self, Operation, operation};
 use xynolog::testing::kit::{DeliveryOp, LivenessScenario, LivenessSpec};
 use xynolog::testing::liveness::{
     DeliverySubject, Respond, assert_exactly_once_delivery, assert_liveness_axioms,
@@ -46,14 +46,11 @@ fn spec<Setup>(setup: Setup, schedule: Option<Vec<FaultAction>>) -> LivenessSpec
 #[test]
 fn a_request_settles_under_every_schedule() {
     let outcome = assert_liveness_axioms(spec(
-        |transport: FaultyTransport| {
-            let bus = Bus::new(Arc::new(transport));
-            LivenessScenario {
-                outputs: Vec::new(),
-                settlements: vec![Box::pin(async move {
-                    let _ = bus.request_of(read(), asking(), TIMEOUT).await;
-                })],
-            }
+        |transport: FaultyTransport| LivenessScenario {
+            outputs: Vec::new(),
+            settlements: vec![Box::pin(async move {
+                let _ = bus::request(&transport, read(), asking(), TIMEOUT).await;
+            })],
         },
         None,
     ));
@@ -87,18 +84,18 @@ fn a_wait_with_no_deadline_breaks_l2() {
 #[test]
 fn a_request_sent_again_past_its_budget_breaks_l2() {
     let violation = assert_liveness_axioms(spec(
-        |transport: FaultyTransport| {
-            let bus = Bus::new(Arc::new(transport));
-            LivenessScenario {
-                outputs: Vec::new(),
-                settlements: vec![Box::pin(async move {
-                    for _ in 0..3 {
-                        if bus.request_of(read(), asking(), TIMEOUT).await.is_ok() {
-                            return;
-                        }
+        |transport: FaultyTransport| LivenessScenario {
+            outputs: Vec::new(),
+            settlements: vec![Box::pin(async move {
+                for _ in 0..3 {
+                    if bus::request(&transport, read(), asking(), TIMEOUT)
+                        .await
+                        .is_ok()
+                    {
+                        return;
                     }
-                })],
-            }
+                }
+            })],
         },
         Some(vec![FaultAction::RejectEmit]),
     ))
@@ -110,11 +107,13 @@ fn a_request_sent_again_past_its_budget_breaks_l2() {
 fn a_swallowed_failure_breaks_l2() {
     let violation = assert_liveness_axioms(spec(
         |transport: FaultyTransport| {
-            let bus = Bus::new(Arc::new(transport));
             let (said, output) = tokio::sync::oneshot::channel::<()>();
             tokio::spawn(async move {
                 // The failure goes nowhere: the output is told only of success.
-                if bus.request_of(read(), asking(), TIMEOUT).await.is_ok() {
+                if bus::request(&transport, read(), asking(), TIMEOUT)
+                    .await
+                    .is_ok()
+                {
                     let _ = said.send(());
                 } else {
                     std::future::pending::<()>().await;

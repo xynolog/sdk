@@ -722,7 +722,7 @@
     "src/Xynolog/Types.hs": "10aeb2acb74784f33a1a53ec5ebc55ace1fe520280a88a0086f95d39cd91c9f8",
     "src/Xynolog/Worker.hs": "b70ba07ad086e540ad29f342607c7d288d7338afa620d1d548c691e72460f037",
     "src/Xynolog/Yield.hs": "591b83ed53bf6af381c539738b2d4993d196912f4131bd26d4d7b0624354a562",
-    "xynolog.cabal.in": "a8ee8499b9de0bf3fd1db7b97d909d96f00387b5cca305a404402442c5d92af1"
+    "xynolog.cabal.in": "15455914b72917d5d58e1c492cc21998bf23d765cd80dc15ff606c5cefdace9c"
   },
   "modules": {
     "Xynolog.Annotations": {

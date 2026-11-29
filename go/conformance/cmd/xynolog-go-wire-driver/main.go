@@ -45,7 +45,6 @@ func (r *renewals) Refresh(context.Context, string) (string, bool) {
 type client struct {
 	token     *xynolog.Variable[string]
 	transport *xynolog.HTTPTransport
-	wire      *xynolog.Wire
 	content   *xynolog.HTTPContentTransport
 }
 
@@ -230,7 +229,7 @@ func (w *wire) open(args protocol.Arguments) (any, error) {
 	})
 	reporting, stop := context.WithCancel(context.Background())
 	w.mu.Lock()
-	w.client = &client{token: token, transport: transport, wire: xynolog.NewWire(transport), content: xynolog.NewHTTPContentTransport(transport)}
+	w.client = &client{token: token, transport: transport, content: xynolog.NewHTTPContentTransport(transport)}
 	w.stopReporting = stop
 	w.mu.Unlock()
 	w.reporters.Add(1)
@@ -307,7 +306,7 @@ func (w *wire) emit(ctx context.Context, args protocol.Arguments) (any, error) {
 		}
 		envelope.Scope = resource
 	}
-	subscribers, counted, err := c.wire.EmitOn(ctx, bus.Channel(channel), payload, envelope)
+	subscribers, counted, err := c.transport.Emit(ctx, bus.Channel(channel), payload, envelope)
 	if err != nil {
 		return nil, err
 	}
@@ -337,7 +336,7 @@ func (w *wire) request(ctx context.Context, args protocol.Arguments) (any, error
 	if err != nil {
 		return nil, err
 	}
-	response, err := c.wire.RequestOf(ctx, bus.Channel(name), payload, time.Duration(timeout)*time.Millisecond)
+	response, err := xynolog.RequestOf(ctx, c.transport, bus.Channel(name), payload, time.Duration(timeout)*time.Millisecond)
 	if err != nil {
 		return nil, err
 	}

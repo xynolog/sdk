@@ -53,7 +53,7 @@
 //! the job in that trace, so the span, and every message the job sends from
 //! inside it, continue the trace that began with the claim.
 
-use crate::bus::{Bus, Operation, payload_of};
+use crate::bus::{self, Bus, Operation, payload_of};
 use crate::channels::{
     BrowseAnnotationRequested, Channel, JobCancel, JobCancelRequested, JobCheckpoint, JobClaim,
     JobComplete, JobFail, JobQueued, JobReportProgress, JobStart, MarkCommit, Request,
@@ -271,13 +271,13 @@ impl Inner {
     /// on its result channel is all a commit asks, so the answer is not held
     /// to its type here.
     async fn ask<R: Request>(&self, payload: &R::Payload) -> Result<(), XynologError> {
-        self.wire
-            .request_of(
-                &Operation::of::<R>(),
-                payload_of(payload)?,
-                self.timing.mark_commit,
-            )
-            .await?;
+        bus::request(
+            &*self.transport,
+            &Operation::of::<R>(),
+            payload_of(payload)?,
+            self.timing.mark_commit,
+        )
+        .await?;
         Ok(())
     }
 
@@ -1013,8 +1013,8 @@ async fn run(inner: Arc<Inner>, out: mpsc::Sender<Handed>, mut stop: watch::Rece
     // name, so a job this SDK cannot type still wakes a worker whose claim it
     // matches.
     let streams = (
-        inner.wire.frames_on(JobQueued::NAME),
-        inner.wire.frames_on(JobCancelRequested::NAME),
+        transport.frames(JobQueued::NAME),
+        transport.frames(JobCancelRequested::NAME),
     );
     let (mut queued, mut cancels) = match streams {
         (Ok(queued), Ok(cancels)) if unnamed.is_empty() => (queued, cancels),

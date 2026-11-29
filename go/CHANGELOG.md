@@ -63,6 +63,12 @@ the coming release's, and gathers its changes as they land.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `api.SearchState[R]`. `state.SearchState` is gone; `SearchPipeline`
   holds an `api.SearchState`. Its own census is gone.
+- **Breaking:** `Wire` is typed alone. `Wire.EmitOn` and `Wire.FramesOn` are
+  gone: a channel named at run time is emitted on and read with the
+  transport's own `Emit` and `Frames`. `Wire.RequestOf` is
+  `xynolog.RequestOf(ctx, transport, request, payload, within)`, over a
+  transport, as Python's and Kotlin's untyped request is. Protocol's wire
+  leaves these untyped members to the transport.
 - `Envelope` and `Delivered` are held to their schemas by a census. `Envelope`
   stays written by hand, holding zero values where `api.Envelope` holds nil
   pointers, as `Delivered`'s `UserID` does.

@@ -114,9 +114,9 @@ impl Links {
         let Ok(payload) = payload_of(payload) else {
             return;
         };
-        let wire = self.wire.clone();
+        let transport = self.transport.clone();
         tokio::spawn(async move {
-            let _ = wire.emit_on(C::NAME, payload, Envelope::default()).await;
+            let _ = transport.emit(C::NAME, payload, Envelope::default()).await;
         });
     }
 }

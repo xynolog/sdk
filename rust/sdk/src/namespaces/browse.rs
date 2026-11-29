@@ -11,7 +11,7 @@
 //! (protocol/contract/CACHE-SEMANTICS.md B12–B13b, B19, B20).
 
 use super::refresher::Subject;
-use crate::bus::{LIMITS_OPERATIONS, Operation, operation};
+use crate::bus::{self, LIMITS_OPERATIONS, Operation, operation};
 use crate::cache::{
     Cache, CacheKey, CachePersister, CacheState, CacheValue, Persistence, Refused, StoragePersister,
 };
@@ -126,10 +126,13 @@ async fn all<'a, T>(futures: Vec<BoxFuture<'a, T>>) -> Vec<T> {
 /// silent or mistaken reports none: its engines show no limits, and the
 /// engines are not held up by it for longer than a request waits.
 async fn limits_reported(links: &Links, operation: &Operation) -> Vec<EngineLimits> {
-    let Ok(Some(response)) = links
-        .wire
-        .request_of(operation, Map::new(), links.timing.bus_request_timeout)
-        .await
+    let Ok(Some(response)) = bus::request(
+        &*links.transport,
+        operation,
+        Map::new(),
+        links.timing.bus_request_timeout,
+    )
+    .await
     else {
         return Vec::new();
     };
