@@ -41,10 +41,10 @@ from xynolog import _owner_only_table
 from xynolog._sign_in_store_names import FILE_NAME, LOCK_NAME, LOCK_OFFSET_HIGH
 from xynolog.errors import SignInError
 from xynolog.oauth_clients import SCRIPT_CLIENT_ID
-from xynolog.required import Fault, as_read
+from xynolog.required import as_read
 from xynolog.session import SignInKept, text_claim, token_expiry
 from xynolog.sign_in import SignIn
-from xynolog.types import StoredSession, System
+from xynolog.types import Fault, StoredSession, System
 
 __all__ = ["FILE_NAME", "SignInStore", "state_dir", "this_system"]
 

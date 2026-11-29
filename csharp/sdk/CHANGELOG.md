@@ -65,6 +65,13 @@ the coming release's, and gathers its changes as they land.
   `ServiceTelemetryTelemetry.Sdk` is keyed by
   `ServiceTelemetryTelemetrySpansItemServicesItem`. A generated enumeration
   reads and writes itself as a property name.
+- A frame's refusal is `Xynolog.Types.FrameRefusal`, the type of Protocol's
+  `client/types/FrameRefusal.json`, where `Xynolog` declared a
+  `FrameRefusal` record of its own. A transport delivers it as a
+  `RefusedBusFrame`, `Carried` beside `ReceivedBusFrame`, that holds it as
+  `Refusal`; `Heard<T>.Refused` holds it as before. A refusal is made with an
+  object initializer (`new FrameRefusal { Channel = …, Member = …, Reason =
+  … }`).
 - What `FilesAsync`, gathering a resource's context, searching for a match,
   a session opened over a kept sign-in and a test session take for an option
   left out is generated from Protocol's `client/option-defaults.json`. The
