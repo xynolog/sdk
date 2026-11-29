@@ -9,16 +9,15 @@ let types = "client/types/"
 let form = "session/ClientSecretForm.json"
 
 (* What a member holds: a scalar by its JSON Schema type, a file's bytes, one
-   of some words, another schema by its name (and whether that is a union of
-   branches), a value of one of the type parameters its type is generic over,
-   by its name, a list of what each item holds, or an object stated in
-   place. A member a schema states elsewhere ([$ref] to a member of
+   of some words, another schema by its name, a value of one of the type
+   parameters its type is generic over, by its name, a list of what each item
+   holds, or an object stated in place. A member a schema states elsewhere ([$ref] to a member of
    another schema) holds what that member holds. *)
 type held =
   | Scalar of Schema.type_name
   | Binary
   | Word of string list
-  | Named of { name : string; union : bool }
+  | Named of string
   | Parameter of string
   | List of held
   | Inline of member list
@@ -78,18 +77,17 @@ let derive (spec : Spec.t) =
         None)
       ~schema:(fun l file pointer ->
         match l with
+        | { type_parameter = Some parameter; _ }
+          when List.for_all
+                 (fun k -> List.mem k [ "$ref"; "x-xynolog-typeParameter" ])
+                 (described l) ->
+            Some (Parameter parameter)
         | { ref_ = Some ref_; _ } when described l = [ "$ref" ] -> (
             match Decode.resolve spec.Spec.ids ref_ with
             | target, ""
               when Option.fold ~none:false ~some:bytes (schema target) ->
                 Some Binary
-            | target, "" ->
-                let union =
-                  match schema target with
-                  | Some (Schema.Schema { one_of = Some _; _ }) -> true
-                  | _ -> false
-                in
-                Some (Named { name = name_of target; union })
+            | target, "" -> Some (Named (name_of target))
             | target, at -> (
                 match
                   Option.bind (schema target) (fun s -> Pointer.schema s at)
@@ -99,9 +97,6 @@ let derive (spec : Spec.t) =
                     refuse file pointer
                       ("refers to " ^ ref_.target ^ ", which is no schema");
                     None))
-        | { type_parameter = Some parameter; _ }
-          when described l = [ "x-xynolog-typeParameter" ] ->
-            Some (Parameter parameter)
         | { type_ = Some [ Array ]; items = Some (_, items); _ }
           when List.for_all
                  (fun k -> List.mem k [ "type"; "items"; "minItems" ])
@@ -219,7 +214,14 @@ let derive (spec : Spec.t) =
     | Schema.Schema ({ one_of = Some branches; discriminator = Some d; _ } as s)
       when d.mapping = None
            && List.for_all
-                (fun k -> List.mem k [ "title"; "oneOf"; "discriminator" ])
+                (fun k ->
+                  List.mem k
+                    [
+                      "title";
+                      "oneOf";
+                      "discriminator";
+                      "x-xynolog-typeParameters";
+                    ])
                 (described s) ->
         let tag = d.property_name in
         let branches =

@@ -443,7 +443,7 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
             "DiscoveryOptions requires its interval from the caller; \
              Xynolog.Timing supplies the protocol default." );
       ] );
-    ( Module_member ("discovery", "Absent"),
+    ( Module_member ("discovery", "DiscoveryAbsent"),
       [
         ( Typescript,
           Absent "TypeScript's state is a union told apart by its `kind`." );
@@ -454,7 +454,7 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
              DiscoveryState or DiscoveryRead, rather than a separate type." );
         (Ocaml, Absent "OCaml represents absence as a variant constructor.");
       ] );
-    ( Module_member ("discovery", "Managed"),
+    ( Module_member ("discovery", "DiscoveryManaged"),
       [
         ( Typescript,
           Absent "TypeScript's state is a union told apart by its `kind`." );
@@ -467,7 +467,7 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
           Absent "OCaml represents a managed document as a variant constructor."
         );
       ] );
-    ( Module_member ("discovery", "Unchanged"),
+    ( Module_member ("discovery", "DiscoveryUnchanged"),
       [
         ( Typescript,
           Absent "TypeScript's read is a union told apart by its `kind`." );

@@ -282,10 +282,6 @@ case "${1:-}" in
     in_container xynolog-ocaml-toolchain '
       cd /tmp/sdk/ocaml/sdk
       dune build @all @opam
-      dune tools install ocamlformat
-      # The ocamlformat lock is solved here, through the same repositories,
-      # so its sources are held to GitHub as the committed locks are.
-      python3 ../../build-tools/ocaml/opam-overlay.py sources _build/.dev-tools.locks/ocamlformat
       dune build @fmt
       python3 test/check-installed-api.py
       python3 probes/check-interface.py

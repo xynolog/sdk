@@ -35,9 +35,9 @@ let request_routing ~request ~member source =
   match request with
   | None -> ()
   | Some (verdict : Frames.request) ->
-      Eio_main.run @@ fun env ->
+      Eio_mock.Backend.run @@ fun () ->
       Switch.run @@ fun sw ->
-      let read, write = Eio.Process.pipe ~sw (Eio.Stdenv.process_mgr env) in
+      let bus = Served_body.create () in
       let clock =
         Clock.make
           ~monotonic:(Eio_mock.Clock.Mono.make ())
@@ -50,7 +50,7 @@ let request_routing ~request ~member source =
       let sub =
         Subscription.start ~sw ~clock ~client_id:"test" ~global ~scopes:[]
           ~connect:(fun ~sw:_ _ ->
-            Ok (Eio.Buf_read.of_flow ~max_size:65536 read))
+            Ok (Eio.Buf_read.of_flow ~max_size:65536 (Served_body.source bus)))
           ~on_event:(fun _ ->
             if not (Promise.is_resolved seen) then Promise.resolve observe ())
           ()
@@ -61,23 +61,14 @@ let request_routing ~request ~member source =
               ~timeout_ms:Client_timing.bus_request_timeout_ms
               ~normalize_refusals:true ~correlation_id:"c-1"
               Bus_registry.Operations.browse_resource_requested ~send:(fun () ->
-                Eio.Flow.copy_string source write))
+                Eio.Stream.add bus source))
       in
       Fun.protect
         ~finally:(fun () ->
           Subscription.close sub;
           Subscription.await_closed sub)
         (fun () ->
-          let arrived =
-            Fiber.first
-              (fun () ->
-                Promise.await seen;
-                true)
-              (fun () ->
-                Eio.Time.sleep (Eio.Stdenv.clock env) 1.;
-                false)
-          in
-          Alcotest.(check bool) "frame arrived" true arrived;
+          Promise.await seen;
           if verdict = Fails then
             match Promise.await_exn request with
             | Error (Subscription.Frame_refusal fault) ->

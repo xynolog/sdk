@@ -74,14 +74,14 @@ let schema : Yojson.Safe.t =
                       ( "error",
                         `Assoc
                           [
-                            ( "$comment",
-                              `String
-                                "The failure: the SDK's own error, which no \
-                                 schema states." );
+                            ("x-xynolog-sdkError", `Bool true);
+                            ( "description",
+                              `String "The failure: the SDK's own error." );
                           ] );
                     ] );
                 ("required", `List [ `String "status"; `String "error" ]);
                 ("additionalProperties", `Bool false);
               ];
           ] );
+      ("discriminator", `Assoc [ ("propertyName", `String "status") ]);
     ]

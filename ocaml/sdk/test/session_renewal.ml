@@ -37,7 +37,7 @@ let table () =
     C.table.token_expiry
 
 let proactive () =
-  Eio_main.run @@ fun _ ->
+  Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let base = Eio_mock.Clock.Mono.make () in
   let wall = Eio_mock.Clock.make () in
