@@ -580,7 +580,7 @@
     "generated/Xynolog/Internal/Generated/Models/YieldedResource.hs": "65283fdacb8787b00d51c0d7dc49e6faf4f4d91dad85e1d727380f45ee341bac",
     "generated/Xynolog/Internal/Generated/OAuth.hs": "d465af47d90148c06df0f2c76fed0818e7a1159cd2f51267d181d0676a285467",
     "generated/Xynolog/Internal/Generated/OperationFailure.hs": "fc77af245bb9ab64745c8c7d75819dea350d374381f8b048a22c6cba90e512c4",
-    "generated/Xynolog/Internal/Generated/OperationReports.hs": "d3aa816afcf906ff3a37969748c55f264c3a514cc12ee54e64b8728a0a1cf101",
+    "generated/Xynolog/Internal/Generated/OperationReports.hs": "cf7b8ca425f6676a953e02e03142fdcec53ed882049a72a5cbc799424f92d981",
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "7eb92aeff0b101e76be356133a496b11fe6e8a238e3b9d662b574093de4151a9",
     "generated/Xynolog/Internal/Generated/PendingAnnotation.hs": "92d649918dbb3c601b8ecb95ad0f690d1d19f8bebb505734c6730bbdef89e830",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
@@ -1472,7 +1472,7 @@
           "kind": "*"
         },
         "JobEvent": {
-          "definition": "data Xynolog.Internal.Generated.OperationReports.JobEvent completion = ...",
+          "definition": "data Xynolog.Internal.Generated.OperationReports.JobEvent c = ...",
           "kind": "* -> *"
         },
         "UploadEvent": {
@@ -1481,12 +1481,12 @@
         }
       },
       "values": {
-        "Complete": "completion -> Xynolog.Internal.Generated.OperationReports.JobEvent completion",
-        "Created": "Xynolog.Internal.Generated.Models.JobCreatedResultResponse.JobCreatedResultResponse -> Xynolog.Internal.Generated.OperationReports.JobEvent completion",
-        "Failed": "Xynolog.Internal.Generated.Models.JobFailCommand.JobFailCommand -> Xynolog.Internal.Generated.OperationReports.JobEvent completion",
+        "Complete": "c -> Xynolog.Internal.Generated.OperationReports.JobEvent c",
+        "Created": "Xynolog.Internal.Generated.Models.JobCreatedResultResponse.JobCreatedResultResponse -> Xynolog.Internal.Generated.OperationReports.JobEvent c",
+        "Failed": "Xynolog.Internal.Generated.Models.JobFailCommand.JobFailCommand -> Xynolog.Internal.Generated.OperationReports.JobEvent c",
         "JobError": "Xynolog.ErrorCodes.JobCode -> Maybe Xynolog.Internal.Generated.Models.JobId.JobId -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.FailureClass.FailureClass -> Maybe Data.Scientific.Scientific -> Xynolog.Internal.Delegation.JobError",
-        "Progress": "Xynolog.Internal.Generated.Models.JobProgress.JobProgress -> Xynolog.Internal.Generated.OperationReports.JobEvent completion",
-        "Refused": "Xynolog.Internal.Generated.Models.FrameRefusal.FrameRefusal -> Xynolog.Internal.Generated.OperationReports.JobEvent completion",
+        "Progress": "Xynolog.Internal.Generated.Models.JobProgress.JobProgress -> Xynolog.Internal.Generated.OperationReports.JobEvent c",
+        "Refused": "Xynolog.Internal.Generated.Models.FrameRefusal.FrameRefusal -> Xynolog.Internal.Generated.OperationReports.JobEvent c",
         "UploadFinished": "Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.OperationReports.UploadEvent",
         "UploadProgress": "Integer -> Maybe Integer -> Xynolog.Internal.Generated.OperationReports.UploadEvent",
         "UploadStarted": "Maybe Integer -> Xynolog.Internal.Generated.OperationReports.UploadEvent",

@@ -5243,31 +5243,25 @@ export const table: Table = {
         {
           member: 'DiscoveryAbsentReason',
           kind: 'type',
-          named: {
-            haskell: 'DiscoveryAbsentCode',
-          },
         },
         {
           member: 'DiscoveryRead',
           kind: 'type',
-          named: {
-            typescript: 'DiscoveryReadResult',
-          },
         },
         {
           member: 'DiscoveryState',
           kind: 'type',
         },
         {
-          member: 'Absent',
+          member: 'DiscoveryAbsent',
           kind: 'type',
         },
         {
-          member: 'Managed',
+          member: 'DiscoveryManaged',
           kind: 'type',
         },
         {
-          member: 'Unchanged',
+          member: 'DiscoveryUnchanged',
           kind: 'type',
         },
         {

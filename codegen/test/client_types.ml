@@ -135,9 +135,7 @@ let adapted reconciled ~methods =
       ("IssuedTokens", M.Fields [ member "access" (Scalar String) ]);
       ("DeviceCode", M.Fields [ member "expiresIn" (Scalar Integer) ]);
       ( "BeginAuthorizationOptions",
-        M.Fields
-          [ member "target" (Named { name = "HttpEndpoint"; union = false }) ]
-      );
+        M.Fields [ member "target" (Named "HttpEndpoint") ] );
     ]
 
 (* ReconciledSpan as Protocol states it: a union on how it was anchored,
@@ -166,8 +164,7 @@ let cases =
                  [
                    member "channel" (Scalar String);
                    member "member" (Scalar String);
-                   member "reason"
-                     (Named { name = "FrameRefusalReason"; union = false });
+                   member "reason" (Named "FrameRefusalReason");
                  ])
             ~holds
         with
@@ -248,8 +245,7 @@ let cases =
           W.adapters ~names:adapted_names ~whole:read_whole
             ~shape:
               (adapted
-                 (reconciled_union
-                    (Named { name = "MatchQuality"; union = false }))
+                 (reconciled_union (Named "MatchQuality"))
                  ~methods:[ "fuzzy-match"; "unique-match" ])
         with
         | Ok adapters ->

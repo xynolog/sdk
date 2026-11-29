@@ -91,6 +91,8 @@ let part : Schema.schema Gen.t =
   let* defs = stated [ [ ("D", text) ]; [ ("D", long) ] ] in
   let* type_parameters = stated [ [ "V" ]; [ "K"; "V" ] ] in
   let* type_parameter = stated [ "V"; "K" ] in
+  let* sdk_error = stated [ () ] in
+  let* stream = stated [ () ] in
   let+ discriminator =
     stated
       [
@@ -136,6 +138,8 @@ let part : Schema.schema Gen.t =
     discriminator;
     type_parameters;
     type_parameter;
+    sdk_error;
+    stream;
   }
 
 (* [later] without each keyword the merge takes from the later part where
@@ -181,6 +185,8 @@ let undisputed (earlier : Schema.schema)
        discriminator;
        type_parameters;
        type_parameter;
+       sdk_error;
+       stream;
      } :
       Schema.schema) : Schema.schema =
   let disputed theirs ours =
@@ -235,6 +241,8 @@ let undisputed (earlier : Schema.schema)
     discriminator = disputed earlier.discriminator discriminator;
     type_parameters = disputed earlier.type_parameters type_parameters;
     type_parameter = disputed earlier.type_parameter type_parameter;
+    sdk_error = disputed earlier.sdk_error sdk_error;
+    stream = disputed earlier.stream stream;
   }
 
 (* What a schema requires of a value: an allOf that states nothing else is

@@ -69,6 +69,9 @@ the coming release's, and gathers its changes as they land.
   `deliveredFrame`, the frame as it came, and `emittedBy`. A reader of the
   frame as it came reads the transport's frames.
 - `Delivered` is held to its schema by a census.
+- `JobEvent`'s type variable is `c`, the type parameter `C` Protocol states
+  for a delegation's completion. It was `completion`, a rule of the
+  generator's own. What a `JobEvent` holds is unchanged.
 - **Breaking:** `Session.signInDevice` and `Session.fromIssuedSession` take
   `KeptSessionOptions`, as `Session.fromKeptSession` does, in place of
   `SessionOptions`, so the session each opens over the sign-in it keeps asks
