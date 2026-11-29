@@ -72,6 +72,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Sign_in_store` holds each entry to the Required table's `SignIn`
+  (`Models.sign_in`), as every SDK does: an entry with a fault as Protocol's
+  `SignIn` states it, such as an empty access token (an `AccessToken` is at
+  least one character), is no sign-in. An empty `issuer` or `tokenEndpoint`,
+  which the schema allows, no longer makes an entry none.
+- `Live_query.state` is `Live_query.cache_state`, as Protocol's
+  `client/types/CacheState.json` names a live query's state.
 - What gathering a resource's context takes for an option left out is
   `Option_defaults`. The values are as they were.
 - A schema a `$ref` names at a place within a file is one record, named
