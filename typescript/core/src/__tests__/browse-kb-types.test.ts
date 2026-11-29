@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import { BUS_OPERATIONS, type BusOperationKey } from '../bus-operations';
 import { CHANNEL_ATTRS } from '../bus-classification';
-import type { BusReply } from '../bus-request';
+import type { BusResult } from '../bus-request';
 
 describe('browse:kb — the knowledge base describes itself', () => {
   it('is a registered operation that reads', () => {
@@ -22,12 +22,12 @@ describe('browse:kb — the knowledge base describes itself', () => {
   });
 
   it('replies with the name and domain, and the branch only when the tree is on one', () => {
-    const onBranch: BusReply<'browse:kb-requested'> = {
+    const onBranch: BusResult<'browse:kb-requested'>['response'] = {
       name: 'KB',
       domain: 'example.github.io:kb',
       gitBranch: 'main',
     };
-    const noBranch: BusReply<'browse:kb-requested'> = {
+    const noBranch: BusResult<'browse:kb-requested'>['response'] = {
       name: 'KB',
       domain: 'example.github.io:kb',
     };

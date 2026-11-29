@@ -256,7 +256,7 @@ export class BrowseNamespace implements IBrowseNamespace {
       ResourceId,
       CacheValues['resource']
     >(async (id) => {
-      const result = await this.wire.request(
+      const { response: result } = await this.wire.request(
         'browse:resource-requested',
         { resourceId: id },
         this.busRequestTimeoutMs,
@@ -268,7 +268,7 @@ export class BrowseNamespace implements IBrowseNamespace {
     this.resourceListCache = createCache<string, CacheValues['resources']>(
       async (key) => {
         const filters = this.resourceListFilters.get(key) ?? {};
-        const result = await this.wire.request(
+        const { response: result } = await this.wire.request(
           'browse:resources-requested',
           {
             archived: filters.archived,
@@ -303,7 +303,7 @@ export class BrowseNamespace implements IBrowseNamespace {
           `Cannot fetch annotation ${annotationId}: no resourceId known`,
         );
       }
-      const result = await this.wire.request(
+      const { response: result } = await this.wire.request(
         'browse:annotation-requested',
         { resourceId, annotationId },
         this.busRequestTimeoutMs,
@@ -316,7 +316,7 @@ export class BrowseNamespace implements IBrowseNamespace {
       WholeKey,
       CacheValues['entityTypes']
     >(async () => {
-      const result = await this.wire.request(
+      const { response: result } = await this.wire.request(
         'browse:entity-types-requested',
         {},
         this.busRequestTimeoutMs,
@@ -329,7 +329,7 @@ export class BrowseNamespace implements IBrowseNamespace {
       WholeKey,
       CacheValues['tagSchemas']
     >(async () => {
-      const result = await this.wire.request(
+      const { response: result } = await this.wire.request(
         'browse:tag-schemas-requested',
         {},
         this.busRequestTimeoutMs,
@@ -364,7 +364,7 @@ export class BrowseNamespace implements IBrowseNamespace {
 
     this.enginesCache = createCache<WholeKey, CacheValues['engines']>(
       async () => {
-        const result = await this.wire.request(
+        const { response: result } = await this.wire.request(
           'browse:engines-requested',
           {},
           this.busRequestTimeoutMs,
@@ -382,7 +382,7 @@ export class BrowseNamespace implements IBrowseNamespace {
     this.limitsCache = createCache<LimitsOperation, EngineLimits[]>(
       async (operation) =>
         this.wire.request(operation, {}, this.busRequestTimeoutMs).then(
-          (result) => result.limits,
+          ({ response }) => response.limits,
           () => [],
         ),
     );
@@ -408,7 +408,7 @@ export class BrowseNamespace implements IBrowseNamespace {
 
     this.resourceEventsCache = createCache<ResourceId, CacheValues['events']>(
       async (resourceId) => {
-        const result = await this.wire.request(
+        const { response: result } = await this.wire.request(
           'browse:events-requested',
           { resourceId },
           this.busRequestTimeoutMs,
@@ -585,7 +585,7 @@ export class BrowseNamespace implements IBrowseNamespace {
   }
 
   async resourceEvents(resourceId: ResourceId): Promise<AttributedEvent[]> {
-    const result = await this.wire.request(
+    const { response: result } = await this.wire.request(
       'browse:events-requested',
       { resourceId },
       this.busRequestTimeoutMs,
@@ -597,33 +597,39 @@ export class BrowseNamespace implements IBrowseNamespace {
     resourceId: ResourceId,
     annotationId: AnnotationId,
   ): Promise<AnnotationHistoryResponse> {
-    return this.wire.request(
-      'browse:annotation-history-requested',
-      { resourceId, annotationId },
-      this.busRequestTimeoutMs,
-    );
+    return (
+      await this.wire.request(
+        'browse:annotation-history-requested',
+        { resourceId, annotationId },
+        this.busRequestTimeoutMs,
+      )
+    ).response;
   }
 
   async files(
     dirPath?: string,
     sort?: components['schemas']['BrowseDirectoryRequest']['sort'],
   ): Promise<components['schemas']['BrowseFilesResponse']> {
-    return this.wire.request(
-      'browse:directory-requested',
-      {
-        path: dirPath ?? BROWSE_FILES_DIR_PATH,
-        sort: sort ?? BROWSE_FILES_SORT,
-      },
-      this.busRequestTimeoutMs,
-    );
+    return (
+      await this.wire.request(
+        'browse:directory-requested',
+        {
+          path: dirPath ?? BROWSE_FILES_DIR_PATH,
+          sort: sort ?? BROWSE_FILES_SORT,
+        },
+        this.busRequestTimeoutMs,
+      )
+    ).response;
   }
 
   async kb(): Promise<KbDescription> {
-    return this.wire.request(
-      'browse:kb-requested',
-      {},
-      this.busRequestTimeoutMs,
-    );
+    return (
+      await this.wire.request(
+        'browse:kb-requested',
+        {},
+        this.busRequestTimeoutMs,
+      )
+    ).response;
   }
 
   // ── UI signals (local bus fan-out) ────────────────────────────────────

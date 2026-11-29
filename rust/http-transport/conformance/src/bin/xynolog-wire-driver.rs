@@ -19,8 +19,8 @@ use tokio::sync::watch;
 use tokio::task::JoinSet;
 use xynolog::bus::{Bus, operation};
 use xynolog::errors::XynologError;
-use xynolog::transport::{BoxFuture, ContentTransport, Envelope, GatewayOperations, ResourceHold, Transport};
-use xynolog::types::ConnectionState;
+use xynolog::transport::{BoxFuture, ContentTransport, GatewayOperations, ResourceHold, Transport};
+use xynolog::types::{Envelope, ConnectionState};
 use xynolog::types::{
     ConformanceDriverLine, ConformanceDriverLineErrorStream, ConformanceDriverLineFrame,
     ConformanceDriverLineFrameFrame, ConformanceDriverLineProgress,

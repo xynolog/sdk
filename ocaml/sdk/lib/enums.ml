@@ -599,6 +599,580 @@ module Cache_status = struct
     | _ -> None
 end
 
+module Channel_name = struct
+  type t =
+    | Yield_created
+    | Yield_cloned
+    | Yield_updated
+    | Yield_moved
+    | Yield_representation_added
+    | Yield_representation_removed
+    | Yield_create
+    | Yield_clone_persist
+    | Yield_update
+    | Yield_clone
+    | Yield_clone_token_requested
+    | Yield_clone_resource_requested
+    | Yield_clone_create
+    | Yield_create_ok
+    | Yield_create_failed
+    | Yield_clone_persist_ok
+    | Yield_clone_persist_failed
+    | Yield_update_ok
+    | Yield_update_failed
+    | Yield_clone_token_generated
+    | Yield_clone_token_failed
+    | Yield_clone_resource_result
+    | Yield_clone_resource_failed
+    | Yield_clone_created
+    | Yield_clone_create_failed
+    | Mark_added
+    | Mark_removed
+    | Mark_body_updated
+    | Mark_entity_tag_added
+    | Mark_entity_tag_removed
+    | Mark_archived
+    | Mark_unarchived
+    | Mark_create_request
+    | Mark_delete
+    | Mark_update_body
+    | Mark_archive
+    | Mark_unarchive
+    | Mark_update_entity_types
+    | Mark_create_ok
+    | Mark_create_failed
+    | Mark_commit
+    | Mark_commit_ok
+    | Mark_commit_failed
+    | Mark_delete_ok
+    | Mark_delete_failed
+    | Mark_archive_ok
+    | Mark_archive_failed
+    | Mark_unarchive_ok
+    | Mark_unarchive_failed
+    | Mark_update_entity_types_ok
+    | Mark_update_entity_types_failed
+    | Mark_body_update_failed
+    | Mark_requested
+    | Mark_submit
+    | Mark_delegate_timeout
+    | Mark_create_error
+    | Mark_delete_error
+    | Bind_body_error
+    | Frame_entity_type_added
+    | Frame_tag_schema_added
+    | Frame_add_entity_type
+    | Frame_add_tag_schema
+    | Frame_entity_type_add_ok
+    | Frame_entity_type_add_failed
+    | Frame_tag_schema_add_ok
+    | Frame_tag_schema_add_failed
+    | Principal_profiled
+    | Principal_profile
+    | Bind_initiate
+    | Bind_update_body
+    | Bind_body_updated
+    | Bind_body_update_failed
+    | Match_search_requested
+    | Match_search_results
+    | Match_search_failed
+    | Match_resources_requested
+    | Match_resources_result
+    | Match_resources_failed
+    | Match_limits_requested
+    | Match_limits_result
+    | Match_limits_failed
+    | Gather_requested
+    | Gather_complete
+    | Gather_failed
+    | Gather_resource_requested
+    | Gather_resource_complete
+    | Gather_resource_failed
+    | Gather_summary_requested
+    | Gather_summary_result
+    | Gather_summary_failed
+    | Gather_referenced_by_requested
+    | Gather_referenced_by_result
+    | Gather_referenced_by_failed
+    | Gather_limits_requested
+    | Gather_limits_result
+    | Gather_limits_failed
+    | Browse_resource_requested
+    | Browse_resource_result
+    | Browse_resource_failed
+    | Browse_resources_requested
+    | Browse_resources_result
+    | Browse_resources_failed
+    | Browse_annotation_requested
+    | Browse_annotation_result
+    | Browse_annotation_failed
+    | Browse_events_requested
+    | Browse_events_result
+    | Browse_events_failed
+    | Browse_annotation_history_requested
+    | Browse_annotation_history_result
+    | Browse_annotation_history_failed
+    | Browse_entity_types_requested
+    | Browse_entity_types_result
+    | Browse_entity_types_failed
+    | Browse_tag_schemas_requested
+    | Browse_tag_schemas_result
+    | Browse_tag_schemas_failed
+    | Browse_engines_requested
+    | Browse_engines_result
+    | Browse_engines_failed
+    | Browse_profiles_requested
+    | Browse_profiles_result
+    | Browse_profiles_failed
+    | Browse_kb_requested
+    | Browse_kb_result
+    | Browse_kb_failed
+    | Browse_directory_requested
+    | Browse_directory_result
+    | Browse_directory_failed
+    | Browse_click
+    | Browse_resource_open
+    | Browse_resource_viewed
+    | Browse_entity_type_clicked
+    | Panel_toggle
+    | Panel_open
+    | Panel_close
+    | Shell_sidebar_toggle
+    | Tabs_close
+    | Tabs_reorder
+    | Nav_link_clicked
+    | Nav_push
+    | Nav_external
+    | Beckon_hover
+    | Beckon_focus
+    | Beckon_sparkle
+    | Job_started
+    | Job_assigned
+    | Job_completed
+    | Job_failed
+    | Job_start
+    | Job_assign
+    | Job_report_progress
+    | Job_complete
+    | Job_fail
+    | Job_checkpoint
+    | Job_queued
+    | Job_cancel_requested
+    | Job_cancel
+    | Job_limits_requested
+    | Job_limits_result
+    | Job_limits_failed
+    | Job_status_requested
+    | Job_create
+    | Job_claim
+    | Job_status_result
+    | Job_status_failed
+    | Job_created
+    | Job_create_failed
+    | Job_claimed
+    | Job_claim_failed
+    | Job_cancel_ok
+    | Job_cancel_failed
+    | Weave_applied
+    | Smelt_settled
+    | Weave_rebuild
+    | Weave_rebuild_ok
+    | Weave_rebuild_failed
+    | Smelt_rebuild_anchors
+    | Smelt_rebuild_anchors_ok
+    | Smelt_rebuild_anchors_failed
+    | Settings_theme_changed
+    | Settings_line_numbers_toggled
+    | Settings_locale_changed
+    | Settings_hover_delay_changed
+    | Bus_resume_gap
+    | Session_joined
+    | Session_left
+
+  let to_string = function
+    | Yield_created -> "yield:created"
+    | Yield_cloned -> "yield:cloned"
+    | Yield_updated -> "yield:updated"
+    | Yield_moved -> "yield:moved"
+    | Yield_representation_added -> "yield:representation-added"
+    | Yield_representation_removed -> "yield:representation-removed"
+    | Yield_create -> "yield:create"
+    | Yield_clone_persist -> "yield:clone-persist"
+    | Yield_update -> "yield:update"
+    | Yield_clone -> "yield:clone"
+    | Yield_clone_token_requested -> "yield:clone-token-requested"
+    | Yield_clone_resource_requested -> "yield:clone-resource-requested"
+    | Yield_clone_create -> "yield:clone-create"
+    | Yield_create_ok -> "yield:create-ok"
+    | Yield_create_failed -> "yield:create-failed"
+    | Yield_clone_persist_ok -> "yield:clone-persist-ok"
+    | Yield_clone_persist_failed -> "yield:clone-persist-failed"
+    | Yield_update_ok -> "yield:update-ok"
+    | Yield_update_failed -> "yield:update-failed"
+    | Yield_clone_token_generated -> "yield:clone-token-generated"
+    | Yield_clone_token_failed -> "yield:clone-token-failed"
+    | Yield_clone_resource_result -> "yield:clone-resource-result"
+    | Yield_clone_resource_failed -> "yield:clone-resource-failed"
+    | Yield_clone_created -> "yield:clone-created"
+    | Yield_clone_create_failed -> "yield:clone-create-failed"
+    | Mark_added -> "mark:added"
+    | Mark_removed -> "mark:removed"
+    | Mark_body_updated -> "mark:body-updated"
+    | Mark_entity_tag_added -> "mark:entity-tag-added"
+    | Mark_entity_tag_removed -> "mark:entity-tag-removed"
+    | Mark_archived -> "mark:archived"
+    | Mark_unarchived -> "mark:unarchived"
+    | Mark_create_request -> "mark:create-request"
+    | Mark_delete -> "mark:delete"
+    | Mark_update_body -> "mark:update-body"
+    | Mark_archive -> "mark:archive"
+    | Mark_unarchive -> "mark:unarchive"
+    | Mark_update_entity_types -> "mark:update-entity-types"
+    | Mark_create_ok -> "mark:create-ok"
+    | Mark_create_failed -> "mark:create-failed"
+    | Mark_commit -> "mark:commit"
+    | Mark_commit_ok -> "mark:commit-ok"
+    | Mark_commit_failed -> "mark:commit-failed"
+    | Mark_delete_ok -> "mark:delete-ok"
+    | Mark_delete_failed -> "mark:delete-failed"
+    | Mark_archive_ok -> "mark:archive-ok"
+    | Mark_archive_failed -> "mark:archive-failed"
+    | Mark_unarchive_ok -> "mark:unarchive-ok"
+    | Mark_unarchive_failed -> "mark:unarchive-failed"
+    | Mark_update_entity_types_ok -> "mark:update-entity-types-ok"
+    | Mark_update_entity_types_failed -> "mark:update-entity-types-failed"
+    | Mark_body_update_failed -> "mark:body-update-failed"
+    | Mark_requested -> "mark:requested"
+    | Mark_submit -> "mark:submit"
+    | Mark_delegate_timeout -> "mark:delegate-timeout"
+    | Mark_create_error -> "mark:create-error"
+    | Mark_delete_error -> "mark:delete-error"
+    | Bind_body_error -> "bind:body-error"
+    | Frame_entity_type_added -> "frame:entity-type-added"
+    | Frame_tag_schema_added -> "frame:tag-schema-added"
+    | Frame_add_entity_type -> "frame:add-entity-type"
+    | Frame_add_tag_schema -> "frame:add-tag-schema"
+    | Frame_entity_type_add_ok -> "frame:entity-type-add-ok"
+    | Frame_entity_type_add_failed -> "frame:entity-type-add-failed"
+    | Frame_tag_schema_add_ok -> "frame:tag-schema-add-ok"
+    | Frame_tag_schema_add_failed -> "frame:tag-schema-add-failed"
+    | Principal_profiled -> "principal:profiled"
+    | Principal_profile -> "principal:profile"
+    | Bind_initiate -> "bind:initiate"
+    | Bind_update_body -> "bind:update-body"
+    | Bind_body_updated -> "bind:body-updated"
+    | Bind_body_update_failed -> "bind:body-update-failed"
+    | Match_search_requested -> "match:search-requested"
+    | Match_search_results -> "match:search-results"
+    | Match_search_failed -> "match:search-failed"
+    | Match_resources_requested -> "match:resources-requested"
+    | Match_resources_result -> "match:resources-result"
+    | Match_resources_failed -> "match:resources-failed"
+    | Match_limits_requested -> "match:limits-requested"
+    | Match_limits_result -> "match:limits-result"
+    | Match_limits_failed -> "match:limits-failed"
+    | Gather_requested -> "gather:requested"
+    | Gather_complete -> "gather:complete"
+    | Gather_failed -> "gather:failed"
+    | Gather_resource_requested -> "gather:resource-requested"
+    | Gather_resource_complete -> "gather:resource-complete"
+    | Gather_resource_failed -> "gather:resource-failed"
+    | Gather_summary_requested -> "gather:summary-requested"
+    | Gather_summary_result -> "gather:summary-result"
+    | Gather_summary_failed -> "gather:summary-failed"
+    | Gather_referenced_by_requested -> "gather:referenced-by-requested"
+    | Gather_referenced_by_result -> "gather:referenced-by-result"
+    | Gather_referenced_by_failed -> "gather:referenced-by-failed"
+    | Gather_limits_requested -> "gather:limits-requested"
+    | Gather_limits_result -> "gather:limits-result"
+    | Gather_limits_failed -> "gather:limits-failed"
+    | Browse_resource_requested -> "browse:resource-requested"
+    | Browse_resource_result -> "browse:resource-result"
+    | Browse_resource_failed -> "browse:resource-failed"
+    | Browse_resources_requested -> "browse:resources-requested"
+    | Browse_resources_result -> "browse:resources-result"
+    | Browse_resources_failed -> "browse:resources-failed"
+    | Browse_annotation_requested -> "browse:annotation-requested"
+    | Browse_annotation_result -> "browse:annotation-result"
+    | Browse_annotation_failed -> "browse:annotation-failed"
+    | Browse_events_requested -> "browse:events-requested"
+    | Browse_events_result -> "browse:events-result"
+    | Browse_events_failed -> "browse:events-failed"
+    | Browse_annotation_history_requested ->
+        "browse:annotation-history-requested"
+    | Browse_annotation_history_result -> "browse:annotation-history-result"
+    | Browse_annotation_history_failed -> "browse:annotation-history-failed"
+    | Browse_entity_types_requested -> "browse:entity-types-requested"
+    | Browse_entity_types_result -> "browse:entity-types-result"
+    | Browse_entity_types_failed -> "browse:entity-types-failed"
+    | Browse_tag_schemas_requested -> "browse:tag-schemas-requested"
+    | Browse_tag_schemas_result -> "browse:tag-schemas-result"
+    | Browse_tag_schemas_failed -> "browse:tag-schemas-failed"
+    | Browse_engines_requested -> "browse:engines-requested"
+    | Browse_engines_result -> "browse:engines-result"
+    | Browse_engines_failed -> "browse:engines-failed"
+    | Browse_profiles_requested -> "browse:profiles-requested"
+    | Browse_profiles_result -> "browse:profiles-result"
+    | Browse_profiles_failed -> "browse:profiles-failed"
+    | Browse_kb_requested -> "browse:kb-requested"
+    | Browse_kb_result -> "browse:kb-result"
+    | Browse_kb_failed -> "browse:kb-failed"
+    | Browse_directory_requested -> "browse:directory-requested"
+    | Browse_directory_result -> "browse:directory-result"
+    | Browse_directory_failed -> "browse:directory-failed"
+    | Browse_click -> "browse:click"
+    | Browse_resource_open -> "browse:resource-open"
+    | Browse_resource_viewed -> "browse:resource-viewed"
+    | Browse_entity_type_clicked -> "browse:entity-type-clicked"
+    | Panel_toggle -> "panel:toggle"
+    | Panel_open -> "panel:open"
+    | Panel_close -> "panel:close"
+    | Shell_sidebar_toggle -> "shell:sidebar-toggle"
+    | Tabs_close -> "tabs:close"
+    | Tabs_reorder -> "tabs:reorder"
+    | Nav_link_clicked -> "nav:link-clicked"
+    | Nav_push -> "nav:push"
+    | Nav_external -> "nav:external"
+    | Beckon_hover -> "beckon:hover"
+    | Beckon_focus -> "beckon:focus"
+    | Beckon_sparkle -> "beckon:sparkle"
+    | Job_started -> "job:started"
+    | Job_assigned -> "job:assigned"
+    | Job_completed -> "job:completed"
+    | Job_failed -> "job:failed"
+    | Job_start -> "job:start"
+    | Job_assign -> "job:assign"
+    | Job_report_progress -> "job:report-progress"
+    | Job_complete -> "job:complete"
+    | Job_fail -> "job:fail"
+    | Job_checkpoint -> "job:checkpoint"
+    | Job_queued -> "job:queued"
+    | Job_cancel_requested -> "job:cancel-requested"
+    | Job_cancel -> "job:cancel"
+    | Job_limits_requested -> "job:limits-requested"
+    | Job_limits_result -> "job:limits-result"
+    | Job_limits_failed -> "job:limits-failed"
+    | Job_status_requested -> "job:status-requested"
+    | Job_create -> "job:create"
+    | Job_claim -> "job:claim"
+    | Job_status_result -> "job:status-result"
+    | Job_status_failed -> "job:status-failed"
+    | Job_created -> "job:created"
+    | Job_create_failed -> "job:create-failed"
+    | Job_claimed -> "job:claimed"
+    | Job_claim_failed -> "job:claim-failed"
+    | Job_cancel_ok -> "job:cancel-ok"
+    | Job_cancel_failed -> "job:cancel-failed"
+    | Weave_applied -> "weave:applied"
+    | Smelt_settled -> "smelt:settled"
+    | Weave_rebuild -> "weave:rebuild"
+    | Weave_rebuild_ok -> "weave:rebuild-ok"
+    | Weave_rebuild_failed -> "weave:rebuild-failed"
+    | Smelt_rebuild_anchors -> "smelt:rebuild-anchors"
+    | Smelt_rebuild_anchors_ok -> "smelt:rebuild-anchors-ok"
+    | Smelt_rebuild_anchors_failed -> "smelt:rebuild-anchors-failed"
+    | Settings_theme_changed -> "settings:theme-changed"
+    | Settings_line_numbers_toggled -> "settings:line-numbers-toggled"
+    | Settings_locale_changed -> "settings:locale-changed"
+    | Settings_hover_delay_changed -> "settings:hover-delay-changed"
+    | Bus_resume_gap -> "bus:resume-gap"
+    | Session_joined -> "session:joined"
+    | Session_left -> "session:left"
+
+  let of_string = function
+    | "yield:created" -> Some Yield_created
+    | "yield:cloned" -> Some Yield_cloned
+    | "yield:updated" -> Some Yield_updated
+    | "yield:moved" -> Some Yield_moved
+    | "yield:representation-added" -> Some Yield_representation_added
+    | "yield:representation-removed" -> Some Yield_representation_removed
+    | "yield:create" -> Some Yield_create
+    | "yield:clone-persist" -> Some Yield_clone_persist
+    | "yield:update" -> Some Yield_update
+    | "yield:clone" -> Some Yield_clone
+    | "yield:clone-token-requested" -> Some Yield_clone_token_requested
+    | "yield:clone-resource-requested" -> Some Yield_clone_resource_requested
+    | "yield:clone-create" -> Some Yield_clone_create
+    | "yield:create-ok" -> Some Yield_create_ok
+    | "yield:create-failed" -> Some Yield_create_failed
+    | "yield:clone-persist-ok" -> Some Yield_clone_persist_ok
+    | "yield:clone-persist-failed" -> Some Yield_clone_persist_failed
+    | "yield:update-ok" -> Some Yield_update_ok
+    | "yield:update-failed" -> Some Yield_update_failed
+    | "yield:clone-token-generated" -> Some Yield_clone_token_generated
+    | "yield:clone-token-failed" -> Some Yield_clone_token_failed
+    | "yield:clone-resource-result" -> Some Yield_clone_resource_result
+    | "yield:clone-resource-failed" -> Some Yield_clone_resource_failed
+    | "yield:clone-created" -> Some Yield_clone_created
+    | "yield:clone-create-failed" -> Some Yield_clone_create_failed
+    | "mark:added" -> Some Mark_added
+    | "mark:removed" -> Some Mark_removed
+    | "mark:body-updated" -> Some Mark_body_updated
+    | "mark:entity-tag-added" -> Some Mark_entity_tag_added
+    | "mark:entity-tag-removed" -> Some Mark_entity_tag_removed
+    | "mark:archived" -> Some Mark_archived
+    | "mark:unarchived" -> Some Mark_unarchived
+    | "mark:create-request" -> Some Mark_create_request
+    | "mark:delete" -> Some Mark_delete
+    | "mark:update-body" -> Some Mark_update_body
+    | "mark:archive" -> Some Mark_archive
+    | "mark:unarchive" -> Some Mark_unarchive
+    | "mark:update-entity-types" -> Some Mark_update_entity_types
+    | "mark:create-ok" -> Some Mark_create_ok
+    | "mark:create-failed" -> Some Mark_create_failed
+    | "mark:commit" -> Some Mark_commit
+    | "mark:commit-ok" -> Some Mark_commit_ok
+    | "mark:commit-failed" -> Some Mark_commit_failed
+    | "mark:delete-ok" -> Some Mark_delete_ok
+    | "mark:delete-failed" -> Some Mark_delete_failed
+    | "mark:archive-ok" -> Some Mark_archive_ok
+    | "mark:archive-failed" -> Some Mark_archive_failed
+    | "mark:unarchive-ok" -> Some Mark_unarchive_ok
+    | "mark:unarchive-failed" -> Some Mark_unarchive_failed
+    | "mark:update-entity-types-ok" -> Some Mark_update_entity_types_ok
+    | "mark:update-entity-types-failed" -> Some Mark_update_entity_types_failed
+    | "mark:body-update-failed" -> Some Mark_body_update_failed
+    | "mark:requested" -> Some Mark_requested
+    | "mark:submit" -> Some Mark_submit
+    | "mark:delegate-timeout" -> Some Mark_delegate_timeout
+    | "mark:create-error" -> Some Mark_create_error
+    | "mark:delete-error" -> Some Mark_delete_error
+    | "bind:body-error" -> Some Bind_body_error
+    | "frame:entity-type-added" -> Some Frame_entity_type_added
+    | "frame:tag-schema-added" -> Some Frame_tag_schema_added
+    | "frame:add-entity-type" -> Some Frame_add_entity_type
+    | "frame:add-tag-schema" -> Some Frame_add_tag_schema
+    | "frame:entity-type-add-ok" -> Some Frame_entity_type_add_ok
+    | "frame:entity-type-add-failed" -> Some Frame_entity_type_add_failed
+    | "frame:tag-schema-add-ok" -> Some Frame_tag_schema_add_ok
+    | "frame:tag-schema-add-failed" -> Some Frame_tag_schema_add_failed
+    | "principal:profiled" -> Some Principal_profiled
+    | "principal:profile" -> Some Principal_profile
+    | "bind:initiate" -> Some Bind_initiate
+    | "bind:update-body" -> Some Bind_update_body
+    | "bind:body-updated" -> Some Bind_body_updated
+    | "bind:body-update-failed" -> Some Bind_body_update_failed
+    | "match:search-requested" -> Some Match_search_requested
+    | "match:search-results" -> Some Match_search_results
+    | "match:search-failed" -> Some Match_search_failed
+    | "match:resources-requested" -> Some Match_resources_requested
+    | "match:resources-result" -> Some Match_resources_result
+    | "match:resources-failed" -> Some Match_resources_failed
+    | "match:limits-requested" -> Some Match_limits_requested
+    | "match:limits-result" -> Some Match_limits_result
+    | "match:limits-failed" -> Some Match_limits_failed
+    | "gather:requested" -> Some Gather_requested
+    | "gather:complete" -> Some Gather_complete
+    | "gather:failed" -> Some Gather_failed
+    | "gather:resource-requested" -> Some Gather_resource_requested
+    | "gather:resource-complete" -> Some Gather_resource_complete
+    | "gather:resource-failed" -> Some Gather_resource_failed
+    | "gather:summary-requested" -> Some Gather_summary_requested
+    | "gather:summary-result" -> Some Gather_summary_result
+    | "gather:summary-failed" -> Some Gather_summary_failed
+    | "gather:referenced-by-requested" -> Some Gather_referenced_by_requested
+    | "gather:referenced-by-result" -> Some Gather_referenced_by_result
+    | "gather:referenced-by-failed" -> Some Gather_referenced_by_failed
+    | "gather:limits-requested" -> Some Gather_limits_requested
+    | "gather:limits-result" -> Some Gather_limits_result
+    | "gather:limits-failed" -> Some Gather_limits_failed
+    | "browse:resource-requested" -> Some Browse_resource_requested
+    | "browse:resource-result" -> Some Browse_resource_result
+    | "browse:resource-failed" -> Some Browse_resource_failed
+    | "browse:resources-requested" -> Some Browse_resources_requested
+    | "browse:resources-result" -> Some Browse_resources_result
+    | "browse:resources-failed" -> Some Browse_resources_failed
+    | "browse:annotation-requested" -> Some Browse_annotation_requested
+    | "browse:annotation-result" -> Some Browse_annotation_result
+    | "browse:annotation-failed" -> Some Browse_annotation_failed
+    | "browse:events-requested" -> Some Browse_events_requested
+    | "browse:events-result" -> Some Browse_events_result
+    | "browse:events-failed" -> Some Browse_events_failed
+    | "browse:annotation-history-requested" ->
+        Some Browse_annotation_history_requested
+    | "browse:annotation-history-result" ->
+        Some Browse_annotation_history_result
+    | "browse:annotation-history-failed" ->
+        Some Browse_annotation_history_failed
+    | "browse:entity-types-requested" -> Some Browse_entity_types_requested
+    | "browse:entity-types-result" -> Some Browse_entity_types_result
+    | "browse:entity-types-failed" -> Some Browse_entity_types_failed
+    | "browse:tag-schemas-requested" -> Some Browse_tag_schemas_requested
+    | "browse:tag-schemas-result" -> Some Browse_tag_schemas_result
+    | "browse:tag-schemas-failed" -> Some Browse_tag_schemas_failed
+    | "browse:engines-requested" -> Some Browse_engines_requested
+    | "browse:engines-result" -> Some Browse_engines_result
+    | "browse:engines-failed" -> Some Browse_engines_failed
+    | "browse:profiles-requested" -> Some Browse_profiles_requested
+    | "browse:profiles-result" -> Some Browse_profiles_result
+    | "browse:profiles-failed" -> Some Browse_profiles_failed
+    | "browse:kb-requested" -> Some Browse_kb_requested
+    | "browse:kb-result" -> Some Browse_kb_result
+    | "browse:kb-failed" -> Some Browse_kb_failed
+    | "browse:directory-requested" -> Some Browse_directory_requested
+    | "browse:directory-result" -> Some Browse_directory_result
+    | "browse:directory-failed" -> Some Browse_directory_failed
+    | "browse:click" -> Some Browse_click
+    | "browse:resource-open" -> Some Browse_resource_open
+    | "browse:resource-viewed" -> Some Browse_resource_viewed
+    | "browse:entity-type-clicked" -> Some Browse_entity_type_clicked
+    | "panel:toggle" -> Some Panel_toggle
+    | "panel:open" -> Some Panel_open
+    | "panel:close" -> Some Panel_close
+    | "shell:sidebar-toggle" -> Some Shell_sidebar_toggle
+    | "tabs:close" -> Some Tabs_close
+    | "tabs:reorder" -> Some Tabs_reorder
+    | "nav:link-clicked" -> Some Nav_link_clicked
+    | "nav:push" -> Some Nav_push
+    | "nav:external" -> Some Nav_external
+    | "beckon:hover" -> Some Beckon_hover
+    | "beckon:focus" -> Some Beckon_focus
+    | "beckon:sparkle" -> Some Beckon_sparkle
+    | "job:started" -> Some Job_started
+    | "job:assigned" -> Some Job_assigned
+    | "job:completed" -> Some Job_completed
+    | "job:failed" -> Some Job_failed
+    | "job:start" -> Some Job_start
+    | "job:assign" -> Some Job_assign
+    | "job:report-progress" -> Some Job_report_progress
+    | "job:complete" -> Some Job_complete
+    | "job:fail" -> Some Job_fail
+    | "job:checkpoint" -> Some Job_checkpoint
+    | "job:queued" -> Some Job_queued
+    | "job:cancel-requested" -> Some Job_cancel_requested
+    | "job:cancel" -> Some Job_cancel
+    | "job:limits-requested" -> Some Job_limits_requested
+    | "job:limits-result" -> Some Job_limits_result
+    | "job:limits-failed" -> Some Job_limits_failed
+    | "job:status-requested" -> Some Job_status_requested
+    | "job:create" -> Some Job_create
+    | "job:claim" -> Some Job_claim
+    | "job:status-result" -> Some Job_status_result
+    | "job:status-failed" -> Some Job_status_failed
+    | "job:created" -> Some Job_created
+    | "job:create-failed" -> Some Job_create_failed
+    | "job:claimed" -> Some Job_claimed
+    | "job:claim-failed" -> Some Job_claim_failed
+    | "job:cancel-ok" -> Some Job_cancel_ok
+    | "job:cancel-failed" -> Some Job_cancel_failed
+    | "weave:applied" -> Some Weave_applied
+    | "smelt:settled" -> Some Smelt_settled
+    | "weave:rebuild" -> Some Weave_rebuild
+    | "weave:rebuild-ok" -> Some Weave_rebuild_ok
+    | "weave:rebuild-failed" -> Some Weave_rebuild_failed
+    | "smelt:rebuild-anchors" -> Some Smelt_rebuild_anchors
+    | "smelt:rebuild-anchors-ok" -> Some Smelt_rebuild_anchors_ok
+    | "smelt:rebuild-anchors-failed" -> Some Smelt_rebuild_anchors_failed
+    | "settings:theme-changed" -> Some Settings_theme_changed
+    | "settings:line-numbers-toggled" -> Some Settings_line_numbers_toggled
+    | "settings:locale-changed" -> Some Settings_locale_changed
+    | "settings:hover-delay-changed" -> Some Settings_hover_delay_changed
+    | "bus:resume-gap" -> Some Bus_resume_gap
+    | "session:joined" -> Some Session_joined
+    | "session:left" -> Some Session_left
+    | _ -> None
+end
+
 module Connection_state = struct
   type t =
     | Initial
@@ -659,6 +1233,25 @@ module Frame_refusal_reason = struct
     | _ -> None
 end
 
+module Job_event_kind = struct
+  type t = Created | Progress | Failed | Refused | Complete
+
+  let to_string = function
+    | Created -> "created"
+    | Progress -> "progress"
+    | Failed -> "failed"
+    | Refused -> "refused"
+    | Complete -> "complete"
+
+  let of_string = function
+    | "created" -> Some Created
+    | "progress" -> Some Progress
+    | "failed" -> Some Failed
+    | "refused" -> Some Refused
+    | "complete" -> Some Complete
+    | _ -> None
+end
+
 module Match_quality = struct
   type t = Normalized | Case_insensitive | Fuzzy
 
@@ -671,6 +1264,723 @@ module Match_quality = struct
     | "normalized" -> Some Normalized
     | "case-insensitive" -> Some Case_insensitive
     | "fuzzy" -> Some Fuzzy
+    | _ -> None
+end
+
+module Operation_name = struct
+  type t =
+    | Bind_update_body
+    | Browse_resource_requested
+    | Browse_resources_requested
+    | Browse_annotation_requested
+    | Browse_annotation_history_requested
+    | Browse_events_requested
+    | Browse_entity_types_requested
+    | Browse_tag_schemas_requested
+    | Browse_engines_requested
+    | Browse_profiles_requested
+    | Browse_kb_requested
+    | Browse_directory_requested
+    | Frame_add_entity_type
+    | Frame_add_tag_schema
+    | Gather_requested
+    | Gather_resource_requested
+    | Gather_summary_requested
+    | Gather_referenced_by_requested
+    | Gather_limits_requested
+    | Job_create
+    | Job_status_requested
+    | Job_limits_requested
+    | Job_cancel_requested
+    | Job_claim
+    | Mark_create_request
+    | Mark_commit
+    | Mark_delete
+    | Mark_archive
+    | Mark_unarchive
+    | Mark_update_entity_types
+    | Match_search_requested
+    | Match_resources_requested
+    | Match_limits_requested
+    | Weave_rebuild
+    | Smelt_rebuild_anchors
+    | Yield_create
+    | Yield_clone_persist
+    | Yield_update
+    | Yield_clone_create
+    | Yield_clone_resource_requested
+    | Yield_clone_token_requested
+
+  let to_string = function
+    | Bind_update_body -> "bind:update-body"
+    | Browse_resource_requested -> "browse:resource-requested"
+    | Browse_resources_requested -> "browse:resources-requested"
+    | Browse_annotation_requested -> "browse:annotation-requested"
+    | Browse_annotation_history_requested ->
+        "browse:annotation-history-requested"
+    | Browse_events_requested -> "browse:events-requested"
+    | Browse_entity_types_requested -> "browse:entity-types-requested"
+    | Browse_tag_schemas_requested -> "browse:tag-schemas-requested"
+    | Browse_engines_requested -> "browse:engines-requested"
+    | Browse_profiles_requested -> "browse:profiles-requested"
+    | Browse_kb_requested -> "browse:kb-requested"
+    | Browse_directory_requested -> "browse:directory-requested"
+    | Frame_add_entity_type -> "frame:add-entity-type"
+    | Frame_add_tag_schema -> "frame:add-tag-schema"
+    | Gather_requested -> "gather:requested"
+    | Gather_resource_requested -> "gather:resource-requested"
+    | Gather_summary_requested -> "gather:summary-requested"
+    | Gather_referenced_by_requested -> "gather:referenced-by-requested"
+    | Gather_limits_requested -> "gather:limits-requested"
+    | Job_create -> "job:create"
+    | Job_status_requested -> "job:status-requested"
+    | Job_limits_requested -> "job:limits-requested"
+    | Job_cancel_requested -> "job:cancel-requested"
+    | Job_claim -> "job:claim"
+    | Mark_create_request -> "mark:create-request"
+    | Mark_commit -> "mark:commit"
+    | Mark_delete -> "mark:delete"
+    | Mark_archive -> "mark:archive"
+    | Mark_unarchive -> "mark:unarchive"
+    | Mark_update_entity_types -> "mark:update-entity-types"
+    | Match_search_requested -> "match:search-requested"
+    | Match_resources_requested -> "match:resources-requested"
+    | Match_limits_requested -> "match:limits-requested"
+    | Weave_rebuild -> "weave:rebuild"
+    | Smelt_rebuild_anchors -> "smelt:rebuild-anchors"
+    | Yield_create -> "yield:create"
+    | Yield_clone_persist -> "yield:clone-persist"
+    | Yield_update -> "yield:update"
+    | Yield_clone_create -> "yield:clone-create"
+    | Yield_clone_resource_requested -> "yield:clone-resource-requested"
+    | Yield_clone_token_requested -> "yield:clone-token-requested"
+
+  let of_string = function
+    | "bind:update-body" -> Some Bind_update_body
+    | "browse:resource-requested" -> Some Browse_resource_requested
+    | "browse:resources-requested" -> Some Browse_resources_requested
+    | "browse:annotation-requested" -> Some Browse_annotation_requested
+    | "browse:annotation-history-requested" ->
+        Some Browse_annotation_history_requested
+    | "browse:events-requested" -> Some Browse_events_requested
+    | "browse:entity-types-requested" -> Some Browse_entity_types_requested
+    | "browse:tag-schemas-requested" -> Some Browse_tag_schemas_requested
+    | "browse:engines-requested" -> Some Browse_engines_requested
+    | "browse:profiles-requested" -> Some Browse_profiles_requested
+    | "browse:kb-requested" -> Some Browse_kb_requested
+    | "browse:directory-requested" -> Some Browse_directory_requested
+    | "frame:add-entity-type" -> Some Frame_add_entity_type
+    | "frame:add-tag-schema" -> Some Frame_add_tag_schema
+    | "gather:requested" -> Some Gather_requested
+    | "gather:resource-requested" -> Some Gather_resource_requested
+    | "gather:summary-requested" -> Some Gather_summary_requested
+    | "gather:referenced-by-requested" -> Some Gather_referenced_by_requested
+    | "gather:limits-requested" -> Some Gather_limits_requested
+    | "job:create" -> Some Job_create
+    | "job:status-requested" -> Some Job_status_requested
+    | "job:limits-requested" -> Some Job_limits_requested
+    | "job:cancel-requested" -> Some Job_cancel_requested
+    | "job:claim" -> Some Job_claim
+    | "mark:create-request" -> Some Mark_create_request
+    | "mark:commit" -> Some Mark_commit
+    | "mark:delete" -> Some Mark_delete
+    | "mark:archive" -> Some Mark_archive
+    | "mark:unarchive" -> Some Mark_unarchive
+    | "mark:update-entity-types" -> Some Mark_update_entity_types
+    | "match:search-requested" -> Some Match_search_requested
+    | "match:resources-requested" -> Some Match_resources_requested
+    | "match:limits-requested" -> Some Match_limits_requested
+    | "weave:rebuild" -> Some Weave_rebuild
+    | "smelt:rebuild-anchors" -> Some Smelt_rebuild_anchors
+    | "yield:create" -> Some Yield_create
+    | "yield:clone-persist" -> Some Yield_clone_persist
+    | "yield:update" -> Some Yield_update
+    | "yield:clone-create" -> Some Yield_clone_create
+    | "yield:clone-resource-requested" -> Some Yield_clone_resource_requested
+    | "yield:clone-token-requested" -> Some Yield_clone_token_requested
+    | _ -> None
+end
+
+module Scoped_channel_name = struct
+  type t =
+    | Yield_representation_added
+    | Yield_representation_removed
+    | Mark_added
+    | Mark_removed
+    | Mark_body_updated
+    | Mark_entity_tag_added
+    | Mark_entity_tag_removed
+    | Mark_archived
+    | Mark_unarchived
+    | Job_started
+    | Job_assigned
+    | Job_completed
+    | Job_failed
+
+  let to_string = function
+    | Yield_representation_added -> "yield:representation-added"
+    | Yield_representation_removed -> "yield:representation-removed"
+    | Mark_added -> "mark:added"
+    | Mark_removed -> "mark:removed"
+    | Mark_body_updated -> "mark:body-updated"
+    | Mark_entity_tag_added -> "mark:entity-tag-added"
+    | Mark_entity_tag_removed -> "mark:entity-tag-removed"
+    | Mark_archived -> "mark:archived"
+    | Mark_unarchived -> "mark:unarchived"
+    | Job_started -> "job:started"
+    | Job_assigned -> "job:assigned"
+    | Job_completed -> "job:completed"
+    | Job_failed -> "job:failed"
+
+  let of_string = function
+    | "yield:representation-added" -> Some Yield_representation_added
+    | "yield:representation-removed" -> Some Yield_representation_removed
+    | "mark:added" -> Some Mark_added
+    | "mark:removed" -> Some Mark_removed
+    | "mark:body-updated" -> Some Mark_body_updated
+    | "mark:entity-tag-added" -> Some Mark_entity_tag_added
+    | "mark:entity-tag-removed" -> Some Mark_entity_tag_removed
+    | "mark:archived" -> Some Mark_archived
+    | "mark:unarchived" -> Some Mark_unarchived
+    | "job:started" -> Some Job_started
+    | "job:assigned" -> Some Job_assigned
+    | "job:completed" -> Some Job_completed
+    | "job:failed" -> Some Job_failed
+    | _ -> None
+end
+
+module Unscoped_channel_name = struct
+  type t =
+    | Yield_created
+    | Yield_cloned
+    | Yield_updated
+    | Yield_moved
+    | Yield_create
+    | Yield_clone_persist
+    | Yield_update
+    | Yield_clone
+    | Yield_clone_token_requested
+    | Yield_clone_resource_requested
+    | Yield_clone_create
+    | Yield_create_ok
+    | Yield_create_failed
+    | Yield_clone_persist_ok
+    | Yield_clone_persist_failed
+    | Yield_update_ok
+    | Yield_update_failed
+    | Yield_clone_token_generated
+    | Yield_clone_token_failed
+    | Yield_clone_resource_result
+    | Yield_clone_resource_failed
+    | Yield_clone_created
+    | Yield_clone_create_failed
+    | Mark_create_request
+    | Mark_delete
+    | Mark_update_body
+    | Mark_archive
+    | Mark_unarchive
+    | Mark_update_entity_types
+    | Mark_create_ok
+    | Mark_create_failed
+    | Mark_commit
+    | Mark_commit_ok
+    | Mark_commit_failed
+    | Mark_delete_ok
+    | Mark_delete_failed
+    | Mark_archive_ok
+    | Mark_archive_failed
+    | Mark_unarchive_ok
+    | Mark_unarchive_failed
+    | Mark_update_entity_types_ok
+    | Mark_update_entity_types_failed
+    | Mark_body_update_failed
+    | Mark_requested
+    | Mark_submit
+    | Mark_delegate_timeout
+    | Mark_create_error
+    | Mark_delete_error
+    | Bind_body_error
+    | Frame_entity_type_added
+    | Frame_tag_schema_added
+    | Frame_add_entity_type
+    | Frame_add_tag_schema
+    | Frame_entity_type_add_ok
+    | Frame_entity_type_add_failed
+    | Frame_tag_schema_add_ok
+    | Frame_tag_schema_add_failed
+    | Principal_profiled
+    | Principal_profile
+    | Bind_initiate
+    | Bind_update_body
+    | Bind_body_updated
+    | Bind_body_update_failed
+    | Match_search_requested
+    | Match_search_results
+    | Match_search_failed
+    | Match_resources_requested
+    | Match_resources_result
+    | Match_resources_failed
+    | Match_limits_requested
+    | Match_limits_result
+    | Match_limits_failed
+    | Gather_requested
+    | Gather_complete
+    | Gather_failed
+    | Gather_resource_requested
+    | Gather_resource_complete
+    | Gather_resource_failed
+    | Gather_summary_requested
+    | Gather_summary_result
+    | Gather_summary_failed
+    | Gather_referenced_by_requested
+    | Gather_referenced_by_result
+    | Gather_referenced_by_failed
+    | Gather_limits_requested
+    | Gather_limits_result
+    | Gather_limits_failed
+    | Browse_resource_requested
+    | Browse_resource_result
+    | Browse_resource_failed
+    | Browse_resources_requested
+    | Browse_resources_result
+    | Browse_resources_failed
+    | Browse_annotation_requested
+    | Browse_annotation_result
+    | Browse_annotation_failed
+    | Browse_events_requested
+    | Browse_events_result
+    | Browse_events_failed
+    | Browse_annotation_history_requested
+    | Browse_annotation_history_result
+    | Browse_annotation_history_failed
+    | Browse_entity_types_requested
+    | Browse_entity_types_result
+    | Browse_entity_types_failed
+    | Browse_tag_schemas_requested
+    | Browse_tag_schemas_result
+    | Browse_tag_schemas_failed
+    | Browse_engines_requested
+    | Browse_engines_result
+    | Browse_engines_failed
+    | Browse_profiles_requested
+    | Browse_profiles_result
+    | Browse_profiles_failed
+    | Browse_kb_requested
+    | Browse_kb_result
+    | Browse_kb_failed
+    | Browse_directory_requested
+    | Browse_directory_result
+    | Browse_directory_failed
+    | Browse_click
+    | Browse_resource_open
+    | Browse_resource_viewed
+    | Browse_entity_type_clicked
+    | Panel_toggle
+    | Panel_open
+    | Panel_close
+    | Shell_sidebar_toggle
+    | Tabs_close
+    | Tabs_reorder
+    | Nav_link_clicked
+    | Nav_push
+    | Nav_external
+    | Beckon_hover
+    | Beckon_focus
+    | Beckon_sparkle
+    | Job_start
+    | Job_assign
+    | Job_report_progress
+    | Job_complete
+    | Job_fail
+    | Job_checkpoint
+    | Job_queued
+    | Job_cancel_requested
+    | Job_cancel
+    | Job_limits_requested
+    | Job_limits_result
+    | Job_limits_failed
+    | Job_status_requested
+    | Job_create
+    | Job_claim
+    | Job_status_result
+    | Job_status_failed
+    | Job_created
+    | Job_create_failed
+    | Job_claimed
+    | Job_claim_failed
+    | Job_cancel_ok
+    | Job_cancel_failed
+    | Weave_applied
+    | Smelt_settled
+    | Weave_rebuild
+    | Weave_rebuild_ok
+    | Weave_rebuild_failed
+    | Smelt_rebuild_anchors
+    | Smelt_rebuild_anchors_ok
+    | Smelt_rebuild_anchors_failed
+    | Settings_theme_changed
+    | Settings_line_numbers_toggled
+    | Settings_locale_changed
+    | Settings_hover_delay_changed
+    | Bus_resume_gap
+    | Session_joined
+    | Session_left
+
+  let to_string = function
+    | Yield_created -> "yield:created"
+    | Yield_cloned -> "yield:cloned"
+    | Yield_updated -> "yield:updated"
+    | Yield_moved -> "yield:moved"
+    | Yield_create -> "yield:create"
+    | Yield_clone_persist -> "yield:clone-persist"
+    | Yield_update -> "yield:update"
+    | Yield_clone -> "yield:clone"
+    | Yield_clone_token_requested -> "yield:clone-token-requested"
+    | Yield_clone_resource_requested -> "yield:clone-resource-requested"
+    | Yield_clone_create -> "yield:clone-create"
+    | Yield_create_ok -> "yield:create-ok"
+    | Yield_create_failed -> "yield:create-failed"
+    | Yield_clone_persist_ok -> "yield:clone-persist-ok"
+    | Yield_clone_persist_failed -> "yield:clone-persist-failed"
+    | Yield_update_ok -> "yield:update-ok"
+    | Yield_update_failed -> "yield:update-failed"
+    | Yield_clone_token_generated -> "yield:clone-token-generated"
+    | Yield_clone_token_failed -> "yield:clone-token-failed"
+    | Yield_clone_resource_result -> "yield:clone-resource-result"
+    | Yield_clone_resource_failed -> "yield:clone-resource-failed"
+    | Yield_clone_created -> "yield:clone-created"
+    | Yield_clone_create_failed -> "yield:clone-create-failed"
+    | Mark_create_request -> "mark:create-request"
+    | Mark_delete -> "mark:delete"
+    | Mark_update_body -> "mark:update-body"
+    | Mark_archive -> "mark:archive"
+    | Mark_unarchive -> "mark:unarchive"
+    | Mark_update_entity_types -> "mark:update-entity-types"
+    | Mark_create_ok -> "mark:create-ok"
+    | Mark_create_failed -> "mark:create-failed"
+    | Mark_commit -> "mark:commit"
+    | Mark_commit_ok -> "mark:commit-ok"
+    | Mark_commit_failed -> "mark:commit-failed"
+    | Mark_delete_ok -> "mark:delete-ok"
+    | Mark_delete_failed -> "mark:delete-failed"
+    | Mark_archive_ok -> "mark:archive-ok"
+    | Mark_archive_failed -> "mark:archive-failed"
+    | Mark_unarchive_ok -> "mark:unarchive-ok"
+    | Mark_unarchive_failed -> "mark:unarchive-failed"
+    | Mark_update_entity_types_ok -> "mark:update-entity-types-ok"
+    | Mark_update_entity_types_failed -> "mark:update-entity-types-failed"
+    | Mark_body_update_failed -> "mark:body-update-failed"
+    | Mark_requested -> "mark:requested"
+    | Mark_submit -> "mark:submit"
+    | Mark_delegate_timeout -> "mark:delegate-timeout"
+    | Mark_create_error -> "mark:create-error"
+    | Mark_delete_error -> "mark:delete-error"
+    | Bind_body_error -> "bind:body-error"
+    | Frame_entity_type_added -> "frame:entity-type-added"
+    | Frame_tag_schema_added -> "frame:tag-schema-added"
+    | Frame_add_entity_type -> "frame:add-entity-type"
+    | Frame_add_tag_schema -> "frame:add-tag-schema"
+    | Frame_entity_type_add_ok -> "frame:entity-type-add-ok"
+    | Frame_entity_type_add_failed -> "frame:entity-type-add-failed"
+    | Frame_tag_schema_add_ok -> "frame:tag-schema-add-ok"
+    | Frame_tag_schema_add_failed -> "frame:tag-schema-add-failed"
+    | Principal_profiled -> "principal:profiled"
+    | Principal_profile -> "principal:profile"
+    | Bind_initiate -> "bind:initiate"
+    | Bind_update_body -> "bind:update-body"
+    | Bind_body_updated -> "bind:body-updated"
+    | Bind_body_update_failed -> "bind:body-update-failed"
+    | Match_search_requested -> "match:search-requested"
+    | Match_search_results -> "match:search-results"
+    | Match_search_failed -> "match:search-failed"
+    | Match_resources_requested -> "match:resources-requested"
+    | Match_resources_result -> "match:resources-result"
+    | Match_resources_failed -> "match:resources-failed"
+    | Match_limits_requested -> "match:limits-requested"
+    | Match_limits_result -> "match:limits-result"
+    | Match_limits_failed -> "match:limits-failed"
+    | Gather_requested -> "gather:requested"
+    | Gather_complete -> "gather:complete"
+    | Gather_failed -> "gather:failed"
+    | Gather_resource_requested -> "gather:resource-requested"
+    | Gather_resource_complete -> "gather:resource-complete"
+    | Gather_resource_failed -> "gather:resource-failed"
+    | Gather_summary_requested -> "gather:summary-requested"
+    | Gather_summary_result -> "gather:summary-result"
+    | Gather_summary_failed -> "gather:summary-failed"
+    | Gather_referenced_by_requested -> "gather:referenced-by-requested"
+    | Gather_referenced_by_result -> "gather:referenced-by-result"
+    | Gather_referenced_by_failed -> "gather:referenced-by-failed"
+    | Gather_limits_requested -> "gather:limits-requested"
+    | Gather_limits_result -> "gather:limits-result"
+    | Gather_limits_failed -> "gather:limits-failed"
+    | Browse_resource_requested -> "browse:resource-requested"
+    | Browse_resource_result -> "browse:resource-result"
+    | Browse_resource_failed -> "browse:resource-failed"
+    | Browse_resources_requested -> "browse:resources-requested"
+    | Browse_resources_result -> "browse:resources-result"
+    | Browse_resources_failed -> "browse:resources-failed"
+    | Browse_annotation_requested -> "browse:annotation-requested"
+    | Browse_annotation_result -> "browse:annotation-result"
+    | Browse_annotation_failed -> "browse:annotation-failed"
+    | Browse_events_requested -> "browse:events-requested"
+    | Browse_events_result -> "browse:events-result"
+    | Browse_events_failed -> "browse:events-failed"
+    | Browse_annotation_history_requested ->
+        "browse:annotation-history-requested"
+    | Browse_annotation_history_result -> "browse:annotation-history-result"
+    | Browse_annotation_history_failed -> "browse:annotation-history-failed"
+    | Browse_entity_types_requested -> "browse:entity-types-requested"
+    | Browse_entity_types_result -> "browse:entity-types-result"
+    | Browse_entity_types_failed -> "browse:entity-types-failed"
+    | Browse_tag_schemas_requested -> "browse:tag-schemas-requested"
+    | Browse_tag_schemas_result -> "browse:tag-schemas-result"
+    | Browse_tag_schemas_failed -> "browse:tag-schemas-failed"
+    | Browse_engines_requested -> "browse:engines-requested"
+    | Browse_engines_result -> "browse:engines-result"
+    | Browse_engines_failed -> "browse:engines-failed"
+    | Browse_profiles_requested -> "browse:profiles-requested"
+    | Browse_profiles_result -> "browse:profiles-result"
+    | Browse_profiles_failed -> "browse:profiles-failed"
+    | Browse_kb_requested -> "browse:kb-requested"
+    | Browse_kb_result -> "browse:kb-result"
+    | Browse_kb_failed -> "browse:kb-failed"
+    | Browse_directory_requested -> "browse:directory-requested"
+    | Browse_directory_result -> "browse:directory-result"
+    | Browse_directory_failed -> "browse:directory-failed"
+    | Browse_click -> "browse:click"
+    | Browse_resource_open -> "browse:resource-open"
+    | Browse_resource_viewed -> "browse:resource-viewed"
+    | Browse_entity_type_clicked -> "browse:entity-type-clicked"
+    | Panel_toggle -> "panel:toggle"
+    | Panel_open -> "panel:open"
+    | Panel_close -> "panel:close"
+    | Shell_sidebar_toggle -> "shell:sidebar-toggle"
+    | Tabs_close -> "tabs:close"
+    | Tabs_reorder -> "tabs:reorder"
+    | Nav_link_clicked -> "nav:link-clicked"
+    | Nav_push -> "nav:push"
+    | Nav_external -> "nav:external"
+    | Beckon_hover -> "beckon:hover"
+    | Beckon_focus -> "beckon:focus"
+    | Beckon_sparkle -> "beckon:sparkle"
+    | Job_start -> "job:start"
+    | Job_assign -> "job:assign"
+    | Job_report_progress -> "job:report-progress"
+    | Job_complete -> "job:complete"
+    | Job_fail -> "job:fail"
+    | Job_checkpoint -> "job:checkpoint"
+    | Job_queued -> "job:queued"
+    | Job_cancel_requested -> "job:cancel-requested"
+    | Job_cancel -> "job:cancel"
+    | Job_limits_requested -> "job:limits-requested"
+    | Job_limits_result -> "job:limits-result"
+    | Job_limits_failed -> "job:limits-failed"
+    | Job_status_requested -> "job:status-requested"
+    | Job_create -> "job:create"
+    | Job_claim -> "job:claim"
+    | Job_status_result -> "job:status-result"
+    | Job_status_failed -> "job:status-failed"
+    | Job_created -> "job:created"
+    | Job_create_failed -> "job:create-failed"
+    | Job_claimed -> "job:claimed"
+    | Job_claim_failed -> "job:claim-failed"
+    | Job_cancel_ok -> "job:cancel-ok"
+    | Job_cancel_failed -> "job:cancel-failed"
+    | Weave_applied -> "weave:applied"
+    | Smelt_settled -> "smelt:settled"
+    | Weave_rebuild -> "weave:rebuild"
+    | Weave_rebuild_ok -> "weave:rebuild-ok"
+    | Weave_rebuild_failed -> "weave:rebuild-failed"
+    | Smelt_rebuild_anchors -> "smelt:rebuild-anchors"
+    | Smelt_rebuild_anchors_ok -> "smelt:rebuild-anchors-ok"
+    | Smelt_rebuild_anchors_failed -> "smelt:rebuild-anchors-failed"
+    | Settings_theme_changed -> "settings:theme-changed"
+    | Settings_line_numbers_toggled -> "settings:line-numbers-toggled"
+    | Settings_locale_changed -> "settings:locale-changed"
+    | Settings_hover_delay_changed -> "settings:hover-delay-changed"
+    | Bus_resume_gap -> "bus:resume-gap"
+    | Session_joined -> "session:joined"
+    | Session_left -> "session:left"
+
+  let of_string = function
+    | "yield:created" -> Some Yield_created
+    | "yield:cloned" -> Some Yield_cloned
+    | "yield:updated" -> Some Yield_updated
+    | "yield:moved" -> Some Yield_moved
+    | "yield:create" -> Some Yield_create
+    | "yield:clone-persist" -> Some Yield_clone_persist
+    | "yield:update" -> Some Yield_update
+    | "yield:clone" -> Some Yield_clone
+    | "yield:clone-token-requested" -> Some Yield_clone_token_requested
+    | "yield:clone-resource-requested" -> Some Yield_clone_resource_requested
+    | "yield:clone-create" -> Some Yield_clone_create
+    | "yield:create-ok" -> Some Yield_create_ok
+    | "yield:create-failed" -> Some Yield_create_failed
+    | "yield:clone-persist-ok" -> Some Yield_clone_persist_ok
+    | "yield:clone-persist-failed" -> Some Yield_clone_persist_failed
+    | "yield:update-ok" -> Some Yield_update_ok
+    | "yield:update-failed" -> Some Yield_update_failed
+    | "yield:clone-token-generated" -> Some Yield_clone_token_generated
+    | "yield:clone-token-failed" -> Some Yield_clone_token_failed
+    | "yield:clone-resource-result" -> Some Yield_clone_resource_result
+    | "yield:clone-resource-failed" -> Some Yield_clone_resource_failed
+    | "yield:clone-created" -> Some Yield_clone_created
+    | "yield:clone-create-failed" -> Some Yield_clone_create_failed
+    | "mark:create-request" -> Some Mark_create_request
+    | "mark:delete" -> Some Mark_delete
+    | "mark:update-body" -> Some Mark_update_body
+    | "mark:archive" -> Some Mark_archive
+    | "mark:unarchive" -> Some Mark_unarchive
+    | "mark:update-entity-types" -> Some Mark_update_entity_types
+    | "mark:create-ok" -> Some Mark_create_ok
+    | "mark:create-failed" -> Some Mark_create_failed
+    | "mark:commit" -> Some Mark_commit
+    | "mark:commit-ok" -> Some Mark_commit_ok
+    | "mark:commit-failed" -> Some Mark_commit_failed
+    | "mark:delete-ok" -> Some Mark_delete_ok
+    | "mark:delete-failed" -> Some Mark_delete_failed
+    | "mark:archive-ok" -> Some Mark_archive_ok
+    | "mark:archive-failed" -> Some Mark_archive_failed
+    | "mark:unarchive-ok" -> Some Mark_unarchive_ok
+    | "mark:unarchive-failed" -> Some Mark_unarchive_failed
+    | "mark:update-entity-types-ok" -> Some Mark_update_entity_types_ok
+    | "mark:update-entity-types-failed" -> Some Mark_update_entity_types_failed
+    | "mark:body-update-failed" -> Some Mark_body_update_failed
+    | "mark:requested" -> Some Mark_requested
+    | "mark:submit" -> Some Mark_submit
+    | "mark:delegate-timeout" -> Some Mark_delegate_timeout
+    | "mark:create-error" -> Some Mark_create_error
+    | "mark:delete-error" -> Some Mark_delete_error
+    | "bind:body-error" -> Some Bind_body_error
+    | "frame:entity-type-added" -> Some Frame_entity_type_added
+    | "frame:tag-schema-added" -> Some Frame_tag_schema_added
+    | "frame:add-entity-type" -> Some Frame_add_entity_type
+    | "frame:add-tag-schema" -> Some Frame_add_tag_schema
+    | "frame:entity-type-add-ok" -> Some Frame_entity_type_add_ok
+    | "frame:entity-type-add-failed" -> Some Frame_entity_type_add_failed
+    | "frame:tag-schema-add-ok" -> Some Frame_tag_schema_add_ok
+    | "frame:tag-schema-add-failed" -> Some Frame_tag_schema_add_failed
+    | "principal:profiled" -> Some Principal_profiled
+    | "principal:profile" -> Some Principal_profile
+    | "bind:initiate" -> Some Bind_initiate
+    | "bind:update-body" -> Some Bind_update_body
+    | "bind:body-updated" -> Some Bind_body_updated
+    | "bind:body-update-failed" -> Some Bind_body_update_failed
+    | "match:search-requested" -> Some Match_search_requested
+    | "match:search-results" -> Some Match_search_results
+    | "match:search-failed" -> Some Match_search_failed
+    | "match:resources-requested" -> Some Match_resources_requested
+    | "match:resources-result" -> Some Match_resources_result
+    | "match:resources-failed" -> Some Match_resources_failed
+    | "match:limits-requested" -> Some Match_limits_requested
+    | "match:limits-result" -> Some Match_limits_result
+    | "match:limits-failed" -> Some Match_limits_failed
+    | "gather:requested" -> Some Gather_requested
+    | "gather:complete" -> Some Gather_complete
+    | "gather:failed" -> Some Gather_failed
+    | "gather:resource-requested" -> Some Gather_resource_requested
+    | "gather:resource-complete" -> Some Gather_resource_complete
+    | "gather:resource-failed" -> Some Gather_resource_failed
+    | "gather:summary-requested" -> Some Gather_summary_requested
+    | "gather:summary-result" -> Some Gather_summary_result
+    | "gather:summary-failed" -> Some Gather_summary_failed
+    | "gather:referenced-by-requested" -> Some Gather_referenced_by_requested
+    | "gather:referenced-by-result" -> Some Gather_referenced_by_result
+    | "gather:referenced-by-failed" -> Some Gather_referenced_by_failed
+    | "gather:limits-requested" -> Some Gather_limits_requested
+    | "gather:limits-result" -> Some Gather_limits_result
+    | "gather:limits-failed" -> Some Gather_limits_failed
+    | "browse:resource-requested" -> Some Browse_resource_requested
+    | "browse:resource-result" -> Some Browse_resource_result
+    | "browse:resource-failed" -> Some Browse_resource_failed
+    | "browse:resources-requested" -> Some Browse_resources_requested
+    | "browse:resources-result" -> Some Browse_resources_result
+    | "browse:resources-failed" -> Some Browse_resources_failed
+    | "browse:annotation-requested" -> Some Browse_annotation_requested
+    | "browse:annotation-result" -> Some Browse_annotation_result
+    | "browse:annotation-failed" -> Some Browse_annotation_failed
+    | "browse:events-requested" -> Some Browse_events_requested
+    | "browse:events-result" -> Some Browse_events_result
+    | "browse:events-failed" -> Some Browse_events_failed
+    | "browse:annotation-history-requested" ->
+        Some Browse_annotation_history_requested
+    | "browse:annotation-history-result" ->
+        Some Browse_annotation_history_result
+    | "browse:annotation-history-failed" ->
+        Some Browse_annotation_history_failed
+    | "browse:entity-types-requested" -> Some Browse_entity_types_requested
+    | "browse:entity-types-result" -> Some Browse_entity_types_result
+    | "browse:entity-types-failed" -> Some Browse_entity_types_failed
+    | "browse:tag-schemas-requested" -> Some Browse_tag_schemas_requested
+    | "browse:tag-schemas-result" -> Some Browse_tag_schemas_result
+    | "browse:tag-schemas-failed" -> Some Browse_tag_schemas_failed
+    | "browse:engines-requested" -> Some Browse_engines_requested
+    | "browse:engines-result" -> Some Browse_engines_result
+    | "browse:engines-failed" -> Some Browse_engines_failed
+    | "browse:profiles-requested" -> Some Browse_profiles_requested
+    | "browse:profiles-result" -> Some Browse_profiles_result
+    | "browse:profiles-failed" -> Some Browse_profiles_failed
+    | "browse:kb-requested" -> Some Browse_kb_requested
+    | "browse:kb-result" -> Some Browse_kb_result
+    | "browse:kb-failed" -> Some Browse_kb_failed
+    | "browse:directory-requested" -> Some Browse_directory_requested
+    | "browse:directory-result" -> Some Browse_directory_result
+    | "browse:directory-failed" -> Some Browse_directory_failed
+    | "browse:click" -> Some Browse_click
+    | "browse:resource-open" -> Some Browse_resource_open
+    | "browse:resource-viewed" -> Some Browse_resource_viewed
+    | "browse:entity-type-clicked" -> Some Browse_entity_type_clicked
+    | "panel:toggle" -> Some Panel_toggle
+    | "panel:open" -> Some Panel_open
+    | "panel:close" -> Some Panel_close
+    | "shell:sidebar-toggle" -> Some Shell_sidebar_toggle
+    | "tabs:close" -> Some Tabs_close
+    | "tabs:reorder" -> Some Tabs_reorder
+    | "nav:link-clicked" -> Some Nav_link_clicked
+    | "nav:push" -> Some Nav_push
+    | "nav:external" -> Some Nav_external
+    | "beckon:hover" -> Some Beckon_hover
+    | "beckon:focus" -> Some Beckon_focus
+    | "beckon:sparkle" -> Some Beckon_sparkle
+    | "job:start" -> Some Job_start
+    | "job:assign" -> Some Job_assign
+    | "job:report-progress" -> Some Job_report_progress
+    | "job:complete" -> Some Job_complete
+    | "job:fail" -> Some Job_fail
+    | "job:checkpoint" -> Some Job_checkpoint
+    | "job:queued" -> Some Job_queued
+    | "job:cancel-requested" -> Some Job_cancel_requested
+    | "job:cancel" -> Some Job_cancel
+    | "job:limits-requested" -> Some Job_limits_requested
+    | "job:limits-result" -> Some Job_limits_result
+    | "job:limits-failed" -> Some Job_limits_failed
+    | "job:status-requested" -> Some Job_status_requested
+    | "job:create" -> Some Job_create
+    | "job:claim" -> Some Job_claim
+    | "job:status-result" -> Some Job_status_result
+    | "job:status-failed" -> Some Job_status_failed
+    | "job:created" -> Some Job_created
+    | "job:create-failed" -> Some Job_create_failed
+    | "job:claimed" -> Some Job_claimed
+    | "job:claim-failed" -> Some Job_claim_failed
+    | "job:cancel-ok" -> Some Job_cancel_ok
+    | "job:cancel-failed" -> Some Job_cancel_failed
+    | "weave:applied" -> Some Weave_applied
+    | "smelt:settled" -> Some Smelt_settled
+    | "weave:rebuild" -> Some Weave_rebuild
+    | "weave:rebuild-ok" -> Some Weave_rebuild_ok
+    | "weave:rebuild-failed" -> Some Weave_rebuild_failed
+    | "smelt:rebuild-anchors" -> Some Smelt_rebuild_anchors
+    | "smelt:rebuild-anchors-ok" -> Some Smelt_rebuild_anchors_ok
+    | "smelt:rebuild-anchors-failed" -> Some Smelt_rebuild_anchors_failed
+    | "settings:theme-changed" -> Some Settings_theme_changed
+    | "settings:line-numbers-toggled" -> Some Settings_line_numbers_toggled
+    | "settings:locale-changed" -> Some Settings_locale_changed
+    | "settings:hover-delay-changed" -> Some Settings_hover_delay_changed
+    | "bus:resume-gap" -> Some Bus_resume_gap
+    | "session:joined" -> Some Session_joined
+    | "session:left" -> Some Session_left
     | _ -> None
 end
 

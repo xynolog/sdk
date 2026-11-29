@@ -51,7 +51,7 @@ function compliantQuery(
     transport.subscribeToResource(resourceId(rid));
     const attempt = (retriesLeft: number): void => {
       new Bus(transport)
-        .request(OP, { resourceId: rid }, TIMEOUT_MS)
+        .request(OP, { resourceId: resourceId(rid) }, TIMEOUT_MS)
         .then((v) => subscriber.next(v))
         .catch((err: unknown) => {
           if (retriesLeft > 0) attempt(retriesLeft - 1);
@@ -69,7 +69,7 @@ function swallowingQuery(
 ): Observable<unknown> {
   return new Observable((subscriber) => {
     new Bus(transport)
-      .request(OP, { resourceId: rid }, TIMEOUT_MS)
+      .request(OP, { resourceId: resourceId(rid) }, TIMEOUT_MS)
       .then((v) => subscriber.next(v))
       .catch(() => {
         /* swallowed */
@@ -85,7 +85,7 @@ function stormingQuery(
   return new Observable((subscriber) => {
     const attempt = (issued: number): void => {
       new Bus(transport)
-        .request(OP, { resourceId: rid }, TIMEOUT_MS)
+        .request(OP, { resourceId: resourceId(rid) }, TIMEOUT_MS)
         .then((v) => subscriber.next(v))
         .catch((err: unknown) => {
           if (issued < 6) attempt(issued + 1);
@@ -105,7 +105,11 @@ function lateResendingQuery(
 ): Observable<unknown> {
   return new Observable((subscriber) => {
     const ask = (): Promise<unknown> =>
-      new Bus(transport).request(OP, { resourceId: rid }, TIMEOUT_MS);
+      new Bus(transport).request(
+        OP,
+        { resourceId: resourceId(rid) },
+        TIMEOUT_MS,
+      );
     void ask().then((v) => {
       subscriber.next(v);
       setTimeout(() => {
@@ -134,7 +138,7 @@ function makeContentionStarvedQueries(
         }
         activeScope = rid;
         new Bus(transport)
-          .request(OP, { resourceId: rid }, TIMEOUT_MS)
+          .request(OP, { resourceId: resourceId(rid) }, TIMEOUT_MS)
           .then((v) => subscriber.next(v))
           .catch((err: unknown) => subscriber.error(err));
       }),
@@ -191,7 +195,7 @@ describe('liveness axioms — the harness has teeth', () => {
         // The await path: a caller that surfaces the rejection always settles.
         settlements: [
           new Bus(transport)
-            .request(OP, { resourceId: 'res-c' }, TIMEOUT_MS)
+            .request(OP, { resourceId: resourceId('res-c') }, TIMEOUT_MS)
             .catch(() => 'surfaced'),
         ],
       }),
@@ -232,7 +236,7 @@ describe('liveness axioms — the harness has teeth', () => {
           outputs: [],
           settlements: [
             new Bus(transport)
-              .request(OP, { resourceId: 'res-a' }, TIMEOUT_MS)
+              .request(OP, { resourceId: resourceId('res-a') }, TIMEOUT_MS)
               // The forbidden fourth state: the rejection is converted into
               // a promise that never settles.
               .catch(() => new Promise(() => {})),

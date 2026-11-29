@@ -37,7 +37,7 @@ use crate::event_bus::BusFrames;
 use crate::namespaces::JobEvent;
 use crate::state_unit::StateUnit;
 use crate::timing::DELEGATE_SILENCE;
-use crate::transport::Envelope;
+use crate::types::Envelope;
 use crate::types::{
     AnnotationTarget, CreateAnnotationRequest, JobProgress, MarkDelegateTimeoutEvent,
     MarkJobParams, MarkSubmitEvent, Motivation, PendingAnnotation, ResourceErrorEvent,

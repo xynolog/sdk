@@ -3347,6 +3347,584 @@ impl Cancelled {
 
 schema!(Cancelled);
 
+/// A channel of the bus, by its name: each of bus/registry.json's channels, in its order. Which a channel is decides what it carries.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ChannelName {
+    #[serde(rename = "yield:created")]
+    YieldCreated,
+    #[serde(rename = "yield:cloned")]
+    YieldCloned,
+    #[serde(rename = "yield:updated")]
+    YieldUpdated,
+    #[serde(rename = "yield:moved")]
+    YieldMoved,
+    #[serde(rename = "yield:representation-added")]
+    YieldRepresentationAdded,
+    #[serde(rename = "yield:representation-removed")]
+    YieldRepresentationRemoved,
+    #[serde(rename = "yield:create")]
+    YieldCreate,
+    #[serde(rename = "yield:clone-persist")]
+    YieldClonePersist,
+    #[serde(rename = "yield:update")]
+    YieldUpdate,
+    #[serde(rename = "yield:clone")]
+    YieldClone,
+    #[serde(rename = "yield:clone-token-requested")]
+    YieldCloneTokenRequested,
+    #[serde(rename = "yield:clone-resource-requested")]
+    YieldCloneResourceRequested,
+    #[serde(rename = "yield:clone-create")]
+    YieldCloneCreate,
+    #[serde(rename = "yield:create-ok")]
+    YieldCreateOk,
+    #[serde(rename = "yield:create-failed")]
+    YieldCreateFailed,
+    #[serde(rename = "yield:clone-persist-ok")]
+    YieldClonePersistOk,
+    #[serde(rename = "yield:clone-persist-failed")]
+    YieldClonePersistFailed,
+    #[serde(rename = "yield:update-ok")]
+    YieldUpdateOk,
+    #[serde(rename = "yield:update-failed")]
+    YieldUpdateFailed,
+    #[serde(rename = "yield:clone-token-generated")]
+    YieldCloneTokenGenerated,
+    #[serde(rename = "yield:clone-token-failed")]
+    YieldCloneTokenFailed,
+    #[serde(rename = "yield:clone-resource-result")]
+    YieldCloneResourceResult,
+    #[serde(rename = "yield:clone-resource-failed")]
+    YieldCloneResourceFailed,
+    #[serde(rename = "yield:clone-created")]
+    YieldCloneCreated,
+    #[serde(rename = "yield:clone-create-failed")]
+    YieldCloneCreateFailed,
+    #[serde(rename = "mark:added")]
+    MarkAdded,
+    #[serde(rename = "mark:removed")]
+    MarkRemoved,
+    #[serde(rename = "mark:body-updated")]
+    MarkBodyUpdated,
+    #[serde(rename = "mark:entity-tag-added")]
+    MarkEntityTagAdded,
+    #[serde(rename = "mark:entity-tag-removed")]
+    MarkEntityTagRemoved,
+    #[serde(rename = "mark:archived")]
+    MarkArchived,
+    #[serde(rename = "mark:unarchived")]
+    MarkUnarchived,
+    #[serde(rename = "mark:create-request")]
+    MarkCreateRequest,
+    #[serde(rename = "mark:delete")]
+    MarkDelete,
+    #[serde(rename = "mark:update-body")]
+    MarkUpdateBody,
+    #[serde(rename = "mark:archive")]
+    MarkArchive,
+    #[serde(rename = "mark:unarchive")]
+    MarkUnarchive,
+    #[serde(rename = "mark:update-entity-types")]
+    MarkUpdateEntityTypes,
+    #[serde(rename = "mark:create-ok")]
+    MarkCreateOk,
+    #[serde(rename = "mark:create-failed")]
+    MarkCreateFailed,
+    #[serde(rename = "mark:commit")]
+    MarkCommit,
+    #[serde(rename = "mark:commit-ok")]
+    MarkCommitOk,
+    #[serde(rename = "mark:commit-failed")]
+    MarkCommitFailed,
+    #[serde(rename = "mark:delete-ok")]
+    MarkDeleteOk,
+    #[serde(rename = "mark:delete-failed")]
+    MarkDeleteFailed,
+    #[serde(rename = "mark:archive-ok")]
+    MarkArchiveOk,
+    #[serde(rename = "mark:archive-failed")]
+    MarkArchiveFailed,
+    #[serde(rename = "mark:unarchive-ok")]
+    MarkUnarchiveOk,
+    #[serde(rename = "mark:unarchive-failed")]
+    MarkUnarchiveFailed,
+    #[serde(rename = "mark:update-entity-types-ok")]
+    MarkUpdateEntityTypesOk,
+    #[serde(rename = "mark:update-entity-types-failed")]
+    MarkUpdateEntityTypesFailed,
+    #[serde(rename = "mark:body-update-failed")]
+    MarkBodyUpdateFailed,
+    #[serde(rename = "mark:requested")]
+    MarkRequested,
+    #[serde(rename = "mark:submit")]
+    MarkSubmit,
+    #[serde(rename = "mark:delegate-timeout")]
+    MarkDelegateTimeout,
+    #[serde(rename = "mark:create-error")]
+    MarkCreateError,
+    #[serde(rename = "mark:delete-error")]
+    MarkDeleteError,
+    #[serde(rename = "bind:body-error")]
+    BindBodyError,
+    #[serde(rename = "frame:entity-type-added")]
+    FrameEntityTypeAdded,
+    #[serde(rename = "frame:tag-schema-added")]
+    FrameTagSchemaAdded,
+    #[serde(rename = "frame:add-entity-type")]
+    FrameAddEntityType,
+    #[serde(rename = "frame:add-tag-schema")]
+    FrameAddTagSchema,
+    #[serde(rename = "frame:entity-type-add-ok")]
+    FrameEntityTypeAddOk,
+    #[serde(rename = "frame:entity-type-add-failed")]
+    FrameEntityTypeAddFailed,
+    #[serde(rename = "frame:tag-schema-add-ok")]
+    FrameTagSchemaAddOk,
+    #[serde(rename = "frame:tag-schema-add-failed")]
+    FrameTagSchemaAddFailed,
+    #[serde(rename = "principal:profiled")]
+    PrincipalProfiled,
+    #[serde(rename = "principal:profile")]
+    PrincipalProfile,
+    #[serde(rename = "bind:initiate")]
+    BindInitiate,
+    #[serde(rename = "bind:update-body")]
+    BindUpdateBody,
+    #[serde(rename = "bind:body-updated")]
+    BindBodyUpdated,
+    #[serde(rename = "bind:body-update-failed")]
+    BindBodyUpdateFailed,
+    #[serde(rename = "match:search-requested")]
+    MatchSearchRequested,
+    #[serde(rename = "match:search-results")]
+    MatchSearchResults,
+    #[serde(rename = "match:search-failed")]
+    MatchSearchFailed,
+    #[serde(rename = "match:resources-requested")]
+    MatchResourcesRequested,
+    #[serde(rename = "match:resources-result")]
+    MatchResourcesResult,
+    #[serde(rename = "match:resources-failed")]
+    MatchResourcesFailed,
+    #[serde(rename = "match:limits-requested")]
+    MatchLimitsRequested,
+    #[serde(rename = "match:limits-result")]
+    MatchLimitsResult,
+    #[serde(rename = "match:limits-failed")]
+    MatchLimitsFailed,
+    #[serde(rename = "gather:requested")]
+    GatherRequested,
+    #[serde(rename = "gather:complete")]
+    GatherComplete,
+    #[serde(rename = "gather:failed")]
+    GatherFailed,
+    #[serde(rename = "gather:resource-requested")]
+    GatherResourceRequested,
+    #[serde(rename = "gather:resource-complete")]
+    GatherResourceComplete,
+    #[serde(rename = "gather:resource-failed")]
+    GatherResourceFailed,
+    #[serde(rename = "gather:summary-requested")]
+    GatherSummaryRequested,
+    #[serde(rename = "gather:summary-result")]
+    GatherSummaryResult,
+    #[serde(rename = "gather:summary-failed")]
+    GatherSummaryFailed,
+    #[serde(rename = "gather:referenced-by-requested")]
+    GatherReferencedByRequested,
+    #[serde(rename = "gather:referenced-by-result")]
+    GatherReferencedByResult,
+    #[serde(rename = "gather:referenced-by-failed")]
+    GatherReferencedByFailed,
+    #[serde(rename = "gather:limits-requested")]
+    GatherLimitsRequested,
+    #[serde(rename = "gather:limits-result")]
+    GatherLimitsResult,
+    #[serde(rename = "gather:limits-failed")]
+    GatherLimitsFailed,
+    #[serde(rename = "browse:resource-requested")]
+    BrowseResourceRequested,
+    #[serde(rename = "browse:resource-result")]
+    BrowseResourceResult,
+    #[serde(rename = "browse:resource-failed")]
+    BrowseResourceFailed,
+    #[serde(rename = "browse:resources-requested")]
+    BrowseResourcesRequested,
+    #[serde(rename = "browse:resources-result")]
+    BrowseResourcesResult,
+    #[serde(rename = "browse:resources-failed")]
+    BrowseResourcesFailed,
+    #[serde(rename = "browse:annotation-requested")]
+    BrowseAnnotationRequested,
+    #[serde(rename = "browse:annotation-result")]
+    BrowseAnnotationResult,
+    #[serde(rename = "browse:annotation-failed")]
+    BrowseAnnotationFailed,
+    #[serde(rename = "browse:events-requested")]
+    BrowseEventsRequested,
+    #[serde(rename = "browse:events-result")]
+    BrowseEventsResult,
+    #[serde(rename = "browse:events-failed")]
+    BrowseEventsFailed,
+    #[serde(rename = "browse:annotation-history-requested")]
+    BrowseAnnotationHistoryRequested,
+    #[serde(rename = "browse:annotation-history-result")]
+    BrowseAnnotationHistoryResult,
+    #[serde(rename = "browse:annotation-history-failed")]
+    BrowseAnnotationHistoryFailed,
+    #[serde(rename = "browse:entity-types-requested")]
+    BrowseEntityTypesRequested,
+    #[serde(rename = "browse:entity-types-result")]
+    BrowseEntityTypesResult,
+    #[serde(rename = "browse:entity-types-failed")]
+    BrowseEntityTypesFailed,
+    #[serde(rename = "browse:tag-schemas-requested")]
+    BrowseTagSchemasRequested,
+    #[serde(rename = "browse:tag-schemas-result")]
+    BrowseTagSchemasResult,
+    #[serde(rename = "browse:tag-schemas-failed")]
+    BrowseTagSchemasFailed,
+    #[serde(rename = "browse:engines-requested")]
+    BrowseEnginesRequested,
+    #[serde(rename = "browse:engines-result")]
+    BrowseEnginesResult,
+    #[serde(rename = "browse:engines-failed")]
+    BrowseEnginesFailed,
+    #[serde(rename = "browse:profiles-requested")]
+    BrowseProfilesRequested,
+    #[serde(rename = "browse:profiles-result")]
+    BrowseProfilesResult,
+    #[serde(rename = "browse:profiles-failed")]
+    BrowseProfilesFailed,
+    #[serde(rename = "browse:kb-requested")]
+    BrowseKbRequested,
+    #[serde(rename = "browse:kb-result")]
+    BrowseKbResult,
+    #[serde(rename = "browse:kb-failed")]
+    BrowseKbFailed,
+    #[serde(rename = "browse:directory-requested")]
+    BrowseDirectoryRequested,
+    #[serde(rename = "browse:directory-result")]
+    BrowseDirectoryResult,
+    #[serde(rename = "browse:directory-failed")]
+    BrowseDirectoryFailed,
+    #[serde(rename = "browse:click")]
+    BrowseClick,
+    #[serde(rename = "browse:resource-open")]
+    BrowseResourceOpen,
+    #[serde(rename = "browse:resource-viewed")]
+    BrowseResourceViewed,
+    #[serde(rename = "browse:entity-type-clicked")]
+    BrowseEntityTypeClicked,
+    #[serde(rename = "panel:toggle")]
+    PanelToggle,
+    #[serde(rename = "panel:open")]
+    PanelOpen,
+    #[serde(rename = "panel:close")]
+    PanelClose,
+    #[serde(rename = "shell:sidebar-toggle")]
+    ShellSidebarToggle,
+    #[serde(rename = "tabs:close")]
+    TabsClose,
+    #[serde(rename = "tabs:reorder")]
+    TabsReorder,
+    #[serde(rename = "nav:link-clicked")]
+    NavLinkClicked,
+    #[serde(rename = "nav:push")]
+    NavPush,
+    #[serde(rename = "nav:external")]
+    NavExternal,
+    #[serde(rename = "beckon:hover")]
+    BeckonHover,
+    #[serde(rename = "beckon:focus")]
+    BeckonFocus,
+    #[serde(rename = "beckon:sparkle")]
+    BeckonSparkle,
+    #[serde(rename = "job:started")]
+    JobStarted,
+    #[serde(rename = "job:assigned")]
+    JobAssigned,
+    #[serde(rename = "job:completed")]
+    JobCompleted,
+    #[serde(rename = "job:failed")]
+    JobFailed,
+    #[serde(rename = "job:start")]
+    JobStart,
+    #[serde(rename = "job:assign")]
+    JobAssign,
+    #[serde(rename = "job:report-progress")]
+    JobReportProgress,
+    #[serde(rename = "job:complete")]
+    JobComplete,
+    #[serde(rename = "job:fail")]
+    JobFail,
+    #[serde(rename = "job:checkpoint")]
+    JobCheckpoint,
+    #[serde(rename = "job:queued")]
+    JobQueued,
+    #[serde(rename = "job:cancel-requested")]
+    JobCancelRequested,
+    #[serde(rename = "job:cancel")]
+    JobCancel,
+    #[serde(rename = "job:limits-requested")]
+    JobLimitsRequested,
+    #[serde(rename = "job:limits-result")]
+    JobLimitsResult,
+    #[serde(rename = "job:limits-failed")]
+    JobLimitsFailed,
+    #[serde(rename = "job:status-requested")]
+    JobStatusRequested,
+    #[serde(rename = "job:create")]
+    JobCreate,
+    #[serde(rename = "job:claim")]
+    JobClaim,
+    #[serde(rename = "job:status-result")]
+    JobStatusResult,
+    #[serde(rename = "job:status-failed")]
+    JobStatusFailed,
+    #[serde(rename = "job:created")]
+    JobCreated,
+    #[serde(rename = "job:create-failed")]
+    JobCreateFailed,
+    #[serde(rename = "job:claimed")]
+    JobClaimed,
+    #[serde(rename = "job:claim-failed")]
+    JobClaimFailed,
+    #[serde(rename = "job:cancel-ok")]
+    JobCancelOk,
+    #[serde(rename = "job:cancel-failed")]
+    JobCancelFailed,
+    #[serde(rename = "weave:applied")]
+    WeaveApplied,
+    #[serde(rename = "smelt:settled")]
+    SmeltSettled,
+    #[serde(rename = "weave:rebuild")]
+    WeaveRebuild,
+    #[serde(rename = "weave:rebuild-ok")]
+    WeaveRebuildOk,
+    #[serde(rename = "weave:rebuild-failed")]
+    WeaveRebuildFailed,
+    #[serde(rename = "smelt:rebuild-anchors")]
+    SmeltRebuildAnchors,
+    #[serde(rename = "smelt:rebuild-anchors-ok")]
+    SmeltRebuildAnchorsOk,
+    #[serde(rename = "smelt:rebuild-anchors-failed")]
+    SmeltRebuildAnchorsFailed,
+    #[serde(rename = "settings:theme-changed")]
+    SettingsThemeChanged,
+    #[serde(rename = "settings:line-numbers-toggled")]
+    SettingsLineNumbersToggled,
+    #[serde(rename = "settings:locale-changed")]
+    SettingsLocaleChanged,
+    #[serde(rename = "settings:hover-delay-changed")]
+    SettingsHoverDelayChanged,
+    #[serde(rename = "bus:resume-gap")]
+    BusResumeGap,
+    #[serde(rename = "session:joined")]
+    SessionJoined,
+    #[serde(rename = "session:left")]
+    SessionLeft,
+}
+
+impl ChannelName {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ChannelName::YieldCreated => "yield:created",
+            ChannelName::YieldCloned => "yield:cloned",
+            ChannelName::YieldUpdated => "yield:updated",
+            ChannelName::YieldMoved => "yield:moved",
+            ChannelName::YieldRepresentationAdded => "yield:representation-added",
+            ChannelName::YieldRepresentationRemoved => "yield:representation-removed",
+            ChannelName::YieldCreate => "yield:create",
+            ChannelName::YieldClonePersist => "yield:clone-persist",
+            ChannelName::YieldUpdate => "yield:update",
+            ChannelName::YieldClone => "yield:clone",
+            ChannelName::YieldCloneTokenRequested => "yield:clone-token-requested",
+            ChannelName::YieldCloneResourceRequested => "yield:clone-resource-requested",
+            ChannelName::YieldCloneCreate => "yield:clone-create",
+            ChannelName::YieldCreateOk => "yield:create-ok",
+            ChannelName::YieldCreateFailed => "yield:create-failed",
+            ChannelName::YieldClonePersistOk => "yield:clone-persist-ok",
+            ChannelName::YieldClonePersistFailed => "yield:clone-persist-failed",
+            ChannelName::YieldUpdateOk => "yield:update-ok",
+            ChannelName::YieldUpdateFailed => "yield:update-failed",
+            ChannelName::YieldCloneTokenGenerated => "yield:clone-token-generated",
+            ChannelName::YieldCloneTokenFailed => "yield:clone-token-failed",
+            ChannelName::YieldCloneResourceResult => "yield:clone-resource-result",
+            ChannelName::YieldCloneResourceFailed => "yield:clone-resource-failed",
+            ChannelName::YieldCloneCreated => "yield:clone-created",
+            ChannelName::YieldCloneCreateFailed => "yield:clone-create-failed",
+            ChannelName::MarkAdded => "mark:added",
+            ChannelName::MarkRemoved => "mark:removed",
+            ChannelName::MarkBodyUpdated => "mark:body-updated",
+            ChannelName::MarkEntityTagAdded => "mark:entity-tag-added",
+            ChannelName::MarkEntityTagRemoved => "mark:entity-tag-removed",
+            ChannelName::MarkArchived => "mark:archived",
+            ChannelName::MarkUnarchived => "mark:unarchived",
+            ChannelName::MarkCreateRequest => "mark:create-request",
+            ChannelName::MarkDelete => "mark:delete",
+            ChannelName::MarkUpdateBody => "mark:update-body",
+            ChannelName::MarkArchive => "mark:archive",
+            ChannelName::MarkUnarchive => "mark:unarchive",
+            ChannelName::MarkUpdateEntityTypes => "mark:update-entity-types",
+            ChannelName::MarkCreateOk => "mark:create-ok",
+            ChannelName::MarkCreateFailed => "mark:create-failed",
+            ChannelName::MarkCommit => "mark:commit",
+            ChannelName::MarkCommitOk => "mark:commit-ok",
+            ChannelName::MarkCommitFailed => "mark:commit-failed",
+            ChannelName::MarkDeleteOk => "mark:delete-ok",
+            ChannelName::MarkDeleteFailed => "mark:delete-failed",
+            ChannelName::MarkArchiveOk => "mark:archive-ok",
+            ChannelName::MarkArchiveFailed => "mark:archive-failed",
+            ChannelName::MarkUnarchiveOk => "mark:unarchive-ok",
+            ChannelName::MarkUnarchiveFailed => "mark:unarchive-failed",
+            ChannelName::MarkUpdateEntityTypesOk => "mark:update-entity-types-ok",
+            ChannelName::MarkUpdateEntityTypesFailed => "mark:update-entity-types-failed",
+            ChannelName::MarkBodyUpdateFailed => "mark:body-update-failed",
+            ChannelName::MarkRequested => "mark:requested",
+            ChannelName::MarkSubmit => "mark:submit",
+            ChannelName::MarkDelegateTimeout => "mark:delegate-timeout",
+            ChannelName::MarkCreateError => "mark:create-error",
+            ChannelName::MarkDeleteError => "mark:delete-error",
+            ChannelName::BindBodyError => "bind:body-error",
+            ChannelName::FrameEntityTypeAdded => "frame:entity-type-added",
+            ChannelName::FrameTagSchemaAdded => "frame:tag-schema-added",
+            ChannelName::FrameAddEntityType => "frame:add-entity-type",
+            ChannelName::FrameAddTagSchema => "frame:add-tag-schema",
+            ChannelName::FrameEntityTypeAddOk => "frame:entity-type-add-ok",
+            ChannelName::FrameEntityTypeAddFailed => "frame:entity-type-add-failed",
+            ChannelName::FrameTagSchemaAddOk => "frame:tag-schema-add-ok",
+            ChannelName::FrameTagSchemaAddFailed => "frame:tag-schema-add-failed",
+            ChannelName::PrincipalProfiled => "principal:profiled",
+            ChannelName::PrincipalProfile => "principal:profile",
+            ChannelName::BindInitiate => "bind:initiate",
+            ChannelName::BindUpdateBody => "bind:update-body",
+            ChannelName::BindBodyUpdated => "bind:body-updated",
+            ChannelName::BindBodyUpdateFailed => "bind:body-update-failed",
+            ChannelName::MatchSearchRequested => "match:search-requested",
+            ChannelName::MatchSearchResults => "match:search-results",
+            ChannelName::MatchSearchFailed => "match:search-failed",
+            ChannelName::MatchResourcesRequested => "match:resources-requested",
+            ChannelName::MatchResourcesResult => "match:resources-result",
+            ChannelName::MatchResourcesFailed => "match:resources-failed",
+            ChannelName::MatchLimitsRequested => "match:limits-requested",
+            ChannelName::MatchLimitsResult => "match:limits-result",
+            ChannelName::MatchLimitsFailed => "match:limits-failed",
+            ChannelName::GatherRequested => "gather:requested",
+            ChannelName::GatherComplete => "gather:complete",
+            ChannelName::GatherFailed => "gather:failed",
+            ChannelName::GatherResourceRequested => "gather:resource-requested",
+            ChannelName::GatherResourceComplete => "gather:resource-complete",
+            ChannelName::GatherResourceFailed => "gather:resource-failed",
+            ChannelName::GatherSummaryRequested => "gather:summary-requested",
+            ChannelName::GatherSummaryResult => "gather:summary-result",
+            ChannelName::GatherSummaryFailed => "gather:summary-failed",
+            ChannelName::GatherReferencedByRequested => "gather:referenced-by-requested",
+            ChannelName::GatherReferencedByResult => "gather:referenced-by-result",
+            ChannelName::GatherReferencedByFailed => "gather:referenced-by-failed",
+            ChannelName::GatherLimitsRequested => "gather:limits-requested",
+            ChannelName::GatherLimitsResult => "gather:limits-result",
+            ChannelName::GatherLimitsFailed => "gather:limits-failed",
+            ChannelName::BrowseResourceRequested => "browse:resource-requested",
+            ChannelName::BrowseResourceResult => "browse:resource-result",
+            ChannelName::BrowseResourceFailed => "browse:resource-failed",
+            ChannelName::BrowseResourcesRequested => "browse:resources-requested",
+            ChannelName::BrowseResourcesResult => "browse:resources-result",
+            ChannelName::BrowseResourcesFailed => "browse:resources-failed",
+            ChannelName::BrowseAnnotationRequested => "browse:annotation-requested",
+            ChannelName::BrowseAnnotationResult => "browse:annotation-result",
+            ChannelName::BrowseAnnotationFailed => "browse:annotation-failed",
+            ChannelName::BrowseEventsRequested => "browse:events-requested",
+            ChannelName::BrowseEventsResult => "browse:events-result",
+            ChannelName::BrowseEventsFailed => "browse:events-failed",
+            ChannelName::BrowseAnnotationHistoryRequested => "browse:annotation-history-requested",
+            ChannelName::BrowseAnnotationHistoryResult => "browse:annotation-history-result",
+            ChannelName::BrowseAnnotationHistoryFailed => "browse:annotation-history-failed",
+            ChannelName::BrowseEntityTypesRequested => "browse:entity-types-requested",
+            ChannelName::BrowseEntityTypesResult => "browse:entity-types-result",
+            ChannelName::BrowseEntityTypesFailed => "browse:entity-types-failed",
+            ChannelName::BrowseTagSchemasRequested => "browse:tag-schemas-requested",
+            ChannelName::BrowseTagSchemasResult => "browse:tag-schemas-result",
+            ChannelName::BrowseTagSchemasFailed => "browse:tag-schemas-failed",
+            ChannelName::BrowseEnginesRequested => "browse:engines-requested",
+            ChannelName::BrowseEnginesResult => "browse:engines-result",
+            ChannelName::BrowseEnginesFailed => "browse:engines-failed",
+            ChannelName::BrowseProfilesRequested => "browse:profiles-requested",
+            ChannelName::BrowseProfilesResult => "browse:profiles-result",
+            ChannelName::BrowseProfilesFailed => "browse:profiles-failed",
+            ChannelName::BrowseKbRequested => "browse:kb-requested",
+            ChannelName::BrowseKbResult => "browse:kb-result",
+            ChannelName::BrowseKbFailed => "browse:kb-failed",
+            ChannelName::BrowseDirectoryRequested => "browse:directory-requested",
+            ChannelName::BrowseDirectoryResult => "browse:directory-result",
+            ChannelName::BrowseDirectoryFailed => "browse:directory-failed",
+            ChannelName::BrowseClick => "browse:click",
+            ChannelName::BrowseResourceOpen => "browse:resource-open",
+            ChannelName::BrowseResourceViewed => "browse:resource-viewed",
+            ChannelName::BrowseEntityTypeClicked => "browse:entity-type-clicked",
+            ChannelName::PanelToggle => "panel:toggle",
+            ChannelName::PanelOpen => "panel:open",
+            ChannelName::PanelClose => "panel:close",
+            ChannelName::ShellSidebarToggle => "shell:sidebar-toggle",
+            ChannelName::TabsClose => "tabs:close",
+            ChannelName::TabsReorder => "tabs:reorder",
+            ChannelName::NavLinkClicked => "nav:link-clicked",
+            ChannelName::NavPush => "nav:push",
+            ChannelName::NavExternal => "nav:external",
+            ChannelName::BeckonHover => "beckon:hover",
+            ChannelName::BeckonFocus => "beckon:focus",
+            ChannelName::BeckonSparkle => "beckon:sparkle",
+            ChannelName::JobStarted => "job:started",
+            ChannelName::JobAssigned => "job:assigned",
+            ChannelName::JobCompleted => "job:completed",
+            ChannelName::JobFailed => "job:failed",
+            ChannelName::JobStart => "job:start",
+            ChannelName::JobAssign => "job:assign",
+            ChannelName::JobReportProgress => "job:report-progress",
+            ChannelName::JobComplete => "job:complete",
+            ChannelName::JobFail => "job:fail",
+            ChannelName::JobCheckpoint => "job:checkpoint",
+            ChannelName::JobQueued => "job:queued",
+            ChannelName::JobCancelRequested => "job:cancel-requested",
+            ChannelName::JobCancel => "job:cancel",
+            ChannelName::JobLimitsRequested => "job:limits-requested",
+            ChannelName::JobLimitsResult => "job:limits-result",
+            ChannelName::JobLimitsFailed => "job:limits-failed",
+            ChannelName::JobStatusRequested => "job:status-requested",
+            ChannelName::JobCreate => "job:create",
+            ChannelName::JobClaim => "job:claim",
+            ChannelName::JobStatusResult => "job:status-result",
+            ChannelName::JobStatusFailed => "job:status-failed",
+            ChannelName::JobCreated => "job:created",
+            ChannelName::JobCreateFailed => "job:create-failed",
+            ChannelName::JobClaimed => "job:claimed",
+            ChannelName::JobClaimFailed => "job:claim-failed",
+            ChannelName::JobCancelOk => "job:cancel-ok",
+            ChannelName::JobCancelFailed => "job:cancel-failed",
+            ChannelName::WeaveApplied => "weave:applied",
+            ChannelName::SmeltSettled => "smelt:settled",
+            ChannelName::WeaveRebuild => "weave:rebuild",
+            ChannelName::WeaveRebuildOk => "weave:rebuild-ok",
+            ChannelName::WeaveRebuildFailed => "weave:rebuild-failed",
+            ChannelName::SmeltRebuildAnchors => "smelt:rebuild-anchors",
+            ChannelName::SmeltRebuildAnchorsOk => "smelt:rebuild-anchors-ok",
+            ChannelName::SmeltRebuildAnchorsFailed => "smelt:rebuild-anchors-failed",
+            ChannelName::SettingsThemeChanged => "settings:theme-changed",
+            ChannelName::SettingsLineNumbersToggled => "settings:line-numbers-toggled",
+            ChannelName::SettingsLocaleChanged => "settings:locale-changed",
+            ChannelName::SettingsHoverDelayChanged => "settings:hover-delay-changed",
+            ChannelName::BusResumeGap => "bus:resume-gap",
+            ChannelName::SessionJoined => "session:joined",
+            ChannelName::SessionLeft => "session:left",
+        }
+    }
+}
+
+schema!(ChannelName);
+
 /// What a worker's claiming of jobs is told: the jobs it takes, and how long it waits for what it waits on. A wait left out is client/timing.json's of the same name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -3643,35 +4221,71 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaDecided {
 pub struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecided {
     /// What decides it.
     pub by: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy,
-    /// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order.
+    /// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
     pub r#in: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn,
 }
 
-impl ClientOptionDefaultsDefaultsItemSchemaDecidedDecided {
-    /// The `ClientOptionDefaultsDefaultsItemSchemaDecidedDecided` that states these and nothing else.
-    pub fn new(by: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy) -> Self {
-        Self {
-            by,
-            r#in: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn::Takes,
-        }
-    }
+/// What decides it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy {
+    ByMember(ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember),
+    ByParameter(ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter),
 }
 
-/// What decides it.
+impl ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["member"],
+            allowed: Some(&["member"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["parameter"],
+            allowed: Some(&["parameter"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy,
+    ByMember,
+    ByParameter,
+);
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy {
-    /// A member beside the function, whose value is of an enum.
+pub struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember {
+    /// A member beside the function, whose value is of an enum: the schema is what the function's `takes` names for it.
     pub member: String,
 }
 
-/// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter {
+    /// Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries.
+    pub parameter: String,
+}
+
+/// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
 pub enum ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn {
     #[serde(rename = "takes")]
     Takes,
+    #[serde(rename = "channels")]
+    Channels,
+    #[serde(rename = "request")]
+    Request,
+    #[serde(rename = "result")]
+    Result,
 }
 
 impl ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn {
@@ -3679,6 +4293,9 @@ impl ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn {
     pub const fn as_str(&self) -> &'static str {
         match self {
             ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn::Takes => "takes",
+            ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn::Channels => "channels",
+            ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn::Request => "request",
+            ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn::Result => "result",
         }
     }
 }
@@ -3689,7 +4306,7 @@ pub struct ClientOptionDefaultsDefaultsItemSchemaReference {
     /// The $id of a component, a member within one, or a client type of specs/src/client/types: an object is always one of these, so that it is named.
     #[serde(rename = "$ref")]
     pub _ref: String,
-    /// What each of the client type's type parameters is here, by its name: a type parameter of the unit it is given in, one for each the client type's x-xynolog-typeParameters states, and only where it states any.
+    /// What each of the client type's type parameters is here, by its name: a type parameter of the unit it is given in, or a schema a value decides; one for each the client type's x-xynolog-typeParameters states, and only where it states any.
     #[serde(rename = "typeArguments")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub type_arguments: Option<
@@ -3710,9 +4327,136 @@ impl ClientOptionDefaultsDefaultsItemSchemaReference {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue {
+    TypeParameter(ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter),
+    Decided(ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided),
+}
+
+impl ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["typeParameter"],
+            allowed: Some(&["typeParameter"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["decided"],
+            allowed: Some(&["decided"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue,
+    TypeParameter,
+    Decided,
+);
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue {
+pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided {
+    /// What a value decides: the schema a table names for it.
+    pub decided: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided,
+}
+
+/// What a value decides: the schema a table names for it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided {
+    /// What decides it.
+    pub by: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy,
+    /// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+    pub r#in: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn,
+}
+
+/// What decides it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy {
+    ByMember(ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember),
+    ByParameter(ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter),
+}
+
+impl ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["member"],
+            allowed: Some(&["member"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["parameter"],
+            allowed: Some(&["parameter"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy,
+    ByMember,
+    ByParameter,
+);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember
+{
+    /// A member beside the function, whose value is of an enum: the schema is what the function's `takes` names for it.
+    pub member: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter
+{
+    /// Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries.
+    pub parameter: String,
+}
+
+/// The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn {
+    #[serde(rename = "takes")]
+    Takes,
+    #[serde(rename = "channels")]
+    Channels,
+    #[serde(rename = "request")]
+    Request,
+    #[serde(rename = "result")]
+    Result,
+}
+
+impl ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn::Takes => "takes",
+            ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn::Channels => "channels",
+            ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn::Request => "request",
+            ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn::Result => "result",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter {
     /// A type parameter of the state unit the member is of, by its name: what it is, the unit's maker says.
     #[serde(rename = "typeParameter")]
     pub type_parameter: String,
@@ -7360,6 +8104,21 @@ pub struct EntityTypesProjection {
 
 schema!(EntityTypesProjection);
 
+/// What a frame carries beside its channel and its payload, as an emitter gives it: BusFrame's correlation id, and the scope it is published on, each absent when the frame carries none.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Envelope {
+    /// The request this frame answers. Present on correlated replies; absent otherwise.
+    #[serde(rename = "correlationId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub correlation_id: Option<String>,
+    /// The resource scope to publish the frame on; absent to publish on none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<ResourceId>,
+}
+
+schema!(Envelope);
+
 /// `e-<publishId>` — the id of any other frame, given once when the frame is published: the same on every connection that carries it, through every replica, so a copy arriving on two connections (a reconnect overlap) dedups. Never a resumption watermark.
 pub type EphemeralEventId = String;
 
@@ -10942,6 +11701,38 @@ impl JobDeclinedReason {
         }
     }
 }
+
+/// What a delegation's event reports of its job (contract/JOBS.md): created, the queue's naming of the job; progress; failed, a failure the queue will try again; refused, a frame of the job's that was refused; or complete, its completion.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum JobEventKind {
+    #[serde(rename = "created")]
+    Created,
+    #[serde(rename = "progress")]
+    Progress,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "refused")]
+    Refused,
+    #[serde(rename = "complete")]
+    Complete,
+}
+
+impl JobEventKind {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            JobEventKind::Created => "created",
+            JobEventKind::Progress => "progress",
+            JobEventKind::Failed => "failed",
+            JobEventKind::Refused => "refused",
+            JobEventKind::Complete => "complete",
+        }
+    }
+}
+
+schema!(JobEventKind);
 
 /// Command to mark a job as failed
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15466,6 +16257,148 @@ impl OpenResource {
 
 schema!(OpenResource);
 
+/// A request/reply operation of the bus, by its request channel: each of bus/registry.json's operations, in its order. Which an operation is decides what its request, its result and its failure carry.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum OperationName {
+    #[serde(rename = "bind:update-body")]
+    BindUpdateBody,
+    #[serde(rename = "browse:resource-requested")]
+    BrowseResourceRequested,
+    #[serde(rename = "browse:resources-requested")]
+    BrowseResourcesRequested,
+    #[serde(rename = "browse:annotation-requested")]
+    BrowseAnnotationRequested,
+    #[serde(rename = "browse:annotation-history-requested")]
+    BrowseAnnotationHistoryRequested,
+    #[serde(rename = "browse:events-requested")]
+    BrowseEventsRequested,
+    #[serde(rename = "browse:entity-types-requested")]
+    BrowseEntityTypesRequested,
+    #[serde(rename = "browse:tag-schemas-requested")]
+    BrowseTagSchemasRequested,
+    #[serde(rename = "browse:engines-requested")]
+    BrowseEnginesRequested,
+    #[serde(rename = "browse:profiles-requested")]
+    BrowseProfilesRequested,
+    #[serde(rename = "browse:kb-requested")]
+    BrowseKbRequested,
+    #[serde(rename = "browse:directory-requested")]
+    BrowseDirectoryRequested,
+    #[serde(rename = "frame:add-entity-type")]
+    FrameAddEntityType,
+    #[serde(rename = "frame:add-tag-schema")]
+    FrameAddTagSchema,
+    #[serde(rename = "gather:requested")]
+    GatherRequested,
+    #[serde(rename = "gather:resource-requested")]
+    GatherResourceRequested,
+    #[serde(rename = "gather:summary-requested")]
+    GatherSummaryRequested,
+    #[serde(rename = "gather:referenced-by-requested")]
+    GatherReferencedByRequested,
+    #[serde(rename = "gather:limits-requested")]
+    GatherLimitsRequested,
+    #[serde(rename = "job:create")]
+    JobCreate,
+    #[serde(rename = "job:status-requested")]
+    JobStatusRequested,
+    #[serde(rename = "job:limits-requested")]
+    JobLimitsRequested,
+    #[serde(rename = "job:cancel-requested")]
+    JobCancelRequested,
+    #[serde(rename = "job:claim")]
+    JobClaim,
+    #[serde(rename = "mark:create-request")]
+    MarkCreateRequest,
+    #[serde(rename = "mark:commit")]
+    MarkCommit,
+    #[serde(rename = "mark:delete")]
+    MarkDelete,
+    #[serde(rename = "mark:archive")]
+    MarkArchive,
+    #[serde(rename = "mark:unarchive")]
+    MarkUnarchive,
+    #[serde(rename = "mark:update-entity-types")]
+    MarkUpdateEntityTypes,
+    #[serde(rename = "match:search-requested")]
+    MatchSearchRequested,
+    #[serde(rename = "match:resources-requested")]
+    MatchResourcesRequested,
+    #[serde(rename = "match:limits-requested")]
+    MatchLimitsRequested,
+    #[serde(rename = "weave:rebuild")]
+    WeaveRebuild,
+    #[serde(rename = "smelt:rebuild-anchors")]
+    SmeltRebuildAnchors,
+    #[serde(rename = "yield:create")]
+    YieldCreate,
+    #[serde(rename = "yield:clone-persist")]
+    YieldClonePersist,
+    #[serde(rename = "yield:update")]
+    YieldUpdate,
+    #[serde(rename = "yield:clone-create")]
+    YieldCloneCreate,
+    #[serde(rename = "yield:clone-resource-requested")]
+    YieldCloneResourceRequested,
+    #[serde(rename = "yield:clone-token-requested")]
+    YieldCloneTokenRequested,
+}
+
+impl OperationName {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            OperationName::BindUpdateBody => "bind:update-body",
+            OperationName::BrowseResourceRequested => "browse:resource-requested",
+            OperationName::BrowseResourcesRequested => "browse:resources-requested",
+            OperationName::BrowseAnnotationRequested => "browse:annotation-requested",
+            OperationName::BrowseAnnotationHistoryRequested => {
+                "browse:annotation-history-requested"
+            }
+            OperationName::BrowseEventsRequested => "browse:events-requested",
+            OperationName::BrowseEntityTypesRequested => "browse:entity-types-requested",
+            OperationName::BrowseTagSchemasRequested => "browse:tag-schemas-requested",
+            OperationName::BrowseEnginesRequested => "browse:engines-requested",
+            OperationName::BrowseProfilesRequested => "browse:profiles-requested",
+            OperationName::BrowseKbRequested => "browse:kb-requested",
+            OperationName::BrowseDirectoryRequested => "browse:directory-requested",
+            OperationName::FrameAddEntityType => "frame:add-entity-type",
+            OperationName::FrameAddTagSchema => "frame:add-tag-schema",
+            OperationName::GatherRequested => "gather:requested",
+            OperationName::GatherResourceRequested => "gather:resource-requested",
+            OperationName::GatherSummaryRequested => "gather:summary-requested",
+            OperationName::GatherReferencedByRequested => "gather:referenced-by-requested",
+            OperationName::GatherLimitsRequested => "gather:limits-requested",
+            OperationName::JobCreate => "job:create",
+            OperationName::JobStatusRequested => "job:status-requested",
+            OperationName::JobLimitsRequested => "job:limits-requested",
+            OperationName::JobCancelRequested => "job:cancel-requested",
+            OperationName::JobClaim => "job:claim",
+            OperationName::MarkCreateRequest => "mark:create-request",
+            OperationName::MarkCommit => "mark:commit",
+            OperationName::MarkDelete => "mark:delete",
+            OperationName::MarkArchive => "mark:archive",
+            OperationName::MarkUnarchive => "mark:unarchive",
+            OperationName::MarkUpdateEntityTypes => "mark:update-entity-types",
+            OperationName::MatchSearchRequested => "match:search-requested",
+            OperationName::MatchResourcesRequested => "match:resources-requested",
+            OperationName::MatchLimitsRequested => "match:limits-requested",
+            OperationName::WeaveRebuild => "weave:rebuild",
+            OperationName::SmeltRebuildAnchors => "smelt:rebuild-anchors",
+            OperationName::YieldCreate => "yield:create",
+            OperationName::YieldClonePersist => "yield:clone-persist",
+            OperationName::YieldUpdate => "yield:update",
+            OperationName::YieldCloneCreate => "yield:clone-create",
+            OperationName::YieldCloneResourceRequested => "yield:clone-resource-requested",
+            OperationName::YieldCloneTokenRequested => "yield:clone-token-requested",
+        }
+    }
+}
+
+schema!(OperationName);
+
 /// Which of a container's streams a line was on.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -17766,6 +18699,62 @@ pub struct RuntimeState {
 }
 
 schema!(RuntimeState);
+
+/// A channel a resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` lists, in the registry's order. One is read for a resource.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ScopedChannelName {
+    #[serde(rename = "yield:representation-added")]
+    YieldRepresentationAdded,
+    #[serde(rename = "yield:representation-removed")]
+    YieldRepresentationRemoved,
+    #[serde(rename = "mark:added")]
+    MarkAdded,
+    #[serde(rename = "mark:removed")]
+    MarkRemoved,
+    #[serde(rename = "mark:body-updated")]
+    MarkBodyUpdated,
+    #[serde(rename = "mark:entity-tag-added")]
+    MarkEntityTagAdded,
+    #[serde(rename = "mark:entity-tag-removed")]
+    MarkEntityTagRemoved,
+    #[serde(rename = "mark:archived")]
+    MarkArchived,
+    #[serde(rename = "mark:unarchived")]
+    MarkUnarchived,
+    #[serde(rename = "job:started")]
+    JobStarted,
+    #[serde(rename = "job:assigned")]
+    JobAssigned,
+    #[serde(rename = "job:completed")]
+    JobCompleted,
+    #[serde(rename = "job:failed")]
+    JobFailed,
+}
+
+impl ScopedChannelName {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ScopedChannelName::YieldRepresentationAdded => "yield:representation-added",
+            ScopedChannelName::YieldRepresentationRemoved => "yield:representation-removed",
+            ScopedChannelName::MarkAdded => "mark:added",
+            ScopedChannelName::MarkRemoved => "mark:removed",
+            ScopedChannelName::MarkBodyUpdated => "mark:body-updated",
+            ScopedChannelName::MarkEntityTagAdded => "mark:entity-tag-added",
+            ScopedChannelName::MarkEntityTagRemoved => "mark:entity-tag-removed",
+            ScopedChannelName::MarkArchived => "mark:archived",
+            ScopedChannelName::MarkUnarchived => "mark:unarchived",
+            ScopedChannelName::JobStarted => "job:started",
+            ScopedChannelName::JobAssigned => "job:assigned",
+            ScopedChannelName::JobCompleted => "job:completed",
+            ScopedChannelName::JobFailed => "job:failed",
+        }
+    }
+}
+
+schema!(ScopedChannelName);
 
 /// A resource returned by a search, carrying its relevance score and the reason it matched.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -21540,6 +22529,551 @@ pub struct UnitCursor {
 }
 
 schema!(UnitCursor);
+
+/// A channel no resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` does not list, in the registry's order. One is read for no resource.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum UnscopedChannelName {
+    #[serde(rename = "yield:created")]
+    YieldCreated,
+    #[serde(rename = "yield:cloned")]
+    YieldCloned,
+    #[serde(rename = "yield:updated")]
+    YieldUpdated,
+    #[serde(rename = "yield:moved")]
+    YieldMoved,
+    #[serde(rename = "yield:create")]
+    YieldCreate,
+    #[serde(rename = "yield:clone-persist")]
+    YieldClonePersist,
+    #[serde(rename = "yield:update")]
+    YieldUpdate,
+    #[serde(rename = "yield:clone")]
+    YieldClone,
+    #[serde(rename = "yield:clone-token-requested")]
+    YieldCloneTokenRequested,
+    #[serde(rename = "yield:clone-resource-requested")]
+    YieldCloneResourceRequested,
+    #[serde(rename = "yield:clone-create")]
+    YieldCloneCreate,
+    #[serde(rename = "yield:create-ok")]
+    YieldCreateOk,
+    #[serde(rename = "yield:create-failed")]
+    YieldCreateFailed,
+    #[serde(rename = "yield:clone-persist-ok")]
+    YieldClonePersistOk,
+    #[serde(rename = "yield:clone-persist-failed")]
+    YieldClonePersistFailed,
+    #[serde(rename = "yield:update-ok")]
+    YieldUpdateOk,
+    #[serde(rename = "yield:update-failed")]
+    YieldUpdateFailed,
+    #[serde(rename = "yield:clone-token-generated")]
+    YieldCloneTokenGenerated,
+    #[serde(rename = "yield:clone-token-failed")]
+    YieldCloneTokenFailed,
+    #[serde(rename = "yield:clone-resource-result")]
+    YieldCloneResourceResult,
+    #[serde(rename = "yield:clone-resource-failed")]
+    YieldCloneResourceFailed,
+    #[serde(rename = "yield:clone-created")]
+    YieldCloneCreated,
+    #[serde(rename = "yield:clone-create-failed")]
+    YieldCloneCreateFailed,
+    #[serde(rename = "mark:create-request")]
+    MarkCreateRequest,
+    #[serde(rename = "mark:delete")]
+    MarkDelete,
+    #[serde(rename = "mark:update-body")]
+    MarkUpdateBody,
+    #[serde(rename = "mark:archive")]
+    MarkArchive,
+    #[serde(rename = "mark:unarchive")]
+    MarkUnarchive,
+    #[serde(rename = "mark:update-entity-types")]
+    MarkUpdateEntityTypes,
+    #[serde(rename = "mark:create-ok")]
+    MarkCreateOk,
+    #[serde(rename = "mark:create-failed")]
+    MarkCreateFailed,
+    #[serde(rename = "mark:commit")]
+    MarkCommit,
+    #[serde(rename = "mark:commit-ok")]
+    MarkCommitOk,
+    #[serde(rename = "mark:commit-failed")]
+    MarkCommitFailed,
+    #[serde(rename = "mark:delete-ok")]
+    MarkDeleteOk,
+    #[serde(rename = "mark:delete-failed")]
+    MarkDeleteFailed,
+    #[serde(rename = "mark:archive-ok")]
+    MarkArchiveOk,
+    #[serde(rename = "mark:archive-failed")]
+    MarkArchiveFailed,
+    #[serde(rename = "mark:unarchive-ok")]
+    MarkUnarchiveOk,
+    #[serde(rename = "mark:unarchive-failed")]
+    MarkUnarchiveFailed,
+    #[serde(rename = "mark:update-entity-types-ok")]
+    MarkUpdateEntityTypesOk,
+    #[serde(rename = "mark:update-entity-types-failed")]
+    MarkUpdateEntityTypesFailed,
+    #[serde(rename = "mark:body-update-failed")]
+    MarkBodyUpdateFailed,
+    #[serde(rename = "mark:requested")]
+    MarkRequested,
+    #[serde(rename = "mark:submit")]
+    MarkSubmit,
+    #[serde(rename = "mark:delegate-timeout")]
+    MarkDelegateTimeout,
+    #[serde(rename = "mark:create-error")]
+    MarkCreateError,
+    #[serde(rename = "mark:delete-error")]
+    MarkDeleteError,
+    #[serde(rename = "bind:body-error")]
+    BindBodyError,
+    #[serde(rename = "frame:entity-type-added")]
+    FrameEntityTypeAdded,
+    #[serde(rename = "frame:tag-schema-added")]
+    FrameTagSchemaAdded,
+    #[serde(rename = "frame:add-entity-type")]
+    FrameAddEntityType,
+    #[serde(rename = "frame:add-tag-schema")]
+    FrameAddTagSchema,
+    #[serde(rename = "frame:entity-type-add-ok")]
+    FrameEntityTypeAddOk,
+    #[serde(rename = "frame:entity-type-add-failed")]
+    FrameEntityTypeAddFailed,
+    #[serde(rename = "frame:tag-schema-add-ok")]
+    FrameTagSchemaAddOk,
+    #[serde(rename = "frame:tag-schema-add-failed")]
+    FrameTagSchemaAddFailed,
+    #[serde(rename = "principal:profiled")]
+    PrincipalProfiled,
+    #[serde(rename = "principal:profile")]
+    PrincipalProfile,
+    #[serde(rename = "bind:initiate")]
+    BindInitiate,
+    #[serde(rename = "bind:update-body")]
+    BindUpdateBody,
+    #[serde(rename = "bind:body-updated")]
+    BindBodyUpdated,
+    #[serde(rename = "bind:body-update-failed")]
+    BindBodyUpdateFailed,
+    #[serde(rename = "match:search-requested")]
+    MatchSearchRequested,
+    #[serde(rename = "match:search-results")]
+    MatchSearchResults,
+    #[serde(rename = "match:search-failed")]
+    MatchSearchFailed,
+    #[serde(rename = "match:resources-requested")]
+    MatchResourcesRequested,
+    #[serde(rename = "match:resources-result")]
+    MatchResourcesResult,
+    #[serde(rename = "match:resources-failed")]
+    MatchResourcesFailed,
+    #[serde(rename = "match:limits-requested")]
+    MatchLimitsRequested,
+    #[serde(rename = "match:limits-result")]
+    MatchLimitsResult,
+    #[serde(rename = "match:limits-failed")]
+    MatchLimitsFailed,
+    #[serde(rename = "gather:requested")]
+    GatherRequested,
+    #[serde(rename = "gather:complete")]
+    GatherComplete,
+    #[serde(rename = "gather:failed")]
+    GatherFailed,
+    #[serde(rename = "gather:resource-requested")]
+    GatherResourceRequested,
+    #[serde(rename = "gather:resource-complete")]
+    GatherResourceComplete,
+    #[serde(rename = "gather:resource-failed")]
+    GatherResourceFailed,
+    #[serde(rename = "gather:summary-requested")]
+    GatherSummaryRequested,
+    #[serde(rename = "gather:summary-result")]
+    GatherSummaryResult,
+    #[serde(rename = "gather:summary-failed")]
+    GatherSummaryFailed,
+    #[serde(rename = "gather:referenced-by-requested")]
+    GatherReferencedByRequested,
+    #[serde(rename = "gather:referenced-by-result")]
+    GatherReferencedByResult,
+    #[serde(rename = "gather:referenced-by-failed")]
+    GatherReferencedByFailed,
+    #[serde(rename = "gather:limits-requested")]
+    GatherLimitsRequested,
+    #[serde(rename = "gather:limits-result")]
+    GatherLimitsResult,
+    #[serde(rename = "gather:limits-failed")]
+    GatherLimitsFailed,
+    #[serde(rename = "browse:resource-requested")]
+    BrowseResourceRequested,
+    #[serde(rename = "browse:resource-result")]
+    BrowseResourceResult,
+    #[serde(rename = "browse:resource-failed")]
+    BrowseResourceFailed,
+    #[serde(rename = "browse:resources-requested")]
+    BrowseResourcesRequested,
+    #[serde(rename = "browse:resources-result")]
+    BrowseResourcesResult,
+    #[serde(rename = "browse:resources-failed")]
+    BrowseResourcesFailed,
+    #[serde(rename = "browse:annotation-requested")]
+    BrowseAnnotationRequested,
+    #[serde(rename = "browse:annotation-result")]
+    BrowseAnnotationResult,
+    #[serde(rename = "browse:annotation-failed")]
+    BrowseAnnotationFailed,
+    #[serde(rename = "browse:events-requested")]
+    BrowseEventsRequested,
+    #[serde(rename = "browse:events-result")]
+    BrowseEventsResult,
+    #[serde(rename = "browse:events-failed")]
+    BrowseEventsFailed,
+    #[serde(rename = "browse:annotation-history-requested")]
+    BrowseAnnotationHistoryRequested,
+    #[serde(rename = "browse:annotation-history-result")]
+    BrowseAnnotationHistoryResult,
+    #[serde(rename = "browse:annotation-history-failed")]
+    BrowseAnnotationHistoryFailed,
+    #[serde(rename = "browse:entity-types-requested")]
+    BrowseEntityTypesRequested,
+    #[serde(rename = "browse:entity-types-result")]
+    BrowseEntityTypesResult,
+    #[serde(rename = "browse:entity-types-failed")]
+    BrowseEntityTypesFailed,
+    #[serde(rename = "browse:tag-schemas-requested")]
+    BrowseTagSchemasRequested,
+    #[serde(rename = "browse:tag-schemas-result")]
+    BrowseTagSchemasResult,
+    #[serde(rename = "browse:tag-schemas-failed")]
+    BrowseTagSchemasFailed,
+    #[serde(rename = "browse:engines-requested")]
+    BrowseEnginesRequested,
+    #[serde(rename = "browse:engines-result")]
+    BrowseEnginesResult,
+    #[serde(rename = "browse:engines-failed")]
+    BrowseEnginesFailed,
+    #[serde(rename = "browse:profiles-requested")]
+    BrowseProfilesRequested,
+    #[serde(rename = "browse:profiles-result")]
+    BrowseProfilesResult,
+    #[serde(rename = "browse:profiles-failed")]
+    BrowseProfilesFailed,
+    #[serde(rename = "browse:kb-requested")]
+    BrowseKbRequested,
+    #[serde(rename = "browse:kb-result")]
+    BrowseKbResult,
+    #[serde(rename = "browse:kb-failed")]
+    BrowseKbFailed,
+    #[serde(rename = "browse:directory-requested")]
+    BrowseDirectoryRequested,
+    #[serde(rename = "browse:directory-result")]
+    BrowseDirectoryResult,
+    #[serde(rename = "browse:directory-failed")]
+    BrowseDirectoryFailed,
+    #[serde(rename = "browse:click")]
+    BrowseClick,
+    #[serde(rename = "browse:resource-open")]
+    BrowseResourceOpen,
+    #[serde(rename = "browse:resource-viewed")]
+    BrowseResourceViewed,
+    #[serde(rename = "browse:entity-type-clicked")]
+    BrowseEntityTypeClicked,
+    #[serde(rename = "panel:toggle")]
+    PanelToggle,
+    #[serde(rename = "panel:open")]
+    PanelOpen,
+    #[serde(rename = "panel:close")]
+    PanelClose,
+    #[serde(rename = "shell:sidebar-toggle")]
+    ShellSidebarToggle,
+    #[serde(rename = "tabs:close")]
+    TabsClose,
+    #[serde(rename = "tabs:reorder")]
+    TabsReorder,
+    #[serde(rename = "nav:link-clicked")]
+    NavLinkClicked,
+    #[serde(rename = "nav:push")]
+    NavPush,
+    #[serde(rename = "nav:external")]
+    NavExternal,
+    #[serde(rename = "beckon:hover")]
+    BeckonHover,
+    #[serde(rename = "beckon:focus")]
+    BeckonFocus,
+    #[serde(rename = "beckon:sparkle")]
+    BeckonSparkle,
+    #[serde(rename = "job:start")]
+    JobStart,
+    #[serde(rename = "job:assign")]
+    JobAssign,
+    #[serde(rename = "job:report-progress")]
+    JobReportProgress,
+    #[serde(rename = "job:complete")]
+    JobComplete,
+    #[serde(rename = "job:fail")]
+    JobFail,
+    #[serde(rename = "job:checkpoint")]
+    JobCheckpoint,
+    #[serde(rename = "job:queued")]
+    JobQueued,
+    #[serde(rename = "job:cancel-requested")]
+    JobCancelRequested,
+    #[serde(rename = "job:cancel")]
+    JobCancel,
+    #[serde(rename = "job:limits-requested")]
+    JobLimitsRequested,
+    #[serde(rename = "job:limits-result")]
+    JobLimitsResult,
+    #[serde(rename = "job:limits-failed")]
+    JobLimitsFailed,
+    #[serde(rename = "job:status-requested")]
+    JobStatusRequested,
+    #[serde(rename = "job:create")]
+    JobCreate,
+    #[serde(rename = "job:claim")]
+    JobClaim,
+    #[serde(rename = "job:status-result")]
+    JobStatusResult,
+    #[serde(rename = "job:status-failed")]
+    JobStatusFailed,
+    #[serde(rename = "job:created")]
+    JobCreated,
+    #[serde(rename = "job:create-failed")]
+    JobCreateFailed,
+    #[serde(rename = "job:claimed")]
+    JobClaimed,
+    #[serde(rename = "job:claim-failed")]
+    JobClaimFailed,
+    #[serde(rename = "job:cancel-ok")]
+    JobCancelOk,
+    #[serde(rename = "job:cancel-failed")]
+    JobCancelFailed,
+    #[serde(rename = "weave:applied")]
+    WeaveApplied,
+    #[serde(rename = "smelt:settled")]
+    SmeltSettled,
+    #[serde(rename = "weave:rebuild")]
+    WeaveRebuild,
+    #[serde(rename = "weave:rebuild-ok")]
+    WeaveRebuildOk,
+    #[serde(rename = "weave:rebuild-failed")]
+    WeaveRebuildFailed,
+    #[serde(rename = "smelt:rebuild-anchors")]
+    SmeltRebuildAnchors,
+    #[serde(rename = "smelt:rebuild-anchors-ok")]
+    SmeltRebuildAnchorsOk,
+    #[serde(rename = "smelt:rebuild-anchors-failed")]
+    SmeltRebuildAnchorsFailed,
+    #[serde(rename = "settings:theme-changed")]
+    SettingsThemeChanged,
+    #[serde(rename = "settings:line-numbers-toggled")]
+    SettingsLineNumbersToggled,
+    #[serde(rename = "settings:locale-changed")]
+    SettingsLocaleChanged,
+    #[serde(rename = "settings:hover-delay-changed")]
+    SettingsHoverDelayChanged,
+    #[serde(rename = "bus:resume-gap")]
+    BusResumeGap,
+    #[serde(rename = "session:joined")]
+    SessionJoined,
+    #[serde(rename = "session:left")]
+    SessionLeft,
+}
+
+impl UnscopedChannelName {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            UnscopedChannelName::YieldCreated => "yield:created",
+            UnscopedChannelName::YieldCloned => "yield:cloned",
+            UnscopedChannelName::YieldUpdated => "yield:updated",
+            UnscopedChannelName::YieldMoved => "yield:moved",
+            UnscopedChannelName::YieldCreate => "yield:create",
+            UnscopedChannelName::YieldClonePersist => "yield:clone-persist",
+            UnscopedChannelName::YieldUpdate => "yield:update",
+            UnscopedChannelName::YieldClone => "yield:clone",
+            UnscopedChannelName::YieldCloneTokenRequested => "yield:clone-token-requested",
+            UnscopedChannelName::YieldCloneResourceRequested => "yield:clone-resource-requested",
+            UnscopedChannelName::YieldCloneCreate => "yield:clone-create",
+            UnscopedChannelName::YieldCreateOk => "yield:create-ok",
+            UnscopedChannelName::YieldCreateFailed => "yield:create-failed",
+            UnscopedChannelName::YieldClonePersistOk => "yield:clone-persist-ok",
+            UnscopedChannelName::YieldClonePersistFailed => "yield:clone-persist-failed",
+            UnscopedChannelName::YieldUpdateOk => "yield:update-ok",
+            UnscopedChannelName::YieldUpdateFailed => "yield:update-failed",
+            UnscopedChannelName::YieldCloneTokenGenerated => "yield:clone-token-generated",
+            UnscopedChannelName::YieldCloneTokenFailed => "yield:clone-token-failed",
+            UnscopedChannelName::YieldCloneResourceResult => "yield:clone-resource-result",
+            UnscopedChannelName::YieldCloneResourceFailed => "yield:clone-resource-failed",
+            UnscopedChannelName::YieldCloneCreated => "yield:clone-created",
+            UnscopedChannelName::YieldCloneCreateFailed => "yield:clone-create-failed",
+            UnscopedChannelName::MarkCreateRequest => "mark:create-request",
+            UnscopedChannelName::MarkDelete => "mark:delete",
+            UnscopedChannelName::MarkUpdateBody => "mark:update-body",
+            UnscopedChannelName::MarkArchive => "mark:archive",
+            UnscopedChannelName::MarkUnarchive => "mark:unarchive",
+            UnscopedChannelName::MarkUpdateEntityTypes => "mark:update-entity-types",
+            UnscopedChannelName::MarkCreateOk => "mark:create-ok",
+            UnscopedChannelName::MarkCreateFailed => "mark:create-failed",
+            UnscopedChannelName::MarkCommit => "mark:commit",
+            UnscopedChannelName::MarkCommitOk => "mark:commit-ok",
+            UnscopedChannelName::MarkCommitFailed => "mark:commit-failed",
+            UnscopedChannelName::MarkDeleteOk => "mark:delete-ok",
+            UnscopedChannelName::MarkDeleteFailed => "mark:delete-failed",
+            UnscopedChannelName::MarkArchiveOk => "mark:archive-ok",
+            UnscopedChannelName::MarkArchiveFailed => "mark:archive-failed",
+            UnscopedChannelName::MarkUnarchiveOk => "mark:unarchive-ok",
+            UnscopedChannelName::MarkUnarchiveFailed => "mark:unarchive-failed",
+            UnscopedChannelName::MarkUpdateEntityTypesOk => "mark:update-entity-types-ok",
+            UnscopedChannelName::MarkUpdateEntityTypesFailed => "mark:update-entity-types-failed",
+            UnscopedChannelName::MarkBodyUpdateFailed => "mark:body-update-failed",
+            UnscopedChannelName::MarkRequested => "mark:requested",
+            UnscopedChannelName::MarkSubmit => "mark:submit",
+            UnscopedChannelName::MarkDelegateTimeout => "mark:delegate-timeout",
+            UnscopedChannelName::MarkCreateError => "mark:create-error",
+            UnscopedChannelName::MarkDeleteError => "mark:delete-error",
+            UnscopedChannelName::BindBodyError => "bind:body-error",
+            UnscopedChannelName::FrameEntityTypeAdded => "frame:entity-type-added",
+            UnscopedChannelName::FrameTagSchemaAdded => "frame:tag-schema-added",
+            UnscopedChannelName::FrameAddEntityType => "frame:add-entity-type",
+            UnscopedChannelName::FrameAddTagSchema => "frame:add-tag-schema",
+            UnscopedChannelName::FrameEntityTypeAddOk => "frame:entity-type-add-ok",
+            UnscopedChannelName::FrameEntityTypeAddFailed => "frame:entity-type-add-failed",
+            UnscopedChannelName::FrameTagSchemaAddOk => "frame:tag-schema-add-ok",
+            UnscopedChannelName::FrameTagSchemaAddFailed => "frame:tag-schema-add-failed",
+            UnscopedChannelName::PrincipalProfiled => "principal:profiled",
+            UnscopedChannelName::PrincipalProfile => "principal:profile",
+            UnscopedChannelName::BindInitiate => "bind:initiate",
+            UnscopedChannelName::BindUpdateBody => "bind:update-body",
+            UnscopedChannelName::BindBodyUpdated => "bind:body-updated",
+            UnscopedChannelName::BindBodyUpdateFailed => "bind:body-update-failed",
+            UnscopedChannelName::MatchSearchRequested => "match:search-requested",
+            UnscopedChannelName::MatchSearchResults => "match:search-results",
+            UnscopedChannelName::MatchSearchFailed => "match:search-failed",
+            UnscopedChannelName::MatchResourcesRequested => "match:resources-requested",
+            UnscopedChannelName::MatchResourcesResult => "match:resources-result",
+            UnscopedChannelName::MatchResourcesFailed => "match:resources-failed",
+            UnscopedChannelName::MatchLimitsRequested => "match:limits-requested",
+            UnscopedChannelName::MatchLimitsResult => "match:limits-result",
+            UnscopedChannelName::MatchLimitsFailed => "match:limits-failed",
+            UnscopedChannelName::GatherRequested => "gather:requested",
+            UnscopedChannelName::GatherComplete => "gather:complete",
+            UnscopedChannelName::GatherFailed => "gather:failed",
+            UnscopedChannelName::GatherResourceRequested => "gather:resource-requested",
+            UnscopedChannelName::GatherResourceComplete => "gather:resource-complete",
+            UnscopedChannelName::GatherResourceFailed => "gather:resource-failed",
+            UnscopedChannelName::GatherSummaryRequested => "gather:summary-requested",
+            UnscopedChannelName::GatherSummaryResult => "gather:summary-result",
+            UnscopedChannelName::GatherSummaryFailed => "gather:summary-failed",
+            UnscopedChannelName::GatherReferencedByRequested => "gather:referenced-by-requested",
+            UnscopedChannelName::GatherReferencedByResult => "gather:referenced-by-result",
+            UnscopedChannelName::GatherReferencedByFailed => "gather:referenced-by-failed",
+            UnscopedChannelName::GatherLimitsRequested => "gather:limits-requested",
+            UnscopedChannelName::GatherLimitsResult => "gather:limits-result",
+            UnscopedChannelName::GatherLimitsFailed => "gather:limits-failed",
+            UnscopedChannelName::BrowseResourceRequested => "browse:resource-requested",
+            UnscopedChannelName::BrowseResourceResult => "browse:resource-result",
+            UnscopedChannelName::BrowseResourceFailed => "browse:resource-failed",
+            UnscopedChannelName::BrowseResourcesRequested => "browse:resources-requested",
+            UnscopedChannelName::BrowseResourcesResult => "browse:resources-result",
+            UnscopedChannelName::BrowseResourcesFailed => "browse:resources-failed",
+            UnscopedChannelName::BrowseAnnotationRequested => "browse:annotation-requested",
+            UnscopedChannelName::BrowseAnnotationResult => "browse:annotation-result",
+            UnscopedChannelName::BrowseAnnotationFailed => "browse:annotation-failed",
+            UnscopedChannelName::BrowseEventsRequested => "browse:events-requested",
+            UnscopedChannelName::BrowseEventsResult => "browse:events-result",
+            UnscopedChannelName::BrowseEventsFailed => "browse:events-failed",
+            UnscopedChannelName::BrowseAnnotationHistoryRequested => {
+                "browse:annotation-history-requested"
+            }
+            UnscopedChannelName::BrowseAnnotationHistoryResult => {
+                "browse:annotation-history-result"
+            }
+            UnscopedChannelName::BrowseAnnotationHistoryFailed => {
+                "browse:annotation-history-failed"
+            }
+            UnscopedChannelName::BrowseEntityTypesRequested => "browse:entity-types-requested",
+            UnscopedChannelName::BrowseEntityTypesResult => "browse:entity-types-result",
+            UnscopedChannelName::BrowseEntityTypesFailed => "browse:entity-types-failed",
+            UnscopedChannelName::BrowseTagSchemasRequested => "browse:tag-schemas-requested",
+            UnscopedChannelName::BrowseTagSchemasResult => "browse:tag-schemas-result",
+            UnscopedChannelName::BrowseTagSchemasFailed => "browse:tag-schemas-failed",
+            UnscopedChannelName::BrowseEnginesRequested => "browse:engines-requested",
+            UnscopedChannelName::BrowseEnginesResult => "browse:engines-result",
+            UnscopedChannelName::BrowseEnginesFailed => "browse:engines-failed",
+            UnscopedChannelName::BrowseProfilesRequested => "browse:profiles-requested",
+            UnscopedChannelName::BrowseProfilesResult => "browse:profiles-result",
+            UnscopedChannelName::BrowseProfilesFailed => "browse:profiles-failed",
+            UnscopedChannelName::BrowseKbRequested => "browse:kb-requested",
+            UnscopedChannelName::BrowseKbResult => "browse:kb-result",
+            UnscopedChannelName::BrowseKbFailed => "browse:kb-failed",
+            UnscopedChannelName::BrowseDirectoryRequested => "browse:directory-requested",
+            UnscopedChannelName::BrowseDirectoryResult => "browse:directory-result",
+            UnscopedChannelName::BrowseDirectoryFailed => "browse:directory-failed",
+            UnscopedChannelName::BrowseClick => "browse:click",
+            UnscopedChannelName::BrowseResourceOpen => "browse:resource-open",
+            UnscopedChannelName::BrowseResourceViewed => "browse:resource-viewed",
+            UnscopedChannelName::BrowseEntityTypeClicked => "browse:entity-type-clicked",
+            UnscopedChannelName::PanelToggle => "panel:toggle",
+            UnscopedChannelName::PanelOpen => "panel:open",
+            UnscopedChannelName::PanelClose => "panel:close",
+            UnscopedChannelName::ShellSidebarToggle => "shell:sidebar-toggle",
+            UnscopedChannelName::TabsClose => "tabs:close",
+            UnscopedChannelName::TabsReorder => "tabs:reorder",
+            UnscopedChannelName::NavLinkClicked => "nav:link-clicked",
+            UnscopedChannelName::NavPush => "nav:push",
+            UnscopedChannelName::NavExternal => "nav:external",
+            UnscopedChannelName::BeckonHover => "beckon:hover",
+            UnscopedChannelName::BeckonFocus => "beckon:focus",
+            UnscopedChannelName::BeckonSparkle => "beckon:sparkle",
+            UnscopedChannelName::JobStart => "job:start",
+            UnscopedChannelName::JobAssign => "job:assign",
+            UnscopedChannelName::JobReportProgress => "job:report-progress",
+            UnscopedChannelName::JobComplete => "job:complete",
+            UnscopedChannelName::JobFail => "job:fail",
+            UnscopedChannelName::JobCheckpoint => "job:checkpoint",
+            UnscopedChannelName::JobQueued => "job:queued",
+            UnscopedChannelName::JobCancelRequested => "job:cancel-requested",
+            UnscopedChannelName::JobCancel => "job:cancel",
+            UnscopedChannelName::JobLimitsRequested => "job:limits-requested",
+            UnscopedChannelName::JobLimitsResult => "job:limits-result",
+            UnscopedChannelName::JobLimitsFailed => "job:limits-failed",
+            UnscopedChannelName::JobStatusRequested => "job:status-requested",
+            UnscopedChannelName::JobCreate => "job:create",
+            UnscopedChannelName::JobClaim => "job:claim",
+            UnscopedChannelName::JobStatusResult => "job:status-result",
+            UnscopedChannelName::JobStatusFailed => "job:status-failed",
+            UnscopedChannelName::JobCreated => "job:created",
+            UnscopedChannelName::JobCreateFailed => "job:create-failed",
+            UnscopedChannelName::JobClaimed => "job:claimed",
+            UnscopedChannelName::JobClaimFailed => "job:claim-failed",
+            UnscopedChannelName::JobCancelOk => "job:cancel-ok",
+            UnscopedChannelName::JobCancelFailed => "job:cancel-failed",
+            UnscopedChannelName::WeaveApplied => "weave:applied",
+            UnscopedChannelName::SmeltSettled => "smelt:settled",
+            UnscopedChannelName::WeaveRebuild => "weave:rebuild",
+            UnscopedChannelName::WeaveRebuildOk => "weave:rebuild-ok",
+            UnscopedChannelName::WeaveRebuildFailed => "weave:rebuild-failed",
+            UnscopedChannelName::SmeltRebuildAnchors => "smelt:rebuild-anchors",
+            UnscopedChannelName::SmeltRebuildAnchorsOk => "smelt:rebuild-anchors-ok",
+            UnscopedChannelName::SmeltRebuildAnchorsFailed => "smelt:rebuild-anchors-failed",
+            UnscopedChannelName::SettingsThemeChanged => "settings:theme-changed",
+            UnscopedChannelName::SettingsLineNumbersToggled => "settings:line-numbers-toggled",
+            UnscopedChannelName::SettingsLocaleChanged => "settings:locale-changed",
+            UnscopedChannelName::SettingsHoverDelayChanged => "settings:hover-delay-changed",
+            UnscopedChannelName::BusResumeGap => "bus:resume-gap",
+            UnscopedChannelName::SessionJoined => "session:joined",
+            UnscopedChannelName::SessionLeft => "session:left",
+        }
+    }
+}
+
+schema!(UnscopedChannelName);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct UpdateAnnotationBodyRequest {

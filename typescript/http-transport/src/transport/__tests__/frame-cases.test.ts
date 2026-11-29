@@ -17,6 +17,7 @@ import {
   Refused,
   XynologError,
   isObject,
+  resourceId,
   type EventMap,
   type Heard,
 } from '@xynolog/core';
@@ -97,7 +98,7 @@ async function carrying() {
 async function asking(bus: Bus) {
   mockFetch.mockResolvedValueOnce({ ok: true });
   let settled: { readonly error: unknown } | 'answered' | undefined;
-  void bus.request(REQUEST, { resourceId: 'res-1' }, 60_000).then(
+  void bus.request(REQUEST, { resourceId: resourceId('res-1') }, 60_000).then(
     () => {
       settled = 'answered';
     },

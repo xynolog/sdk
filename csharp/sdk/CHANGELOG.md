@@ -8,6 +8,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `JobEventKind`, Protocol's kinds of a delegation's event.
 - A type for ten of Protocol's tables that no service keeps, each typed by
   the table's own schema: `ClientDiscoveryAbsent`, `ClientRefresh`,
   `ClientTesting`, `ControlCli`, `ErrorsCodes`, `IdentifiersKinds`,
@@ -55,6 +56,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Delivered` holds Protocol's Delivered's members: its `Payload`,
+  `CorrelationId`, `Scope`, `UserId` and `Trace`, each absent when the frame
+  carries none. It held `Received`, the frame as it came, and its `Payload`. A
+  reader of the frame as it came reads the transport's frames.
+- `Delivered` is held to its schema by a census.
 - The sign-in store reads each entry with `Required.TryRead<SignIn>`, held to
   the Required table's `SignIn`, as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an

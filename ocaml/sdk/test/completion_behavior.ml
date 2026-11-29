@@ -308,7 +308,12 @@ let testing () =
       let result =
         try
           Client.request client ~timeout_ms:20
-            Bus_registry.Operations.browse_entity_types_requested "{}"
+            Bus_registry.Operations.browse_entity_types_requested
+            (Result.get_ok
+               (Bus_registry.decode
+                  (Bus_registry.request
+                     Bus_registry.Operations.browse_entity_types_requested)
+                  "{}"))
         with Http_wire.Failed _ -> Error Subscription.Timeout
       in
       Promise.resolve resolve result

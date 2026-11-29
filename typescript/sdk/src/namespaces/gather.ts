@@ -64,7 +64,7 @@ export class GatherNamespace implements IGatherNamespace {
       ResourceId,
       CacheValues['referencedBy']
     >(async (resourceId) => {
-      const result = await this.wire.request(
+      const { response: result } = await this.wire.request(
         'gather:referenced-by-requested',
         { resourceId },
         busRequestTimeoutMs,
@@ -141,7 +141,7 @@ export class GatherNamespace implements IGatherNamespace {
           abandoned.signal,
         )
         .then(
-          (response) => {
+          ({ response }) => {
             subscriber.next({ annotationId, response });
             subscriber.complete();
           },
@@ -167,19 +167,21 @@ export class GatherNamespace implements IGatherNamespace {
     resourceId: ResourceId,
     options?: GatherResourceOptions,
   ): Promise<GatheredContext> {
-    return this.wire.request('gather:resource-requested', {
-      resourceId,
-      options: {
-        depth: options?.depth ?? GATHER_RESOURCE_DEPTH,
-        maxResources: options?.maxResources ?? GATHER_RESOURCE_MAX_RESOURCES,
-        includeContent:
-          options?.includeContent ?? GATHER_RESOURCE_INCLUDE_CONTENT,
-        includeSummary:
-          options?.includeSummary ?? GATHER_RESOURCE_INCLUDE_SUMMARY,
-        ...(options?.excludeEntityTypes?.length
-          ? { excludeEntityTypes: options.excludeEntityTypes }
-          : {}),
-      },
-    });
+    return this.wire
+      .request('gather:resource-requested', {
+        resourceId,
+        options: {
+          depth: options?.depth ?? GATHER_RESOURCE_DEPTH,
+          maxResources: options?.maxResources ?? GATHER_RESOURCE_MAX_RESOURCES,
+          includeContent:
+            options?.includeContent ?? GATHER_RESOURCE_INCLUDE_CONTENT,
+          includeSummary:
+            options?.includeSummary ?? GATHER_RESOURCE_INCLUDE_SUMMARY,
+          ...(options?.excludeEntityTypes?.length
+            ? { excludeEntityTypes: options.excludeEntityTypes }
+            : {}),
+        },
+      })
+      .then(({ response }) => response);
   }
 }

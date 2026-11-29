@@ -99,18 +99,32 @@ func (JobRefused) jobEvent()       {}
 func (JobCompleted[C]) jobEvent()  {}
 
 // kinded is a JobEvent as JSON: its kind, and what it carries.
-func kinded(kind string, data any) ([]byte, error) {
+func kinded(kind api.JobEventKind, data any) ([]byte, error) {
 	return json.Marshal(struct {
-		Kind string `json:"kind"`
-		Data any    `json:"data"`
+		Kind api.JobEventKind `json:"kind"`
+		Data any              `json:"data"`
 	}{kind, data})
 }
 
-func (e JobCreated) MarshalJSON() ([]byte, error)       { return kinded("created", e.Data) }
-func (e JobProgressed) MarshalJSON() ([]byte, error)    { return kinded("progress", e.Data) }
-func (e JobAttemptFailed) MarshalJSON() ([]byte, error) { return kinded("failed", e.Data) }
-func (e JobRefused) MarshalJSON() ([]byte, error)       { return kinded("refused", e.Data) }
-func (e JobCompleted[C]) MarshalJSON() ([]byte, error)  { return kinded("complete", e.Data) }
+func (e JobCreated) MarshalJSON() ([]byte, error) {
+	return kinded(api.JobEventKindCreated, e.Data)
+}
+
+func (e JobProgressed) MarshalJSON() ([]byte, error) {
+	return kinded(api.JobEventKindProgress, e.Data)
+}
+
+func (e JobAttemptFailed) MarshalJSON() ([]byte, error) {
+	return kinded(api.JobEventKindFailed, e.Data)
+}
+
+func (e JobRefused) MarshalJSON() ([]byte, error) {
+	return kinded(api.JobEventKindRefused, e.Data)
+}
+
+func (e JobCompleted[C]) MarshalJSON() ([]byte, error) {
+	return kinded(api.JobEventKindComplete, e.Data)
+}
 
 // Delegation is a job another party does (Mark.Delegate, Yield.Delegate),
 // consumed one of two ways, once:

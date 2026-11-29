@@ -56,7 +56,8 @@ export class JobNamespace implements IJobNamespace {
   }
 
   async status(jobId: JobId): Promise<JobStatusResponse> {
-    return this.wire.request('job:status-requested', { jobId });
+    return (await this.wire.request('job:status-requested', { jobId }))
+      .response;
   }
 
   async pollUntilComplete(
@@ -78,7 +79,7 @@ export class JobNamespace implements IJobNamespace {
       const left = due - Date.now();
       if (left <= 0) throw timedOut();
       // The limit counts the asks too: one still unanswered at it fails there.
-      const status = await this.wire.request(
+      const { response: status } = await this.wire.request(
         'job:status-requested',
         { jobId },
         Math.min(left, BUS_REQUEST_TIMEOUT_MS),
@@ -108,9 +109,9 @@ export class JobNamespace implements IJobNamespace {
    * failure.
    */
   async cancel(jobId: JobId): Promise<boolean> {
-    const { cancelled } = await this.wire.request('job:cancel-requested', {
-      jobId,
-    });
+    const {
+      response: { cancelled },
+    } = await this.wire.request('job:cancel-requested', { jobId });
     return cancelled;
   }
 

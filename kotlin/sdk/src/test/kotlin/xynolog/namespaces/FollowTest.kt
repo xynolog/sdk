@@ -60,6 +60,7 @@ import xynolog.types.GenerationJobParams
 import xynolog.types.HighlightingJobParams
 import xynolog.types.JobCompleteCommand
 import xynolog.types.JobDeclined
+import xynolog.types.JobEventKind
 import xynolog.types.JobProgress
 import xynolog.types.MarkJobCompleteCommand
 import xynolog.types.MarkJobDone
@@ -248,7 +249,7 @@ class FollowTest {
         // Its completion is the last of its events.
         val last = assertInstanceOf(JobCompleted::class.java, read.seen.last())
         val done = assertInstanceOf(MarkJobCompleteCommand::class.java, last.data)
-        assertEquals(Triple("complete", JobId("job-1"), RESOURCE), Triple(last.kind, done.jobId, done.resourceId))
+        assertEquals(Triple(JobEventKind.Complete, JobId("job-1"), RESOURCE), Triple(last.kind, done.jobId, done.resourceId))
         assertEquals(MarkJobDone(found = 3, persisted = 2, errors = 1), done.result)
         assertEquals(emptyList<Asked>(), queue.asked("job:status-requested"))
         client.close()
@@ -262,7 +263,7 @@ class FollowTest {
         client.say("job:complete", "job-1")
         assertEquals("created job-1", soon(read.words).first())
         val first = assertInstanceOf(JobCreated::class.java, read.seen.first())
-        assertEquals("created", first.kind)
+        assertEquals(JobEventKind.Created, first.kind)
         assertEquals(json("""{"jobId":"job-1"}"""), wireJson.encodeToJsonElement(xynolog.types.JobCreatedResultResponse.serializer(), first.data))
         client.close()
     }
@@ -524,7 +525,7 @@ class FollowTest {
         client.say("job:complete", "job-1")
         assertEquals(listOf("created job-1", "failed", "progress 60", "complete"), soon(read.words))
         val setback = assertInstanceOf(JobAttemptFailed::class.java, read.seen[1])
-        assertEquals("failed" to "a blip", setback.kind to setback.data.error)
+        assertEquals(JobEventKind.Failed to "a blip", setback.kind to setback.data.error)
         client.close()
     }
 

@@ -18,7 +18,7 @@
 //! ```
 //! # use xynolog::bus::Bus;
 //! # use xynolog::channels::BeckonFocus;
-//! # use xynolog::transport::Envelope;
+//! # use xynolog::types::Envelope;
 //! # use xynolog::types::BeckonFocusEvent;
 //! # async fn focus(bus: &Bus, event: BeckonFocusEvent) {
 //! let _ = bus.emit::<BeckonFocus>(&event, Envelope::default()).await;
@@ -28,7 +28,7 @@
 //! ```compile_fail
 //! # use xynolog::bus::Bus;
 //! # use xynolog::channels::JobCreate;
-//! # use xynolog::transport::Envelope;
+//! # use xynolog::types::Envelope;
 //! # use xynolog::types::BeckonFocusEvent;
 //! # async fn focus(bus: &Bus, event: BeckonFocusEvent) {
 //! let _ = bus.emit::<JobCreate>(&event, Envelope::default()).await;
@@ -49,11 +49,11 @@ use crate::errors::{
     BusRequestError, BusRequestErrorCode, TransportError, TransportErrorCode, XynologError,
 };
 use crate::required::fault_of;
-use crate::transport::{Envelope, Frame, Frames, Lagged, ResourceHold, Transport};
-use crate::types::ConnectionState;
+use crate::transport::{Frame, Frames, Lagged, ResourceHold, Transport};
 use crate::types::Fault;
 use crate::types::FrameRefusal;
 use crate::types::{CommandError, ResourceId, TraceCarrier};
+use crate::types::{ConnectionState, Envelope};
 use futures_core::Stream;
 use serde::Serialize;
 use serde_json::{Map, Value};

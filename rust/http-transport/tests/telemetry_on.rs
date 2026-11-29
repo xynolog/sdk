@@ -14,7 +14,8 @@ use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use serde_json::json;
 use telemetry_gateway::{Gateway, HEARD, SENT, sparkle};
-use xynolog::transport::{Envelope, Transport};
+use xynolog::transport::Transport;
+use xynolog::types::Envelope;
 
 const SENDER: &str = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 const EMITS: usize = 3;

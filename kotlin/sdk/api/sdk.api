@@ -34,7 +34,7 @@ public final class xynolog/JobAttemptFailed : xynolog/JobEvent {
 	public static synthetic fun copy$default (Lxynolog/JobAttemptFailed;Lxynolog/types/JobFailCommand;ILjava/lang/Object;)Lxynolog/JobAttemptFailed;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getData ()Lxynolog/types/JobFailCommand;
-	public fun getKind ()Ljava/lang/String;
+	public fun getKind ()Lxynolog/types/JobEventKind;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -46,7 +46,7 @@ public final class xynolog/JobCompleted : xynolog/JobEvent {
 	public static synthetic fun copy$default (Lxynolog/JobCompleted;Lxynolog/types/JobCompleteCommand;ILjava/lang/Object;)Lxynolog/JobCompleted;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getData ()Lxynolog/types/JobCompleteCommand;
-	public fun getKind ()Ljava/lang/String;
+	public fun getKind ()Lxynolog/types/JobEventKind;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -58,13 +58,13 @@ public final class xynolog/JobCreated : xynolog/JobEvent {
 	public static synthetic fun copy$default (Lxynolog/JobCreated;Lxynolog/types/JobCreatedResultResponse;ILjava/lang/Object;)Lxynolog/JobCreated;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getData ()Lxynolog/types/JobCreatedResultResponse;
-	public fun getKind ()Ljava/lang/String;
+	public fun getKind ()Lxynolog/types/JobEventKind;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class xynolog/JobEvent {
-	public abstract fun getKind ()Ljava/lang/String;
+	public abstract fun getKind ()Lxynolog/types/JobEventKind;
 }
 
 public final class xynolog/JobProgressed : xynolog/JobEvent {
@@ -74,7 +74,7 @@ public final class xynolog/JobProgressed : xynolog/JobEvent {
 	public static synthetic fun copy$default (Lxynolog/JobProgressed;Lxynolog/types/JobProgress;ILjava/lang/Object;)Lxynolog/JobProgressed;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getData ()Lxynolog/types/JobProgress;
-	public fun getKind ()Ljava/lang/String;
+	public fun getKind ()Lxynolog/types/JobEventKind;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -86,7 +86,7 @@ public final class xynolog/JobRefused : xynolog/JobEvent {
 	public static synthetic fun copy$default (Lxynolog/JobRefused;Lxynolog/RefusedFrame;ILjava/lang/Object;)Lxynolog/JobRefused;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getData ()Lxynolog/RefusedFrame;
-	public fun getKind ()Ljava/lang/String;
+	public fun getKind ()Lxynolog/types/JobEventKind;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

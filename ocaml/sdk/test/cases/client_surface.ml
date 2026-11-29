@@ -148,9 +148,60 @@ let value_schema_json (r : value_schema) =
     (List.filter_map Fun.id
        [ Option.Some ("typeParameter", (fun s -> `String s) r.type_parameter) ])
 
+type by_member = { member : string }
+
+let by_member_json (r : by_member) =
+  `Assoc
+    (List.filter_map Fun.id
+       [ Option.Some ("member", (fun s -> `String s) r.member) ])
+
+type by_parameter = { parameter : string }
+
+let by_parameter_json (r : by_parameter) =
+  `Assoc
+    (List.filter_map Fun.id
+       [ Option.Some ("parameter", (fun s -> `String s) r.parameter) ])
+
+type by = By_member of by_member | By_parameter of by_parameter
+
+let by_json = function
+  | (By_member v : by) -> by_member_json v
+  | (By_parameter v : by) -> by_parameter_json v
+
+type in_ = Takes | Channels | Request | Result
+
+let in__value = function
+  | (Takes : in_) -> "takes"
+  | (Channels : in_) -> "channels"
+  | (Request : in_) -> "request"
+  | (Result : in_) -> "result"
+
+let in__json v = `String (in__value v)
+
+type decided = { by : by; in_ : in_ }
+
+let decided_json (r : decided) =
+  `Assoc
+    (List.filter_map Fun.id
+       [ Option.Some ("by", by_json r.by); Option.Some ("in", in__json r.in_) ])
+
+type item_value_schema = { decided : decided }
+
+let item_value_schema_json (r : item_value_schema) =
+  `Assoc
+    (List.filter_map Fun.id [ Option.Some ("decided", decided_json r.decided) ])
+
+type type_arguments_value =
+  | Type_parameter of value_schema
+  | Decided of item_value_schema
+
+let type_arguments_value_json = function
+  | (Type_parameter v : type_arguments_value) -> value_schema_json v
+  | (Decided v : type_arguments_value) -> item_value_schema_json v
+
 type reference = {
   ref : string;
-  type_arguments : (string * value_schema) list option;
+  type_arguments : (string * type_arguments_value) list option;
 }
 
 let reference_json (r : reference) =
@@ -162,7 +213,8 @@ let reference_json (r : reference) =
            (fun v ->
              ( "typeArguments",
                (fun l ->
-                 `Assoc (List.map (fun (k, v) -> (k, value_schema_json v)) l))
+                 `Assoc
+                   (List.map (fun (k, v) -> (k, type_arguments_value_json v)) l))
                  v ))
            r.type_arguments;
        ])
@@ -193,41 +245,17 @@ let scalar_json (r : scalar) =
          Option.Some ("description", (fun s -> `String s) r.description);
        ])
 
-type by = { member : string }
-
-let by_json (r : by) =
-  `Assoc
-    (List.filter_map Fun.id
-       [ Option.Some ("member", (fun s -> `String s) r.member) ])
-
-type decided_decided = { by : by; in_ : string }
-
-let decided_decided_json (r : decided_decided) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("by", by_json r.by);
-         Option.Some ("in", (fun s -> `String s) r.in_);
-       ])
-
-type decided = { decided : decided_decided }
-
-let decided_json (r : decided) =
-  `Assoc
-    (List.filter_map Fun.id
-       [ Option.Some ("decided", decided_decided_json r.decided) ])
-
 type schema =
   | Reference of reference
   | Scalar of scalar
   | Type_parameter of value_schema
-  | Decided of decided
+  | Decided of item_value_schema
 
 let schema_json = function
   | (Reference v : schema) -> reference_json v
   | (Scalar v : schema) -> scalar_json v
   | (Type_parameter v : schema) -> value_schema_json v
-  | (Decided v : schema) -> decided_json v
+  | (Decided v : schema) -> item_value_schema_json v
 
 type value = {
   parameter : string;
@@ -440,11 +468,15 @@ let returns_function_json (r : returns_function) =
     (List.filter_map Fun.id
        [ Option.Some ("function", (fun s -> `String s) r.function_) ])
 
-type returns_stream = { stream : schema }
+type returns_stream = { stream : schema; refused : reference option }
 
 let returns_stream_json (r : returns_stream) =
   `Assoc
-    (List.filter_map Fun.id [ Option.Some ("stream", schema_json r.stream) ])
+    (List.filter_map Fun.id
+       [
+         Option.Some ("stream", schema_json r.stream);
+         Option.map (fun v -> ("refused", reference_json v)) r.refused;
+       ])
 
 type items = { list : schema }
 
@@ -455,6 +487,7 @@ type returns =
   | Reference of reference
   | Scalar of scalar
   | Type_parameter of value_schema
+  | Decided of item_value_schema
   | Handed of handed
   | Function of returns_function
   | Stream of returns_stream
@@ -464,6 +497,7 @@ let returns_json = function
   | (Reference v : returns) -> reference_json v
   | (Scalar v : returns) -> scalar_json v
   | (Type_parameter v : returns) -> value_schema_json v
+  | (Decided v : returns) -> item_value_schema_json v
   | (Handed v : returns) -> handed_json v
   | (Function v : returns) -> returns_function_json v
   | (Stream v : returns) -> returns_stream_json v
@@ -6338,16 +6372,18 @@ let table : t =
                                                       decided =
                                                         ({
                                                            by =
-                                                             ({
-                                                                member =
-                                                                  "jobType";
-                                                              }
+                                                             (By_member
+                                                                ({
+                                                                   member =
+                                                                     "jobType";
+                                                                 }
+                                                                  : by_member)
                                                                : by);
-                                                           in_ = "takes";
+                                                           in_ = (Takes : in_);
                                                          }
-                                                          : decided_decided);
+                                                          : decided);
                                                     }
-                                                     : decided)
+                                                     : item_value_schema)
                                                   : schema);
                                             required = true;
                                             absent = None;
@@ -7486,8 +7522,10 @@ let table : t =
                                        Some
                                          [
                                            ( "R",
-                                             ({ type_parameter = "R" }
-                                               : value_schema) );
+                                             (Type_parameter
+                                                ({ type_parameter = "R" }
+                                                  : value_schema)
+                                               : type_arguments_value) );
                                          ];
                                    }
                                     : reference)
@@ -7901,15 +7939,19 @@ let table : t =
                                                       Some
                                                         [
                                                           ( "V",
-                                                            ({
-                                                               type_parameter =
-                                                                 "V";
-                                                             }
-                                                              : value_schema) );
+                                                            (Type_parameter
+                                                               ({
+                                                                  type_parameter =
+                                                                    "V";
+                                                                }
+                                                                 : value_schema)
+                                                              : type_arguments_value)
+                                                          );
                                                         ];
                                                   }
                                                    : reference)
                                                 : schema);
+                                            refused = None;
                                           }
                                            : returns_stream)
                                         : returns);
@@ -8650,7 +8692,96 @@ let table : t =
                  member = "emit";
                  gives =
                    (Function
-                      ({ form = "function"; signature = None } : function_)
+                      ({
+                         form = "function";
+                         signature =
+                           Some
+                             ({
+                                parameters =
+                                  [
+                                    (Value
+                                       ({
+                                          parameter = "channel";
+                                          schema =
+                                            Some
+                                              (Reference
+                                                 ({
+                                                    ref =
+                                                      "https://xynolog.org/protocol/ChannelName.json";
+                                                    type_arguments = None;
+                                                  }
+                                                   : reference)
+                                                : schema);
+                                          required = true;
+                                          absent = None;
+                                        }
+                                         : value)
+                                      : parameters_item);
+                                    (Value
+                                       ({
+                                          parameter = "payload";
+                                          schema =
+                                            Some
+                                              (Decided
+                                                 ({
+                                                    decided =
+                                                      ({
+                                                         by =
+                                                           (By_parameter
+                                                              ({
+                                                                 parameter =
+                                                                   "channel";
+                                                               }
+                                                                : by_parameter)
+                                                             : by);
+                                                         in_ = (Channels : in_);
+                                                       }
+                                                        : decided);
+                                                  }
+                                                   : item_value_schema)
+                                                : schema);
+                                          required = true;
+                                          absent = None;
+                                        }
+                                         : value)
+                                      : parameters_item);
+                                    (Value
+                                       ({
+                                          parameter = "envelope";
+                                          schema =
+                                            Some
+                                              (Reference
+                                                 ({
+                                                    ref =
+                                                      "https://xynolog.org/protocol/Envelope.json";
+                                                    type_arguments = None;
+                                                  }
+                                                   : reference)
+                                                : schema);
+                                          required = false;
+                                          absent = None;
+                                        }
+                                         : value)
+                                      : parameters_item);
+                                  ];
+                                returns =
+                                  Some
+                                    (Scalar
+                                       ({
+                                          type_ = (Integer : type_);
+                                          minimum = Some 0;
+                                          format = None;
+                                          description =
+                                            "How many subscribers the emit \
+                                             reached.";
+                                        }
+                                         : scalar)
+                                      : returns);
+                                absent = Some true;
+                              }
+                               : signature);
+                       }
+                        : function_)
                      : gives);
                }
                 : wire_members_item);
@@ -8658,7 +8789,86 @@ let table : t =
                  member = "frames";
                  gives =
                    (Function
-                      ({ form = "function"; signature = None } : function_)
+                      ({
+                         form = "function";
+                         signature =
+                           Some
+                             ({
+                                parameters =
+                                  [
+                                    (Value
+                                       ({
+                                          parameter = "channel";
+                                          schema =
+                                            Some
+                                              (Reference
+                                                 ({
+                                                    ref =
+                                                      "https://xynolog.org/protocol/UnscopedChannelName.json";
+                                                    type_arguments = None;
+                                                  }
+                                                   : reference)
+                                                : schema);
+                                          required = true;
+                                          absent = None;
+                                        }
+                                         : value)
+                                      : parameters_item);
+                                  ];
+                                returns =
+                                  Some
+                                    (Stream
+                                       ({
+                                          stream =
+                                            (Reference
+                                               ({
+                                                  ref =
+                                                    "https://xynolog.org/protocol/Delivered.json";
+                                                  type_arguments =
+                                                    Some
+                                                      [
+                                                        ( "P",
+                                                          (Decided
+                                                             ({
+                                                                decided =
+                                                                  ({
+                                                                     by =
+                                                                       (By_parameter
+                                                                          ({
+                                                                             parameter =
+                                                                               "channel";
+                                                                           }
+                                                                            : by_parameter)
+                                                                         : by);
+                                                                     in_ =
+                                                                       (Channels
+                                                                         : in_);
+                                                                   }
+                                                                    : decided);
+                                                              }
+                                                               : item_value_schema)
+                                                            : type_arguments_value)
+                                                        );
+                                                      ];
+                                                }
+                                                 : reference)
+                                              : schema);
+                                          refused =
+                                            Some
+                                              ({
+                                                 ref =
+                                                   "https://xynolog.org/protocol/FrameRefusal.json";
+                                                 type_arguments = None;
+                                               }
+                                                : reference);
+                                        }
+                                         : returns_stream)
+                                      : returns);
+                                absent = None;
+                              }
+                               : signature);
+                       }
+                        : function_)
                      : gives);
                }
                 : wire_members_item);
@@ -8666,7 +8876,104 @@ let table : t =
                  member = "framesOf";
                  gives =
                    (Function
-                      ({ form = "function"; signature = None } : function_)
+                      ({
+                         form = "function";
+                         signature =
+                           Some
+                             ({
+                                parameters =
+                                  [
+                                    (Value
+                                       ({
+                                          parameter = "channel";
+                                          schema =
+                                            Some
+                                              (Reference
+                                                 ({
+                                                    ref =
+                                                      "https://xynolog.org/protocol/ScopedChannelName.json";
+                                                    type_arguments = None;
+                                                  }
+                                                   : reference)
+                                                : schema);
+                                          required = true;
+                                          absent = None;
+                                        }
+                                         : value)
+                                      : parameters_item);
+                                    (Value
+                                       ({
+                                          parameter = "resource";
+                                          schema =
+                                            Some
+                                              (Reference
+                                                 ({
+                                                    ref =
+                                                      "https://xynolog.org/protocol/ResourceId.json";
+                                                    type_arguments = None;
+                                                  }
+                                                   : reference)
+                                                : schema);
+                                          required = true;
+                                          absent = None;
+                                        }
+                                         : value)
+                                      : parameters_item);
+                                  ];
+                                returns =
+                                  Some
+                                    (Stream
+                                       ({
+                                          stream =
+                                            (Reference
+                                               ({
+                                                  ref =
+                                                    "https://xynolog.org/protocol/Delivered.json";
+                                                  type_arguments =
+                                                    Some
+                                                      [
+                                                        ( "P",
+                                                          (Decided
+                                                             ({
+                                                                decided =
+                                                                  ({
+                                                                     by =
+                                                                       (By_parameter
+                                                                          ({
+                                                                             parameter =
+                                                                               "channel";
+                                                                           }
+                                                                            : by_parameter)
+                                                                         : by);
+                                                                     in_ =
+                                                                       (Channels
+                                                                         : in_);
+                                                                   }
+                                                                    : decided);
+                                                              }
+                                                               : item_value_schema)
+                                                            : type_arguments_value)
+                                                        );
+                                                      ];
+                                                }
+                                                 : reference)
+                                              : schema);
+                                          refused =
+                                            Some
+                                              ({
+                                                 ref =
+                                                   "https://xynolog.org/protocol/FrameRefusal.json";
+                                                 type_arguments = None;
+                                               }
+                                                : reference);
+                                        }
+                                         : returns_stream)
+                                      : returns);
+                                absent = None;
+                              }
+                               : signature);
+                       }
+                        : function_)
                      : gives);
                }
                 : wire_members_item);
@@ -8674,31 +8981,108 @@ let table : t =
                  member = "request";
                  gives =
                    (Function
-                      ({ form = "function"; signature = None } : function_)
-                     : gives);
-               }
-                : wire_members_item);
-              ({
-                 member = "emitOn";
-                 gives =
-                   (Function
-                      ({ form = "function"; signature = None } : function_)
-                     : gives);
-               }
-                : wire_members_item);
-              ({
-                 member = "framesOn";
-                 gives =
-                   (Function
-                      ({ form = "function"; signature = None } : function_)
-                     : gives);
-               }
-                : wire_members_item);
-              ({
-                 member = "requestOf";
-                 gives =
-                   (Function
-                      ({ form = "function"; signature = None } : function_)
+                      ({
+                         form = "function";
+                         signature =
+                           Some
+                             ({
+                                parameters =
+                                  [
+                                    (Value
+                                       ({
+                                          parameter = "operation";
+                                          schema =
+                                            Some
+                                              (Reference
+                                                 ({
+                                                    ref =
+                                                      "https://xynolog.org/protocol/OperationName.json";
+                                                    type_arguments = None;
+                                                  }
+                                                   : reference)
+                                                : schema);
+                                          required = true;
+                                          absent = None;
+                                        }
+                                         : value)
+                                      : parameters_item);
+                                    (Value
+                                       ({
+                                          parameter = "payload";
+                                          schema =
+                                            Some
+                                              (Decided
+                                                 ({
+                                                    decided =
+                                                      ({
+                                                         by =
+                                                           (By_parameter
+                                                              ({
+                                                                 parameter =
+                                                                   "operation";
+                                                               }
+                                                                : by_parameter)
+                                                             : by);
+                                                         in_ = (Request : in_);
+                                                       }
+                                                        : decided);
+                                                  }
+                                                   : item_value_schema)
+                                                : schema);
+                                          required = true;
+                                          absent = None;
+                                        }
+                                         : value)
+                                      : parameters_item);
+                                    (Value
+                                       ({
+                                          parameter = "timeoutMs";
+                                          schema =
+                                            Some
+                                              (Scalar
+                                                 ({
+                                                    type_ = (Integer : type_);
+                                                    minimum = Some 1;
+                                                    format = None;
+                                                    description =
+                                                      "How long the request \
+                                                       has, from the call, to \
+                                                       be answered. Left out, \
+                                                       it is \
+                                                       client/timing.json's \
+                                                       busRequestTimeoutMs, as \
+                                                       the client keeps it.";
+                                                  }
+                                                   : scalar)
+                                                : schema);
+                                          required = false;
+                                          absent = None;
+                                        }
+                                         : value)
+                                      : parameters_item);
+                                  ];
+                                returns =
+                                  Some
+                                    (Decided
+                                       ({
+                                          decided =
+                                            ({
+                                               by =
+                                                 (By_parameter
+                                                    ({ parameter = "operation" }
+                                                      : by_parameter)
+                                                   : by);
+                                               in_ = (Result : in_);
+                                             }
+                                              : decided);
+                                        }
+                                         : item_value_schema)
+                                      : returns);
+                                absent = None;
+                              }
+                               : signature);
+                       }
+                        : function_)
                      : gives);
                }
                 : wire_members_item);

@@ -357,7 +357,7 @@ claimLoop claims = forever $ mask $ \restore -> do
       durability <- newTVarIO Nothing
       gate <- newMVar ()
       let make :: Completion result -> HeldJob result
-          make completion = HeldJob claims record metadata completion (Transport.frameTrace (Bus.deliveredFrame delivered)) state cancellationCell durability gate
+          make completion = HeldJob claims record metadata completion (Bus.deliveredTrace delivered) state cancellationCell durability gate
           job = case heldJobRecordJobType record of
             JobTypeMark -> HeldMark (make MarkCompletion)
             JobTypeYield -> HeldYield (make YieldCompletion)

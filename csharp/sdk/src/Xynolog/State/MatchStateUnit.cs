@@ -29,7 +29,7 @@ public sealed class MatchStateUnit : IStateUnit
                 if (!work.Active) return;
                 // A request that is not a search's names nothing to search for.
                 if (Bus.HeardOf<MatchSearchRequest>(carried) is Heard<MatchSearchRequest>.Delivered asked)
-                    work.Run(token => SearchAsync(asked.Payload, asked.Received.CorrelationId, token));
+                    work.Run(token => SearchAsync(asked.Payload, asked.CorrelationId, token));
             }
         }
     }

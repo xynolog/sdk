@@ -152,6 +152,7 @@ __all__ = [
     "ByteSource",
     "CacheStatus",
     "Cancelled",
+    "ChannelName",
     "ClaimOptions",
     "ClaimRefusal",
     "ClientConnectionStates",
@@ -164,9 +165,16 @@ __all__ = [
     "ClientOptionDefaultsDefaultsItemSchemaDateTimeType",
     "ClientOptionDefaultsDefaultsItemSchemaDecided",
     "ClientOptionDefaultsDefaultsItemSchemaDecidedDecided",
-    "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy",
+    "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember",
+    "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter",
+    "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn",
     "ClientOptionDefaultsDefaultsItemSchemaReference",
-    "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue",
+    "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided",
+    "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided",
+    "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember",
+    "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter",
+    "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn",
+    "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter",
     "ClientOptionDefaultsDefaultsItemSchemaTypeParameter",
     "ClientRefresh",
     "ClientRefreshQueriesItem",
@@ -312,6 +320,7 @@ __all__ = [
     "EntityTagChangedPayload",
     "EntityTypeAddedPayload",
     "EntityTypesProjection",
+    "Envelope",
     "EphemeralEventId",
     "ErrorData",
     "ErrorResponse",
@@ -456,6 +465,7 @@ __all__ = [
     "JobCreatedResultResponse",
     "JobDeclined",
     "JobDeclinedReason",
+    "JobEventKind",
     "JobFailCommand",
     "JobFailed",
     "JobFailedPayload",
@@ -609,6 +619,7 @@ __all__ = [
     "OneOrMoreStrings",
     "OneOrMoreUris",
     "OpenResource",
+    "OperationName",
     "OutputStream",
     "PdfClass",
     "PdfCoordinate",
@@ -681,6 +692,7 @@ __all__ = [
     "Runner",
     "Runtime",
     "RuntimeState",
+    "ScopedChannelName",
     "ScoredResource",
     "SdkTelemetryTelemetry",
     "SdkTelemetryTelemetryMetricsItem",
@@ -824,6 +836,7 @@ __all__ = [
     "TextualBody",
     "TraceCarrier",
     "UnitCursor",
+    "UnscopedChannelName",
     "UpdateAnnotationBodyRequest",
     "UploadProgress",
     "UploadProgressFinished",
@@ -3128,6 +3141,202 @@ class Cancelled(WireModel, frozen=True, extra="forbid"):
     reason: Annotated[str | None, Field(description="Why, for the launcher's diagnostics.")] = None
 
 
+type ChannelName = Annotated[
+    Literal[
+        "yield:created",
+        "yield:cloned",
+        "yield:updated",
+        "yield:moved",
+        "yield:representation-added",
+        "yield:representation-removed",
+        "yield:create",
+        "yield:clone-persist",
+        "yield:update",
+        "yield:clone",
+        "yield:clone-token-requested",
+        "yield:clone-resource-requested",
+        "yield:clone-create",
+        "yield:create-ok",
+        "yield:create-failed",
+        "yield:clone-persist-ok",
+        "yield:clone-persist-failed",
+        "yield:update-ok",
+        "yield:update-failed",
+        "yield:clone-token-generated",
+        "yield:clone-token-failed",
+        "yield:clone-resource-result",
+        "yield:clone-resource-failed",
+        "yield:clone-created",
+        "yield:clone-create-failed",
+        "mark:added",
+        "mark:removed",
+        "mark:body-updated",
+        "mark:entity-tag-added",
+        "mark:entity-tag-removed",
+        "mark:archived",
+        "mark:unarchived",
+        "mark:create-request",
+        "mark:delete",
+        "mark:update-body",
+        "mark:archive",
+        "mark:unarchive",
+        "mark:update-entity-types",
+        "mark:create-ok",
+        "mark:create-failed",
+        "mark:commit",
+        "mark:commit-ok",
+        "mark:commit-failed",
+        "mark:delete-ok",
+        "mark:delete-failed",
+        "mark:archive-ok",
+        "mark:archive-failed",
+        "mark:unarchive-ok",
+        "mark:unarchive-failed",
+        "mark:update-entity-types-ok",
+        "mark:update-entity-types-failed",
+        "mark:body-update-failed",
+        "mark:requested",
+        "mark:submit",
+        "mark:delegate-timeout",
+        "mark:create-error",
+        "mark:delete-error",
+        "bind:body-error",
+        "frame:entity-type-added",
+        "frame:tag-schema-added",
+        "frame:add-entity-type",
+        "frame:add-tag-schema",
+        "frame:entity-type-add-ok",
+        "frame:entity-type-add-failed",
+        "frame:tag-schema-add-ok",
+        "frame:tag-schema-add-failed",
+        "principal:profiled",
+        "principal:profile",
+        "bind:initiate",
+        "bind:update-body",
+        "bind:body-updated",
+        "bind:body-update-failed",
+        "match:search-requested",
+        "match:search-results",
+        "match:search-failed",
+        "match:resources-requested",
+        "match:resources-result",
+        "match:resources-failed",
+        "match:limits-requested",
+        "match:limits-result",
+        "match:limits-failed",
+        "gather:requested",
+        "gather:complete",
+        "gather:failed",
+        "gather:resource-requested",
+        "gather:resource-complete",
+        "gather:resource-failed",
+        "gather:summary-requested",
+        "gather:summary-result",
+        "gather:summary-failed",
+        "gather:referenced-by-requested",
+        "gather:referenced-by-result",
+        "gather:referenced-by-failed",
+        "gather:limits-requested",
+        "gather:limits-result",
+        "gather:limits-failed",
+        "browse:resource-requested",
+        "browse:resource-result",
+        "browse:resource-failed",
+        "browse:resources-requested",
+        "browse:resources-result",
+        "browse:resources-failed",
+        "browse:annotation-requested",
+        "browse:annotation-result",
+        "browse:annotation-failed",
+        "browse:events-requested",
+        "browse:events-result",
+        "browse:events-failed",
+        "browse:annotation-history-requested",
+        "browse:annotation-history-result",
+        "browse:annotation-history-failed",
+        "browse:entity-types-requested",
+        "browse:entity-types-result",
+        "browse:entity-types-failed",
+        "browse:tag-schemas-requested",
+        "browse:tag-schemas-result",
+        "browse:tag-schemas-failed",
+        "browse:engines-requested",
+        "browse:engines-result",
+        "browse:engines-failed",
+        "browse:profiles-requested",
+        "browse:profiles-result",
+        "browse:profiles-failed",
+        "browse:kb-requested",
+        "browse:kb-result",
+        "browse:kb-failed",
+        "browse:directory-requested",
+        "browse:directory-result",
+        "browse:directory-failed",
+        "browse:click",
+        "browse:resource-open",
+        "browse:resource-viewed",
+        "browse:entity-type-clicked",
+        "panel:toggle",
+        "panel:open",
+        "panel:close",
+        "shell:sidebar-toggle",
+        "tabs:close",
+        "tabs:reorder",
+        "nav:link-clicked",
+        "nav:push",
+        "nav:external",
+        "beckon:hover",
+        "beckon:focus",
+        "beckon:sparkle",
+        "job:started",
+        "job:assigned",
+        "job:completed",
+        "job:failed",
+        "job:start",
+        "job:assign",
+        "job:report-progress",
+        "job:complete",
+        "job:fail",
+        "job:checkpoint",
+        "job:queued",
+        "job:cancel-requested",
+        "job:cancel",
+        "job:limits-requested",
+        "job:limits-result",
+        "job:limits-failed",
+        "job:status-requested",
+        "job:create",
+        "job:claim",
+        "job:status-result",
+        "job:status-failed",
+        "job:created",
+        "job:create-failed",
+        "job:claimed",
+        "job:claim-failed",
+        "job:cancel-ok",
+        "job:cancel-failed",
+        "weave:applied",
+        "smelt:settled",
+        "weave:rebuild",
+        "weave:rebuild-ok",
+        "weave:rebuild-failed",
+        "smelt:rebuild-anchors",
+        "smelt:rebuild-anchors-ok",
+        "smelt:rebuild-anchors-failed",
+        "settings:theme-changed",
+        "settings:line-numbers-toggled",
+        "settings:locale-changed",
+        "settings:hover-delay-changed",
+        "bus:resume-gap",
+        "session:joined",
+        "session:left",
+    ],
+    Field(
+        description="A channel of the bus, by its name: each of bus/registry.json's channels, in its order. Which a channel is decides what it carries."
+    ),
+]
+
+
 class ClaimOptions(WireModel, frozen=True, extra="forbid"):
     """
     What a worker's claiming of jobs is told: the jobs it takes, and how long it waits for what it waits on. A wait left out is client/timing.json's of the same name.
@@ -3231,7 +3440,7 @@ class ClientDiscoveryAbsent(WireModel, frozen=True, extra="forbid"):
     ]
 
 
-class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue(WireModel, frozen=True, extra="forbid"):
+class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter(WireModel, frozen=True, extra="forbid"):
     type_parameter: Annotated[
         str,
         Field(
@@ -3239,6 +3448,49 @@ class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue(WireMode
             description="A type parameter of the state unit the member is of, by its name: what it is, the unit's maker says.",
         ),
     ]
+
+
+class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember(WireModel, frozen=True, extra="forbid"):
+    member: Annotated[
+        str,
+        Field(
+            description="A member beside the function, whose value is of an enum: the schema is what the function's `takes` names for it."
+        ),
+    ]
+
+
+class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter(WireModel, frozen=True, extra="forbid"):
+    parameter: Annotated[
+        str,
+        Field(
+            description="Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries."
+        ),
+    ]
+
+
+type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn = Annotated[
+    Literal["takes", "channels", "request", "result"],
+    Field(
+        description="The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
+    ),
+]
+
+
+class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided(WireModel, frozen=True, extra="forbid"):
+    """
+    What a value decides: the schema a table names for it.
+    """
+
+    by: Annotated[
+        ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember
+        | ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter,
+        Field(description="What decides it."),
+    ]
+    in_: Annotated[ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn, Field(alias="in")]
+
+
+class ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided(WireModel, frozen=True, extra="forbid"):
+    decided: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided
 
 
 class ClientOptionDefaultsDefaultsItemSchemaReference(WireModel, frozen=True, extra="forbid"):
@@ -3250,10 +3502,15 @@ class ClientOptionDefaultsDefaultsItemSchemaReference(WireModel, frozen=True, ex
         ),
     ]
     type_arguments: Annotated[
-        dict[str, ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue] | None,
+        dict[
+            str,
+            ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter
+            | ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided,
+        ]
+        | None,
         Field(
             alias="typeArguments",
-            description="What each of the client type's type parameters is here, by its name: a type parameter of the unit it is given in, one for each the client type's x-xynolog-typeParameters states, and only where it states any.",
+            description="What each of the client type's type parameters is here, by its name: a type parameter of the unit it is given in, or a schema a value decides; one for each the client type's x-xynolog-typeParameters states, and only where it states any.",
         ),
     ] = None
 
@@ -3282,12 +3539,30 @@ class ClientOptionDefaultsDefaultsItemSchemaTypeParameter(WireModel, frozen=True
     ]
 
 
-class ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy(WireModel, frozen=True, extra="forbid"):
-    """
-    What decides it.
-    """
+class ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember(WireModel, frozen=True, extra="forbid"):
+    member: Annotated[
+        str,
+        Field(
+            description="A member beside the function, whose value is of an enum: the schema is what the function's `takes` names for it."
+        ),
+    ]
 
-    member: Annotated[str, Field(description="A member beside the function, whose value is of an enum.")]
+
+class ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter(WireModel, frozen=True, extra="forbid"):
+    parameter: Annotated[
+        str,
+        Field(
+            description="Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries."
+        ),
+    ]
+
+
+type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn = Annotated[
+    Literal["takes", "channels", "request", "result"],
+    Field(
+        description="The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
+    ),
+]
 
 
 class ClientOptionDefaultsDefaultsItemSchemaDecidedDecided(WireModel, frozen=True, extra="forbid"):
@@ -3295,14 +3570,11 @@ class ClientOptionDefaultsDefaultsItemSchemaDecidedDecided(WireModel, frozen=Tru
     What a value decides: the schema a table names for it.
     """
 
-    by: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy
-    in_: Annotated[
-        Literal["takes"],
-        Field(
-            alias="in",
-            description="The table that names the schema: `takes`, the function's own, by each of the enum's values in its order.",
-        ),
+    by: Annotated[
+        ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember | ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter,
+        Field(description="What decides it."),
     ]
+    in_: Annotated[ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn, Field(alias="in")]
 
 
 class ClientOptionDefaultsDefaultsItemSchemaDecided(WireModel, frozen=True, extra="forbid"):
@@ -5043,6 +5315,18 @@ class EntityTypesProjection(WireModel, frozen=True, extra="forbid"):
     """
 
     entity_types: Annotated[list[str], Field(alias="entityTypes", description="Every entity type added, each once, sorted.")]
+
+
+class Envelope(WireModel, frozen=True, extra="forbid"):
+    """
+    What a frame carries beside its channel and its payload, as an emitter gives it: BusFrame's correlation id, and the scope it is published on, each absent when the frame carries none.
+    """
+
+    correlation_id: Annotated[
+        str | None,
+        Field(alias="correlationId", description="The request this frame answers. Present on correlated replies; absent otherwise."),
+    ] = None
+    scope: Annotated[ResourceId | None, Field(description="The resource scope to publish the frame on; absent to publish on none.")] = None
 
 
 class ErrorResponse(WireModel, frozen=True):
@@ -7338,6 +7622,14 @@ class JobCreatedResult(WireModel, frozen=True):
     response: JobCreatedResultResponse
 
 
+type JobEventKind = Annotated[
+    Literal["created", "progress", "failed", "refused", "complete"],
+    Field(
+        description="What a delegation's event reports of its job (contract/JOBS.md): created, the queue's naming of the job; progress; failed, a failure the queue will try again; refused, a frame of the job's that was refused; or complete, its completion."
+    ),
+]
+
+
 class JobFailCommand(WireModel, frozen=True):
     """
     Command to mark a job as failed
@@ -8757,6 +9049,56 @@ class OpenResource(WireModel, frozen=True):
     ] = None
 
 
+type OperationName = Annotated[
+    Literal[
+        "bind:update-body",
+        "browse:resource-requested",
+        "browse:resources-requested",
+        "browse:annotation-requested",
+        "browse:annotation-history-requested",
+        "browse:events-requested",
+        "browse:entity-types-requested",
+        "browse:tag-schemas-requested",
+        "browse:engines-requested",
+        "browse:profiles-requested",
+        "browse:kb-requested",
+        "browse:directory-requested",
+        "frame:add-entity-type",
+        "frame:add-tag-schema",
+        "gather:requested",
+        "gather:resource-requested",
+        "gather:summary-requested",
+        "gather:referenced-by-requested",
+        "gather:limits-requested",
+        "job:create",
+        "job:status-requested",
+        "job:limits-requested",
+        "job:cancel-requested",
+        "job:claim",
+        "mark:create-request",
+        "mark:commit",
+        "mark:delete",
+        "mark:archive",
+        "mark:unarchive",
+        "mark:update-entity-types",
+        "match:search-requested",
+        "match:resources-requested",
+        "match:limits-requested",
+        "weave:rebuild",
+        "smelt:rebuild-anchors",
+        "yield:create",
+        "yield:clone-persist",
+        "yield:update",
+        "yield:clone-create",
+        "yield:clone-resource-requested",
+        "yield:clone-token-requested",
+    ],
+    Field(
+        description="A request/reply operation of the bus, by its request channel: each of bus/registry.json's operations, in its order. Which an operation is decides what its request, its result and its failure carry."
+    ),
+]
+
+
 class PdfCoordinate(WireModel, frozen=True, extra="forbid"):
     """
     A rectangle on a page of a PDF, in PDF points, from the page's bottom-left corner with y increasing upward: what an RFC 3778 fragment selector names.
@@ -9537,6 +9879,27 @@ type RunService = Annotated[
     Literal["archivist", "dispatcher", "gateway", "librarian", "smelter", "weaver", "worker"],
     Field(
         description="One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as service-telemetry/telemetry.json names them. The reader holds the two lists to each other."
+    ),
+]
+
+type ScopedChannelName = Annotated[
+    Literal[
+        "yield:representation-added",
+        "yield:representation-removed",
+        "mark:added",
+        "mark:removed",
+        "mark:body-updated",
+        "mark:entity-tag-added",
+        "mark:entity-tag-removed",
+        "mark:archived",
+        "mark:unarchived",
+        "job:started",
+        "job:assigned",
+        "job:completed",
+        "job:failed",
+    ],
+    Field(
+        description="A channel a resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` lists, in the registry's order. One is read for a resource."
     ),
 ]
 
@@ -10994,6 +11357,189 @@ class TraceCarrier(WireModel, frozen=True, extra="forbid"):
 
     traceparent: Annotated[str, Field(description="W3C `traceparent` (`00-<traceId>-<spanId>-<flags>`).")]
     tracestate: Annotated[str | None, Field(description="W3C `tracestate`, when the trace has one.")] = None
+
+
+type UnscopedChannelName = Annotated[
+    Literal[
+        "yield:created",
+        "yield:cloned",
+        "yield:updated",
+        "yield:moved",
+        "yield:create",
+        "yield:clone-persist",
+        "yield:update",
+        "yield:clone",
+        "yield:clone-token-requested",
+        "yield:clone-resource-requested",
+        "yield:clone-create",
+        "yield:create-ok",
+        "yield:create-failed",
+        "yield:clone-persist-ok",
+        "yield:clone-persist-failed",
+        "yield:update-ok",
+        "yield:update-failed",
+        "yield:clone-token-generated",
+        "yield:clone-token-failed",
+        "yield:clone-resource-result",
+        "yield:clone-resource-failed",
+        "yield:clone-created",
+        "yield:clone-create-failed",
+        "mark:create-request",
+        "mark:delete",
+        "mark:update-body",
+        "mark:archive",
+        "mark:unarchive",
+        "mark:update-entity-types",
+        "mark:create-ok",
+        "mark:create-failed",
+        "mark:commit",
+        "mark:commit-ok",
+        "mark:commit-failed",
+        "mark:delete-ok",
+        "mark:delete-failed",
+        "mark:archive-ok",
+        "mark:archive-failed",
+        "mark:unarchive-ok",
+        "mark:unarchive-failed",
+        "mark:update-entity-types-ok",
+        "mark:update-entity-types-failed",
+        "mark:body-update-failed",
+        "mark:requested",
+        "mark:submit",
+        "mark:delegate-timeout",
+        "mark:create-error",
+        "mark:delete-error",
+        "bind:body-error",
+        "frame:entity-type-added",
+        "frame:tag-schema-added",
+        "frame:add-entity-type",
+        "frame:add-tag-schema",
+        "frame:entity-type-add-ok",
+        "frame:entity-type-add-failed",
+        "frame:tag-schema-add-ok",
+        "frame:tag-schema-add-failed",
+        "principal:profiled",
+        "principal:profile",
+        "bind:initiate",
+        "bind:update-body",
+        "bind:body-updated",
+        "bind:body-update-failed",
+        "match:search-requested",
+        "match:search-results",
+        "match:search-failed",
+        "match:resources-requested",
+        "match:resources-result",
+        "match:resources-failed",
+        "match:limits-requested",
+        "match:limits-result",
+        "match:limits-failed",
+        "gather:requested",
+        "gather:complete",
+        "gather:failed",
+        "gather:resource-requested",
+        "gather:resource-complete",
+        "gather:resource-failed",
+        "gather:summary-requested",
+        "gather:summary-result",
+        "gather:summary-failed",
+        "gather:referenced-by-requested",
+        "gather:referenced-by-result",
+        "gather:referenced-by-failed",
+        "gather:limits-requested",
+        "gather:limits-result",
+        "gather:limits-failed",
+        "browse:resource-requested",
+        "browse:resource-result",
+        "browse:resource-failed",
+        "browse:resources-requested",
+        "browse:resources-result",
+        "browse:resources-failed",
+        "browse:annotation-requested",
+        "browse:annotation-result",
+        "browse:annotation-failed",
+        "browse:events-requested",
+        "browse:events-result",
+        "browse:events-failed",
+        "browse:annotation-history-requested",
+        "browse:annotation-history-result",
+        "browse:annotation-history-failed",
+        "browse:entity-types-requested",
+        "browse:entity-types-result",
+        "browse:entity-types-failed",
+        "browse:tag-schemas-requested",
+        "browse:tag-schemas-result",
+        "browse:tag-schemas-failed",
+        "browse:engines-requested",
+        "browse:engines-result",
+        "browse:engines-failed",
+        "browse:profiles-requested",
+        "browse:profiles-result",
+        "browse:profiles-failed",
+        "browse:kb-requested",
+        "browse:kb-result",
+        "browse:kb-failed",
+        "browse:directory-requested",
+        "browse:directory-result",
+        "browse:directory-failed",
+        "browse:click",
+        "browse:resource-open",
+        "browse:resource-viewed",
+        "browse:entity-type-clicked",
+        "panel:toggle",
+        "panel:open",
+        "panel:close",
+        "shell:sidebar-toggle",
+        "tabs:close",
+        "tabs:reorder",
+        "nav:link-clicked",
+        "nav:push",
+        "nav:external",
+        "beckon:hover",
+        "beckon:focus",
+        "beckon:sparkle",
+        "job:start",
+        "job:assign",
+        "job:report-progress",
+        "job:complete",
+        "job:fail",
+        "job:checkpoint",
+        "job:queued",
+        "job:cancel-requested",
+        "job:cancel",
+        "job:limits-requested",
+        "job:limits-result",
+        "job:limits-failed",
+        "job:status-requested",
+        "job:create",
+        "job:claim",
+        "job:status-result",
+        "job:status-failed",
+        "job:created",
+        "job:create-failed",
+        "job:claimed",
+        "job:claim-failed",
+        "job:cancel-ok",
+        "job:cancel-failed",
+        "weave:applied",
+        "smelt:settled",
+        "weave:rebuild",
+        "weave:rebuild-ok",
+        "weave:rebuild-failed",
+        "smelt:rebuild-anchors",
+        "smelt:rebuild-anchors-ok",
+        "smelt:rebuild-anchors-failed",
+        "settings:theme-changed",
+        "settings:line-numbers-toggled",
+        "settings:locale-changed",
+        "settings:hover-delay-changed",
+        "bus:resume-gap",
+        "session:joined",
+        "session:left",
+    ],
+    Field(
+        description="A channel no resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` does not list, in the registry's order. One is read for no resource."
+    ),
+]
 
 
 class UpdateAnnotationBodyRequest(WireModel, frozen=True):

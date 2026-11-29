@@ -8,6 +8,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `api.JobEventKind`, Protocol's kinds of a delegation's event. A
+  `JobEvent`'s JSON names its kind by it.
 - A type for ten of Protocol's tables that no service keeps, each typed by
   the table's own schema: `ClientDiscoveryAbsent`, `ClientRefresh`,
   `ClientTesting`, `ControlCli`, `ErrorsCodes`, `IdentifiersKinds`,
@@ -58,6 +60,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Envelope` and `Delivered` are held to their schemas by a census. `Envelope`
+  stays written by hand, holding zero values where `api.Envelope` holds nil
+  pointers, as `Delivered`'s `UserID` does.
 - **Breaking:** `SessionFromKeptConfig` and `ResumeConfig` take `Validate
   *bool` in place of `SkipAskingWhoTokenIs bool`. Left nil, the session asks
   the gateway who its token is, as Protocol's `client/option-defaults.json`

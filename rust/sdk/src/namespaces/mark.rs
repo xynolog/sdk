@@ -10,7 +10,7 @@ use crate::channels::{
 };
 use crate::client::Links;
 use crate::errors::XynologError;
-use crate::transport::Envelope;
+use crate::types::Envelope;
 use crate::types::{AnnotationId, ResourceId};
 use crate::types::{
     AnnotationSelector, CreateAnnotationRequest, MarkArchiveCommand, MarkCreateOkResponse,

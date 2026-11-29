@@ -46,7 +46,7 @@ import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Transport (Carried (..))
 import Xynolog.Internal.Transport qualified as Transport
 import Xynolog.Transport.Facts (userField)
-import Xynolog.Types (BusFrame (..), BusFramePayload (..), ConnectionState (..), Fault (..), FrameRefusal (..), FrameRefusalReason (..), ResourceId, UserId)
+import Xynolog.Types (BusFrame (..), BusFramePayload (..), ConnectionState (..), Fault (..), FrameRefusal (..), FrameRefusalReason (..), ResourceId, TraceCarrier, UserId)
 
 data BusOptions = BusOptions
   { -- | Monotonic nanoseconds in the wait's coordinate system.
@@ -59,10 +59,14 @@ data BusOptions = BusOptions
 
 data Bus = Bus BusOptions Transport.Transport
 
+-- | A frame delivered on a channel, its payload decoded: with its envelope, who emitted it and the
+-- trace it was sent under, each absent when the frame carries none.
 data Delivered payload = Delivered
   { deliveredPayload :: payload,
-    deliveredFrame :: Transport.Frame,
-    emittedBy :: Maybe UserId
+    deliveredCorrelationId :: Maybe Text,
+    deliveredScope :: Maybe ResourceId,
+    deliveredUserId :: Maybe UserId,
+    deliveredTrace :: Maybe TraceCarrier
   }
   deriving (Eq, Show)
 
@@ -90,7 +94,9 @@ decoded channel (Transport.Arrived frame) =
         Nothing -> Right Nothing
         Just value -> case fromJSON value of Success user -> Right (Just user); Error _ -> Left ()
    in case (decodePayload channel (Object raw), identity) of
-        (Right payload, Right user) -> Heard (Delivered payload frame user)
+        (Right payload, Right user) ->
+          let wire = Transport.wireFrame frame
+           in Heard (Delivered payload (busFrameCorrelationId wire) (busFrameScope wire) user (Transport.frameTrace frame))
         _ ->
           let issue = case Required.faultChannel (channelName channel) (Object raw) of
                 Just value -> value

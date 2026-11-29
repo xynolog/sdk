@@ -2434,6 +2434,210 @@ type Cancelled struct {
 	Reason *string `json:"reason,omitempty"`
 }
 
+// ChannelName A channel of the bus, by its name: each of bus/registry.json's
+// channels, in its order. Which a channel is decides what it carries.
+type ChannelName string
+
+// The values of ChannelName.
+const (
+	ChannelNameYieldCreated                     ChannelName = "yield:created"
+	ChannelNameYieldCloned                      ChannelName = "yield:cloned"
+	ChannelNameYieldUpdated                     ChannelName = "yield:updated"
+	ChannelNameYieldMoved                       ChannelName = "yield:moved"
+	ChannelNameYieldRepresentationAdded         ChannelName = "yield:representation-added"
+	ChannelNameYieldRepresentationRemoved       ChannelName = "yield:representation-removed"
+	ChannelNameYieldCreate                      ChannelName = "yield:create"
+	ChannelNameYieldClonePersist                ChannelName = "yield:clone-persist"
+	ChannelNameYieldUpdate                      ChannelName = "yield:update"
+	ChannelNameYieldClone                       ChannelName = "yield:clone"
+	ChannelNameYieldCloneTokenRequested         ChannelName = "yield:clone-token-requested"
+	ChannelNameYieldCloneResourceRequested      ChannelName = "yield:clone-resource-requested"
+	ChannelNameYieldCloneCreate                 ChannelName = "yield:clone-create"
+	ChannelNameYieldCreateOk                    ChannelName = "yield:create-ok"
+	ChannelNameYieldCreateFailed                ChannelName = "yield:create-failed"
+	ChannelNameYieldClonePersistOk              ChannelName = "yield:clone-persist-ok"
+	ChannelNameYieldClonePersistFailed          ChannelName = "yield:clone-persist-failed"
+	ChannelNameYieldUpdateOk                    ChannelName = "yield:update-ok"
+	ChannelNameYieldUpdateFailed                ChannelName = "yield:update-failed"
+	ChannelNameYieldCloneTokenGenerated         ChannelName = "yield:clone-token-generated"
+	ChannelNameYieldCloneTokenFailed            ChannelName = "yield:clone-token-failed"
+	ChannelNameYieldCloneResourceResult         ChannelName = "yield:clone-resource-result"
+	ChannelNameYieldCloneResourceFailed         ChannelName = "yield:clone-resource-failed"
+	ChannelNameYieldCloneCreated                ChannelName = "yield:clone-created"
+	ChannelNameYieldCloneCreateFailed           ChannelName = "yield:clone-create-failed"
+	ChannelNameMarkAdded                        ChannelName = "mark:added"
+	ChannelNameMarkRemoved                      ChannelName = "mark:removed"
+	ChannelNameMarkBodyUpdated                  ChannelName = "mark:body-updated"
+	ChannelNameMarkEntityTagAdded               ChannelName = "mark:entity-tag-added"
+	ChannelNameMarkEntityTagRemoved             ChannelName = "mark:entity-tag-removed"
+	ChannelNameMarkArchived                     ChannelName = "mark:archived"
+	ChannelNameMarkUnarchived                   ChannelName = "mark:unarchived"
+	ChannelNameMarkCreateRequest                ChannelName = "mark:create-request"
+	ChannelNameMarkDelete                       ChannelName = "mark:delete"
+	ChannelNameMarkUpdateBody                   ChannelName = "mark:update-body"
+	ChannelNameMarkArchive                      ChannelName = "mark:archive"
+	ChannelNameMarkUnarchive                    ChannelName = "mark:unarchive"
+	ChannelNameMarkUpdateEntityTypes            ChannelName = "mark:update-entity-types"
+	ChannelNameMarkCreateOk                     ChannelName = "mark:create-ok"
+	ChannelNameMarkCreateFailed                 ChannelName = "mark:create-failed"
+	ChannelNameMarkCommit                       ChannelName = "mark:commit"
+	ChannelNameMarkCommitOk                     ChannelName = "mark:commit-ok"
+	ChannelNameMarkCommitFailed                 ChannelName = "mark:commit-failed"
+	ChannelNameMarkDeleteOk                     ChannelName = "mark:delete-ok"
+	ChannelNameMarkDeleteFailed                 ChannelName = "mark:delete-failed"
+	ChannelNameMarkArchiveOk                    ChannelName = "mark:archive-ok"
+	ChannelNameMarkArchiveFailed                ChannelName = "mark:archive-failed"
+	ChannelNameMarkUnarchiveOk                  ChannelName = "mark:unarchive-ok"
+	ChannelNameMarkUnarchiveFailed              ChannelName = "mark:unarchive-failed"
+	ChannelNameMarkUpdateEntityTypesOk          ChannelName = "mark:update-entity-types-ok"
+	ChannelNameMarkUpdateEntityTypesFailed      ChannelName = "mark:update-entity-types-failed"
+	ChannelNameMarkBodyUpdateFailed             ChannelName = "mark:body-update-failed"
+	ChannelNameMarkRequested                    ChannelName = "mark:requested"
+	ChannelNameMarkSubmit                       ChannelName = "mark:submit"
+	ChannelNameMarkDelegateTimeout              ChannelName = "mark:delegate-timeout"
+	ChannelNameMarkCreateError                  ChannelName = "mark:create-error"
+	ChannelNameMarkDeleteError                  ChannelName = "mark:delete-error"
+	ChannelNameBindBodyError                    ChannelName = "bind:body-error"
+	ChannelNameFrameEntityTypeAdded             ChannelName = "frame:entity-type-added"
+	ChannelNameFrameTagSchemaAdded              ChannelName = "frame:tag-schema-added"
+	ChannelNameFrameAddEntityType               ChannelName = "frame:add-entity-type"
+	ChannelNameFrameAddTagSchema                ChannelName = "frame:add-tag-schema"
+	ChannelNameFrameEntityTypeAddOk             ChannelName = "frame:entity-type-add-ok"
+	ChannelNameFrameEntityTypeAddFailed         ChannelName = "frame:entity-type-add-failed"
+	ChannelNameFrameTagSchemaAddOk              ChannelName = "frame:tag-schema-add-ok"
+	ChannelNameFrameTagSchemaAddFailed          ChannelName = "frame:tag-schema-add-failed"
+	ChannelNamePrincipalProfiled                ChannelName = "principal:profiled"
+	ChannelNamePrincipalProfile                 ChannelName = "principal:profile"
+	ChannelNameBindInitiate                     ChannelName = "bind:initiate"
+	ChannelNameBindUpdateBody                   ChannelName = "bind:update-body"
+	ChannelNameBindBodyUpdated                  ChannelName = "bind:body-updated"
+	ChannelNameBindBodyUpdateFailed             ChannelName = "bind:body-update-failed"
+	ChannelNameMatchSearchRequested             ChannelName = "match:search-requested"
+	ChannelNameMatchSearchResults               ChannelName = "match:search-results"
+	ChannelNameMatchSearchFailed                ChannelName = "match:search-failed"
+	ChannelNameMatchResourcesRequested          ChannelName = "match:resources-requested"
+	ChannelNameMatchResourcesResult             ChannelName = "match:resources-result"
+	ChannelNameMatchResourcesFailed             ChannelName = "match:resources-failed"
+	ChannelNameMatchLimitsRequested             ChannelName = "match:limits-requested"
+	ChannelNameMatchLimitsResult                ChannelName = "match:limits-result"
+	ChannelNameMatchLimitsFailed                ChannelName = "match:limits-failed"
+	ChannelNameGatherRequested                  ChannelName = "gather:requested"
+	ChannelNameGatherComplete                   ChannelName = "gather:complete"
+	ChannelNameGatherFailed                     ChannelName = "gather:failed"
+	ChannelNameGatherResourceRequested          ChannelName = "gather:resource-requested"
+	ChannelNameGatherResourceComplete           ChannelName = "gather:resource-complete"
+	ChannelNameGatherResourceFailed             ChannelName = "gather:resource-failed"
+	ChannelNameGatherSummaryRequested           ChannelName = "gather:summary-requested"
+	ChannelNameGatherSummaryResult              ChannelName = "gather:summary-result"
+	ChannelNameGatherSummaryFailed              ChannelName = "gather:summary-failed"
+	ChannelNameGatherReferencedByRequested      ChannelName = "gather:referenced-by-requested"
+	ChannelNameGatherReferencedByResult         ChannelName = "gather:referenced-by-result"
+	ChannelNameGatherReferencedByFailed         ChannelName = "gather:referenced-by-failed"
+	ChannelNameGatherLimitsRequested            ChannelName = "gather:limits-requested"
+	ChannelNameGatherLimitsResult               ChannelName = "gather:limits-result"
+	ChannelNameGatherLimitsFailed               ChannelName = "gather:limits-failed"
+	ChannelNameBrowseResourceRequested          ChannelName = "browse:resource-requested"
+	ChannelNameBrowseResourceResult             ChannelName = "browse:resource-result"
+	ChannelNameBrowseResourceFailed             ChannelName = "browse:resource-failed"
+	ChannelNameBrowseResourcesRequested         ChannelName = "browse:resources-requested"
+	ChannelNameBrowseResourcesResult            ChannelName = "browse:resources-result"
+	ChannelNameBrowseResourcesFailed            ChannelName = "browse:resources-failed"
+	ChannelNameBrowseAnnotationRequested        ChannelName = "browse:annotation-requested"
+	ChannelNameBrowseAnnotationResult           ChannelName = "browse:annotation-result"
+	ChannelNameBrowseAnnotationFailed           ChannelName = "browse:annotation-failed"
+	ChannelNameBrowseEventsRequested            ChannelName = "browse:events-requested"
+	ChannelNameBrowseEventsResult               ChannelName = "browse:events-result"
+	ChannelNameBrowseEventsFailed               ChannelName = "browse:events-failed"
+	ChannelNameBrowseAnnotationHistoryRequested ChannelName = "browse:annotation-history-requested"
+	ChannelNameBrowseAnnotationHistoryResult    ChannelName = "browse:annotation-history-result"
+	ChannelNameBrowseAnnotationHistoryFailed    ChannelName = "browse:annotation-history-failed"
+	ChannelNameBrowseEntityTypesRequested       ChannelName = "browse:entity-types-requested"
+	ChannelNameBrowseEntityTypesResult          ChannelName = "browse:entity-types-result"
+	ChannelNameBrowseEntityTypesFailed          ChannelName = "browse:entity-types-failed"
+	ChannelNameBrowseTagSchemasRequested        ChannelName = "browse:tag-schemas-requested"
+	ChannelNameBrowseTagSchemasResult           ChannelName = "browse:tag-schemas-result"
+	ChannelNameBrowseTagSchemasFailed           ChannelName = "browse:tag-schemas-failed"
+	ChannelNameBrowseEnginesRequested           ChannelName = "browse:engines-requested"
+	ChannelNameBrowseEnginesResult              ChannelName = "browse:engines-result"
+	ChannelNameBrowseEnginesFailed              ChannelName = "browse:engines-failed"
+	ChannelNameBrowseProfilesRequested          ChannelName = "browse:profiles-requested"
+	ChannelNameBrowseProfilesResult             ChannelName = "browse:profiles-result"
+	ChannelNameBrowseProfilesFailed             ChannelName = "browse:profiles-failed"
+	ChannelNameBrowseKbRequested                ChannelName = "browse:kb-requested"
+	ChannelNameBrowseKbResult                   ChannelName = "browse:kb-result"
+	ChannelNameBrowseKbFailed                   ChannelName = "browse:kb-failed"
+	ChannelNameBrowseDirectoryRequested         ChannelName = "browse:directory-requested"
+	ChannelNameBrowseDirectoryResult            ChannelName = "browse:directory-result"
+	ChannelNameBrowseDirectoryFailed            ChannelName = "browse:directory-failed"
+	ChannelNameBrowseClick                      ChannelName = "browse:click"
+	ChannelNameBrowseResourceOpen               ChannelName = "browse:resource-open"
+	ChannelNameBrowseResourceViewed             ChannelName = "browse:resource-viewed"
+	ChannelNameBrowseEntityTypeClicked          ChannelName = "browse:entity-type-clicked"
+	ChannelNamePanelToggle                      ChannelName = "panel:toggle"
+	ChannelNamePanelOpen                        ChannelName = "panel:open"
+	ChannelNamePanelClose                       ChannelName = "panel:close"
+	ChannelNameShellSidebarToggle               ChannelName = "shell:sidebar-toggle"
+	ChannelNameTabsClose                        ChannelName = "tabs:close"
+	ChannelNameTabsReorder                      ChannelName = "tabs:reorder"
+	ChannelNameNavLinkClicked                   ChannelName = "nav:link-clicked"
+	ChannelNameNavPush                          ChannelName = "nav:push"
+	ChannelNameNavExternal                      ChannelName = "nav:external"
+	ChannelNameBeckonHover                      ChannelName = "beckon:hover"
+	ChannelNameBeckonFocus                      ChannelName = "beckon:focus"
+	ChannelNameBeckonSparkle                    ChannelName = "beckon:sparkle"
+	ChannelNameJobStarted                       ChannelName = "job:started"
+	ChannelNameJobAssigned                      ChannelName = "job:assigned"
+	ChannelNameJobCompleted                     ChannelName = "job:completed"
+	ChannelNameJobFailed                        ChannelName = "job:failed"
+	ChannelNameJobStart                         ChannelName = "job:start"
+	ChannelNameJobAssign                        ChannelName = "job:assign"
+	ChannelNameJobReportProgress                ChannelName = "job:report-progress"
+	ChannelNameJobComplete                      ChannelName = "job:complete"
+	ChannelNameJobFail                          ChannelName = "job:fail"
+	ChannelNameJobCheckpoint                    ChannelName = "job:checkpoint"
+	ChannelNameJobQueued                        ChannelName = "job:queued"
+	ChannelNameJobCancelRequested               ChannelName = "job:cancel-requested"
+	ChannelNameJobCancel                        ChannelName = "job:cancel"
+	ChannelNameJobLimitsRequested               ChannelName = "job:limits-requested"
+	ChannelNameJobLimitsResult                  ChannelName = "job:limits-result"
+	ChannelNameJobLimitsFailed                  ChannelName = "job:limits-failed"
+	ChannelNameJobStatusRequested               ChannelName = "job:status-requested"
+	ChannelNameJobCreate                        ChannelName = "job:create"
+	ChannelNameJobClaim                         ChannelName = "job:claim"
+	ChannelNameJobStatusResult                  ChannelName = "job:status-result"
+	ChannelNameJobStatusFailed                  ChannelName = "job:status-failed"
+	ChannelNameJobCreated                       ChannelName = "job:created"
+	ChannelNameJobCreateFailed                  ChannelName = "job:create-failed"
+	ChannelNameJobClaimed                       ChannelName = "job:claimed"
+	ChannelNameJobClaimFailed                   ChannelName = "job:claim-failed"
+	ChannelNameJobCancelOk                      ChannelName = "job:cancel-ok"
+	ChannelNameJobCancelFailed                  ChannelName = "job:cancel-failed"
+	ChannelNameWeaveApplied                     ChannelName = "weave:applied"
+	ChannelNameSmeltSettled                     ChannelName = "smelt:settled"
+	ChannelNameWeaveRebuild                     ChannelName = "weave:rebuild"
+	ChannelNameWeaveRebuildOk                   ChannelName = "weave:rebuild-ok"
+	ChannelNameWeaveRebuildFailed               ChannelName = "weave:rebuild-failed"
+	ChannelNameSmeltRebuildAnchors              ChannelName = "smelt:rebuild-anchors"
+	ChannelNameSmeltRebuildAnchorsOk            ChannelName = "smelt:rebuild-anchors-ok"
+	ChannelNameSmeltRebuildAnchorsFailed        ChannelName = "smelt:rebuild-anchors-failed"
+	ChannelNameSettingsThemeChanged             ChannelName = "settings:theme-changed"
+	ChannelNameSettingsLineNumbersToggled       ChannelName = "settings:line-numbers-toggled"
+	ChannelNameSettingsLocaleChanged            ChannelName = "settings:locale-changed"
+	ChannelNameSettingsHoverDelayChanged        ChannelName = "settings:hover-delay-changed"
+	ChannelNameBusResumeGap                     ChannelName = "bus:resume-gap"
+	ChannelNameSessionJoined                    ChannelName = "session:joined"
+	ChannelNameSessionLeft                      ChannelName = "session:left"
+)
+
+// Valid is whether e is one of ChannelName's values.
+func (e ChannelName) Valid() bool {
+	switch e {
+	case ChannelNameYieldCreated, ChannelNameYieldCloned, ChannelNameYieldUpdated, ChannelNameYieldMoved, ChannelNameYieldRepresentationAdded, ChannelNameYieldRepresentationRemoved, ChannelNameYieldCreate, ChannelNameYieldClonePersist, ChannelNameYieldUpdate, ChannelNameYieldClone, ChannelNameYieldCloneTokenRequested, ChannelNameYieldCloneResourceRequested, ChannelNameYieldCloneCreate, ChannelNameYieldCreateOk, ChannelNameYieldCreateFailed, ChannelNameYieldClonePersistOk, ChannelNameYieldClonePersistFailed, ChannelNameYieldUpdateOk, ChannelNameYieldUpdateFailed, ChannelNameYieldCloneTokenGenerated, ChannelNameYieldCloneTokenFailed, ChannelNameYieldCloneResourceResult, ChannelNameYieldCloneResourceFailed, ChannelNameYieldCloneCreated, ChannelNameYieldCloneCreateFailed, ChannelNameMarkAdded, ChannelNameMarkRemoved, ChannelNameMarkBodyUpdated, ChannelNameMarkEntityTagAdded, ChannelNameMarkEntityTagRemoved, ChannelNameMarkArchived, ChannelNameMarkUnarchived, ChannelNameMarkCreateRequest, ChannelNameMarkDelete, ChannelNameMarkUpdateBody, ChannelNameMarkArchive, ChannelNameMarkUnarchive, ChannelNameMarkUpdateEntityTypes, ChannelNameMarkCreateOk, ChannelNameMarkCreateFailed, ChannelNameMarkCommit, ChannelNameMarkCommitOk, ChannelNameMarkCommitFailed, ChannelNameMarkDeleteOk, ChannelNameMarkDeleteFailed, ChannelNameMarkArchiveOk, ChannelNameMarkArchiveFailed, ChannelNameMarkUnarchiveOk, ChannelNameMarkUnarchiveFailed, ChannelNameMarkUpdateEntityTypesOk, ChannelNameMarkUpdateEntityTypesFailed, ChannelNameMarkBodyUpdateFailed, ChannelNameMarkRequested, ChannelNameMarkSubmit, ChannelNameMarkDelegateTimeout, ChannelNameMarkCreateError, ChannelNameMarkDeleteError, ChannelNameBindBodyError, ChannelNameFrameEntityTypeAdded, ChannelNameFrameTagSchemaAdded, ChannelNameFrameAddEntityType, ChannelNameFrameAddTagSchema, ChannelNameFrameEntityTypeAddOk, ChannelNameFrameEntityTypeAddFailed, ChannelNameFrameTagSchemaAddOk, ChannelNameFrameTagSchemaAddFailed, ChannelNamePrincipalProfiled, ChannelNamePrincipalProfile, ChannelNameBindInitiate, ChannelNameBindUpdateBody, ChannelNameBindBodyUpdated, ChannelNameBindBodyUpdateFailed, ChannelNameMatchSearchRequested, ChannelNameMatchSearchResults, ChannelNameMatchSearchFailed, ChannelNameMatchResourcesRequested, ChannelNameMatchResourcesResult, ChannelNameMatchResourcesFailed, ChannelNameMatchLimitsRequested, ChannelNameMatchLimitsResult, ChannelNameMatchLimitsFailed, ChannelNameGatherRequested, ChannelNameGatherComplete, ChannelNameGatherFailed, ChannelNameGatherResourceRequested, ChannelNameGatherResourceComplete, ChannelNameGatherResourceFailed, ChannelNameGatherSummaryRequested, ChannelNameGatherSummaryResult, ChannelNameGatherSummaryFailed, ChannelNameGatherReferencedByRequested, ChannelNameGatherReferencedByResult, ChannelNameGatherReferencedByFailed, ChannelNameGatherLimitsRequested, ChannelNameGatherLimitsResult, ChannelNameGatherLimitsFailed, ChannelNameBrowseResourceRequested, ChannelNameBrowseResourceResult, ChannelNameBrowseResourceFailed, ChannelNameBrowseResourcesRequested, ChannelNameBrowseResourcesResult, ChannelNameBrowseResourcesFailed, ChannelNameBrowseAnnotationRequested, ChannelNameBrowseAnnotationResult, ChannelNameBrowseAnnotationFailed, ChannelNameBrowseEventsRequested, ChannelNameBrowseEventsResult, ChannelNameBrowseEventsFailed, ChannelNameBrowseAnnotationHistoryRequested, ChannelNameBrowseAnnotationHistoryResult, ChannelNameBrowseAnnotationHistoryFailed, ChannelNameBrowseEntityTypesRequested, ChannelNameBrowseEntityTypesResult, ChannelNameBrowseEntityTypesFailed, ChannelNameBrowseTagSchemasRequested, ChannelNameBrowseTagSchemasResult, ChannelNameBrowseTagSchemasFailed, ChannelNameBrowseEnginesRequested, ChannelNameBrowseEnginesResult, ChannelNameBrowseEnginesFailed, ChannelNameBrowseProfilesRequested, ChannelNameBrowseProfilesResult, ChannelNameBrowseProfilesFailed, ChannelNameBrowseKbRequested, ChannelNameBrowseKbResult, ChannelNameBrowseKbFailed, ChannelNameBrowseDirectoryRequested, ChannelNameBrowseDirectoryResult, ChannelNameBrowseDirectoryFailed, ChannelNameBrowseClick, ChannelNameBrowseResourceOpen, ChannelNameBrowseResourceViewed, ChannelNameBrowseEntityTypeClicked, ChannelNamePanelToggle, ChannelNamePanelOpen, ChannelNamePanelClose, ChannelNameShellSidebarToggle, ChannelNameTabsClose, ChannelNameTabsReorder, ChannelNameNavLinkClicked, ChannelNameNavPush, ChannelNameNavExternal, ChannelNameBeckonHover, ChannelNameBeckonFocus, ChannelNameBeckonSparkle, ChannelNameJobStarted, ChannelNameJobAssigned, ChannelNameJobCompleted, ChannelNameJobFailed, ChannelNameJobStart, ChannelNameJobAssign, ChannelNameJobReportProgress, ChannelNameJobComplete, ChannelNameJobFail, ChannelNameJobCheckpoint, ChannelNameJobQueued, ChannelNameJobCancelRequested, ChannelNameJobCancel, ChannelNameJobLimitsRequested, ChannelNameJobLimitsResult, ChannelNameJobLimitsFailed, ChannelNameJobStatusRequested, ChannelNameJobCreate, ChannelNameJobClaim, ChannelNameJobStatusResult, ChannelNameJobStatusFailed, ChannelNameJobCreated, ChannelNameJobCreateFailed, ChannelNameJobClaimed, ChannelNameJobClaimFailed, ChannelNameJobCancelOk, ChannelNameJobCancelFailed, ChannelNameWeaveApplied, ChannelNameSmeltSettled, ChannelNameWeaveRebuild, ChannelNameWeaveRebuildOk, ChannelNameWeaveRebuildFailed, ChannelNameSmeltRebuildAnchors, ChannelNameSmeltRebuildAnchorsOk, ChannelNameSmeltRebuildAnchorsFailed, ChannelNameSettingsThemeChanged, ChannelNameSettingsLineNumbersToggled, ChannelNameSettingsLocaleChanged, ChannelNameSettingsHoverDelayChanged, ChannelNameBusResumeGap, ChannelNameSessionJoined, ChannelNameSessionLeft:
+		return true
+	}
+	return false
+}
+
 // ClaimOptions What a worker's claiming of jobs is told: the jobs it takes,
 // and how long it waits for what it waits on. A wait left out is
 // client/timing.json's of the same name.
@@ -2673,31 +2877,77 @@ type ClientOptionDefaultsDefaultsItemSchemaDecidedDecided struct {
 	// By What decides it.
 	By ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy `json:"by"`
 	// In The table that names the schema: `takes`, the function's own, by each
-	// of the enum's values in its order.
+	// of the enum's values in its order; `channels`, what bus/registry.json
+	// states a channel carries; `request` and `result`, what it states an
+	// operation's request or its result carries.
 	In ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn `json:"in"`
 }
 
 // ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy What decides it.
 type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy struct {
-	// Member A member beside the function, whose value is of an enum.
+	union[ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByMember]
+}
+
+// ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByMember is a member of
+// ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy:
+// ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember,
+// ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter.
+type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByMember interface {
+	memberOfClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy) Member() (any, error) {
+	return u.member("ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy", clientOptionDefaultsDefaultsItemSchemaDecidedDecidedByMembers)
+}
+
+// clientOptionDefaultsDefaultsItemSchemaDecidedDecidedByMembers is what each
+// member of ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy admits,
+// and how a value of it is read.
+var clientOptionDefaultsDefaultsItemSchemaDecidedDecidedByMembers = []unionMember{
+	{"ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember", readAs[ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember], []signature{{kind: objectKind, required: []string{"member"}, allowed: []string{"member"}}}},
+	{"ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter", readAs[ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter], []signature{{kind: objectKind, required: []string{"parameter"}, allowed: []string{"parameter"}}}},
+}
+
+type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember struct {
+	// Member A member beside the function, whose value is of an enum: the schema
+	// is what the function's `takes` names for it.
 	Member string `json:"member"`
+}
+
+func (ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember) memberOfClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy() {
+}
+
+type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter struct {
+	// Parameter Another parameter of the function, whose value names a channel
+	// or an operation of bus/registry.json: the schema is what the registry
+	// states the channel, or the operation's request or result, carries.
+	Parameter string `json:"parameter"`
+}
+
+func (ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter) memberOfClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy() {
 }
 
 // ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn The table that names
 // the schema: `takes`, the function's own, by each of the enum's values in
-// its order.
+// its order; `channels`, what bus/registry.json states a channel carries;
+// `request` and `result`, what it states an operation's request or its result
+// carries.
 type ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn string
 
 // The values of ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn.
 const (
-	ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInTakes ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn = "takes"
+	ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInTakes    ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn = "takes"
+	ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInChannels ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn = "channels"
+	ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInRequest  ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn = "request"
+	ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInResult   ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn = "result"
 )
 
 // Valid is whether e is one of
 // ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn's values.
 func (e ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn) Valid() bool {
 	switch e {
-	case ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInTakes:
+	case ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInTakes, ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInChannels, ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInRequest, ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInResult:
 		return true
 	}
 	return false
@@ -2709,9 +2959,9 @@ type ClientOptionDefaultsDefaultsItemSchemaReference struct {
 	// named.
 	Ref string `json:"$ref"`
 	// TypeArguments What each of the client type's type parameters is here, by
-	// its name: a type parameter of the unit it is given in, one for each the
-	// client type's x-xynolog-typeParameters states, and only where it states
-	// any.
+	// its name: a type parameter of the unit it is given in, or a schema a value
+	// decides; one for each the client type's x-xynolog-typeParameters states,
+	// and only where it states any.
 	TypeArguments *map[string]ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue `json:"typeArguments,omitempty"`
 }
 
@@ -2719,9 +2969,134 @@ func (ClientOptionDefaultsDefaultsItemSchemaReference) memberOfClientOptionDefau
 }
 
 type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue struct {
+	union[ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueMember]
+}
+
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueMember is
+// a member of
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue:
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter,
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided.
+type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueMember interface {
+	memberOfClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue) Member() (any, error) {
+	return u.member("ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue", clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueMembers)
+}
+
+// clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueMembers is
+// what each member of
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue admits,
+// and how a value of it is read.
+var clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueMembers = []unionMember{
+	{"ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter", readAs[ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter], []signature{{kind: objectKind, required: []string{"typeParameter"}, allowed: []string{"typeParameter"}}}},
+	{"ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided", readAs[ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided], []signature{{kind: objectKind, required: []string{"decided"}, allowed: []string{"decided"}}}},
+}
+
+type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided struct {
+	// Decided What a value decides: the schema a table names for it.
+	Decided ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided `json:"decided"`
+}
+
+func (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided) memberOfClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue() {
+}
+
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided
+// What a value decides: the schema a table names for it.
+type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided struct {
+	// By What decides it.
+	By ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy `json:"by"`
+	// In The table that names the schema: `takes`, the function's own, by each
+	// of the enum's values in its order; `channels`, what bus/registry.json
+	// states a channel carries; `request` and `result`, what it states an
+	// operation's request or its result carries.
+	In ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn `json:"in"`
+}
+
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy
+// What decides it.
+type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy struct {
+	union[ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByMember]
+}
+
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByMember
+// is a member of
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy:
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember,
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter.
+type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByMember interface {
+	memberOfClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy) Member() (any, error) {
+	return u.member("ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy", clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByMembers)
+}
+
+// clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByMembers
+// is what each member of
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy
+// admits, and how a value of it is read.
+var clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByMembers = []unionMember{
+	{"ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember", readAs[ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember], []signature{{kind: objectKind, required: []string{"member"}, allowed: []string{"member"}}}},
+	{"ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter", readAs[ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter], []signature{{kind: objectKind, required: []string{"parameter"}, allowed: []string{"parameter"}}}},
+}
+
+type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember struct {
+	// Member A member beside the function, whose value is of an enum: the schema
+	// is what the function's `takes` names for it.
+	Member string `json:"member"`
+}
+
+func (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember) memberOfClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy() {
+}
+
+type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter struct {
+	// Parameter Another parameter of the function, whose value names a channel
+	// or an operation of bus/registry.json: the schema is what the registry
+	// states the channel, or the operation's request or result, carries.
+	Parameter string `json:"parameter"`
+}
+
+func (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter) memberOfClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy() {
+}
+
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn
+// The table that names the schema: `takes`, the function's own, by each of
+// the enum's values in its order; `channels`, what bus/registry.json states a
+// channel carries; `request` and `result`, what it states an operation's
+// request or its result carries.
+type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn string
+
+// The values of
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn.
+const (
+	ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInTakes    ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn = "takes"
+	ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInChannels ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn = "channels"
+	ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInRequest  ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn = "request"
+	ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInResult   ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn = "result"
+)
+
+// Valid is whether e is one of
+// ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn's
+// values.
+func (e ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn) Valid() bool {
+	switch e {
+	case ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInTakes, ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInChannels, ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInRequest, ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInResult:
+		return true
+	}
+	return false
+}
+
+type ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter struct {
 	// TypeParameter A type parameter of the state unit the member is of, by its
 	// name: what it is, the unit's maker says.
 	TypeParameter string `json:"typeParameter"`
+}
+
+func (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter) memberOfClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue() {
 }
 
 type ClientOptionDefaultsDefaultsItemSchemaTypeParameter struct {
@@ -5422,6 +5797,18 @@ func (v EntityTypesProjection) MarshalJSON() ([]byte, error) {
 	type written EntityTypesProjection
 	v.EntityTypes = listOf(v.EntityTypes)
 	return json.Marshal(written(v))
+}
+
+// Envelope What a frame carries beside its channel and its payload, as an
+// emitter gives it: BusFrame's correlation id, and the scope it is published
+// on, each absent when the frame carries none.
+type Envelope struct {
+	// CorrelationId The request this frame answers. Present on correlated
+	// replies; absent otherwise.
+	CorrelationId *string `json:"correlationId,omitempty"`
+	// Scope The resource scope to publish the frame on; absent to publish on
+	// none.
+	Scope *ResourceId `json:"scope,omitempty"`
 }
 
 // EphemeralEventId `e-<publishId>` — the id of any other frame, given once
@@ -8221,6 +8608,30 @@ const (
 func (e JobDeclinedReason) Valid() bool {
 	switch e {
 	case JobDeclinedReasonNoTextLayer, JobDeclinedReasonEncrypted, JobDeclinedReasonCorrupt, JobDeclinedReasonTooLarge, JobDeclinedReasonEmpty:
+		return true
+	}
+	return false
+}
+
+// JobEventKind What a delegation's event reports of its job
+// (contract/JOBS.md): created, the queue's naming of the job; progress;
+// failed, a failure the queue will try again; refused, a frame of the job's
+// that was refused; or complete, its completion.
+type JobEventKind string
+
+// The values of JobEventKind.
+const (
+	JobEventKindCreated  JobEventKind = "created"
+	JobEventKindProgress JobEventKind = "progress"
+	JobEventKindFailed   JobEventKind = "failed"
+	JobEventKindRefused  JobEventKind = "refused"
+	JobEventKindComplete JobEventKind = "complete"
+)
+
+// Valid is whether e is one of JobEventKind's values.
+func (e JobEventKind) Valid() bool {
+	switch e {
+	case JobEventKindCreated, JobEventKindProgress, JobEventKindFailed, JobEventKindRefused, JobEventKindComplete:
 		return true
 	}
 	return false
@@ -11306,6 +11717,65 @@ type OpenResource struct {
 	StorageUri *string `json:"storageUri,omitempty"`
 }
 
+// OperationName A request/reply operation of the bus, by its request channel:
+// each of bus/registry.json's operations, in its order. Which an operation is
+// decides what its request, its result and its failure carry.
+type OperationName string
+
+// The values of OperationName.
+const (
+	OperationNameBindUpdateBody                   OperationName = "bind:update-body"
+	OperationNameBrowseResourceRequested          OperationName = "browse:resource-requested"
+	OperationNameBrowseResourcesRequested         OperationName = "browse:resources-requested"
+	OperationNameBrowseAnnotationRequested        OperationName = "browse:annotation-requested"
+	OperationNameBrowseAnnotationHistoryRequested OperationName = "browse:annotation-history-requested"
+	OperationNameBrowseEventsRequested            OperationName = "browse:events-requested"
+	OperationNameBrowseEntityTypesRequested       OperationName = "browse:entity-types-requested"
+	OperationNameBrowseTagSchemasRequested        OperationName = "browse:tag-schemas-requested"
+	OperationNameBrowseEnginesRequested           OperationName = "browse:engines-requested"
+	OperationNameBrowseProfilesRequested          OperationName = "browse:profiles-requested"
+	OperationNameBrowseKbRequested                OperationName = "browse:kb-requested"
+	OperationNameBrowseDirectoryRequested         OperationName = "browse:directory-requested"
+	OperationNameFrameAddEntityType               OperationName = "frame:add-entity-type"
+	OperationNameFrameAddTagSchema                OperationName = "frame:add-tag-schema"
+	OperationNameGatherRequested                  OperationName = "gather:requested"
+	OperationNameGatherResourceRequested          OperationName = "gather:resource-requested"
+	OperationNameGatherSummaryRequested           OperationName = "gather:summary-requested"
+	OperationNameGatherReferencedByRequested      OperationName = "gather:referenced-by-requested"
+	OperationNameGatherLimitsRequested            OperationName = "gather:limits-requested"
+	OperationNameJobCreate                        OperationName = "job:create"
+	OperationNameJobStatusRequested               OperationName = "job:status-requested"
+	OperationNameJobLimitsRequested               OperationName = "job:limits-requested"
+	OperationNameJobCancelRequested               OperationName = "job:cancel-requested"
+	OperationNameJobClaim                         OperationName = "job:claim"
+	OperationNameMarkCreateRequest                OperationName = "mark:create-request"
+	OperationNameMarkCommit                       OperationName = "mark:commit"
+	OperationNameMarkDelete                       OperationName = "mark:delete"
+	OperationNameMarkArchive                      OperationName = "mark:archive"
+	OperationNameMarkUnarchive                    OperationName = "mark:unarchive"
+	OperationNameMarkUpdateEntityTypes            OperationName = "mark:update-entity-types"
+	OperationNameMatchSearchRequested             OperationName = "match:search-requested"
+	OperationNameMatchResourcesRequested          OperationName = "match:resources-requested"
+	OperationNameMatchLimitsRequested             OperationName = "match:limits-requested"
+	OperationNameWeaveRebuild                     OperationName = "weave:rebuild"
+	OperationNameSmeltRebuildAnchors              OperationName = "smelt:rebuild-anchors"
+	OperationNameYieldCreate                      OperationName = "yield:create"
+	OperationNameYieldClonePersist                OperationName = "yield:clone-persist"
+	OperationNameYieldUpdate                      OperationName = "yield:update"
+	OperationNameYieldCloneCreate                 OperationName = "yield:clone-create"
+	OperationNameYieldCloneResourceRequested      OperationName = "yield:clone-resource-requested"
+	OperationNameYieldCloneTokenRequested         OperationName = "yield:clone-token-requested"
+)
+
+// Valid is whether e is one of OperationName's values.
+func (e OperationName) Valid() bool {
+	switch e {
+	case OperationNameBindUpdateBody, OperationNameBrowseResourceRequested, OperationNameBrowseResourcesRequested, OperationNameBrowseAnnotationRequested, OperationNameBrowseAnnotationHistoryRequested, OperationNameBrowseEventsRequested, OperationNameBrowseEntityTypesRequested, OperationNameBrowseTagSchemasRequested, OperationNameBrowseEnginesRequested, OperationNameBrowseProfilesRequested, OperationNameBrowseKbRequested, OperationNameBrowseDirectoryRequested, OperationNameFrameAddEntityType, OperationNameFrameAddTagSchema, OperationNameGatherRequested, OperationNameGatherResourceRequested, OperationNameGatherSummaryRequested, OperationNameGatherReferencedByRequested, OperationNameGatherLimitsRequested, OperationNameJobCreate, OperationNameJobStatusRequested, OperationNameJobLimitsRequested, OperationNameJobCancelRequested, OperationNameJobClaim, OperationNameMarkCreateRequest, OperationNameMarkCommit, OperationNameMarkDelete, OperationNameMarkArchive, OperationNameMarkUnarchive, OperationNameMarkUpdateEntityTypes, OperationNameMatchSearchRequested, OperationNameMatchResourcesRequested, OperationNameMatchLimitsRequested, OperationNameWeaveRebuild, OperationNameSmeltRebuildAnchors, OperationNameYieldCreate, OperationNameYieldClonePersist, OperationNameYieldUpdate, OperationNameYieldCloneCreate, OperationNameYieldCloneResourceRequested, OperationNameYieldCloneTokenRequested:
+		return true
+	}
+	return false
+}
+
 // OutputStream Which of a container's streams a line was on.
 type OutputStream string
 
@@ -12880,6 +13350,37 @@ type RuntimeState struct {
 	Name Runtime `json:"name"`
 	// Found Whether it is on the launcher's PATH.
 	Found bool `json:"found"`
+}
+
+// ScopedChannelName A channel a resource's scope carries, by its name: each
+// of bus/registry.json's channels that its `audience.scoped` lists, in the
+// registry's order. One is read for a resource.
+type ScopedChannelName string
+
+// The values of ScopedChannelName.
+const (
+	ScopedChannelNameYieldRepresentationAdded   ScopedChannelName = "yield:representation-added"
+	ScopedChannelNameYieldRepresentationRemoved ScopedChannelName = "yield:representation-removed"
+	ScopedChannelNameMarkAdded                  ScopedChannelName = "mark:added"
+	ScopedChannelNameMarkRemoved                ScopedChannelName = "mark:removed"
+	ScopedChannelNameMarkBodyUpdated            ScopedChannelName = "mark:body-updated"
+	ScopedChannelNameMarkEntityTagAdded         ScopedChannelName = "mark:entity-tag-added"
+	ScopedChannelNameMarkEntityTagRemoved       ScopedChannelName = "mark:entity-tag-removed"
+	ScopedChannelNameMarkArchived               ScopedChannelName = "mark:archived"
+	ScopedChannelNameMarkUnarchived             ScopedChannelName = "mark:unarchived"
+	ScopedChannelNameJobStarted                 ScopedChannelName = "job:started"
+	ScopedChannelNameJobAssigned                ScopedChannelName = "job:assigned"
+	ScopedChannelNameJobCompleted               ScopedChannelName = "job:completed"
+	ScopedChannelNameJobFailed                  ScopedChannelName = "job:failed"
+)
+
+// Valid is whether e is one of ScopedChannelName's values.
+func (e ScopedChannelName) Valid() bool {
+	switch e {
+	case ScopedChannelNameYieldRepresentationAdded, ScopedChannelNameYieldRepresentationRemoved, ScopedChannelNameMarkAdded, ScopedChannelNameMarkRemoved, ScopedChannelNameMarkBodyUpdated, ScopedChannelNameMarkEntityTagAdded, ScopedChannelNameMarkEntityTagRemoved, ScopedChannelNameMarkArchived, ScopedChannelNameMarkUnarchived, ScopedChannelNameJobStarted, ScopedChannelNameJobAssigned, ScopedChannelNameJobCompleted, ScopedChannelNameJobFailed:
+		return true
+	}
+	return false
 }
 
 // ScoredResource A resource returned by a search, carrying its relevance
@@ -15681,6 +16182,198 @@ type UnitCursor struct {
 	// tallies so that a resumed job reports the whole document's, and not only
 	// its last attempt's.
 	Errors int `json:"errors"`
+}
+
+// UnscopedChannelName A channel no resource's scope carries, by its name:
+// each of bus/registry.json's channels that its `audience.scoped` does not
+// list, in the registry's order. One is read for no resource.
+type UnscopedChannelName string
+
+// The values of UnscopedChannelName.
+const (
+	UnscopedChannelNameYieldCreated                     UnscopedChannelName = "yield:created"
+	UnscopedChannelNameYieldCloned                      UnscopedChannelName = "yield:cloned"
+	UnscopedChannelNameYieldUpdated                     UnscopedChannelName = "yield:updated"
+	UnscopedChannelNameYieldMoved                       UnscopedChannelName = "yield:moved"
+	UnscopedChannelNameYieldCreate                      UnscopedChannelName = "yield:create"
+	UnscopedChannelNameYieldClonePersist                UnscopedChannelName = "yield:clone-persist"
+	UnscopedChannelNameYieldUpdate                      UnscopedChannelName = "yield:update"
+	UnscopedChannelNameYieldClone                       UnscopedChannelName = "yield:clone"
+	UnscopedChannelNameYieldCloneTokenRequested         UnscopedChannelName = "yield:clone-token-requested"
+	UnscopedChannelNameYieldCloneResourceRequested      UnscopedChannelName = "yield:clone-resource-requested"
+	UnscopedChannelNameYieldCloneCreate                 UnscopedChannelName = "yield:clone-create"
+	UnscopedChannelNameYieldCreateOk                    UnscopedChannelName = "yield:create-ok"
+	UnscopedChannelNameYieldCreateFailed                UnscopedChannelName = "yield:create-failed"
+	UnscopedChannelNameYieldClonePersistOk              UnscopedChannelName = "yield:clone-persist-ok"
+	UnscopedChannelNameYieldClonePersistFailed          UnscopedChannelName = "yield:clone-persist-failed"
+	UnscopedChannelNameYieldUpdateOk                    UnscopedChannelName = "yield:update-ok"
+	UnscopedChannelNameYieldUpdateFailed                UnscopedChannelName = "yield:update-failed"
+	UnscopedChannelNameYieldCloneTokenGenerated         UnscopedChannelName = "yield:clone-token-generated"
+	UnscopedChannelNameYieldCloneTokenFailed            UnscopedChannelName = "yield:clone-token-failed"
+	UnscopedChannelNameYieldCloneResourceResult         UnscopedChannelName = "yield:clone-resource-result"
+	UnscopedChannelNameYieldCloneResourceFailed         UnscopedChannelName = "yield:clone-resource-failed"
+	UnscopedChannelNameYieldCloneCreated                UnscopedChannelName = "yield:clone-created"
+	UnscopedChannelNameYieldCloneCreateFailed           UnscopedChannelName = "yield:clone-create-failed"
+	UnscopedChannelNameMarkCreateRequest                UnscopedChannelName = "mark:create-request"
+	UnscopedChannelNameMarkDelete                       UnscopedChannelName = "mark:delete"
+	UnscopedChannelNameMarkUpdateBody                   UnscopedChannelName = "mark:update-body"
+	UnscopedChannelNameMarkArchive                      UnscopedChannelName = "mark:archive"
+	UnscopedChannelNameMarkUnarchive                    UnscopedChannelName = "mark:unarchive"
+	UnscopedChannelNameMarkUpdateEntityTypes            UnscopedChannelName = "mark:update-entity-types"
+	UnscopedChannelNameMarkCreateOk                     UnscopedChannelName = "mark:create-ok"
+	UnscopedChannelNameMarkCreateFailed                 UnscopedChannelName = "mark:create-failed"
+	UnscopedChannelNameMarkCommit                       UnscopedChannelName = "mark:commit"
+	UnscopedChannelNameMarkCommitOk                     UnscopedChannelName = "mark:commit-ok"
+	UnscopedChannelNameMarkCommitFailed                 UnscopedChannelName = "mark:commit-failed"
+	UnscopedChannelNameMarkDeleteOk                     UnscopedChannelName = "mark:delete-ok"
+	UnscopedChannelNameMarkDeleteFailed                 UnscopedChannelName = "mark:delete-failed"
+	UnscopedChannelNameMarkArchiveOk                    UnscopedChannelName = "mark:archive-ok"
+	UnscopedChannelNameMarkArchiveFailed                UnscopedChannelName = "mark:archive-failed"
+	UnscopedChannelNameMarkUnarchiveOk                  UnscopedChannelName = "mark:unarchive-ok"
+	UnscopedChannelNameMarkUnarchiveFailed              UnscopedChannelName = "mark:unarchive-failed"
+	UnscopedChannelNameMarkUpdateEntityTypesOk          UnscopedChannelName = "mark:update-entity-types-ok"
+	UnscopedChannelNameMarkUpdateEntityTypesFailed      UnscopedChannelName = "mark:update-entity-types-failed"
+	UnscopedChannelNameMarkBodyUpdateFailed             UnscopedChannelName = "mark:body-update-failed"
+	UnscopedChannelNameMarkRequested                    UnscopedChannelName = "mark:requested"
+	UnscopedChannelNameMarkSubmit                       UnscopedChannelName = "mark:submit"
+	UnscopedChannelNameMarkDelegateTimeout              UnscopedChannelName = "mark:delegate-timeout"
+	UnscopedChannelNameMarkCreateError                  UnscopedChannelName = "mark:create-error"
+	UnscopedChannelNameMarkDeleteError                  UnscopedChannelName = "mark:delete-error"
+	UnscopedChannelNameBindBodyError                    UnscopedChannelName = "bind:body-error"
+	UnscopedChannelNameFrameEntityTypeAdded             UnscopedChannelName = "frame:entity-type-added"
+	UnscopedChannelNameFrameTagSchemaAdded              UnscopedChannelName = "frame:tag-schema-added"
+	UnscopedChannelNameFrameAddEntityType               UnscopedChannelName = "frame:add-entity-type"
+	UnscopedChannelNameFrameAddTagSchema                UnscopedChannelName = "frame:add-tag-schema"
+	UnscopedChannelNameFrameEntityTypeAddOk             UnscopedChannelName = "frame:entity-type-add-ok"
+	UnscopedChannelNameFrameEntityTypeAddFailed         UnscopedChannelName = "frame:entity-type-add-failed"
+	UnscopedChannelNameFrameTagSchemaAddOk              UnscopedChannelName = "frame:tag-schema-add-ok"
+	UnscopedChannelNameFrameTagSchemaAddFailed          UnscopedChannelName = "frame:tag-schema-add-failed"
+	UnscopedChannelNamePrincipalProfiled                UnscopedChannelName = "principal:profiled"
+	UnscopedChannelNamePrincipalProfile                 UnscopedChannelName = "principal:profile"
+	UnscopedChannelNameBindInitiate                     UnscopedChannelName = "bind:initiate"
+	UnscopedChannelNameBindUpdateBody                   UnscopedChannelName = "bind:update-body"
+	UnscopedChannelNameBindBodyUpdated                  UnscopedChannelName = "bind:body-updated"
+	UnscopedChannelNameBindBodyUpdateFailed             UnscopedChannelName = "bind:body-update-failed"
+	UnscopedChannelNameMatchSearchRequested             UnscopedChannelName = "match:search-requested"
+	UnscopedChannelNameMatchSearchResults               UnscopedChannelName = "match:search-results"
+	UnscopedChannelNameMatchSearchFailed                UnscopedChannelName = "match:search-failed"
+	UnscopedChannelNameMatchResourcesRequested          UnscopedChannelName = "match:resources-requested"
+	UnscopedChannelNameMatchResourcesResult             UnscopedChannelName = "match:resources-result"
+	UnscopedChannelNameMatchResourcesFailed             UnscopedChannelName = "match:resources-failed"
+	UnscopedChannelNameMatchLimitsRequested             UnscopedChannelName = "match:limits-requested"
+	UnscopedChannelNameMatchLimitsResult                UnscopedChannelName = "match:limits-result"
+	UnscopedChannelNameMatchLimitsFailed                UnscopedChannelName = "match:limits-failed"
+	UnscopedChannelNameGatherRequested                  UnscopedChannelName = "gather:requested"
+	UnscopedChannelNameGatherComplete                   UnscopedChannelName = "gather:complete"
+	UnscopedChannelNameGatherFailed                     UnscopedChannelName = "gather:failed"
+	UnscopedChannelNameGatherResourceRequested          UnscopedChannelName = "gather:resource-requested"
+	UnscopedChannelNameGatherResourceComplete           UnscopedChannelName = "gather:resource-complete"
+	UnscopedChannelNameGatherResourceFailed             UnscopedChannelName = "gather:resource-failed"
+	UnscopedChannelNameGatherSummaryRequested           UnscopedChannelName = "gather:summary-requested"
+	UnscopedChannelNameGatherSummaryResult              UnscopedChannelName = "gather:summary-result"
+	UnscopedChannelNameGatherSummaryFailed              UnscopedChannelName = "gather:summary-failed"
+	UnscopedChannelNameGatherReferencedByRequested      UnscopedChannelName = "gather:referenced-by-requested"
+	UnscopedChannelNameGatherReferencedByResult         UnscopedChannelName = "gather:referenced-by-result"
+	UnscopedChannelNameGatherReferencedByFailed         UnscopedChannelName = "gather:referenced-by-failed"
+	UnscopedChannelNameGatherLimitsRequested            UnscopedChannelName = "gather:limits-requested"
+	UnscopedChannelNameGatherLimitsResult               UnscopedChannelName = "gather:limits-result"
+	UnscopedChannelNameGatherLimitsFailed               UnscopedChannelName = "gather:limits-failed"
+	UnscopedChannelNameBrowseResourceRequested          UnscopedChannelName = "browse:resource-requested"
+	UnscopedChannelNameBrowseResourceResult             UnscopedChannelName = "browse:resource-result"
+	UnscopedChannelNameBrowseResourceFailed             UnscopedChannelName = "browse:resource-failed"
+	UnscopedChannelNameBrowseResourcesRequested         UnscopedChannelName = "browse:resources-requested"
+	UnscopedChannelNameBrowseResourcesResult            UnscopedChannelName = "browse:resources-result"
+	UnscopedChannelNameBrowseResourcesFailed            UnscopedChannelName = "browse:resources-failed"
+	UnscopedChannelNameBrowseAnnotationRequested        UnscopedChannelName = "browse:annotation-requested"
+	UnscopedChannelNameBrowseAnnotationResult           UnscopedChannelName = "browse:annotation-result"
+	UnscopedChannelNameBrowseAnnotationFailed           UnscopedChannelName = "browse:annotation-failed"
+	UnscopedChannelNameBrowseEventsRequested            UnscopedChannelName = "browse:events-requested"
+	UnscopedChannelNameBrowseEventsResult               UnscopedChannelName = "browse:events-result"
+	UnscopedChannelNameBrowseEventsFailed               UnscopedChannelName = "browse:events-failed"
+	UnscopedChannelNameBrowseAnnotationHistoryRequested UnscopedChannelName = "browse:annotation-history-requested"
+	UnscopedChannelNameBrowseAnnotationHistoryResult    UnscopedChannelName = "browse:annotation-history-result"
+	UnscopedChannelNameBrowseAnnotationHistoryFailed    UnscopedChannelName = "browse:annotation-history-failed"
+	UnscopedChannelNameBrowseEntityTypesRequested       UnscopedChannelName = "browse:entity-types-requested"
+	UnscopedChannelNameBrowseEntityTypesResult          UnscopedChannelName = "browse:entity-types-result"
+	UnscopedChannelNameBrowseEntityTypesFailed          UnscopedChannelName = "browse:entity-types-failed"
+	UnscopedChannelNameBrowseTagSchemasRequested        UnscopedChannelName = "browse:tag-schemas-requested"
+	UnscopedChannelNameBrowseTagSchemasResult           UnscopedChannelName = "browse:tag-schemas-result"
+	UnscopedChannelNameBrowseTagSchemasFailed           UnscopedChannelName = "browse:tag-schemas-failed"
+	UnscopedChannelNameBrowseEnginesRequested           UnscopedChannelName = "browse:engines-requested"
+	UnscopedChannelNameBrowseEnginesResult              UnscopedChannelName = "browse:engines-result"
+	UnscopedChannelNameBrowseEnginesFailed              UnscopedChannelName = "browse:engines-failed"
+	UnscopedChannelNameBrowseProfilesRequested          UnscopedChannelName = "browse:profiles-requested"
+	UnscopedChannelNameBrowseProfilesResult             UnscopedChannelName = "browse:profiles-result"
+	UnscopedChannelNameBrowseProfilesFailed             UnscopedChannelName = "browse:profiles-failed"
+	UnscopedChannelNameBrowseKbRequested                UnscopedChannelName = "browse:kb-requested"
+	UnscopedChannelNameBrowseKbResult                   UnscopedChannelName = "browse:kb-result"
+	UnscopedChannelNameBrowseKbFailed                   UnscopedChannelName = "browse:kb-failed"
+	UnscopedChannelNameBrowseDirectoryRequested         UnscopedChannelName = "browse:directory-requested"
+	UnscopedChannelNameBrowseDirectoryResult            UnscopedChannelName = "browse:directory-result"
+	UnscopedChannelNameBrowseDirectoryFailed            UnscopedChannelName = "browse:directory-failed"
+	UnscopedChannelNameBrowseClick                      UnscopedChannelName = "browse:click"
+	UnscopedChannelNameBrowseResourceOpen               UnscopedChannelName = "browse:resource-open"
+	UnscopedChannelNameBrowseResourceViewed             UnscopedChannelName = "browse:resource-viewed"
+	UnscopedChannelNameBrowseEntityTypeClicked          UnscopedChannelName = "browse:entity-type-clicked"
+	UnscopedChannelNamePanelToggle                      UnscopedChannelName = "panel:toggle"
+	UnscopedChannelNamePanelOpen                        UnscopedChannelName = "panel:open"
+	UnscopedChannelNamePanelClose                       UnscopedChannelName = "panel:close"
+	UnscopedChannelNameShellSidebarToggle               UnscopedChannelName = "shell:sidebar-toggle"
+	UnscopedChannelNameTabsClose                        UnscopedChannelName = "tabs:close"
+	UnscopedChannelNameTabsReorder                      UnscopedChannelName = "tabs:reorder"
+	UnscopedChannelNameNavLinkClicked                   UnscopedChannelName = "nav:link-clicked"
+	UnscopedChannelNameNavPush                          UnscopedChannelName = "nav:push"
+	UnscopedChannelNameNavExternal                      UnscopedChannelName = "nav:external"
+	UnscopedChannelNameBeckonHover                      UnscopedChannelName = "beckon:hover"
+	UnscopedChannelNameBeckonFocus                      UnscopedChannelName = "beckon:focus"
+	UnscopedChannelNameBeckonSparkle                    UnscopedChannelName = "beckon:sparkle"
+	UnscopedChannelNameJobStart                         UnscopedChannelName = "job:start"
+	UnscopedChannelNameJobAssign                        UnscopedChannelName = "job:assign"
+	UnscopedChannelNameJobReportProgress                UnscopedChannelName = "job:report-progress"
+	UnscopedChannelNameJobComplete                      UnscopedChannelName = "job:complete"
+	UnscopedChannelNameJobFail                          UnscopedChannelName = "job:fail"
+	UnscopedChannelNameJobCheckpoint                    UnscopedChannelName = "job:checkpoint"
+	UnscopedChannelNameJobQueued                        UnscopedChannelName = "job:queued"
+	UnscopedChannelNameJobCancelRequested               UnscopedChannelName = "job:cancel-requested"
+	UnscopedChannelNameJobCancel                        UnscopedChannelName = "job:cancel"
+	UnscopedChannelNameJobLimitsRequested               UnscopedChannelName = "job:limits-requested"
+	UnscopedChannelNameJobLimitsResult                  UnscopedChannelName = "job:limits-result"
+	UnscopedChannelNameJobLimitsFailed                  UnscopedChannelName = "job:limits-failed"
+	UnscopedChannelNameJobStatusRequested               UnscopedChannelName = "job:status-requested"
+	UnscopedChannelNameJobCreate                        UnscopedChannelName = "job:create"
+	UnscopedChannelNameJobClaim                         UnscopedChannelName = "job:claim"
+	UnscopedChannelNameJobStatusResult                  UnscopedChannelName = "job:status-result"
+	UnscopedChannelNameJobStatusFailed                  UnscopedChannelName = "job:status-failed"
+	UnscopedChannelNameJobCreated                       UnscopedChannelName = "job:created"
+	UnscopedChannelNameJobCreateFailed                  UnscopedChannelName = "job:create-failed"
+	UnscopedChannelNameJobClaimed                       UnscopedChannelName = "job:claimed"
+	UnscopedChannelNameJobClaimFailed                   UnscopedChannelName = "job:claim-failed"
+	UnscopedChannelNameJobCancelOk                      UnscopedChannelName = "job:cancel-ok"
+	UnscopedChannelNameJobCancelFailed                  UnscopedChannelName = "job:cancel-failed"
+	UnscopedChannelNameWeaveApplied                     UnscopedChannelName = "weave:applied"
+	UnscopedChannelNameSmeltSettled                     UnscopedChannelName = "smelt:settled"
+	UnscopedChannelNameWeaveRebuild                     UnscopedChannelName = "weave:rebuild"
+	UnscopedChannelNameWeaveRebuildOk                   UnscopedChannelName = "weave:rebuild-ok"
+	UnscopedChannelNameWeaveRebuildFailed               UnscopedChannelName = "weave:rebuild-failed"
+	UnscopedChannelNameSmeltRebuildAnchors              UnscopedChannelName = "smelt:rebuild-anchors"
+	UnscopedChannelNameSmeltRebuildAnchorsOk            UnscopedChannelName = "smelt:rebuild-anchors-ok"
+	UnscopedChannelNameSmeltRebuildAnchorsFailed        UnscopedChannelName = "smelt:rebuild-anchors-failed"
+	UnscopedChannelNameSettingsThemeChanged             UnscopedChannelName = "settings:theme-changed"
+	UnscopedChannelNameSettingsLineNumbersToggled       UnscopedChannelName = "settings:line-numbers-toggled"
+	UnscopedChannelNameSettingsLocaleChanged            UnscopedChannelName = "settings:locale-changed"
+	UnscopedChannelNameSettingsHoverDelayChanged        UnscopedChannelName = "settings:hover-delay-changed"
+	UnscopedChannelNameBusResumeGap                     UnscopedChannelName = "bus:resume-gap"
+	UnscopedChannelNameSessionJoined                    UnscopedChannelName = "session:joined"
+	UnscopedChannelNameSessionLeft                      UnscopedChannelName = "session:left"
+)
+
+// Valid is whether e is one of UnscopedChannelName's values.
+func (e UnscopedChannelName) Valid() bool {
+	switch e {
+	case UnscopedChannelNameYieldCreated, UnscopedChannelNameYieldCloned, UnscopedChannelNameYieldUpdated, UnscopedChannelNameYieldMoved, UnscopedChannelNameYieldCreate, UnscopedChannelNameYieldClonePersist, UnscopedChannelNameYieldUpdate, UnscopedChannelNameYieldClone, UnscopedChannelNameYieldCloneTokenRequested, UnscopedChannelNameYieldCloneResourceRequested, UnscopedChannelNameYieldCloneCreate, UnscopedChannelNameYieldCreateOk, UnscopedChannelNameYieldCreateFailed, UnscopedChannelNameYieldClonePersistOk, UnscopedChannelNameYieldClonePersistFailed, UnscopedChannelNameYieldUpdateOk, UnscopedChannelNameYieldUpdateFailed, UnscopedChannelNameYieldCloneTokenGenerated, UnscopedChannelNameYieldCloneTokenFailed, UnscopedChannelNameYieldCloneResourceResult, UnscopedChannelNameYieldCloneResourceFailed, UnscopedChannelNameYieldCloneCreated, UnscopedChannelNameYieldCloneCreateFailed, UnscopedChannelNameMarkCreateRequest, UnscopedChannelNameMarkDelete, UnscopedChannelNameMarkUpdateBody, UnscopedChannelNameMarkArchive, UnscopedChannelNameMarkUnarchive, UnscopedChannelNameMarkUpdateEntityTypes, UnscopedChannelNameMarkCreateOk, UnscopedChannelNameMarkCreateFailed, UnscopedChannelNameMarkCommit, UnscopedChannelNameMarkCommitOk, UnscopedChannelNameMarkCommitFailed, UnscopedChannelNameMarkDeleteOk, UnscopedChannelNameMarkDeleteFailed, UnscopedChannelNameMarkArchiveOk, UnscopedChannelNameMarkArchiveFailed, UnscopedChannelNameMarkUnarchiveOk, UnscopedChannelNameMarkUnarchiveFailed, UnscopedChannelNameMarkUpdateEntityTypesOk, UnscopedChannelNameMarkUpdateEntityTypesFailed, UnscopedChannelNameMarkBodyUpdateFailed, UnscopedChannelNameMarkRequested, UnscopedChannelNameMarkSubmit, UnscopedChannelNameMarkDelegateTimeout, UnscopedChannelNameMarkCreateError, UnscopedChannelNameMarkDeleteError, UnscopedChannelNameBindBodyError, UnscopedChannelNameFrameEntityTypeAdded, UnscopedChannelNameFrameTagSchemaAdded, UnscopedChannelNameFrameAddEntityType, UnscopedChannelNameFrameAddTagSchema, UnscopedChannelNameFrameEntityTypeAddOk, UnscopedChannelNameFrameEntityTypeAddFailed, UnscopedChannelNameFrameTagSchemaAddOk, UnscopedChannelNameFrameTagSchemaAddFailed, UnscopedChannelNamePrincipalProfiled, UnscopedChannelNamePrincipalProfile, UnscopedChannelNameBindInitiate, UnscopedChannelNameBindUpdateBody, UnscopedChannelNameBindBodyUpdated, UnscopedChannelNameBindBodyUpdateFailed, UnscopedChannelNameMatchSearchRequested, UnscopedChannelNameMatchSearchResults, UnscopedChannelNameMatchSearchFailed, UnscopedChannelNameMatchResourcesRequested, UnscopedChannelNameMatchResourcesResult, UnscopedChannelNameMatchResourcesFailed, UnscopedChannelNameMatchLimitsRequested, UnscopedChannelNameMatchLimitsResult, UnscopedChannelNameMatchLimitsFailed, UnscopedChannelNameGatherRequested, UnscopedChannelNameGatherComplete, UnscopedChannelNameGatherFailed, UnscopedChannelNameGatherResourceRequested, UnscopedChannelNameGatherResourceComplete, UnscopedChannelNameGatherResourceFailed, UnscopedChannelNameGatherSummaryRequested, UnscopedChannelNameGatherSummaryResult, UnscopedChannelNameGatherSummaryFailed, UnscopedChannelNameGatherReferencedByRequested, UnscopedChannelNameGatherReferencedByResult, UnscopedChannelNameGatherReferencedByFailed, UnscopedChannelNameGatherLimitsRequested, UnscopedChannelNameGatherLimitsResult, UnscopedChannelNameGatherLimitsFailed, UnscopedChannelNameBrowseResourceRequested, UnscopedChannelNameBrowseResourceResult, UnscopedChannelNameBrowseResourceFailed, UnscopedChannelNameBrowseResourcesRequested, UnscopedChannelNameBrowseResourcesResult, UnscopedChannelNameBrowseResourcesFailed, UnscopedChannelNameBrowseAnnotationRequested, UnscopedChannelNameBrowseAnnotationResult, UnscopedChannelNameBrowseAnnotationFailed, UnscopedChannelNameBrowseEventsRequested, UnscopedChannelNameBrowseEventsResult, UnscopedChannelNameBrowseEventsFailed, UnscopedChannelNameBrowseAnnotationHistoryRequested, UnscopedChannelNameBrowseAnnotationHistoryResult, UnscopedChannelNameBrowseAnnotationHistoryFailed, UnscopedChannelNameBrowseEntityTypesRequested, UnscopedChannelNameBrowseEntityTypesResult, UnscopedChannelNameBrowseEntityTypesFailed, UnscopedChannelNameBrowseTagSchemasRequested, UnscopedChannelNameBrowseTagSchemasResult, UnscopedChannelNameBrowseTagSchemasFailed, UnscopedChannelNameBrowseEnginesRequested, UnscopedChannelNameBrowseEnginesResult, UnscopedChannelNameBrowseEnginesFailed, UnscopedChannelNameBrowseProfilesRequested, UnscopedChannelNameBrowseProfilesResult, UnscopedChannelNameBrowseProfilesFailed, UnscopedChannelNameBrowseKbRequested, UnscopedChannelNameBrowseKbResult, UnscopedChannelNameBrowseKbFailed, UnscopedChannelNameBrowseDirectoryRequested, UnscopedChannelNameBrowseDirectoryResult, UnscopedChannelNameBrowseDirectoryFailed, UnscopedChannelNameBrowseClick, UnscopedChannelNameBrowseResourceOpen, UnscopedChannelNameBrowseResourceViewed, UnscopedChannelNameBrowseEntityTypeClicked, UnscopedChannelNamePanelToggle, UnscopedChannelNamePanelOpen, UnscopedChannelNamePanelClose, UnscopedChannelNameShellSidebarToggle, UnscopedChannelNameTabsClose, UnscopedChannelNameTabsReorder, UnscopedChannelNameNavLinkClicked, UnscopedChannelNameNavPush, UnscopedChannelNameNavExternal, UnscopedChannelNameBeckonHover, UnscopedChannelNameBeckonFocus, UnscopedChannelNameBeckonSparkle, UnscopedChannelNameJobStart, UnscopedChannelNameJobAssign, UnscopedChannelNameJobReportProgress, UnscopedChannelNameJobComplete, UnscopedChannelNameJobFail, UnscopedChannelNameJobCheckpoint, UnscopedChannelNameJobQueued, UnscopedChannelNameJobCancelRequested, UnscopedChannelNameJobCancel, UnscopedChannelNameJobLimitsRequested, UnscopedChannelNameJobLimitsResult, UnscopedChannelNameJobLimitsFailed, UnscopedChannelNameJobStatusRequested, UnscopedChannelNameJobCreate, UnscopedChannelNameJobClaim, UnscopedChannelNameJobStatusResult, UnscopedChannelNameJobStatusFailed, UnscopedChannelNameJobCreated, UnscopedChannelNameJobCreateFailed, UnscopedChannelNameJobClaimed, UnscopedChannelNameJobClaimFailed, UnscopedChannelNameJobCancelOk, UnscopedChannelNameJobCancelFailed, UnscopedChannelNameWeaveApplied, UnscopedChannelNameSmeltSettled, UnscopedChannelNameWeaveRebuild, UnscopedChannelNameWeaveRebuildOk, UnscopedChannelNameWeaveRebuildFailed, UnscopedChannelNameSmeltRebuildAnchors, UnscopedChannelNameSmeltRebuildAnchorsOk, UnscopedChannelNameSmeltRebuildAnchorsFailed, UnscopedChannelNameSettingsThemeChanged, UnscopedChannelNameSettingsLineNumbersToggled, UnscopedChannelNameSettingsLocaleChanged, UnscopedChannelNameSettingsHoverDelayChanged, UnscopedChannelNameBusResumeGap, UnscopedChannelNameSessionJoined, UnscopedChannelNameSessionLeft:
+		return true
+	}
+	return false
 }
 
 type UpdateAnnotationBodyRequest struct {

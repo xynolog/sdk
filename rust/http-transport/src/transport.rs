@@ -29,15 +29,15 @@ use xynolog::gateway_http::{self, EMIT_ON_BUS, GET_CURRENT_USER, IDEMPOTENCY_KEY
 use xynolog::retry::{self, RetryFacts, retry_after, retry_with_backoff};
 use xynolog::timing;
 use xynolog::transport::{
-    BoxFuture, Envelope, Events, FailureListener, FailureStream, Failures, FrameHub, Frames,
+    BoxFuture, Events, FailureListener, FailureStream, Failures, FrameHub, Frames,
     GatewayOperations, PendingReply, ReplyRouter, ResourceHold, Transport, unsubscribed,
 };
-use xynolog::types::ConnectionState;
 use xynolog::types::TraceCarrier;
 use xynolog::types::{
     BusEmitAccepted, BusEmitRequest, ErrorResponse, HealthResponse, LimitRefusal, LimitRefusalCode,
     MediaTokenRequest, MediaTokenResponse, ProtectedResourceMetadata, StatusResponse, UserResponse,
 };
+use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{LastEventIds, ResourceId, Schema};
 
 pub use xynolog::timing::TransportTiming;

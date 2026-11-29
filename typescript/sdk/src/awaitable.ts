@@ -27,6 +27,7 @@ import type {
   ResourceId,
   UploadProgress,
   components,
+  records,
 } from '@xynolog/core';
 import type { CacheState } from './cache';
 
@@ -270,16 +271,19 @@ export type YieldJobCompletion =
  */
 export type JobEvent<C extends JobCompletion = JobCompletion> =
   | {
-      kind: 'created';
+      kind: Kind<'created'>;
       data: components['schemas']['JobCreatedResult']['response'];
     }
-  | { kind: 'progress'; data: components['schemas']['JobProgress'] }
-  | { kind: 'failed'; data: components['schemas']['JobFailCommand'] }
+  | { kind: Kind<'progress'>; data: components['schemas']['JobProgress'] }
+  | { kind: Kind<'failed'>; data: components['schemas']['JobFailCommand'] }
   | {
-      kind: 'refused';
+      kind: Kind<'refused'>;
       data: Pick<FrameRefusal, 'channel' | 'member' | 'reason'>;
     }
-  | { kind: 'complete'; data: C };
+  | { kind: Kind<'complete'>; data: C };
+
+/** The one of Protocol's `JobEventKind` an event is. */
+type Kind<K extends records['JobEventKind']> = K;
 
 /** The completion a delegated job's last event carries. */
 function completionOf<C extends JobCompletion>(

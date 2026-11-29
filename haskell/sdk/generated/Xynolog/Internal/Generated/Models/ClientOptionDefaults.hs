@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.ClientOptionDefaults (ClientOptionDefaults (..), ClientOptionDefaultsDefaultsItem (..), ClientOptionDefaultsDefaultsItemSchema (..), ClientOptionDefaultsDefaultsItemSchemaDateTime (..), ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat (..), clientOptionDefaultsDefaultsItemSchemaDateTimeFormatText, ClientOptionDefaultsDefaultsItemSchemaDateTimeType (..), clientOptionDefaultsDefaultsItemSchemaDateTimeTypeText, ClientOptionDefaultsDefaultsItemSchemaDecided (..), ClientOptionDefaultsDefaultsItemSchemaDecidedDecided (..), ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy (..), ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn (..), clientOptionDefaultsDefaultsItemSchemaDecidedDecidedInText, ClientOptionDefaultsDefaultsItemSchemaReference (..), ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue (..), ClientOptionDefaultsDefaultsItemSchemaTypeParameter (..)) where
+module Xynolog.Internal.Generated.Models.ClientOptionDefaults (ClientOptionDefaults (..), ClientOptionDefaultsDefaultsItem (..), ClientOptionDefaultsDefaultsItemSchema (..), ClientOptionDefaultsDefaultsItemSchemaDateTime (..), ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat (..), clientOptionDefaultsDefaultsItemSchemaDateTimeFormatText, ClientOptionDefaultsDefaultsItemSchemaDateTimeType (..), clientOptionDefaultsDefaultsItemSchemaDateTimeTypeText, ClientOptionDefaultsDefaultsItemSchemaDecided (..), ClientOptionDefaultsDefaultsItemSchemaDecidedDecided (..), ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy (..), ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember (..), ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter (..), ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn (..), clientOptionDefaultsDefaultsItemSchemaDecidedDecidedInText, ClientOptionDefaultsDefaultsItemSchemaReference (..), ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue (..), ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided (..), ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided (..), ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy (..), ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember (..), ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter (..), ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn (..), clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInText, ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter (..), ClientOptionDefaultsDefaultsItemSchemaTypeParameter (..)) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -98,23 +98,47 @@ instance FromJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecided where par
 
 instance ToJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecided where toJSON value = Object (KM.fromList (concat [[("by", toJSON (clientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy value))], [("in", toJSON (clientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn value))]]))
 
-data ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy = ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy
-  { clientOptionDefaultsDefaultsItemSchemaDecidedDecidedByMember :: Text
+data ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy = ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember | ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter deriving (Eq, Show)
+
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy" $ \value -> readMember "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy" [([Signature {signatureKind = ObjectKind, signatureRequired = ["member"], signatureAllowed = Just ["member"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["parameter"], signatureAllowed = Just ["parameter"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter <$> parseJSON value)] value
+
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy where
+  toJSON (ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember value) = toJSON value
+  toJSON (ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter value) = toJSON value
+
+data ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember = MkClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember
+  { clientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMemberMember :: Text
   }
   deriving (Eq, Show)
 
-instance FromJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy" $ withObject "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy" (\fields -> ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy <$> (fields .: "member"))
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember" $ withObject "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember" (\fields -> MkClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember <$> (fields .: "member"))
 
-instance ToJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedBy where toJSON value = Object (KM.fromList (concat [[("member", toJSON (clientOptionDefaultsDefaultsItemSchemaDecidedDecidedByMember value))]]))
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMember where toJSON value = Object (KM.fromList (concat [[("member", toJSON (clientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByMemberMember value))]]))
 
-data ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn = ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInTakes deriving (Eq, Show)
+data ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter = MkClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter
+  { clientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameterParameter :: Text
+  }
+  deriving (Eq, Show)
 
-instance FromJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn" $ \value -> if value == String "takes" then pure ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInTakes else fail "unknown enumeration member"
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter" $ withObject "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter" (\fields -> MkClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter <$> (fields .: "parameter"))
 
-instance ToJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn where toJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInTakes = String "takes"
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameter where toJSON value = Object (KM.fromList (concat [[("parameter", toJSON (clientOptionDefaultsDefaultsItemSchemaDecidedDecidedByByParameterParameter value))]]))
+
+data ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn = ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInTakes | ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInChannels | ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInRequest | ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInResult deriving (Eq, Show)
+
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn" $ \value -> if value == String "takes" then pure ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInTakes else if value == String "channels" then pure ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInChannels else if value == String "request" then pure ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInRequest else if value == String "result" then pure ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInResult else fail "unknown enumeration member"
+
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn where
+  toJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInTakes = String "takes"
+  toJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInChannels = String "channels"
+  toJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInRequest = String "request"
+  toJSON ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInResult = String "result"
 
 clientOptionDefaultsDefaultsItemSchemaDecidedDecidedInText :: ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedIn -> Text
 clientOptionDefaultsDefaultsItemSchemaDecidedDecidedInText ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInTakes = "takes"
+clientOptionDefaultsDefaultsItemSchemaDecidedDecidedInText ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInChannels = "channels"
+clientOptionDefaultsDefaultsItemSchemaDecidedDecidedInText ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInRequest = "request"
+clientOptionDefaultsDefaultsItemSchemaDecidedDecidedInText ClientOptionDefaultsDefaultsItemSchemaDecidedDecidedInResult = "result"
 
 data ClientOptionDefaultsDefaultsItemSchemaReference = MkClientOptionDefaultsDefaultsItemSchemaReference
   { clientOptionDefaultsDefaultsItemSchemaReferenceRef :: Text,
@@ -126,14 +150,83 @@ instance FromJSON ClientOptionDefaultsDefaultsItemSchemaReference where parseJSO
 
 instance ToJSON ClientOptionDefaultsDefaultsItemSchemaReference where toJSON value = Object (KM.fromList (concat [[("$ref", toJSON (clientOptionDefaultsDefaultsItemSchemaReferenceRef value))], optionalPair "typeArguments" (clientOptionDefaultsDefaultsItemSchemaReferenceTypeArguments value)]))
 
-data ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue = ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue
-  { clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter :: Text
+data ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue = ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter | ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided deriving (Eq, Show)
+
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue" $ \value -> readMember "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue" [([Signature {signatureKind = ObjectKind, signatureRequired = ["typeParameter"], signatureAllowed = Just ["typeParameter"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["decided"], signatureAllowed = Just ["decided"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided <$> parseJSON value)] value
+
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue where
+  toJSON (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter value) = toJSON value
+  toJSON (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided value) = toJSON value
+
+data ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided = MkClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided
+  { clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided :: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided
   }
   deriving (Eq, Show)
 
-instance FromJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue" $ withObject "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue" (\fields -> ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue <$> (fields .: "typeParameter"))
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided" $ withObject "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided" (\fields -> MkClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided <$> (fields .: "decided"))
 
-instance ToJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValue where toJSON value = Object (KM.fromList (concat [[("typeParameter", toJSON (clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter value))]]))
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecided where toJSON value = Object (KM.fromList (concat [[("decided", toJSON (clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided value))]]))
+
+data ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided = ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided
+  { clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy :: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy,
+    clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn :: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn
+  }
+  deriving (Eq, Show)
+
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided" $ withObject "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided" (\fields -> ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided <$> (fields .: "by") <*> (fields .: "in"))
+
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecided where toJSON value = Object (KM.fromList (concat [[("by", toJSON (clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy value))], [("in", toJSON (clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn value))]]))
+
+data ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy = ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember | ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter deriving (Eq, Show)
+
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy" $ \value -> readMember "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy" [([Signature {signatureKind = ObjectKind, signatureRequired = ["member"], signatureAllowed = Just ["member"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["parameter"], signatureAllowed = Just ["parameter"], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter <$> parseJSON value)] value
+
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedBy where
+  toJSON (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember value) = toJSON value
+  toJSON (ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter value) = toJSON value
+
+data ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember = MkClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember
+  { clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMemberMember :: Text
+  }
+  deriving (Eq, Show)
+
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember" $ withObject "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember" (\fields -> MkClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember <$> (fields .: "member"))
+
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMember where toJSON value = Object (KM.fromList (concat [[("member", toJSON (clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByMemberMember value))]]))
+
+data ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter = MkClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter
+  { clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameterParameter :: Text
+  }
+  deriving (Eq, Show)
+
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter" $ withObject "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter" (\fields -> MkClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter <$> (fields .: "parameter"))
+
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameter where toJSON value = Object (KM.fromList (concat [[("parameter", toJSON (clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedByByParameterParameter value))]]))
+
+data ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn = ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInTakes | ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInChannels | ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInRequest | ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInResult deriving (Eq, Show)
+
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn" $ \value -> if value == String "takes" then pure ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInTakes else if value == String "channels" then pure ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInChannels else if value == String "request" then pure ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInRequest else if value == String "result" then pure ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInResult else fail "unknown enumeration member"
+
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn where
+  toJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInTakes = String "takes"
+  toJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInChannels = String "channels"
+  toJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInRequest = String "request"
+  toJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInResult = String "result"
+
+clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInText :: ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedIn -> Text
+clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInText ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInTakes = "takes"
+clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInText ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInChannels = "channels"
+clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInText ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInRequest = "request"
+clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInText ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueDecidedDecidedInResult = "result"
+
+data ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter = MkClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter
+  { clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameterTypeParameter :: Text
+  }
+  deriving (Eq, Show)
+
+instance FromJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter where parseJSON = checked "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter" $ withObject "ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter" (\fields -> MkClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter <$> (fields .: "typeParameter"))
+
+instance ToJSON ClientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameter where toJSON value = Object (KM.fromList (concat [[("typeParameter", toJSON (clientOptionDefaultsDefaultsItemSchemaReferenceTypeArgumentsValueTypeParameterTypeParameter value))]]))
 
 data ClientOptionDefaultsDefaultsItemSchemaTypeParameter = MkClientOptionDefaultsDefaultsItemSchemaTypeParameter
   { clientOptionDefaultsDefaultsItemSchemaTypeParameterTypeParameter :: Text

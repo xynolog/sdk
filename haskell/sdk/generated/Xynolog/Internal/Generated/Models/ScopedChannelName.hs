@@ -1,0 +1,43 @@
+-- Generated from protocol/specs/src; do not edit.
+-- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
+{-# LANGUAGE OverloadedStrings #-}
+
+module Xynolog.Internal.Generated.Models.ScopedChannelName (ScopedChannelName (..), scopedChannelNameText) where
+
+import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
+import Data.Text (Text)
+import Xynolog.Internal.Codec
+
+data ScopedChannelName = ScopedChannelNameYieldRepresentationAdded | ScopedChannelNameYieldRepresentationRemoved | ScopedChannelNameMarkAdded | ScopedChannelNameMarkRemoved | ScopedChannelNameMarkBodyUpdated | ScopedChannelNameMarkEntityTagAdded | ScopedChannelNameMarkEntityTagRemoved | ScopedChannelNameMarkArchived | ScopedChannelNameMarkUnarchived | ScopedChannelNameJobStarted | ScopedChannelNameJobAssigned | ScopedChannelNameJobCompleted | ScopedChannelNameJobFailed deriving (Eq, Show)
+
+instance FromJSON ScopedChannelName where parseJSON = checked "ScopedChannelName" $ \value -> if value == String "yield:representation-added" then pure ScopedChannelNameYieldRepresentationAdded else if value == String "yield:representation-removed" then pure ScopedChannelNameYieldRepresentationRemoved else if value == String "mark:added" then pure ScopedChannelNameMarkAdded else if value == String "mark:removed" then pure ScopedChannelNameMarkRemoved else if value == String "mark:body-updated" then pure ScopedChannelNameMarkBodyUpdated else if value == String "mark:entity-tag-added" then pure ScopedChannelNameMarkEntityTagAdded else if value == String "mark:entity-tag-removed" then pure ScopedChannelNameMarkEntityTagRemoved else if value == String "mark:archived" then pure ScopedChannelNameMarkArchived else if value == String "mark:unarchived" then pure ScopedChannelNameMarkUnarchived else if value == String "job:started" then pure ScopedChannelNameJobStarted else if value == String "job:assigned" then pure ScopedChannelNameJobAssigned else if value == String "job:completed" then pure ScopedChannelNameJobCompleted else if value == String "job:failed" then pure ScopedChannelNameJobFailed else fail "unknown enumeration member"
+
+instance ToJSON ScopedChannelName where
+  toJSON ScopedChannelNameYieldRepresentationAdded = String "yield:representation-added"
+  toJSON ScopedChannelNameYieldRepresentationRemoved = String "yield:representation-removed"
+  toJSON ScopedChannelNameMarkAdded = String "mark:added"
+  toJSON ScopedChannelNameMarkRemoved = String "mark:removed"
+  toJSON ScopedChannelNameMarkBodyUpdated = String "mark:body-updated"
+  toJSON ScopedChannelNameMarkEntityTagAdded = String "mark:entity-tag-added"
+  toJSON ScopedChannelNameMarkEntityTagRemoved = String "mark:entity-tag-removed"
+  toJSON ScopedChannelNameMarkArchived = String "mark:archived"
+  toJSON ScopedChannelNameMarkUnarchived = String "mark:unarchived"
+  toJSON ScopedChannelNameJobStarted = String "job:started"
+  toJSON ScopedChannelNameJobAssigned = String "job:assigned"
+  toJSON ScopedChannelNameJobCompleted = String "job:completed"
+  toJSON ScopedChannelNameJobFailed = String "job:failed"
+
+scopedChannelNameText :: ScopedChannelName -> Text
+scopedChannelNameText ScopedChannelNameYieldRepresentationAdded = "yield:representation-added"
+scopedChannelNameText ScopedChannelNameYieldRepresentationRemoved = "yield:representation-removed"
+scopedChannelNameText ScopedChannelNameMarkAdded = "mark:added"
+scopedChannelNameText ScopedChannelNameMarkRemoved = "mark:removed"
+scopedChannelNameText ScopedChannelNameMarkBodyUpdated = "mark:body-updated"
+scopedChannelNameText ScopedChannelNameMarkEntityTagAdded = "mark:entity-tag-added"
+scopedChannelNameText ScopedChannelNameMarkEntityTagRemoved = "mark:entity-tag-removed"
+scopedChannelNameText ScopedChannelNameMarkArchived = "mark:archived"
+scopedChannelNameText ScopedChannelNameMarkUnarchived = "mark:unarchived"
+scopedChannelNameText ScopedChannelNameJobStarted = "job:started"
+scopedChannelNameText ScopedChannelNameJobAssigned = "job:assigned"
+scopedChannelNameText ScopedChannelNameJobCompleted = "job:completed"
+scopedChannelNameText ScopedChannelNameJobFailed = "job:failed"
