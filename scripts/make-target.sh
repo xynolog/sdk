@@ -304,8 +304,10 @@ case "${1:-}" in
     # has, each base module a generated one imports stays below it, and every
     # SDK declares every item of every contract Protocol states, each schema
     # of which Typing gives a form, reading every keyword Protocol states, and
-    # the OCaml SDK holds as raw JSON only what Typing gives no type.
+    # the OCaml SDK holds as raw JSON only what Typing gives no type. The
+    # pinned opam overlay is what the pinned opam repositories derive.
     in_container xynolog-ocaml-toolchain '
+      python3 /tmp/sdk/build-tools/ocaml/opam-overlay.py check
       cd /tmp/sdk/codegen
       dune build @all @opam
       dune build @fmt
