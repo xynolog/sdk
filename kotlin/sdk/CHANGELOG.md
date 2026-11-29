@@ -54,7 +54,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- A `RetryRule` is a rule's values, generated from Protocol's
+- **Breaking:** A `RetryRule` is a rule's values, generated from Protocol's
   `retry/rules.json`: `statuses`, `statusFrom`, `idempotentMethods` and
   `noResponse`, which `retryable` asks. From Java, `BOOT`, `JOB`,
   `TRANSPORT`, `REFRESH` and `RETRY_RULES` are `RetryRulesKt`'s, not

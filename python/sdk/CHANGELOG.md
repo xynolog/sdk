@@ -70,7 +70,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
-- `BOOT`, `REFRESH`, `TRANSPORT` and `RETRY_RULES` are in
+- **Breaking:** `BOOT`, `REFRESH`, `TRANSPORT` and `RETRY_RULES` are in
   `xynolog.retry_rules`, generated from Protocol's `retry/rules.json`, and no
   longer in `xynolog.retry`. A `RetryRule` is a rule's values, built by
   keyword: `statuses`, `status_from`, `idempotent_methods` and `no_response`,
