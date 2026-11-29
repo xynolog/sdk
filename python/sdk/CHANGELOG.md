@@ -70,6 +70,16 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A frame's refusal is `xynolog.types.FrameRefusal`, the type of Protocol's
+  `client/types/FrameRefusal.json`, where `xynolog.transport` declared a
+  dataclass of its own; import it from `xynolog.types`. It carries no
+  `status`: a reader tells it from a `Delivered` by its class, as a `match`
+  does.
+- A value's first fault is `xynolog.types.Fault`, the type of Protocol's
+  `client/types/Fault.json`, where `xynolog.required` declared a dataclass of
+  its own. What every SDK says of it is `xynolog.required.said(fault)`, where
+  it was `str(fault)`; the fault of the value that holds it is
+  `xynolog.required.within(fault, name)`, where it was `fault.within(name)`.
 - What `browse.files`, `gather.resource`, `match.search`, a session opened
   over a kept sign-in and a test session take for an option left out is
   generated from Protocol's `client/option-defaults.json`. The values are as
