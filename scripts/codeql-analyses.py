@@ -136,9 +136,7 @@ def entry(unit: str, language: str, files: list[str], sdks: list[str]) -> dict[s
 
 
 def changed_units(sdks: list[str]) -> set[str]:
-    diff = subprocess.run(
-        ["git", "diff", "--name-only", "--no-renames", "HEAD^1", "HEAD"], stdout=subprocess.PIPE, text=True, check=True
-    )
+    diff = subprocess.run(["git", "diff", "--name-only", "--no-renames", "HEAD^1", "HEAD"], stdout=subprocess.PIPE, text=True, check=True)
     paths = diff.stdout.splitlines()
     if SCAN_DEFINITION & set(paths):
         return {*sdks, REPOSITORY}
