@@ -15,7 +15,7 @@ import type {
   ResourceId,
 } from '@xynolog/core';
 import { uuidV4 } from '@xynolog/core';
-import { HOVER_DELAY_MS } from '@xynolog/sdk';
+import { HOVER_DELAY_MS, MATCH_SEARCH_LIMIT } from '@xynolog/sdk';
 import { useXynolog } from '../../session/XynologProvider';
 import { useObservable } from '../../hooks/useObservable';
 import { useEventSubscription } from '../../contexts/useEventSubscription';
@@ -189,7 +189,7 @@ export function ReferenceWizardModal({
   // Both step drafts live HERE, not in the steps. Stepping back unmounts a step;
   // if the step owned its values, Back would silently discard everything typed.
   const [searchConfig, setSearchConfig] = useState<SearchConfig>({
-    limit: 10,
+    limit: MATCH_SEARCH_LIMIT,
     useSemanticScoring: true,
   });
   const [generationDraft, setGenerationDraft] = useState<GenerationDraft>(() =>
@@ -223,7 +223,7 @@ export function ReferenceWizardModal({
     if (isOpen) {
       seededTitle.current = defaultTitle;
       setWizardStep({ step: 'gather' });
-      setSearchConfig({ limit: 10, useSemanticScoring: true });
+      setSearchConfig({ limit: MATCH_SEARCH_LIMIT, useSemanticScoring: true });
       setGenerationDraft(freshGenerationDraft(defaultTitle, locale));
       setIsSearching(false);
       setSearchError(null);

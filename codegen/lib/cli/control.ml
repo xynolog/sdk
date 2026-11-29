@@ -1,10 +1,11 @@
 (* The control group: the launcher's control API, from
    protocol/specs/src/control/methods.json and the schemas it names, for cli's
    internal/launcher: control_schemas_gen.go, the text of every schema a
-   control message is read against, the method and notification tables, and
-   the control group of errors/codes.json. The types of what the messages
-   carry are the Go SDK's: package api declares one for every schema, and
-   package control a value for every method and notification. *)
+   control message is read against, and the method and notification tables.
+   The types of what the messages carry, and the codes a request fails
+   under, are the Go SDK's: package api declares one for every schema and a
+   constant for every code, and package control a value for every method and
+   notification. *)
 
 module G = Go_syntax
 module T = Tables.Control_methods
@@ -66,23 +67,6 @@ let derive ~root (spec : Spec.t) =
       (api_version_file :: error_data
        :: List.concat_map (fun (_, p, r) -> [ p; r ]) methods
       @ List.map snd notifications)
-  in
-  let codes =
-    match
-      Error_codes.Table.derive ~rpc_codes:spec.tables.control_rpc_codes
-        spec.tables.errors_codes
-    with
-    | Ok table -> table.control.codes
-    | Error (e :: _) -> raise (Refused e)
-    | Error [] -> refuse Error_codes.Table.file "refused"
-  in
-  if codes = [] then
-    refuse Error_codes.Table.file "its control group lists no codes";
-  let constant (c : Error_codes.Table.code) =
-    if not (String.starts_with ~prefix:"control." c.code) then
-      refuse Error_codes.Table.file
-        (Printf.sprintf "control's %s is not control.<kebab-case>" c.code);
-    "controlCode" ^ Error_codes.Table.pascal (Error_codes.Table.segment c.code)
   in
   let q s = G.Quoted s in
   let strings items =
@@ -173,29 +157,6 @@ let derive ~root (spec : Spec.t) =
                                     G.keyed "params" (q (id ~root params));
                                   ]))
                            notifications)));
-                G.Consts
-                  {
-                    doc =
-                      G.prose
-                        "The control group of \
-                         protocol/specs/src/errors/codes.json: why a request \
-                         failed.";
-                    specs =
-                      List.map
-                        (fun (c : Error_codes.Table.code) ->
-                          G.spec ~doc:(G.prose c.docs) (constant c) (q c.code))
-                        codes;
-                    spacing = Spaced;
-                  };
-                G.Var
-                  (G.spec
-                     ~doc:
-                       (G.prose
-                          "controlCodes: every code of the control group, in \
-                           its order.")
-                     "controlCodes"
-                     (G.lines ~of_:(G.Slice (G.Named "string"))
-                        (List.map (fun c -> G.item (G.Name (constant c))) codes)));
               ];
           };
     }

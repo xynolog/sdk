@@ -63,6 +63,9 @@ export type {
   WorkerVitals,
 } from '@xynolog/core';
 export { JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS } from './worker-channels';
+// What a public option of the client is when its caller leaves it out
+// (protocol/specs/src/client/option-defaults.json).
+export * from './option-defaults';
 
 // The SWR cache primitive behind every `browse.*` live query. Exported so
 // consumers of its observables (react-ui's `trackList`) can be tested against

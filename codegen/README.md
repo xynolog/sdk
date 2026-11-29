@@ -288,9 +288,11 @@ cli's launcher (`xynolog/cli`) validates what it reads against Protocol's
 schemas and reads it through Go types of their shape. `lib/cli/` writes
 them, into a cli checkout, from the Protocol that checkout pins:
 
-- `control`: the control API's types and the schemas a control message is
-  read against, from `control/methods.json`, with the control group of
-  `errors/codes.json` (`internal/launcher/control_*_gen.go`).
+- `control`: the schemas a control message is read against, and the
+  method and notification tables, from `control/methods.json`
+  (`internal/launcher/control_schemas_gen.go`). The launcher reads the
+  messages, and fails under the control group of `errors/codes.json`, as
+  the Go SDK's `api` types and constants.
 - `stack`: the stack's documents' types and their schemas, from `stack/`
   and `kb-identity/ProjectConfig.json` (`internal/launcher/stack/*_gen.go`).
 - `mcp-tools`: the tools `xynolog mcp` serves, each with self-contained

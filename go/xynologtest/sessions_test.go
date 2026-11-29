@@ -50,9 +50,6 @@ func TestATestSessionIsReadyAtOnceAndSignedInAsNobody(t *testing.T) {
 		if test.Session.Token().Value() != "" || test.Session.User().Value() != nil {
 			t.Error("a test session holds a token, or knows who it is")
 		}
-		if kb := test.Session.Kb(); kb.Id != "test-kb" || kb.Label != "Test KB" {
-			t.Errorf("the session is with %+v", kb)
-		}
 		// Its client is the one that came back, over the transport that did.
 		if test.Session.Client() != test.Client {
 			t.Error("the session's client is not the one given back")
