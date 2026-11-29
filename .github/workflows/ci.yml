@@ -562,7 +562,7 @@ jobs:
       # restores what main saved.
       - name: Every cache is saved by a push to main alone
         run: |
-          unguarded="$(yq '.jobs[] | (.steps // [])[] | select((.uses // "") | test("^actions/cache/save@|^[.]/[.]github/actions/save-")) | select((.if // "") | test("github[.]event_name == .push. && ") | not) | .name' .github/workflows/ci.yml)"
+          unguarded="$(yq '.jobs[] | (.steps // [])[] | select((.uses // "") | test("^actions/cache/save@|^[.]/[.]github/actions/save-")) | select((.if // "") | test("github[.]event_name == .push. && ") | not) | .name' .github/workflows/*.yml)"
           if [ -n "$unguarded" ]; then
             printf 'These steps save a cache on runs other than a push to main:\n%s\n' "$unguarded" >&2
             exit 1
