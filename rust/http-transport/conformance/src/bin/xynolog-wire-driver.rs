@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::watch;
 use tokio::task::JoinSet;
-use xynolog::bus::{Bus, operation};
+use xynolog::bus::{self, operation};
 use xynolog::errors::XynologError;
 use xynolog::transport::{BoxFuture, ContentTransport, GatewayOperations, ResourceHold, Transport};
 use xynolog::types::{Envelope, ConnectionState};
@@ -39,7 +39,6 @@ use xynolog_http_transport::transport::{
 struct Client {
     token: Arc<watch::Sender<Option<String>>>,
     transport: HttpTransport,
-    bus: Bus,
     content: HttpContentTransport,
 }
 
@@ -147,7 +146,6 @@ impl Wire {
 
         *locked(&self.client) = Some(Arc::new(Client {
             token,
-            bus: Bus::new(Arc::new(transport.clone())),
             content: HttpContentTransport::new(&transport),
             transport,
         }));
@@ -272,8 +270,8 @@ impl Wire {
             scope: optional_identifier(args, "scope")?,
         };
         let subscribers = client
-            .bus
-            .emit_on(
+            .transport
+            .emit(
                 text(args, "channel")?,
                 object(args, "payload")?.clone(),
                 envelope,
@@ -285,19 +283,18 @@ impl Wire {
         })
     }
 
-    async fn request(&self, args: &Arguments) -> Result<Value, Ended> {
+    async fn bus::request(&self, args: &Arguments) -> Result<Value, Ended> {
         let client = self.client()?;
         let name = text(args, "operation")?;
         let operation = operation(name)
             .ok_or_else(|| Ended::Misuse(format!("{name} is not an operation of the registry")))?;
-        let response = client
-            .bus
-            .request_of(
-                operation,
-                object(args, "payload")?.clone(),
-                Duration::from_millis(count(args, "timeoutMs")?),
-            )
-            .await?;
+        let response = bus::request(
+            &client.transport,
+            operation,
+            object(args, "payload")?.clone(),
+            Duration::from_millis(count(args, "timeoutMs")?),
+        )
+        .await?;
         Ok(match response {
             Some(response) => json!({ "response": response }),
             None => json!({}),

@@ -55,7 +55,8 @@ the coming release's, and gathers its changes as they land.
 
 - `JobEvent.kind` is a `JobEventKind`, where it was a `String`. Its `value`
   is the word it was.
-- `Delivered` is held to its schema by a census.
+- `Delivered` is held to its schema by the client types census, beside
+  `SearchState`, `JobEvent` and `CacheState`.
 - The sign-in store holds each entry to the Required table's `SignIn`, as
   every SDK does: an entry with a fault as Protocol's `SignIn` states it, such
   as an empty access token (an `AccessToken` is at least one character), is no

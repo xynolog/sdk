@@ -130,9 +130,8 @@ func failed(t *testing.T, failure string) (byType, byChannel error) {
 		t.Fatal(err)
 	}
 	within := xynolog.DefaultClientTiming().BusRequestTimeout
-	wire := xynolog.NewWire(transport)
-	_, byType = xynolog.Request(context.Background(), wire, bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource}, within)
-	_, byChannel = wire.RequestOf(context.Background(), bus.BrowseResourceRequested.Request().Channel(), map[string]any{"resourceId": "res-1"}, within)
+	_, byType = xynolog.Request(context.Background(), xynolog.NewWire(transport), bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource}, within)
+	_, byChannel = xynolog.RequestOf(context.Background(), transport, bus.BrowseResourceRequested.Request().Channel(), map[string]any{"resourceId": "res-1"}, within)
 	return byType, byChannel
 }
 

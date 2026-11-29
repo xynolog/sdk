@@ -49,7 +49,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::task::{Context, Poll};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::watch;
-use xynolog::bus::{Bus, operation};
+use xynolog::bus::{self, operation};
 use xynolog::cache::{Cache, CachePersister};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::JOB_CLAIM_CHANNELS;
@@ -698,17 +698,17 @@ async fn refused_request(given: &Map<String, Value>) -> (Arc<HttpTransport>, Net
     )
     .await;
     let ended: Ended = Arc::new(Mutex::new(None));
-    let (bus, telling) = (Bus::new(transport.clone()), ended.clone());
+    let (asking, telling) = (transport.clone(), ended.clone());
     tokio::spawn(async move {
         let events = operation("browse:events-requested").expect("an operation of the registry");
         let payload = json!({ "resourceId": "res-1" });
-        let asked = bus
-            .request_of(
-                events,
-                payload.as_object().cloned().expect("an object"),
-                xynolog::timing::BUS_REQUEST_TIMEOUT,
-            )
-            .await;
+        let asked = bus::request(
+            &*asking,
+            events,
+            payload.as_object().cloned().expect("an object"),
+            xynolog::timing::BUS_REQUEST_TIMEOUT,
+        )
+        .await;
         *telling.lock().expect("the outcome") = Some(asked);
     });
     (transport, network, ended)
