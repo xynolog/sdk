@@ -279,6 +279,7 @@
     "generated/Xynolog/Internal/Generated/Models/JobCreatedResult.hs": "afa6999672420238bade29b087fd0896cbe2a9649014e45f26a7450eae1301c5",
     "generated/Xynolog/Internal/Generated/Models/JobCreatedResultResponse.hs": "d6deadb9c4ea560164ebf500fee4929fc65df039ab9d7b03496df8328c0315a8",
     "generated/Xynolog/Internal/Generated/Models/JobDeclined.hs": "596b6f17e7ceccef0d98c3886d387d2d1404907b637fde1148de7f7d5e8da690",
+    "generated/Xynolog/Internal/Generated/Models/JobEventKind.hs": "76d2086f9b53d94a3a3547694ab7b98a4c5b7a21a45226b30f07f7765e1bcb56",
     "generated/Xynolog/Internal/Generated/Models/JobFailCommand.hs": "b86a2695f3eb1daa77b7603d80e8c079a7ec55363a01aeecfa06d7d402b86ac3",
     "generated/Xynolog/Internal/Generated/Models/JobFailed.hs": "aa83b61b3385e9f5dc1e5d9686a5ce7cf7ba57a7478af6f57258d21e82896c5e",
     "generated/Xynolog/Internal/Generated/Models/JobFailedPayload.hs": "7ebd980dc9f625e848454f2222fc1d61359e5788234976a5a12754eea2be514c",
@@ -582,8 +583,8 @@
     "generated/Xynolog/Internal/Generated/OperationReports.hs": "d4ce6a1cb6ae92bb6dcd29140ce7a3e2f5ac9f0adc51dab299bef339cb72742b",
     "generated/Xynolog/Internal/Generated/PendingAnnotation.hs": "92d649918dbb3c601b8ecb95ad0f690d1d19f8bebb505734c6730bbdef89e830",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
-    "generated/Xynolog/Internal/Generated/Required.hs": "adb5a7fcf0decb898566dd9bf84af314688ea3b9fa1e5e1f3ec98d01a26e60b8",
-    "generated/Xynolog/Internal/Generated/Schemas.hs": "8d6ce6c5b73c2552c2c9d1eb858ced1222e8461a861d10f397144957a685f695",
+    "generated/Xynolog/Internal/Generated/Required.hs": "bd1b4333b423769ec0e98c5a144053903487d940dec8117b45e7e288ce229ddd",
+    "generated/Xynolog/Internal/Generated/Schemas.hs": "d40f7d274767df402a9ae0bfebc17ed4a015b61f31db64a24e0a2ae1f1583099",
     "generated/Xynolog/Internal/Generated/SearchState.hs": "fb79e9d6897aeca96d41e60679bbe940f5c70a4abd8a7c3f75369be9c5a71529",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "86e44db90b1ac4a3713f4794f4f1f2f32bdf7eeeb7ad24e12046c050f8acadaf",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
@@ -717,10 +718,10 @@
     "src/Xynolog/Tokens.hs": "42a2095c01a0a4a2d7d9a4f0f25e5fa3b34d987e3268f53774b290d46b09aabe",
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
-    "src/Xynolog/Types.hs": "7a22cc4181d625da2e56ed80df3e53acdd38864ae899744cc795cb79a9c600df",
+    "src/Xynolog/Types.hs": "b1e545ce598aa4d4ef6ffa22a59f82a0bccdec0b59bef2251d91444f4f5bbeea",
     "src/Xynolog/Worker.hs": "b70ba07ad086e540ad29f342607c7d288d7338afa620d1d548c691e72460f037",
     "src/Xynolog/Yield.hs": "591b83ed53bf6af381c539738b2d4993d196912f4131bd26d4d7b0624354a562",
-    "xynolog.cabal.in": "fbd753dd3cc8854009b87b62c5cbd43840009a862d704f6dc0cc42a1cf0c6f12"
+    "xynolog.cabal.in": "9e0bf57c5b30153f247160493e652b67b1062ba001a7240a018824fcb0eacc9d"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -5242,6 +5243,10 @@
           "definition": "data Xynolog.Internal.Generated.Models.JobDeclined.JobDeclinedReason = ...",
           "kind": "*"
         },
+        "JobEventKind": {
+          "definition": "data Xynolog.Internal.Generated.Models.JobEventKind.JobEventKind = ...",
+          "kind": "*"
+        },
         "JobFailCommand": {
           "definition": "data Xynolog.Internal.Generated.Models.JobFailCommand.JobFailCommand = ...",
           "kind": "*"
@@ -8065,6 +8070,11 @@
         "JobDeclinedReasonEncrypted": "Xynolog.Internal.Generated.Models.JobDeclined.JobDeclinedReason",
         "JobDeclinedReasonNoTextLayer": "Xynolog.Internal.Generated.Models.JobDeclined.JobDeclinedReason",
         "JobDeclinedReasonTooLarge": "Xynolog.Internal.Generated.Models.JobDeclined.JobDeclinedReason",
+        "JobEventKindComplete": "Xynolog.Internal.Generated.Models.JobEventKind.JobEventKind",
+        "JobEventKindCreated": "Xynolog.Internal.Generated.Models.JobEventKind.JobEventKind",
+        "JobEventKindFailed": "Xynolog.Internal.Generated.Models.JobEventKind.JobEventKind",
+        "JobEventKindProgress": "Xynolog.Internal.Generated.Models.JobEventKind.JobEventKind",
+        "JobEventKindRefused": "Xynolog.Internal.Generated.Models.JobEventKind.JobEventKind",
         "JobFailCommand": "Maybe Xynolog.Internal.Generated.Models.UserId.UserId -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.JobId.JobId -> Xynolog.Internal.Generated.Models.JobType.JobType -> Maybe Integer -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Data.Text.Internal.Text -> Maybe [Data.Text.Internal.Text] -> Maybe (Data.Aeson.KeyMap.KeyMap Xynolog.Internal.Generated.Models.UnitCursor.UnitCursor) -> Maybe Xynolog.Internal.Generated.Models.FailureClass.FailureClass -> Maybe Bool -> Maybe Xynolog.Internal.Generated.Models.DurabilityEvidence.DurabilityEvidence -> Xynolog.Internal.Generated.Models.JobFailCommand.JobFailCommand",
         "JobFailed": "Xynolog.Internal.Generated.Models.JobFailed.JobFailedStatus -> Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata -> Xynolog.Internal.Generated.Models.JobParams.JobParams -> Maybe Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.FailureClass.FailureClass -> Xynolog.Internal.Generated.Models.JobFailed.JobFailed",
         "JobFailedPayload": "Xynolog.Internal.Generated.Models.JobId.JobId -> Xynolog.Internal.Generated.Models.JobType.JobType -> Maybe Integer -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.FailureClass.FailureClass -> Maybe Bool -> Maybe Xynolog.Internal.Generated.Models.DurabilityEvidence.DurabilityEvidence -> Xynolog.Internal.Generated.Models.JobFailedPayload.JobFailedPayload",
@@ -10340,6 +10350,7 @@
         "jobDeclinedDeclined": "Xynolog.Internal.Generated.Models.JobDeclined.JobDeclined -> Xynolog.Internal.Generated.Models.JobDeclined.JobDeclinedDeclined",
         "jobDeclinedReason": "Xynolog.Internal.Generated.Models.JobDeclined.JobDeclined -> Xynolog.Internal.Generated.Models.JobDeclined.JobDeclinedReason",
         "jobDeclinedReasonText": "Xynolog.Internal.Generated.Models.JobDeclined.JobDeclinedReason -> Data.Text.Internal.Text",
+        "jobEventKindText": "Xynolog.Internal.Generated.Models.JobEventKind.JobEventKind -> Data.Text.Internal.Text",
         "jobFailCommandAnnotationId": "Xynolog.Internal.Generated.Models.JobFailCommand.JobFailCommand -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId",
         "jobFailCommandAttempt": "Xynolog.Internal.Generated.Models.JobFailCommand.JobFailCommand -> Maybe Integer",
         "jobFailCommandCompletedUnits": "Xynolog.Internal.Generated.Models.JobFailCommand.JobFailCommand -> Maybe [Data.Text.Internal.Text]",

@@ -138,7 +138,7 @@
     "lib/dune": "1518991b807af927b4e71d57d6097ef120d03f5e773f5ea4adf31ac6baa9f4a6",
     "lib/embedding_requests.ml": "cae3ff1469b45d5421de0048d70e2fea9d2f0e5f5a060de176910b70aefec950",
     "lib/encoding_facts.ml": "dc9602d08894d9a3bd5334cb3254218f7a74dad0528d552acb00cec4061bb9bb",
-    "lib/enums.ml": "6b4016ef9e6dc6ec9a1e4c8bbcf0683630966c60e0367b38b5aeb1abbba120f5",
+    "lib/enums.ml": "df654e2df0c385a41f06929f4b15365c01fd538d0a90aaaa4efc234e1860c6ee",
     "lib/error_codes.ml": "42a5f061d3acb50b47b870155c09f7f30066db6474099917d76fe946003e3a00",
     "lib/frame.ml": "6e0ba59a959758ccdc672cec1d8d802be2f882a5d1354ded4e5ab21398716d54",
     "lib/gateway_http.ml": "cbcd0c640321c0ec910cb7f23f3991a766b24587e8b4e0dcb0c9870ab43cf251",
@@ -182,8 +182,8 @@
     "lib/media_facts.ml": "462bb526a754d71c947d838d618ffdc3ad255ab8b61307ac3aa05ddc498fcf2a",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "ee71e458a3d274f5e547ce989fe7e3ee91fa0644e1cf47209193720e8d61cb33",
-    "lib/models.mli": "1d8a734994c654a656bc2af93aae402d737133bcfdd7a3ddea0231b45126116b",
+    "lib/models.ml": "76652560103b3dae0043b554c113399ec3f47eef8e9431180c959a49abd114b7",
+    "lib/models.mli": "94992058fe7ec333bf1983a4d2aeaa7177f427a0bc343cfb8ad9250a197b21a0",
     "lib/namespace_methods.ml": "37178853cd16d5975132820d07bf0ee703039b946557167dd39560f0b5025147",
     "lib/oauth.ml": "d908e2497f7a14f92a98e35cd9be8b92f717faaa2e20480e703efd6fb8ef09a0",
     "lib/oauth.mli": "b535175120377dd42d5d60ce71dbf893b51839f4fe61db06135f6f525728543d",
@@ -206,7 +206,7 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "1a446ac9da40c767de40d10e730552081bb9c3a8d405140d0c9d6fa9dde5e793",
     "lib/schema_shape.ml": "d81d5e9313ecb2bb7cb3613072538c36290c95c879c9cfe168d6f2b7e97b74ee",
-    "lib/schema_shapes.ml": "e2f8d715fb43b8e4a8d163b27346e12443e45f511e2bc1e95f1a021b68f6d0e3",
+    "lib/schema_shapes.ml": "dca0490cee9663ad843a1249ecfe2f987d273e95d436c5f72883d715a1954f50",
     "lib/search_pipeline.ml": "c686787cea18854164219082e02d586aa34f7a0801c876cb011648bd72222ba0",
     "lib/search_pipeline.mli": "8569d48ac54fb0e5b0165613f479fce0d4dcd897d89dae4699c8d25f6d5db0d3",
     "lib/selector.ml": "f631bad7d16a82910665c02614d271aa21ec4e8f8262848c82b360f95072e07a",
@@ -3296,6 +3296,61 @@
     {
       "kind": "value",
       "path": "Xynolog.Enums.Frame_refusal_reason.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Enums.Job_event_kind",
+      "declaration": "module Job_event_kind :\n  sig\n    type t = Created | Progress | Failed | Refused | Complete\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Enums.Job_event_kind.t",
+      "declaration": "type t = Created | Progress | Failed | Refused | Complete",
+      "representation": "variant",
+      "constructors": [
+        "Created",
+        "Progress",
+        "Failed",
+        "Refused",
+        "Complete"
+      ],
+      "variants": [
+        {
+          "name": "Created",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Progress",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Failed",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Refused",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Complete",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Job_event_kind.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Job_event_kind.of_string",
       "declaration": "val of_string : string -> t option"
     },
     {
@@ -7768,6 +7823,11 @@
       "kind": "value",
       "path": "Xynolog.Models.job_declined",
       "declaration": "val job_declined : [ `JobDeclined ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.job_event_kind",
+      "declaration": "val job_event_kind : [ `JobEventKind ] descriptor"
     },
     {
       "kind": "value",
