@@ -1,24 +1,28 @@
 #!/usr/bin/env python3
-"""Print, as a JSON list of matrix entries, the CodeQL analyses of the SDKs a run builds.
+"""Print, as a JSON list of matrix entries, the CodeQL analyses a run makes.
 
-Usage: codeql-analyses.py <sdk-languages> <main-languages>
+Usage: codeql-analyses.py <event> <sdk-languages>
 
-Each argument is a JSON list languages-to-build.sh prints: the SDKs this run
-builds, and those a push to main builds, every one. Each SDK is its own
-directory and its own artifact, and is scanned in every CodeQL language its
-directory holds a source file of, as git lists them, under the category
+<event> is the GitHub event of the run, and <sdk-languages> the JSON list of
+every SDK, as languages-to-build.sh prints it for a push to main. Each SDK is
+its own directory and its own artifact, and is scanned in every CodeQL language
+its directory holds a source file of, as git lists them, under the category
 /sdk:<sdk>/language:<language>. What lies outside the SDKs' directories (the
-workflows, scripts/) is the unit "repository", scanned when the run builds what
-main does: a change outside the SDKs' directories touches every SDK. The
-clean-room consumers are in no unit: each is a program built against an SDK's
-published packages, which only scripts/clean-room.sh installs, so no build here
-compiles them.
+workflows, scripts/) is the unit "repository". The clean-room consumers are in
+no unit: each is a program built against an SDK's published packages, which
+only scripts/clean-room.sh installs, so no build here compiles them.
 
 An analysis is held to its unit's files. One that runs no build reads only the
 paths its config names. One that builds compiles its unit alone: Gradle in
 kotlin/sdk, SwiftPM in swift/sdk, and go build in each Go module the unit
 holds. A compiled language found in a unit with no build of its own here fails
 the run.
+
+So a pull request scans the units holding a file it changes, other than
+Markdown, which no analysis reads. The change is read from
+the merge commit it checks out (HEAD^1..HEAD, as languages-to-build.sh reads
+it). A change to the scan itself, this script or codeql.yml, scans every unit,
+as main's runs and the weekly run do.
 """
 
 import json
@@ -78,23 +82,25 @@ READ_BY: dict[str, str] = {
 }
 
 WORKFLOWS = ".github/"
-
-
-def listed(pathspecs: list[str]) -> list[str]:
-    files = subprocess.run(["git", "ls-files", "--", *pathspecs], stdout=subprocess.PIPE, text=True, check=True).stdout
-    return files.splitlines()
+SCAN_DEFINITION = {".github/workflows/codeql.yml", "scripts/codeql-analyses.py"}
 
 
 def outside_repository(sdks: list[str]) -> list[str]:
     return [*sdks, CLEAN_ROOM_CONSUMERS]
 
 
+def unit_holding(path: str, sdks: list[str]) -> str | None:
+    if path.startswith(f"{CLEAN_ROOM_CONSUMERS}/"):
+        return None
+    top, _, rest = path.partition("/")
+    return top if top in sdks and rest else REPOSITORY
+
+
 def unit_files(unit: str, sdks: list[str]) -> list[str]:
-    if unit == REPOSITORY:
-        return listed(["."] + [f":(exclude){unscanned}/" for unscanned in outside_repository(sdks)])
-    files = listed([f"{unit}/"])
+    listed = subprocess.run(["git", "ls-files"], stdout=subprocess.PIPE, text=True, check=True).stdout
+    files = [path for path in listed.splitlines() if unit_holding(path, sdks) == unit]
     if not files:
-        sys.exit(f"codeql-analyses.py: git lists no file under {unit}/")
+        sys.exit(f"codeql-analyses.py: git lists no file in the unit {unit}")
     return files
 
 
@@ -129,22 +135,34 @@ def entry(unit: str, language: str, files: list[str], sdks: list[str]) -> dict[s
     return {**analysis, "config": "", "go-modules": "[]"}
 
 
-def analyses(sdks: list[str], main_sdks: list[str]) -> list[dict[str, str]]:
-    units = sdks + ([REPOSITORY] if set(sdks) == set(main_sdks) else [])
+def changed_units(sdks: list[str]) -> set[str]:
+    diff = subprocess.run(
+        ["git", "diff", "--name-only", "--no-renames", "HEAD^1", "HEAD"], stdout=subprocess.PIPE, text=True, check=True
+    )
+    paths = diff.stdout.splitlines()
+    if SCAN_DEFINITION & set(paths):
+        return {*sdks, REPOSITORY}
+    # No analysis reads Markdown.
+    read = [path for path in paths if PurePosixPath(path).suffix != ".md"]
+    return {unit for path in read if (unit := unit_holding(path, sdks)) is not None}
+
+
+def analyses(units: list[str], sdks: list[str]) -> list[dict[str, str]]:
     entries: list[dict[str, str]] = []
     for unit in units:
-        files = unit_files(unit, main_sdks)
+        files = unit_files(unit, sdks)
         languages = read_in(files)
-        entries += [entry(unit, language, files, main_sdks) for language in ANALYSES if language in languages]
+        entries += [entry(unit, language, files, sdks) for language in ANALYSES if language in languages]
     return entries
 
 
 def main() -> None:
     if len(sys.argv) != 3:
-        sys.exit("Usage: codeql-analyses.py <sdk-languages> <main-languages>")
-    sdks: list[str] = json.loads(sys.argv[1])
-    main_sdks: list[str] = json.loads(sys.argv[2])
-    print(json.dumps(analyses(sdks, main_sdks)))
+        sys.exit("Usage: codeql-analyses.py <event> <sdk-languages>")
+    event = sys.argv[1]
+    sdks: list[str] = json.loads(sys.argv[2])
+    selected = changed_units(sdks) if event == "pull_request" else {*sdks, REPOSITORY}
+    print(json.dumps(analyses([unit for unit in [*sdks, REPOSITORY] if unit in selected], sdks)))
 
 
 if __name__ == "__main__":
