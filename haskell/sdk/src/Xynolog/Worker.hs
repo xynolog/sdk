@@ -57,6 +57,7 @@ import Xynolog.Errors (BusRequestError (..))
 import Xynolog.Internal.Broadcast qualified as Broadcast
 import Xynolog.Internal.Bus qualified as Bus
 import Xynolog.Internal.Generated.HeldJob
+import Xynolog.Internal.Generated.JobParamsSchema (jobTypeParamsSchema)
 import Xynolog.Internal.Required (faultOf, faultSaid, undecoded)
 import Xynolog.Internal.Telemetry (inTrace)
 import Xynolog.JobFilter (jobMatchesFilter)
@@ -169,19 +170,20 @@ annotationId = heldAnchor
 -- focused on a resource is anchored to none, and so is a mark job.
 anchorOf :: JobType -> JobParams -> Either Text (Maybe AnnotationId)
 anchorOf kind sent = case kind of
-  JobTypeMark -> Nothing <$ (readAs "MarkJobParams" :: Either Text MarkJobParams)
+  JobTypeMark -> Nothing <$ (readParams :: Either Text MarkJobParams)
   JobTypeYield -> do
-    generation <- readAs "GenerationJobParams"
+    generation <- readParams
     pure $ case gatheredContextFocus (generationJobParamsContext generation) of
       GatheredContextFocusAnnotation focus -> Just (Types.annotationId (gatheredContextFocusAnnotationAnnotation focus))
       GatheredContextFocusResource _ -> Nothing
   where
     callers = Object (jobParamsAdditionalProperties sent)
-    readAs :: (FromJSON schema) => Text -> Either Text schema
-    readAs schema = case faultOf schema callers of
-      Just fault -> Left (notIts schema fault)
-      Nothing -> case fromJSON callers of Success value -> Right value; Error _ -> Left (notIts schema undecoded)
-    notIts schema fault = "the params of a `" <> jobTypeText kind <> "` job are not `" <> schema <> "`'s: " <> faultSaid fault
+    paramsSchema = jobTypeParamsSchema kind
+    readParams :: (FromJSON params) => Either Text params
+    readParams = case faultOf paramsSchema callers of
+      Just fault -> Left (notIts fault)
+      Nothing -> case fromJSON callers of Success value -> Right value; Error _ -> Left (notIts undecoded)
+    notIts fault = "the params of a `" <> jobTypeText kind <> "` job are not `" <> paramsSchema <> "`'s: " <> faultSaid fault
 
 trace :: HeldJob result -> Maybe TraceCarrier
 trace = heldTrace

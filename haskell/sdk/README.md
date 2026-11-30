@@ -330,13 +330,13 @@ ends the follower with that `BusRequestError` or `TransportError`, and the job
 is not cancelled. `Delegation.delegationFailureOf` reads the code a follower
 ended with. Early frames wait behind creation, and a completion of
 another verb is refused. Following a job acquires no resource subscription.
-A malformed lifecycle frame produces a `Refused` report with its channel, fault
-path and reason. It neither completes the job nor resets silence or stall time.
+A malformed lifecycle frame produces a `JobEventRefused` report with its
+channel, fault path and reason. It neither completes the job nor resets silence or stall time.
 
 Yield's silence guard derives from the requested token budget and the protocol
 floor, or accepts an explicit per-call deadline. Each progress or retryable
 failure restarts it. On expiry it requests cancellation of the known job and
-raises `job.stalled`. `Yield.resource` returns `Running UploadEvent ResourceId`,
+raises `job.stalled`. `Yield.resource` returns `Running UploadProgress ResourceId`,
 reporting started, byte progress and finished; abandoning its reader cancels
 the upload.
 
@@ -348,8 +348,9 @@ and joins the producer, and a stream retained past that scope refuses reads.
 
 ## Live queries
 
-`Xynolog.Cache` provides lazy read-through queries with three outcomes:
-`Pending`, `Ready value`, and `Failed exception`. `Cache.query` is pure;
+`Xynolog.Cache` provides lazy read-through queries with three outcomes, a
+`CacheState` from `Xynolog.Types`: `CacheStatePending`, `CacheStateReady value`,
+and `CacheStateFailed exception`. `Cache.query` is pure;
 `Cache.watch` starts a scoped live observation, and `Cache.fresh` forces a
 one-shot read. Concurrent readers share a fetch. Invalidation keeps a stale
 value visible, retries a failed background read once, and prevents an obsolete

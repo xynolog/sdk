@@ -34,7 +34,6 @@ import Xynolog.Channels
 import Xynolog.Channels qualified as Channel
 import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
-import Xynolog.Delegation (UploadEvent (..))
 import Xynolog.Errors (BusRequestError (..))
 import Xynolog.EventBus qualified as Local
 import Xynolog.Frame qualified as Frame
@@ -93,10 +92,10 @@ withAnswers fixtures answerOverride action = do
               let sent = case toJSON metadata of Object fields -> Object (KM.insert "content" (String (decodeUtf8 bytes)) fields); _ -> error "upload metadata is not an object"
               atomically (writeTQueue calls (Called "content:putBinary" sent))
               let size = fromIntegral (Bytes.length bytes)
-              progress (UploadStarted (Just size))
-              progress (UploadProgress size (Just size))
+              progress (UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted (Just size)))
+              progress (UploadProgressProgress (MkUploadProgressProgress UploadProgressProgressPhaseProgress size (Just size)))
               created <- fixture fixtures "CreateResourceResponse"
-              progress (UploadFinished (createResourceResponseResourceId created))
+              progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished (createResourceResponseResourceId created)))
               pure created
           )
           (\_ identity -> recordContent "getBinary" identity >> pure (ResourceRepresentation {resourceRepresentationData = Binary "surface", resourceRepresentationContentType = "text/plain"}))

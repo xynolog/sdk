@@ -91,8 +91,6 @@ library internal
     Xynolog.Internal.DelegatedVerbs
     Xynolog.Internal.Mark
     Xynolog.Internal.Yield
-    Xynolog.Internal.Generated.CacheState
-    Xynolog.Internal.Generated.OperationReports
     Xynolog.Internal.Browse
     Xynolog.Internal.Gather
     Xynolog.Internal.Match
@@ -125,8 +123,8 @@ library internal
     Xynolog.Testing.Sessions
     Xynolog.Testing.Liveness
     Xynolog.Internal.Generated.Testing
-    Xynolog.Internal.Generated.PendingAnnotation
     Xynolog.Internal.Generated.MarkMotivation
+    Xynolog.Internal.Generated.JobParamsSchema
     Xynolog.State.HoverDwell
     Xynolog.State.Search
     Xynolog.Internal.StateTasks
@@ -320,6 +318,7 @@ library internal
     Xynolog.Internal.Generated.Models.BusSubscribeRequest
     Xynolog.Internal.Generated.Models.ByteSource
     Xynolog.Internal.Generated.Models.ByteStream
+    Xynolog.Internal.Generated.Models.CacheState
     Xynolog.Internal.Generated.Models.CacheStatus
     Xynolog.Internal.Generated.Models.Cancelled
     Xynolog.Internal.Generated.Models.ChannelName
@@ -483,6 +482,7 @@ library internal
     Xynolog.Internal.Generated.Models.JobCreatedResult
     Xynolog.Internal.Generated.Models.JobCreatedResultResponse
     Xynolog.Internal.Generated.Models.JobDeclined
+    Xynolog.Internal.Generated.Models.JobEvent
     Xynolog.Internal.Generated.Models.JobEventKind
     Xynolog.Internal.Generated.Models.JobFailCommand
     Xynolog.Internal.Generated.Models.JobFailed
@@ -603,6 +603,7 @@ library internal
     Xynolog.Internal.Generated.Models.PdfClass
     Xynolog.Internal.Generated.Models.PdfCoordinate
     Xynolog.Internal.Generated.Models.PdfTextItem
+    Xynolog.Internal.Generated.Models.PendingAnnotation
     Xynolog.Internal.Generated.Models.PendingAuthorization
     Xynolog.Internal.Generated.Models.PermissionDenied
     Xynolog.Internal.Generated.Models.PersistedEventId
@@ -619,10 +620,6 @@ library internal
     Xynolog.Internal.Generated.Models.QdrantVectorsConfig
     Xynolog.Internal.Generated.Models.QuotedText
     Xynolog.Internal.Generated.Models.ReconciledSpan
-    Xynolog.Internal.Generated.Models.ReconciledSpanContextRecovered
-    Xynolog.Internal.Generated.Models.ReconciledSpanFirstOfMany
-    Xynolog.Internal.Generated.Models.ReconciledSpanFuzzyMatch
-    Xynolog.Internal.Generated.Models.ReconciledSpanUniqueMatch
     Xynolog.Internal.Generated.Models.ReplyEventId
     Xynolog.Internal.Generated.Models.Representation
     Xynolog.Internal.Generated.Models.RepresentationAddedPayload
@@ -745,6 +742,7 @@ library internal
     Xynolog.Internal.Generated.Models.UnitCursor
     Xynolog.Internal.Generated.Models.UnscopedChannelName
     Xynolog.Internal.Generated.Models.UpdateAnnotationBodyRequest
+    Xynolog.Internal.Generated.Models.UploadProgress
     Xynolog.Internal.Generated.Models.UploadResourceHeader0
     Xynolog.Internal.Generated.Models.UserAction
     Xynolog.Internal.Generated.Models.UserId
