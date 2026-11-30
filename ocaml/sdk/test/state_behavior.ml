@@ -270,7 +270,10 @@ let run_case ~fixture (row : Units.cases_item) =
         in
         let failure (value : Delegation.failure) =
           assoc
-            ([ ("code", text (Delegation.failure_code value.code)) ]
+            ([
+               ( "code",
+                 text (Error_codes.Delegation_failure_code.code value.code) );
+             ]
             @ Option.to_list
                 (Option.map
                    (fun message -> ("message", text message))
@@ -318,7 +321,10 @@ let run_case ~fixture (row : Units.cases_item) =
         in
         let failure (value : Delegation.failure) =
           assoc
-            ([ ("code", text (Delegation.failure_code value.code)) ]
+            ([
+               ( "code",
+                 text (Error_codes.Delegation_failure_code.code value.code) );
+             ]
             @ Option.to_list
                 (Option.map
                    (fun message -> ("message", text message))

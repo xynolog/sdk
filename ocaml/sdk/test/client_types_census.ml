@@ -72,7 +72,7 @@ let cache_state () =
           [
             Pending;
             Ready ();
-            Failed (Http_wire.Bus Error_codes.Bus_request.Closed);
+            Failed (`Bus_request Error_codes.Bus_request.Closed);
           ]))
 
 let () =

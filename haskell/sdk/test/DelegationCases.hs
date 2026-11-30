@@ -7,7 +7,7 @@ module DelegationCases (delegationCases, followerClockCases) where
 import ClockCases (Scenario (..), clockCasesFor)
 import Control.Concurrent.Async (async, poll, wait, waitCatch)
 import Control.Concurrent.STM
-import Control.Exception (bracket, try)
+import Control.Exception (bracket, toException, try)
 import Control.Monad (forM_, unless, void)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON)
@@ -23,7 +23,7 @@ import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
 import Xynolog.Delegation qualified as Report
 import Xynolog.ErrorCodes qualified as Code
-import Xynolog.Errors (BusRequestError (..), TransportError (..))
+import Xynolog.Errors (BusRequestError (..), TransportError (..), requestFailureOf)
 import Xynolog.Mark qualified as Mark
 import Xynolog.Running qualified as Running
 import Xynolog.Timing qualified as Timing
@@ -314,6 +314,61 @@ defaultStallCase samples = withRig samples $ \rig -> do
         outcome
     )
 
+-- | Answers a status ask with a refusal of the code given.
+refuseStatus :: Rig -> BusFrame -> Maybe CommandErrorCode -> IO ()
+refuseStatus rig ask code =
+  Transport.receive
+    (input rig)
+    ( BusFrame
+        (Channel.channelName Channel.JobStatusFailed)
+        (busFrameCorrelationId ask)
+        (payload Channel.JobStatusFailed (CommandError code "scripted refusal" Nothing))
+        Nothing
+    )
+
+-- | A failed status ask is asked again at the next poll when the follow rule
+-- names its code; any other ends the follower with it, and nothing cancels
+-- the job.
+followCases :: Map.Map Text Value -> IO ()
+followCases samples = do
+  withRig samples $ \rig -> do
+    atomically (writeTVar (holdStatus rig) True)
+    operation <- markRun rig
+    worker <- async (Running.await operation)
+    void (nextRequest rig (Channel.channelName Channel.JobCreate))
+    Time.advance (time rig) (Timing.jobSilenceMs * 1000000)
+    ask <- nextRequest rig (Channel.channelName Channel.JobStatusRequested)
+    refuseStatus rig ask (Just CommandErrorCodePeerUnavailable)
+    Time.settle
+    poll worker >>= require "an ask the peer was not there for ended the follower" . maybe True (const False)
+    Time.advance (time rig) (Timing.jobStatusPollMs * 1000000)
+    void (nextRequest rig (Channel.channelName Channel.JobStatusRequested))
+    done <- markDone rig
+    complete rig done
+    wait worker >>= require "a follower asked again lost its job's completion" . (== done)
+  withRig samples $ \rig -> do
+    atomically (writeTVar (holdStatus rig) True)
+    operation <- markRun rig
+    worker <- async (try (Running.await operation) :: IO (Either BusRequestError MarkJobCompleteCommand))
+    void (nextRequest rig (Channel.channelName Channel.JobCreate))
+    Time.advance (time rig) (Timing.jobSilenceMs * 1000000)
+    ask <- nextRequest rig (Channel.channelName Channel.JobStatusRequested)
+    refuseStatus rig ask Nothing
+    outcome <- wait worker
+    require
+      "a refused ask did not end the follower with its code"
+      ( either
+          ( \problem ->
+              busRequestErrorCode problem == Code.BusRequestRejected
+                && requestFailureOf (toException problem) == Just (RequestFailureCodeBusRequest Code.BusRequestRejected)
+                && Report.delegationFailureOf (toException problem) == Just (DelegationFailureCodeBusRequest Code.BusRequestRejected)
+          )
+          (const False)
+          outcome
+      )
+    Time.advance (time rig) (Timing.jobStatusPollMs * 1000000)
+    atomically (isEmptyTQueue (requests rig)) >>= require "a follower a refused ask ended cancelled its job or asked again"
+
 disposalCases :: Map.Map Text Value -> IO ()
 disposalCases samples = withRig samples $ \rig -> do
   atomically (writeTVar (holdCreate rig) True)
@@ -325,9 +380,9 @@ disposalCases samples = withRig samples $ \rig -> do
 
 delegationCases :: Map.Map Text Value -> IO ()
 delegationCases samples = do
-  outcome <- timeout 15000000 (bufferedCases samples >> retryCases samples >> statusCases samples >> stallCases samples >> defaultStallCase samples >> disposalCases samples)
+  outcome <- timeout 15000000 (bufferedCases samples >> retryCases samples >> statusCases samples >> stallCases samples >> defaultStallCase samples >> followCases samples >> disposalCases samples)
   require "delegation lifecycle did not settle" (outcome == Just ())
-  putStrLn "PASS lazy delegation, ordered early reports, retry recovery, status fallback, typed endings, stall cancellation and joined disposal"
+  putStrLn "PASS lazy delegation, ordered early reports, retry recovery, status fallback, the follow rule, typed endings, stall cancellation and joined disposal"
 
 -- Runs client/clock-cases.json through the shared controlled-clock step runner.
 followerClockCases :: FilePath -> Map.Map Text Value -> IO [Text]

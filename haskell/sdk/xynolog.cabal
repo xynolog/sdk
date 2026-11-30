@@ -288,7 +288,6 @@ library internal
     Xynolog.Internal.Generated.Models.BrowseEventsRequest
     Xynolog.Internal.Generated.Models.BrowseEventsResult
     Xynolog.Internal.Generated.Models.BrowseExternalNavigateEvent
-    Xynolog.Internal.Generated.Models.BrowseFilesResponse
     Xynolog.Internal.Generated.Models.BrowseKbRequest
     Xynolog.Internal.Generated.Models.BrowseKbResult
     Xynolog.Internal.Generated.Models.BrowseLinkClickedEvent
@@ -352,6 +351,7 @@ library internal
     Xynolog.Internal.Generated.Models.CreateFromTokenOptions
     Xynolog.Internal.Generated.Models.CreateResourceResponse
     Xynolog.Internal.Generated.Models.CursorsPath
+    Xynolog.Internal.Generated.Models.DelegationFailureCode
     Xynolog.Internal.Generated.Models.Delivered
     Xynolog.Internal.Generated.Models.DeviceCode
     Xynolog.Internal.Generated.Models.DirEntry
@@ -625,6 +625,7 @@ library internal
     Xynolog.Internal.Generated.Models.RepresentationAddedPayload
     Xynolog.Internal.Generated.Models.RepresentationNotFound
     Xynolog.Internal.Generated.Models.RepresentationRemovedPayload
+    Xynolog.Internal.Generated.Models.RequestFailureCode
     Xynolog.Internal.Generated.Models.RequestId
     Xynolog.Internal.Generated.Models.ResourceAnnotations
     Xynolog.Internal.Generated.Models.ResourceArchivedPayload

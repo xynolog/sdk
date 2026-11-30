@@ -8,15 +8,6 @@ type failure = {
 (** A failure of the transport: its code, the status it was answered with, and
     what went wrong, in the gateway's own words when its answer states them. *)
 
-(** What a request over the bus fails with: the bus request's code, or the
-    transport's when the request never reached the bus. *)
-type request_code =
-  | Bus of Error_codes.Bus_request.t
-  | Transport of Error_codes.Transport.t
-
-val request_code : request_code -> string
-(** The code, as protocol/specs/src/errors/codes.json states it. *)
-
 exception Failed of failure
 
 val make :

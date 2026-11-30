@@ -24,6 +24,7 @@ public sealed class RetryTests
                 "boot" => ProtocolFacts.RetryEmit(status ?? throw new InvalidOperationException("Missing boot status")),
                 "refresh" => ProtocolFacts.RetryRefresh(status),
                 "transport" => ProtocolFacts.RetryTransport(status, method, keyed),
+                "follow" => ProtocolFacts.RetryFollow(row.GetProperty("code").Deserialize<RequestFailureCode>()),
                 _ => throw new InvalidOperationException("Unrecognized retry rule: " + rule),
             };
             Assert.Equal(row.GetProperty("retries").GetBoolean(), retries);

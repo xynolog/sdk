@@ -2,7 +2,10 @@
 
 module RegistryCases (registryCases) where
 
+import Control.Concurrent.STM (atomically)
+import Control.Exception (bracket, throwIO, try)
 import Control.Monad (forM_, unless)
+import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
@@ -10,13 +13,23 @@ import Data.ByteString qualified as Bytes
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text.Encoding (decodeUtf8)
+import Network.HTTP.Client (defaultManagerSettings, noProxy)
 import System.FilePath ((</>))
+import Xynolog.ErrorCodes qualified as Code
+import Xynolog.Errors (SessionError (..), UnknownKbError (..))
+import Xynolog.Http qualified as Http
+import Xynolog.Registry qualified as Browser
+import Xynolog.Registry.Factory qualified as Factory
 import Xynolog.Registry.Identity qualified as Identity
 import Xynolog.Registry.Resources qualified as Resources
 import Xynolog.Registry.Stored qualified as Stored
+import Xynolog.Retry qualified as Retry
 import Xynolog.SessionStorage qualified as Storage
+import Xynolog.StateValue qualified as State
+import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types
 
 require :: String -> Bool -> IO ()
@@ -48,6 +61,9 @@ registryCases root fixtures = do
       shown <- decode (member "shown" row)
       require "registry did not show open resources by place, then by when each was opened" (map openResourceId (Resources.sortOpenResources open) == shown)
     _ -> ioError (userError "Registry authority has no open-resource order")
+  case member "activations" table of
+    Array rows -> forM_ (toList rows) (activationCase fixtures)
+    _ -> ioError (userError "Registry authority has no activations")
   storage <- Storage.newMemoryStorage
   kb <- fixture fixtures "KnowledgeBase"
   let value = case toJSON kb of
@@ -73,4 +89,47 @@ registryCases root fixtures = do
   require
     "resource checks lost unknown/unseen tabs, or failed to refresh an affirmed one"
     (Resources.applyTabChecks [one, two, three] checks == [one {openResourceName = "new"}, two])
-  putStrLn "PASS every registry whole-origin case and open-resource order, projected stored entries and open-resource verdicts"
+  putStrLn "PASS every registry whole-origin case, open-resource order and activation, projected stored entries and open-resource verdicts"
+
+-- | A registry holding the entries a row registers, with the one it holds
+-- active, asked to activate the row's id: refused, with the id named, or
+-- not, and what it holds active and keeps after. Signing in to an id it
+-- holds no entry of is refused as well, and keeps no session of it. Its
+-- sessions are never built, which no row asks about.
+activationCase :: Map.Map Text Value -> Value -> IO ()
+activationCase fixtures row = do
+  why <- decode (member "why" row) :: IO Text
+  let says label = label ++ ": " ++ show why
+  registered <- decode (member "registered" row) :: IO [Text]
+  active <- decode (member "active" row) :: IO (Maybe Text)
+  activates <- decode (member "activates" row)
+  refused <- decode (member "refused" row)
+  activeAfter <- decode (member "activeAfter" row) :: IO (Maybe Text)
+  kb <- fixture fixtures "KnowledgeBase"
+  grant <- fixture fixtures "StoredSession"
+  time <- Time.newTime
+  storage <- Storage.newMemoryStorage
+  pool <- Http.newHttpClient noProxy defaultManagerSettings
+  let entries = [kb {knowledgeBaseId = identity} | identity <- registered]
+      retrying = Retry.RetryOptions (Time.now time) (Time.waitUntil time) (pure 0)
+      http = Http.HttpOptions "http://unused.test:1" pool (pure Nothing) (const (pure Nothing)) retrying Settings.protocolTransportTiming (ioError (userError "no id is minted")) Set.empty (pure Map.empty) (\_ _ -> pure ())
+      unbuilt options = throwIO (SessionError Code.SessionConstructFailed "no session is built" (knowledgeBaseId (Factory.sessionFactoryOptionsKb options)))
+      config = Browser.XynologBrowserConfig storage (Factory.SessionFactory unbuilt (const (pure ()))) http Settings.protocolClientTiming (pure 1800000000)
+  Stored.saveKnowledgeBases storage entries
+  forM_ active (Storage.set storage Stored.activeKey)
+  bracket (Browser.newXynologBrowser config) Browser.dispose $ \browser -> do
+    Time.settle
+    Browser.setActiveKb browser active
+    Time.settle
+    activation <- try (Browser.setActiveKb browser (Just activates))
+    signing <- if refused then Just <$> try (Browser.signIn browser activates grant) else pure Nothing
+    Time.settle
+    require
+      (says "an activation was not refused as the table says, naming the id")
+      (either ((== activates) . unknownKbErrorKbId) (const False) activation == refused)
+    forM_ signing $ \outcome -> require (says "a sign-in to an id with no entry was not refused, naming it") (either ((== activates) . unknownKbErrorKbId) (const False) outcome)
+    require (says "the registry holds another active knowledge base") . (== activeAfter) =<< atomically (State.current (Browser.activeKbId browser))
+    require (says "the registry keeps another active knowledge base") . (== activeAfter) =<< Storage.get storage Stored.activeKey
+    require (says "an activation changed the entries the registry holds") . (== entries) =<< atomically (State.current (Browser.kbs browser))
+    require (says "an activation changed the entries the registry keeps") . (== entries) =<< Stored.loadKnowledgeBases storage
+    require (says "a refused sign-in kept a session") . (== Nothing) =<< Browser.storedSession storage activates

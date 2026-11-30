@@ -8,16 +8,18 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.AnchorRect
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.Motivation
 
 data BrowsePanelOpenEvent = BrowsePanelOpenEvent
   { browsePanelOpenEventPanel :: Text,
     browsePanelOpenEventScrollToAnnotationId :: Maybe AnnotationId,
-    browsePanelOpenEventMotivation :: Maybe Motivation
+    browsePanelOpenEventMotivation :: Maybe Motivation,
+    browsePanelOpenEventAnchorRect :: Maybe AnchorRect
   }
   deriving (Eq, Show)
 
-instance FromJSON BrowsePanelOpenEvent where parseJSON = checked "BrowsePanelOpenEvent" $ withObject "BrowsePanelOpenEvent" (\fields -> BrowsePanelOpenEvent <$> (fields .: "panel") <*> optional fields "scrollToAnnotationId" <*> optional fields "motivation")
+instance FromJSON BrowsePanelOpenEvent where parseJSON = checked "BrowsePanelOpenEvent" $ withObject "BrowsePanelOpenEvent" (\fields -> BrowsePanelOpenEvent <$> (fields .: "panel") <*> optional fields "scrollToAnnotationId" <*> optional fields "motivation" <*> optional fields "anchorRect")
 
-instance ToJSON BrowsePanelOpenEvent where toJSON value = Object (KM.fromList (concat [[("panel", toJSON (browsePanelOpenEventPanel value))], optionalPair "scrollToAnnotationId" (browsePanelOpenEventScrollToAnnotationId value), optionalPair "motivation" (browsePanelOpenEventMotivation value)]))
+instance ToJSON BrowsePanelOpenEvent where toJSON value = Object (KM.fromList (concat [[("panel", toJSON (browsePanelOpenEventPanel value))], optionalPair "scrollToAnnotationId" (browsePanelOpenEventScrollToAnnotationId value), optionalPair "motivation" (browsePanelOpenEventMotivation value), optionalPair "anchorRect" (browsePanelOpenEventAnchorRect value)]))

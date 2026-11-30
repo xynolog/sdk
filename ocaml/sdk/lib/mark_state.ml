@@ -169,7 +169,7 @@ let request_delegate t params =
           | Complete | Refused -> ())
         ~on_failure:(fun failure ->
           set t.failure (Some failure);
-          if failure.code <> Delegation.Job Error_codes.Job.Cancelled then (
+          if failure.code <> `Job Error_codes.Job.Cancelled then (
             set t.progress None;
             set t.motivation None))
         ~on_close:(fun () ->

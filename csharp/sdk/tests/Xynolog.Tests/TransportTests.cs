@@ -410,7 +410,7 @@ public sealed partial class TransportTests
         server.Answer = body => server.Stream.Push("event: bus-event\ndata: {\"channel\":\"browse:resource-failed\",\"correlationId\":" + body.GetProperty("correlationId").GetRawText() + ",\"payload\":" + failure + "}\n\n");
         var error = await Assert.ThrowsAnyAsync<XynologError>(() => transport.RequestAsync("browse:resource-requested", JsonSerializer.SerializeToElement(new { resourceId = "r1" })));
         Assert.IsType(code == "error" ? typeof(TransportError) : typeof(BusRequestError), error);
-        Assert.Equal(code, error.Code);
+        Assert.Equal(code, Coded.Of(error));
         Assert.Equal(message, error.Message);
     }
 
@@ -875,7 +875,7 @@ public sealed partial class TransportTests
         using var transport = new HttpTransport("http://unit.test", "old", ["beckon:focus"], httpClient: client);
         await using var errors = transport.Errors().GetAsyncEnumerator();
         Assert.True(await errors.MoveNextAsync());
-        Assert.Equal("unauthorized", errors.Current.Code);
+        Assert.Equal("unauthorized", Coded.Of(errors.Current));
         Assert.Equal(ConnectionState.Unauthenticated, transport.State);
         transport.SetToken("new");
         await OpenAsync(transport);

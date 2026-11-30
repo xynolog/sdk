@@ -82,7 +82,7 @@ val await_closed : t -> unit
 
 type error =
   | Transport of Subscription.request_error
-  | Refused of Http_wire.request_code
+  | Refused of Error_codes.Request_failure_code.t
   | Http of Http_wire.failure
 
 val ask :
@@ -125,7 +125,7 @@ val observe :
   unit ->
   unit
 
-val fresh : query -> (Yojson.Safe.t, Http_wire.request_code) result
+val fresh : query -> (Yojson.Safe.t, Error_codes.Request_failure_code.t) result
 val invalidate : query -> unit
 
 type unsubscribe = unit -> unit

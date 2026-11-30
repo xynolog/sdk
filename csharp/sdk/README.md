@@ -185,7 +185,12 @@ job ID, progress, retryable failures, and completion in order. Each delegation
 can be consumed once. Leaving a read stops following the job. Yield's optional
 stall deadline applies to the follower, which asks the queue to cancel the job
 if it stops reporting. A `JobError` carries the shared error code, job ID when
-known, and failure class when the worker supplied one.
+known, and failure class when the worker supplied one. When an ask for the job's
+status fails, the follower asks again at the next poll only if the failure's code
+is one Protocol's `follow` rule names; any other failure ends the delegation with
+that `BusRequestError` or `TransportError`, and the job is not cancelled. Each of
+those three errors is an `IDelegationFailure`, whose `DelegationFailureCode` is the
+code the follower ended with.
 
 Gather a resource's context, then delegate a generation grounded in that context.
 Call `RunAsync` from your program with the gateway URL, a current access token,

@@ -309,6 +309,37 @@ the coming release's, and gathers its changes as they land.
   shape of the protocol: a value type is a type generated from a component
   schema, an id among them, a list of one, or a `Text`, `Bool`, `Int`,
   `Integer`, `Double` or `Scientific`.
+- Protocol is pinned at protocol#134:
+  - `Xynolog.Types.RequestFailureCode` (a `BusRequestCode` or a
+    `TransportCode`) is why a request failed, and `DelegationFailureCode`
+    (one of those, or a `JobCode`) is why a delegated job's follower ended
+    without its result. Each has a constructor per vocabulary, which converts
+    that vocabulary's code to it (`RequestFailureCodeBusRequest`, …), reads
+    and writes as the code's text, and has the vocabularies' functions
+    (`requestFailureCode`, `parseRequestFailureCode`).
+    `Xynolog.Errors.requestFailureOf` and `Xynolog.Delegation.delegationFailureOf`
+    read them from an exception. Each error keeps its own vocabulary's code.
+  - `RetryRules` requires `follow`, the table's rule that a follower's failed
+    ask for its job's status is asked about.
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at its next `jobStatusPollMs` only when the `follow` rule names the code
+    (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`, `unavailable`).
+    Any other failure ends `Mark.delegate` and `Yield.delegate` with that
+    `BusRequestError` or `TransportError`, and the job is not cancelled. It
+    used to ask again after any bus or transport failure.
+  - **Breaking:** `Retry.RetryRule` has `Follow`, and `Retry.retryable`
+    takes the code a request failed with, a `Maybe RequestFailureCode`, after
+    whether it is keyed.
+  - **Breaking:** `Registry.setActiveKb` and `Registry.signIn` refuse an id
+    the registry holds no entry of with `Xynolog.Errors.UnknownKbError`, which
+    names it (`unknownKbErrorKbId`) and has no code, and change nothing the
+    registry holds or keeps. `setActiveKb` used to store the id as the active
+    one and build no session, and `signIn` kept tokens for it.
+  - **Breaking:** `BrowseFilesResponse` is gone, as it is from Protocol.
+    `Browse.files` gives `BrowseDirectoryResultResponse`, which Protocol now
+    closes.
+  - **Breaking:** `BrowsePanelOpenEvent` carries an optional
+    `browsePanelOpenEventAnchorRect`, so a record built of it states one.
 
 ### Removed
 

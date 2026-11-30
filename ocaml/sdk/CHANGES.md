@@ -81,6 +81,44 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Protocol is pinned at protocol#134:
+  - `Error_codes.Request_failure_code` (a `Bus_request.t` or a `Transport.t`)
+    is why a request failed, and `Error_codes.Delegation_failure_code` (one
+    of those, or a `Job.t`) is why a delegated job's follower ended without
+    its result. Each `t` is a closed polymorphic variant with a tag per
+    vocabulary, carrying its code (`` `Bus_request Bus_request.Timeout ``),
+    and each has `code` and `of_code`. A request's code is a delegation's by
+    coercion (`:>`).
+  - **Breaking:** they replace the SDK's own sums. `Http_wire.request_code`
+    (`Bus | Transport`) and its function are gone: `Live_query.Failed`,
+    `Live_query`'s and `Cache_state`'s loads, `Client.fresh` and
+    `Client.Refused` carry a `Request_failure_code.t`.
+    `Delegation.failure_code` (`Job | Request`) and its function are gone:
+    `Delegation.failure`'s `code` is a `Delegation_failure_code.t`.
+  - `Retry.Follow`, the table's `follow` rule, is asked about the code a
+    follower's ask for its job's status failed with
+    (`Retry.retryable Follow ~code ()`).
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at its next `job_status_poll_ms` only when `follow` names the code
+    (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`, `unavailable`).
+    Any other failure ends `Mark.delegate` and `Yield.delegate` with that
+    code, and the job is not cancelled. It used to ask again after any
+    failure.
+  - **Breaking:** `Retry.rule` has the constructor `Follow`, so a match on it
+    names one more.
+  - **Breaking:** `Registry.activate` refuses an id the registry holds no
+    entry of with `Unknown_kb { kb_id }`, which names the id and has no code,
+    and changes nothing it holds or keeps: it no longer overtakes an
+    activation in flight. `Unknown_kb` used to carry no id.
+  - **Breaking:** `Registry.Id_conflict` is gone: the id `fresh_id` gives a
+    new entry is taken unchecked, as the other SDKs take theirs.
+  - **Breaking:** `Records.Browse_files_response` and
+    `Models.browse_files_response` are gone, as `BrowseFilesResponse` is from
+    Protocol. `Records.Browse_directory_result_response` now refuses a member
+    its schema does not state.
+  - **Breaking:** `Records.Browse_panel_open_event` has the member
+    `anchor_rect`, an optional `Records.Anchor_rect.t`, so a record literal of
+    it states one.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `Records.Search_state`, `'r t` with its `of_json` and `to_json` taking
   the result's reader and writer. `Search_pipeline`'s state is a
@@ -267,22 +305,17 @@ the coming release's, and gathers its changes as they land.
   `Error_codes` holds `t`, `code` (its text) and `of_code` (the constructor a
   text is), and no string constants. `Oauth.error`, `Http_wire.failure`,
   `Client.session_error` and `Worker.commit`'s error carry their
-  vocabulary's `t`. A holder of codes of more than one vocabulary carries a
-  sum: `Http_wire.request_code` (`Bus | Transport`) for a live query's and
-  `Cache_state`'s loads and states, `Client.fresh`, `Client.Refused`,
-  `Worker.Refused` and `Claims.refused`; `Delegation.failure_code`
-  (`Job | Request`) for a delegation's failure;
-  `Registry.identity_unverifiable_error` (`Kb_identity | Transport`) for
-  `Registry.describe_connection` and
-  `Redirect_sign_in.identity_unverifiable_error`, which was a `string`; and
-  `Registry.sign_in_error` (`Sign_in | Identity | Id_conflict`) for
-  `Registry.record_sign_in` and `Registry.complete_sign_in`, whose
-  `describe` refuses with a `Kb_identity.t`.
+  vocabulary's `t`. A holder of codes of more than one vocabulary carries the
+  code type Protocol states for it (protocol#134, below).
+  `Registry.describe_connection` refuses with a `Kb_identity.t`, and
+  `Registry.sign_in_error` (`Sign_in | Identity`) is why
+  `Registry.record_sign_in` and `Registry.complete_sign_in` recorded no
+  sign-in; `complete_sign_in`'s `describe` refuses with a `Kb_identity.t`.
 - A session factory refuses with a `Client.session_error`, where it gave a
   `string`, and `Registry.Unavailable` carries it. An activation of a
-  knowledge base the registry does not hold is `Registry.Unknown_kb`, and a
-  sign-in whose id another knowledge base holds is `Id_conflict`, where each
-  was a code Protocol does not state (`kb.not-found`, `kb.id-conflict`).
+  knowledge base the registry does not hold is `Registry.Unknown_kb`
+  (protocol#134, below), where it was `kb.not-found`, a code Protocol does
+  not state.
 - `Sign_in_store.state_directory` takes `~system`, Protocol's
   `Enums.System.t`, where it took `~platform`, the SDK's own `platform`.
 - What discovery reads is the generated records Protocol names, in place of

@@ -15,9 +15,7 @@ let create_from_token client ~token ~name ~content ?archive_original () =
   let request = Yojson.Safe.to_string (`Assoc [ ("token", `String token) ]) in
   match B.decode B.Channels.yield_clone_resource_requested request with
   | Error _ ->
-      Error
-        (Client_core.Refused
-           (Http_wire.Transport Error_codes.Transport.Bad_request))
+      Error (Client_core.Refused (`Transport Error_codes.Transport.Bad_request))
   | Ok payload ->
       Result.bind (from_token client payload) (fun reply ->
           let open Yojson.Safe.Util in

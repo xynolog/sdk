@@ -95,7 +95,7 @@ public sealed partial class TransportTests
     [InlineData(JobStatusResponseStatus.Complete)]
     [InlineData(JobStatusResponseStatus.Failed)]
     [InlineData(JobStatusResponseStatus.Cancelled)]
-    public async Task SilentDelegationPollsAgainAfterARefusalAndLearnsTheTerminalStatus(JobStatusResponseStatus terminal)
+    public async Task SilentDelegationAsksAgainAtACodeTheFollowRuleNamesAndLearnsTheTerminalStatus(JobStatusResponseStatus terminal)
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
@@ -109,7 +109,7 @@ public sealed partial class TransportTests
         await clock.WaitForAsync(JobSilence);
         clock.Advance(JobSilence);
         var first = await ReadJobRequestAsync(server, BusOperations.JobStatusRequested.Request.Name, deadline.Token);
-        Reply(server, first, BusOperations.JobStatusRequested.Failure.Name, new { error = "try again" });
+        Reply(server, first, BusOperations.JobStatusRequested.Failure.Name, new { message = "not connected yet", code = "peer-unavailable" });
 
         await clock.WaitForAsync(JobPoll);
         clock.Advance(JobPoll);
@@ -145,6 +145,30 @@ public sealed partial class TransportTests
                 Assert.Equal(FailureClass.Withheld, error.FailureClass);
             }
         }
+    }
+
+    [Fact]
+    public async Task AnAskThatFailsWithACodeTheFollowRuleDoesNotNameEndsTheFollowerAndCancelsNothing()
+    {
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        var clock = new TestClock();
+        using var client = new XynologClient("http://unit.test", "token", http, clock);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(client.Transport);
+        var following = client.Yield.Delegate(GenerationParameters()).CompleteAsync(deadline.Token);
+        await AcceptDelegationAsync(server, deadline.Token);
+
+        await clock.WaitForAsync(JobSilence);
+        clock.Advance(JobSilence);
+        var ask = await ReadJobRequestAsync(server, BusOperations.JobStatusRequested.Request.Name, deadline.Token);
+        Reply(server, ask, BusOperations.JobStatusRequested.Failure.Name, new { message = "no such job" });
+
+        var error = await Assert.ThrowsAsync<BusRequestError>(() => following);
+        Assert.Equal(BusRequestErrorCode.Rejected, error.Code);
+        Assert.Equal(DelegationFailureCode.OfBusRequest(BusRequestErrorCode.Rejected), error.DelegationFailureCode);
+        clock.Advance(JobPoll + JobSilence);
+        Assert.False(server.Emits.Reader.TryPeek(out _));
     }
 
     [Fact]

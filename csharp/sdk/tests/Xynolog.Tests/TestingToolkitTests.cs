@@ -65,7 +65,7 @@ public sealed partial class TransportTests
         finally { await EndAsync(opened, told); }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
         Assert.True(!said.Any(error => error is SessionError),
-            "the scripted session said its own errors: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
+            "the scripted session said its own errors: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
 
         await factory.RevokeAsync(stored, deadline.Token);
         Assert.Equal(stored, Assert.Single(factory.Revoked));

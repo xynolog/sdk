@@ -75,7 +75,7 @@ func retryRenewal<Value: Sendable>(
     maxDelayMs: budget.maxDelayMs,
     retryable: {
       RetryContext.refresh.retryable(
-        status: ($0 as? SignInError)?.status, method: "POST", keyed: false)
+        status: ($0 as? SignInError)?.status, method: "POST", keyed: false, code: nil)
     },
     clock: clock, random: random,
     operation: { attempt in

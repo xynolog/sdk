@@ -2520,6 +2520,7 @@ public struct BrowseDirectoryResultResponse: Codable, Sendable, Hashable {
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["path", "entries"], in: "BrowseDirectoryResultResponse")
     self.path = try c.value("path")
     self.entries = try c.value("entries")
   }
@@ -2674,26 +2675,6 @@ public struct BrowseExternalNavigateEvent: Codable, Sendable, Hashable {
   }
 }
 
-public struct BrowseFilesResponse: Codable, Sendable, Hashable {
-  public var path: String
-  public var entries: [DirectoryEntry]
-  public init(path: String, entries: [DirectoryEntry]) {
-    self.path = path
-    self.entries = entries
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["path", "entries"], in: "BrowseFilesResponse")
-    self.path = try c.value("path")
-    self.entries = try c.value("entries")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.path, as: "path")
-    try c.encode(self.entries, as: "entries")
-  }
-}
-
 public struct BrowseKbRequest: Codable, Sendable, Hashable {
   public init() {
   }
@@ -2743,24 +2724,29 @@ public struct BrowsePanelOpenEvent: Codable, Sendable, Hashable {
   public var panel: String
   public var scrollToAnnotationId: AnnotationId?
   public var motivation: Motivation?
+  public var anchorRect: AnchorRect?
   public init(
-    panel: String, scrollToAnnotationId: AnnotationId? = nil, motivation: Motivation? = nil
+    panel: String, scrollToAnnotationId: AnnotationId? = nil, motivation: Motivation? = nil,
+    anchorRect: AnchorRect? = nil
   ) {
     self.panel = panel
     self.scrollToAnnotationId = scrollToAnnotationId
     self.motivation = motivation
+    self.anchorRect = anchorRect
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.panel = try c.value("panel")
     self.scrollToAnnotationId = try c.ifPresent("scrollToAnnotationId")
     self.motivation = try c.ifPresent("motivation")
+    self.anchorRect = try c.ifPresent("anchorRect")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.panel, as: "panel")
     try c.encodeIfPresent(self.scrollToAnnotationId, as: "scrollToAnnotationId")
     try c.encodeIfPresent(self.motivation, as: "motivation")
+    try c.encodeIfPresent(self.anchorRect, as: "anchorRect")
   }
 }
 
@@ -7323,6 +7309,39 @@ public struct CreateResourceResponse: Codable, Sendable, Hashable {
 }
 
 public typealias CursorsPath = String
+
+public enum DelegationFailureCode: Codable, Sendable, Hashable {
+  case job(JobErrorCode)
+  case busRequest(BusRequestErrorCode)
+  case transport(TransportErrorCode)
+  public init(_ code: JobErrorCode) { self = .job(code) }
+  public init(_ code: BusRequestErrorCode) { self = .busRequest(code) }
+  public init(_ code: TransportErrorCode) { self = .transport(code) }
+  public var code: String {
+    switch self {
+    case .job(let code): return code.rawValue
+    case .busRequest(let code): return code.rawValue
+    case .transport(let code): return code.rawValue
+    }
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    let text = try c.decode(String.self)
+    if let code = JobErrorCode(rawValue: text) {
+      self = .job(code)
+    } else if let code = BusRequestErrorCode(rawValue: text) {
+      self = .busRequest(code)
+    } else if let code = TransportErrorCode(rawValue: text) {
+      self = .transport(code)
+    } else {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: "DelegationFailureCode")
+    }
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(code)
+  }
+}
 
 public struct Delivered<P: Sendable>: Sendable {
   public var payload: P
@@ -17548,6 +17567,34 @@ public struct RepresentationRemovedPayload: Codable, Sendable, Hashable {
   }
 }
 
+public enum RequestFailureCode: Codable, Sendable, Hashable {
+  case busRequest(BusRequestErrorCode)
+  case transport(TransportErrorCode)
+  public init(_ code: BusRequestErrorCode) { self = .busRequest(code) }
+  public init(_ code: TransportErrorCode) { self = .transport(code) }
+  public var code: String {
+    switch self {
+    case .busRequest(let code): return code.rawValue
+    case .transport(let code): return code.rawValue
+    }
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    let text = try c.decode(String.self)
+    if let code = BusRequestErrorCode(rawValue: text) {
+      self = .busRequest(code)
+    } else if let code = TransportErrorCode(rawValue: text) {
+      self = .transport(code)
+    } else {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: "RequestFailureCode")
+    }
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(code)
+  }
+}
+
 public indirect enum RequestId: Codable, Sendable, Hashable {
   case text(String)
   case integer(Int)
@@ -18415,24 +18462,28 @@ public struct RetryRules: Codable, Sendable, Hashable {
   public var job: RetryRulesJob
   public var transport: RetryRulesTransport
   public var refresh: RetryRulesRefresh
+  public var follow: RetryRulesFollow
   public init(
     comment: String, boot: RetryRulesBoot, job: RetryRulesJob, transport: RetryRulesTransport,
-    refresh: RetryRulesRefresh
+    refresh: RetryRulesRefresh, follow: RetryRulesFollow
   ) {
     self.comment = comment
     self.boot = boot
     self.job = job
     self.transport = transport
     self.refresh = refresh
+    self.follow = follow
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["$comment", "boot", "job", "transport", "refresh"], in: "RetryRules")
+    try c.refuseUnknown(
+      ["$comment", "boot", "job", "transport", "refresh", "follow"], in: "RetryRules")
     self.comment = try c.value("$comment")
     self.boot = try c.value("boot")
     self.job = try c.value("job")
     self.transport = try c.value("transport")
     self.refresh = try c.value("refresh")
+    self.follow = try c.value("follow")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -18441,6 +18492,7 @@ public struct RetryRules: Codable, Sendable, Hashable {
     try c.encode(self.job, as: "job")
     try c.encode(self.transport, as: "transport")
     try c.encode(self.refresh, as: "refresh")
+    try c.encode(self.follow, as: "follow")
   }
 }
 
@@ -18457,6 +18509,22 @@ public struct RetryRulesBoot: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.statuses, as: "statuses")
+  }
+}
+
+public struct RetryRulesFollow: Codable, Sendable, Hashable {
+  public var codes: [RequestFailureCode]
+  public init(codes: [RequestFailureCode]) {
+    self.codes = codes
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["codes"], in: "RetryRulesFollow")
+    self.codes = try c.value("codes")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.codes, as: "codes")
   }
 }
 
@@ -27329,7 +27397,7 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "entries": Shape(kinds: [.array], items: Shape(ref: "DirectoryEntry")),
       "path": Shape(kinds: [.string]),
-    ])
+    ], closed: ["entries", "path"])
   shapes["BrowseEnginesRequest"] = Shape(kinds: [.object])
   shapes["BrowseEnginesResult"] = Shape(
     kinds: [.object], required: ["response"],
@@ -27356,12 +27424,6 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["BrowseExternalNavigateEvent"] = Shape(
     kinds: [.object], required: ["url"],
     members: ["resourceId": Shape(ref: "ResourceId"), "url": Shape(kinds: [.string])])
-  shapes["BrowseFilesResponse"] = Shape(
-    kinds: [.object], required: ["path", "entries"],
-    members: [
-      "entries": Shape(kinds: [.array], items: Shape(ref: "DirectoryEntry")),
-      "path": Shape(kinds: [.string]),
-    ], closed: ["entries", "path"])
   shapes["BrowseKbRequest"] = Shape(kinds: [.object])
   shapes["BrowseKbResult"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "KbDescription")])
@@ -27371,8 +27433,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["BrowsePanelOpenEvent"] = Shape(
     kinds: [.object], required: ["panel"],
     members: [
-      "motivation": Shape(ref: "Motivation"), "panel": Shape(kinds: [.string]),
-      "scrollToAnnotationId": Shape(ref: "AnnotationId"),
+      "anchorRect": Shape(ref: "AnchorRect"), "motivation": Shape(ref: "Motivation"),
+      "panel": Shape(kinds: [.string]), "scrollToAnnotationId": Shape(ref: "AnnotationId"),
     ])
   shapes["BrowsePanelToggleEvent"] = Shape(
     kinds: [.object], required: ["panel"], members: ["panel": Shape(kinds: [.string])])
@@ -29002,6 +29064,16 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["CreateResourceResponse"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
   shapes["CursorsPath"] = Shape(kinds: [.string], minLength: 1)
+  shapes["DelegationFailureCode"] = Shape(
+    kinds: [.string],
+    enumeration: [
+      .string("job.failed"), .string("job.cancelled"), .string("job.stalled"),
+      .string("bus.timeout"), .string("bus.rejected"), .string("bus.closed"),
+      .string("bus.not-found"), .string("bus.unsubscribed"), .string("bus.peer-unavailable"),
+      .string("bus.unauthorized"), .string("bus.none-pending"), .string("unauthorized"),
+      .string("forbidden"), .string("not-found"), .string("conflict"), .string("bad-request"),
+      .string("unprocessable"), .string("rate-limited"), .string("unavailable"), .string("error"),
+    ])
   shapes["Delivered"] = Shape(
     kinds: [.object], required: ["payload"],
     members: [
@@ -31769,6 +31841,15 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["RepresentationRemovedPayload"] = Shape(
     kinds: [.object], required: ["checksum"], members: ["checksum": Shape(kinds: [.string])])
+  shapes["RequestFailureCode"] = Shape(
+    kinds: [.string],
+    enumeration: [
+      .string("bus.timeout"), .string("bus.rejected"), .string("bus.closed"),
+      .string("bus.not-found"), .string("bus.unsubscribed"), .string("bus.peer-unavailable"),
+      .string("bus.unauthorized"), .string("bus.none-pending"), .string("unauthorized"),
+      .string("forbidden"), .string("not-found"), .string("conflict"), .string("bad-request"),
+      .string("unprocessable"), .string("rate-limited"), .string("unavailable"), .string("error"),
+    ])
   shapes["RequestId"] = Shape(kinds: [.string, .integer])
   shapes["ResourceAnnotations"] = Shape(
     kinds: [.object], required: ["resourceId", "annotations", "version", "updatedAt"],

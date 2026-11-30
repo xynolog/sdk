@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Xynolog.Errors;
 
 namespace Xynolog.Protocol;
 
@@ -11,7 +12,11 @@ internal static class ProtocolFacts
         ?? throw new InvalidOperationException("No trace field");
 
     /// <summary>The members a rule of retry/rules.json may state, each of which <see cref="Retries"/> reads.</summary>
-    internal static IReadOnlyList<string> RetryRuleMembers { get; } = ["statuses", "statusFrom", "idempotentMethods", "noResponse"];
+    internal static IReadOnlyList<string> RetryRuleMembers { get; } = ["statuses", "statusFrom", "idempotentMethods", "noResponse", "codes"];
+
+    private static readonly RequestFailureCode[] FollowCodes =
+        RetryRules.RootElement.GetProperty("follow").GetProperty("codes").Deserialize<RequestFailureCode[]>()
+        ?? throw new InvalidOperationException("No follow codes");
 
     private static bool Retries(string rule, int? status, string? method = null, bool keyed = false)
     {
@@ -29,6 +34,10 @@ internal static class ProtocolFacts
     internal static bool RetryTransport(int? status, string? method, bool keyed) => Retries("transport", status, method, keyed);
 
     internal static bool RetryRefresh(int? status) => Retries("refresh", status);
+
+    /// <summary>Whether a follower's ask for its job's status that failed with <paramref name="code"/> is asked again
+    /// (contract/JOBS.md § Following a job).</summary>
+    internal static bool RetryFollow(RequestFailureCode code) => FollowCodes.Contains(code);
 
     internal static long? RetryAfterMilliseconds(string? header)
     {

@@ -36,7 +36,7 @@ the coming release's, and gathers its changes as they land.
   `Xynolog.Errors`: `BusRequestErrorCode`, `TransportErrorCode`,
   `JobErrorCode`, `SessionErrorCode`, `SignInErrorCode`,
   `IdentityUnverifiableReason`, `SpanRefusal` and `ControlErrorCode`, so a
-  caller compares `XynologError.Code` to `BusRequestErrorCode.NotFound` in
+  caller compares an error's `Code` to `BusRequestErrorCode.NotFound` in
   place of `"bus.not-found"`.
 - `Claims.Health(engine)` is the worker's `WorkerEngineHealth`, its vitals
   with the engine it runs and the jobs it accepts.
@@ -286,6 +286,42 @@ the coming release's, and gathers its changes as they land.
   are a `long?`, which an initializer need not set (protocol#121): a source
   of unstated length states none. Every upload today holds its bytes whole,
   and states its total.
+- The SDK takes protocol#134. `Xynolog.Errors.RequestFailureCode`, a bus or a
+  transport code, and `Xynolog.Errors.DelegationFailureCode`, a job's code or
+  its request's, are generated: each a value of the code's text, read and
+  written as it, and made from a code of each of its vocabularies
+  (`RequestFailureCode.OfBusRequest`, `DelegationFailureCode.OfJob`, …) or
+  read from any of them (`Parse`, `TryParse`). `BusRequestError` and
+  `TransportError` are each an `IRequestFailure`, whose `RequestFailureCode`
+  is the error's code as one; they and `JobError` are each an
+  `IDelegationFailure`, whose `DelegationFailureCode` is the code a delegated
+  job's follower ends with. `BrowsePanelOpenEvent` states `AnchorRect`. Five
+  changes are breaking:
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at the next poll only when the failure's code is one retry/rules.json's
+    `follow` rule names (`bus.timeout`, `bus.peer-unavailable`,
+    `rate-limited`, `unavailable`). Any other ends `Mark.Delegate`'s and
+    `Yield.Delegate`'s `Delegation` with that `BusRequestError` or
+    `TransportError`, where every such failure was asked again. The job is
+    not cancelled.
+  - **Breaking:** `XynologError` no longer declares `Code`. Each error that
+    carries a code of `errors/codes.json` declares its own and is an
+    `ICodedError`: `BusRequestError`, `TransportError`, `JobError`,
+    `SessionError`, `SignInError`, `IdentityUnverifiableError` and
+    `SpanRefusedError`. A caller's mistake is a `XynologError` with no code.
+    Read a code from a `XynologError` as an `ICodedError`, or match the error
+    by its type.
+  - **Breaking:** `BusRequestError` and `TransportError` are made only of a
+    code of their own vocabulary, and throw `ArgumentOutOfRangeException` for
+    any other.
+  - **Breaking:** `XynologBrowser.SetActiveKbAsync` and `SignInAsync` refuse
+    an id the registry holds no knowledge base of with
+    `Xynolog.Errors.UnknownKbError`, a `XynologError` with no code that names
+    it (`KbId`), where they threw `ArgumentException`. Nothing the registry
+    holds or keeps changes.
+  - **Breaking:** `BrowseFilesResponse`, which stated what
+    `BrowseDirectoryResultResponse` states, is gone from Protocol and from
+    `Xynolog.Types`. `Browse.FilesAsync` gives the latter, as it did.
 
 ### Removed
 

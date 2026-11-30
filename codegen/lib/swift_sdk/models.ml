@@ -284,6 +284,8 @@ and declaration t ~modifiers ~parameters n (form : T.form) composition =
       ]
   | T.Empty { rest = T.Open; _ }, None -> alias (dictionary_of json_value)
   | T.Map { key; value }, None -> alias (map_of t n key value)
+  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))), None ->
+      [ several_vocabularies ~modifiers n vocabularies ]
   | T.Alias ty, None -> alias (type_of t n ty)
   | T.Empty { rest; _ }, None ->
       object_ t ~modifiers ~parameters:[] n [] ~rest ~closed:(T.holds_none form)
@@ -775,6 +777,155 @@ and union t ~modifiers n (u : T.union) =
                              })
                            variants;
                      };
+                 ];
+             ];
+       })
+
+(* A code of several vocabularies: a case per vocabulary, named after it,
+   that holds that vocabulary's code; made from a code of each, and read and
+   written as the code's text, [code]. The vocabularies share no code, so a
+   text is a code of one of them at most. *)
+and several_vocabularies ~modifiers n vocabularies =
+  let cases =
+    List.map
+      (fun vocabulary ->
+        (enum_case vocabulary, S.Named (snd (Code_names.named vocabulary))))
+      vocabularies
+  in
+  let code = name "code" in
+  let c = name "c" in
+  let text = name "text" in
+  let made (label, type_) =
+    decl [ "public" ]
+      (S.Init
+         {
+           params =
+             [ { label = Some "_"; name = "code"; type_; default = None } ];
+           throws = false;
+           body =
+             inline_block
+               [
+                 assign (name "self") (call (S.Implicit_member label) [ code ]);
+               ];
+         })
+  in
+  let read =
+    List.fold_right
+      (fun (label, type_) else_ ->
+        Some
+          (S.Else_if
+             {
+               conditions =
+                 [
+                   S.Let_bound
+                     ( "code",
+                       labelled (S.Type_value type_) [ arg "rawValue" text ] );
+                 ];
+               body =
+                 line_block
+                   [
+                     assign (name "self")
+                       (call (S.Implicit_member label) [ code ]);
+                   ];
+               else_;
+             }))
+      cases
+      (Some
+         (S.Else
+            (line_block
+               [
+                 S.Throw
+                   (labelled
+                      (member (name "DecodingError") "dataCorruptedError")
+                      [ arg "in" c; arg "debugDescription" (S.String n) ]);
+               ])))
+  in
+  let read =
+    match read with
+    | Some (S.Else_if first) -> S.If first
+    | _ -> refuse "%s: a code of no vocabulary" n
+  in
+  decl modifiers
+    (S.Enum
+       {
+         name = n;
+         inherits = schema_value;
+         layout = S.Lines;
+         members =
+           List.map
+             (fun (label, type_) ->
+               decl [] (S.Case { name = label; value = S.Associated [ type_ ] }))
+             cases
+           @ List.map made cases
+           @ [
+               decl [ "public" ]
+                 (S.Computed
+                    {
+                      name = "code";
+                      type_ = string_type;
+                      body =
+                        line_block
+                          [
+                            S.Switch
+                              {
+                                subject = name "self";
+                                layout = S.Lines;
+                                cases =
+                                  List.map
+                                    (fun (label, _) ->
+                                      {
+                                        S.patterns =
+                                          [
+                                            call (S.Implicit_member label)
+                                              [ S.Bind "code" ];
+                                          ];
+                                        body =
+                                          [
+                                            S.Return
+                                              (Some (member code "rawValue"));
+                                          ];
+                                      })
+                                    cases;
+                              };
+                          ];
+                    });
+               decoding_init
+                 [
+                   S.Let
+                     {
+                       var = false;
+                       name = "c";
+                       type_ = None;
+                       value =
+                         try_
+                           (call
+                              (member (name "decoder") "singleValueContainer")
+                              []);
+                     };
+                   S.Let
+                     {
+                       var = false;
+                       name = "text";
+                       type_ = None;
+                       value =
+                         try_
+                           (call (member c "decode") [ type_self string_type ]);
+                     };
+                   read;
+                 ];
+               encoding_func S.Lines
+                 [
+                   S.Let
+                     {
+                       var = true;
+                       name = "c";
+                       type_ = None;
+                       value =
+                         call
+                           (member (name "encoder") "singleValueContainer")
+                           [];
+                     };
+                   S.Expr (try_ (call (member c "encode") [ code ]));
                  ];
              ];
        })

@@ -207,7 +207,10 @@ completion. A refused frame of a job's progress, completion or failure,
 `JobEvent.refused`, names its channel and its fault; it names no job and is no
 word of one, so the follower goes on and goes on counting the job's silence.
 A quiet job is checked through status polling, one request at a time; retry
-setbacks keep the follower alive. A generation's stall deadline grows with its
+setbacks keep the follower alive. A status ask that fails is asked again at the
+next poll only when `retryRules.follow` names its code; any other failure ends
+the follower with that error, a `DelegationFailure`, and leaves the job
+running. A generation's stall deadline grows with its
 requested length unless supplied explicitly. Stalling asks for job cancellation;
 cancelling the follower itself stops observing and leaves the job running.
 

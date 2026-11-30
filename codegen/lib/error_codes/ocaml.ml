@@ -3,8 +3,13 @@
    member of the table ([signIn] is [Sign_in]); in it [t], a constructor per
    code named by the code's last segment ([bus.not-found] is
    [Bus_request.Not_found]), with [code], the code each is, and [of_code], the
-   constructor a code is, if any. Its test
-   (ocaml/sdk/test/error_codes_cases.ml) holds each constructor to the code
+   constructor a code is, if any. A code of several vocabularies, which a
+   schema of Protocol names, is a module named after the schema
+   ([RequestFailureCode] is [Request_failure_code]): its [t] a closed
+   polymorphic variant with a tag per vocabulary, named as its module and
+   carrying that vocabulary's [t], so one of fewer vocabularies is one of it
+   by coercion; and [code] and [of_code], as a vocabulary's. Its test
+   (ocaml/sdk/test/error_codes_cases.ml) holds each value to the code
    Protocol states for it. *)
 
 (* The module of the vocabulary [member] names, as a schema's
@@ -24,15 +29,15 @@ let is_constructor name =
        (function 'a' .. 'z' | '0' .. '9' | '_' -> true | _ -> false)
        (String.sub name 1 (String.length name - 1))
 
-(* Each of a vocabulary's constructors is the code Protocol states, and the
-   code reads as it; a text that is no code reads as none; with [rest]
-   after. *)
+(* Each of a module's values is the code Protocol states, and the code reads
+   as it; a text that is no code reads as none; with [rest] after. Each value
+   is written as [value] writes it. *)
 let test (module_, values) rest =
   Ocaml_syntax.let_module "Model"
     ("Xynolog.Error_codes." ^ module_)
     (Ocaml_syntax.sequence
        (List.concat_map
-          (fun (n, code) ->
+          (fun (value, code) ->
             [
               Ocaml_syntax.apply
                 (Ocaml_syntax.ident "Alcotest.check")
@@ -40,9 +45,7 @@ let test (module_, values) rest =
                   Ocaml_syntax.ident "Alcotest.string";
                   Ocaml_syntax.string (module_ ^ " code");
                   Ocaml_syntax.string code;
-                  Ocaml_syntax.apply
-                    (Ocaml_syntax.ident "Model.code")
-                    [ Ocaml_syntax.construct ("Model." ^ n) ];
+                  Ocaml_syntax.apply (Ocaml_syntax.ident "Model.code") [ value ];
                 ];
               Ocaml_syntax.apply
                 (Ocaml_syntax.ident "Alcotest.check")
@@ -54,7 +57,7 @@ let test (module_, values) rest =
                     (Ocaml_syntax.apply
                        (Ocaml_syntax.ident "Model.of_code")
                        [ Ocaml_syntax.string code ])
-                    (Ocaml_syntax.some (Ocaml_syntax.construct ("Model." ^ n)));
+                    (Ocaml_syntax.some value);
                 ];
             ])
           values
@@ -73,6 +76,68 @@ let test (module_, values) rest =
              ];
            rest;
          ]))
+
+(* A code of several vocabularies: its schema's name, and the members of
+   errors/codes.json its codes are of, in order. *)
+type several = { name : string; vocabularies : string list }
+
+(* Each schema [typing] names that states a code of several vocabularies. *)
+let several_of (typing : Typing.t) =
+  List.filter_map
+    (fun name ->
+      match (typing.find name).form with
+      | Typing.Alias (Typing.Scalar (Typing.Code (_ :: _ :: _ as vocabularies)))
+        ->
+          Some { name; vocabularies }
+      | _ -> None)
+    typing.names
+
+(* [several]'s module: [t], a tag per vocabulary carrying its [t]; [code];
+   and [of_code], which asks each vocabulary in turn (they share no code:
+   Protocol's reader refuses vocabularies that do). *)
+let several_module { name; vocabularies } =
+  let module O = Ocaml_syntax in
+  let tags = List.map module_of vocabularies in
+  let row =
+    Ast_helper.Typ.variant
+      (List.map
+         (fun tag ->
+           Ast_helper.Rf.tag (Location.mknoloc tag) false
+             [ O.type_ (tag ^ ".t") ])
+         tags)
+      Asttypes.Closed None
+  in
+  let rec reading = function
+    | [] -> O.none
+    | tag :: rest ->
+        O.match_
+          (O.call (tag ^ ".of_code") [ O.ident "text" ])
+          [
+            O.case
+              (O.Pattern.construct "Some" ~arg:(O.Pattern.var "code"))
+              (O.some (O.variant tag ~arg:(O.ident "code")));
+            O.case (O.Pattern.construct "None") (reading rest);
+          ]
+  in
+  O.module_ (module_of name)
+    [
+      O.type_item (O.type_declaration "t" O.Abstract ~manifest:row);
+      O.let_
+        ~type_:(O.arrow (O.type_ "t") (O.type_ "string"))
+        "code"
+        (O.function_
+           (List.map
+              (fun tag ->
+                O.case
+                  (O.Pattern.variant tag ~arg:(O.Pattern.var "code"))
+                  (O.call (tag ^ ".code") [ O.ident "code" ]))
+              tags));
+      O.let_
+        ~type_:
+          (O.arrow (O.type_ "string") (O.type_ "option" ~args:[ O.type_ "t" ]))
+        "of_code"
+        (O.fun_ [ O.Pattern.var "text" ] (reading tags));
+    ]
 
 (* The JSON-RPC codes the control API answers with, a value each of
    [Control_rpc] named by its name, and the one each control code is answered
@@ -104,7 +169,9 @@ let control_answers (t : Table.t) =
         O.construct (string_of_bool a.retryable));
   ]
 
-let files (t : Table.t) =
+(* The OCaml SDK's error codes of [t], and the codes of several of its
+   vocabularies [several] states. *)
+let written ~several (t : Table.t) =
   let refusals = ref [] in
   let refuse message =
     refusals := { Decode.file = Table.file; pointer = ""; message } :: !refusals
@@ -130,6 +197,22 @@ let files (t : Table.t) =
         (module_, values))
       (Table.vocabularies t)
   in
+  List.iter
+    (fun { name; vocabularies = members } ->
+      List.iter
+        (fun member ->
+          if not (List.mem_assoc (module_of member) vocabularies) then
+            refuse
+              (Printf.sprintf
+                 "%s is a code of %s, which errors/codes.json states no \
+                  vocabulary of"
+                 name member))
+        members;
+      if List.mem_assoc (module_of name) vocabularies then
+        refuse
+          (Printf.sprintf "%s would be named as the vocabulary %s is" name
+             (module_of name)))
+    several;
   let modules =
     List.map
       (fun (module_, values) ->
@@ -172,6 +255,7 @@ let files (t : Table.t) =
           Ocaml_syntax.implementation ~path:"ocaml/sdk/lib/error_codes.ml"
             ~banner
             (modules
+            @ List.map several_module several
             @ [
                 (* Each gateway refusal of a limit that is a transport code
                    too: its status, its LimitRefusal code, and the transport
@@ -195,7 +279,41 @@ let files (t : Table.t) =
             ~path:"ocaml/sdk/test/error_codes_cases.ml" ~banner
             [
               Ocaml_syntax.let_unit
-                (List.fold_right test vocabularies Ocaml_syntax.unit);
+                (List.fold_right test
+                   (List.map
+                      (fun (module_, values) ->
+                        ( module_,
+                          List.map
+                            (fun (n, code) ->
+                              (Ocaml_syntax.construct ("Model." ^ n), code))
+                            values ))
+                      vocabularies
+                   @ List.map
+                       (fun { name; vocabularies = members } ->
+                         ( module_of name,
+                           List.concat_map
+                             (fun member ->
+                               let tag = module_of member in
+                               List.map
+                                 (fun (n, code) ->
+                                   ( Ocaml_syntax.variant tag
+                                       ~arg:
+                                         (Ocaml_syntax.construct
+                                            ("Xynolog.Error_codes." ^ tag ^ "."
+                                           ^ n)),
+                                     code ))
+                                 (List.assoc tag vocabularies))
+                             members ))
+                       several)
+                   Ocaml_syntax.unit);
             ];
         ]
   | errors -> Error errors
+
+(* The OCaml SDK's error codes, and the codes of several vocabularies the
+   schemas of [spec] state. *)
+let files (spec : Spec.t) (t : Table.t) =
+  match Typing.of_spec spec ~tables:(Roots.service_tables spec) with
+  | typing -> written ~several:(several_of typing) t
+  | exception Definitions.Refused message ->
+      Error [ { Decode.file = "protocol/specs/src"; pointer = ""; message } ]

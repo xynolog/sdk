@@ -72,7 +72,8 @@ let run t side operation payload =
     State_value.set side.loading_writer true;
     State_task.replace side.task ~sw:(Client.switch t.client) (fun current ->
         let code value =
-          `Assoc [ ("code", text (Http_wire.request_code value)) ]
+          `Assoc
+            [ ("code", text (Error_codes.Request_failure_code.code value)) ]
         in
         let decoded value = Yojson.Safe.from_string (B.encode value) in
         let result =
@@ -87,11 +88,11 @@ let run t side operation payload =
                         (fun (name, _) -> name = "message" || name = "code")
                         (J.to_assoc (decoded payload))))
             | Error Subscription.Timeout ->
-                Error (code (Http_wire.Bus Error_codes.Bus_request.Timeout))
+                Error (code (`Bus_request Error_codes.Bus_request.Timeout))
             | Error _ ->
-                Error (code (Http_wire.Bus Error_codes.Bus_request.Closed))
+                Error (code (`Bus_request Error_codes.Bus_request.Closed))
           with Http_wire.Failed failure ->
-            Error (code (Http_wire.Transport failure.code))
+            Error (code (`Transport failure.code))
         in
         if current () then (
           (match result with

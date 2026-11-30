@@ -234,9 +234,7 @@ public actor XynologBrowser {
 
   private func chooseActiveKb(_ id: String?) throws {
     try requireOpen()
-    guard id == nil || knowledgeBases.value.contains(where: { $0.id == id }) else {
-      throw BusRequestError(.busNotFound, "The knowledge base is not registered")
-    }
+    if let id { try requireRegistered(id) }
     if activeKbId.value == id, activeSession.value != nil || sessionActivating.value { return }
     try writeActive(id)
     activeKbId.set(id)
@@ -244,11 +242,15 @@ public actor XynologBrowser {
     activate()
   }
 
+  private func requireRegistered(_ id: String) throws {
+    guard knowledgeBases.value.contains(where: { $0.id == id }) else {
+      throw UnknownKbError(kbId: id)
+    }
+  }
+
   public func signIn(_ id: String, session: StoredSession) async throws {
     try requireOpen()
-    guard knowledgeBases.value.contains(where: { $0.id == id }) else {
-      throw BusRequestError(.busNotFound, "The knowledge base is not registered")
-    }
+    try requireRegistered(id)
     let old = try swapStoredSession(storage, kbId: id, with: session)
     try await forgetAfterClosing(old, kbId: id)
     if activeKbId.value == id {

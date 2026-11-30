@@ -269,6 +269,45 @@ module Control = struct
     | _ -> None
 end
 
+module Delegation_failure_code = struct
+  type t =
+    [ `Job of Job.t | `Bus_request of Bus_request.t | `Transport of Transport.t ]
+
+  let code : t -> string = function
+    | `Job code -> Job.code code
+    | `Bus_request code -> Bus_request.code code
+    | `Transport code -> Transport.code code
+
+  let of_code : string -> t option =
+   fun text ->
+    match Job.of_code text with
+    | Some code -> Some (`Job code)
+    | None -> (
+        match Bus_request.of_code text with
+        | Some code -> Some (`Bus_request code)
+        | None -> (
+            match Transport.of_code text with
+            | Some code -> Some (`Transport code)
+            | None -> None))
+end
+
+module Request_failure_code = struct
+  type t = [ `Bus_request of Bus_request.t | `Transport of Transport.t ]
+
+  let code : t -> string = function
+    | `Bus_request code -> Bus_request.code code
+    | `Transport code -> Transport.code code
+
+  let of_code : string -> t option =
+   fun text ->
+    match Bus_request.of_code text with
+    | Some code -> Some (`Bus_request code)
+    | None -> (
+        match Transport.of_code text with
+        | Some code -> Some (`Transport code)
+        | None -> None)
+end
+
 let limit_refusal_transport_codes =
   [ (429, "refusal-rate", Transport.Unauthorized) ]
 

@@ -731,3 +731,48 @@ func jobPollingDeadlineBoundsRequestsAndIntervals(unanswered: Bool) async throws
     reason: .jobFailed, description: "failed", jobId: try JobId("job-1"), failureClass: .transient)
   #expect(failed.code == failed.reason.rawValue)
 }
+@Test func anAskThatFailedWithACodeTheFollowRuleNamesIsAskedAgain() async throws {
+  let probe = ProbeTransport(channels: bridgedChannels)
+  let client = try await XynologClient(
+    transport: probe, timing: ClientTiming(jobSilenceMs: 1, jobStatusPollMs: 1))
+  defer { client.dispose() }
+  let asks = Mutex(0)
+  probe.handle { name, _ in
+    if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
+    let ask = asks.withLock {
+      $0 += 1
+      return $0
+    }
+    if ask == 1 { throw BusRequestError(.busPeerUnavailable, "The worker is not connected yet") }
+    return try wirePayload(JobStatusResult(response: statusFixture()))
+  }
+  let complete = try await withinTestDeadline {
+    try await client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
+      .completed()
+  }
+  #expect(complete.jobId.value == "job-1")
+  #expect(asks.withLock { $0 } == 2)
+}
+@Test func anAskThatFailedWithAnyOtherCodeEndsTheFollowerAndNotTheJob() async throws {
+  let probe = ProbeTransport(channels: bridgedChannels)
+  let client = try await XynologClient(
+    transport: probe, timing: ClientTiming(jobSilenceMs: 1, jobStatusPollMs: 1))
+  defer { client.dispose() }
+  probe.handle { name, _ in
+    if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
+    throw BusRequestError(.busRejected, "The job's record is gone")
+  }
+  do {
+    _ = try await withinTestDeadline {
+      try await client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
+        .completed()
+    }
+    Issue.record("A follower whose ask was refused completed")
+  } catch let error as any DelegationFailure {
+    #expect(error.delegationFailureCode == DelegationFailureCode(BusRequestErrorCode.busRejected))
+  }
+  #expect(
+    probe.calls.map(\.name) == [
+      Operations.jobCreate.request.name, Operations.jobStatusRequested.request.name,
+    ])
+}

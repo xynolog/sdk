@@ -50,7 +50,8 @@ the coming release's, and gathers its changes as they land.
 - `ArchivistRoute`: each of the archivist's operations, its method and path.
 - `retryRules`, `retry/rules.json` as its schema's model, and `RetryContext`,
   which says by those rules whether a failure in a boot, a transport, a
-  refresh or a job is worth another try.
+  refresh, a job or a follower's ask for its job's status is worth another
+  try.
 - `faultOf(_:_:)` and `Fault`: the first fault a value has as a schema Protocol
   states, named by its member and its reason, and what every SDK says of it.
 - `Claims.health(of:)`: what an engine claiming with these claims says of
@@ -68,6 +69,33 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Protocol is pinned at protocol#134:
+  - `RequestFailureCode` (a `BusRequestErrorCode` or a `TransportErrorCode`)
+    is why a request failed, and `DelegationFailureCode` (one of those, or a
+    `JobErrorCode`) is why a delegated job's follower ended without its
+    result. Each has a case per vocabulary, reads and writes as the code's
+    text (`code`), and is made from each vocabulary's code
+    (`RequestFailureCode(.busTimeout)`). A `RequestFailure`
+    (`BusRequestError`, `TransportError`) gives its `requestFailureCode`, and
+    a `DelegationFailure` (`JobError`, `BusRequestError`, `TransportError`)
+    its `delegationFailureCode`.
+  - `RetryContext.follow`, the table's `follow` rule, is asked about the code
+    a request failed with (`retryable(…, code:)`). `RetryRules` requires
+    `follow`.
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at its next `jobStatusPollMs` only when `retryRules.follow` names the code
+    (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`, `unavailable`).
+    Any other failure ends `mark.delegate` and `yield.delegate` with that bus
+    or transport error, and the job is not cancelled. It used to ask again
+    after any bus or transport failure.
+  - **Breaking:** `XynologBrowser.setActiveKb` and `signIn` refuse an id the
+    registry holds no entry of with `UnknownKbError`, which names it (`kbId`)
+    and has no code, and change nothing it holds or keeps. They threw
+    `BusRequestError(.busNotFound)`.
+  - **Breaking:** `BrowseFilesResponse` is gone, as it is from Protocol.
+    `browse.files` returns `BrowseDirectoryResultResponse`, which now refuses
+    a member its schema does not state.
+  - `BrowsePanelOpenEvent` states `anchorRect`, an `AnchorRect`.
 - A key credential's grant states its `grant_type` as the generated
   `ClientSecretFormGrantType`, as the secret's form does, where it wrote the
   value by hand.

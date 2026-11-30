@@ -473,7 +473,8 @@ let run mode env =
     | L.Pending -> Pending { status = Pending }
     | L.Ready value -> Ready { status = Ready; value = raw value }
     | L.Failed code ->
-        Failed { status = Failed; error = error (H.request_code code) }
+        Failed
+          { status = Failed; error = error (C.Request_failure_code.code code) }
   in
   let delegate ~verb input =
     let follower = Option.get !delegation in
@@ -502,10 +503,10 @@ let run mode env =
              status = Failed;
              error =
                {
-                 code = Some (D.failure_code failure.code);
+                 code = Some (C.Delegation_failure_code.code failure.code);
                  status = None;
                  failure_class = failure.failure_class;
-                 detail = D.failure_code failure.code;
+                 detail = C.Delegation_failure_code.code failure.code;
                };
            })
     in
@@ -710,7 +711,7 @@ let run mode env =
         match Xynolog.Client.Mark.delete (facade ()) payload with
         | Ok _ -> done_
         | Error (Xynolog.Client.Refused code) ->
-            failed (error (H.request_code code))
+            failed (error (C.Request_failure_code.code code))
         | Error (Xynolog.Client.Http failure) ->
             failed
               (error ?status:failure.status (C.Transport.code failure.code))
@@ -753,7 +754,7 @@ let run mode env =
     | "fresh" when mode = Live -> (
         match Xynolog.Client.fresh (live_query (field "query" input)) with
         | Ok value -> ok (`Assoc [ ("value", value) ])
-        | Error code -> failed (error (H.request_code code)))
+        | Error code -> failed (error (C.Request_failure_code.code code)))
     | "invalidate" when mode = Live ->
         Xynolog.Client.invalidate (live_query (field "query" input));
         done_

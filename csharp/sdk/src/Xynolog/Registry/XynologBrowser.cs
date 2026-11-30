@@ -419,7 +419,7 @@ public sealed class XynologBrowser : IAsyncDisposable
         await foreach (var error in session.Errors().ConfigureAwait(Spawning.Captures))
         {
             if (error is SessionError own) errors.Publish(own);
-            else if (error.Code == TransportErrorCode.Forbidden) signals.NotifyPermissionDenied(error.Message);
+            else if (error is TransportError { Code: TransportErrorCode.Forbidden }) signals.NotifyPermissionDenied(error.Message);
         }
     }
 
@@ -665,7 +665,7 @@ public sealed class XynologBrowser : IAsyncDisposable
     private void RequireOpen() => ObjectDisposedException.ThrowIf(closing, this);
     private void RequireKb(string id)
     {
-        if (!state.Kbs.Any(kb => kb.Id == id)) throw new ArgumentException("No knowledge base is registered under " + id, nameof(id));
+        if (!state.Kbs.Any(kb => kb.Id == id)) throw new UnknownKbError(id);
     }
 
     private KbRead ReadNow(KbDescription description) =>

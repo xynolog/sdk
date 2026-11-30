@@ -89,6 +89,41 @@ let () =
             ~identifiers:[ "FixtureId" ] ~name:"FixtureId"
             {|{"type":"string","pattern":"^(a|b)+$"}|}
             "FixtureId: unsupported identifier pattern";
+          refused "a code of several vocabularies in place"
+            {|{"type":"object","properties":{"code":{"type":"string","x-xynolog-codes":["busRequest","transport"]}}}|}
+            "Fixture.code: a code of several vocabularies (busRequest, \
+             transport), which this writer does not write";
+        ] );
+      ( "a code of several vocabularies",
+        let code =
+          {|{"type":"string","x-xynolog-codes":["busRequest","transport"]}|}
+        in
+        [
+          holds "a case per vocabulary, holding its code" code
+            "public enum Fixture: Codable, Sendable, Hashable {\n\
+            \  case busRequest(BusRequestErrorCode)\n\
+            \  case transport(TransportErrorCode)\n";
+          holds "made from a code of each" code
+            "  public init(_ code: TransportErrorCode) { self = \
+             .transport(code) }\n";
+          holds "written as the code's text" code
+            "  public var code: String {\n\
+            \    switch self {\n\
+            \    case .busRequest(let code): return code.rawValue\n\
+            \    case .transport(let code): return code.rawValue\n\
+            \    }\n\
+            \  }\n";
+          holds "read as a code of the one vocabulary that has it" code
+            "    let text = try c.decode(String.self)\n\
+            \    if let code = BusRequestErrorCode(rawValue: text) {\n\
+            \      self = .busRequest(code)\n\
+            \    } else if let code = TransportErrorCode(rawValue: text) {\n\
+            \      self = .transport(code)\n\
+            \    } else {\n\
+            \      throw DecodingError.dataCorruptedError(in: c, \
+             debugDescription: \"Fixture\")\n\
+            \    }\n";
+          holds "written as its text" code "    try c.encode(code)\n";
         ] );
       ( "held",
         [

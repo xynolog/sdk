@@ -478,6 +478,20 @@ factCases root = do
       let code = at "code" row
       require "error code codec changed its wire spelling" (roundTripError (Key.toText family) code == Right code)
     require "unknown error code was accepted" (isLeft (roundTripError (Key.toText family) (String "__unknown_test_code")))
+  -- A code of several vocabularies reads and writes each code of its
+  -- vocabularies as its text, and refuses every other.
+  let typesDirectory = root </> "protocol/specs/src/client/types"
+  typeFiles <- filter (".json" `isSuffixOf`) <$> listDirectory typesDirectory
+  several <- fmap concat . forM typeFiles $ \name -> do
+    schema <- readJSON (typesDirectory </> name)
+    pure [(title, [family | String family <- array vocabularies]) | vocabularies@(Array members) <- [at "x-xynolog-codes" schema], length members > 1, String title <- [at "title" schema]]
+  require "no code of several vocabularies" (not (null several))
+  forM_ several $ \(title, vocabularies) -> forM_ (KM.toList families) $ \(family, group) -> forM_ (array (at "codes" group)) $ \row -> do
+    let code = at "code" row
+        held = roundTrip title code
+    require
+      ("a code of several vocabularies read another's code, or not its own: " ++ T.unpack title ++ " " ++ show code)
+      (if Key.toText family `elem` vocabularies then held == Right code else isLeft held)
   let transport = at "transport" errors
       statuses = array (at "codes" transport)
       exact status = [at "code" row | row <- statuses, at "status" row == Number (fromIntegral status)]
@@ -493,7 +507,7 @@ factCases root = do
   timings <- readJSON (root </> "protocol/specs/src/client/timing.json")
   let rows = array (at "timing" timings)
       expectedTiming = Map.fromList [(key, at "value" row) | row <- rows, String key <- [at "name" row]]
-      settable owner = Map.fromList [(key, at "value" row) | row <- rows, at "override" row == String owner, String key <- [at "name" row]]
+      settable owner = Map.fromList [(key, at "value" row) | row <- rows, at "record" row == String owner, String key <- [at "name" row]]
   require "timing constants or retry budgets differ from spec" (not (Map.null expectedTiming) && expectedTiming == timingValues)
   timingRecordCases Settings.protocolClientTiming (settable "client") expectedTiming
   timingRecordCases Settings.protocolTransportTiming (settable "transport") expectedTiming
@@ -528,7 +542,7 @@ retryCases root = do
     "retry rule vocabulary differs from its authority"
     (Set.fromList names == Set.fromList (map Retry.ruleName rules))
   forM_ rows $ \row -> do
-    require "retry table gained an unhandled fact" (all (`elem` ["why", "rule", "status", "method", "keyed", "retries"]) (KM.keys (object row)))
+    require "retry table gained an unhandled fact" (all (`elem` ["why", "rule", "status", "method", "keyed", "code", "retries"]) (KM.keys (object row)))
     name <- decode (at "rule" row)
     rule <- case filter ((== name) . Retry.ruleName) rules of
       [one] -> pure one
@@ -536,8 +550,9 @@ retryCases root = do
     status <- decode (at "status" row)
     method <- decode (at "method" row)
     keyed <- decode (at "keyed" row)
+    code <- decode (at "code" row)
     expected <- decode (at "retries" row)
-    require ("retry decision differs from spec: " ++ show (at "why" row)) (Retry.retryable rule status method (keyed == Just True) == expected)
+    require ("retry decision differs from spec: " ++ show (at "why" row)) (Retry.retryable rule status method (keyed == Just True) code == expected)
   forM_ (array (at "retryAfter" table)) $ \row -> do
     header <- decode (at "header" row)
     expected <- decode (at "ms" row)

@@ -91,7 +91,6 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> JSONValue {
   case "BrowseEventsRequest": return try roundTrip(BrowseEventsRequest.self, value)
   case "BrowseEventsResult": return try roundTrip(BrowseEventsResult.self, value)
   case "BrowseExternalNavigateEvent": return try roundTrip(BrowseExternalNavigateEvent.self, value)
-  case "BrowseFilesResponse": return try roundTrip(BrowseFilesResponse.self, value)
   case "BrowseKbRequest": return try roundTrip(BrowseKbRequest.self, value)
   case "BrowseKbResult": return try roundTrip(BrowseKbResult.self, value)
   case "BrowseLinkClickedEvent": return try roundTrip(BrowseLinkClickedEvent.self, value)
@@ -154,6 +153,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> JSONValue {
   case "CreateFromTokenOptions": return try roundTrip(CreateFromTokenOptions.self, value)
   case "CreateResourceResponse": return try roundTrip(CreateResourceResponse.self, value)
   case "CursorsPath": return try roundTrip(CursorsPath.self, value)
+  case "DelegationFailureCode": return try roundTrip(DelegationFailureCode.self, value)
   case "Delivered": return try roundTrip(Delivered<JSONValue>.self, value)
   case "DeviceCode": return try roundTrip(DeviceCode.self, value)
   case "DirEntry": return try roundTrip(DirEntry.self, value)
@@ -428,6 +428,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> JSONValue {
   case "RepresentationNotFound": return try roundTrip(RepresentationNotFound.self, value)
   case "RepresentationRemovedPayload":
     return try roundTrip(RepresentationRemovedPayload.self, value)
+  case "RequestFailureCode": return try roundTrip(RequestFailureCode.self, value)
   case "RequestId": return try roundTrip(RequestId.self, value)
   case "ResourceAnnotations": return try roundTrip(ResourceAnnotations.self, value)
   case "ResourceArchivedPayload": return try roundTrip(ResourceArchivedPayload.self, value)

@@ -44,7 +44,8 @@ import Testing
       case .bool(let stated): stated
       default: throw SpecFailure.shape("keyed is not a boolean")
       }
-    let retries = rule.retryable(status: status, method: method, keyed: keyed)
+    let code = try row["code"].map { try decoded(RequestFailureCode.self, $0) }
+    let retries = rule.retryable(status: status, method: method, keyed: keyed, code: code)
     #expect(.bool(retries) == (try required(row, "retries")), "\(row["why"] ?? .null)")
   }
   #expect(covered == Set(RetryContext.allCases.map(\.rawValue)))
@@ -56,10 +57,43 @@ import Testing
   }
 }
 // retry/cases.json states the job rows from 500 to 504; these are the edges past them.
+// A code of several vocabularies is read and written as the code's text, made from a code of each
+// of its vocabularies, and refuses a code of any other.
+@Test func theFailureCodesAreEachOfTheirVocabulariesCodes() throws {
+  func text<Code: Encodable>(_ code: Code) throws -> JSONValue { try encoded(code) }
+  for code in BusRequestErrorCode.allCases {
+    let request = RequestFailureCode(code)
+    let delegation = DelegationFailureCode(code)
+    #expect(try text(request) == .string(code.rawValue) && request.code == code.rawValue)
+    #expect(try decoded(RequestFailureCode.self, .string(code.rawValue)) == request)
+    #expect(try text(delegation) == .string(code.rawValue) && delegation.code == code.rawValue)
+    #expect(try decoded(DelegationFailureCode.self, .string(code.rawValue)) == delegation)
+  }
+  for code in TransportErrorCode.allCases {
+    let request = RequestFailureCode(code)
+    let delegation = DelegationFailureCode(code)
+    #expect(try text(request) == .string(code.rawValue) && request.code == code.rawValue)
+    #expect(try decoded(RequestFailureCode.self, .string(code.rawValue)) == request)
+    #expect(try text(delegation) == .string(code.rawValue) && delegation.code == code.rawValue)
+    #expect(try decoded(DelegationFailureCode.self, .string(code.rawValue)) == delegation)
+  }
+  for code in JobErrorCode.allCases {
+    let delegation = DelegationFailureCode(code)
+    #expect(try text(delegation) == .string(code.rawValue) && delegation.code == code.rawValue)
+    #expect(try decoded(DelegationFailureCode.self, .string(code.rawValue)) == delegation)
+    #expect(throws: DecodingError.self) {
+      try decoded(RequestFailureCode.self, .string(code.rawValue))
+    }
+  }
+  #expect(throws: DecodingError.self) {
+    try decoded(
+      DelegationFailureCode.self, .string(SessionErrorCode.sessionConstructFailed.rawValue))
+  }
+}
 @Test func jobRetriesEveryServerFault() {
-  #expect(RetryContext.job.retryable(status: 599, method: nil, keyed: false))
-  #expect(!RetryContext.job.retryable(status: 499, method: nil, keyed: false))
-  #expect(!RetryContext.job.retryable(status: nil, method: nil, keyed: false))
+  #expect(RetryContext.job.retryable(status: 599, method: nil, keyed: false, code: nil))
+  #expect(!RetryContext.job.retryable(status: 499, method: nil, keyed: false, code: nil))
+  #expect(!RetryContext.job.retryable(status: nil, method: nil, keyed: false, code: nil))
 }
 @Test func uploadMembersFollowTheMultipartSchema() throws {
   let request = PutBinaryRequest(

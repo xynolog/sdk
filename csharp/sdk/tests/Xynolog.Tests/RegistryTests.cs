@@ -155,6 +155,42 @@ public sealed partial class TransportTests
         }
     }
 
+    /// <summary>A registry holding the row's entries, with its active one active, asked to activate the row's id: it
+    /// refuses an id it holds no entry of, by name, and so does a sign-in to it, and nothing it holds or keeps
+    /// changes.</summary>
+    [Fact]
+    public async Task AnActivationIsAsItsTableStates()
+    {
+        using var table = ReadSpec("session/registry-cases.json");
+        var rows = table.RootElement.GetProperty("activations").EnumerateArray().ToArray();
+        Assert.NotEmpty(rows);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        foreach (var row in rows)
+        {
+            var why = Text(row, "why");
+            var store = new MemoryStorage();
+            var registered = row.GetProperty("registered").EnumerateArray().Select(id => Assert.IsType<string>(id.GetString())).ToArray();
+            RegistryStorage.SaveKnowledgeBases(store, registered.Select(id => RegistryKb(id, id + ".test")).ToArray());
+            var factory = new RegistryFactory((options, _) => Task.FromResult(OpenRegistrySession(options.Kb)));
+            await using var browser = new XynologBrowser(new XynologBrowserConfig(store, factory));
+            await browser.SetActiveKbAsync(row.GetProperty("active").GetString(), deadline.Token);
+            var activates = Text(row, "activates");
+            if (row.GetProperty("refused").GetBoolean())
+            {
+                var refused = await Assert.ThrowsAsync<UnknownKbError>(() => browser.SetActiveKbAsync(activates, deadline.Token));
+                Assert.True(refused.KbId == activates, why + ": the refusal names " + refused.KbId);
+                var signedIn = await Assert.ThrowsAsync<UnknownKbError>(() => browser.SignInAsync(activates, RegistryTokens(), deadline.Token));
+                Assert.True(signedIn.KbId == activates, why + ": the sign-in's refusal names " + signedIn.KbId);
+                Assert.True(RegistryStorage.StoredSession(store, activates) is null, why + ": the refused sign-in was kept");
+            }
+            else await browser.SetActiveKbAsync(activates, deadline.Token);
+            var after = row.GetProperty("activeAfter").GetString();
+            Assert.True(browser.State.ActiveKbId == after, why + ": " + browser.State.ActiveKbId + " is active after");
+            Assert.True(store.Get(RegistryStorage.ActiveKey) == after, why + ": " + store.Get(RegistryStorage.ActiveKey) + " is kept active");
+            Assert.True(registered.SequenceEqual(browser.State.Kbs.Select(kb => kb.Id)), why + ": the entries changed");
+        }
+    }
+
     public static IEnumerable<object[]> OpenResourceCases()
     {
         using var table = ReadSpec("session/open-resource-cases.json");

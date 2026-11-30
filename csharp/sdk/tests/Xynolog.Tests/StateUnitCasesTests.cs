@@ -344,7 +344,7 @@ public sealed partial class TransportTests
         private static void CheckValue(JsonElement expected, object? value, string label)
         {
             var actual = value is XynologError error
-                ? JsonSerializer.SerializeToElement(new { code = error.Code, message = error.Message })
+                ? JsonSerializer.SerializeToElement(new { code = Coded.Of(error), message = error.Message })
                 : JsonSerializer.SerializeToElement(value, StateJson);
             var matched = value is XynologError ? Subset(expected, actual) : Matches(expected, actual);
             Assert.True(matched, $"{label} holds {actual}, expected {expected}");

@@ -273,7 +273,7 @@ public sealed partial class TransportTests
             await clock.WaitForAsync(SaveDebounce);
             clock.Advance(SaveDebounce);
             Assert.True(await told.WaitAsync(deadline.Token), "the session's errors ended before it was told");
-            Assert.Equal("session.keep-failed", errors.Current.Code);
+            Assert.Equal("session.keep-failed", Coded.Of(errors.Current));
             Assert.Contains(CaseKb, errors.Current.Message, StringComparison.Ordinal);
             Assert.IsType<IOException>(errors.Current.InnerException);
             told = errors.MoveNextAsync().AsTask();
@@ -284,7 +284,7 @@ public sealed partial class TransportTests
         }
         finally { await EndAsync(opened, told); }
         var later = await SaidUntilEndAsync(errors, told, deadline.Token);
-        Assert.DoesNotContain(later, error => error.Code == "session.keep-failed");
+        Assert.DoesNotContain(later, error => Coded.Of(error) == "session.keep-failed");
         foreach (var key in PersonKeys(joKeys)) Assert.True(storage.Get(key) is null, key + " holds " + storage.Get(key));
     }
 
@@ -445,7 +445,7 @@ public sealed partial class TransportTests
         await clock.WaitForAsync(SaveDebounce);
         clock.Advance(SaveDebounce);
         Assert.True(await told.WaitAsync(deadline.Token), "the session's errors ended before it was told");
-        Assert.Equal("session.keep-failed", errors.Current.Code);
+        Assert.Equal("session.keep-failed", Coded.Of(errors.Current));
         Assert.Contains(CaseKb, errors.Current.Message, StringComparison.Ordinal);
         Assert.IsType<IOException>(errors.Current.InnerException);
         Assert.Equal("fresh", (await session.Client.Browse.Resource(ResourceId.Parse("res-2")).FreshAsync(deadline.Token)).Name);
@@ -458,7 +458,7 @@ public sealed partial class TransportTests
         await opened.DisposeAsync();
         while (await later.WaitAsync(deadline.Token))
         {
-            Assert.True(errors.Current.Code != "session.keep-failed", "the session was told twice that it keeps nothing more");
+            Assert.True(Coded.Of(errors.Current) != "session.keep-failed", "the session was told twice that it keeps nothing more");
             later = errors.MoveNextAsync().AsTask();
         }
         foreach (var key in PersonKeys(joKeys)) Assert.True(storage.Get(key) is null, key + " holds " + storage.Get(key));
@@ -507,9 +507,9 @@ public sealed partial class TransportTests
             await EndAsync(opened, told);
         }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
-        Assert.True(said.Count(error => error.Code == "session.keep-failed") == 1,
-            "the session's errors ended without the closing save's keep-failed said once: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
-        Assert.Same(signIn.Failure, said.Single(error => error.Code == "session.keep-failed").InnerException);
+        Assert.True(said.Count(error => Coded.Of(error) == "session.keep-failed") == 1,
+            "the session's errors ended without the closing save's keep-failed said once: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
+        Assert.Same(signIn.Failure, said.Single(error => Coded.Of(error) == "session.keep-failed").InnerException);
         foreach (var key in PersonKeys(joKeys)) Assert.True(storage.Get(key) is null, key + " holds " + storage.Get(key));
     }
 
@@ -545,9 +545,9 @@ public sealed partial class TransportTests
         }
         finally { await EndAsync(opened, told); }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
-        Assert.True(said.Count(error => error.Code == "session.keep-failed") == 1,
-            "the sign-in that could not record its person was not said once: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
-        Assert.Same(signIn.Failure, said.Single(error => error.Code == "session.keep-failed").InnerException);
+        Assert.True(said.Count(error => Coded.Of(error) == "session.keep-failed") == 1,
+            "the sign-in that could not record its person was not said once: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
+        Assert.Same(signIn.Failure, said.Single(error => Coded.Of(error) == "session.keep-failed").InnerException);
     }
 
     // A session's errors are its one stream of what went wrong (surface.json, the session unit's `errors`): its transport's
@@ -590,7 +590,7 @@ public sealed partial class TransportTests
         }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
         Assert.True(said.Count(error => ReferenceEquals(error, met)) == 1,
-            "the transport's failure was not said once on the session's errors: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
+            "the transport's failure was not said once on the session's errors: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
     }
 
     // At the start, a sign-in that cannot be read reaches whoever makes the session, as its failure, whether or not the
@@ -651,8 +651,8 @@ public sealed partial class TransportTests
         }
         finally { await EndAsync(opened, told); }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
-        var refused = said.Where(error => error.Code == "session.save-refused").ToArray();
-        Assert.True(refused.Length == 1, "the refused write was not said once: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
+        var refused = said.Where(error => Coded.Of(error) == "session.save-refused").ToArray();
+        Assert.True(refused.Length == 1, "the refused write was not said once: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
         Assert.Same(storage.Refusal, refused[0].InnerException);
         Assert.Contains(storage.Refusal.Message, refused[0].Message, StringComparison.Ordinal);
         Assert.True(HoldsFresh(storage.Get(joResource), "res-1"), "the closing did not write the save the storage refused: " + storage.Get(joResource));
@@ -686,8 +686,8 @@ public sealed partial class TransportTests
         }
         finally { await EndAsync(opened, told); }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
-        var refused = said.Where(error => error.Code == "session.save-refused").ToArray();
-        Assert.True(refused.Length == 1, "the closing's refused write was not said once: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
+        var refused = said.Where(error => Coded.Of(error) == "session.save-refused").ToArray();
+        Assert.True(refused.Length == 1, "the closing's refused write was not said once: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
         Assert.Same(storage.Refusal, refused[0].InnerException);
         Assert.Equal(1, storage.Refused);
         Assert.True(storage.Get(joResource) is null, "the storage kept the write it refused: " + storage.Get(joResource));

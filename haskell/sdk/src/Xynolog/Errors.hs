@@ -1,9 +1,11 @@
-module Xynolog.Errors (BusRequestError (..), TransportError (..), SessionError (..), SignInError (..)) where
+module Xynolog.Errors (BusRequestError (..), TransportError (..), SessionError (..), SignInError (..), UnknownKbError (..), requestFailureOf) where
 
-import Control.Exception (Exception)
+import Control.Exception (Exception, SomeException, fromException)
 import Data.Aeson (Object)
+import Data.Foldable (asum)
 import Data.Text (Text)
 import Xynolog.ErrorCodes (BusRequestCode, SessionCode, SignInCode, TransportCode)
+import Xynolog.Internal.Generated.Models.RequestFailureCode (RequestFailureCode (..))
 
 data BusRequestError = BusRequestError
   { busRequestErrorCode :: BusRequestCode,
@@ -45,3 +47,19 @@ data SignInError = SignInError
   deriving (Eq, Show)
 
 instance Exception SignInError
+
+-- | A registry asked to activate, or sign in to, a knowledge base it holds no
+-- entry of. A caller's mistake, so it has no code: it names the id.
+newtype UnknownKbError = UnknownKbError {unknownKbErrorKbId :: Text}
+  deriving (Eq, Show)
+
+instance Exception UnknownKbError
+
+-- | The code a failed request failed with: a bus request's or its
+-- transport's. Any other failure is no request's.
+requestFailureOf :: SomeException -> Maybe RequestFailureCode
+requestFailureOf problem =
+  asum
+    [ RequestFailureCodeBusRequest . busRequestErrorCode <$> fromException problem,
+      RequestFailureCodeTransport . transportErrorCode <$> fromException problem
+    ]

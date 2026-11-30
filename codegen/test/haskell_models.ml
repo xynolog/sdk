@@ -1,7 +1,9 @@
 (* What the Haskell models writer states bytes as: a named schema of them is
    a newtype of a ByteString, read and written as their base64, since aeson
    has no JSON of bytes; bytes stated in place have no such name, and are
-   refused. *)
+   refused. And a code of several vocabularies: a named one is a sum of each
+   vocabulary's code, read and written as the code's text; one in place has
+   no name to be written by, and is refused. *)
 
 open Xynolog_codegen
 module M = Haskell_sdk.Models
@@ -53,6 +55,7 @@ let refused what definitions expected =
             Alcotest.failf "refused with %S" message)
 
 let bytes = {|{"type":"string","format":"binary"}|}
+let several = {|{"type":"string","x-xynolog-codes":["busRequest","transport"]}|}
 
 let () =
   Alcotest.run "haskell models"
@@ -82,5 +85,39 @@ let () =
               );
             ]
             "bytes stated in place";
+        ] );
+      ( "codes",
+        [
+          holds "a named code of several vocabularies is a sum of their codes"
+            [ ("RequestFailureCode", several) ]
+            [
+              "data RequestFailureCode = RequestFailureCodeBusRequest \
+               BusRequestCode | RequestFailureCodeTransport TransportCode \
+               deriving (Eq, Ord, Show)";
+              "requestFailureCode (RequestFailureCodeBusRequest code) = \
+               busRequestCode code";
+              "parseRequestFailureCode value = asum \
+               [RequestFailureCodeBusRequest <$> parseBusRequestCode value, \
+               RequestFailureCodeTransport <$> parseTransportCode value]";
+              "toJSON value = String (requestFailureCode value)";
+              "import Data.Foldable (asum)";
+              "import Xynolog.ErrorCodes (BusRequestCode (..), TransportCode \
+               (..), busRequestCode, parseBusRequestCode, parseTransportCode, \
+               transportCode)";
+            ];
+          case "a code of several vocabularies in place is refused" (fun () ->
+              match
+                generated
+                  [
+                    ( "Failure",
+                      {|{"type":"object","required":["code"],"properties":{"code":|}
+                      ^ several ^ "}}" );
+                  ]
+              with
+              | Ok _ -> Alcotest.fail "was generated"
+              | Error message -> Alcotest.failf "refused with %S" message
+              | exception Invalid_argument message ->
+                  if not (contains message "in place, which no schema names")
+                  then Alcotest.failf "refused with %S" message);
         ] );
     ]

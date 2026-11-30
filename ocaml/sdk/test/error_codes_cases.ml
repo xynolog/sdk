@@ -299,4 +299,198 @@ let () =
     (Model.of_code "control.failed" = Some Model.Failed);
   Alcotest.check Alcotest.bool "Control of_code of no code" true
     (Model.of_code "" = None);
+  let module Model = Xynolog.Error_codes.Delegation_failure_code in
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "job.failed"
+    (Model.code (`Job Xynolog.Error_codes.Job.Failed));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "job.failed" = Some (`Job Xynolog.Error_codes.Job.Failed));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "job.cancelled"
+    (Model.code (`Job Xynolog.Error_codes.Job.Cancelled));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "job.cancelled"
+    = Some (`Job Xynolog.Error_codes.Job.Cancelled));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "job.stalled"
+    (Model.code (`Job Xynolog.Error_codes.Job.Stalled));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "job.stalled" = Some (`Job Xynolog.Error_codes.Job.Stalled));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "bus.timeout"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Timeout));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "bus.timeout"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Timeout));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "bus.rejected"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Rejected));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "bus.rejected"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Rejected));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "bus.closed"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Closed));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "bus.closed"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Closed));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "bus.not-found"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Not_found));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "bus.not-found"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Not_found));
+  Alcotest.check Alcotest.string "Delegation_failure_code code"
+    "bus.unsubscribed"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Unsubscribed));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "bus.unsubscribed"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Unsubscribed));
+  Alcotest.check Alcotest.string "Delegation_failure_code code"
+    "bus.peer-unavailable"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Peer_unavailable));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "bus.peer-unavailable"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Peer_unavailable));
+  Alcotest.check Alcotest.string "Delegation_failure_code code"
+    "bus.unauthorized"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Unauthorized));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "bus.unauthorized"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Unauthorized));
+  Alcotest.check Alcotest.string "Delegation_failure_code code"
+    "bus.none-pending"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.None_pending));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "bus.none-pending"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.None_pending));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "unauthorized"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Unauthorized));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "unauthorized"
+    = Some (`Transport Xynolog.Error_codes.Transport.Unauthorized));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "forbidden"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Forbidden));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "forbidden"
+    = Some (`Transport Xynolog.Error_codes.Transport.Forbidden));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "not-found"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Not_found));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "not-found"
+    = Some (`Transport Xynolog.Error_codes.Transport.Not_found));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "conflict"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Conflict));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "conflict"
+    = Some (`Transport Xynolog.Error_codes.Transport.Conflict));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "bad-request"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Bad_request));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "bad-request"
+    = Some (`Transport Xynolog.Error_codes.Transport.Bad_request));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "unprocessable"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Unprocessable));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "unprocessable"
+    = Some (`Transport Xynolog.Error_codes.Transport.Unprocessable));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "rate-limited"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Rate_limited));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "rate-limited"
+    = Some (`Transport Xynolog.Error_codes.Transport.Rate_limited));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "unavailable"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Unavailable));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "unavailable"
+    = Some (`Transport Xynolog.Error_codes.Transport.Unavailable));
+  Alcotest.check Alcotest.string "Delegation_failure_code code" "error"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Error));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
+    (Model.of_code "error"
+    = Some (`Transport Xynolog.Error_codes.Transport.Error));
+  Alcotest.check Alcotest.bool "Delegation_failure_code of_code of no code" true
+    (Model.of_code "" = None);
+  let module Model = Xynolog.Error_codes.Request_failure_code in
+  Alcotest.check Alcotest.string "Request_failure_code code" "bus.timeout"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Timeout));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "bus.timeout"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Timeout));
+  Alcotest.check Alcotest.string "Request_failure_code code" "bus.rejected"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Rejected));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "bus.rejected"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Rejected));
+  Alcotest.check Alcotest.string "Request_failure_code code" "bus.closed"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Closed));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "bus.closed"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Closed));
+  Alcotest.check Alcotest.string "Request_failure_code code" "bus.not-found"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Not_found));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "bus.not-found"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Not_found));
+  Alcotest.check Alcotest.string "Request_failure_code code" "bus.unsubscribed"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Unsubscribed));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "bus.unsubscribed"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Unsubscribed));
+  Alcotest.check Alcotest.string "Request_failure_code code"
+    "bus.peer-unavailable"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Peer_unavailable));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "bus.peer-unavailable"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Peer_unavailable));
+  Alcotest.check Alcotest.string "Request_failure_code code" "bus.unauthorized"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Unauthorized));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "bus.unauthorized"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Unauthorized));
+  Alcotest.check Alcotest.string "Request_failure_code code" "bus.none-pending"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.None_pending));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "bus.none-pending"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.None_pending));
+  Alcotest.check Alcotest.string "Request_failure_code code" "unauthorized"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Unauthorized));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "unauthorized"
+    = Some (`Transport Xynolog.Error_codes.Transport.Unauthorized));
+  Alcotest.check Alcotest.string "Request_failure_code code" "forbidden"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Forbidden));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "forbidden"
+    = Some (`Transport Xynolog.Error_codes.Transport.Forbidden));
+  Alcotest.check Alcotest.string "Request_failure_code code" "not-found"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Not_found));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "not-found"
+    = Some (`Transport Xynolog.Error_codes.Transport.Not_found));
+  Alcotest.check Alcotest.string "Request_failure_code code" "conflict"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Conflict));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "conflict"
+    = Some (`Transport Xynolog.Error_codes.Transport.Conflict));
+  Alcotest.check Alcotest.string "Request_failure_code code" "bad-request"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Bad_request));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "bad-request"
+    = Some (`Transport Xynolog.Error_codes.Transport.Bad_request));
+  Alcotest.check Alcotest.string "Request_failure_code code" "unprocessable"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Unprocessable));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "unprocessable"
+    = Some (`Transport Xynolog.Error_codes.Transport.Unprocessable));
+  Alcotest.check Alcotest.string "Request_failure_code code" "rate-limited"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Rate_limited));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "rate-limited"
+    = Some (`Transport Xynolog.Error_codes.Transport.Rate_limited));
+  Alcotest.check Alcotest.string "Request_failure_code code" "unavailable"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Unavailable));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "unavailable"
+    = Some (`Transport Xynolog.Error_codes.Transport.Unavailable));
+  Alcotest.check Alcotest.string "Request_failure_code code" "error"
+    (Model.code (`Transport Xynolog.Error_codes.Transport.Error));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code" true
+    (Model.of_code "error"
+    = Some (`Transport Xynolog.Error_codes.Transport.Error));
+  Alcotest.check Alcotest.bool "Request_failure_code of_code of no code" true
+    (Model.of_code "" = None);
   ()

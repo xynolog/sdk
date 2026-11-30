@@ -6,14 +6,9 @@ module J = Yojson.Safe.Util
 
 type release = unit -> unit
 type report_kind = Created | Progress | Complete | Retrying | Refused
-type failure_code = Job of Error_codes.Job.t | Request of H.request_code
-
-let failure_code = function
-  | Job code -> Error_codes.Job.code code
-  | Request code -> H.request_code code
 
 type failure = {
-  code : failure_code;
+  code : Error_codes.Delegation_failure_code.t;
   message : string option;
   failure_class : Enums.Failure_class.t option;
 }
@@ -89,7 +84,8 @@ let send t ~correlation_id channel payload =
     (H.emit t.http ~client_id:t.client_id ~correlation_id channel
        (Yojson.Safe.to_string payload))
 
-let request t operation payload =
+let request t operation payload :
+    (Yojson.Safe.t, Error_codes.Request_failure_code.t) result =
   let correlation_id = t.correlation_id () in
   let send () = send t ~correlation_id (B.request operation) payload in
   try
@@ -99,14 +95,16 @@ let request t operation payload =
     with
     | Ok (S.Result value) ->
         Ok (Yojson.Safe.from_string (B.encode value) |> field "response")
-    | Ok (S.Failure value) -> Error (H.Bus (H.bus_failure value))
-    | Error S.Timeout -> Error (H.Bus Error_codes.Bus_request.Timeout)
-    | Error S.Transport_closed -> Error (H.Bus Error_codes.Bus_request.Closed)
-    | Error S.Unsubscribed -> Error (H.Bus Error_codes.Bus_request.Unsubscribed)
+    | Ok (S.Failure value) -> Error (`Bus_request (H.bus_failure value))
+    | Error S.Timeout -> Error (`Bus_request Error_codes.Bus_request.Timeout)
+    | Error S.Transport_closed ->
+        Error (`Bus_request Error_codes.Bus_request.Closed)
+    | Error S.Unsubscribed ->
+        Error (`Bus_request Error_codes.Bus_request.Unsubscribed)
     | Error S.Unrecognized_failure ->
-        Error (H.Bus Error_codes.Bus_request.Rejected)
-    | Error _ -> Error (H.Transport Error_codes.Transport.Error)
-  with H.Failed failure -> Error (H.Transport failure.code)
+        Error (`Bus_request Error_codes.Bus_request.Rejected)
+    | Error _ -> Error (`Transport Error_codes.Transport.Error)
+  with H.Failed failure -> Error (`Transport failure.code)
 
 let start_open t ~verb ?resource ?stall_ms ~params ~on_report ~on_failure
     ~on_close () =
@@ -161,7 +159,7 @@ let start_open t ~verb ?resource ?stall_ms ~params ~on_report ~on_failure
             if field "willRetry" payload = `Bool true then (
               retrying := true;
               on_report Retrying payload)
-            else fail (Job Error_codes.Job.Failed) payload
+            else fail (`Job Error_codes.Job.Failed) payload
       | _ -> ()
   in
 
@@ -187,7 +185,9 @@ let start_open t ~verb ?resource ?stall_ms ~params ~on_report ~on_failure
                      resource))
           in
           match request t B.Operations.job_create payload with
-          | Error code -> if not !finished then fail (Request code) (`Assoc [])
+          | Error code ->
+              if not !finished then
+                fail (code :> Error_codes.Delegation_failure_code.t) (`Assoc [])
           | Ok created when not !finished ->
               let id = string "jobId" created in
               job_id := Some id;
@@ -233,7 +233,7 @@ let start_open t ~verb ?resource ?stall_ms ~params ~on_report ~on_failure
                               B.Channels.job_cancel_requested cancel)
                        with H.Failed _ -> ());
                       if not !finished then
-                        fail (Job Error_codes.Job.Stalled) (`Assoc []))
+                        fail (`Job Error_codes.Job.Stalled) (`Assoc []))
                     else if
                       Mtime.Span.compare elapsed (span (poll_delay ())) < 0
                     then monitor ()
@@ -272,11 +272,16 @@ let start_open t ~verb ?resource ?stall_ms ~params ~on_report ~on_failure
                                               ("resourceId", text value))
                                             resource)));
                                 finish ()
-                            | Failed -> fail (Job Error_codes.Job.Failed) value
+                            | Failed -> fail (`Job Error_codes.Job.Failed) value
                             | Cancelled ->
-                                fail (Job Error_codes.Job.Cancelled) value
+                                fail (`Job Error_codes.Job.Cancelled) value
                             | Pending | Running -> ())
-                        | Ok (_, Error _) | Error _ -> ());
+                        | Ok (_, Error _) -> ()
+                        | Error code ->
+                            if not (Retry.retryable Follow ~code ()) then
+                              fail
+                                (code :> Error_codes.Delegation_failure_code.t)
+                                (`Assoc []));
                         if Mtime.equal !last_seen previous_activity then (
                           last_seen := Clock.monotonic_now t.clock;
                           polling := true);
@@ -293,7 +298,7 @@ let start t ~verb ?resource ?stall_ms ~params ~on_report ~on_failure ~on_close
   if t.closed then (
     on_failure
       {
-        code = Request (H.Bus Error_codes.Bus_request.Closed);
+        code = `Bus_request Error_codes.Bus_request.Closed;
         message = None;
         failure_class = None;
       };

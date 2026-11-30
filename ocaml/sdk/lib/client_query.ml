@@ -27,15 +27,15 @@ let request ?(on_sent = ignore) ~timeout_ms bus http ~client_id ~key operation
     | Ok (Subscription.Result response) ->
         Ok (J.member "response" (Yojson.Safe.from_string (B.encode response)))
     | Ok (Subscription.Failure failure) ->
-        Error (Http_wire.Bus (Http_wire.bus_failure failure))
+        Error (`Bus_request (Http_wire.bus_failure failure))
     | Error Subscription.Timeout ->
-        Error (Http_wire.Bus Error_codes.Bus_request.Timeout)
+        Error (`Bus_request Error_codes.Bus_request.Timeout)
     | Error Subscription.Transport_closed ->
-        Error (Http_wire.Bus Error_codes.Bus_request.Closed)
+        Error (`Bus_request Error_codes.Bus_request.Closed)
     | Error Subscription.Unsubscribed ->
-        Error (Http_wire.Bus Error_codes.Bus_request.Unsubscribed)
-    | Error _ -> Error (Http_wire.Bus Error_codes.Bus_request.Rejected)
-  with Http_wire.Failed failure -> Error (Http_wire.Transport failure.code)
+        Error (`Bus_request Error_codes.Bus_request.Unsubscribed)
+    | Error _ -> Error (`Bus_request Error_codes.Bus_request.Rejected)
+  with Http_wire.Failed failure -> Error (`Transport failure.code)
 
 let join_limits engines limits =
   let list = function `List values -> values | _ -> [] in
@@ -87,8 +87,7 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
           Ok
             (J.member "annotations"
                (Yojson.Safe.from_string (Http_wire.annotations http id)))
-        with Http_wire.Failed failure ->
-          Error (Http_wire.Transport failure.code))
+        with Http_wire.Failed failure -> Error (`Transport failure.code))
     | Some (Operation (B.Operation operation)) ->
         let field name = Option.map (fun value -> (name, `String value)) in
         let payload =
@@ -107,7 +106,7 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
         in
         if name = Live_facts.Query.engines then (
           let answer =
-            ref (Error (Http_wire.Bus Error_codes.Bus_request.Closed))
+            ref (Error (`Bus_request Error_codes.Bus_request.Closed))
           in
           let limits = ref [] in
           let sent, mark_sent = Promise.create () in

@@ -111,6 +111,16 @@ let refusals =
            );
          ]
          "X has colliding C# property names.");
+    case "a code of several vocabularies in place is refused"
+      (refuses
+         [
+           ( "X",
+             object_
+               {|"c":{"type":"string","x-xynolog-codes":["busRequest","transport"]}|}
+           );
+         ]
+         "X.C: a code of several vocabularies (busRequest, transport) in \
+          place, which no schema names");
     case "a payload named as a component is refused"
       (refuses
          ~payloads:[ ("X", {|{"type":"object","maxProperties":0}|}) ]
@@ -140,8 +150,131 @@ let refusals =
       (unread {|{"type":"object","additionalProperties":3}|});
   ]
 
+(* The type of [owner]'s property [name], as its model declares it. *)
+let property_type (t : M.t) owner name =
+  let rec typed = function
+    | Csharp_syntax.Property { name = n; type_; _ } when n = name -> Some type_
+    | Documented (_, member) -> typed member
+    | _ -> None
+  in
+  match
+    List.find_map
+      (function
+        | Csharp_syntax.Type { name = n; body = Some (_, members); _ }
+          when n = owner ->
+            List.find_map typed members
+        | _ -> None)
+      (List.assoc owner t.models)
+  with
+  | Some type_ -> type_
+  | None -> Alcotest.failf "%s models no %s" owner name
+
+(* Error codes of a bus vocabulary and a transport one, which name a code
+   alike but for its dots, and a control one. *)
+let vocabulary member go_name codes : Error_codes.Table.vocabulary =
+  {
+    member;
+    name = go_name;
+    go_name;
+    docs = "Docs.";
+    codes =
+      List.map
+        (fun code -> { Error_codes.Table.code; docs = "Docs."; go = "" })
+        codes;
+  }
+
+let error_codes : Error_codes.Table.t =
+  let bus =
+    vocabulary "busRequest" "BusRequestErrorCode"
+      [ "bus.timeout"; "bus.unauthorized" ]
+  and transport =
+    vocabulary "transport" "TransportErrorCode" [ "unauthorized"; "error" ]
+  in
+  {
+    bus;
+    wire = [];
+    unrecognized = List.hd bus.codes;
+    transport;
+    exact = [];
+    from = None;
+    unclassified = List.nth transport.codes 1;
+    limit_refusals = [];
+    others = [];
+    control = vocabulary "control" "ControlErrorCode" [ "control.failed" ];
+    rpc_codes = [];
+    answered = [];
+  }
+
+let several_code code =
+  match Csharp_sdk.several_code error_codes code with
+  | Ok decls ->
+      Csharp_syntax.text
+        { header = []; nullable = true; usings = []; namespace = "X"; decls }
+  | Error errors ->
+      Alcotest.failf "refused: %s"
+        (String.concat "; " (List.map Decode.error_to_string errors))
+
+let writings =
+  [
+    case
+      "a code of several vocabularies is made from a code of each, and reads \
+       any of theirs" (fun () ->
+        let text = several_code ("Failed", [ "busRequest"; "transport" ]) in
+        Fixture.has text "public readonly record struct Failed";
+        Fixture.has text
+          "public static Failed OfBusRequest(string code) => code switch";
+        Fixture.has text "BusRequestErrorCode.Unauthorized => new(code),";
+        Fixture.has text
+          "_ => throw new \
+           global::System.ArgumentOutOfRangeException(nameof(code), code, \"No \
+           code of BusRequestErrorCode.\"),";
+        Fixture.has text
+          "public static Failed OfTransport(string code) => code switch";
+        Fixture.has text "if (text is not null && Holds(text))";
+        Fixture.has text "BusRequestErrorCode.Timeout => true,";
+        Fixture.has text "TransportErrorCode.Error => true,";
+        Fixture.lacks text "ControlErrorCode";
+        Fixture.has text "internal sealed class FailedJsonConverter");
+    case "a code of a vocabulary errors/codes.json has none of is refused"
+      (fun () ->
+        match
+          Csharp_sdk.several_code error_codes ("Failed", [ "busRequest"; "job" ])
+        with
+        | Ok _ -> Alcotest.fail "made a code of no vocabulary"
+        | Error errors ->
+            Alcotest.(check (list string))
+              "refusals"
+              [
+                "components/schemas: /: Failed names job, which is no \
+                 vocabulary";
+              ]
+              (List.map Decode.error_to_string errors));
+  ]
+
 let readings =
   [
+    case
+      "a code of several vocabularies is the error codes' type, no model of \
+       its own" (fun () ->
+        let t =
+          models
+            [
+              ( "Failed",
+                {|{"type":"string","x-xynolog-codes":["busRequest","transport"]}|}
+              );
+              ("X", object_ {|"c":{"$ref":"./Failed.json"}|});
+            ]
+        in
+        Alcotest.(check (list string)) "models" [ "X" ] (List.map fst t.models);
+        Alcotest.(check (list (pair string (list string))))
+          "several codes"
+          [ ("Failed", [ "busRequest"; "transport" ]) ]
+          t.several_codes;
+        Alcotest.(check string)
+          "type" "global::Xynolog.Errors.Failed"
+          (match property_type t "X" "C" with
+          | Csharp_syntax.Nullable (T name) -> name
+          | _ -> "another type"));
     case "a plain text and an identifier are no models of their own" (fun () ->
         Alcotest.(check (list string))
           "models" [ "X" ]
@@ -281,4 +414,9 @@ let stale =
 
 let () =
   Alcotest.run "csharp_sdk"
-    [ ("refusals", refusals); ("readings", readings); ("stale", stale) ]
+    [
+      ("refusals", refusals);
+      ("readings", readings);
+      ("writings", writings);
+      ("stale", stale);
+    ]

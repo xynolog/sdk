@@ -495,12 +495,96 @@ let scalar_of : T.scalar -> H.type_ = function
   | Code vocabularies ->
       invalid_arg
         (Printf.sprintf
-           "Models: a code of several vocabularies (%s), which this writer \
-            does not write"
+           "Models: a code of several vocabularies (%s) in place, which no \
+            schema names; this writer writes only a named one"
            (String.concat ", " vocabularies))
   | Integer _ -> T_name "Integer"
   | Number -> T_name "Scientific"
   | Boolean -> T_name "Bool"
+
+(* The code of several [vocabularies] the schema [name] states: a
+   constructor of each vocabulary's code, which converts one to it, and read
+   and written as the code's text, as each vocabulary's own type is
+   ([Error_codes.Haskell]). No two vocabularies share a code. *)
+let several_codes name vocabularies =
+  let module E = Error_codes.Haskell in
+  let constructor member = name ^ E.words member in
+  let text = lower name and parse = "parse" ^ name in
+  [
+    H.data name ~deriving:[ "Eq"; "Ord"; "Show" ]
+      (List.map
+         (fun member ->
+           H.constructor (constructor member)
+             ~fields:[ T_name (E.type_of member) ])
+         vocabularies);
+    Value
+      {
+        about = [];
+        name = text;
+        type_ = T_fun (T_name name, T_name "Text");
+        clauses =
+          List.map
+            (fun member ->
+              {
+                H.patterns =
+                  [ Constructor (constructor member, [ Var "code" ]) ];
+                body = Apply (Name (E.text_of member), [ Name "code" ]);
+              })
+            vocabularies;
+      };
+    Value
+      {
+        about = [];
+        name = parse;
+        type_ = T_fun (T_name "Text", T_apply ("Maybe", [ T_name name ]));
+        clauses =
+          [
+            {
+              patterns = [ Var "value" ];
+              body =
+                Apply
+                  ( Name "asum",
+                    [
+                      List
+                        (List.map
+                           (fun member ->
+                             H.Infix
+                               ( Name (constructor member),
+                                 [
+                                   ( "<$>",
+                                     Apply
+                                       ( Name (E.parse_of member),
+                                         [ Name "value" ] ) );
+                                 ] ))
+                           vocabularies);
+                    ] );
+            };
+          ];
+      };
+    instance_from name
+      (Apply
+         ( Name "withText",
+           [
+             Str name;
+             Lambda
+               ( "value",
+                 Apply
+                   ( Name "maybe",
+                     [
+                       Apply (Name "fail", [ Str "unknown error code" ]);
+                       Name "pure";
+                       Apply (Name parse, [ Name "value" ]);
+                     ] ) );
+           ] ));
+    to_json
+      [
+        {
+          H.patterns = [ Var "value" ];
+          body = Apply (Name "String", [ Apply (Name text, [ Name "value" ]) ]);
+        };
+      ]
+      name;
+  ]
 
 (* The schema [original] states in place at [part]: its property [key], its
    items, or its union's members, after its [allOf] merges. *)
@@ -699,6 +783,8 @@ and declare state name original ~parameters (form : T.form) =
             ~read:"base64Bytes" ~write:"base64Value" (scalar_of bytes)
             (Names.mem name state.identifiers)
             ~key:(Names.mem name state.keys)
+      | Alias (Scalar (Code (_ :: _ :: _ as vocabularies))) ->
+          Ok (several_codes name vocabularies)
       | Alias ty -> (
           let* value_type = type_of state name original ty in
           match ty with
@@ -866,6 +952,7 @@ let aeson_names =
     (`Value, "Bool", All "Value");
     (`Value, "Object", All "Value");
     (`Value, "withObject", Plain "withObject");
+    (`Value, "withText", Plain "withText");
     (`Value, ".:", Op ".:");
     (`Type, "FromJSONKey", All "FromJSONKey");
     (`Value, "FromJSONKeyTextParser", All "FromJSONKeyFunction");
@@ -919,18 +1006,26 @@ let imports body dependencies =
            "withoutFields";
          ])
       (H.import "Xynolog.Internal.Codec")
+  @ when_ (value "asum") (H.import "Data.Foldable" ~items:[ Plain "asum" ])
   @ (match
-       List.filter type_
-         (List.map
-            (fun (member, _) -> Error_codes.Haskell.type_of member)
-            Code_names.names)
+       List.concat_map
+         (fun (member, _) ->
+           let module E = Error_codes.Haskell in
+           List.filter_map Fun.id
+             [
+               (if type_ (E.type_of member) then Some (H.All (E.type_of member))
+                else None);
+               (if value (E.text_of member) then
+                  Some (H.Plain (E.text_of member))
+                else None);
+               (if value (E.parse_of member) then
+                  Some (H.Plain (E.parse_of member))
+                else None);
+             ])
+         Code_names.names
      with
     | [] -> []
-    | codes ->
-        [
-          H.import "Xynolog.ErrorCodes"
-            ~items:(List.map (fun code -> H.All code) codes);
-        ])
+    | items -> [ H.import "Xynolog.ErrorCodes" ~items ])
   @ List.map (fun m -> H.import m) dependencies
 
 (* What [Typing] makes of [definitions]: each schema under its name's file

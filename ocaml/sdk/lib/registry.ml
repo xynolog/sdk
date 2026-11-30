@@ -44,7 +44,7 @@ type xynolog_browser = {
 }
 
 type activation_error =
-  | Unknown_kb
+  | Unknown_kb of { kb_id : string }
   | Unavailable of Client.session_error
   | Identity_conflict of string
   | Superseded
@@ -52,7 +52,6 @@ type activation_error =
 type sign_in_error =
   | Sign_in of Error_codes.Sign_in.t
   | Identity of Error_codes.Kb_identity.t
-  | Id_conflict
 
 let knowledge_bases_key = Registry_facts.knowledge_bases_key
 let active_key = Registry_facts.active_key
@@ -233,7 +232,7 @@ let describe_connection client =
   in
   match Client.Browse.kb client request with
   | Error
-      ( Client_core.Refused (Http_wire.Bus Error_codes.Bus_request.Rejected)
+      ( Client_core.Refused (`Bus_request Error_codes.Bus_request.Rejected)
       | Client_core.Transport Subscription.Unrecognized_failure ) ->
       Error Error_codes.Kb_identity.Not_reported
   | Error _ -> Error Error_codes.Kb_identity.Unreachable
@@ -302,87 +301,85 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
             | Some kb -> id kb
             | None -> browser.config.fresh_id ()
           in
-          if prior = None && List.exists (fun kb -> id kb = key) values then
-            Error Id_conflict
-          else
-            let kb = with_identity ~id:key ~endpoint:signed.endpoint identity in
-            let values =
-              match prior with
-              | None -> values @ [ kb ]
-              | Some _ ->
-                  List.map
-                    (fun prior -> if id prior = key then kb else prior)
-                    values
-            in
-            let storage = browser.config.storage in
-            store_session storage key signed.session;
-            save_knowledge_bases storage values;
-            storage.write active_key key;
-            browser.generation <- ref ();
-            disconnect browser;
-            let expected =
-              Option.map
-                (fun did ->
-                  { Records.Expected.did; name = signed.expected_name })
-                signed.expected_did
-            in
-            Ok { Records.Sign_in_outcome.kb; expected })
+          let kb = with_identity ~id:key ~endpoint:signed.endpoint identity in
+          let values =
+            match prior with
+            | None -> values @ [ kb ]
+            | Some _ ->
+                List.map
+                  (fun prior -> if id prior = key then kb else prior)
+                  values
+          in
+          let storage = browser.config.storage in
+          store_session storage key signed.session;
+          save_knowledge_bases storage values;
+          storage.write active_key key;
+          browser.generation <- ref ();
+          disconnect browser;
+          let expected =
+            Option.map
+              (fun did -> { Records.Expected.did; name = signed.expected_name })
+              signed.expected_did
+          in
+          Ok { Records.Sign_in_outcome.kb; expected })
 
 let activate browser key =
   let begun =
     locked browser (fun () ->
-        if browser.closed then None
+        if browser.closed then Error Superseded
         else
-          let generation = ref () in
-          browser.generation <- generation;
-          Some (generation, active_id browser))
+          match
+            List.find_opt (fun kb -> id kb = key) (knowledge_bases browser)
+          with
+          | None -> Error (Unknown_kb { kb_id = key })
+          | Some kb ->
+              let generation = ref () in
+              browser.generation <- generation;
+              Ok (generation, active_id browser, kb))
   in
   match begun with
-  | None -> Error Superseded
-  | Some (generation, before) -> (
-      match List.find_opt (fun kb -> id kb = key) (knowledge_bases browser) with
-      | None -> Error Unknown_kb
-      | Some kb -> (
-          let storage = browser.config.storage in
-          let signals = State_units.Session_signals.make () in
-          match browser.config.factory { kb; storage; signals } with
-          | Error (refused : Client.session_error) ->
-              State_units.Session_signals.dispose signals;
-              if not (locked browser (fun () -> browser.closed)) then
-                Kept_for_first_reader.say browser.said
-                  {
-                    Client.code = Error_codes.Session.Construct_failed;
-                    message =
-                      "Could not construct the knowledge base's session: "
-                      ^ refused.message;
-                  };
-              Error (Unavailable refused)
-          | Ok (session, identity) ->
-              let connection = { session; signals } in
-              read browser connection;
-              locked browser (fun () ->
-                  let reported = Identifiers.User_id.to_string identity.did in
-                  if reported <> did kb then (
-                    finish connection;
-                    Error (Identity_conflict reported))
-                  else if
-                    browser.generation != generation
-                    || active_id browser <> before
-                    || not
-                         (List.exists
-                            (fun current ->
-                              id current = key
-                              && did current = did kb
-                              && same_place (endpoint current) (endpoint kb))
-                            (knowledge_bases browser))
-                  then (
-                    finish connection;
-                    Error Superseded)
-                  else (
-                    disconnect browser;
-                    browser.connected <- Some connection;
-                    storage.write active_key key;
-                    Ok session))))
+  | Error _ as refused -> refused
+  | Ok (generation, before, kb) -> (
+      let storage = browser.config.storage in
+      let signals = State_units.Session_signals.make () in
+      match browser.config.factory { kb; storage; signals } with
+      | Error (refused : Client.session_error) ->
+          State_units.Session_signals.dispose signals;
+          if not (locked browser (fun () -> browser.closed)) then
+            Kept_for_first_reader.say browser.said
+              {
+                Client.code = Error_codes.Session.Construct_failed;
+                message =
+                  "Could not construct the knowledge base's session: "
+                  ^ refused.message;
+              };
+          Error (Unavailable refused)
+      | Ok (session, identity) ->
+          let connection = { session; signals } in
+          read browser connection;
+          locked browser (fun () ->
+              let reported = Identifiers.User_id.to_string identity.did in
+              if reported <> did kb then (
+                finish connection;
+                Error (Identity_conflict reported))
+              else if
+                browser.generation != generation
+                || active_id browser <> before
+                || not
+                     (List.exists
+                        (fun current ->
+                          id current = key
+                          && did current = did kb
+                          && same_place (endpoint current) (endpoint kb))
+                        (knowledge_bases browser))
+              then (
+                finish connection;
+                Error Superseded)
+              else (
+                disconnect browser;
+                browser.connected <- Some connection;
+                storage.write active_key key;
+                Ok session)))
 
 let session_status browser key =
   match stored_session browser.config.storage key with

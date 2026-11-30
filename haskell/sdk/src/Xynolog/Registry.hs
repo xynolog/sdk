@@ -83,7 +83,7 @@ import Xynolog.Browse qualified as Browse
 import Xynolog.Cache qualified as Cache
 import Xynolog.Client qualified as Client
 import Xynolog.ErrorCodes qualified as Code
-import Xynolog.Errors (BusRequestError (..), SessionError (..), SignInError, TransportError (..))
+import Xynolog.Errors (BusRequestError (..), SessionError (..), SignInError, TransportError (..), UnknownKbError (..))
 import Xynolog.EventBus qualified as Local
 import Xynolog.Http qualified as Http
 import Xynolog.Identity qualified as Identity
@@ -291,9 +291,17 @@ drainRetired owner =
     (const (atomically (modifyTVar' (draining owner) (subtract 1))))
     (foldr (\held rest -> closeLive held `finally` rest) (pure ()))
 
+-- | A registry holds active only a knowledge base it holds an entry of: any
+-- other id is refused, before anything it holds or keeps changes.
+refuseUnregistered :: XynologBrowser -> Text -> STM ()
+refuseUnregistered owner key = do
+  entries <- State.current (registered owner)
+  unless (any ((== key) . knowledgeBaseId) entries) (throwSTM (UnknownKbError key))
+
 setActiveKb :: XynologBrowser -> Maybe Text -> IO ()
 setActiveKb owner requested = Lifetime.run (lifetime owner) $ mask $ \restore -> do
   selectedVersion <- atomically $ do
+    mapM_ (refuseUnregistered owner) requested
     ending <- readTVar (disposing owner)
     existing <- readTVar (live owner)
     current <- State.current (selected owner)
@@ -415,6 +423,7 @@ updateKb owner key label reading = Lifetime.run (lifetime owner) $ void $ writeK
 -- writes nothing after.
 signIn :: XynologBrowser -> Text -> StoredSession -> IO ()
 signIn owner key grant = Lifetime.run (lifetime owner) $ do
+  atomically (refuseUnregistered owner key)
   previous <- Kept.swapStoredSession (storage owner) key grant
   atomically $ do
     current <- State.current (selected owner)

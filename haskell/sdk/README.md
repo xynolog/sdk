@@ -311,7 +311,11 @@ The first report names the created job. Progress and retryable failures follow;
 the final report carries its completion. A final failure or cancellation raises
 `JobError` with the shared job code. After silence the follower asks for status;
 progress restarts that interval, and a retryable failure parks polling until the
-next attempt speaks. Early frames wait behind creation, and a completion of
+next attempt speaks. A status ask that fails is asked again at the next poll
+only when the retry table's `follow` rule names its code; any other failure
+ends the follower with that `BusRequestError` or `TransportError`, and the job
+is not cancelled. `Delegation.delegationFailureOf` reads the code a follower
+ended with. Early frames wait behind creation, and a completion of
 another verb is refused. Following a job acquires no resource subscription.
 A malformed lifecycle frame produces a `Refused` report with its channel, fault
 path and reason. It neither completes the job nor resets silence or stall time.
@@ -657,7 +661,8 @@ withKnowledgeBases storage http timing wall = bracket
 
 `wall` returns epoch seconds. This example also needs `scientific` in its
 `build-depends`. Observe `Registry.kbs`, `activeKbId`, `activeSession` and
-`activeSignals`, and call `setActiveKb` to select an entry.
+`activeSignals`, and call `setActiveKb` to select an entry. An id the registry
+holds no entry of is refused with `UnknownKbError`, and nothing changes.
 
 ## IDs and protocol types
 

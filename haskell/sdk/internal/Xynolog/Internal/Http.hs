@@ -346,7 +346,7 @@ exchange http route resource body key override headers consume = do
                   && retries == (0 :: Int)
                   && not (expired problem)
                   && transportErrorCode problemError /= Code.TransportUnauthorized
-                  && ( Retry.retryable Retry.Transport (httpStatus problemError) (Just (decodeUtf8With lenientDecode (routeMethod route))) (key /= Nothing)
+                  && ( Retry.retryable Retry.Transport (httpStatus problemError) (Just (decodeUtf8With lenientDecode (routeMethod route))) (key /= Nothing) Nothing
                          || (httpStatus problemError == Nothing && (key /= Nothing || repeatableMethod (decodeUtf8With lenientDecode (routeMethod route))))
                      )
                   then do
@@ -370,7 +370,7 @@ exchange http route resource body key override headers consume = do
   where
     accepts problem =
       let problemError = failure problem
-       in ((httpStatus problemError == Nothing && transportErrorCode problemError == Code.TransportUnavailable) || Retry.retryable Retry.Boot (httpStatus problemError) Nothing False)
+       in ((httpStatus problemError == Nothing && transportErrorCode problemError == Code.TransportUnavailable) || Retry.retryable Retry.Boot (httpStatus problemError) Nothing False Nothing)
             && transportErrorCode problemError /= Code.TransportUnauthorized
 
 openScoped :: Http -> Integer -> Request -> (Response BodyReader -> IO value) -> IO value

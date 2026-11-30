@@ -275,6 +275,63 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
   }
 }
 
+@Test func anActivationIsAsTheSharedTableStates() async throws {
+  let rows = try required(Spec.read("session/registry-cases.json").object, "activations").array
+  #expect(!rows.isEmpty, "session/registry-cases.json holds activations")
+  let unasked = ScriptedSessions { _, channel, _ in
+    throw BusRequestError(.busRejected, "\(channel) is not scripted")
+  }
+  func id(_ value: JSONValue) throws -> String? { value == .null ? nil : try value.text }
+  for value in rows {
+    let row = try value.object
+    let why = try required(row, "why").text
+    let registered = try required(row, "registered").array.map { try $0.text }
+    let active = try id(required(row, "active"))
+    let activates = try required(row, "activates").text
+    let refused = try required(row, "refused")
+    let activeAfter = try id(required(row, "activeAfter"))
+    let storage = MemorySessionStorage()
+    let bases = registered.map { id in
+      KnowledgeBase(
+        id: id, label: id,
+        endpoint: .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)),
+        did: "did:web:example.org")
+    }
+    try saveKnowledgeBases(storage, knowledgeBases: bases)
+    let browser = try await newXynologBrowser(
+      XynologBrowserConfig(storage: storage, sessionFactory: unasked))
+    do {
+      try await browser.setActiveKb(active)
+      let kept = storage.get(knowledgeBasesKey)
+      do {
+        try await browser.setActiveKb(activates)
+        #expect(refused == .bool(false), "\(why): activated")
+      } catch let error as UnknownKbError {
+        #expect(refused == .bool(true), "\(why): refused")
+        #expect(error.kbId == activates, "\(why): the refusal names the id")
+      }
+      // Signing in to it activates it too, so a sign-in is refused alike, and keeps no tokens.
+      if refused == .bool(true) {
+        await #expect(throws: UnknownKbError(kbId: activates), "\(why): a sign-in refused") {
+          try await browser.signIn(
+            activates,
+            session: StoredSession(
+              access: "access", refresh: "refresh", clientId: "browser", tokenEndpoint: "issuer"))
+        }
+        #expect(try storedSession(storage, kbId: activates) == nil, "\(why): no tokens kept")
+      }
+      #expect(browser.activeKbId.value == activeAfter, "\(why): held active after")
+      #expect(storage.get(activeKey) == activeAfter, "\(why): kept active after")
+      #expect(browser.knowledgeBases.value == bases, "\(why): the entries held")
+      #expect(storage.get(knowledgeBasesKey) == kept, "\(why): the entries kept")
+    } catch {
+      try? await browser.close()
+      throw error
+    }
+    try await browser.close()
+  }
+}
+
 @Test func openResourcesAreShownInTheSharedOrder() throws {
   let rows = try required(Spec.read("session/registry-cases.json").object, "openResourceOrder")
     .array

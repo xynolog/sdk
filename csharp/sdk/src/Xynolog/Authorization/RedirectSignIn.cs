@@ -15,10 +15,13 @@ namespace Xynolog.Authorization;
 
 /// <summary>Thrown when a knowledge base cannot be asked who it is, or does not say, so its identity cannot be
 /// verified.</summary>
-public sealed class IdentityUnverifiableError : XynologError
+public sealed class IdentityUnverifiableError : XynologError, ICodedError
 {
     internal IdentityUnverifiableError(string reason, string message, Exception? cause = null)
-        : base(reason, message, inner: cause) { }
+        : base(message, inner: cause) => Code = reason;
+
+    /// <summary>Why the identity cannot be verified, of <see cref="IdentityUnverifiableReason"/>.</summary>
+    public string Code { get; }
 }
 
 /// <summary>Signs a person in through the browser: an OAuth authorization-code grant with PKCE, begun on one page and

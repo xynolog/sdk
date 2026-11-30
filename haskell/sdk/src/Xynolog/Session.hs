@@ -621,7 +621,7 @@ attempt session = case sessionRefresh (configuration session) of
           Left problem -> Unrenewed $ case fromException problem of
             Just failure ->
               signInErrorCode failure == Code.SignInExchange
-                && maybe False (\status -> not (Retry.retryable Retry.Refresh (Just status) Nothing False)) (signInStatus failure)
+                && maybe False (\status -> not (Retry.retryable Retry.Refresh (Just status) Nothing False Nothing)) (signInStatus failure)
             Nothing -> False
 
 trySync :: IO value -> IO (Either SomeException value)

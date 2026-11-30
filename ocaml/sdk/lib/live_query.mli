@@ -5,13 +5,13 @@ type ('key, 'value) t
 type 'value cache_state =
   | Pending
   | Ready of 'value
-  | Failed of Http_wire.request_code
+  | Failed of Error_codes.Request_failure_code.t
 
 val make :
   ?window_ms:int ->
   sw:Eio.Switch.t ->
   clock:Clock.t ->
-  load:('key -> ('value, Http_wire.request_code) result) ->
+  load:('key -> ('value, Error_codes.Request_failure_code.t) result) ->
   ?restore:('key -> 'value option) ->
   ?save:('key -> 'value option -> unit) ->
   hold:('key -> unit -> unit) ->
@@ -26,7 +26,11 @@ val observe :
   unit ->
   unit
 
-val fresh : ('key, 'value) t -> 'key -> ('value, Http_wire.request_code) result
+val fresh :
+  ('key, 'value) t ->
+  'key ->
+  ('value, Error_codes.Request_failure_code.t) result
+
 val invalidate : ('key, 'value) t -> 'key -> unit
 
 type key = string * string option * string option
@@ -43,7 +47,10 @@ val keys : ('key, 'value) t -> 'key list
 val in_flight : ('key, 'value) t -> bool
 val invalidate_all : ('key, 'value) t -> unit
 val set : ('key, 'value) t -> 'key -> 'value -> unit
-val remove : ('key, 'value) t -> 'key -> Http_wire.request_code -> unit
+
+val remove :
+  ('key, 'value) t -> 'key -> Error_codes.Request_failure_code.t -> unit
+
 val patch : ('key, 'value) t -> 'key -> ('value -> 'value) -> unit
 
 val ready_for_replay :

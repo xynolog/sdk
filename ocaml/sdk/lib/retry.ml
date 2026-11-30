@@ -1,14 +1,21 @@
-type rule = Boot | Job | Transport | Refresh
+type rule = Boot | Job | Transport | Refresh | Follow
 
 (* Each rule asks protocol/specs/src/retry/rules.json, the SDK's
    [Retry_rules.table]. *)
-let retryable rule ?status ?meth ?(keyed = false) () =
+let retryable rule ?status ?meth ?(keyed = false) ?code () =
   let rules = Retry_rules.table in
   let among statuses = List.mem status (List.map Option.some statuses) in
   let from status_from =
     Option.fold ~none:false ~some:(fun status -> status >= status_from) status
   in
   match rule with
+  | Follow ->
+      Option.fold ~none:false
+        ~some:(fun code ->
+          List.mem
+            (Error_codes.Request_failure_code.code code)
+            rules.follow.codes)
+        code
   | Boot -> among rules.boot.statuses
   | Job -> among rules.job.statuses || from rules.job.status_from
   | Refresh ->
