@@ -203,9 +203,10 @@ writes:
   `media-types` groups each write the OCaml SDK's module of their own table.
 - `case-data`: each table an SDK's tests run or read, as typed values of the
   model Protocol's reader derives from its schema
-  (`Xynolog_protocol_model`), and each schema they read, as its JSON, in the
-  SDK's test tree: the OCaml SDK's `test/cases`, the `Protocol_cases`
-  library, and, for each TypeScript package whose tests read it,
+  (`Xynolog_protocol_model`), each schema they read, as its JSON, and the
+  conformance corpus, for tests that walk it with no gateway, as each case's
+  file and JSON (`Conformance_corpus`), in the SDK's test tree: the OCaml
+  SDK's `test/cases`, the `Protocol_cases` library, and, for each TypeScript package whose tests read it,
   `src/__tests__/cases` of that package, whose `rootDir` its `src/` is. A
   row the model does not describe is refused by its JSON
   Pointer. It writes data alone: a test keeps its own loop, which says how a
@@ -379,8 +380,9 @@ names the SDKs the records speak of.
   states, or not yet reached, where it has one and does not run the table
   yet. A test named there runs every case of its table.
 - [`lib/test_reads.ml`](lib/test_reads.ml): the files of Protocol other
-  than its case tables that each SDK's tests read, tables and schemas,
-  which `case-data` writes for them too, each with the tests that read it.
+  than its case tables that each SDK's tests read, tables, schemas and the
+  conformance corpus, which `case-data` writes for them too, each with the
+  tests that read it.
 - [`test/surface_coverage.ml`](test/surface_coverage.ml): each item of the
   client surface (`client/surface.json`) some SDK lacks, with each SDK that
   lacks it and why: absent, or not yet reached. An item it does not name is

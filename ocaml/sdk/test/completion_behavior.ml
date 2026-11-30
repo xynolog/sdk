@@ -308,6 +308,49 @@ let service () =
     (Result.is_error (Service_token.token service))
     "disposed token cannot acquire"
 
+(* An exchange that raises leaves the token usable: what it raised reaches
+   the caller, and the next call is made. *)
+let service_raise () =
+  Eio_mock.Backend.run @@ fun () ->
+  let clock, _, _ = mock_clock () in
+  let grants = ref 0 in
+  let http (request : OAuth.request) =
+    match request.meth with
+    | "GET" -> (200, issuer_response)
+    | "POST" ->
+        incr grants;
+        if !grants = 1 then failwith "the connection dropped"
+        else (200, {|{"access_token":"token-2","expires_in":3600}|})
+    | _ -> assert false
+  in
+  let service =
+    Service_token.make ~timing:Client_timing.transport_defaults ~clock ~http
+      ~authority:"https://issuer.example" ~client_id:"service"
+      ~proof:(Service_token.Secret "secret")
+      ~jti:(fun () -> "id")
+      ()
+  in
+  Alcotest.check_raises "the raise reaches the caller"
+    (Failure "the connection dropped") (fun () ->
+      ignore (Service_token.token service));
+  check (Service_token.token service = Ok "token-2") "the next call is made";
+  Service_token.dispose service
+
+(* A change that raises as a shared storage updates leaves the storage
+   usable: what it raised reaches the caller, the value is as it was, and the
+   next update is made, in every context of it. *)
+let shared_storage_raise () =
+  Eio_mock.Backend.run @@ fun () ->
+  let shared = Testing.shared_storage () in
+  let a = Testing.storage_context shared
+  and b = Testing.storage_context shared in
+  Storage.set a "key" "kept";
+  Alcotest.check_raises "the raise reaches the caller" (Failure "refused")
+    (fun () -> Storage.update a "key" (fun _ -> failwith "refused"));
+  check (Storage.get b "key" = Some "kept") "the value is as it was";
+  Storage.set b "key" "next";
+  check (Storage.get a "key" = Some "next") "the next update is made"
+
 let redirect () =
   Eio_mock.Backend.run @@ fun () ->
   let clock, _, _ = mock_clock () in
@@ -1467,6 +1510,10 @@ let () =
       ( "authorization",
         [
           Alcotest.test_case "service grants and expiry" `Quick service;
+          Alcotest.test_case "a raising exchange leaves the token usable" `Quick
+            service_raise;
+          Alcotest.test_case "a raising change leaves a shared storage usable"
+            `Quick shared_storage_raise;
           Alcotest.test_case "durable redirect" `Quick redirect;
         ] );
       ( "consumer testing",

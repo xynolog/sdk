@@ -1992,6 +1992,34 @@ let claims_unsent_failure () =
   Claims.stop claims;
   Client.close client
 
+(* A message a held job cannot send leaves the job usable: what sending
+   raised reaches the worker, and the job is settled after. *)
+let held_job_raise () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let client, claims, _, sent, _ =
+    claims_answering ~sw ~clock
+      ~refuses:(fun channel -> channel = "job:report-progress")
+      [ running "job-1" "mark" highlighting ]
+  in
+  let job = Option.get (Claims.next claims) in
+  Worker.start job;
+  (match
+     Worker.progress job
+       (Records.Job_progress.of_model
+          (decode Models.job_progress (`Assoc [ ("percentage", `Int 10) ])))
+   with
+  | () -> Alcotest.fail "a refused progress was sent"
+  | exception Http_wire.Failed _ -> ());
+  Worker.cancel job;
+  Alcotest.(check bool) "the job is settled" true (Worker.settled job);
+  Alcotest.(check bool)
+    "its cancel was sent" true
+    (List.mem_assoc "job:cancel" (sent ()));
+  Claims.stop claims;
+  Client.close client
+
 (* contract/JOBS.md § job:cancel-requested: a cancel the store fails is
    job:cancel-failed, a CommandError with the store's words and no code. Its
    caller is told bus.rejected, in those words. *)
@@ -2691,6 +2719,8 @@ let () =
             claims_malformed_params;
           Alcotest.test_case "a failure that cannot be sent" `Quick
             claims_unsent_failure;
+          Alcotest.test_case "a message a job cannot send leaves it usable"
+            `Quick held_job_raise;
           Alcotest.test_case "commands carry every member of their record"
             `Quick held_job_commands;
           Alcotest.test_case "a cancel the store fails keeps its words" `Quick

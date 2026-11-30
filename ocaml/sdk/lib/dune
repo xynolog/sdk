@@ -2,6 +2,7 @@
  (name xynolog)
  (public_name xynolog)
  (private_modules
+  lock
   retry_rules
   annotation_id
   pattern

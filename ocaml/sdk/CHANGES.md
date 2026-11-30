@@ -107,8 +107,6 @@ the coming release's, and gathers its changes as they land.
   made as one step. `ocaml/sdk/test/persisted_cases.ml` runs the table.
 - `State_units.Session.make`'s `?named`, told who the gateway says each token
   it was asked about is, before the session is ready.
-- `Subscription.take_up_places`: a scope the stream holds no place in begins
-  from a kept place.
 
 ### Changed
 
@@ -127,6 +125,21 @@ the coming release's, and gathers its changes as they land.
     and the span's `content.size_bytes`, and each sending its size as that
     sending opens it. One whose size cannot be read fails as a file that
     cannot be opened, before it starts.
+- A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
+  `worker/cases`) with no gateway, as the Haskell, Kotlin, C# and Swift
+  tests do: every case is a `ConformanceCase`, and every payload a frame
+  states is read as its channel reads what it receives and written back as
+  it was, a recorded event's as the schema of its payload. The corpus
+  reaches it as data the generator writes, `Protocol_cases.Conformance_corpus`.
+- A raise while `Service_token`, a held job of `Worker`, or a context of
+  `Testing.shared_storage` holds its lock leaves the lock usable: what was
+  raised reaches the caller, and the next call is made, as the registry's
+  lock already did. Eio disabled the lock for good, and each later call
+  raised `Eio.Mutex.Poisoned`.
+- The surface test holds each member of Protocol's `refusals` module that
+  OCaml has: `Refusals.said` says each fault as the module says every SDK
+  says it, and `Refusals.of_error` takes the fault from what refused a read,
+  where the module's `faultOf` finds it.
 - A key credential's grant states its `grant_type` as the generated
   `Records.Client_secret_form.Grant_type`, as the secret's form does, where
   it took the word from `session/client-assertion-cases.json`.
@@ -654,7 +667,8 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `Registry.forget_rejected`: a kept sign-in's `forget
   ~holding` forgets it while it holds the rejected token.
 - **Breaking:** `Subscription.start`'s `?positions`: a client takes up its
-  kept places with `Subscription.take_up_places`.
+  kept places itself, as the other SDKs' clients do: each scope its stream
+  holds no place in begins from the place kept for it.
 - **Breaking:** `Storage_persister.restore`, `positions`, `save_batch` and
   `save_covered`, and `make`'s `~version`: a document's version is
   Protocol's.

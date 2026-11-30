@@ -499,6 +499,55 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
   C.close client;
   Session.close session
 
+(* The surface's refusals module, as OCaml has each member of it: [said]
+   says each fault as the module's docs say every SDK says it, and the fault
+   [faultOf] finds is the one Refusals.of_error takes from what refused a
+   read. A member OCaml lacks is named in codegen's Surface_coverage, and one
+   this test does not know fails it. *)
+let refusals () =
+  let refusals =
+    List.find
+      (fun (m : Surface.modules_item) -> m.module_ = "refusals")
+      Surface.table.modules
+  in
+  let contains text part =
+    let n = String.length text and m = String.length part in
+    let rec from i =
+      i + m <= n && (String.sub text i m = part || from (i + 1))
+    in
+    from 0
+  in
+  List.iter
+    (function
+      | Surface.Function { member = "said"; _ } ->
+          List.iter
+            (fun (fault : Fault.t) ->
+              let said = Refusals.said fault in
+              if not (contains refusals.docs ("`" ^ said ^ "`")) then
+                Alcotest.failf "the refusals module does not say %S" said)
+            [
+              { member = "x"; reason = Lacks };
+              { member = "x"; reason = Malformed };
+              { member = ""; reason = Malformed };
+            ]
+      | Surface.Function { member = "faultOf"; _ } -> (
+          match Models.decode Models.persisted_event_id {|{}|} with
+          | Ok _ -> Alcotest.fail "an object was read as a PersistedEventId"
+          | Error refused ->
+              Alcotest.(check string)
+                "the fault of what refused a read" "it is malformed"
+                (Refusals.said (Refusals.of_error refused)))
+      | Surface.Function { member = "faultSaid"; _ }
+      | Surface.Type { member = "Fault"; _ } ->
+          ()
+      | Surface.Reader { member; _ }
+      | Surface.Function { member; _ }
+      | Surface.Type { member; _ }
+      | Surface.Constant { member; _ } ->
+          Alcotest.failf "refusals.%s: OCaml's surface test does not know it"
+            member)
+    refusals.members
+
 let () =
   let suites =
     List.map
@@ -520,4 +569,6 @@ let () =
             namespace.methods ))
       Surface.table.namespaces
   in
-  Alcotest.run "OCaml client surface" suites
+  Alcotest.run "OCaml client surface"
+    (("refusals", [ Alcotest.test_case "each member OCaml has" `Quick refusals ])
+    :: suites)

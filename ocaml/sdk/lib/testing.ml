@@ -348,7 +348,7 @@ let shared_storage () =
     serial = 0;
   }
 
-let locked shared f = Eio.Mutex.use_rw ~protect:false shared.lock f
+let locked shared f = Lock.exclusively ~protect:false shared.lock f
 
 let fresh shared =
   shared.serial <- shared.serial + 1;

@@ -108,11 +108,13 @@
  (modules closure_behavior)
  (libraries protocol_cases xynolog yojson alcotest))
 
-(test
- (name shape_cases)
- (modules shape_cases pattern schema_shape schema_shapes schema_codec strict_json
-  enums fault)
- (libraries protocol_cases yojson uutf zarith alcotest))
+; A recorded event's payload is read by its schema's name, which the library's
+; private codec reads by, copied here.
+(tests
+ (names shape_cases corpus_payloads)
+ (modules shape_cases corpus_payloads pattern schema_shape schema_shapes
+  schema_codec strict_json enums fault)
+ (libraries protocol_cases xynolog yojson uutf zarith alcotest))
 
 (rule
  (target pattern.ml)
