@@ -345,13 +345,24 @@ let derive ~(rpc_codes : Tables.Control_rpc_codes.t)
 (* Every vocabulary, in the table's order. *)
 let vocabularies t = (t.bus :: t.transport :: t.others) @ [ t.control ]
 
-(* The codes of the vocabulary [member] names among [vocabularies], as the
-   texts a schema's [enum] states ([x-xynolog-codes]). *)
-let enum vocabularies member =
-  Option.map
-    (fun (v : vocabulary) ->
-      List.map (fun (c : code) -> Schema.String_literal c.code) v.codes)
-    (List.find_opt (fun (v : vocabulary) -> v.member = member) vocabularies)
+(* The codes of the vocabularies [members] name among [vocabularies], in that
+   order, as the texts a schema's [enum] states ([x-xynolog-codes]), or the
+   first member that names none. *)
+let enum vocabularies members =
+  List.fold_right
+    (fun member codes ->
+      match
+        ( codes,
+          List.find_opt (fun (v : vocabulary) -> v.member = member) vocabularies
+        )
+      with
+      | Error _, _ -> codes
+      | Ok _, None -> Error member
+      | Ok rest, Some v ->
+          Ok
+            (List.map (fun (c : code) -> Schema.String_literal c.code) v.codes
+            @ rest))
+    members (Ok [])
 
 (* A JSON-RPC code's name in Pascal case, which names its constant. *)
 let rpc_pascal (r : Tables.Control_rpc_codes.codes_item) = pascal r.name

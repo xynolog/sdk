@@ -58,11 +58,36 @@ let components (spec : Spec.t) =
                   reference.target)))
     (Roots.all spec)
 
+(* The client types the table states, by name: each one every SDK generates
+   ([Definitions.generated_client_types]), and each one an SDK writes by hand
+   that one of those holds, as an upload's request holds its ByteSource. *)
+let client_type_names (spec : Spec.t) =
+  let generated = Definitions.generated_client_types spec in
+  let file name = Roots.client_types ^ name ^ ".json" in
+  match Schema_names.named spec with
+  | Error message -> Error message
+  | Ok named ->
+      let held =
+        let references =
+          Definitions.references ~ids:spec.ids ~named
+            ~schemas:(Hashtbl.of_seq (List.to_seq spec.schemas))
+        in
+        List.concat_map
+          (fun name ->
+            Option.fold ~none:[] ~some:references
+              (List.assoc_opt (file name) spec.schemas))
+          generated
+      in
+      Ok
+        (generated
+        @ List.filter
+            (fun name -> List.mem (file name) held)
+            Definitions.hand_written_client_types)
+
 (* Each table record ([Table_records]), by its title, read where the table
-   states it; each client type every SDK generates
-   ([Definitions.generated_client_types]), by its file's stem; and the
-   sign-in store's entry ([Roots.sign_in_entry]), by its stem, which each
-   SDK's sign-in store holds what it reads to. *)
+   states it; each client type it states ([client_type_names]), by its file's
+   stem; and the sign-in store's entry ([Roots.sign_in_entry]), by its stem,
+   which each SDK's sign-in store holds what it reads to. *)
 let records (spec : Spec.t) =
   let in_place = whole spec in
   let read (title, file, schema) =
@@ -75,13 +100,16 @@ let records (spec : Spec.t) =
     | None -> key
   in
   let client_types =
-    List.map
-      (fun name ->
-        let file = Roots.client_types ^ name ^ ".json" in
-        match List.assoc_opt file spec.schemas with
-        | Some schema -> read (name, file, schema)
-        | None -> Error (refusal file "" "is no JSON Schema"))
-      (Definitions.generated_client_types spec)
+    match client_type_names spec with
+    | Error message -> [ Error (refusal "" "" message) ]
+    | Ok names ->
+        List.map
+          (fun name ->
+            let file = Roots.client_types ^ name ^ ".json" in
+            match List.assoc_opt file spec.schemas with
+            | Some schema -> read (name, file, schema)
+            | None -> Error (refusal file "" "is no JSON Schema"))
+          names
   in
   let sign_in =
     let file = Roots.sign_in_entry in

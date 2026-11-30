@@ -491,7 +491,13 @@ let object_decls name ~params ~constructor ~open_ ~names ~extra_type members =
 let scalar_of : T.scalar -> H.type_ = function
   | Text { binary = true; _ } -> T_name "ByteString"
   | Text _ -> T_name "Text"
-  | Code vocabulary -> T_name (Error_codes.Haskell.type_of vocabulary)
+  | Code [ vocabulary ] -> T_name (Error_codes.Haskell.type_of vocabulary)
+  | Code vocabularies ->
+      invalid_arg
+        (Printf.sprintf
+           "Models: a code of several vocabularies (%s), which this writer \
+            does not write"
+           (String.concat ", " vocabularies))
   | Integer _ -> T_name "Integer"
   | Number -> T_name "Scientific"
   | Boolean -> T_name "Bool"
@@ -589,11 +595,11 @@ and stated state at original (ty : T.ty) =
   | Inline i -> inline state original i
   | List None | Null | Nothing | Nullable _ ->
       Error (at ^ ": unsupported type shape")
-  | Sdk_error | Stream ->
+  | Sdk_error | Stream | Source ->
       Error
         (at
-       ^ " holds the SDK's own error or a read-once stream, which this writer \
-          does not write")
+       ^ " holds the SDK's own error, a read-once stream or a source of bytes, \
+          which this writer does not write")
 
 (* The map [original] states, its members named by [key] and each of
    [value]: a [Map] by a named key's type, else a [KM.KeyMap]. *)

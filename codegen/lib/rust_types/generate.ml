@@ -384,17 +384,23 @@ and type_of st what (ty_ : T.ty) =
   match ty_ with
   | T.Named name -> named st name
   | T.Parameter p -> ty p.name
-  | T.Sdk_error | T.Stream ->
+  | T.Sdk_error | T.Stream | T.Source ->
       refuse "%s holds %s" what
-        "a type parameter, the SDK's own error or a read-once stream, which \
-         this writer does not write"
+        "a type parameter, the SDK's own error, a read-once stream or a source \
+         of bytes, which this writer does not write"
   | T.Any -> R.named "serde_json::Value"
   | T.Nullable inner -> type_of st what inner
   | T.Inline i -> in_place st what i
   | T.Scalar (T.Text { binary = true; _ }) -> R.named "bytes::Bytes"
   | T.Scalar (T.Text _) -> string_ty
-  | T.Scalar (T.Code vocabulary) ->
+  | T.Scalar (T.Code [ vocabulary ]) ->
       R.named ("crate::errors::" ^ snd (Code_names.named vocabulary))
+  | T.Scalar (T.Code vocabularies) ->
+      refuse
+        "%s: a code of several vocabularies (%s), which this writer does not \
+         write"
+        what
+        (String.concat ", " vocabularies)
   | T.Scalar T.Boolean -> ty "bool"
   | T.Scalar T.Number -> ty "f64"
   | T.Scalar (T.Integer { minimum; maximum }) -> integer_ty ~minimum ~maximum

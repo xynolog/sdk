@@ -225,10 +225,10 @@ let components spec (typing : T.t) ~tabled ~enum_of =
     | T.Named name -> named name
     | T.Inline i -> inline ~stated_in i
     | T.Null | T.Any | T.Nothing -> Raw
-    | T.Parameter _ | T.Sdk_error | T.Stream ->
+    | T.Parameter _ | T.Sdk_error | T.Stream | T.Source ->
         Definitions.refuse
-          "%s holds a type parameter, the SDK's own error or a read-once \
-           stream, which this writer does not write"
+          "%s holds a type parameter, the SDK's own error, a read-once stream \
+           or a source of bytes, which this writer does not write"
           stated_in
   and named name =
     let module_ = Enums.module_name name in
@@ -479,8 +479,14 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
         | None, None ->
             refuse key at "names no schema the OCaml SDK has a type for")
     | T.Scalar (T.Text _) -> (Text_base, None)
-    | T.Scalar (T.Code vocabulary) ->
+    | T.Scalar (T.Code [ vocabulary ]) ->
         (Code_base (Error_codes.Ocaml.module_of vocabulary), None)
+    | T.Scalar (T.Code vocabularies) ->
+        refuse key at
+          (Printf.sprintf
+             "is a code of several vocabularies (%s), which this writer does \
+              not write"
+             (String.concat ", " vocabularies))
     | T.Scalar T.Boolean -> (Bool_base, None)
     | T.Scalar (T.Integer _) -> (Int_base, None)
     | T.Scalar T.Number -> (Float_base, None)

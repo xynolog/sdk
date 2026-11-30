@@ -94,17 +94,19 @@ let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
   match ty with
   | Typing.Named name -> names.named name
   | Parameter p -> T_name p.name
-  | Sdk_error | Stream ->
+  | Sdk_error | Stream | Source ->
       Definitions.refuse "%s"
-        "the SDK's own error or a read-once stream, which this writer does not \
-         write"
+        "the SDK's own error, a read-once stream or a source of bytes, which \
+         this writer does not write"
   | Null -> T_name "null"
   | Any -> unknown
   | Nothing -> T_name "never"
   | Nullable ty -> union [ type_of ~names ty; T_name "null" ]
   | Scalar (Text { binary = true; _ }) -> T_name "Blob"
   | Scalar (Text _) -> T_name "string"
-  | Scalar (Code vocabulary) -> T_name (fst (Code_names.named vocabulary))
+  | Scalar (Code vocabularies) ->
+      union
+        (List.map (fun v -> T.T_name (fst (Code_names.named v))) vocabularies)
   | Scalar (Integer _ | Number) -> T_name "number"
   | Scalar Boolean -> T_name "boolean"
   | List items ->

@@ -201,10 +201,10 @@ and type_of state owner property ((ty : T.ty), validated) =
   | T.Nullable inner -> type_of state owner property (inner, validated)
   | T.Named name -> named state name
   | T.Parameter p -> C.T p.name
-  | T.Sdk_error | T.Stream ->
+  | T.Sdk_error | T.Stream | T.Source ->
       refuse "%s.%s holds %s." owner property
-        "a type parameter, the SDK's own error or a read-once stream, which \
-         this writer does not write"
+        "a type parameter, the SDK's own error, a read-once stream or a source \
+         of bytes, which this writer does not write"
   | T.Inline i -> in_place state owner property i validated
   | T.Scalar (T.Text { binary = true; _ }) -> C.Array (T "byte")
   | T.Scalar (T.Text _ | T.Code _) -> T "string"

@@ -233,16 +233,22 @@ and type_of st what (ty : T.ty) =
   match ty with
   | T.Named name -> t (named st name)
   | T.Parameter p -> K.Type_parameter p.name
-  | T.Sdk_error | T.Stream ->
+  | T.Sdk_error | T.Stream | T.Source ->
       refuse "%s holds %s" what
-        "a type parameter, the SDK's own error or a read-once stream, which \
-         this writer does not write"
+        "a type parameter, the SDK's own error, a read-once stream or a source \
+         of bytes, which this writer does not write"
   | T.Any -> t "JsonElement"
   | T.Nullable inner -> type_of st what inner
   | T.Scalar (T.Text { binary = true; _ }) -> t "ByteArray"
   | T.Scalar (T.Text _) -> t "String"
-  | T.Scalar (T.Code vocabulary) ->
+  | T.Scalar (T.Code [ vocabulary ]) ->
       t ("xynolog.errors." ^ snd (Code_names.named vocabulary))
+  | T.Scalar (T.Code vocabularies) ->
+      refuse
+        "%s: a code of several vocabularies (%s), which this writer does not \
+         write"
+        what
+        (String.concat ", " vocabularies)
   | T.Scalar T.Boolean -> t "Boolean"
   | T.Scalar T.Number -> t "Double"
   | T.Scalar (T.Integer _) -> t "Long"

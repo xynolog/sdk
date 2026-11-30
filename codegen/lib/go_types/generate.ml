@@ -208,16 +208,23 @@ and type_of st what (ty : T.ty) =
   match ty with
   | T.Named name -> named_type st name
   | T.Parameter p -> named p.name
-  | T.Sdk_error | T.Stream ->
+  | T.Sdk_error | T.Stream | T.Source ->
       refuse "%s holds %s" what
-        "a type parameter, the SDK's own error or a read-once stream, which \
-         this writer does not write"
+        "a type parameter, the SDK's own error, a read-once stream or a source \
+         of bytes, which this writer does not write"
   | T.Any -> any
   | T.Nullable inner -> type_of st what inner
   | T.Inline i -> in_place st what i
   | T.Scalar (T.Text { binary = true; _ }) -> G.Slice (named "byte")
   | T.Scalar (T.Text _) -> string_
-  | T.Scalar (T.Code vocabulary) -> named (snd (Code_names.named vocabulary))
+  | T.Scalar (T.Code [ vocabulary ]) ->
+      named (snd (Code_names.named vocabulary))
+  | T.Scalar (T.Code vocabularies) ->
+      refuse
+        "%s: a code of several vocabularies (%s), which this writer does not \
+         write"
+        what
+        (String.concat ", " vocabularies)
   | T.Scalar T.Boolean -> named "bool"
   | T.Scalar T.Number -> named "float64"
   | T.Scalar (T.Integer _) -> named "int"
