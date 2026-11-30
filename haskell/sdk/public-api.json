@@ -3,7 +3,7 @@
     "../toolchain/cabal-install.version": "a5d7f6d75c0159726e5f2927efc20ee5b49e25ff827d4e86270bed25af3533a2",
     "api.py": "fd681fa3313e3535840757bceb1f18590e666e08cb8df0c2bb472b8f2e757470",
     "cabal.project": "a78c42390bcc40515ea91788294ad2523aa66d2cd7d8603e60575315ecc8f3b9",
-    "cabal.project.freeze": "80997d6af4ef89646787bf0840b4d824ebf6bda1f6e932668341b94ba159e93c",
+    "cabal.project.freeze": "9c8a939636fd56197f4b8ce88cc235cd4bfd771a4394abdba763ceeb6489ee04",
     "generated/Xynolog/Internal/Generated/BusLog.hs": "bf2c6e20abd40ccb3fd7dd60006fdce4265c9515d7b2944103260c6c617d0e12",
     "generated/Xynolog/Internal/Generated/CachePersistence.hs": "b6c39d9de81e1ca82902eb89574553472e72f7fe48c52dc32107a0917f9a5d76",
     "generated/Xynolog/Internal/Generated/CacheRefresh.hs": "61eb103258a4b89acf0cb614417b06baf478d0bfc5c2ec9bf21865bd71f0eb9b",
