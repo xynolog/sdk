@@ -1,7 +1,8 @@
 (* The Swift types of Protocol's schemas as [Typing] reads them, as
    swift/sdk/Sources/Xynolog/Generated/Models.swift declares them: a struct
    with its Codable conformance for an object, an enum for a string
-   enumeration or a union, a typealias for a schema that names another, and a
+   enumeration or a union, a struct that holds a value of another type for a
+   schema whose value is one (a text, a list, a map, another schema), and a
    checked struct for an identifier the identifier kinds name. A union
    states what each member admits ([Typing]'s signatures), and a value is
    decoded as the one member that admits it (UnionSignature.swift). A schema
@@ -249,18 +250,12 @@ and declare_named t n =
       declaration t ~modifiers:[ "public" ] ~parameters:d.parameters
         ~wire:(t.wire (T.Named n)) n d.form d.composition
     in
-    Hashtbl.replace t.written n (Some (declared @ held_as t n declared)))
+    Hashtbl.replace t.written n (Some (declared @ held_as t n)))
 
-(* A type of its own of a schema the Required table holds a value to is Held
-   as that schema; a typealias is held as what it names. *)
-and held_as t n declared =
-  let alias =
-    List.exists
-      (function
-        | { S.body = S.Typealias { name = a; _ }; _ } -> a = n | _ -> false)
-      declared
-  in
-  if alias || not (List.mem n t.held) then []
+(* The type of a schema the Required table holds a value to is Held as that
+   schema. *)
+and held_as t n =
+  if not (List.mem n t.held) then []
   else
     [
       decl []
@@ -365,7 +360,21 @@ and inline t ~modifiers owner part raw =
   | _ -> refuse "%s%s is no type of its own" owner part
 
 and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
-  let alias type_ = [ decl modifiers (S.Typealias { name = n; type_ }) ] in
+  (* A schema that is never JSON, a read-once stream, is the type it names,
+     and states no constraint to hold it to. *)
+  let alias type_ =
+    if not wire then [ decl modifiers (S.Typealias { name = n; type_ }) ]
+    else (
+      if not (List.mem n t.held) then
+        refuse
+          "%s holds a value of another type, and the table holds no value to it"
+          n;
+      (* A dictionary keyed by a type that is no CodingKeyRepresentable is
+         coded as an array. *)
+      if List.mem n t.keys then
+        refuse "%s holds a value of another type, and keys a map" n;
+      [ wrapper ~modifiers n type_ ])
+  in
   match (form, single_ref composition) with
   | T.Record { members; rest }, None when parameters <> [] ->
       object_ t ~modifiers ~parameters ~wire n members ~rest
@@ -857,6 +866,75 @@ and union t ~modifiers n (u : T.union) =
                      };
                  ];
              ];
+       })
+
+(* A schema whose value is a value of another type: a type of its own that
+   holds it, Held as its own schema ([held_as]), and coded as what it
+   holds. *)
+and wrapper ~modifiers n type_ =
+  let c = name "c" in
+  decl modifiers
+    (S.Struct
+       {
+         name = n;
+         generics = [];
+         inherits = schema_value;
+         layout = S.Lines;
+         members =
+           [
+             decl [ "public" ]
+               (S.Property
+                  {
+                    var = true;
+                    name = "value";
+                    type_ = Some type_;
+                    value = None;
+                  });
+             decl [ "public" ]
+               (S.Init
+                  {
+                    params =
+                      [
+                        {
+                          S.label = Some "_";
+                          name = "value";
+                          type_;
+                          default = None;
+                        };
+                      ];
+                    throws = false;
+                    body =
+                      inline_block [ assign (self_ "value") (name "value") ];
+                  });
+             decoding_init
+               [
+                 S.Let
+                   {
+                     var = false;
+                     name = "c";
+                     type_ = None;
+                     value =
+                       try_
+                         (call
+                            (member (name "decoder") "singleValueContainer")
+                            []);
+                   };
+                 assign (self_ "value")
+                   (try_ (call (member c "decode") [ type_self type_ ]));
+               ];
+             encoding_func S.Lines
+               [
+                 S.Let
+                   {
+                     var = true;
+                     name = "c";
+                     type_ = None;
+                     value =
+                       call (member (name "encoder") "singleValueContainer") [];
+                   };
+                 S.Expr (try_ (call (member c "encode") [ name "value" ]));
+               ];
+           ];
        })
 
 (* A generic union its [tag] tells apart, each member an object in place: a

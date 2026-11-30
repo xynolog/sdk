@@ -37,7 +37,8 @@ public struct BrowseNamespace: Sendable {
   }
   public func resourceContent(_ resourceId: ResourceId) async throws -> String {
     let representation = try await resourceRepresentation(resourceId)
-    return try decodeRepresentation(representation.data, contentType: representation.contentType)
+    return try decodeRepresentation(
+      representation.data.value, contentType: representation.contentType)
   }
   public func resourceGraph(_ resourceId: ResourceId) async throws -> GetResourceResponse {
     try await contentTransport.getResourceGraph(resourceId)

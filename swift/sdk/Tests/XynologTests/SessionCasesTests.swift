@@ -73,7 +73,7 @@ private func status(_ session: XynologSession) -> String {
         stored == "none"
         ? nil
         : StoredSession(
-          access: access, refresh: "refresh", clientId: scriptClientID,
+          access: AccessToken(access), refresh: "refresh", clientId: scriptClientID,
           tokenEndpoint: "http://issuer/token")
       let kept = MemorySignIn(held)
       let gateway = try required(row, "gateway").array.map { try $0.text }
@@ -168,7 +168,7 @@ private func status(_ session: XynologSession) -> String {
       // started on, held or expired, and on the backoff the one whose renewal got no answer.
       let handed = await script.handed
       #expect(
-        handed.allSatisfy { $0 == held?.access },
+        handed.allSatisfy { $0 == held?.access.value },
         "\(row["why"] ?? .null): renewals handed \(handed)")
       session.dispose()
       _ = try await observing.value
@@ -180,7 +180,8 @@ private func status(_ session: XynologSession) -> String {
     .object(["iss": .string("issuer"), "exp": .number(Date().timeIntervalSince1970 + 3600)]))
   let kept = MemorySignIn(
     StoredSession(
-      access: token, refresh: "refresh", clientId: scriptClientID, tokenEndpoint: "issuer"))
+      access: AccessToken(token), refresh: "refresh", clientId: scriptClientID,
+      tokenEndpoint: "issuer"))
   let calls = Mutex(0)
   let renewing = Watched(false)
   let answered = Watched(false)
@@ -235,7 +236,8 @@ private func status(_ session: XynologSession) -> String {
   let rotated = "rotated-access"
   let kept = MemorySignIn(
     StoredSession(
-      access: access, refresh: "refresh", clientId: scriptClientID, tokenEndpoint: "issuer"))
+      access: AccessToken(access), refresh: "refresh", clientId: scriptClientID,
+      tokenEndpoint: "issuer"))
   let renewals = Mutex(0)
   let entered = Watched(false)
   let answered = Watched(false)
@@ -281,7 +283,7 @@ private func status(_ session: XynologSession) -> String {
   try await withinTestDeadline { await closing.value }
   // The close returned once the renewal had ended: what the issuer rotated is kept, the ended
   // session took none of it, and nobody was signed out.
-  #expect(await kept.held()?.access == rotated)
+  #expect(await kept.held()?.access == AccessToken(rotated))
   #expect(await kept.held()?.refresh == "rotated-refresh")
   #expect(session.token.value == access)
   #expect(ended.withLock { $0 }.isEmpty)
@@ -310,7 +312,8 @@ private struct UnwritableSignIn: SignInKept {
   let access = try jwt(.object(["exp": .number(1)]))
   let kept = UnwritableSignIn(
     entry: StoredSession(
-      access: access, refresh: "refresh", clientId: scriptClientID, tokenEndpoint: "issuer"))
+      access: AccessToken(access), refresh: "refresh", clientId: scriptClientID,
+      tokenEndpoint: "issuer"))
   let session = XynologSession(
     kb: target(),
     client: try await XynologClient(
@@ -328,7 +331,8 @@ private struct UnwritableSignIn: SignInKept {
   let access = try jwt(.object(["exp": .number(Date().timeIntervalSince1970 + 3600)]))
   let kept = MemorySignIn(
     StoredSession(
-      access: access, refresh: "refresh", clientId: scriptClientID, tokenEndpoint: "issuer"))
+      access: AccessToken(access), refresh: "refresh", clientId: scriptClientID,
+      tokenEndpoint: "issuer"))
   let session = XynologSession(
     kb: target(),
     client: try await XynologClient(
@@ -353,7 +357,8 @@ private struct UnwritableSignIn: SignInKept {
   let old = try jwt(.object(["exp": .number(Date().timeIntervalSince1970 + 3600)]))
   let kept = MemorySignIn(
     StoredSession(
-      access: old, refresh: "refresh", clientId: scriptClientID, tokenEndpoint: "issuer"))
+      access: AccessToken(old), refresh: "refresh", clientId: scriptClientID,
+      tokenEndpoint: "issuer"))
   let asked = Watched(false)
   let release = Watched(false)
   let session = XynologSession(
@@ -404,7 +409,8 @@ private func errorsOf(_ session: XynologSession) -> (Watched<[String]>, Task<Voi
   let access = try jwt(.object(["exp": .number(Date().timeIntervalSince1970 + 3600)]))
   let kept = MemorySignIn(
     StoredSession(
-      access: access, refresh: "refresh", clientId: scriptClientID, tokenEndpoint: "issuer"))
+      access: AccessToken(access), refresh: "refresh", clientId: scriptClientID,
+      tokenEndpoint: "issuer"))
   let gate = SessionGate()
   let asks = Mutex(0)
   let renewals = Mutex(0)
@@ -513,7 +519,7 @@ private func renewsOverAnUnreadableSignIn(_ when: Renews) async throws {
   let stored = try jwt(.object(claims))
   let memory = MemorySignIn(
     StoredSession(
-      access: stored, refresh: "refresh", clientId: scriptClientID,
+      access: AccessToken(stored), refresh: "refresh", clientId: scriptClientID,
       tokenEndpoint: "http://issuer/token"))
   // The start reads the sign-in once; at the start, the renewal's read is the next.
   let kept = ReadLimitedSignIn(memory, readable: when == .atStart ? 1 : nil)
@@ -595,7 +601,7 @@ private func renewsOverAnUnreadableSignIn(_ when: Renews) async throws {
     .object(["exp": .number(Date().timeIntervalSince1970 + 3600), "name": .string("renewed")]))
   let kept = MemorySignIn(
     StoredSession(
-      access: stored, refresh: "refresh", clientId: scriptClientID,
+      access: AccessToken(stored), refresh: "refresh", clientId: scriptClientID,
       tokenEndpoint: "http://issuer/token"))
   let clock = TestClock()
   let handed = Mutex<[String?]>([])
@@ -659,7 +665,7 @@ private func renewsOverAnUnreadableSignIn(_ when: Renews) async throws {
   let renewed = try jwt(.object(["exp": .number(now + 3600), "name": .string("renewed")]))
   let kept = MemorySignIn(
     StoredSession(
-      access: stored, refresh: "refresh", clientId: scriptClientID,
+      access: AccessToken(stored), refresh: "refresh", clientId: scriptClientID,
       tokenEndpoint: "http://issuer/token"))
   let clock = TestClock()
   let executor = CaseExecutor()

@@ -19,12 +19,13 @@ final class ReportedLimits: Sendable {
   /// `engines`, in their order, each with the limits reported for its provider and model.
   func joined(_ engines: [EngineEntry]) -> EnginesWithLimits {
     let reports = reported.withLock { $0 }
-    return engines.map { entry in
-      let limits = reports.first {
-        $0.engine.provider == entry.engine.provider && $0.engine.model == entry.engine.model
-      }?.limits
-      return EngineWithLimits(engine: entry.engine, jobs: entry.jobs, limits: limits)
-    }
+    return EnginesWithLimits(
+      engines.map { entry in
+        let limits = reports.first {
+          $0.engine.provider == entry.engine.provider && $0.engine.model == entry.engine.model
+        }?.limits
+        return EngineWithLimits(engine: entry.engine, jobs: entry.jobs, limits: limits)
+      })
   }
 }
 

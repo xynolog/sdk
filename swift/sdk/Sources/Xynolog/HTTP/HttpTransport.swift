@@ -18,7 +18,7 @@ public actor HttpTransport: Transport, GatewayOperations {
   var renewal: (UUID, Task<String?, Error>)?
   var listeners: [UUID: (channels: Set<String>, hub: Broadcast<Carried>)] = [:]
   var holds: [ResourceId: Int] = [:]
-  var watermarks: LastEventIds = [:]
+  var watermarks = LastEventIds([:])
   var seen: SeenEventIDs
   struct Connection: Sendable {
     let task: UUID
@@ -94,7 +94,7 @@ public actor HttpTransport: Transport, GatewayOperations {
     }
   }
   func restoreBookmarks(_ bookmarks: LastEventIds) {
-    watermarks.merge(bookmarks) { current, _ in current }
+    watermarks.value.merge(bookmarks.value) { current, _ in current }
   }
 
   func removeListener(_ id: UUID) { listeners.removeValue(forKey: id) }
@@ -205,7 +205,8 @@ public actor HttpTransport: Transport, GatewayOperations {
     if live == nil { transition(.connecting) }
     let scoped = holds.keys.sorted { $0.value < $1.value }.map { resource in
       BusSubscribeRequestScopedItem(
-        scope: resource, channels: resourceScopedChannels, lastEventId: watermarks[resource])
+        scope: resource, channels: resourceScopedChannels,
+        lastEventId: watermarks.value[resource]?.value)
     }
     let body = BusSubscribeRequest(
       global: channels, pendingReplies: pending.keys.sorted(), scoped: scoped, clientId: clientID)
@@ -311,7 +312,9 @@ public actor HttpTransport: Transport, GatewayOperations {
     defer { received.end() }
     wire.payload = payload
     let frame = ReceivedFrame(wire, trace: trace, eventId: eventId)
-    if let id = eventId, isPersistedEventId(id), let scope = frame.scope { watermarks[scope] = id }
+    if let id = eventId, isPersistedEventId(id), let scope = frame.scope {
+      watermarks.value[scope] = PersistedEventId(id)
+    }
     BusLog.line(
       "RECV", channel: frame.channel, payload: frame.payload, scope: frame.scope,
       correlationID: frame.correlationId, traceID: received.context.traceId.hexString)

@@ -141,9 +141,8 @@ the coming release's, and gathers its changes as they land.
   protocol, and a persister of any other value type does not compile, as in
   Rust: every type generated from a component schema, an id among them, is
   `Held` as that schema, an array as an array of its item's shape, and
-  `String`, `Bool`, the integers and `Double` as only that kind. A schema
-  generated as a typealias is held as what it names. `Shape`, what a `Held`
-  type is held to, is public, and only the SDK makes one. The persister no
+  `String`, `Bool`, the integers and `Double` as only that kind. `Shape`,
+  what a `Held` type is held to, is public, and only the SDK makes one. The persister no
   longer reads a type's name to find its shape, and no longer traps.
 - A map whose schema names its keys by a schema of their own is keyed by that
   schema's type: `InferenceSpec.providers` is a
@@ -302,6 +301,19 @@ the coming release's, and gathers its changes as they land.
 - The client assertion's type and lifetime, which a service token's
   assertion carries, are generated from Protocol's
   `session/client-assertion-cases.json`. Their values are unchanged.
+- **Breaking:** a component schema whose value is a text, a number, bytes, a
+  list or a map is a type of its own, no longer a `typealias` of what it
+  holds: `AccessToken`, `Binary`, `ByteSource`, `ContentFormat`,
+  `CursorsPath`, `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`,
+  `Image`, `KbDid`, `LastEventIds`, `PersistedEventId`, `ReplyEventId` and
+  `RunInstance`. Each holds its value as `value`, is made with `init(_:)`, and
+  is coded as that value. Each is `Held` as its own schema, where it was held
+  only as its kind: a `StoragePersister` of one holds a stored value to that
+  schema, so an empty `AccessToken`, or an `HttpStatus` below 100, is an
+  entry the cache never kept. `StoredSession.access` is an `AccessToken`,
+  `PutBinaryRequest.file` a `ByteSource`, `ResourceRepresentation.data` a
+  `Binary`, `browse.engines()` gives an `EnginesWithLimits`, and the stream
+  places a `LastEventIds` holds are `PersistedEventId`s.
 
 ### Fixed
 

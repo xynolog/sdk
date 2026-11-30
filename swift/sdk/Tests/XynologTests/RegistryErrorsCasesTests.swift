@@ -170,7 +170,8 @@ private func saidUntilTheLastIsRead(
           endpoint: .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)),
           description: KbDescription(name: "KB", domain: "example.org"),
           session: StoredSession(
-            access: held, refresh: "refresh", clientId: "browser", tokenEndpoint: "issuer")))
+            access: AccessToken(held), refresh: "refresh", clientId: "browser",
+            tokenEndpoint: "issuer")))
       let opened = try #require(browser.activeSession.value, "\(why): no session is active")
       let signals = try #require(browser.activeSignals.value, "\(why): no session is active")
       if phase == "active" {
@@ -235,7 +236,8 @@ private func overAnUnreadRegistry(
         endpoint: .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)),
         description: KbDescription(name: "KB", domain: "example.org"),
         session: StoredSession(
-          access: held, refresh: "refresh", clientId: "browser", tokenEndpoint: "issuer")))
+          access: AccessToken(held), refresh: "refresh", clientId: "browser",
+          tokenEndpoint: "issuer")))
     let opened = try #require(browser.activeSession.value, "no session is active")
     let signals = try #require(browser.activeSignals.value, "no session is active")
     try await run(browser, opened, signals)
