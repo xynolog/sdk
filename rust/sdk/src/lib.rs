@@ -77,7 +77,7 @@ pub mod timing;
 pub mod transport;
 pub mod types;
 
-pub use required::{Bounds, bounds_of, fault_said, read_as};
+pub use required::{Bounds, Held, bounds_of, fault_said, read_as};
 
 use std::sync::{Mutex, MutexGuard};
 
