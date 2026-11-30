@@ -48,7 +48,7 @@ from xynolog.required import read_as, said
 from xynolog.retry import REFRESH, RetryFacts, retry_after_ms, retry_with_backoff
 from xynolog.session import refresh_delay, renew_when_due, renewal_delay
 from xynolog.timing import REFRESH_RETRY, TransportTiming
-from xynolog.types import Fault, UserResponse
+from xynolog.types import ClientSecretFormGrantType, Fault, UserResponse
 from xynolog.watched import Variable, Watched
 
 __all__ = [
@@ -137,8 +137,9 @@ def _proof(credential: Credential, token_endpoint: str) -> list[tuple[str, str]]
                 issued_at=int(time.time()),
                 jti=uuid.uuid4().hex,
             )
+            grant: ClientSecretFormGrantType = "client_credentials"
             return [
-                ("grant_type", "client_credentials"),
+                ("grant_type", grant),
                 ("client_assertion_type", JWT_BEARER),
                 ("client_assertion", assertion),
             ]

@@ -2,8 +2,8 @@
    clients' tables ([Roots.client_tables]), as the Go, Rust and Python SDKs
    carry it, a value of its schema's type, RetryRules, which each SDK's retry
    module asks. The TypeScript (typescript-types), Swift (swift-sdk), Kotlin
-   (kotlin-sdk), Haskell (haskell-sdk) and OCaml (ocaml-sdk) SDKs carry it
-   among their other tables. *)
+   (kotlin-sdk), C# (csharp-sdk), Haskell (haskell-sdk) and OCaml (ocaml-sdk)
+   SDKs carry it among their other tables. *)
 
 let table = "retry/rules.json"
 

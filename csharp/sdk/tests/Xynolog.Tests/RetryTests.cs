@@ -42,15 +42,6 @@ public sealed class RetryTests
     }
 
     [Fact]
-    public void EachMemberARuleStatesIsOneTheRulesRead()
-    {
-        using var rules = JsonDocument.Parse(ProtocolTables.RetryRules);
-        foreach (var rule in rules.RootElement.EnumerateObject().Where(member => member.Value.ValueKind == JsonValueKind.Object))
-            foreach (var member in rule.Value.EnumerateObject())
-                Assert.Contains(member.Name, ProtocolFacts.RetryRuleMembers);
-    }
-
-    [Fact]
     public async Task ABudgetIsSpentOnItsDoublingBackoffAndItsLastFailureIsThrownAsItWas()
     {
         var clock = new TestClock();

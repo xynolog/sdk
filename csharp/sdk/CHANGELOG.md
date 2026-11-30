@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `RetryRules` and its rules' types (`RetryRulesBoot`, `RetryRulesJob`,
+  `RetryRulesTransport`, `RetryRulesRefresh`, `RetryRulesFollow`), Protocol's
+  `retry/rules.json` typed by its own schema, as the other SDKs carry it.
 - Each member of `DiscoveryAbsentReason` carries what it means as its XML doc,
   from Protocol's `client/discovery-absent.json`, as the other SDKs' do.
 - `JobEventKind`, Protocol's kinds of a delegation's event.
@@ -58,6 +61,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The retry rules are read from the table as the generated `RetryRules`,
+  where they were read member by member from its JSON, with a census of the
+  members they read.
+- A key credential's grant states its `grant_type` as the generated
+  `ClientSecretFormGrantType`, as the secret's form does, where it read the
+  word from `session/client-assertion-cases.json`.
 - **Breaking:** a component schema whose value is a text, a number, bytes,
   a list or a map is a record of its own in `Xynolog.Types`, no longer the
   `string`, `long`, `byte[]`, `IReadOnlyList` or `IReadOnlyDictionary` it
