@@ -1,11 +1,7 @@
-//go:build go1.27
-
 package xynolog
 
 // An agent's token renewed while a due renewal waits to try again, on a
-// network faked in a testing/synctest bubble by httptest.NewTestServer, which
-// is new in Go 1.27: so this file is built by 1.27 and later only, while the
-// module admits 1.26.
+// network faked in a testing/synctest bubble by httptest.NewTestServer.
 
 import (
 	"context"

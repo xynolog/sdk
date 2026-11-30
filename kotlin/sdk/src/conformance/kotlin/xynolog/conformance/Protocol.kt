@@ -15,9 +15,18 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.serializer
 import xynolog.errors.JobError
 import xynolog.errors.TransportError
 import xynolog.errors.XynologError
+import xynolog.types.ConformanceDriverLine
+import xynolog.types.ConformanceDriverLineAbandoned
+import xynolog.types.ConformanceDriverLineFailed
+import xynolog.types.ConformanceDriverLineMisuse
+import xynolog.types.ConformanceDriverLineOk
+import xynolog.types.ConformanceDriverLineReady
+import xynolog.types.ConformanceDriverLineUnsupported
+import xynolog.types.ConformanceFailure
 import java.io.FileDescriptor
 import java.io.FileOutputStream
 import java.io.PrintStream
@@ -32,23 +41,19 @@ public object Say {
 
     @Synchronized
     @JvmStatic
-    public fun line(value: JsonElement) {
-        out.println(value.toString())
+    public fun line(line: ConformanceDriverLine) {
+        out.println(wire.encodeToString(serializer<ConformanceDriverLine>(), line))
         out.flush()
     }
-
-    public fun of(vararg pairs: Pair<String, JsonElement>): JsonObject = JsonObject(mapOf(*pairs))
 }
 
 /** A failure as the suite reads one: the SDK's code, the status a server stated and what kind of failure a job's worker said it was, each where there is one, and its words. */
-public fun failure(error: Exception): JsonObject {
-    val fields = mutableMapOf<String, JsonElement>()
-    if (error is XynologError) fields["code"] = JsonPrimitive(error.code)
-    fields["detail"] = JsonPrimitive(error.message ?: "")
-    if (error is TransportError) error.status?.let { fields["status"] = JsonPrimitive(it) }
-    if (error is JobError) error.failureClass?.let { fields["failureClass"] = JsonPrimitive(it.value) }
-    return JsonObject(fields)
-}
+public fun failure(error: Exception): ConformanceFailure = ConformanceFailure(
+    code = (error as? XynologError)?.code,
+    status = (error as? TransportError)?.status?.toLong(),
+    failureClass = (error as? JobError)?.failureClass,
+    detail = error.message ?: "",
+)
 
 internal fun JsonObject.text(name: String): String =
     (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw Misuse("$name must be text")
@@ -97,7 +102,7 @@ internal fun serve(make: (abandon: (Long) -> Boolean) -> Driver) {
             true
         }
     }
-    Say.line(Say.of("ready" to JsonPrimitive(true)))
+    Say.line(ConformanceDriverLineReady())
     val input = System.`in`.bufferedReader(Charsets.UTF_8)
     while (true) {
         val line = input.readLine() ?: break
@@ -108,27 +113,26 @@ internal fun serve(make: (abandon: (Long) -> Boolean) -> Driver) {
             System.err.println("not an operation: $line")
             continue
         }
-        val idValue = request["id"]
-        val id = (idValue as? JsonPrimitive)?.longOrNull
+        val id = (request["id"] as? JsonPrimitive)?.longOrNull
         val op = (request["op"] as? JsonPrimitive)?.content
         if (id == null || op == null) {
             System.err.println("an operation with no id or op: $line")
             continue
         }
         if (op !in driver.operations) {
-            Say.line(Say.of("id" to idValue, "unsupported" to JsonPrimitive(true)))
+            Say.line(ConformanceDriverLineUnsupported(id))
             continue
         }
         if (op in driver.inTurn) {
-            Say.line(runBlocking { answered(idValue, op) { driver.run(id, op, request) } })
+            Say.line(runBlocking { answered(id, op) { driver.run(id, op, request) } })
             continue
         }
         synchronized(running) {
             running[id] = scope.launch {
-                val answer = answered(idValue, op) { driver.run(id, op, request) }
+                val answer = answered(id, op) { driver.run(id, op, request) }
                 synchronized(running) {
                     running.remove(id)
-                    if (answer.containsKey("abandoned") && id !in abandoned) return@launch
+                    if (answer is ConformanceDriverLineAbandoned && id !in abandoned) return@launch
                 }
                 Say.line(answer)
             }
@@ -141,18 +145,18 @@ internal fun serve(make: (abandon: (Long) -> Boolean) -> Driver) {
 }
 
 /** What settles an operation: its value, or why it has none. */
-private suspend fun answered(id: JsonElement, op: String, run: suspend () -> JsonElement): JsonObject = try {
-    Say.of("id" to id, "ok" to run())
+private suspend fun answered(id: Long, op: String, run: suspend () -> JsonElement): ConformanceDriverLine = try {
+    ConformanceDriverLineOk(id, run())
 } catch (_: CancellationException) {
-    Say.of("id" to id, "abandoned" to JsonPrimitive(true))
+    ConformanceDriverLineAbandoned(id)
 } catch (misuse: Misuse) {
-    Say.of("id" to id, "misuse" to JsonPrimitive(misuse.message ?: "misuse"))
+    ConformanceDriverLineMisuse(id, misuse.message ?: "misuse")
 } catch (error: XynologError) {
-    Say.of("id" to id, "error" to failure(error))
+    ConformanceDriverLineFailed(id, failure(error))
 } catch (error: Exception) {
     System.err.println("$op failed: $error")
     error.printStackTrace()
-    Say.of("id" to id, "error" to Say.of("code" to JsonPrimitive("error"), "detail" to JsonPrimitive(error.toString())))
+    ConformanceDriverLineFailed(id, ConformanceFailure(code = "error", detail = error.toString()))
 }
 
 /** One operation of a driver written in Java: its answer, as a future the protocol awaits. */

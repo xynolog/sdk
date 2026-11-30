@@ -11,7 +11,6 @@ import kotlinx.serialization.serializer
 import xynolog.ClientTiming
 import xynolog.TransportTiming
 import xynolog.types.Annotation
-import xynolog.types.ConformanceDriverLineClaimed
 import xynolog.types.FailureClass
 import xynolog.types.JobFilter
 import xynolog.types.JobProgress
@@ -97,9 +96,6 @@ public object Stated {
 
     @JvmStatic
     public fun failureClass(value: JsonElement): FailureClass = read("failureClass", FailureClass.serializer(), value)
-
-    @JvmStatic
-    public fun written(claimed: ConformanceDriverLineClaimed): JsonElement = wire.encodeToJsonElement(ConformanceDriverLineClaimed.serializer(), claimed)
 
     @JvmStatic
     public fun written(vitals: WorkerVitals): JsonElement = wire.encodeToJsonElement(WorkerVitals.serializer(), vitals)

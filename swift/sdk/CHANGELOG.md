@@ -68,6 +68,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A key credential's grant states its `grant_type` as the generated
+  `ClientSecretFormGrantType`, as the secret's form does, where it wrote the
+  value by hand.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`:
   its members are `var`s, it has a public `init(results:isSearching:)`, it is
   `Codable` where its result is (it was only `Encodable`), and `Equatable` and
