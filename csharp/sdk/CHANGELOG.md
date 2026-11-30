@@ -8,6 +8,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Each member of `DiscoveryAbsentReason` carries what it means as its XML doc,
+  from Protocol's `client/discovery-absent.json`, as the other SDKs' do.
 - `JobEventKind`, Protocol's kinds of a delegation's event.
 - A type for ten of Protocol's tables that no service keeps, each typed by
   the table's own schema: `ClientDiscoveryAbsent`, `ClientRefresh`,

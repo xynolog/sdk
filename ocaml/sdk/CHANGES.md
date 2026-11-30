@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Each constructor of `Enums.Discovery_absent_reason` carries what it means as
+  its doc, from Protocol's `client/discovery-absent.json`, as the other SDKs'
+  do.
 - `Enums.Job_event_kind`, Protocol's kinds of a delegation's event.
 - `Option_defaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.
