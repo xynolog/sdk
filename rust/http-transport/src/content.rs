@@ -306,11 +306,7 @@ impl ContentTransport for HttpContentTransport {
                         };
                         Ok(builder
                             .header(IDEMPOTENCY_KEY, key.as_str())
-                            .body(form.body(
-                                lent.lend(opened),
-                                progress.clone(),
-                                reported.clone(),
-                            )))
+                            .body(form.body(lent.lend(opened), progress.clone(), reported.clone())))
                     },
                 ),
             )
