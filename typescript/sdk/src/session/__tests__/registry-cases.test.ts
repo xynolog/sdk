@@ -8,6 +8,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   ACTIVE_KEY,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
   STORAGE_KEY,
   resourceId,
   type KbEndpoint,
@@ -58,6 +60,8 @@ describe('what activating a knowledge base does, as the shared table states it',
       const browser = new XynologBrowser({
         storage,
         sessionFactory: ({ kb }) => createTestSession({ kb }).session,
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
       });
       // A registry that holds entries activates one as it starts: none is
       // active once it is told so.

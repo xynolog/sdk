@@ -83,7 +83,7 @@ def test_each_timing_entry_a_caller_sets_is_its_homes_default_and_every_other_a_
     for entry in entries:
         value = entry["value"]
         name = constant(text(entry["name"], "a name"))
-        home = homes.get(text(entry.get("override", ""), "an override"))
+        home = homes.get(text(entry.get("record", ""), "a record"))
         if home is None:
             held = getattr(timing, name)
         else:

@@ -153,7 +153,7 @@ public sealed partial class TransportTests
         using var server = new Handler();
         using var http = new HttpClient(server);
         var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var following = client.Yield.Delegate(GenerationParameters()).CompleteAsync(deadline.Token);

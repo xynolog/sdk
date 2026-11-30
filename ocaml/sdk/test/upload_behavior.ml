@@ -100,7 +100,8 @@ let run f =
       ~jitter:(Random.State.make [| 1 |])
   in
   let session =
-    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock ~initial_token:(Some "token")
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
       ~renew:(fun ~holding:_ -> Session.Refused)
       ()
   in
@@ -123,7 +124,7 @@ let uploading ~answer file =
   in
   let keys = ref 0 in
   let http =
-    Http_wire.make ~clock ~session
+    Http_wire.make ~timing:Client_timing.transport_defaults ~clock ~session
       ~key:(fun () ->
         incr keys;
         "key-" ^ string_of_int !keys)
@@ -429,7 +430,7 @@ let cancelled ~mid_body () =
     Promise.await never
   in
   let http =
-    Http_wire.make ~clock ~session
+    Http_wire.make ~timing:Client_timing.transport_defaults ~clock ~session
       ~key:(fun () -> "key")
       ~on_error:(fun _ -> Alcotest.fail "a cancelled upload reports a failure")
       ~call ()

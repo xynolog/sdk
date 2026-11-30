@@ -631,8 +631,10 @@ async fn an_ask_that_fails_with_a_code_the_follow_rule_names_is_asked_again_at_t
     assert_eq!(kinds(&seen), ["created job-1", "complete"]);
     assert_eq!(asked(&transport, "job:status-requested"), 2);
     let took = started.elapsed();
+    let timing = ClientTiming::default();
+    let (silence, poll) = (timing.job_silence, timing.job_status_poll);
     assert!(
-        took >= JOB_SILENCE + JOB_STATUS_POLL && took < JOB_SILENCE + JOB_STATUS_POLL * 2,
+        took >= silence + poll && took < silence + poll * 2,
         "the failed ask is asked again a poll later, not {took:?}"
     );
 }

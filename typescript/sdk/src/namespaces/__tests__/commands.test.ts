@@ -998,7 +998,11 @@ describe('MarkNamespace', () => {
       'job:status-requested': (reply) =>
         reply('job:status-failed', { message: 'no such job' }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     let failure: unknown;
     m.delegate(RID, { motivation: 'highlighting' }).subscribe({

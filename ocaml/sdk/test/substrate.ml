@@ -172,13 +172,15 @@ let through_cohttp ~serve file =
       ~jitter:(Random.State.make [| 1 |])
   in
   let session =
-    Xynolog.Session.start ~timing:Xynolog.Client_timing.transport_defaults ~sw ~clock ~initial_token:(Some "token")
+    Xynolog.Session.start ~timing:Xynolog.Client_timing.transport_defaults ~sw
+      ~clock ~initial_token:(Some "token")
       ~renew:(fun ~holding:_ -> Xynolog.Session.Refused)
       ()
   in
   let failures = ref [] in
   let wire =
-    Xynolog.Http_wire.make ~clock ~session
+    Xynolog.Http_wire.make ~timing:Xynolog.Client_timing.transport_defaults
+      ~clock ~session
       ~key:(fun () -> "key")
       ~on_error:(fun failure -> failures := !failures @ [ failure ])
       ~call ()
