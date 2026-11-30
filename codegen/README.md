@@ -178,6 +178,10 @@ writes:
   operation's result and failure channel from `bus/registry.json` then each
   other channel, for every SDK but Haskell, whose `haskell-sdk` group writes
   them from the same resolution.
+- `job-params`: the schema a claimed job's params are read as, by its job
+  type (WORKER-CONTRACT R3), from `JobCreateCommand`'s discriminator and each
+  branch's `params`, for the TypeScript SDK, whose types hold no value a
+  worker could name the schema by.
 - `connection-states`: each state of a client's stream with the states it
   moves to, from `client/connection-states.json`, over each SDK's generated
   `ConnectionState`, for the Go, Python, Rust, TypeScript, Kotlin and Swift
