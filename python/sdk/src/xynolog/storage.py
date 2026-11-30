@@ -20,13 +20,18 @@ larger than it may be loses the entries received longest ago, until it fits.
 
 import time
 from collections.abc import Callable, Hashable, Mapping
-from typing import Final, Protocol, final, override
+from typing import TYPE_CHECKING, Final, Protocol, final, override
 
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from xynolog.cache import CachePersister
+from xynolog.required import reader_of
 from xynolog.stored import CACHE_DOCUMENT_VERSION
 from xynolog.timing import MAX_STORED_BYTES_COUNT
+from xynolog.types import Fault
+
+if TYPE_CHECKING:
+    from typing_extensions import TypeForm
 
 __all__ = ["MemoryStorage", "SessionStorage", "StoragePersister"]
 
@@ -147,16 +152,20 @@ def _entries(raw: str) -> list[tuple[JsonValue, JsonValue, int]] | None:
 class StoragePersister[K: Hashable, V](CachePersister[K, V]):
     """A cache's values in `storage`, under `storage_key`.
 
-    `key` and `value` say how each is read and written. A document larger than
-    `MAX_STORED_BYTES_COUNT` loses the entries received longest ago, until it
-    fits.
+    `key` and `value` are the types an entry's key and value are. A stored
+    value is held to the table of what each component schema requires before
+    it is decoded (`as_read`), so `value` is a shape of the protocol: a type
+    that is none is refused here, as the persister is made. A document larger
+    than `MAX_STORED_BYTES_COUNT` loses the entries received longest ago,
+    until it fits.
     """
 
-    def __init__(self, storage: SessionStorage, storage_key: str, *, key: TypeAdapter[K], value: TypeAdapter[V]) -> None:
+    def __init__(self, storage: SessionStorage, storage_key: str, *, key: "TypeForm[K]", value: "TypeForm[V]") -> None:
         self._storage: Final = storage
         self._storage_key: Final = storage_key
-        self._key: Final = key
-        self._value: Final = value
+        self._key: Final = TypeAdapter(key)
+        self._value: Final = TypeAdapter(value)
+        self._read: Final = reader_of(value)
         self._written: dict[str, tuple[str, int]] = {}
         """Each key's value as last written, and when it was received: an entry whose value has not changed keeps its time."""
 
@@ -174,9 +183,12 @@ class StoragePersister[K: Hashable, V](CachePersister[K, V]):
         kept: dict[K, V] = {}
         written: dict[str, tuple[str, int]] = {}
         for stored_key, stored_value, stamp in entries:
+            # An entry that is not this cache's shape is one it never kept.
+            read = self._read(stored_value)
+            if isinstance(read, Fault):
+                continue
             try:
-                # An entry that is not this cache's shape is one it never kept.
-                key, value = self._key.validate_python(stored_key), self._value.validate_python(stored_value)
+                key, value = self._key.validate_python(stored_key), self._value.validate_python(read)
             except ValidationError:
                 continue
             kept[key] = value

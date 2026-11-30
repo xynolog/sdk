@@ -156,7 +156,7 @@ pub async fn request(
 /// operation's result channel. A failure is the request's error, and one
 /// that is not its channel's is refused. Its one deadline, taken at the
 /// call, is over all of it.
-async fn result_of(
+pub(crate) async fn result_of(
     transport: &dyn Transport,
     operation: &Operation,
     payload: Map<String, Value>,
@@ -610,8 +610,9 @@ impl<R: Request + Unscoped> Questions<R> {
 }
 
 /// The failure that tells the asker of a refused request why: the refusal,
-/// beside the members of the request that `R`'s failure carries again. None
-/// when the request does not state one the failure needs.
+/// beside the members of the request that `R`'s failure carries again, held
+/// to the failure's channel (`decoded`). None when the request does not state
+/// one the failure needs, or states one the channel refuses.
 fn refused_failure<R: Request>(refusal: &FrameRefusal) -> Option<<R::Failure as Channel>::Payload> {
     let Some(Value::Object(asked)) = &refusal.payload else {
         return None;
@@ -626,7 +627,7 @@ fn refused_failure<R: Request>(refusal: &FrameRefusal) -> Option<<R::Failure as 
         failure.remove(member);
     }
     failure.extend(refused);
-    serde_json::from_value(Value::Object(failure)).ok()
+    decoded::<R::Failure>(failure).ok()
 }
 
 impl Bus {
