@@ -772,6 +772,12 @@ let properties (spec : Spec.t) name =
 
 let files ~root (spec : Spec.t) =
   let* records, models = models spec in
+  let* derivation = Required.derive spec in
+  let* () =
+    match Required.unheld ~file:types models.holders derivation.shapes with
+    | [] -> Ok ()
+    | refusals -> Error refusals
+  in
   let* codes =
     Error_codes.Table.derive ~rpc_codes:spec.tables.control_rpc_codes
       spec.tables.errors_codes

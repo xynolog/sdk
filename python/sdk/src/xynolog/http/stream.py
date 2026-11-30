@@ -28,7 +28,7 @@ from collections import OrderedDict
 from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import dataclass
-from typing import Final, Protocol, final, get_args
+from typing import Final, Protocol, final
 
 import httpx
 from pydantic import JsonValue, TypeAdapter, ValidationError
@@ -71,8 +71,8 @@ from xynolog.watched import Variable, Watched
 
 __all__ = ["Bookmarks", "SeenIds", "Stream", "backoff_cap_ms"]
 
-# The event a bus frame comes as: the one value of BusEventMessage's `event`, BusEventMessageEvent.
-_BUS_EVENT: Final = TypeAdapter[tuple[str]](tuple[str]).validate_python(get_args(BusEventMessageEvent.__value__))[0]
+# The event a bus frame comes as: the one value of BusEventMessage's `event`.
+_BUS_EVENT: Final[BusEventMessageEvent] = "bus-event"
 
 
 def _sent_under(carried: JsonValue) -> TraceCarrier | None:

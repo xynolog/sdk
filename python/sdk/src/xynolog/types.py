@@ -164,11 +164,8 @@ __all__ = [
     "ByteStream",
     "CacheState",
     "CacheStateFailed",
-    "CacheStateFailedStatus",
     "CacheStatePending",
-    "CacheStatePendingStatus",
     "CacheStateReady",
-    "CacheStateReadyStatus",
     "CacheStatus",
     "Cancelled",
     "ChannelName",
@@ -3216,8 +3213,6 @@ type ByteStream = AsyncGenerator[bytes]
 Bytes read once, in order, as they arrive, released by whoever holds them.
 """
 
-type CacheStatePendingStatus = Literal["pending"]
-
 
 @final
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -3226,10 +3221,7 @@ class CacheStatePending:
     No value yet.
     """
 
-    status: CacheStatePendingStatus
-
-
-type CacheStateReadyStatus = Literal["ready"]
+    status: Literal["pending"]
 
 
 @final
@@ -3239,12 +3231,9 @@ class CacheStateReady[V]:
     The key holds a value.
     """
 
-    status: CacheStateReadyStatus
+    status: Literal["ready"]
     value: V
     """The value the key holds."""
-
-
-type CacheStateFailedStatus = Literal["failed"]
 
 
 @final
@@ -3254,12 +3243,12 @@ class CacheStateFailed:
     The key holds no value, and its fetch failed.
     """
 
-    status: CacheStateFailedStatus
+    status: Literal["failed"]
     error: Exception
     """The failure: the SDK's own error."""
 
 
-type CacheState[V] = CacheStatePending | CacheStateReady[V] | CacheStateFailed
+type CacheState[V] = Annotated[CacheStatePending | CacheStateReady[V] | CacheStateFailed, Field(discriminator="status")]
 """
 Where a live query's key stands, told apart by `status`, CacheStatus's (contract/CACHE-SEMANTICS.md): pending, with no value yet; ready, with its value, a V; or failed, with the SDK's error. A V is what the query holds, the cache's.
 """

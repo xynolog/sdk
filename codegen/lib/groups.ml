@@ -37,7 +37,6 @@ let writers =
     { name = "worker-channels"; files = Worker_channels.files };
     { name = "held-job"; files = Held_job.files };
     { name = "connection-states"; files = Connection_states.files };
-    { name = "client-types"; files = Client_types.files };
     { name = "surface"; files = Surface.Calls.files };
     { name = "testing"; files = Testing.files };
     { name = "gateway-http"; files = Gateway_http.files };

@@ -152,5 +152,48 @@ let () =
               "instance Held Bytes where heldAs _ = Component \"Bytes\"";
               "import Xynolog.Internal.Held (Held (..), HeldAs (..))";
             ];
+          case "a type of its own that holds a value of another is a holder"
+            (fun () ->
+              match
+                generated
+                  [
+                    ("Token", {|{"type":"string","minLength":1}|});
+                    ( "Grant",
+                      {|{"type":"object","required":["token"],"properties":{"token":{"$ref":"Token.json"}}}|}
+                    );
+                  ]
+              with
+              | Ok models ->
+                  Alcotest.(check (list string))
+                    "holders" [ "Token" ] models.M.holders
+              | Error message -> Alcotest.fail message);
+        ] );
+      ( "unwired",
+        [
+          holds "a type of no wire form whose members can be shown is Show"
+            [
+              ( "State",
+                {|{"x-xynolog-typeParameters":["V"],"oneOf":[{"type":"object","required":["status","value"],"properties":{"status":{"type":"string","enum":["ready"]},"value":{"x-xynolog-typeParameter":"V"}},"additionalProperties":false},{"type":"object","required":["status","error"],"properties":{"status":{"type":"string","enum":["failed"]},"error":{"x-xynolog-sdkError":true}},"additionalProperties":false}],"discriminator":{"propertyName":"status"}}|}
+              );
+            ]
+            [
+              "data State v = StateReady v | StateFailed SomeException \
+               deriving (Show, Functor)";
+            ];
+          case "a type of no wire form that holds bytes to read is not Show"
+            (fun () ->
+              let haskell =
+                written
+                  [
+                    ( "Bytes",
+                      {|{"type":"string","format":"binary","x-xynolog-stream":true}|}
+                    );
+                    ( "Read",
+                      {|{"type":"object","required":["bytes"],"properties":{"bytes":{"$ref":"Bytes.json"}}}|}
+                    );
+                  ]
+              in
+              if contains haskell "Show" then
+                Alcotest.failf "a Show in:\n%s" haskell);
         ] );
     ]

@@ -456,6 +456,8 @@ export * from './errors';
 export * from './did-utils';
 export * from './service-account';
 export { jwtPayload, refreshDelayMs, renewalDelayMs } from './token-renewal';
+export { base64url } from './base64url';
+export { sha256 } from './sha256';
 export { privateKeyFromPem } from './client-assertion';
 export { SignInError } from './sign-in-error';
 export { UnansweredError, jsonOf, whyUnanswered } from './unanswered';

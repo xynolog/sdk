@@ -50,6 +50,7 @@ module Xynolog.Registry
     completeSignIn,
     KbSessionStatus (..),
     kbSessionStatus,
+    personKey,
     module Xynolog.Registry.Stored,
   )
 where
@@ -88,6 +89,7 @@ import Xynolog.EventBus qualified as Local
 import Xynolog.Http qualified as Http
 import Xynolog.Identity qualified as Identity
 import Xynolog.Internal.Broadcast qualified as Broadcast
+import Xynolog.Internal.Kept (personKey)
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Stored qualified as Kept

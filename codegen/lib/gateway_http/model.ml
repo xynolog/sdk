@@ -4,7 +4,7 @@
    media type it sends and the one it answers with; every header the
    gateway's operations name, asked or answered; the members of an upload
    (ResourceUpload); the form a service account posts with a client secret
-   (session/ClientSecretForm.json, as the client types model reads it); the
+   (session/ClientSecretForm.json), its grant the client assertion's; the
    members of a bus frame (BusFrame); and where each credential the gateway
    takes as a key goes, and by what name. Each SDK's writer names them in
    its language; filling a path and encoding a body stay the SDK's own. *)
@@ -174,19 +174,71 @@ let members (spec : Spec.t) file =
       Ok (List.map fst properties)
   | _ -> Error [ refusal file "/properties" "states no members" ]
 
-let form (forms : Client_types.Model.member list) =
-  each
-    (fun (m : Client_types.Model.member) ->
-      match m.held with
-      | Word [ value ] -> Ok (Fixed { name = m.name; value })
-      | Scalar String -> Ok (Filled m.name)
-      | _ ->
+let secret_form = "session/ClientSecretForm.json"
+
+(* The keywords a schema states beyond what it holds: what is said of it. *)
+let described s = List.filter (fun k -> k <> "description") (Schema.keywords s)
+
+(* A member [name] of the client secret form: one the form fixes to the one
+   word it states, or a string the account fills, whose bounds and pattern
+   no reader reads. Its grant is to be [grant], the client assertion's
+   (client-assertion-cases.json's grantType), which every SDK posts beside
+   the same form's. *)
+let form_member ~grant (name, schema) =
+  let refused message =
+    Error [ refusal secret_form ("/properties/" ^ Decode.escape name) message ]
+  in
+  match schema with
+  | Schema.Schema
+      ({ type_ = Some [ String ]; enum = Some [ String_literal value ]; _ } as l)
+    when described l = [ "type"; "enum" ] ->
+      if name = "grant_type" && value <> grant then
+        refused
+          (Printf.sprintf "states the grant %s, not the client assertion's, %s"
+             value grant)
+      else Ok (Fixed { name; value })
+  | Schema.Schema ({ type_ = Some [ String ]; enum = None; _ } as l)
+    when List.for_all
+           (fun k -> List.mem k [ "type"; "minLength"; "maxLength"; "pattern" ])
+           (described l) ->
+      Ok (Filled name)
+  | _ -> refused "is neither one word nor a string"
+
+(* The client secret form's members, in order. A keyword the reader does
+   not know is refused. *)
+let client_secret_form (spec : Spec.t) =
+  let grant = spec.tables.session_client_assertion_cases.grant_type in
+  match List.assoc_opt secret_form spec.schemas with
+  | Some (Schema.Schema ({ properties = Some properties; _ } as s))
+    when s.type_ = Some [ Object ]
+         && (match s.additional_properties with
+           | None | Some (Schema.Boolean_schema false) -> true
+           | Some _ -> false)
+         && List.for_all
+              (fun k ->
+                List.mem k
+                  [
+                    "title";
+                    "type";
+                    "properties";
+                    "required";
+                    "additionalProperties";
+                  ])
+              (described s) -> (
+      match
+        List.filter
+          (fun r -> not (List.mem_assoc r properties))
+          (Option.value s.required ~default:[])
+      with
+      | [] -> each (form_member ~grant) properties
+      | unstated ->
           Error
-            [
-              refusal Client_types.Model.form ("/properties/" ^ m.name)
-                "is neither one word nor a string";
-            ])
-    forms
+            (List.map
+               (fun r ->
+                 refusal secret_form "/required"
+                   ("requires " ^ r ^ ", which it has not"))
+               unstated))
+  | _ -> Error [ refusal secret_form "" "is no object of named members" ]
 
 let derive (spec : Spec.t) =
   let* operations = operations spec in
@@ -211,8 +263,7 @@ let derive (spec : Spec.t) =
          names)
   in
   let* bus_frame = members spec "components/schemas/BusFrame.json" in
-  let* client_types = Client_types.Model.derive spec in
-  let* client_secret_form = form client_types.form in
+  let* client_secret_form = client_secret_form spec in
   let api_keys =
     List.filter_map
       (function

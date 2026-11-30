@@ -97,6 +97,8 @@ async function mountPageFor(mediaType: string, bytes: string) {
   const getMediaToken = vi.fn().mockResolvedValue({ token: 'tok-1' });
 
   const { session, client, storage } = createTestSession({
+    timing: DEFAULT_CLIENT_TIMING,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
     gateway: { ...stubGateway(), getMediaToken },
     content,
   });

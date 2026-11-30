@@ -112,6 +112,8 @@ type state = {
       *)
   ids : Decode.ids;  (** Each schema's [$id]: what a reference names. *)
   written : (string, C.decl list) Hashtbl.t;
+  holders : (string, unit) Hashtbl.t;
+      (** The models of their own that hold a value of another type. *)
   inlined : (string, string) Hashtbl.t;  (** [owner.property] → model. *)
   wired : (string, bool) Hashtbl.t;
       (** Whether each model has a wire form ([Typing.has_wire_form]): a model
@@ -210,6 +212,7 @@ and declare_named state name =
   let holding held =
     if List.mem name (T.keys state.typings) then
       refuse "%s holds a value of another type, and keys a map" name;
+    Hashtbl.replace state.holders name ();
     if not (Hashtbl.mem state.written name) then (
       Hashtbl.replace state.written name [];
       Hashtbl.replace state.written name (holder name (held ())));
@@ -748,6 +751,8 @@ type t = {
   several_codes : (string * string list) list;
       (** Each code of several vocabularies among the schemas the models are
           made from, with its vocabularies, by name. *)
+  holders : string list;
+      (** The models of their own that hold a value of another type, by name. *)
 }
 
 (* The models of [typings]' schemas: [roots] are the schemas the models are
@@ -773,6 +778,7 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
       read_from = Hashtbl.create 1024;
       ids;
       written = Hashtbl.create 1024;
+      holders = Hashtbl.create 16;
       inlined = Hashtbl.create 256;
       within = true;
       wired = Hashtbl.create 1024;
@@ -814,6 +820,9 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
                 (several_vocabularies (state.find name).form))
             (List.sort String.compare
                (List.map (fun (name, _, _) -> name) roots));
+        holders =
+          List.sort String.compare
+            (Hashtbl.fold (fun name () acc -> name :: acc) state.holders []);
       }
   with
   | Refused message -> Error message

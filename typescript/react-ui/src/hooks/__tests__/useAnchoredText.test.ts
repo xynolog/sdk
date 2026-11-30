@@ -14,7 +14,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { createTestSession } from '@xynolog/sdk/testing';
 import type { XynologSession } from '@xynolog/sdk';
-import { ANCHORED_TEXT_REASK_MS, resourceId } from '@xynolog/core';
+import {
+  ANCHORED_TEXT_REASK_MS,
+  resourceId,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
+} from '@xynolog/core';
 import type { AnchoredTextAnswer } from '@xynolog/core';
 import { useAnchoredText } from '../useAnchoredText';
 
@@ -31,7 +36,10 @@ const HELLO: AnchoredTextAnswer = {
 /** A session whose anchored-text read gives `replies` in turn, the last of
  *  them again for every ask after it. An `Error` is an ask that fails. */
 function sessionAnswering(replies: Array<AnchoredTextAnswer | Error>) {
-  const { session, client } = createTestSession();
+  const { session, client } = createTestSession({
+    timing: DEFAULT_CLIENT_TIMING,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
+  });
   let asked = 0;
   const ask = vi
     .spyOn(client.browse, 'resourceAnchoredText')
@@ -52,7 +60,10 @@ describe('useAnchoredText', () => {
   afterEach(() => vi.useRealTimers());
 
   it('asks when it mounts, and holds nothing before the first answer arrives', () => {
-    const { session, client } = createTestSession();
+    const { session, client } = createTestSession({
+      timing: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
     const ask = vi
       .spyOn(client.browse, 'resourceAnchoredText')
       .mockImplementation(
@@ -176,7 +187,10 @@ describe('useAnchoredText', () => {
   it('starts over for another resource, holding nothing of the first one meanwhile', async () => {
     const first = resourceId('res-first');
     const second = resourceId('res-second');
-    const { session, client } = createTestSession();
+    const { session, client } = createTestSession({
+      timing: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
     const ask = vi
       .spyOn(client.browse, 'resourceAnchoredText')
       .mockImplementation(async (id) => (id === first ? HELLO : NOT_YET));

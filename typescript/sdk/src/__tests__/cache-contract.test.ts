@@ -16,7 +16,10 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { isReady } from '../cache';
-import { resourceId as makeResourceId } from '@xynolog/core';
+import {
+  resourceId as makeResourceId,
+  DEFAULT_CLIENT_TIMING,
+} from '@xynolog/core';
 import { createTestClient, refuseUnscriptedOperation } from '../testing';
 import { contentTransportSpies } from './helpers/in-memory-transport';
 import { mockResource } from './fixtures/resource';
@@ -40,6 +43,7 @@ const RESPONSES = (op: string): unknown => {
 describe('lazy: the fetch belongs to the first subscription, not the call', () => {
   it('calling an accessor issues NO request; first subscribe issues exactly one', async () => {
     const { client, transport } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       transport: { makeResponse: RESPONSES },
     });
 
@@ -68,6 +72,7 @@ describe('lazy: the fetch belongs to the first subscription, not the call', () =
   it('scoped accessors are lazy too', async () => {
     const content = contentTransportSpies();
     const { client, transport } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       transport: { makeResponse: RESPONSES },
       content,
     });
@@ -89,6 +94,7 @@ describe('uniform identity: per-key, including the scope-acquiring accessors', (
     // uniform across scoped and un-scoped accessors, and laziness does not
     // change it. This test is the standing measurement.
     const { client } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       transport: { makeResponse: RESPONSES },
     });
     const rid = makeResourceId('res-1');
@@ -110,6 +116,7 @@ describe('uniform identity: per-key, including the scope-acquiring accessors', (
 describe('.fresh(): the explicit one-shot read', () => {
   it('fresh() fetches even when the cache is warm, and resolves the value', async () => {
     const { client, transport } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       transport: { makeResponse: RESPONSES },
     });
 
@@ -127,6 +134,7 @@ describe('.fresh(): the explicit one-shot read', () => {
 
   it('fresh() rejects on failure — the caller owns retry policy (B14 boundary)', async () => {
     const { client } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       transport: {
         schedule: [{ kind: 'reject-emit' }],
         makeResponse: RESPONSES,
@@ -139,6 +147,7 @@ describe('.fresh(): the explicit one-shot read', () => {
 
   it('a live query is not thenable: awaiting one does not compile', async () => {
     const { client } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       transport: { makeResponse: RESPONSES },
     });
 
@@ -158,6 +167,7 @@ describe('.fresh(): the explicit one-shot read', () => {
 describe('the discriminated emission: pending | ready | failed', () => {
   it('cold key: pending, then ready — the three-outcome truth is in the type', async () => {
     const { client } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       transport: { makeResponse: RESPONSES },
     });
 
@@ -176,6 +186,7 @@ describe('the discriminated emission: pending | ready | failed', () => {
 
   it('invalidate keeps ready visible (B7 restated): no pending flash behind a stale value', async () => {
     const { client } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       transport: { makeResponse: RESPONSES },
     });
 
@@ -201,6 +212,7 @@ describe('the discriminated emission: pending | ready | failed', () => {
   it('exhaustion emits failed — an EMISSION, not a stream death (B15 restated)', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { client } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       transport: {
         schedule: [{ kind: 'reject-emit' }],
         makeResponse: RESPONSES,
@@ -231,6 +243,7 @@ describe('the discriminated emission: pending | ready | failed', () => {
   it('a late subscriber after failure recovers: pending → ready', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { client, transport } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       transport: {
         schedule: [
           { kind: 'reject-emit' },

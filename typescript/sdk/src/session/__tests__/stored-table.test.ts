@@ -119,7 +119,11 @@ async function writtenOpenResources(): Promise<Record<string, object>> {
       protocol: 'http' as const,
     },
   };
-  const { session, storage } = createTestSession({ kb });
+  const { session, storage } = createTestSession({
+    kb,
+    timing: DEFAULT_CLIENT_TIMING,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
+  });
   storage.set(STORAGE_KEY, JSON.stringify([kb]));
   storage.set(ACTIVE_KEY, kb.id);
   const browser = new XynologBrowser({
