@@ -24,6 +24,8 @@ let holds (spec : Spec.t) =
 let files ~root:_ (spec : Spec.t) =
   Result.bind (Model.derive spec) (fun t ->
       let shape = Model.shape t in
+      let typing = Typing.of_spec spec ~tables:(Roots.service_tables spec) in
+      let wired name = Typing.has_wire_form typing (Typing.Named name) in
       Result.map List.concat
         (Spec.all
            [
@@ -33,7 +35,11 @@ let files ~root:_ (spec : Spec.t) =
              Result.map
                (fun file -> [ file ])
                (Result.bind (holds spec) (fun holds ->
-                    Haskell.operation_reports ~shape ~holds));
+                    Haskell.operation_reports ~shape ~holds ~wired));
+             Result.bind (holds spec) (fun holds ->
+                 Result.map
+                   (fun file -> [ file ])
+                   (Haskell.cache_state ~shape ~holds ~wired));
              Result.map
                (fun file -> [ file ])
                (Haskell.service_proof ~grant_type:t.grant_type t.form);

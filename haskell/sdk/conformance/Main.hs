@@ -251,7 +251,7 @@ perform driver identifier operation args = case operation of
   "get-stream" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"
-    Content.getBinaryStream contents Nothing resource $ \media chunks -> bytesAnswer media . Bytes.concat <$> Stream.toList_ chunks
+    Content.getBinaryStream contents Nothing resource $ \(ResourceRepresentationStream chunks media) -> bytesAnswer media . Bytes.concat <$> Stream.toList_ chunks
   "graph" -> Just $ contentRead Content.getResourceGraph
   "annotations" -> Just $ contentRead Content.getAnnotations
   "anchored-text" -> Just $ contentRead Content.getAnchoredText
