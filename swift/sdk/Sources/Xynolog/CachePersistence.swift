@@ -84,7 +84,10 @@ struct KeptValue<Value: Sendable>: Sendable {
 /// One cache's values, kept in `storage` under `storageKey` as one document, the form
 /// protocol/specs/src/session/stored.json's `cacheDocument` gives: a new value is written
 /// `saveDebounceMs` after the last, by `clock`, and what is not yet written when it is closed. It
-/// skips an entry kept under a key that is not a `Key`, or with a value that is not a `Value`.
+/// skips an entry kept under a key that is not a `Key`, or with a value that is not a `Value` as
+/// the Required table holds one. `Value` is a shape of the protocol: a type generated from a
+/// component schema, an id among them, an array of one, or a text, a boolean, an integer or a
+/// `Double`. Making it with any other `Value` is a programming error, and traps.
 public final class StoragePersister<Key, Value>: Sendable
 where Key: Codable & Hashable & Sendable, Value: Codable & Sendable {
   private struct State: Sendable {
@@ -577,9 +580,11 @@ struct KeptDocument: Sendable {
   /// What `text` keeps of a cache whose keys are `Key`s and values `Value`s: nothing when there is
   /// none or its structure is not a cache document's (not JSON, not an object, of another version,
   /// its entries no list, or an entry not a key, a value and a whole-number stamp of at least 0),
-  /// and otherwise each entry whose key is a `Key` and value a `Value`. A number is read by its
-  /// value, however it is written.
+  /// and otherwise each entry whose key is a `Key` and value a `Value`: its value held to the shape
+  /// the table holds a `Value` to (``held(_:)``, which traps for a type that has none), and decoded
+  /// as it is read. A number is read by its value, however it is written.
   init<Key: Codable, Value: Codable>(_ text: String?, keys: Key.Type, values: Value.Type) {
+    let shape = held(values)
     guard case .object(let document)? = decodedStorage(JSONValue.self, text),
       document["version"] == .number(Double(cacheDocumentVersion)),
       case .array(let listed)? = document["entries"]
@@ -593,7 +598,7 @@ struct KeptDocument: Sendable {
     }
     for row in rows {
       guard let key = try? decodedKept(keys, row.key),
-        let value = try? decodedKept(values, row.value),
+        let asRead = read(row.value, as: shape), let value = try? decodedKept(values, asRead),
         let keyText = try? keptText(key), let valueText = try? keptText(value)
       else { continue }
       entries[keyText] = (valueText, row.stamp)

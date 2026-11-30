@@ -60,6 +60,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `NewStoragePersister[K, V]` panics when `V` is no shape of the
+  protocol: a type of package `api` the Required table holds, a slice of one,
+  or a text, a number or a boolean. Its values are held to the table as they
+  are loaded, and every SDK's persister takes the same value types.
 - **Breaking:** The module requires Go 1.27, the Go its tests are built and
   run with. Its tests of a faked network use `httptest.NewTestServer`, which
   is new in 1.27, so 1.26 was claimed and never tested.
