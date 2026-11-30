@@ -45,8 +45,7 @@ let looped =
 
 let cases =
   [
-    case "a type written for a component schema names it, and an alias does not"
-      (fun () ->
+    case "every type written for a component schema names it" (fun () ->
         let code =
           generated
             [
@@ -58,7 +57,8 @@ let cases =
             "Holder"
         in
         has code "schema!(Holder);";
-        Alcotest.(check int) "one" 1 (count code "schema!("));
+        has code "schema!(Name);";
+        Alcotest.(check int) "two" 2 (count code "schema!("));
     case
       "a type of a schema the Required table states is Held, and one it does \
        not state is not" (fun () ->
@@ -147,7 +147,8 @@ let cases =
             ]
             "Where"
         in
-        has code "pub type Where = std::collections::BTreeMap<ThingId, i64>;");
+        has code
+          "pub struct Where(pub std::collections::BTreeMap<ThingId, i64>);");
     case "a union names each member by what it is" (fun () ->
         has
           (generated
@@ -220,16 +221,36 @@ let cases =
                );
              ]
              "Twice"));
-    case "a named string is an alias" (fun () ->
+    case "a named string is a newtype of a String, Held as its own schema"
+      (fun () ->
+        has
+          (generated ~held:[ "MediaType" ]
+             [
+               ( "MediaType",
+                 {|{"type": "string", "description": "A MIME type.", "minLength": 1}|}
+               );
+             ]
+             "MediaType")
+          "/// A MIME type.\n\
+           #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, \
+           serde::Serialize)]\n\
+           #[serde(transparent)]\n\
+           pub struct MediaType(pub String);\n\n\
+           schema!(MediaType);\n\
+           held!(MediaType);");
+    case "a named integer is a newtype that is Copy" (fun () ->
         has
           (generated
              [
-               ( "MediaType",
-                 {|{"type": "string", "description": "A MIME type."}|} );
+               ( "Status",
+                 {|{"type": "integer", "minimum": 100, "maximum": 599}|} );
              ]
-             "MediaType")
-          "/// A MIME type.\npub type MediaType = String;");
-    case "a named list is an alias of a Vec" (fun () ->
+             "Status")
+          "#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, \
+           serde::Deserialize, serde::Serialize)]\n\
+           #[serde(transparent)]\n\
+           pub struct Status(pub u16);");
+    case "a named list is a newtype of a Vec" (fun () ->
         has
           (generated
              [
@@ -239,7 +260,7 @@ let cases =
                ("Thing", {|{"type": "string"}|});
              ]
              "Things")
-          "/// Some things.\npub type Things = Vec<Thing>;");
+          "pub struct Things(pub Vec<Thing>);");
     case "bytes are Bytes, and other text a String" (fun () ->
         let code =
           generated

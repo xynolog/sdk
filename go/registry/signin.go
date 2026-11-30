@@ -47,7 +47,7 @@ func CompleteSignIn(ctx context.Context, browser *XynologBrowser, issuer xynolog
 		ExpectedDid:  pending.ExpectedDid,
 		ExpectedName: pending.ExpectedName,
 		Session: api.StoredSession{
-			Access:             tokens.Access,
+			Access:             api.AccessToken(tokens.Access),
 			Refresh:            tokens.Refresh,
 			ClientId:           xynolog.BrowserClientID,
 			TokenEndpoint:      pending.Issuer.Token,

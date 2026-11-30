@@ -73,7 +73,7 @@ func (b *CoupledBookmarks) Storage() SessionStorage { return carrying{b} }
 
 // isPlace is whether LastEventIds holds eventID as the place reached in scope.
 func isPlace(scope api.ResourceId, eventID string) bool {
-	pair, _ := json.Marshal(api.LastEventIds{scope: eventID})
+	pair, _ := json.Marshal(api.LastEventIds{scope: api.PersistedEventId(eventID)})
 	_, held := required.ReadAs[api.LastEventIds](pair)
 	return held
 }
@@ -110,7 +110,7 @@ func (b *CoupledBookmarks) Save(scope api.ResourceId, eventID string) {
 	if b.sealed {
 		return
 	}
-	b.pending[scope] = eventID
+	b.pending[scope] = api.PersistedEventId(eventID)
 }
 
 // CoupleTo couples the places to what client keeps: client's refresher notes

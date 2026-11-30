@@ -72,7 +72,7 @@ func TestATestSessionHoldsTheTokenItsSignInHeldAndThenTheOneTheTestSets(t *testi
 		kb := api.KbTarget{Id: "mine", Label: "Mine", Endpoint: at}
 		stored := goodToken()
 		kept := &xynolog.MemorySignIn{}
-		if err := kept.Keep(context.Background(), api.StoredSession{Access: stored, Refresh: "r", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
+		if err := kept.Keep(context.Background(), api.StoredSession{Access: api.AccessToken(stored), Refresh: "r", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
 			t.Fatal(err)
 		}
 
@@ -144,7 +144,7 @@ func (a *asked) of(kbID string) registry.SessionFactoryOptions {
 
 func (a *asked) signedIn(t *testing.T, kbID string) {
 	t.Helper()
-	if err := registry.StoreSession(a.storage, kbID, api.StoredSession{Access: goodToken(), Refresh: "r", ClientId: "xynolog-browser", TokenEndpoint: "https://issuer.test/token"}); err != nil {
+	if err := registry.StoreSession(a.storage, kbID, api.StoredSession{Access: api.AccessToken(goodToken()), Refresh: "r", ClientId: "xynolog-browser", TokenEndpoint: "https://issuer.test/token"}); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -61,7 +61,12 @@ schema!(AboutResult);
 held!(AboutResult);
 
 /// An access token, as its issuer issued it: short-lived, and what a session's transport sends as a Bearer token. Opaque to a client, which reads nothing in it but its expiry.
-pub type AccessToken = String;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct AccessToken(pub String);
+
+schema!(AccessToken);
+held!(AccessToken);
 
 /// Web Annotation / W3C PROV Agent. Discriminated by @type — Person, Organization, or Software (named member schemas: AgentPerson, AgentOrganization, AgentSoftware). Software peers are first-class participants, not a sub-class of Person.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -2132,7 +2137,12 @@ schema!(BeginAuthorizationOptions);
 held!(BeginAuthorizationOptions);
 
 /// Bytes held whole: all of them at once, read as often as wanted.
-pub type Binary = bytes::Bytes;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct Binary(pub bytes::Bytes);
+
+schema!(Binary);
+held!(Binary);
 
 /// One edit to a linking annotation's body list: add or remove a body item, or replace an existing one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -3393,7 +3403,12 @@ impl BusSubscribeRequestScopedItem {
 }
 
 /// Bytes opened afresh each time they are to be sent. Each opening reads them from the first byte, in order, once, and gives the same bytes as every other; whoever opened them releases what they opened. Their length is stated when it is known and stated by nothing when it is not. An upload takes its bytes so: held whole, a file larger than memory could not be sent at all, and read once, as a ByteStream is, an upload sent again would have nothing left to send.
-pub type ByteSource = bytes::Bytes;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct ByteSource(pub bytes::Bytes);
+
+schema!(ByteSource);
+held!(ByteSource);
 
 /// Bytes read once, in order, as they arrive, released by whoever holds them.
 pub type ByteStream =
@@ -6955,7 +6970,12 @@ schema!(ConnectionState);
 held!(ConnectionState);
 
 /// Content format as a MIME type, optionally with parameters. The base type (everything before the first ';') MUST be a SupportedMediaType; parameters such as charset are preserved as metadata. Semantic validation happens in code at the create/yield boundary — there is deliberately no pattern here, the vocabulary lives in SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, text/markdown; charset=windows-1252, image/png, application/pdf
-pub type ContentFormat = String;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct ContentFormat(pub String);
+
+schema!(ContentFormat);
+held!(ContentFormat);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct ContextualSummaryResponse {
@@ -7301,7 +7321,12 @@ schema!(CreateResourceResponse);
 held!(CreateResourceResponse);
 
 /// The file a follower of the record keeps its cursors in: for each log of the record it follows, the sequence number of the last event of it taken (contract/TRANSPORT-CONTRACT.md § What repairs a passing frame). A file of the service's own disk, never of the knowledge base: a service that finds none starts each log as it starts one with no cursor, so losing it costs time and never correctness.
-pub type CursorsPath = String;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct CursorsPath(pub String);
+
+schema!(CursorsPath);
+held!(CursorsPath);
 
 /// A frame delivered on a channel, its payload a P, what the channel carries: with its envelope, who emitted it and the trace it was sent under, each absent when the frame carries none.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8233,7 +8258,12 @@ schema!(EngineWithLimits);
 held!(EngineWithLimits);
 
 /// The knowledge base's engines, in the order `browse:engines-result` names them, each with the limits reported for it.
-pub type EnginesWithLimits = Vec<EngineWithLimits>;
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct EnginesWithLimits(pub Vec<EngineWithLimits>);
+
+schema!(EnginesWithLimits);
+held!(EnginesWithLimits);
 
 /// Wire format for persisted events delivered over the bus SSE stream (GET /bus/subscribe). Extends StoredEventResponse with optional enrichment fields the EventStore populates from the materialized view at publish time (persistence → view → enrich → notification). Subscribers read the enrichment fields directly to update local caches without an additional fetch.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8338,7 +8368,12 @@ schema!(Envelope);
 held!(Envelope);
 
 /// `e-<publishId>` — the id of any other frame, given once when the frame is published: the same on every connection that carries it, through every replica, so a copy arriving on two connections (a reconnect overlap) dedups. Never a resumption watermark.
-pub type EphemeralEventId = String;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct EphemeralEventId(pub String);
+
+schema!(EphemeralEventId);
+held!(EphemeralEventId);
 
 /// The data of a control error: the launcher's code for the failure, one of specs/src/errors/codes.json's control group, and what a client can act on. A request's failure is never only a message.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10875,7 +10910,12 @@ impl HttpEndpointProtocol {
 }
 
 /// An HTTP response's status code, as the tables state one. No API states it, so it is no component.
-pub type HttpStatus = u16;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct HttpStatus(pub u16);
+
+schema!(HttpStatus);
+held!(HttpStatus);
 
 /// identifiers/kinds.json: the kinds of id the protocol names, the properties that carry each, and the properties named like an id that carry something else.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11030,7 +11070,12 @@ schema!(IdentityUsersListResult);
 held!(IdentityUsersListResult);
 
 /// The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:latest`.
-pub type Image = String;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct Image(pub String);
+
+schema!(Image);
+held!(Image);
 
 /// The engines a machine uses for a knowledge base: the providers it reaches, and the provider and model each job and each Librarian actor is done with. A knowledge base's repository may carry several, one for each provider, and a machine chooses one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -13877,7 +13922,12 @@ schema!(KbDescription);
 held!(KbDescription);
 
 /// A knowledge base's DID: `did:web:` and its domain. No API states one as such, so it is no component.
-pub type KbDid = String;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct KbDid(pub String);
+
+schema!(KbDid);
+held!(KbDid);
 
 /// How a knowledge base is reached: a gateway over HTTP, or a knowledge base the host process has loaded. Told apart by `kind`. Only what builds a transport, or signs in at an issuer, reads it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -14701,7 +14751,12 @@ pub struct KnowledgeIndexSpecWeaver {
 }
 
 /// Where a knowledge base's stream was: for each scope, a resource's id, the id of the last recorded event delivered on it.
-pub type LastEventIds = std::collections::BTreeMap<ResourceId, PersistedEventId>;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct LastEventIds(pub std::collections::BTreeMap<ResourceId, PersistedEventId>);
+
+schema!(LastEventIds);
+held!(LastEventIds);
 
 /// Everything a Librarian reads at boot: nothing in it is defaulted by the Librarian. Whoever starts a Librarian writes it, from the knowledge base's stack documents, and the Librarian reads it from the path its `--config` flag names. This schema is the contract, and a Librarian needs no launcher. Started without `--config`, or with a path that names no file, the Librarian refuses to start and says which. No secret is a value here: the graph database's password, an embedding provider's key and a model provider's key are each named by the environment variable that holds it, and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not validate is refused at boot, naming each failing field.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -17070,7 +17125,12 @@ schema!(PermissionDenied);
 held!(PermissionDenied);
 
 /// `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it.
-pub type PersistedEventId = String;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct PersistedEventId(pub String);
+
+schema!(PersistedEventId);
+held!(PersistedEventId);
 
 /// Bus command saying what a principal is called. The gateway emits it when a principal ACTS, carrying the display name it just verified on its token; a principal may also emit it itself, for itself, which is how an agent, whose token carries no name, says what it is called. Either way the gateway stamps `_userId` with the sender's verified DID, so a principal names only itself. The Stower persists it as principal:profiled, and only when the name differs from the latest one recorded for that DID — so the log holds one line per name a principal has had, not one per act. A name is a fact ABOUT an identity, never part of the record of an act: no artifact carries it, and readers resolve it from the profiles projection. Emitted for a person and for an agent alike; never for a request that merely reads.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -17780,7 +17840,12 @@ impl ReconciledSpanUniqueMatchAnchorMethod {
 }
 
 /// `e-<channel>:<correlationId>` — the id of a frame that carries a correlationId. Deterministic: the same reply has the same id on every connection, so a copy arriving on two connections (a reconnect overlap, or a replay of a retained reply) dedups. Never a resumption watermark.
-pub type ReplyEventId = String;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct ReplyEventId(pub String);
+
+schema!(ReplyEventId);
+held!(ReplyEventId);
 
 /// A specific, byte-addressable rendition of a resource (file/asset/variant).
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -19197,7 +19262,12 @@ schema!(RootsListResult);
 held!(RootsListResult);
 
 /// A run's instance, by the name its caller gave it: unique among the target's instances that run on this machine. A second dispatcher beside the first is another instance. The launcher names the instance's container from the target's key and this name.
-pub type RunInstance = String;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(transparent)]
+pub struct RunInstance(pub String);
+
+schema!(RunInstance);
+held!(RunInstance);
 
 /// One of a knowledge base's own services, which service.run runs: the seven Xynolog services, as service-telemetry/telemetry.json names them. The reader holds the two lists to each other.
 #[derive(

@@ -35,6 +35,11 @@ let text = I.Resource_id.to_string resource
 module B = Xynolog.Bus_registry
 let reply : _ B.channel = B.result B.Operations.browse_resource_requested
 let user : I.User_id.t = Result.get_ok (I.User_id.of_string "did:web:example:alice")
+module P = Xynolog.Storage_persister
+let kept storage clock
+    : (I.Resource_id.t, [ `TagSchema ] Xynolog.Models.t list) P.t =
+  P.make ~storage ~key:"key" ~clock P.Resource_id
+    (P.list (P.model Xynolog.Models.tag_schema))
 """,
     )
     if valid.returncode:
@@ -60,6 +65,26 @@ let () =
     (B.result B.Operations.browse_resource_requested)
 """,
             "channel",
+        ),
+        # A persister's value is a shape of the protocol: no witness is made
+        # but by Storage_persister's own, so a type no shape is has none.
+        (
+            "persister_value_by_hand",
+            """
+let value : (string * int) Xynolog.Storage_persister.value =
+  { read = (fun _ -> assert false); json = (fun _ -> assert false) }
+""",
+            "Unbound record field",
+        ),
+        (
+            "persister_value_unshaped",
+            """
+module P = Xynolog.Storage_persister
+let kept storage clock
+    : (Xynolog.Identifiers.Resource_id.t, string * int) P.t =
+  P.make ~storage ~key:"key" ~clock P.Resource_id P.string
+""",
+            "string * int",
         ),
         ("private_pattern", "let matches = Xynolog.Pattern.matches", "Unbound module"),
         ("private_compilation_unit", "let matches = Xynolog__Pattern.matches", "Unbound module"),

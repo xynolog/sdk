@@ -6,6 +6,7 @@ import xynolog.bus.faultIn
 import xynolog.bus.readOf
 import xynolog.signin.SignInKept
 import xynolog.storage.SessionStorage
+import xynolog.types.AccessToken
 import xynolog.types.KnowledgeBase
 import xynolog.types.StoredSession
 import xynolog.types.wireJson
@@ -110,12 +111,12 @@ private class KeptIn(private val storage: SessionStorage, private val kbId: Stri
                 }
                 // Renewed some other way meanwhile: that stands.
                 session.access != read.access || session.refresh != read.refresh -> {
-                    current = session.access
+                    current = session.access.value
                     stored
                 }
                 else -> {
                     current = access
-                    writtenOf(session.copy(access = access, refresh = refresh))
+                    writtenOf(session.copy(access = AccessToken(access), refresh = refresh))
                 }
             }
         }
@@ -129,7 +130,7 @@ private class KeptIn(private val storage: SessionStorage, private val kbId: Stri
         storage.update(sessionKey(kbId)) { stored ->
             val session = stored?.let(::sessionIn)
             when {
-                session == null || session.access != access -> {
+                session == null || session.access.value != access -> {
                     recorded = false
                     stored
                 }

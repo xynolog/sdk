@@ -70,7 +70,7 @@ let created = client
     .yield_
     .resource(PutBinaryRequest::new(
         "Attention Is All You Need",
-        paper,
+        ByteSource(paper),
         "application/pdf",
         "file://papers/attention-is-all-you-need.pdf",
     ))

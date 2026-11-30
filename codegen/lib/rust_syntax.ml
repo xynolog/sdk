@@ -202,7 +202,10 @@ type field = {
   ty : ty;
 }
 
-type struct_body = Fields of field list | Tuple_fields of ty list
+type struct_body =
+  | Fields of field list
+  | Tuple_fields of ty list
+  | Newtype of ty  (** A struct's one field, public: no variant's. *)
 
 type variant = {
   v_doc : string list;
@@ -1393,6 +1396,7 @@ let variant_text ~indent v =
   | None -> [ head ^ "," ]
   | Some (Tuple_fields tys) ->
       [ head ^ "(" ^ String.concat ", " (List.map type_text tys) ^ ")," ]
+  | Some (Newtype _) -> invalid_arg "Rust_syntax: a variant is no newtype"
   | Some (Fields []) -> [ head ^ " {}," ]
   | Some (Fields fields) ->
       let one =
@@ -1440,6 +1444,7 @@ let item_text = function
             @ [ "}" ]
         | Tuple_fields tys ->
             [ head ^ "(" ^ String.concat ", " (List.map type_text tys) ^ ");" ]
+        | Newtype ty -> [ head ^ "(pub " ^ type_text ty ^ ");" ]
       in
       String.concat "\n"
         (doc_lines ~indent:0 doc @ attrs_lines ~indent:0 attrs @ body)

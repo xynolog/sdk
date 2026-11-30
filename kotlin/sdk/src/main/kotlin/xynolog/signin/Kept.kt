@@ -3,6 +3,7 @@ package xynolog.signin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import xynolog.telemetry.futureOf
+import xynolog.types.AccessToken
 import xynolog.types.StoredSession
 import java.util.concurrent.CompletableFuture
 
@@ -69,8 +70,8 @@ public class MemorySignIn(signIn: StoredSession? = null) : SignInKept {
 
     override suspend fun renewed(read: StoredSession, access: String, refresh: String): String? = synchronized(this) {
         val kept = signIn ?: return null
-        if (kept.access != read.access || kept.refresh != read.refresh) return kept.access
-        signIn = kept.copy(access = access, refresh = refresh)
+        if (kept.access != read.access || kept.refresh != read.refresh) return kept.access.value
+        signIn = kept.copy(access = AccessToken(access), refresh = refresh)
         access
     }
 
@@ -78,7 +79,7 @@ public class MemorySignIn(signIn: StoredSession? = null) : SignInKept {
 
     override suspend fun recordPersonKey(access: String, personKey: String): Boolean = synchronized(this) {
         val kept = signIn ?: return false
-        if (kept.access != access) return false
+        if (kept.access.value != access) return false
         if (kept.personKey == null) signIn = kept.copy(personKey = personKey)
         kept.personKey == null || kept.personKey == personKey
     }

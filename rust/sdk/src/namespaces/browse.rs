@@ -84,20 +84,22 @@ impl<'de> Deserialize<'de> for WholeKey {
 
 /// The engines, each with the limits reported of it.
 fn joined(engines: Vec<EngineEntry>, reported: &[EngineLimits]) -> EnginesWithLimits {
-    engines
-        .into_iter()
-        .map(|entry| {
-            let limits = reported
-                .iter()
-                .find(|report| report.engine == entry.engine)
-                .map(|report| report.limits.clone());
-            EngineWithLimits {
-                engine: entry.engine,
-                jobs: entry.jobs,
-                limits,
-            }
-        })
-        .collect()
+    EnginesWithLimits(
+        engines
+            .into_iter()
+            .map(|entry| {
+                let limits = reported
+                    .iter()
+                    .find(|report| report.engine == entry.engine)
+                    .map(|report| report.limits.clone());
+                EngineWithLimits {
+                    engine: entry.engine,
+                    jobs: entry.jobs,
+                    limits,
+                }
+            })
+            .collect(),
+    )
 }
 
 /// Every future's output, in their order, each run as far as it will go
@@ -892,7 +894,10 @@ impl BrowseNamespace {
     /// an image, which has none.
     pub async fn resource_content(&self, resource_id: &ResourceId) -> Result<String, XynologError> {
         let content = self.content.get_binary(resource_id).await?;
-        Ok(decode_representation(&content.data, &content.content_type)?)
+        Ok(decode_representation(
+            &content.data.0,
+            &content.content_type,
+        )?)
     }
 
     /// A resource's description as linked data: itself and its annotations.
@@ -1026,7 +1031,7 @@ mod tests {
     use super::*;
     use crate::session::{MemorySignIn, SignInKept, person_key};
     use crate::storage::{InMemorySessionStorage, SessionStorage};
-    use crate::types::StoredSession;
+    use crate::types::{AccessToken, StoredSession};
     use std::error::Error;
 
     const ALICE: &str = "did:web:example.org:users:alice";
@@ -1044,7 +1049,7 @@ mod tests {
             let names = MemorySignIn::new();
             names
                 .keep(StoredSession {
-                    access: "a1".to_owned(),
+                    access: AccessToken("a1".to_owned()),
                     refresh: "r1".to_owned(),
                     client_id: "xynolog-browser".to_owned(),
                     token_endpoint: "https://issuer.test/token".to_owned(),

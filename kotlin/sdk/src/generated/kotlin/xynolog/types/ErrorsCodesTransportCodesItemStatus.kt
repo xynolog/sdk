@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -12,6 +13,7 @@ public data class ErrorsCodesTransportCodesItemStatus(
     public val code: String,
     /** Its documentation, in prose: what a generated type or member says of it. */
     public val docs: String,
+    @get:JvmExposeBoxed
     public val status: HttpStatus,
     /** The limit refusals read as this code and not as the code of their status: each a status and the LimitRefusal `code` it carries, as a row of gateway/messages.json states them. */
     public val limitRefusals: kotlin.collections.List<ErrorsCodesTransportCodesItemStatusLimitRefusalsItem>? = null,
@@ -32,6 +34,7 @@ public data class ErrorsCodesTransportCodesItemStatus(
     public companion object {
         /** A builder of a `ErrorsCodesTransportCodesItemStatus` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(code: String, docs: String, status: HttpStatus): Builder = Builder(code, docs, status)
     }
 }

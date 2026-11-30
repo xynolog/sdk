@@ -37,6 +37,7 @@ import xynolog.live.recorded
 import xynolog.registry.cacheKey
 import xynolog.registry.lastEventIdKey
 import xynolog.testing.SharedStorage
+import xynolog.types.PersistedEventId
 
 private const val PERSON = "the key of jo"
 private val KEY = lastEventIdKey("kb-a", PERSON)
@@ -53,7 +54,7 @@ class BookmarksTest {
         val storage = MemoryStorage()
         val places = CoupledBookmarks(storage, KEY)
         val caches = places.storage
-        assertEquals(emptyMap<ResourceId, String>(), places.load())
+        assertEquals(emptyMap<ResourceId, PersistedEventId>(), places.load().value)
         places.save(RESOURCE, "p-res-1-7")
         places.save(RESOURCE, "p-res-1-8")
         places.save(OTHER, "p-res-2-3")
@@ -64,15 +65,15 @@ class BookmarksTest {
         assertNull(storage.get(KEY))
         caches.set(CACHE, "{}")
         assertEquals("{}" to "{}", storage.get(CACHE) to caches.get(CACHE))
-        assertEquals(mapOf(RESOURCE to "p-res-1-8", OTHER to "p-res-2-3"), places.load())
+        assertEquals(mapOf(RESOURCE to PersistedEventId("p-res-1-8"), OTHER to PersistedEventId("p-res-2-3")), places.load().value)
         // A later place of one scope leaves the other's as it was.
         places.save(OTHER, "p-res-2-4")
         caches.set(CACHE, "{}")
-        assertEquals(mapOf(RESOURCE to "p-res-1-8", OTHER to "p-res-2-4"), places.load())
+        assertEquals(mapOf(RESOURCE to PersistedEventId("p-res-1-8"), OTHER to PersistedEventId("p-res-2-4")), places.load().value)
         // With nothing reached since, a cache's write writes no places: what another client kept meanwhile stays.
         storage.set(KEY, """{"res-9": "p-res-9-1"}""")
         caches.set(CACHE, "{}")
-        assertEquals(mapOf(ResourceId("res-9") to "p-res-9-1"), places.load())
+        assertEquals(mapOf(ResourceId("res-9") to PersistedEventId("p-res-9-1")), places.load().value)
         caches.delete(CACHE)
         assertNull(storage.get(CACHE))
     }
@@ -83,7 +84,7 @@ class BookmarksTest {
         val places = CoupledBookmarks(beneath, KEY)
         places.save(RESOURCE, "p-res-1-7")
         places.storage.update(CACHE) { kept -> "${kept.orEmpty()}{}" }
-        assertEquals("{}" to mapOf(RESOURCE to "p-res-1-7"), beneath.get(CACHE) to places.load())
+        assertEquals("{}" to mapOf(RESOURCE to PersistedEventId("p-res-1-7")), beneath.get(CACHE) to places.load().value)
 
         val heard = mutableListOf<Pair<String, String?>>()
         checkNotNull(places.storage.subscribe { key, value -> heard += key to value }).use {
@@ -100,7 +101,7 @@ class BookmarksTest {
         places.save(OTHER, "p-7")
         places.storage.set(CACHE, "{}")
         assertNull(storage.get(KEY))
-        assertEquals(emptyMap<ResourceId, String>(), places.load())
+        assertEquals(emptyMap<ResourceId, PersistedEventId>(), places.load().value)
     }
 
     @Test
@@ -123,7 +124,7 @@ class BookmarksTest {
         reading.await()
         delay(Timings.SAVE_DEBOUNCE_MS * 2)
         assertNotNull(storage.get(CACHE))
-        assertEquals(mapOf(RESOURCE to "p-res-1-7"), places.load())
+        assertEquals(mapOf(RESOURCE to PersistedEventId("p-res-1-7")), places.load().value)
         world.close()
     }
 
@@ -166,7 +167,7 @@ class BookmarksTest {
                     held.advanceTimeBy(Timings.SAVE_DEBOUNCE_MS)
                     held.runCurrent()
                     assertTrue(checkNotNull(storage.get(ANNOTATIONS)).contains("ann-1"), "the refetched annotations were not saved")
-                    assertEquals(mapOf(RESOURCE to "p-res-1-9"), places.load())
+                    assertEquals(mapOf(RESOURCE to PersistedEventId("p-res-1-9")), places.load().value)
                 }
                 client.close()
             }
@@ -196,7 +197,7 @@ class BookmarksTest {
                     // Read, with no row to apply: its place rides the next write of a kept cache.
                     held.runCurrent()
                     places.storage.set(CACHE, "{}")
-                    assertEquals(mapOf(RESOURCE to "p-res-1-9"), places.load())
+                    assertEquals(mapOf(RESOURCE to PersistedEventId("p-res-1-9")), places.load().value)
                 }
                 client.close()
             }
@@ -208,17 +209,17 @@ class BookmarksTest {
         val storage = MemoryStorage()
         for (kept in listOf("not json", "[1, 2]", """{"res-1": 7}""", """{"not an id": "p-x-1"}""", """{"res-1": "e-res-1-1"}""", """{"res-1": "p-1"}""")) {
             storage.set(KEY, kept)
-            assertEquals(emptyMap<ResourceId, String>(), CoupledBookmarks(storage, KEY).load(), kept)
+            assertEquals(emptyMap<ResourceId, PersistedEventId>(), CoupledBookmarks(storage, KEY).load().value, kept)
         }
         // A pair that is not a scope and its place is not read, and the rest are.
         storage.set(KEY, """{"res-1": "e-res-1-1", "not an id": "p-x-1", "res-2": "p-res-2-3"}""")
-        assertEquals(mapOf(OTHER to "p-res-2-3"), CoupledBookmarks(storage, KEY).load())
+        assertEquals(mapOf(OTHER to PersistedEventId("p-res-2-3")), CoupledBookmarks(storage, KEY).load().value)
         // And is written over by the first places that are.
         storage.set(KEY, "not json")
         val places = CoupledBookmarks(storage, KEY)
         places.save(RESOURCE, "p-res-1-1")
         places.storage.set(CACHE, "{}")
-        assertEquals(mapOf(RESOURCE to "p-res-1-1"), places.load())
+        assertEquals(mapOf(RESOURCE to PersistedEventId("p-res-1-1")), places.load().value)
     }
 
     @Test
@@ -250,7 +251,7 @@ class BookmarksTest {
         // The cache kept nothing of what the place names, and no place says it did.
         assertNull(full.get(KEY))
         places.storage.set(ANNOTATIONS, "{}")
-        assertEquals(mapOf(RESOURCE to "p-res-1-7"), places.load())
+        assertEquals(mapOf(RESOURCE to PersistedEventId("p-res-1-7")), places.load().value)
     }
 
     @Test
@@ -276,7 +277,7 @@ class BookmarksTest {
                         assertEquals("""{"res-1": "p-res-1-41"}""", storage.get(KEY))
                         // Written with a cache's write made once the client is settled: the second unreadable event's refetch is owed until its window closes.
                         withTimeout(5_000) {
-                            while (places.load() != mapOf(RESOURCE to "p-res-1-42")) {
+                            while (places.load().value != mapOf(RESOURCE to PersistedEventId("p-res-1-42"))) {
                                 places.storage.set(CACHE, "{}")
                                 delay(10)
                             }

@@ -30,6 +30,7 @@ use xynolog::gateway_http::{
 };
 use xynolog::transport::{BoxFuture, ContentTransport, Upload};
 use xynolog::types::AnchoredTextAnswer;
+use xynolog::types::Binary;
 use xynolog::types::GetAnnotationsResponse;
 use xynolog::types::GetResourceResponse;
 use xynolog::types::PutBinaryRequest;
@@ -140,7 +141,7 @@ impl Form {
             boundary,
             parts: [
                 Bytes::from(before),
-                request.file.clone(),
+                request.file.0.clone(),
                 Bytes::from(after),
             ],
         }
@@ -190,7 +191,7 @@ impl ContentTransport for HttpContentTransport {
         let (progress, reports) = mpsc::unbounded_channel();
         let reported = Arc::new(AtomicU64::new(0));
         let sending = async move {
-            let size = request.file.len();
+            let size = request.file.0.len();
             bus_log(
                 "PUT",
                 "content",
@@ -258,7 +259,7 @@ impl ContentTransport for HttpContentTransport {
                     .await
                     .map_err(|error| self.shared.failed(interrupted(resource_id, &error)))?;
                 Ok(ResourceRepresentation {
-                    data: bytes,
+                    data: Binary(bytes),
                     content_type,
                 })
             })
@@ -415,11 +416,12 @@ fn interrupted(resource_id: &ResourceId, error: &reqwest::Error) -> TransportErr
 mod tests {
     use super::*;
     use xynolog::testing::as_id;
+    use xynolog::types::ByteSource;
 
     fn request() -> PutBinaryRequest {
         PutBinaryRequest {
             name: "A \"quoted\" name".to_owned(),
-            file: Bytes::from_static(&[0, 1, 2, 255]),
+            file: ByteSource(Bytes::from_static(&[0, 1, 2, 255])),
             format: "image/png".to_owned(),
             storage_uri: "file://uploads/a.png".to_owned(),
             entity_types: Some(vec!["Person".to_owned(), "Place".to_owned()]),
@@ -459,7 +461,7 @@ mod tests {
     #[tokio::test]
     async fn the_body_is_the_form_and_its_progress_ends_at_its_length() {
         let mut large = request();
-        large.file = Bytes::from(vec![7u8; UPLOAD_CHUNK * 2 + 10]);
+        large.file = ByteSource(Bytes::from(vec![7u8; UPLOAD_CHUNK * 2 + 10]));
         let form = Form::of(&large);
         let (progress, mut reported) = mpsc::unbounded_channel();
         let body = form.body(progress, Arc::default());

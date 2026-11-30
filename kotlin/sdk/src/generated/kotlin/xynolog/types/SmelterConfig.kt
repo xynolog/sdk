@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -20,6 +21,7 @@ public data class SmelterConfig(
     public val chunking: SmelterChunking,
     /** How many PDFs the Smelter works on at once. Each one under way holds its bytes, a page of a scan in pixels beside the OCR process reading it, and its text and vectors, so whoever starts a Smelter sizes this with the memory it gives it. Every other resource is indexed beside them. */
     public val pdfsAtOnce: Long,
+    @get:JvmExposeBoxed
     public val cursorsPath: CursorsPath,
     /** The port the Smelter answers `/health` on. */
     public val port: Long,
@@ -47,6 +49,7 @@ public data class SmelterConfig(
     public companion object {
         /** A builder of a `SmelterConfig` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(kb: KbIdentity, gatewayUrl: String, identity: ServiceIdentity, archivist: ServiceAddress, embedding: EmbeddingConfig, vectors: VectorsConfig, chunking: SmelterChunking, pdfsAtOnce: Long, cursorsPath: CursorsPath, port: Long, logLevel: LogLevel, logFormat: LogFormat): Builder = Builder(kb, gatewayUrl, identity, archivist, embedding, vectors, chunking, pdfsAtOnce, cursorsPath, port, logLevel, logFormat)
     }
 }

@@ -42,6 +42,7 @@ import xynolog.transport.Frame
 import xynolog.types.BrowseResourcesRequest
 import xynolog.types.CacheState
 import xynolog.types.EnginesWithLimits
+import xynolog.types.PersistedEventId
 import xynolog.types.ResourceSearchFilters
 import java.util.concurrent.CountDownLatch
 import kotlin.time.TimeSource
@@ -168,7 +169,7 @@ class LiveQueriesTest {
         val claude = """{"provider":"anthropic","model":"claude-opus-5-5"}"""
         val world = KbWorld(StandardTestDispatcher(testScheduler), testScheduler.timeSource, answered = false)
         val kb = world.kb
-        fun limitsOf(engines: EnginesWithLimits) = engines.map { it.limits?.contextTokens }
+        fun limitsOf(engines: EnginesWithLimits) = engines.value.map { it.limits?.contextTokens }
 
         val live = world.watch(world.client.browse.engines())
         assertEquals(CacheState.Pending, live.next())
@@ -194,7 +195,7 @@ class LiveQueriesTest {
         // The engines are shown when they are answered, with what has been reported so far: they wait for no holder.
         kb.answer(engines, json("""{"engines":[{"engine":$gemma},{"engine":$claude}]}"""))
         var shown = live.ready().value
-        assertEquals(listOf("gemma2:27b", "claude-opus-5-5"), shown.map { it.engine.model })
+        assertEquals(listOf("gemma2:27b", "claude-opus-5-5"), shown.value.map { it.engine.model })
         assertEquals(listOf(8192.0, null), limitsOf(shown))
 
         // A holder that reports later delays only its own engines' limits.
@@ -214,7 +215,7 @@ class LiveQueriesTest {
         live.nothingFor()
         kb.answer(kb.emitted[4], json("""{"engines":[{"engine":$claude}]}"""))
         shown = live.ready().value
-        assertEquals(listOf("claude-opus-5-5"), shown.map { it.engine.model })
+        assertEquals(listOf("claude-opus-5-5"), shown.value.map { it.engine.model })
         assertEquals(listOf(9.0), limitsOf(shown))
         world.close()
     }
@@ -403,7 +404,7 @@ class LiveQueriesTest {
                 // The save the refetch's answer owed is made either way; the place noted before closing is kept only when
                 // no refetch was owed, and the one noted as it closed never.
                 assertNotNull(storage.get(document))
-                assertEquals(if (owed) emptyMap() else mapOf(RESOURCE to "p-res-1-7"), CoupledBookmarks(storage, lastEventIdKey(KB, PERSON)).load())
+                assertEquals(if (owed) emptyMap() else mapOf(RESOURCE to PersistedEventId("p-res-1-7")), CoupledBookmarks(storage, lastEventIdKey(KB, PERSON)).load().value)
             }
         }
     }

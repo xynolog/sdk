@@ -13,6 +13,7 @@ import xynolog.errors.SignInError
 import xynolog.errors.SignInErrorCode
 import xynolog.session.textClaim
 import xynolog.session.tokenExpiry
+import xynolog.types.AccessToken
 import xynolog.types.SignIn
 import xynolog.types.StoredSession
 import xynolog.types.wireJson
@@ -146,7 +147,7 @@ private class Entry(private val store: SignInStore, private val key: String) : S
         val entry = signInOf(store.read()[key])
         // A sign-in with no refresh token is none: a session that cannot be renewed does not outlive its first access token.
         val refresh = entry?.refreshToken?.takeIf { it.isNotEmpty() } ?: return null
-        return StoredSession(entry.token, refresh, SCRIPT_CLIENT_ID, entry.tokenEndpoint, entry.revocationEndpoint, null)
+        return StoredSession(AccessToken(entry.token), refresh, SCRIPT_CLIENT_ID, entry.tokenEndpoint, entry.revocationEndpoint, null)
     }
 
     /** The entry a renewal leaves: who signed in, at which issuer and where it is renewed stay as the sign-in learned them. */
@@ -171,11 +172,11 @@ private class Entry(private val store: SignInStore, private val key: String) : S
             "the sign-in store keeps what the client $SCRIPT_CLIENT_ID was issued, and this was issued to ${signIn.clientId}"
         }
         // A gateway admits no token from an issuer it does not trust: a token that names no issuer is no sign-in.
-        val issuer = textClaim(signIn.access, "iss")
+        val issuer = textClaim(signIn.access.value, "iss")
             ?: throw SignInError(SignInErrorCode.Exchange, "The sign-in to $key was not kept: its access token names no issuer")
         val learned = SignIn(
-            token = signIn.access,
-            email = textClaim(signIn.access, "email"),
+            token = signIn.access.value,
+            email = textClaim(signIn.access.value, "email"),
             obtainedAt = rfc3339(now()),
             issuer = issuer,
             tokenEndpoint = signIn.tokenEndpoint,
@@ -183,7 +184,7 @@ private class Entry(private val store: SignInStore, private val key: String) : S
         )
         withContext(Dispatchers.IO) {
             store.change { document ->
-                document[key] = written(learned, signIn.access, signIn.refresh)
+                document[key] = written(learned, signIn.access.value, signIn.refresh)
                 true
             }
         }
@@ -195,7 +196,7 @@ private class Entry(private val store: SignInStore, private val key: String) : S
             val before = signInOf(document[key]) ?: return@change false
             // Another program renewed, or signed in again, while this renewal's grant was in flight: its tokens stand.
             // The refresh token alone does not tell, since an issuer that rotates none leaves it as it was.
-            if (before.token != read.access || before.refreshToken != read.refresh) {
+            if (before.token != read.access.value || before.refreshToken != read.refresh) {
                 given = before.token
                 return@change false
             }

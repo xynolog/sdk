@@ -49,7 +49,7 @@ func signedToken(n int) string {
 }
 
 func heldFor(n int) api.StoredSession {
-	return api.StoredSession{Access: signedToken(n), Refresh: fmt.Sprintf("refresh-%d", n), ClientId: ScriptClientID, TokenEndpoint: "http://issuer.example/token"}
+	return api.StoredSession{Access: api.AccessToken(signedToken(n)), Refresh: fmt.Sprintf("refresh-%d", n), ClientId: ScriptClientID, TokenEndpoint: "http://issuer.example/token"}
 }
 
 // Two writers, each renewing its own stack a hundred times, both end holding
@@ -284,7 +284,7 @@ func TestASignInIsKeptAsItsTokenNamesIt(t *testing.T) {
 	if signIn.Email != "a@example.com" || signIn.Issuer != "http://issuer.example/realms/xynolog" || signIn.RevocationEndpoint != optional.Said(held.RevocationEndpoint) {
 		t.Errorf("kept %+v", signIn)
 	}
-	expiry, _ := TokenExpiry(held.Access)
+	expiry, _ := TokenExpiry(string(held.Access))
 	if !signIn.ExpiresAt.Equal(expiry.UTC().Truncate(time.Second)) || signIn.ObtainedAt.IsZero() {
 		t.Errorf("kept as obtained at %s and expiring at %s, want its token's expiry %s", signIn.ObtainedAt, signIn.ExpiresAt, expiry)
 	}
@@ -307,7 +307,7 @@ func TestTheStoreRecordsNoPerson(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if recorded, err := entry.RecordPersonKey(context.Background(), held.Access, PersonKey("did:web:example.org:users:a")); err != nil || recorded {
+	if recorded, err := entry.RecordPersonKey(context.Background(), string(held.Access), PersonKey("did:web:example.org:users:a")); err != nil || recorded {
 		t.Fatalf("the store recorded a person: %v, %v", recorded, err)
 	}
 	if after, err := os.ReadFile(store.path); err != nil || string(after) != string(before) {
@@ -323,7 +323,7 @@ func TestATokenThatNamesNoIssuerIsNotKept(t *testing.T) {
 	store := storeIn(t)
 	payload, _ := json.Marshal(map[string]any{"email": "a@example.com"})
 	held := heldFor(1)
-	held.Access = "eyJhbGciOiJub25lIn0." + base64.RawURLEncoding.EncodeToString(payload) + ".c2ln"
+	held.Access = api.AccessToken("eyJhbGciOiJub25lIn0." + base64.RawURLEncoding.EncodeToString(payload) + ".c2ln")
 	var refused *SignInError
 	if err := store.Entry("local").Keep(context.Background(), held); !errors.As(err, &refused) || refused.Code != api.SignInErrorCodeExchange {
 		t.Errorf("kept, or refused otherwise: %v", err)
@@ -340,7 +340,7 @@ func TestATokenThatNamesNoAddressIsKeptWithoutOne(t *testing.T) {
 	entry := store.Entry("local")
 	payload, _ := json.Marshal(map[string]any{"iss": "http://issuer.example/realms/xynolog", "sub": "an-account"})
 	held := heldFor(1)
-	held.Access = "eyJhbGciOiJub25lIn0." + base64.RawURLEncoding.EncodeToString(payload) + ".c2ln"
+	held.Access = api.AccessToken("eyJhbGciOiJub25lIn0." + base64.RawURLEncoding.EncodeToString(payload) + ".c2ln")
 	if err := entry.Keep(context.Background(), held); err != nil {
 		t.Fatal(err)
 	}
@@ -467,7 +467,7 @@ var renewalStores = map[string]func(t *testing.T) (renewer, another SignInKept, 
 		kept := &MemorySignIn{}
 		return kept, kept, func() (string, string, bool) {
 			held, ok, _ := kept.Held(context.Background())
-			return held.Access, held.Refresh, ok
+			return string(held.Access), held.Refresh, ok
 		}
 	},
 }
@@ -495,7 +495,7 @@ func TestEveryRenewalIsTheTables(t *testing.T) {
 					return "eyJhbGciOiJub25lIn0." + base64.RawURLEncoding.EncodeToString(claims) + ".c2ln"
 				}
 				signIn := func(row tableSignIn) api.StoredSession {
-					return api.StoredSession{Access: token(row.Token), Refresh: *row.RefreshToken, ClientId: ScriptClientID, TokenEndpoint: s.issuer.URL + "/token"}
+					return api.StoredSession{Access: api.AccessToken(token(row.Token)), Refresh: *row.RefreshToken, ClientId: ScriptClientID, TokenEndpoint: s.issuer.URL + "/token"}
 				}
 				if err := another.Keep(ctx, signIn(c.Kept)); err != nil {
 					t.Fatal(err)

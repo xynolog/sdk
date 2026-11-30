@@ -537,8 +537,9 @@ fn each_load_of_the_places_keeps_what_the_table_says() {
         storage.set(&key, &stored_text(case)).expect("stored");
         let kept: BTreeMap<String, Value> = CoupledBookmarks::new(storage, &key)
             .load()
+            .0
             .into_iter()
-            .map(|(scope, id)| (scope.as_str().to_owned(), Value::String(id)))
+            .map(|(scope, id)| (scope.as_str().to_owned(), Value::String(id.0)))
             .collect();
         let expected: BTreeMap<String, Value> = case["kept"]
             .as_object()

@@ -26,12 +26,12 @@ use xynolog::testing::{
 use xynolog::timing::ERRORS_KEPT_FOR_FIRST_READER_COUNT;
 use xynolog::transport::{ContentTransport, Events, Failures, Transport};
 use xynolog::types::ConnectionState;
+use xynolog::types::{AccessToken, Binary, ByteSource, ResourceRepresentation, StoredSession};
 use xynolog::types::{
     AnchoredTextAnswer, GatherResourceOptions, HttpEndpoint, HttpEndpointProtocol, KbEndpoint,
     KbTarget, KnowledgeBase, PutBinaryRequest, ResourceId, UploadProgress, UploadProgressFinished,
     UploadProgressProgress, UploadProgressStarted, UserResponse,
 };
-use xynolog::types::{ResourceRepresentation, StoredSession};
 
 fn message(error: XynologError) -> String {
     match error {
@@ -105,7 +105,7 @@ async fn a_test_client_is_built_over_what_the_test_gives_it() {
     content.seed(
         &as_id("res-1"),
         ResourceRepresentation {
-            data: bytes::Bytes::from_static(b"hello"),
+            data: Binary(bytes::Bytes::from_static(b"hello")),
             content_type: "text/plain".to_owned(),
         },
     );
@@ -218,7 +218,7 @@ async fn a_test_session_holds_the_token_its_storage_held_and_then_the_one_the_te
         storage.as_ref(),
         "mine",
         &StoredSession {
-            access: stored.clone(),
+            access: AccessToken(stored.clone()),
             refresh: "r".to_owned(),
             client_id: "xynolog-cli".to_owned(),
             token_endpoint: "https://issuer.test/token".to_owned(),
@@ -313,7 +313,7 @@ impl Asked {
             self.storage.as_ref(),
             kb_id,
             &StoredSession {
-                access: token(),
+                access: AccessToken(token()),
                 refresh: "r".to_owned(),
                 client_id: "xynolog-browser".to_owned(),
                 token_endpoint: "https://issuer.test/token".to_owned(),
@@ -472,7 +472,7 @@ async fn scripted_sessions_can_refuse_to_build_and_keep_what_was_revoked() {
     assert_eq!(sessions.transports("kb-a").len(), 1);
 
     let stored = StoredSession {
-        access: "a".to_owned(),
+        access: AccessToken("a".to_owned()),
         refresh: "r".to_owned(),
         client_id: "xynolog-browser".to_owned(),
         token_endpoint: "https://issuer.test/token".to_owned(),
@@ -607,7 +607,7 @@ async fn an_upload_to_the_content_double_reports_its_size_its_bytes_and_the_reso
     let content = InMemoryContent::new();
     let mut upload = content.put_binary(PutBinaryRequest::new(
         "Notes",
-        bytes::Bytes::from_static(b"some notes"),
+        ByteSource(bytes::Bytes::from_static(b"some notes")),
         "text/plain",
         "file://notes.txt",
     ));

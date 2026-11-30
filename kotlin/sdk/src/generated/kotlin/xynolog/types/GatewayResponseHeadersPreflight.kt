@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -8,6 +9,7 @@ import kotlinx.serialization.Serializable
 /** How the gateway answers an `OPTIONS` request. */
 @Serializable
 public data class GatewayResponseHeadersPreflight(
+    @get:JvmExposeBoxed
     public val status: HttpStatus,
     /** Each header it carries beside those of `every`, and its value. */
     public val headers: kotlin.collections.List<GatewayResponseHeadersPreflightHeadersItem>,
@@ -29,6 +31,7 @@ public data class GatewayResponseHeadersPreflight(
     public companion object {
         /** A builder of a `GatewayResponseHeadersPreflight` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(status: HttpStatus, headers: kotlin.collections.List<GatewayResponseHeadersPreflightHeadersItem>, echoes: kotlin.collections.List<GatewayResponseHeadersPreflightEchoesItem>, vary: String): Builder = Builder(status, headers, echoes, vary)
     }
 }

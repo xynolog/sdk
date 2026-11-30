@@ -57,7 +57,7 @@ import java.util.concurrent.CompletableFuture
 /** The engines with each reported engine's limits on its entries. */
 private fun joined(engines: List<EngineEntry>, reported: List<EngineLimits>): EnginesWithLimits {
     val byEngine = reported.reversed().associate { it.engine to it.limits }
-    return engines.map { entry -> EngineWithLimits(engine = entry.engine, jobs = entry.jobs, limits = byEngine[entry.engine]) }
+    return EnginesWithLimits(engines.map { entry -> EngineWithLimits(engine = entry.engine, jobs = entry.jobs, limits = byEngine[entry.engine]) })
 }
 
 /**
@@ -155,7 +155,7 @@ public class BrowseNamespace internal constructor(private val links: Links, priv
      */
     public suspend fun resourceContent(resourceId: ResourceId): String {
         val read = content.getBinary(resourceId)
-        return decodeRepresentation(read.data, read.contentType)
+        return decodeRepresentation(read.data.value, read.contentType)
     }
 
     /** `resourceContent`, for Java. */

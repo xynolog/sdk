@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -8,6 +9,7 @@ import kotlinx.serialization.Serializable
 /** The Archivist: it keeps the knowledge base's record in its working tree. */
 @Serializable
 public data class StackKnowledgeBaseSpecArchivist(
+    @get:JvmExposeBoxed
     public val image: Image,
     public val resources: Resources,
     /** Where the stack's services reach the Archivist, when that is somewhere the launcher cannot see. Absent, they reach it where the launcher places it. */
@@ -28,6 +30,7 @@ public data class StackKnowledgeBaseSpecArchivist(
     public companion object {
         /** A builder of a `StackKnowledgeBaseSpecArchivist` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(image: Image, resources: Resources): Builder = Builder(image, resources)
     }
 }

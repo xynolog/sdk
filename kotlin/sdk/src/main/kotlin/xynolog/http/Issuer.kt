@@ -25,6 +25,7 @@ import xynolog.signin.SIGN_IN_SCOPE
 import xynolog.signin.SignInKept
 import xynolog.telemetry.futureOf
 import xynolog.transport.Broadcast
+import xynolog.types.AccessToken
 import xynolog.types.DeviceCode
 import xynolog.types.HttpEndpoint
 import xynolog.types.IssuedTokens
@@ -128,7 +129,7 @@ internal suspend fun refreshAtIssuer(tokenEndpoint: String, clientId: String, re
  */
 public suspend fun renewKept(kept: SignInKept, holding: String?, timing: TransportTiming, http: HttpClient = ownHttp, random: Random = Random.Default): String? {
     val held = kept.held() ?: return null
-    if (held.access != holding && !isTokenExpired(held.access, System.currentTimeMillis() / 1000.0)) return held.access
+    if (held.access.value != holding && !isTokenExpired(held.access.value, System.currentTimeMillis() / 1000.0)) return held.access.value
     var attempts = 0
     val tokens = try {
         retryWithBackoff(Timings.REFRESH_RETRY, { REFRESH.retryable(RetryFacts(status = (it as? SignInError)?.status, method = "POST", keyed = false)) }, random) {
@@ -265,7 +266,7 @@ public suspend fun signInDevice(kb: KbTarget, kept: SignInKept, timing: Transpor
         throw SignInError(SignInErrorCode.Discovery, invalid.message ?: "Invalid KB hostname")
     }
     val (issuer, tokens) = signInWithDeviceGrant(baseUrl, timing, http, clock, onCode)
-    kept.keep(StoredSession(tokens.access, tokens.refresh, SCRIPT_CLIENT_ID, issuer.token, issuer.revocation, null))
+    kept.keep(StoredSession(AccessToken(tokens.access), tokens.refresh, SCRIPT_CLIENT_ID, issuer.token, issuer.revocation, null))
 }
 
 /** `signInDevice`, for Java, on `context`. */

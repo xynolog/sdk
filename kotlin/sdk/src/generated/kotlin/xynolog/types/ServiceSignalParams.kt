@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -14,6 +15,7 @@ public data class ServiceSignalParams(
     public val target: LocalTarget,
     /** The container runtime to ask, as --runtime names it. Absent: the one the stack's record names, else the first installed one. */
     public val runtime: Runtime? = null,
+    @get:JvmExposeBoxed
     public val instance: RunInstance,
     /** term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled. */
     public val signal: ServiceSignalParamsSignal,
@@ -35,6 +37,7 @@ public data class ServiceSignalParams(
     public companion object {
         /** A builder of a `ServiceSignalParams` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(apiVersion: ApiVersion, target: LocalTarget, instance: RunInstance, signal: ServiceSignalParamsSignal): Builder = Builder(apiVersion, target, instance, signal)
     }
 }

@@ -1,7 +1,15 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
+import kotlinx.serialization.Serializable
+
 /** An access token, as its issuer issued it: short-lived, and what a session's transport sends as a Bearer token. Opaque to a client, which reads nothing in it but its expiry. */
-public typealias AccessToken = String
+@Serializable
+@JvmExposeBoxed
+@JvmInline
+public value class AccessToken(
+    public val value: String,
+)

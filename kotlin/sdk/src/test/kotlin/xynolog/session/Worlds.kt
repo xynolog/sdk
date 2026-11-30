@@ -24,6 +24,7 @@ import xynolog.errors.XynologError
 import xynolog.signin.MemorySignIn
 import xynolog.signin.SCRIPT_CLIENT_ID
 import xynolog.signin.SignInKept
+import xynolog.types.AccessToken
 import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
 import xynolog.types.KbTarget
@@ -75,7 +76,7 @@ internal val TARGET = KbTarget(id = "kb-alpha", label = "Alpha", endpoint = Http
  * are spent.
  */
 internal class SessionWorld(kept: String? = null, renewals: List<Any?> = emptyList(), validations: List<Any> = emptyList()) {
-    val kept = MemorySignIn(kept?.let { StoredSession(it, "a-refresh-token", SCRIPT_CLIENT_ID, "https://issuer.test/token", null, null) })
+    val kept = MemorySignIn(kept?.let { StoredSession(AccessToken(it), "a-refresh-token", SCRIPT_CLIENT_ID, "https://issuer.test/token", null, null) })
 
     /** Whether the session's reads of its sign-in fail, as a store's that cannot be read do. What is kept stays kept. */
     @Volatile

@@ -22,6 +22,7 @@ import xynolog.cache.PERSISTED_QUERIES
 import xynolog.registry.KeptQuery
 import xynolog.registry.lastEventIdKey
 import xynolog.sameJson
+import xynolog.types.PersistedEventId
 import xynolog.types.wireJson
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
@@ -195,7 +196,7 @@ class CacheCasesTest {
             val storage = MemoryStorage()
             storage.set("${prefixOf("lastEventIdKeyPrefix")}$KB.$PERSON", textOf(case))
             val kept = CoupledBookmarks(storage, lastEventIdKey(KB, PERSON)).load()
-            assertEquals(case.getValue("kept").jsonObject.mapValues { it.value.jsonPrimitive.content }, kept.mapKeys { it.key.value })
+            assertEquals(case.getValue("kept").jsonObject.mapValues { PersistedEventId(it.value.jsonPrimitive.content) }, kept.value.mapKeys { it.key.value })
         }
     }
 }

@@ -23,6 +23,7 @@ import org.junit.jupiter.api.io.TempDir
 import xynolog.Spec
 import xynolog.TransportTiming
 import xynolog.http.renewKept
+import xynolog.types.AccessToken
 import xynolog.types.StoredSession
 import xynolog.types.wireJson
 import java.io.BufferedReader
@@ -111,7 +112,7 @@ class SignInStoreTest {
         },
         "MemorySignIn" to { _ ->
             val kept = MemorySignIn()
-            Stores(kept, kept) { kept.held()?.let { it.access to it.refresh } }
+            Stores(kept, kept) { kept.held()?.let { it.access.value to it.refresh } }
         },
     )
 
@@ -148,7 +149,7 @@ class SignInStoreTest {
             fun signIn(stated: JsonElement): StoredSession {
                 stated as JsonObject
                 return StoredSession(
-                    access = named(stated.getValue("token").jsonPrimitive.content),
+                    access = AccessToken(named(stated.getValue("token").jsonPrimitive.content)),
                     refresh = stated.getValue("refreshToken").jsonPrimitive.content,
                     clientId = SCRIPT_CLIENT_ID,
                     tokenEndpoint = issuer.tokenEndpoint,
@@ -281,7 +282,7 @@ class SignInStoreTest {
     }
 
     private fun held(access: String, refresh: String = "refresh-1", revocation: String? = "$ISSUER/revoke") =
-        StoredSession(access, refresh, SCRIPT_CLIENT_ID, "$ISSUER/token", revocation, null)
+        StoredSession(AccessToken(access), refresh, SCRIPT_CLIENT_ID, "$ISSUER/token", revocation, null)
 
     private fun entryOf(path: Path, key: String): JsonObject = SignInStore(path).read().getValue(key).jsonObject
 
@@ -397,7 +398,7 @@ class SignInStoreTest {
         val kept = SignInStore(path).entry("local")
         // What another client was issued would be renewed here as the wrong client.
         val wrongClient = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { kept.keep(StoredSession(signedIn(1), "r", "xynolog-browser", "$ISSUER/token", null, null)) }
+            runBlocking { kept.keep(StoredSession(AccessToken(signedIn(1)), "r", "xynolog-browser", "$ISSUER/token", null, null)) }
         }
         assertTrue(wrongClient.message!!.contains("xynolog-browser"))
         // A gateway admits no token from an issuer it does not trust.
@@ -473,7 +474,7 @@ class SignInStoreTest {
         fun stored(token: String) = """{"token": "$token", "refreshToken": "refresh-1", "obtainedAt": "x", "issuer": "$ISSUER", "tokenEndpoint": "t"}"""
         Files.writeString(path, """{"empty": ${stored("")}, "held": ${stored("access-1")}}""")
         assertEquals(null, SignInStore(path).entry("empty").held())
-        assertEquals("access-1", SignInStore(path).entry("held").held()?.access)
+        assertEquals("access-1", SignInStore(path).entry("held").held()?.access?.value)
     }
 
     @Test
@@ -514,7 +515,7 @@ class SignInStoreTest {
         val first = held(signedIn(1))
         kept.keep(first)
         val before = SignInStore(path).read()
-        assertFalse(kept.recordPersonKey(first.access, "the key of jo"))
+        assertFalse(kept.recordPersonKey(first.access.value, "the key of jo"))
         assertEquals(before, SignInStore(path).read())
         assertEquals(first, kept.held())
     }
@@ -530,7 +531,7 @@ class SignInStoreTest {
 internal suspend fun namingIsRecordedOnTheSignInAskedAbout(kept: SignInKept) {
     val jo = "the key of jo"
     val ann = "the key of ann"
-    fun signIn(access: String, refresh: String, personKey: String?) = StoredSession(access, refresh, "xynolog-browser", "https://issuer.test/token", null, personKey)
+    fun signIn(access: String, refresh: String, personKey: String?) = StoredSession(AccessToken(access), refresh, "xynolog-browser", "https://issuer.test/token", null, personKey)
 
     // Nothing kept: nothing is recorded, and nothing is written.
     assertFalse(kept.recordPersonKey("a1", jo))

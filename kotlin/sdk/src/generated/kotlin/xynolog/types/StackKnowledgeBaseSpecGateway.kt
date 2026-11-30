@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -8,6 +9,7 @@ import kotlinx.serialization.Serializable
 /** The Gateway: where every client and every service reaches the knowledge base. */
 @Serializable
 public data class StackKnowledgeBaseSpecGateway(
+    @get:JvmExposeBoxed
     public val image: Image,
     public val resources: Resources,
     /** The port the Gateway is published on. */
@@ -28,6 +30,7 @@ public data class StackKnowledgeBaseSpecGateway(
     public companion object {
         /** A builder of a `StackKnowledgeBaseSpecGateway` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(image: Image, resources: Resources, port: Long, publicURL: String): Builder = Builder(image, resources, port, publicURL)
     }
 }

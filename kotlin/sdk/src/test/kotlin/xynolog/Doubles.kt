@@ -143,7 +143,7 @@ internal class Recording :
             "putBinary",
             obj(
                 "name" to JsonPrimitive(request.name),
-                "content" to JsonPrimitive(request.file.toString(Charsets.UTF_8)),
+                "content" to JsonPrimitive(request.file.value.toString(Charsets.UTF_8)),
                 "format" to JsonPrimitive(request.format),
                 "storageUri" to JsonPrimitive(request.storageUri),
                 *listOfNotNull(request.cloneToken?.let { "cloneToken" to JsonPrimitive(it) }, request.archiveOriginal?.let { "archiveOriginal" to JsonPrimitive(it) }).toTypedArray(),

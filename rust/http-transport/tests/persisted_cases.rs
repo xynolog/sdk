@@ -52,7 +52,7 @@ use xynolog::transport::{
     BoxFuture, FailureListener, Failures, Frames, PendingReply, ResourceHold, Transport,
 };
 use xynolog::types::CacheState;
-use xynolog::types::StoredSession;
+use xynolog::types::{AccessToken, StoredSession};
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{
     HttpEndpoint, HttpEndpointProtocol, KbEndpoint, KnowledgeBase, LocalEndpoint,
@@ -288,7 +288,7 @@ fn in_an_hour() -> SystemTime {
 /// endpoint, so a sign-out tells nobody.
 fn sign_in(n: u64, person_key: Option<&str>) -> StoredSession {
     StoredSession {
-        access: jwt(n, in_an_hour()),
+        access: AccessToken(jwt(n, in_an_hour())),
         refresh: format!("refresh-{n}"),
         client_id: "xynolog-browser".to_owned(),
         token_endpoint: "http://127.0.0.1:9/token".to_owned(),
@@ -824,7 +824,7 @@ async fn forgotten_by_the_session(
         storage.as_ref(),
         KB,
         &StoredSession {
-            access: jwt(1, expires),
+            access: AccessToken(jwt(1, expires)),
             token_endpoint: gateway.token_endpoint(),
             ..signed_in
         },

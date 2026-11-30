@@ -145,7 +145,7 @@ type world struct {
 func newWorld(t *testing.T, kept string) *world {
 	w := &world{kept: &xynolog.MemorySignIn{}, token: xynolog.NewVariable("")}
 	if kept != "" {
-		if err := w.kept.Keep(context.Background(), api.StoredSession{Access: kept, Refresh: "a-refresh-token", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
+		if err := w.kept.Keep(context.Background(), api.StoredSession{Access: api.AccessToken(kept), Refresh: "a-refresh-token", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -521,7 +521,7 @@ var refusedAtTheGateway = &xynolog.TransportError{Code: api.TransportErrorCodeUn
 func keptUnexpired(t *testing.T, kept xynolog.SignInKept) string {
 	t.Helper()
 	access := tokenFor(time.Hour, 0)
-	if err := kept.Keep(context.Background(), api.StoredSession{Access: access, Refresh: "a-refresh-token", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
+	if err := kept.Keep(context.Background(), api.StoredSession{Access: api.AccessToken(access), Refresh: "a-refresh-token", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
 		t.Fatal(err)
 	}
 	return access
@@ -1064,7 +1064,7 @@ func (refusesToForget) Forget(context.Context) error { return errors.New("the st
 func TestAnExpiredSignInTheStorageWillNotForgetIsSaidAtTheStart(t *testing.T) {
 	invalidGrant := fromTheIssuer(t, http.StatusBadRequest)
 	kept := refusesToForget{&xynolog.MemorySignIn{}}
-	if err := kept.Keep(context.Background(), api.StoredSession{Access: tokenFor(-time.Hour, 0), Refresh: "a-refresh-token", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
+	if err := kept.Keep(context.Background(), api.StoredSession{Access: api.AccessToken(tokenFor(-time.Hour, 0)), Refresh: "a-refresh-token", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
 		t.Fatal(err)
 	}
 	session, heard, closed := started(t, testClient(), xynolog.SessionConfig{
@@ -1152,7 +1152,7 @@ func TestASignInKeptInMemoryRecordsThePersonOfTheTokenAskedAbout(t *testing.T) {
 // and its transport's, each said once there.
 func TestASessionSaysItsOwnFailuresAndItsTransportsOnOneStream(t *testing.T) {
 	kept := &xynolog.MemorySignIn{}
-	if err := kept.Keep(context.Background(), api.StoredSession{Access: tokenFor(-time.Minute, 0), Refresh: "a-refresh-token", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
+	if err := kept.Keep(context.Background(), api.StoredSession{Access: api.AccessToken(tokenFor(-time.Minute, 0)), Refresh: "a-refresh-token", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
 		t.Fatal(err)
 	}
 	unanswered := fromTheIssuer(t, 0)
@@ -1491,7 +1491,7 @@ func TestASignInUnreadableAtARenewalIsARenewalWithNoAnswer(t *testing.T) {
 		t.Run(row.why, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				kept := &failsAfter{MemorySignIn: &xynolog.MemorySignIn{}, readable: 1}
-				if err := kept.MemorySignIn.Keep(context.Background(), api.StoredSession{Access: tokenFor(row.stored, 0), Refresh: "a-refresh-token", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
+				if err := kept.MemorySignIn.Keep(context.Background(), api.StoredSession{Access: api.AccessToken(tokenFor(row.stored, 0)), Refresh: "a-refresh-token", ClientId: "xynolog-cli", TokenEndpoint: "https://issuer.test/token"}); err != nil {
 					t.Fatal(err)
 				}
 				var mu sync.Mutex

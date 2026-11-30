@@ -33,6 +33,7 @@ import xynolog.storage.MemoryStorage;
 import xynolog.storage.SessionStorage;
 import xynolog.testing.ScriptedSessions;
 import xynolog.testing.SharedStorage;
+import xynolog.types.AccessToken;
 import xynolog.types.DiscoveryAbsent;
 import xynolog.types.DiscoveryAbsentReason;
 import xynolog.types.DiscoveryManaged;
@@ -154,7 +155,7 @@ final class RegistryTest {
     @Test
     void whatARegistryKeepsIsWrittenAndReadFromJava() {
         MemoryStorage storage = new MemoryStorage();
-        StoredSession session = new StoredSession("an-access-token", "a-refresh-token", "xynolog-browser", "https://issuer.test/token", null, null);
+        StoredSession session = StoredSession.builder(new AccessToken("an-access-token"), "a-refresh-token", "xynolog-browser", "https://issuer.test/token").build();
         KeepingKt.storeSession(storage, "kb-a", session);
         assertEquals(session, KeepingKt.storedSession(storage, "kb-a"));
         assertEquals("kb-a", StoredKt.kbOfSessionKey(StoredKt.sessionKey("kb-a")));

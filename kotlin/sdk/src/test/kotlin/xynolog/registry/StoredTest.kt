@@ -26,6 +26,7 @@ import xynolog.signin.namingIsRecordedOnTheSignInAskedAbout
 import xynolog.storage.CachePersistence
 import xynolog.storage.CoupledBookmarks
 import xynolog.storage.MemoryStorage
+import xynolog.types.AccessToken
 import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
 import xynolog.types.KnowledgeBase
@@ -184,10 +185,10 @@ class StoredTest {
     @Test
     fun aStoredSessionIsWrittenWithTheTablesMembersAndNoOthers() {
         val storage = MemoryStorage()
-        storeSession(storage, KB_A, StoredSession("a", "r", "xynolog-browser", "https://issuer.test/token", "https://issuer.test/revoke", "the key of jo"))
+        storeSession(storage, KB_A, StoredSession(AccessToken("a"), "r", "xynolog-browser", "https://issuer.test/token", "https://issuer.test/revoke", "the key of jo"))
         assertEquals(members, Json.parseToJsonElement(checkNotNull(storage.get(sessionKey(KB_A)))).jsonObject.keys)
         // One with no revocation endpoint, and whose person the gateway has not named, is written without either.
-        storeSession(storage, KB_A, StoredSession("a", "r", "xynolog-browser", "https://issuer.test/token"))
+        storeSession(storage, KB_A, StoredSession(AccessToken("a"), "r", "xynolog-browser", "https://issuer.test/token"))
         assertEquals(members - "revocationEndpoint" - "personKey", Json.parseToJsonElement(checkNotNull(storage.get(sessionKey(KB_A)))).jsonObject.keys)
     }
 
@@ -257,7 +258,7 @@ class StoredTest {
         val kept = keptIn(storage, KB_A)
         val keptForJo = PERSISTED_QUERIES.map { cacheKey(KB_A, "the key of jo", it.query.wire) } + lastEventIdKey(KB_A, "the key of jo")
         val keptForOthers = listOf(cacheKey(KB_A, "the key of ann", "resource"), cacheKey(KB_B, "the key of jo", "resource"), lastEventIdKey(KB_B, "the key of jo"))
-        fun signIn(access: String, refresh: String, personKey: String?) = StoredSession(access, refresh, "xynolog-browser", "https://issuer.test/token", null, personKey)
+        fun signIn(access: String, refresh: String, personKey: String?) = StoredSession(AccessToken(access), refresh, "xynolog-browser", "https://issuer.test/token", null, personKey)
 
         // A new sign-in names nobody until its gateway names them: the person the replaced one named is forgotten.
         for (key in keptForJo + keptForOthers) storage.set(key, "{}")
@@ -281,7 +282,7 @@ class StoredTest {
     fun aRenewalIsKeptAgainstWhatIsStoredThen() = runBlocking {
         val storage = MemoryStorage()
         val kept = keptIn(storage, KB_A)
-        val read = StoredSession("a1", "r1", "xynolog-browser", "https://issuer.test/token", null, "the key of jo")
+        val read = StoredSession(AccessToken("a1"), "r1", "xynolog-browser", "https://issuer.test/token", null, "the key of jo")
 
         // A renewal of nothing stored is not kept, and writes nothing.
         assertNull(kept.renewed(read, "a2", "r2"))
@@ -290,11 +291,11 @@ class StoredTest {
         kept.keep(read)
         assertEquals("a2", kept.renewed(read, "a2", "r2"))
         // The renewal keeps whom the sign-in names.
-        assertEquals(read.copy(access = "a2", refresh = "r2"), kept.held())
+        assertEquals(read.copy(access = AccessToken("a2"), refresh = "r2"), kept.held())
 
         // Renewed from what was read before: the renewal stored meanwhile stands.
         assertEquals("a2", kept.renewed(read, "a3", "r3"))
-        assertEquals("a2", checkNotNull(kept.held()).access)
+        assertEquals("a2", checkNotNull(kept.held()).access.value)
 
         kept.forget()
         assertNull(kept.held())

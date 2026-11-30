@@ -41,6 +41,7 @@ import xynolog.storage.CoupledBookmarks
 import xynolog.storage.SessionStorage
 import xynolog.telemetry.futureOf
 import xynolog.transport.Broadcast
+import xynolog.types.AccessToken
 import xynolog.types.BeginAuthorizationOptions
 import xynolog.types.HttpEndpoint
 import xynolog.types.KbTarget
@@ -551,7 +552,7 @@ public suspend fun completeSignIn(
         SignedIn(
             endpoint = pending.target,
             description = identity.description,
-            session = StoredSession(tokens.access, tokens.refresh, BROWSER_CLIENT_ID, pending.issuer.token, pending.issuer.revocation),
+            session = StoredSession(AccessToken(tokens.access), tokens.refresh, BROWSER_CLIENT_ID, pending.issuer.token, pending.issuer.revocation),
             kbId = pending.kbId,
             expectedDid = pending.expectedDid,
             expectedName = pending.expectedName,

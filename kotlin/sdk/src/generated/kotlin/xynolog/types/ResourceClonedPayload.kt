@@ -13,6 +13,7 @@ import xynolog.identifiers.ResourceId
 @JsonIgnoreUnknownKeys
 public data class ResourceClonedPayload(
     public val name: String,
+    @get:JvmExposeBoxed
     public val format: ContentFormat,
     public val contentChecksum: String,
     public val contentByteSize: Long? = null,

@@ -62,14 +62,14 @@ use xynolog::testing::examples::{assert_blocks_are_examples, assert_readme_shows
 use xynolog::timing::{DEVICE_SLOW_DOWN, REFRESH_RETRY, SAVE_DEBOUNCE};
 use xynolog::transport::{BoxFuture, Events, Lagged};
 use xynolog::types::CacheState;
+use xynolog::types::{AccessToken, ClaimOptions, SessionEndReason, StoredSession};
 use xynolog::types::{
     AgentSoftware, Annotation, BeginAuthorizationOptions, DeviceCode, Envelope, FailureClass,
     HttpEndpoint, HttpEndpointProtocol, JobCompleteCommand, JobProgress, KbEndpoint, KbTarget,
     KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter, MarkJobFilterParams, Motivation,
     PendingAuthorization, PrincipalProfileCommand, PutBinaryRequest, QuotedText, TextSpan,
 };
-use xynolog::types::{ClaimOptions, SessionEndReason, StoredSession};
-use xynolog::types::{DiscoveryAbsentReason, JobFailure};
+use xynolog::types::{ByteSource, DiscoveryAbsentReason, JobFailure};
 use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
 use xynolog_http_transport::agent::{AgentSignInError, AgentToken};
 use xynolog_http_transport::client::client;
@@ -565,7 +565,7 @@ impl World {
 
     fn stored(&self, access: &str, refresh: &str) -> StoredSession {
         StoredSession {
-            access: access.to_owned(),
+            access: AccessToken(access.to_owned()),
             refresh: refresh.to_owned(),
             client_id: "xynolog-browser".to_owned(),
             token_endpoint: format!("{}/token", self.issuer()),
@@ -2293,7 +2293,7 @@ async fn a_script_signs_in_by_the_device_grant_and_keeps_the_sign_in() {
     assert_eq!(
         held_by(kept.as_ref()).await,
         Some(StoredSession {
-            access: access.clone(),
+            access: AccessToken(access.clone()),
             refresh: "a-refresh-token".to_owned(),
             client_id: "xynolog-cli".to_owned(),
             token_endpoint: format!("{}/token", world.issuer()),
@@ -2374,7 +2374,7 @@ async fn a_device_sign_in_kept_in_the_launchers_file_is_the_launchers() {
                 .as_ref()
         )
         .await
-        .map(|held| held.access),
+        .map(|held| held.access.0),
         Some(access)
     );
 }
@@ -2694,7 +2694,7 @@ async fn a_registrys_sign_in_registers_the_knowledge_base_under_what_it_says_it_
     assert_eq!(
         stored_session(storage.as_ref(), &outcome.kb.id),
         Some(StoredSession {
-            access: access.clone(),
+            access: AccessToken(access.clone()),
             refresh: "a-refresh-token".to_owned(),
             client_id: "xynolog-browser".to_owned(),
             token_endpoint: format!("{}/token", world.issuer()),
@@ -3718,7 +3718,7 @@ async fn a_resources_bytes_that_never_begin_fail_at_the_deadline_and_an_upload_t
             .yield_
             .resource(PutBinaryRequest::new(
                 "A note",
-                Bytes::from_static(b"hello"),
+                ByteSource(Bytes::from_static(b"hello")),
                 "text/plain",
                 "file://a-note.txt",
             ))
@@ -4333,7 +4333,7 @@ async fn a_first_sign_in_shows_the_code_and_gives_a_session_that_knows_who_it_is
         std::slice::from_ref(&access)
     );
     assert_eq!(
-        held_by(kept.as_ref()).await.map(|held| held.access),
+        held_by(kept.as_ref()).await.map(|held| held.access.0),
         Some(access)
     );
     opened.close().await;
@@ -4536,7 +4536,7 @@ async fn the_application_signs_a_person_in_through_the_loopback_redirect() {
 
     assert_eq!(kb.did, DID_A);
     assert_eq!(
-        stored_session(storage.as_ref(), &kb.id).map(|stored| stored.access),
+        stored_session(storage.as_ref(), &kb.id).map(|stored| stored.access.0),
         Some(access)
     );
 }
