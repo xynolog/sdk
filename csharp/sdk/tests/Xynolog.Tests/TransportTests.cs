@@ -137,7 +137,7 @@ public sealed partial class TransportTests
         var wireFirst = wire.MoveNextAsync().AsTask();
         client.Beckon.Sparkle(AnnotationId.Parse("ann-local"));
         Assert.True(await localFirst);
-        Assert.Equal("ann-local", Assert.IsType<Heard<BeckonSparkleEvent>.Delivered>(local.Current).Payload.AnnotationId.Value);
+        Assert.Equal("ann-local", Assert.IsType<Heard<BeckonSparkleEvent>.Delivered>(local.Current).Frame.Payload.AnnotationId.Value);
         Assert.False(wireFirst.IsCompleted);
         Assert.False(server.Emits.Reader.TryPeek(out _));
 
@@ -147,8 +147,8 @@ public sealed partial class TransportTests
             """ + "\n\n");
         Assert.True(await wireFirst);
         Assert.True(await localNext);
-        var fromWire = Assert.IsType<Heard<BeckonSparkleEvent>.Delivered>(wire.Current);
-        var fromLocal = Assert.IsType<Heard<BeckonSparkleEvent>.Delivered>(local.Current);
+        var fromWire = Assert.IsType<Heard<BeckonSparkleEvent>.Delivered>(wire.Current).Frame;
+        var fromLocal = Assert.IsType<Heard<BeckonSparkleEvent>.Delivered>(local.Current).Frame;
         Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(fromWire.Payload),
             JsonSerializer.SerializeToElement(fromLocal.Payload)));
         Assert.Equal("did:web:example.org:users:ada", fromLocal.UserId?.Value);
@@ -175,10 +175,10 @@ public sealed partial class TransportTests
         var refused = Assert.IsType<Heard<BeckonFocusEvent>.Refused>(frames.Current).Refusal;
         Assert.Equal(("beckon:focus", "payload.resourceId", FrameRefusalReason.Lacks), (refused.Channel, refused.Member, refused.Reason));
         Assert.True(await frames.MoveNextAsync());
-        var delivered = Assert.IsType<Heard<BeckonFocusEvent>.Delivered>(frames.Current);
+        var delivered = Assert.IsType<Heard<BeckonFocusEvent>.Delivered>(frames.Current).Frame;
         Assert.Equal("r1", delivered.Payload.ResourceId.Value);
         Assert.Equal("did:web:example.org:users:ada", delivered.UserId?.Value);
-        Assert.Equal("4bf92f3577b34da6a3ce929d0e0e4736", delivered.Trace.TraceId.ToString());
+        Assert.StartsWith("00-4bf92f3577b34da6a3ce929d0e0e4736-", delivered.Trace?.Traceparent);
     }
 
     [Fact]
@@ -196,8 +196,8 @@ public sealed partial class TransportTests
             """ + "\n\n");
 
         Assert.True(await first);
-        var delivered = Assert.IsType<Heard<BeckonFocusEvent>.Delivered>(frames.Current);
-        Assert.Equal(default(System.Diagnostics.ActivityContext), delivered.Trace);
+        var delivered = Assert.IsType<Heard<BeckonFocusEvent>.Delivered>(frames.Current).Frame;
+        Assert.Null(delivered.Trace);
     }
 
     [Fact]

@@ -30,7 +30,7 @@ import xynolog.channels.Channels
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
-import xynolog.transport.Delivered
+import xynolog.transport.Heard
 import xynolog.transport.Refused
 import xynolog.types.AnchorRect
 import xynolog.types.AnnotationSelector
@@ -237,7 +237,7 @@ class SurfaceTest {
                     val reading = call(client, args) as Typed<*>
                     client.bus.emit(name, sends, null, null)
                     val delivered = when (val heard = withTimeout(5_000) { reading.first() }) {
-                        is Delivered<*> -> heard
+                        is Heard.Delivered<*> -> heard.frame
                         is Refused -> throw AssertionError("a payload on ${heard.channel} was refused: its `${heard.refusal.member}` ${heard.refusal.reason.value}")
                     }
                     // What the reader handed over is what the case's payload is as its channel's type.

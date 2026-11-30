@@ -5026,6 +5026,24 @@ type (
 	CursorsPath = string
 )
 
+// Delivered A frame delivered on a channel, its payload a P, what the channel
+// carries: with its envelope, who emitted it and the trace it was sent under,
+// each absent when the frame carries none.
+type Delivered[P any] struct {
+	// Payload The frame's payload, as its channel's typed read gives it.
+	Payload P `json:"payload"`
+	// CorrelationId The request this frame answers. Present on correlated
+	// replies; absent otherwise.
+	CorrelationId *string `json:"correlationId,omitempty"`
+	// Scope The resource scope it was published on; absent when it names none.
+	Scope *ResourceId `json:"scope,omitempty"`
+	// UserId Who emitted it: the user the gateway stamped on its payload
+	// (bus/registry.json `stamps`).
+	UserId *UserId `json:"userId,omitempty"`
+	// Trace The trace it was sent under (bus/registry.json `trace`).
+	Trace *TraceCarrier `json:"trace,omitempty"`
+}
+
 // DeviceCode What a device-authorization grant (RFC 8628) shows the person
 // signing in: the code they enter, and where.
 type DeviceCode struct {

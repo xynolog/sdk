@@ -30,7 +30,6 @@ import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
-import xynolog.transport.Delivered
 import xynolog.transport.Events
 import xynolog.transport.Frame
 import xynolog.transport.FrameSink
@@ -45,6 +44,7 @@ import xynolog.types.AnchoredTextAnswer
 import xynolog.types.BrowseProfilesRequest
 import xynolog.types.BusPingMessage
 import xynolog.types.ConnectionState
+import xynolog.types.Delivered
 import xynolog.types.EmptyObject
 import xynolog.types.Fault
 import xynolog.types.FrameAddEntityTypeCommand
@@ -127,7 +127,7 @@ private fun added(tag: String): FrameAddEntityTypeCommand = decoded(Channels.FRA
 
 /** This as the frame it is; a test that reads a refusal here fails. */
 private fun <P> Heard<P>.delivered(): Delivered<P> = when (this) {
-    is Delivered -> this
+    is Heard.Delivered -> frame
     is Refused -> throw AssertionError("refused: $this")
 }
 
@@ -146,8 +146,9 @@ class BusTest {
         val frames = Bus(wire).frames(Channels.FRAME_ADD_ENTITY_TYPE)
         val trace = TraceCarrier("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
         wire.deliver(Frame("frame:add-entity-type", json("""{"tag":"Person","_userId":"$ALICE","$TRACE_FIELD":{"traceparent":"${trace.traceparent}"}}"""), "c-1", null, trace))
-        val delivered = withTimeout(5_000) { frames.first() }.delivered()
-        assertEquals("delivered", delivered.status)
+        val heard = withTimeout(5_000) { frames.first() }
+        assertEquals("delivered", heard.status)
+        val delivered = heard.delivered()
         assertEquals("Person", delivered.payload.tag)
         // A stamp its payload declares is the payload's own, and kept.
         assertEquals(UserId.parse(ALICE), delivered.payload.userId)

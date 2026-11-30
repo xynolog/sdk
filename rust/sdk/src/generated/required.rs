@@ -6089,6 +6089,28 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "Delivered",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["payload"],
+            members: &[
+                (
+                    "correlationId",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                ("scope", reference("ResourceId")),
+                ("trace", reference("TraceCarrier")),
+                ("userId", reference("UserId")),
+            ],
+            closed: Some(&["correlationId", "payload", "scope", "trace", "userId"]),
+            ..NONE
+        },
+    ),
+    (
         "DeviceCode",
         Shape {
             kinds: Some(&[Kind::Object]),

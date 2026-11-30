@@ -670,7 +670,7 @@ runCases root = do
   shapeCases root
   textCases root
   clientTypesCensusCases root
-  putStrLn "PASS Delivered and CacheState have their schemas' members"
+  putStrLn "PASS CacheState has its schema's members"
   tokenStorageCases root
   signInStoreCases root
   clientAssertionCases root

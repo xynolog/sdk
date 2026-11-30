@@ -8,7 +8,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { asDeclared, Bus, Refused, type Delivered, type Heard } from '../bus';
+import { asDeclared, Bus, Refused, type Heard } from '../bus';
+import type { Delivered } from '../types';
 import { BRIDGED_CHANNELS } from '../bridging';
 import { FaultyTransport } from '../faulty-transport';
 import { EventBus } from '../event-bus';
@@ -48,7 +49,7 @@ function collect<T>(observable: Observable<T>): {
 
 /** `heard` as the frame it is; a test that reads a refusal here fails. */
 function delivered<T>(heard: Heard<T>): Delivered<T> {
-  if (heard.status === 'refused')
+  if (heard instanceof Refused)
     throw new Error(
       `refused: ${heard.refusal.channel}, its \`${heard.refusal.member}\` ${heard.refusal.reason}`,
     );
@@ -72,13 +73,12 @@ describe('Bus.frames: a channel of no scope', () => {
       seen
         .map(delivered)
         .map((frame) => [
-          frame.status,
           frame.correlationId,
           frame.userId,
           frame.scope,
           frame.payload.annotationId,
         ]),
-    ).toEqual([['delivered', 'c-1', ALICE, undefined, 'ann-1']]);
+    ).toEqual([['c-1', ALICE, undefined, 'ann-1']]);
   });
 
   it('leaves out of a payload a stamp its channel does not declare, and keeps one it does', () => {
@@ -180,7 +180,6 @@ describe("Bus.frames: a payload that is not its channel's", () => {
           payload: lacking,
         }),
       );
-      expect(refused?.status).toBe('refused');
       expect(next !== undefined && delivered(next).payload).toEqual(failed);
       // The reader is told, and nothing is said in its place.
       expect(warned).not.toHaveBeenCalled();

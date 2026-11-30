@@ -22,7 +22,7 @@ import xynolog.errors.XynologError
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.transport.Carried
-import xynolog.transport.Delivered
+import xynolog.transport.Heard
 import xynolog.transport.Refused
 import xynolog.transport.Variable
 import xynolog.transport.Watched
@@ -155,11 +155,11 @@ public class MarkStateUnit @JvmExposeBoxed constructor(private val client: Xynol
     private fun heard(carried: Carried) {
         when (carried.channel) {
             Channels.MARK_REQUESTED.name -> when (val request = heard(Channels.MARK_REQUESTED, carried)) {
-                is Delivered -> if (request.payload.source == resourceId) pending.set(PendingAnnotation(request.payload.selector, request.payload.motivation))
+                is Heard.Delivered -> if (request.frame.payload.source == resourceId) pending.set(PendingAnnotation(request.frame.payload.selector, request.frame.payload.motivation))
                 is Refused -> Unit
             }
             Channels.MARK_SUBMIT.name -> when (val submission = heard(Channels.MARK_SUBMIT, carried)) {
-                is Delivered -> if (submission.payload.source == resourceId) tasks.run { create(submission.payload) }
+                is Heard.Delivered -> if (submission.frame.payload.source == resourceId) tasks.run { create(submission.frame.payload) }
                 is Refused -> Unit
             }
         }

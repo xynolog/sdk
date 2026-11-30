@@ -3,9 +3,8 @@ import Testing
 
 @testable import Xynolog
 
-// JobEvent, CacheState and Delivered, generic and written by hand, held to their
-// schemas in protocol/specs/src/client/types: a member or a branch either side gains or loses
-// fails.
+// JobEvent and CacheState, generic and written by hand, held to their schemas in
+// protocol/specs/src/client/types: a member or a branch either side gains or loses fails.
 
 private func properties(_ schema: JSONValue) throws -> Set<String> {
   Set(try required(schema.object, "properties").object.keys)
@@ -50,13 +49,6 @@ private func events() throws -> [JobEvent<Int>] {
   let data = try required(required(#require(told["refused"]).object, "properties").object, "data")
   let refused = RefusedFrame(channel: "", member: "", reason: .lacks)
   #expect(Set(Mirror(reflecting: refused).children.compactMap(\.label)) == (try properties(data)))
-}
-
-@Test func deliveredHasTheSchemasMembers() throws {
-  let delivered = Delivered(payload: 0, correlationId: nil, scope: nil, userId: nil, trace: nil)
-  #expect(
-    Set(Mirror(reflecting: delivered).children.compactMap(\.label))
-      == (try properties(Spec.read("client/types/Delivered.json"))))
 }
 
 private struct CacheFailure: Error {}

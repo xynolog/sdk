@@ -907,13 +907,13 @@ transport is held with `async with`. Its stream opens inside, once there is
 a token, and everything it started has ended on the way out.
 
 ```python
-from xynolog.bus import Bus, Delivered
+from xynolog.bus import Bus
 from xynolog.channels import BRIDGED_CHANNELS, MARK_ADDED
 from xynolog.errors import BusRequestError
 from xynolog.http import HttpTransport
 from xynolog.identifiers import ResourceId
 from xynolog.operations import BROWSE_RESOURCE_REQUESTED
-from xynolog.types import BrowseResourceRequest, FrameRefusal
+from xynolog.types import BrowseResourceRequest, Delivered, FrameRefusal
 from xynolog.watched import Variable
 
 

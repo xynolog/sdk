@@ -72,8 +72,10 @@ the coming release's, and gathers its changes as they land.
   `deliveredTrace`, each absent when the frame carries none. It held
   `deliveredFrame`, the frame as it came, and `emittedBy`. A reader of the
   frame as it came reads the transport's frames.
-- `Delivered` is held to its schema by the client types census, beside
-  `CacheState`.
+- `Delivered` is generated from Protocol's `client/types/Delivered.json`, and
+  `Xynolog.Types` exports it beside every other model, as `Xynolog.Bus`
+  still does; it reads as well as writes (`FromJSON` where its payload is)
+  and refuses a member the schema does not state. Its census is gone.
 - `JobEvent`'s type variable is `c`, the type parameter `C` Protocol states
   for a delegation's completion. It was `completion`, a rule of the
   generator's own. What a `JobEvent` holds is unchanged.

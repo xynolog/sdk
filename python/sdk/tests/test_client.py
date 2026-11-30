@@ -17,7 +17,7 @@ from kb import refusing, silent
 from pydantic import JsonValue
 from spec import JsonObject
 
-from xynolog.bus import Bus, Delivered
+from xynolog.bus import Bus
 from xynolog.channels import BRIDGED_CHANNELS, JOB_QUEUED
 from xynolog.client import ClientTiming, XynologClient
 from xynolog.errors import BusRequestError, TransportError, XynologError
@@ -36,6 +36,7 @@ from xynolog.transport import (
 )
 from xynolog.types import (
     AnchoredTextAbsent,
+    Delivered,
     EngineWithLimits,
     FrameRefusal,
     GatheredContext,

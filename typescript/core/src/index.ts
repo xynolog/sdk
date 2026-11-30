@@ -302,7 +302,6 @@ export {
   Refused,
   asDeclared,
   type BusPrimitive,
-  type Delivered,
   type Heard,
 } from './bus';
 // The client's deadlines, retry budgets and stream cadence, generated from

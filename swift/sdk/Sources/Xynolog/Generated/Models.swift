@@ -7324,6 +7324,50 @@ public struct CreateResourceResponse: Codable, Sendable, Hashable {
 
 public typealias CursorsPath = String
 
+public struct Delivered<P: Sendable>: Sendable {
+  public var payload: P
+  public var correlationId: String?
+  public var scope: ResourceId?
+  public var userId: UserId?
+  public var trace: TraceCarrier?
+  public init(
+    payload: P, correlationId: String? = nil, scope: ResourceId? = nil, userId: UserId? = nil,
+    trace: TraceCarrier? = nil
+  ) {
+    self.payload = payload
+    self.correlationId = correlationId
+    self.scope = scope
+    self.userId = userId
+    self.trace = trace
+  }
+}
+
+extension Delivered: Codable where P: Codable {
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["payload", "correlationId", "scope", "userId", "trace"], in: "Delivered")
+    self.payload = try c.value("payload")
+    self.correlationId = try c.ifPresent("correlationId")
+    self.scope = try c.ifPresent("scope")
+    self.userId = try c.ifPresent("userId")
+    self.trace = try c.ifPresent("trace")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.payload, as: "payload")
+    try c.encodeIfPresent(self.correlationId, as: "correlationId")
+    try c.encodeIfPresent(self.scope, as: "scope")
+    try c.encodeIfPresent(self.userId, as: "userId")
+    try c.encodeIfPresent(self.trace, as: "trace")
+  }
+}
+
+extension Delivered: Equatable where P: Equatable {
+}
+
+extension Delivered: Hashable where P: Hashable {
+}
+
 public struct DeviceCode: Codable, Sendable, Hashable {
   public var userCode: String
   public var verificationUri: String
@@ -28958,6 +29002,12 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["CreateResourceResponse"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
   shapes["CursorsPath"] = Shape(kinds: [.string], minLength: 1)
+  shapes["Delivered"] = Shape(
+    kinds: [.object], required: ["payload"],
+    members: [
+      "correlationId": Shape(kinds: [.string], minLength: 1), "scope": Shape(ref: "ResourceId"),
+      "trace": Shape(ref: "TraceCarrier"), "userId": Shape(ref: "UserId"),
+    ], closed: ["correlationId", "payload", "scope", "trace", "userId"])
   shapes["DeviceCode"] = Shape(
     kinds: [.object], required: ["userCode", "verificationUri", "expiresIn"],
     members: [

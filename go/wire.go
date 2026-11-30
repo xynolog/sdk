@@ -151,25 +151,13 @@ func failureOf(reply Frame, payload reflect.Type) error {
 
 // ── By type ─────────────────────────────────────────────────────────────
 
-// Delivered is a frame of one channel, its payload decoded.
-type Delivered[P any] struct {
-	Payload P
-	Envelope
-	// UserID is who emitted it, as the gateway stamped it; the zero UserId
-	// when no stamp names one.
-	UserID api.UserId
-	// Trace is the trace the frame was sent under; nil when it was sent
-	// under none.
-	Trace *api.TraceCarrier
-}
-
 // delivered is frame with its payload decoded as P; or, for a payload with a
 // fault as P's, the refusal its channel's reader gives in its place, as every
 // SDK's does: its fault named by its way from the frame.
-func delivered[P any](frame Frame) (Delivered[P], *api.FrameRefusal) {
+func delivered[P any](frame Frame) (api.Delivered[P], *api.FrameRefusal) {
 	read, fault, faulty := payloadAs[P](frame)
 	if faulty {
-		return Delivered[P]{}, refusedPayload(frame, fault)
+		return api.Delivered[P]{}, refusedPayload(frame, fault)
 	}
 	return read, nil
 }
@@ -184,31 +172,37 @@ func refusedPayload(frame Frame, fault api.Fault) *api.FrameRefusal {
 // or, true, the payload's first fault as P's, named from the payload, which
 // is the payload itself for one Go's decoding refuses. What a gateway stamps
 // on a payload is the bus's, and P does not read it unless P declares it.
-func payloadAs[P any](frame Frame) (Delivered[P], api.Fault, bool) {
+func payloadAs[P any](frame Frame) (api.Delivered[P], api.Fault, bool) {
 	read, fault, faulty := required.ReadFramePayload(frame.Payload, reflect.TypeFor[P]())
 	if faulty {
-		return Delivered[P]{}, fault, true
+		return api.Delivered[P]{}, fault, true
 	}
 	var payload P
 	if json.Unmarshal(read, &payload) != nil {
-		return Delivered[P]{}, required.Undecoded, true
+		return api.Delivered[P]{}, required.Undecoded, true
+	}
+	typedFrame := api.Delivered[P]{Payload: payload, Trace: frame.Trace}
+	if frame.CorrelationID != "" {
+		typedFrame.CorrelationId = &frame.CorrelationID
+	}
+	if !frame.Scope.IsZero() {
+		typedFrame.Scope = &frame.Scope
 	}
 	var stamped map[string]json.RawMessage
-	var userID api.UserId
 	var user string
 	if json.Unmarshal(frame.Payload, &stamped) == nil && json.Unmarshal(stamped[bus.UserField], &user) == nil {
 		if parsed, err := api.ParseUserId(user); err == nil {
-			userID = parsed
+			typedFrame.UserId = &parsed
 		}
 	}
-	return Delivered[P]{Payload: payload, Envelope: frame.Envelope, UserID: userID, Trace: frame.Trace}, api.Fault{}, false
+	return typedFrame, api.Fault{}, false
 }
 
 // typed is frames, each with its payload decoded as P. One whose payload is
 // not P's is given as its *api.FrameRefusal, as is the refusal of one its
 // transport refused, and the frames after it follow.
-func typed[P any](frames iter.Seq2[Frame, error]) iter.Seq2[Delivered[P], error] {
-	return func(yield func(Delivered[P], error) bool) {
+func typed[P any](frames iter.Seq2[Frame, error]) iter.Seq2[api.Delivered[P], error] {
+	return func(yield func(api.Delivered[P], error) bool) {
 		for frame, refused := range frames {
 			if !yield(heardAs[P](frame, refused)) {
 				return
@@ -219,13 +213,13 @@ func typed[P any](frames iter.Seq2[Frame, error]) iter.Seq2[Delivered[P], error]
 
 // heardAs is a frame read as P's, or the *api.FrameRefusal given in its place:
 // the one its transport delivered, or its payload's as P's.
-func heardAs[P any](frame Frame, refused error) (Delivered[P], error) {
+func heardAs[P any](frame Frame, refused error) (api.Delivered[P], error) {
 	if refused != nil {
-		return Delivered[P]{}, refused
+		return api.Delivered[P]{}, refused
 	}
 	read, refusal := delivered[P](frame)
 	if refusal != nil {
-		return Delivered[P]{}, refusal
+		return api.Delivered[P]{}, refusal
 	}
 	return read, nil
 }
@@ -263,7 +257,7 @@ func Emit[P any](ctx context.Context, w *Wire, c bus.Emittable[P], payload P, en
 // never deliver is refused, as unsubscribed. A channel a resource's scope
 // carries is read for a resource (FramesOf), and does not compile here, where
 // nothing would be delivered to it.
-func Frames[P any](ctx context.Context, w *Wire, c bus.Global[P]) (iter.Seq2[Delivered[P], error], error) {
+func Frames[P any](ctx context.Context, w *Wire, c bus.Global[P]) (iter.Seq2[api.Delivered[P], error], error) {
 	frames, err := w.transport.Frames(ctx, c.Channel())
 	if err != nil {
 		return nil, err
@@ -276,12 +270,12 @@ func Frames[P any](ctx context.Context, w *Wire, c bus.Global[P]) (iter.Seq2[Del
 // ctx is done. c reaches only a
 // client that holds the resource's scope, so the read holds it while it is
 // read, and is given that resource's frames and no other's.
-func FramesOf[P, E any](ctx context.Context, w *Wire, c bus.Scoped[P, E], resource api.ResourceId) (iter.Seq2[Delivered[P], error], error) {
+func FramesOf[P, E any](ctx context.Context, w *Wire, c bus.Scoped[P, E], resource api.ResourceId) (iter.Seq2[api.Delivered[P], error], error) {
 	frames, err := w.transport.Frames(ctx, c.Channel())
 	if err != nil {
 		return nil, err
 	}
-	return func(yield func(Delivered[P], error) bool) {
+	return func(yield func(api.Delivered[P], error) bool) {
 		release := w.transport.SubscribeToResource(resource)
 		defer release()
 		for frame, refused := range frames {

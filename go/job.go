@@ -23,25 +23,25 @@ type JobNamespace struct {
 
 // Queued is every job:queued from now on, until ctx is done: each a mark job's announcement or
 // a yield job's, as its jobType says.
-func (n *JobNamespace) Queued(ctx context.Context) iter.Seq2[Delivered[api.JobQueuedEvent], error] {
+func (n *JobNamespace) Queued(ctx context.Context) iter.Seq2[api.Delivered[api.JobQueuedEvent], error] {
 	return Published(ctx, n.links.own, bus.JobQueued)
 }
 
 // Progress is every job:report-progress from now on, of every job, until
 // ctx is done.
-func (n *JobNamespace) Progress(ctx context.Context) iter.Seq2[Delivered[api.JobReportProgressCommand], error] {
+func (n *JobNamespace) Progress(ctx context.Context) iter.Seq2[api.Delivered[api.JobReportProgressCommand], error] {
 	return Published(ctx, n.links.own, bus.JobReportProgress)
 }
 
 // Complete is every job:complete from now on, of every job, until ctx is
 // done: each a mark
 // job's completion or a yield job's, as its jobType says.
-func (n *JobNamespace) Complete(ctx context.Context) iter.Seq2[Delivered[api.JobCompleteCommand], error] {
+func (n *JobNamespace) Complete(ctx context.Context) iter.Seq2[api.Delivered[api.JobCompleteCommand], error] {
 	return Published(ctx, n.links.own, bus.JobComplete)
 }
 
 // Fail is every job:fail from now on, of every job, until ctx is done.
-func (n *JobNamespace) Fail(ctx context.Context) iter.Seq2[Delivered[api.JobFailCommand], error] {
+func (n *JobNamespace) Fail(ctx context.Context) iter.Seq2[api.Delivered[api.JobFailCommand], error] {
 	return Published(ctx, n.links.own, bus.JobFail)
 }
 

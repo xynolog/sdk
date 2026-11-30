@@ -1,11 +1,10 @@
 package xynolog_test
 
-// JobEvent, CacheState and Delivered are generic, so they are written by
-// hand, as is Envelope, for its zero values; this census holds each to its
-// schema in protocol/specs/src/client/types. A refusal's members are read
-// off its type, so a member either side gains or loses fails, and
-// CacheState's, Delivered's and Envelope's by the names below, so a field
-// the census does not name fails. JobEvent's and
+// JobEvent and CacheState are generic, so they are written by hand, as is
+// Envelope, for its zero values; this census holds each to its schema in
+// protocol/specs/src/client/types. A refusal's members are read off its
+// type, so a member either side gains or loses fails, and CacheState's and
+// Envelope's by the names below, so a field the census does not name fails. JobEvent's and
 // CacheState's branches are the lists below, since nothing names every type
 // of an interface: a branch the schema gains fails, and one the SDK gains is
 // caught only by its listing here.
@@ -155,19 +154,9 @@ func TestCacheStateHasTheSchemasBranchesEachOfItsMembers(t *testing.T) {
 	}
 }
 
-// deliveredMembers is the schema's name for each field of a Delivered, which
-// has no JSON form to read it by, an embedded Envelope's fields among them.
-var deliveredMembers = map[string]string{
-	"Payload":       "payload",
-	"CorrelationID": "correlationId",
-	"Scope":         "scope",
-	"UserID":        "userId",
-	"Trace":         "trace",
-}
-
 // envelopeMembers is the schema's name for each field of an Envelope, which
 // is written by hand so that a frame on no scope or no request holds zero
-// values, as Delivered's UserID does, where api.Envelope holds nil pointers.
+// values, where api.Envelope holds nil pointers.
 var envelopeMembers = map[string]string{
 	"CorrelationID": "correlationId",
 	"Scope":         "scope",
@@ -204,10 +193,6 @@ func heldToSchema(t *testing.T, name string, typ reflect.Type, census map[string
 	if want := sortedKeys(schema.Properties); !slices.Equal(members, want) {
 		t.Fatalf("%s holds %v, and the schema states %v", name, members, want)
 	}
-}
-
-func TestDeliveredHasTheSchemasMembers(t *testing.T) {
-	heldToSchema(t, "Delivered", reflect.TypeFor[xynolog.Delivered[any]](), deliveredMembers)
 }
 
 func TestEnvelopeHasTheSchemasMembers(t *testing.T) {

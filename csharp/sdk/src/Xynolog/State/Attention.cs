@@ -129,11 +129,11 @@ public sealed class BeckonStateUnit : IStateUnit
                 // A frame refused, or one whose payload is not its channel's, is nobody's to act on.
                 if (carried.Channel == BusChannels.BrowseClick.Name)
                 {
-                    if (Bus.HeardOf<BrowseClickEvent>(carried) is Heard<BrowseClickEvent>.Delivered click) Focus(click.Payload.AnnotationId);
+                    if (Bus.HeardOf<BrowseClickEvent>(carried) is Heard<BrowseClickEvent>.Delivered click) Focus(click.Frame.Payload.AnnotationId);
                 }
                 else if (Bus.HeardOf<BeckonHoverEvent>(carried) is Heard<BeckonHoverEvent>.Delivered hover)
                 {
-                    var annotation = hover.Payload.AnnotationId;
+                    var annotation = hover.Frame.Payload.AnnotationId;
                     HoveredAnnotationId.Set(annotation);
                     if (annotation is { } id)
                         client.Bus.Emit(BusChannels.BeckonSparkle, new BeckonSparkleEvent { AnnotationId = id });

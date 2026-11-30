@@ -220,7 +220,7 @@ public sealed class Claims
                     if (wakes) Wake();
                 }
                 // A refused frame, or one whose payload is not its channel's, names no job to cancel.
-                else if (carried is ReceivedBusFrame received && Bus.HeardOf<JobCancelRequest>(received) is Heard<JobCancelRequest>.Delivered { Payload: var requested })
+                else if (carried is ReceivedBusFrame received && Bus.HeardOf<JobCancelRequest>(received) is Heard<JobCancelRequest>.Delivered { Frame.Payload: var requested })
                 {
                     lock (gate)
                     {

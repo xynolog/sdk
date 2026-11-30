@@ -41,7 +41,6 @@ import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.telemetry.callersTrace
 import xynolog.transport.Carried
-import xynolog.transport.Delivered
 import xynolog.transport.Heard
 import xynolog.transport.Refused
 import xynolog.types.Fault
@@ -180,7 +179,7 @@ private class Follower<C : JobCompleteCommand>(
                     is Woke.Arrived -> {
                         val carried = woke.carried ?: throw BusRequestError(BusRequestErrorCode.Closed, "The client closed while it was following a job")
                         val said: Any = when (val read = heardIn(carried)) {
-                            is Delivered -> read.payload
+                            is Heard.Delivered -> read.frame.payload
                             is Refused -> read
                         }
                         if (jobId == null) held += said else heard += said

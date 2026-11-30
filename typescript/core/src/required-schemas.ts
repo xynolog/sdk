@@ -3808,6 +3808,17 @@ export const REQUIRED_SCHEMAS: {
     members: { resourceId: { ref: 'ResourceId' } },
   },
   CursorsPath: { kinds: ['string'], minLength: 1 },
+  Delivered: {
+    kinds: ['object'],
+    required: ['payload'],
+    members: {
+      correlationId: { kinds: ['string'], minLength: 1 },
+      scope: { ref: 'ResourceId' },
+      trace: { ref: 'TraceCarrier' },
+      userId: { ref: 'UserId' },
+    },
+    closed: ['correlationId', 'payload', 'scope', 'trace', 'userId'],
+  },
   DeviceCode: {
     kinds: ['object'],
     required: ['userCode', 'verificationUri', 'expiresIn'],

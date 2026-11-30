@@ -97,7 +97,11 @@ the coming release's, and gathers its changes as they land.
   reads `.response` itself.
 - `BusEnvelope` is Protocol's `Envelope`, where it was BusFrame's envelope
   members, which state the same.
-- `Delivered` is held to its schema by a census.
+- **Breaking:** `Delivered` is generated from Protocol's
+  `client/types/Delivered.json` and exported by `@xynolog/core`, where
+  `bus.ts` declared an interface of its own. It carries no `status`, and
+  neither does `Refused`: a reader tells a refusal from a frame with
+  `instanceof Refused`, as `EventBus.on`'s readers do. Its own census is gone.
 - `@xynolog/react-ui`'s gather step starts at the depth, the number of
   resources and the content choice `gather.resource` takes when they are
   left out, and the reference wizard searches with `match.search`'s limit.

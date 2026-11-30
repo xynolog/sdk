@@ -46,7 +46,7 @@ import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Transport (Carried (..))
 import Xynolog.Internal.Transport qualified as Transport
 import Xynolog.Transport.Facts (userField)
-import Xynolog.Types (BusFrame (..), BusFramePayload (..), ConnectionState (..), Fault (..), FrameRefusal (..), FrameRefusalReason (..), ResourceId, TraceCarrier, UserId)
+import Xynolog.Types (BusFrame (..), BusFramePayload (..), ConnectionState (..), Delivered (..), Fault (..), FrameRefusal (..), FrameRefusalReason (..), ResourceId)
 
 data BusOptions = BusOptions
   { -- | Monotonic nanoseconds in the wait's coordinate system.
@@ -58,17 +58,6 @@ data BusOptions = BusOptions
   }
 
 data Bus = Bus BusOptions Transport.Transport
-
--- | A frame delivered on a channel, its payload decoded: with its envelope, who emitted it and the
--- trace it was sent under, each absent when the frame carries none.
-data Delivered payload = Delivered
-  { deliveredPayload :: payload,
-    deliveredCorrelationId :: Maybe Text,
-    deliveredScope :: Maybe ResourceId,
-    deliveredUserId :: Maybe UserId,
-    deliveredTrace :: Maybe TraceCarrier
-  }
-  deriving (Eq, Show)
 
 data Heard payload = Heard (Delivered payload) | Refused FrameRefusal deriving (Eq, Show)
 

@@ -36,7 +36,6 @@ import xynolog.errors.XynologError
 import xynolog.frame
 import xynolog.sameJson
 import xynolog.transport.Carried
-import xynolog.transport.Delivered
 import xynolog.transport.Frame
 import xynolog.transport.Heard
 import xynolog.transport.Refused
@@ -63,7 +62,7 @@ private const val NAMES_NO_CHANNEL = "{"
 /** The frame each case's line is followed by, read cleanly. */
 private val AFTER = """{"channel": "${READ.name}", "payload": {"resourceId": "after"}}"""
 
-private fun isAfter(heard: Heard<BeckonFocusEvent>): Boolean = heard is Delivered && heard.payload.resourceId.value == "after"
+private fun isAfter(heard: Heard<BeckonFocusEvent>): Boolean = heard is Heard.Delivered && heard.frame.payload.resourceId.value == "after"
 
 private fun isTheFrameAfter(carried: Carried): Boolean = carried is Frame && carried.payload["resourceId"] == JsonPrimitive("after")
 
@@ -97,7 +96,7 @@ private fun <P> typedRead(transport: HttpTransport, channel: Channel<P>): suspen
     val typed = Bus(transport).frames(channel)
     return {
         when (val heard = withTimeout(5_000) { typed.first() }) {
-            is Delivered -> wireJson.encodeToJsonElement(channel.payload, heard.payload)
+            is Heard.Delivered -> wireJson.encodeToJsonElement(channel.payload, heard.frame.payload)
             is Refused -> throw AssertionError("its typed reader refused it: $heard")
         }
     }

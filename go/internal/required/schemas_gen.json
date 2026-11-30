@@ -133,6 +133,7 @@
     "CreateFromTokenOptions": {"kinds":["object"],"required":["token","name","content"],"members":{"archiveOriginal":{"kinds":["boolean"]},"content":{"kinds":["string"]},"name":{"kinds":["string"]},"token":{"kinds":["string"]}},"closed":["archiveOriginal","content","name","token"]},
     "CreateResourceResponse": {"kinds":["object"],"required":["resourceId"],"members":{"resourceId":{"ref":"ResourceId"}}},
     "CursorsPath": {"kinds":["string"],"minLength":1},
+    "Delivered": {"kinds":["object"],"required":["payload"],"members":{"correlationId":{"kinds":["string"],"minLength":1},"scope":{"ref":"ResourceId"},"trace":{"ref":"TraceCarrier"},"userId":{"ref":"UserId"}},"closed":["correlationId","payload","scope","trace","userId"]},
     "DeviceCode": {"kinds":["object"],"required":["userCode","verificationUri","expiresIn"],"members":{"expiresIn":{"kinds":["integer"],"minimum":0},"userCode":{"kinds":["string"]},"verificationUri":{"kinds":["string"]},"verificationUriComplete":{"kinds":["string"]}},"closed":["expiresIn","userCode","verificationUri","verificationUriComplete"]},
     "DirEntry": {"kinds":["object"],"required":["type","name","path","mtime"],"members":{"mtime":{"kinds":["string"]},"name":{"kinds":["string"]},"path":{"kinds":["string"]},"type":{"kinds":["string"],"enum":["dir"]}},"closed":["mtime","name","path","type"]},
     "DirectoryEntry": {"kinds":["object"],"oneOf":[{"ref":"FileEntry"},{"ref":"DirEntry"}],"discriminator":{"property":"type","mapping":{"file":0,"dir":1}}},

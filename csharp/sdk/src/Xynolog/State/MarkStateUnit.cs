@@ -96,10 +96,10 @@ public sealed class MarkStateUnit : IStateUnit
                 // A frame refused, or one whose payload is not its channel's, is nobody's to act on.
                 if (carried.Channel == BusChannels.MarkRequested.Name)
                 {
-                    if (Bus.HeardOf<MarkRequestedEvent>(carried) is Heard<MarkRequestedEvent>.Delivered { Payload: var request } && request.Source == resourceId)
+                    if (Bus.HeardOf<MarkRequestedEvent>(carried) is Heard<MarkRequestedEvent>.Delivered { Frame.Payload: var request } && request.Source == resourceId)
                         PendingAnnotation.Set(new PendingAnnotation { Selector = request.Selector, Motivation = request.Motivation });
                 }
-                else if (Bus.HeardOf<MarkSubmitEvent>(carried) is Heard<MarkSubmitEvent>.Delivered { Payload: var submission } && submission.Source == resourceId)
+                else if (Bus.HeardOf<MarkSubmitEvent>(carried) is Heard<MarkSubmitEvent>.Delivered { Frame.Payload: var submission } && submission.Source == resourceId)
                 {
                     var composed = PendingAnnotation.Value;
                     work.Run(token => CreateAsync(submission, composed, token));

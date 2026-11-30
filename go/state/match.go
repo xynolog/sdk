@@ -37,7 +37,11 @@ func NewMatchStateUnit(client *xynolog.Client) *MatchStateUnit {
 func (u *MatchStateUnit) heard(frame xynolog.Frame, refused error) {
 	asked, err := xynolog.Decoded(bus.MatchSearchRequested.Request(), frame, refused)
 	if err == nil {
-		go u.search(asked.Payload, asked.CorrelationID)
+		var correlationID string
+		if asked.CorrelationId != nil {
+			correlationID = *asked.CorrelationId
+		}
+		go u.search(asked.Payload, correlationID)
 	}
 }
 

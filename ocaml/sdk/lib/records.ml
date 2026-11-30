@@ -1668,6 +1668,54 @@ module Pending_authorization = struct
         ]
 end
 
+module Delivered = struct
+  type 'p t = {
+    payload : 'p;
+    correlation_id : string option;
+    scope : Identifiers.Resource_id.t option;
+    user_id : Identifiers.User_id.t option;
+    trace : Trace_carrier.t option;
+  }
+
+  let of_json :
+      (Yojson.Safe.t -> ('p, Models.fault) result) ->
+      Yojson.Safe.t ->
+      ('p t, Models.fault) result =
+   fun read_p ->
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* payload = required (record read_p) "payload" members in
+        let* correlation_id = optional string "correlationId" members in
+        let* scope =
+          optional
+            (identifier Identifiers.Resource_id.of_string)
+            "scope" members
+        in
+        let* user_id =
+          optional (identifier Identifiers.User_id.of_string) "userId" members
+        in
+        let* trace = optional (record Trace_carrier.of_json) "trace" members in
+        Ok { payload; correlation_id; scope; user_id; trace }
+    | _ -> malformed ""
+
+  let to_json : ('p -> Yojson.Safe.t) -> 'p t -> Yojson.Safe.t =
+   fun write_p ->
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("payload", Some (write_p value.payload));
+          ("correlationId", Option.map json_string value.correlation_id);
+          ( "scope",
+            Option.map (json_id Identifiers.Resource_id.to_string) value.scope
+          );
+          ( "userId",
+            Option.map (json_id Identifiers.User_id.to_string) value.user_id );
+          ("trace", Option.map Trace_carrier.to_json value.trace);
+        ]
+end
+
 module Discovery_read = struct
   type t =
     | Absent of Discovery_absent.t

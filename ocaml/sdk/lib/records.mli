@@ -504,6 +504,23 @@ module Pending_authorization : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Delivered : sig
+  type 'p t = {
+    payload : 'p;
+    correlation_id : string option;
+    scope : Identifiers.Resource_id.t option;
+    user_id : Identifiers.User_id.t option;
+    trace : Trace_carrier.t option;
+  }
+
+  val of_json :
+    (Yojson.Safe.t -> ('p, Models.fault) result) ->
+    Yojson.Safe.t ->
+    ('p t, Models.fault) result
+
+  val to_json : ('p -> Yojson.Safe.t) -> 'p t -> Yojson.Safe.t
+end
+
 module Discovery_read : sig
   type t =
     | Absent of Discovery_absent.t

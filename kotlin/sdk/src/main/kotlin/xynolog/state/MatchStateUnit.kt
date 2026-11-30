@@ -4,7 +4,7 @@ import xynolog.StateUnit
 import xynolog.XynologClient
 import xynolog.channels.Channels
 import xynolog.errors.XynologError
-import xynolog.transport.Delivered
+import xynolog.transport.Heard
 import xynolog.transport.Refused
 import xynolog.types.MatchSearchFailed
 import xynolog.types.MatchSearchOptions
@@ -27,7 +27,7 @@ public class MatchStateUnit(private val client: XynologClient) : StateUnit {
         tasks.run {
             asked.collect { heard ->
                 when (heard) {
-                    is Delivered -> tasks.run { search(heard.payload, heard.correlationId) }
+                    is Heard.Delivered -> tasks.run { search(heard.frame.payload, heard.frame.correlationId) }
                     // A request that is not a search's names nothing to search for.
                     is Refused -> Unit
                 }

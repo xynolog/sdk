@@ -352,6 +352,7 @@ library internal
     Xynolog.Internal.Generated.Models.CreateFromTokenOptions
     Xynolog.Internal.Generated.Models.CreateResourceResponse
     Xynolog.Internal.Generated.Models.CursorsPath
+    Xynolog.Internal.Generated.Models.Delivered
     Xynolog.Internal.Generated.Models.DeviceCode
     Xynolog.Internal.Generated.Models.DirEntry
     Xynolog.Internal.Generated.Models.DirectoryEntry

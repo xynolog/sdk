@@ -88,7 +88,12 @@ the coming release's, and gathers its changes as they land.
 - A frame's envelope is `types::Envelope`, the type of Protocol's
   `client/types/Envelope.json`, where it was `transport::Envelope`; its
   members are unchanged.
-- `Delivered` is held to its schema by a census.
+- **Breaking:** `Delivered` is generated from Protocol's
+  `client/types/Delivered.json` as `xynolog::types::Delivered<P>`, of a
+  payload, where `xynolog::bus::Delivered<C>` was of a channel; a typed read
+  of `C` gives a `Delivered<C::Payload>`. Its `user_id` is a `UserId`, where
+  it was the stamp's `String`, and a stamp that is no `UserId` is none. It
+  reads as well as writes. Its own census is gone.
 - **Breaking:** `SessionFromKept`'s `validate` is an `Option<bool>`. Left
   `None`, a session over a kept sign-in asks the gateway who its token is, as
   `option_defaults::KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE` says. A caller

@@ -72,7 +72,7 @@ function said(member: string, reason: FrameRefusalReason): string {
 
 function isAfter(heard: Heard<EventMap[typeof READ]>): boolean {
   return (
-    heard.status === 'delivered' &&
+    !(heard instanceof Refused) &&
     heard.payload.resourceId === AFTER.payload.resourceId
   );
 }
@@ -172,7 +172,6 @@ describe('frame-cases.json', () => {
       expect(await delivering).toEqual(envelope);
       if (heard !== undefined) {
         expect(await heard).toEqual({
-          status: 'delivered',
           payload:
             stated.read === undefined ? stated.frame.payload : stated.read,
           ...(stated.frame.correlationId === undefined

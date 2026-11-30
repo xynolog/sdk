@@ -21,7 +21,6 @@ import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.XynologError
 import xynolog.identifiers.ResourceId
-import xynolog.identifiers.UserId
 import xynolog.telemetry.futureOf
 import xynolog.types.ConnectionState
 import xynolog.types.FrameRefusal
@@ -273,30 +272,18 @@ internal data class Place(val scope: ResourceId, val eventId: String)
 
 /**
  * What a typed read gives for each frame: the frame, its payload decoded
- * (`Delivered`), or, in its place, the refusal of a frame BusFrame does not
- * allow or whose payload is not its channel's (`Refused`). Java tells
+ * (`Heard.Delivered`), or, in its place, the refusal of a frame BusFrame does
+ * not allow or whose payload is not its channel's (`Refused`). Java tells
  * them apart by `status`.
  */
 public sealed interface Heard<out P> {
     /** Which it is, as every SDK spells it: `delivered` or `refused`. */
     public val status: String
-}
 
-/** A frame of one channel, its payload decoded, with what came beside it. */
-public data class Delivered<P>(
-    public val payload: P,
-    /** What pairs a reply with its request. */
-    public val correlationId: String?,
-    /** The resource whose scope it was delivered on. */
-    @get:JvmExposeBoxed
-    public val scope: ResourceId?,
-    /** Who emitted it, as the gateway stamped it. */
-    @get:JvmExposeBoxed
-    public val userId: UserId?,
-    /** The trace it was sent under. */
-    public val trace: TraceCarrier?,
-) : Heard<P> {
-    override val status: String get() = "delivered"
+    /** A frame of one channel, its payload decoded, with what came beside it. */
+    public data class Delivered<P>(public val frame: xynolog.types.Delivered<P>) : Heard<P> {
+        override val status: String get() = "delivered"
+    }
 }
 
 /**

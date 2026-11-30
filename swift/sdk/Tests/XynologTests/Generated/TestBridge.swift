@@ -154,6 +154,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> JSONValue {
   case "CreateFromTokenOptions": return try roundTrip(CreateFromTokenOptions.self, value)
   case "CreateResourceResponse": return try roundTrip(CreateResourceResponse.self, value)
   case "CursorsPath": return try roundTrip(CursorsPath.self, value)
+  case "Delivered": return try roundTrip(Delivered<JSONValue>.self, value)
   case "DeviceCode": return try roundTrip(DeviceCode.self, value)
   case "DirEntry": return try roundTrip(DirEntry.self, value)
   case "DirectoryEntry": return try roundTrip(DirectoryEntry.self, value)

@@ -1,6 +1,6 @@
 /**
  * The client types the generator leaves to each SDK (protocol/specs/src/client/types):
- * JobEvent, CacheState and Delivered, which are generic, and
+ * JobEvent and CacheState, which are generic, and
  * ResourceRepresentationStream, which holds a stream. This census holds each to
  * its schema. The compiler holds each list below to the type's members (and
  * which it requires) and branches, and the test holds the list to the
@@ -8,12 +8,11 @@
  */
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import type { Delivered, ResourceRepresentationStream } from '@xynolog/core';
+import type { ResourceRepresentationStream } from '@xynolog/core';
 import type { JobEvent } from '../awaitable';
 import type { CacheState } from '../cache';
 import { schema as jobEvent } from './cases/client_types_job_event_schema';
 import { schema as cacheState } from './cases/client_types_cache_state_schema';
-import { schema as delivered } from './cases/client_types_delivered_schema';
 import { schema as resourceRepresentationStream } from './cases/client_types_resource_representation_stream_schema';
 
 const sorted = (names: readonly string[]) => [...names].sort();
@@ -33,15 +32,6 @@ const REFUSED_DATA = [
   'member',
   'reason',
 ] as const satisfies readonly (keyof Branch<'refused'>['data'])[];
-
-/** A delivered frame's members, but `status`, which tells it from a refusal. */
-const DELIVERED = [
-  'payload',
-  'correlationId',
-  'scope',
-  'userId',
-  'trace',
-] as const satisfies readonly (keyof Delivered<unknown>)[];
 
 type CacheBranch<S> = Extract<CacheState<unknown>, { status: S }>;
 
@@ -90,15 +80,6 @@ describe('the generic client types (protocol/specs/src/client/types)', () => {
       throw new Error('the refused branch states no members of its data');
     expect(sorted(Object.keys(refused.properties))).toEqual(
       sorted(REFUSED_DATA),
-    );
-  });
-
-  it('Delivered has the schema’s members', () => {
-    expectTypeOf<
-      Exclude<keyof Delivered<unknown>, (typeof DELIVERED)[number] | 'status'>
-    >().toBeNever();
-    expect(sorted(Object.keys(delivered.properties))).toEqual(
-      sorted(DELIVERED),
     );
   });
 

@@ -334,6 +334,7 @@ roundTrip name value = case name of
   "CreateFromTokenOptions" -> toJSON <$> (parseEither parseJSON value :: Either String CreateFromTokenOptions)
   "CreateResourceResponse" -> toJSON <$> (parseEither parseJSON value :: Either String CreateResourceResponse)
   "CursorsPath" -> toJSON <$> (parseEither parseJSON value :: Either String CursorsPath)
+  "Delivered" -> toJSON <$> (parseEither parseJSON value :: Either String (Delivered Value))
   "DeviceCode" -> toJSON <$> (parseEither parseJSON value :: Either String DeviceCode)
   "DirEntry" -> toJSON <$> (parseEither parseJSON value :: Either String DirEntry)
   "DirEntryType" -> toJSON <$> (parseEither parseJSON value :: Either String DirEntryType)

@@ -30,11 +30,11 @@ import {
   type EventMap,
 } from './bus-protocol';
 import type { BusEnvelope, BusFrame } from './event-bus';
+import type { Delivered } from './types';
 import type {
   ConnectionState,
   Fault,
   FrameRefusal,
-  TraceCarrier,
 } from './payload-types';
 import { BUS_OPERATIONS, type BusOperationKey } from './bus-operations';
 import {
@@ -52,7 +52,7 @@ import type {
 } from './bridged-channels';
 import { isResourceScopedChannel } from './bridging';
 import { uuidV4 } from './id-generation';
-import { userId, type ResourceId, type UserId } from './identifiers';
+import { userId, type ResourceId } from './identifiers';
 
 /**
  * What a bus is built over: the part of a transport (`ITransport`) its three
@@ -144,34 +144,14 @@ export interface BusPrimitive {
 }
 
 /**
- * A frame of one channel as a bus delivers it: its payload, its envelope,
- * who emitted it as the gateway stamped it, and the trace it was sent under.
- * The same fields Rust's and Python's `Delivered` have.
- */
-export interface Delivered<T> {
-  readonly status: 'delivered';
-  readonly payload: T;
-  /** Correlates a reply with its request. Absent on an announcement. */
-  readonly correlationId?: string;
-  /** The resource scope the frame was delivered on. Absent means global. */
-  readonly scope?: ResourceId;
-  /** Who emitted it, as the gateway stamped it (`_userId`). Absent on a frame of this process. */
-  readonly userId?: UserId;
-  /** The trace it was sent under, when it carried one. */
-  readonly trace?: TraceCarrier;
-}
-
-/**
  * A frame refused, in its place: by its transport, for a fault it has as
  * BusFrame, or by a typed read, for a fault its payload has as its channel's;
  * a member it lacks or one that is malformed. `refusal` is the refusal as
  * Protocol states it. A class, so that a reader of payloads (`EventBus.on`),
- * whatever their shape, tells one apart with `instanceof`; a reader of frames
- * reads `status`, as it reads `Delivered`'s.
+ * whatever their shape, and a reader of frames, tells one apart with
+ * `instanceof`.
  */
 export class Refused {
-  readonly status = 'refused' as const;
-
   constructor(readonly refusal: FrameRefusal) {}
 }
 
@@ -273,7 +253,6 @@ function heard<K extends keyof EventMap>(
   if (declared instanceof Refused) return declared;
   const stamped = (frame.payload as Record<string, unknown>)[USER_FIELD];
   return {
-    status: 'delivered',
     payload: declared,
     ...(frame.correlationId !== undefined
       ? { correlationId: frame.correlationId }

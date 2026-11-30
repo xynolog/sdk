@@ -483,7 +483,7 @@ func decodeOnto[T any](a args, raw json.RawMessage, value T) T {
 }
 
 // firstPayload is the payload of the first event events gives.
-func firstPayload[P any](events iter.Seq2[xynolog.Delivered[P], error]) (P, error) {
+func firstPayload[P any](events iter.Seq2[api.Delivered[P], error]) (P, error) {
 	for event, err := range events {
 		return event.Payload, err
 	}
