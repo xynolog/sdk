@@ -124,12 +124,21 @@ jobs:
           build-mode: ${{ matrix.build-mode }}
           config: ${{ matrix.config }}
 
+      # The home the Kotlin tests job of ci.yml saves on main, so the build
+      # fetches only what it lacks.
+      - if: matrix.language == 'java-kotlin'
+        name: Restore Gradle's distribution, plugins and dependencies
+        id: gradle
+        uses: ./.github/actions/restore-kotlin-gradle-home
+
       # CodeQL reads the compilations of the processes it traces: Gradle runs
       # in this step's own process, not a daemon's, and compiles every source
       # set.
       - if: matrix.language == 'java-kotlin'
         name: Compile the Kotlin SDK
         working-directory: kotlin/sdk
+        env:
+          GRADLE_USER_HOME: ${{ steps.gradle.outputs.path }}
         run: ./gradlew --no-daemon --console=plain classes testClasses fromJavaClasses conformanceClasses
 
       # Each of the package's own targets was compiled here, under the tracer,
