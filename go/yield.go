@@ -80,13 +80,13 @@ func focusOf(gathered api.GatheredContext) (api.ResourceId, error) {
 // CloneToken is a token another resource can be created from: a clone of
 // this one.
 func (n *YieldNamespace) CloneToken(ctx context.Context, resourceID api.ResourceId) (api.CloneResourceWithTokenResponse, error) {
-	answer, err := ask(ctx, n.links, bus.YieldCloneTokenRequested, api.YieldCloneTokenRequest{ResourceId: resourceID})
+	answer, err := Request(ctx, n.links.wire, bus.YieldCloneTokenRequested, api.YieldCloneTokenRequest{ResourceId: resourceID})
 	return answer.Response, err
 }
 
 // FromToken is the resource a clone token was made from.
 func (n *YieldNamespace) FromToken(ctx context.Context, token string) (api.ResourceDescriptor, error) {
-	answer, err := ask(ctx, n.links, bus.YieldCloneResourceRequested, api.YieldCloneResourceRequest{Token: token})
+	answer, err := Request(ctx, n.links.wire, bus.YieldCloneResourceRequested, api.YieldCloneResourceRequest{Token: token})
 	return answer.Response.SourceResource, err
 }
 

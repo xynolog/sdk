@@ -49,6 +49,7 @@ from xynolog.sign_in_store import FILE_NAME, SignInStore, state_dir, this_system
 from xynolog.state import BeckonStateUnit
 from xynolog.storage import MemoryStorage
 from xynolog.testing import InMemoryContent, PutBinary, ScriptedSessions, create_test_client
+from xynolog.timing import TransportTiming
 from xynolog.transport import Frame
 from xynolog.types import (
     AgentSoftware,
@@ -170,7 +171,7 @@ def test_content_stores_a_page_reads_it_back_and_asks_the_gateway_who_it_is(caps
     async def scenario() -> ResourceId:
         async with (
             GatewayServer() as gateway,
-            HttpTransport(gateway.origin, token=Variable[str | None]("a-token"), channels=()) as transport,
+            HttpTransport(gateway.origin, token=Variable[str | None]("a-token"), channels=(), timing=TransportTiming()) as transport,
         ):
             # The scripted gateway names an upload and keeps nothing of it: what a read of it gives is said here.
             gateway.stored["res-uploaded-1"] = ("text/markdown", page)

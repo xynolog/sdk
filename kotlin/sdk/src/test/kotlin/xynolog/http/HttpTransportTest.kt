@@ -113,7 +113,7 @@ class HttpTransportTest {
     fun aTransportGivenItsCallersClientMakesItsStreamItsEmitsAndItsRequestsWithIt() = runBlocking {
         Realm().use { realm ->
             val http = CallersHttp()
-            HttpTransport(realm.origin, MutableStateFlow("token"), listOf("browse:kb-result"), http = http).use { transport ->
+            HttpTransport(realm.origin, MutableStateFlow("token"), listOf("browse:kb-result"), TransportTiming(), http = http).use { transport ->
                 withTimeout(5_000) {
                     while (realm.of("/bus/subscribe").isEmpty()) delay(5)
                 }
@@ -148,7 +148,7 @@ class HttpTransportTest {
         Realm().use { realm ->
             realm.script("/api/users/me", Said(200, JsonObject(user + ("image" to JsonNull))))
             realm.script("/api/users/me", Said(200, JsonObject(user + ("domain" to JsonPrimitive("example.org")) + ("image" to JsonPrimitive(7)))))
-            HttpTransport(realm.origin, MutableStateFlow("token"), emptyList()).use { transport ->
+            HttpTransport(realm.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
                 val said = List(2) { assertThrows(TransportError::class.java) { runBlocking { transport.getCurrentUser() } }.message }
                 assertEquals(
                     listOf(

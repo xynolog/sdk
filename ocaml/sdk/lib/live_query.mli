@@ -3,7 +3,7 @@
 type ('key, 'value) t
 
 val make :
-  ?window_ms:int ->
+  window_ms:int ->
   sw:Eio.Switch.t ->
   clock:Clock.t ->
   load:('key -> ('value, Error_codes.Request_failure_code.t) result) ->

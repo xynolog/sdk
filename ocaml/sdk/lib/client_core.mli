@@ -15,8 +15,8 @@ type said = Client_record.said =
 type t = Client_record.t
 
 val connect :
-  ?client_timing:Client_timing.client ->
-  ?transport_timing:Client_timing.transport ->
+  client_timing:Client_timing.client ->
+  transport_timing:Client_timing.transport ->
   ?telemetry:Telemetry.t ->
   ?restore:(Live_query.key -> Yojson.Safe.t option) ->
   ?save:(Live_query.key -> Yojson.Safe.t option -> unit) ->

@@ -115,6 +115,31 @@ the coming release's, and gathers its changes as they land.
     checks itself. The upload throws `TransportError` `.error`, told to the
     transport's failure listeners, with the source's own error as its new
     `cause`.
+- **Breaking:** every request waits the timing its caller resolved. `Timings`
+  no longer has `busRequestTimeoutMs`, `invalidationWindowMs`, `jobSilenceMs`,
+  `jobStatusPollMs`, `emitRetry`, `httpRequestTimeoutMs`,
+  `streamOpenTimeoutMs`, `reconnectMs`, `lingerMs`, `seenEventIdsCount` or
+  `lazyRemoveMs`: `ClientTiming()` and `TransportTiming()` are their one
+  value. Each maker takes the record, required, where it took it optionally
+  or not at all: `XynologClient(timing:)`, `XynologClient.fromHttp`,
+  `HttpTransport`, `sessionFromKept` and `HttpSessionFactory` (no longer
+  defaulted); `Bus(_:timing:clock:)`, a `ClientTiming` in place of
+  `busRequestTimeoutMs: Int?`; `Cache(timing:clock:fetch:)` and
+  `Cache(persister:timing:clock:fetch:)`, a `ClientTiming`;
+  `describeConnection` and `completeSignIn`, `clientTiming:` and
+  `transportTiming:`; and `timing:`, a `TransportTiming`, at `signInDevice`,
+  `signOut`, `renewKept`, `whoAmI`, `beginAuthorization`,
+  `completeAuthorization`, `beginSignIn`, `ServiceToken`, `AgentToken` and
+  `httpDiscovery`. A caller's `httpRequestTimeoutMs` now reaches every
+  request Protocol says it bounds, where these waited the table's value: an
+  issuer's discovery, every grant, refresh and revocation and the device flow,
+  a service token's requests, an agent's and a session's "who a token is",
+  `whoAmI`, a launcher discovery read, and the description of the connection
+  after a redirect sign-in. That description's bus request waits the caller's
+  `busRequestTimeoutMs`, and a kept session's renewal backoff starts from its
+  transport's `reconnectMs`. A `Bus`'s request given no `timeoutMs:` waits its
+  `ClientTiming`'s `busRequestTimeoutMs`, as a client's `wire` waits the
+  client's.
 - **Breaking:** `CacheState` and `JobEvent` are generated from Protocol's
   `client/types/CacheState.json` and `client/types/JobEvent.json`, and their
   cases' values are labelled: `.ready(value:)` and `.failed(error:)`;

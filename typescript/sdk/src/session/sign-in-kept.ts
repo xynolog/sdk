@@ -14,7 +14,7 @@
 
 import { SignInError } from '@xynolog/core';
 import { revokeAtIssuer } from './oauth';
-import type { StoredSession } from '@xynolog/core';
+import type { StoredSession, TransportTiming } from '@xynolog/core';
 
 export interface SignInKept {
   /** The sign-in as it is kept now; null when there is none. */
@@ -87,11 +87,12 @@ export class MemorySignIn implements SignInKept {
  * End the sign-in `kept` holds: it is revoked at its issuer, when the issuer
  * says where, and kept no more. It is forgotten whatever the issuer answers:
  * a person who signs out is signed out here, and an issuer that could not be
- * told forgets the token when it expires. The issuer is told with `fetch`, or
- * the runtime's own.
+ * told forgets the token when it expires. The issuer is told with `timing`
+ * and `fetch`, or the runtime's own.
  */
 export async function signOut(
   kept: SignInKept,
+  timing: TransportTiming,
   fetch?: typeof globalThis.fetch,
 ): Promise<void> {
   const held = kept.held();
@@ -102,6 +103,7 @@ export async function signOut(
         held.revocationEndpoint,
         held.clientId,
         held.refresh,
+        timing,
         fetch,
       );
     }

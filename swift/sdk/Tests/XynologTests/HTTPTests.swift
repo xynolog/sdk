@@ -253,7 +253,8 @@ private func sent(_ replies: [UploadReply], from source: ByteSource) async throw
 ) {
   let script = UploadScript(replies)
   let reported = try await server(.uploads(script)) { base, http in
-    let transport = HttpTransport(baseUrl: base, httpClient: http, token: "token", channels: [])
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
     defer { transport.dispose() }
     return try await withinTestDeadline {
       let upload = transport.putBinary(
@@ -276,7 +277,8 @@ private func failed(_ replies: [UploadReply], from source: ByteSource) async thr
 ) {
   let script = UploadScript(replies)
   let (failure, told) = try await server(.uploads(script)) { base, http in
-    let transport = HttpTransport(baseUrl: base, httpClient: http, token: "token", channels: [])
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
     defer { transport.dispose() }
     let heard = Heard(listeningTo: transport)
     do {
@@ -395,7 +397,8 @@ func aSourceThatFailsEndsItsUploadUnsentAgainAndReleasesWhatItOpened(
   let counted = CountedSource()
   let script = UploadScript([])
   try await server(.uploads(script)) { base, http in
-    let transport = HttpTransport(baseUrl: base, httpClient: http, token: "token", channels: [])
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
     defer { transport.dispose() }
     let upload = transport.putBinary(
       PutBinaryRequest(
@@ -415,10 +418,27 @@ func aSourceThatFailsEndsItsUploadUnsentAgainAndReleasesWhatItOpened(
   #expect(script.arrivals.value.isEmpty)
   #expect(counted.openedAndReleased == (1, [1]))
 }
+@Test func aRequestOutsideATransportWaitsItsCallersDeadline() async throws {
+  try await server(.answering(.noHeaders)) { base, http in
+    let clock = TestClock()
+    let asking = Task {
+      try await whoAmI(
+        baseUrl: base, token: "token", httpClient: http,
+        timing: TransportTiming(httpRequestTimeoutMs: 40), clock: clock)
+    }
+    try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(40)))
+    clock.advance(by: .milliseconds(40))
+    do {
+      _ = try await withinTestDeadline { try await asking.value }
+      Issue.record("An unanswered request succeeded")
+    } catch let failure as TransportError { #expect(failure.reason == .unavailable) }
+  }
+}
 @Test func anUploadAnsweredWithoutItsResourceFailsAndReportsNoneMade() async throws {
   let script = UploadScript([.answer(201, "{}")])
   let reported = try await server(.uploads(script)) { base, http in
-    let transport = HttpTransport(baseUrl: base, httpClient: http, token: "token", channels: [])
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
     defer { transport.dispose() }
     return try await withinTestDeadline {
       let upload = transport.putBinary(sampleUpload)
@@ -464,7 +484,8 @@ func aSourceThatFailsEndsItsUploadUnsentAgainAndReleasesWhatItOpened(
 func aRefusedUploadIsNotSentAgain(status: Int) async throws {
   let script = UploadScript([.answer(status, #"{"error":"Refused"}"#)])
   try await server(.uploads(script)) { base, http in
-    let transport = HttpTransport(baseUrl: base, httpClient: http, token: "token", channels: [])
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
     defer { transport.dispose() }
     do {
       _ = try await withinTestDeadline {
@@ -478,7 +499,8 @@ func aRefusedUploadIsNotSentAgain(status: Int) async throws {
 @Test func aCancelledUploadIsNotSentAgain() async throws {
   let script = UploadScript([])
   try await server(.uploads(script)) { base, http in
-    let transport = HttpTransport(baseUrl: base, httpClient: http, token: "token", channels: [])
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
     defer { transport.dispose() }
     let upload = transport.putBinary(sampleUpload)
     try await withinTestDeadline {
@@ -510,7 +532,7 @@ private actor RenewalGate {
     let gate = RenewalGate()
     let transport = HttpTransport(
       baseUrl: base, httpClient: http, token: "old-token", channels: [],
-      refresher: { _ in await gate.renew() })
+      timing: TransportTiming(), refresher: { _ in await gate.renew() })
     defer { transport.dispose() }
     let completed = Watched<Result<String?, any Error>?>(nil)
     let first = Task {
@@ -553,7 +575,7 @@ extension HttpTransport {
   try await server(.answering(.noHeaders)) { base, http in
     let transport = HttpTransport(
       baseUrl: base, httpClient: http, token: nil,
-      channels: [Channels.beckonFocus.name, Channels.beckonSparkle.name])
+      channels: [Channels.beckonFocus.name, Channels.beckonSparkle.name], timing: TransportTiming())
     let events = try await transport.frames([
       Channels.beckonFocus.name, Channels.beckonSparkle.name,
     ])
@@ -593,7 +615,8 @@ extension HttpTransport {
 @Test func aFrameWhoseTraceTheTableRefusesArrivesWithNoTraceAndWithoutIt() async throws {
   try await server(.answering(.noHeaders)) { base, http in
     let transport = HttpTransport(
-      baseUrl: base, httpClient: http, token: nil, channels: [Channels.beckonFocus.name])
+      baseUrl: base, httpClient: http, token: nil, channels: [Channels.beckonFocus.name],
+      timing: TransportTiming())
     let events = try await transport.frames([Channels.beckonFocus.name])
     let payload: [String: JSONValue] = [
       "annotationId": .string("annotation"),
@@ -641,8 +664,9 @@ private final class RecordedSpans: SpanExporter {
       traces.shutdown()
       OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
     }
-    let transport = HttpTransport(baseUrl: base, httpClient: http, token: "token", channels: [])
-    let client = try await XynologClient(transport: transport)
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+    let client = try await XynologClient(transport: transport, timing: ClientTiming())
     defer { client.dispose() }
     let resource = UUID().uuidString
     let read = try await client.browse.resourceRepresentationStream(ResourceId(resource))
@@ -659,8 +683,9 @@ private final class RecordedSpans: SpanExporter {
   try await server(.answering(.noHeaders)) { base, http in
     let transport = HttpTransport(
       baseUrl: base, httpClient: http, token: nil,
-      channels: [Channels.beckonFocus.name, Channels.beckonSparkle.name])
-    let client = try await XynologClient(transport: transport, gateway: transport)
+      channels: [Channels.beckonFocus.name, Channels.beckonSparkle.name], timing: TransportTiming())
+    let client = try await XynologClient(
+      transport: transport, gateway: transport, timing: ClientTiming())
     defer { client.dispose() }
     let focus = client.bus.frames(Channels.beckonFocus)
     let sparkle = client.bus.frames(Channels.beckonSparkle)
@@ -703,11 +728,11 @@ extension HttpTransport {
       channels: [
         Channels.frameEntityTypeAddOk.name, Channels.frameEntityTypeAddFailed.name,
         Channels.browseResourceResult.name, Channels.browseResourceFailed.name,
-      ])
+      ], timing: TransportTiming())
     defer { transport.dispose() }
     await transport.openForTest()
     let write = Task {
-      try await Bus(transport).request(
+      try await Bus(transport, timing: ClientTiming()).request(
         Operations.frameAddEntityType, FrameAddEntityTypeCommand(tag: "Person"))
     }
     let correlation = try await withinTestDeadline {
@@ -722,7 +747,7 @@ extension HttpTransport {
         payload: ["_userId": .string("did:web:kb.test:users:person")]), id: "e-write")
     _ = try await withinTestDeadline { try await write.value }
     let read = Task {
-      try await Bus(transport).request(
+      try await Bus(transport, timing: ClientTiming()).request(
         Operations.browseResourceRequested,
         BrowseResourceRequest(resourceId: ResourceId("resource")))
     }
@@ -748,14 +773,18 @@ extension HttpTransport {
 
 @Test func httpClientFactoryOwnsItsTransportAndRefusesCancelledConstruction() async throws {
   try await server(.answering(.noHeaders)) { base, http in
-    let client = try await XynologClient.fromHttp(baseUrl: base, httpClient: http)
+    let client = try await XynologClient.fromHttp(
+      baseUrl: base, httpClient: http, clientTiming: ClientTiming(),
+      transportTiming: TransportTiming())
     #expect(client.auth != nil && client.system != nil)
     #expect(client.baseUrl == base)
     client.dispose()
     #expect(client.state.value == .closed)
     let cancelled = Task {
       withUnsafeCurrentTask { $0?.cancel() }
-      return try await XynologClient.fromHttp(baseUrl: base, httpClient: http)
+      return try await XynologClient.fromHttp(
+        baseUrl: base, httpClient: http, clientTiming: ClientTiming(),
+        transportTiming: TransportTiming())
     }
     do {
       _ = try await cancelled.value
@@ -773,7 +802,7 @@ func nativeRequestsReadFailuresByTheirChannelsSchema(failure: String) async thro
     let operation = Operations.frameAddEntityType
     let transport = HttpTransport(
       baseUrl: base, httpClient: http, token: nil,
-      channels: [operation.result.name, operation.failure.name])
+      channels: [operation.result.name, operation.failure.name], timing: TransportTiming())
     defer { transport.dispose() }
     await transport.openForTest()
     let request = Task {
@@ -832,7 +861,8 @@ private func overAQuietTransport(_ run: (HttpTransport) async throws -> [String]
   let ran: Result<[String], any Error>
   do {
     let transport = HttpTransport(
-      baseUrl: "http://127.0.0.1:1", httpClient: http, token: nil, channels: [])
+      baseUrl: "http://127.0.0.1:1", httpClient: http, token: nil, channels: [],
+      timing: TransportTiming())
     defer { transport.dispose() }
     ran = .success(try await run(transport))
   } catch {

@@ -6,6 +6,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import xynolog.TransportTiming
 import xynolog.channels.BRIDGED_CHANNELS
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
@@ -156,6 +157,7 @@ public class ScriptedSessions @JvmOverloads constructor(
             },
             options.signals::notifySessionEnded,
             random,
+            TransportTiming(),
         )
         session.start()
         // Its client keeps nothing, so no write is ever under way to wait for.

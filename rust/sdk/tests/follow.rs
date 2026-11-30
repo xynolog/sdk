@@ -10,12 +10,11 @@ use std::time::Duration;
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::client::XynologClient;
+use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{BusRequestErrorCode, XynologError};
 use xynolog::namespaces::{Delegation, stall_deadline};
 use xynolog::testing::as_id;
 use xynolog::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
-use xynolog::timing::{JOB_SILENCE, JOB_STATUS_POLL};
 use xynolog::types::ConnectionState;
 use xynolog::types::DelegationFailureCode;
 use xynolog::types::Envelope;
@@ -522,7 +521,7 @@ async fn a_refused_frame_does_not_start_the_silence_again() {
     let _following = collected(highlighting(&client));
     settle().await;
 
-    tokio::time::sleep(JOB_SILENCE - Duration::from_secs(1)).await;
+    tokio::time::sleep(ClientTiming::default().job_silence - Duration::from_secs(1)).await;
     refused(
         &client,
         "job:complete",
@@ -579,10 +578,11 @@ async fn a_silent_job_is_asked_for_its_status_until_its_status_is_an_end() {
         "job:status-requested",
         [status("running", json!({})), status("complete", json!({}))],
     );
+    let timing = ClientTiming::default();
     let started = Instant::now();
     let following = collected(highlighting(&client));
 
-    tokio::time::sleep(JOB_SILENCE - Duration::from_millis(100)).await;
+    tokio::time::sleep(timing.job_silence - Duration::from_millis(100)).await;
     assert_eq!(asked(&transport, "job:status-requested"), 0);
 
     let seen = ended(following).await;
@@ -590,7 +590,8 @@ async fn a_silent_job_is_asked_for_its_status_until_its_status_is_an_end() {
     assert_eq!(asked(&transport, "job:status-requested"), 2);
     let took = started.elapsed();
     assert!(
-        took >= JOB_SILENCE + JOB_STATUS_POLL && took < JOB_SILENCE + JOB_STATUS_POLL * 2,
+        took >= timing.job_silence + timing.job_status_poll
+            && took < timing.job_silence + timing.job_status_poll * 2,
         "the first ask comes after the silence and the second a poll later, not {took:?}"
     );
     match &seen[1] {
@@ -667,9 +668,9 @@ async fn every_frame_of_the_job_starts_the_silence_again() {
     let _following = collected(highlighting(&client));
     settle().await;
 
-    tokio::time::sleep(JOB_SILENCE - Duration::from_secs(1)).await;
+    tokio::time::sleep(ClientTiming::default().job_silence - Duration::from_secs(1)).await;
     say(&client, "job:report-progress", "job-1", progress(10.0));
-    tokio::time::sleep(JOB_SILENCE - Duration::from_secs(1)).await;
+    tokio::time::sleep(ClientTiming::default().job_silence - Duration::from_secs(1)).await;
     assert_eq!(asked(&transport, "job:status-requested"), 0);
     tokio::time::sleep(Duration::from_secs(2)).await;
     assert_eq!(asked(&transport, "job:status-requested"), 1);
@@ -707,7 +708,7 @@ async fn a_failure_the_queue_will_retry_is_reported_and_followed_past() {
         json!({ "error": "a blip", "willRetry": true }),
     );
     // The attempt that died is not asked about, however long the next takes.
-    tokio::time::sleep(JOB_SILENCE * 3).await;
+    tokio::time::sleep(ClientTiming::default().job_silence * 3).await;
     assert_eq!(asked(&transport, "job:status-requested"), 0);
 
     say(&client, "job:report-progress", "job-1", progress(60.0));
@@ -753,7 +754,7 @@ async fn a_reader_that_fell_behind_asks_at_once_for_what_it_missed() {
     let seen = ended(following).await;
     assert_eq!(kinds(&seen), ["created job-1", "complete"]);
     assert!(
-        started.elapsed() < JOB_SILENCE,
+        started.elapsed() < ClientTiming::default().job_silence,
         "it asks without waiting out the silence"
     );
 }

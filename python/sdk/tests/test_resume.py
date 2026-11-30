@@ -19,7 +19,7 @@ from xynolog.resume import CoupledBookmarks
 from xynolog.storage import MemoryStorage, SessionStorage
 from xynolog.storage_keys import cache_key, last_event_id_key, person_key
 from xynolog.testing import DropReply, FaultyTransport, StubGateway
-from xynolog.timing import SAVE_DEBOUNCE_MS
+from xynolog.timing import SAVE_DEBOUNCE_MS, ClientTiming
 from xynolog.types import CacheStateReady
 from xynolog.watched import Variable, reached
 
@@ -72,7 +72,7 @@ def test_a_place_waits_for_the_client_it_is_coupled_to_to_be_at_rest() -> None:
         # The resource's answer is lost: its fetch is in flight until the test answers it.
         transport = FaultyTransport([DropReply()], channels=BRIDGED_CHANNELS, make_response=knowing)
         persistence = CachePersistence(storage=places.storage, kb_id="kb-a", person_key=PERSON)
-        client = XynologClient(transport, knowing_content(), StubGateway(), persistence=persistence)
+        client = XynologClient(transport, knowing_content(), StubGateway(), persistence=persistence, timing=ClientTiming())
         places.couple_to(client)
 
         def settled() -> bool:
@@ -231,7 +231,7 @@ def test_a_place_is_noted_only_once_the_refresher_has_taken_its_event() -> None:
 
             gateway.on_emit = answering
             persistence = CachePersistence(storage=places.storage, kb_id="kb-a", person_key=PERSON)
-            client = XynologClient(transport, transport.content, transport, persistence=persistence)
+            client = XynologClient(transport, transport.content, transport, persistence=persistence, timing=ClientTiming())
             places.couple_to(client)
             # A reader of the client's own bus, listening from before the client is held. The transport gives each event
             # to the refresher before the bus, so once this reader has one, the refresher has taken it, and the stream

@@ -18,16 +18,19 @@
 //! stop working over one bad round trip.
 
 use crate::service_account::{ServiceToken, SignInError};
-use crate::transport::{TokenRefresher, declared, refuses_credential, why_unanswered};
+use crate::transport::{
+    TokenRefresher, TransportTiming, declared, refuses_credential, why_unanswered,
+};
 use rand_core::Rng;
 use serde_json::Value;
 use std::fmt;
 use std::sync::{Arc, Mutex, Weak};
+use std::time::Duration;
 use tokio::sync::watch;
 use xynolog::gateway_http::GET_CURRENT_USER;
 use xynolog::retry::{self, RetryFacts, retry_with_backoff};
 use xynolog::session::renew_when_due;
-use xynolog::timing::{HTTP_REQUEST_TIMEOUT, REFRESH_RETRY};
+use xynolog::timing::REFRESH_RETRY;
 use xynolog::transport::BoxFuture;
 use xynolog::types::{UserId, UserResponse};
 
@@ -99,12 +102,15 @@ pub struct AgentToken {
 
 impl AgentToken {
     /// Sign the agent in at `gateway` as the account `service` names, and
-    /// keep it signed in for as long as this is held. The renewal retry's
-    /// jitter is drawn from `random`, the system's source when it is `None`.
+    /// keep it signed in for as long as this is held. The gateway is asked
+    /// who the agent is within `timing`'s `http_request_timeout`. The renewal
+    /// retry's jitter is drawn from `random`, the system's source when it is
+    /// `None`.
     pub async fn sign_in(
         gateway: &str,
         service: ServiceToken,
         http: reqwest::Client,
+        timing: &TransportTiming,
         random: Option<Arc<Mutex<dyn Rng + Send>>>,
     ) -> Result<Arc<AgentToken>, AgentSignInError> {
         let gateway = gateway.trim_end_matches('/').to_owned();
@@ -112,7 +118,7 @@ impl AgentToken {
             .token(false)
             .await
             .map_err(AgentSignInError::SignIn)?;
-        let did = named(&gateway, &token, &http).await?;
+        let did = named(&gateway, &token, &http, timing.http_request_timeout).await?;
         let agent = Arc::new(AgentToken {
             gateway,
             service,
@@ -164,22 +170,28 @@ impl AgentToken {
     }
 }
 
-/// The DID the gateway names the bearer of `token` by: `GET /api/users/me`.
+/// The DID the gateway names the bearer of `token` by: `GET /api/users/me`,
+/// answered within `deadline`.
 async fn named(
     gateway: &str,
     token: &str,
     http: &reqwest::Client,
+    deadline: Duration,
 ) -> Result<UserId, AgentSignInError> {
     let url = format!("{gateway}{}", GET_CURRENT_USER.path);
+    let unanswered = |e: reqwest::Error| {
+        AgentSignInError::Unreachable(format!(
+            "{url} got no answer{}",
+            why_unanswered(&e, deadline)
+        ))
+    };
     let response = http
         .get(&url)
         .header("authorization", format!("Bearer {token}"))
-        .timeout(HTTP_REQUEST_TIMEOUT)
+        .timeout(deadline)
         .send()
         .await
-        .map_err(|e| {
-            AgentSignInError::Unreachable(format!("{url} got no answer{}", why_unanswered(&e)))
-        })?;
+        .map_err(unanswered)?;
     if !response.status().is_success() {
         let status = response.status().as_u16();
         let said = response.json::<Value>().await.ok();
@@ -189,9 +201,7 @@ async fn named(
             AgentSignInError::Refused { status }
         });
     }
-    let body = response.bytes().await.map_err(|e| {
-        AgentSignInError::Unreachable(format!("{url} got no answer{}", why_unanswered(&e)))
-    })?;
+    let body = response.bytes().await.map_err(unanswered)?;
     let user: UserResponse = declared(&body).map_err(|said| {
         AgentSignInError::Malformed(format!("{url} did not answer who the agent is: {said}"))
     })?;

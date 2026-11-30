@@ -27,7 +27,7 @@ from xynolog.http.stream import SeenIds, backoff_cap_ms
 from xynolog.identifiers import ResourceId
 from xynolog.operations import BROWSE_RESOURCE_REQUESTED
 from xynolog.testing.liveness import DeliverySubject, assert_exactly_once_delivery
-from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MAX_RECONNECT_MS, RECONNECT_MS
+from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MAX_RECONNECT_MS, ClientTiming
 from xynolog.transport import ConnectionState, Frame, ResourceHold
 from xynolog.types import FrameRefusal, RetryBudget
 from xynolog.watched import Variable, reached
@@ -39,7 +39,13 @@ CHANNELS = ("beckon:focus", "browse:resource-result", "browse:resource-failed")
 
 
 def test_the_wait_before_a_connect_doubles_per_failure_up_to_the_ceiling() -> None:
-    assert [backoff_cap_ms(RECONNECT_MS, failures) for failures in range(5)] == [5000, 10000, 20000, 40000, MAX_RECONNECT_MS]
+    assert [backoff_cap_ms(TransportTiming().reconnect_ms, failures) for failures in range(5)] == [
+        5000,
+        10000,
+        20000,
+        40000,
+        MAX_RECONNECT_MS,
+    ]
     assert [backoff_cap_ms(50, failures) for failures in range(4)] == [50, 100, 200, 400]
     assert backoff_cap_ms(50, 11) == MAX_RECONNECT_MS
     # However long the gateway has been away, the wait is the ceiling and no more.
@@ -146,7 +152,9 @@ def test_a_closed_transport_has_ended_everything_it_began() -> None:
                 frames, failures = transport.frames("beckon:focus"), transport.failures()
                 hold = transport.subscribe_to_resource(ResourceId("res-1"))
                 await soon(gateway.streams(2))
-                asking = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, {"resourceId": "res-1"}))
+                asking = asyncio.ensure_future(
+                    request(transport, BROWSE_RESOURCE_REQUESTED, {"resourceId": "res-1"}, timeout_ms=ClientTiming().bus_request_timeout_ms)
+                )
                 await soon(gateway.arrived("POST", "/bus/emit"))
             # Left: its stream has ended, and so has every reader's wait.
             await soon(watching)
@@ -154,7 +162,9 @@ def test_a_closed_transport_has_ended_everything_it_began() -> None:
             with pytest.raises(BusRequestError) as pending:
                 await soon(asking)
             with pytest.raises(BusRequestError) as after:
-                await soon(request(transport, BROWSE_RESOURCE_REQUESTED, {"resourceId": "res-1"}))
+                await soon(
+                    request(transport, BROWSE_RESOURCE_REQUESTED, {"resourceId": "res-1"}, timeout_ms=ClientTiming().bus_request_timeout_ms)
+                )
             with pytest.raises(TransportError) as emitted:
                 await soon(transport.emit("beckon:focus", {"resourceId": "res-1"}))
             await transport.close()
@@ -177,7 +187,7 @@ def test_a_closed_transport_has_ended_everything_it_began() -> None:
 
 def test_a_transport_closed_before_it_was_opened_is_closed_and_cannot_be_opened() -> None:
     async def scenario() -> str:
-        transport = HttpTransport("http://127.0.0.1:1", token=Variable[str | None](None), channels=CHANNELS)
+        transport = HttpTransport("http://127.0.0.1:1", token=Variable[str | None](None), channels=CHANNELS, timing=TransportTiming())
         with pytest.raises(RuntimeError):
             await transport.emit("beckon:focus", {"resourceId": "res-1"})
         await transport.close()

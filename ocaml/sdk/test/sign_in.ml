@@ -7,9 +7,15 @@ let endpoint = issuer_url ^ "/token"
 let get = function Ok value -> value | Error _ -> failwith "OAuth error"
 let json fields = Yojson.Safe.to_string (`Assoc fields)
 let str value = `String value
+let timing = Client_timing.transport_defaults
 
-let issuer () =
-  O.discover ~issuer:issuer_url (fun (request : O.request) ->
+let mock_clock env =
+  Clock.make ~wall:(Eio.Stdenv.clock env)
+    ~monotonic:(Eio.Stdenv.mono_clock env)
+    ~jitter:(Random.State.make [| 1 |])
+
+let issuer ~clock () =
+  O.discover ~clock ~timing ~issuer:issuer_url (fun (request : O.request) ->
       assert (request.meth = "GET");
       assert (request.url = issuer_url ^ "/.well-known/openid-configuration");
       ( 200,
@@ -24,7 +30,9 @@ let issuer () =
   |> get
 
 let pkce () =
-  let issuer = issuer () in
+  Eio_mock.Backend.run_full @@ fun env ->
+  let clock = mock_clock env in
+  let issuer = issuer ~clock () in
   let next = ref 0 in
   let random count =
     incr next;
@@ -58,7 +66,9 @@ let pkce () =
     (200, {|{"access_token":"access"}|})
   in
   let refused code = Error { O.code; status = None } in
-  let finish callback = O.finish_redirect http redirect ~callback in
+  let finish callback =
+    O.finish_redirect ~clock ~timing http redirect ~callback
+  in
   assert (finish (callback "wrong") = refused Error_codes.Sign_in.State);
   assert (
     finish (redirect_uri ^ "?error=access_denied&state=" ^ param "state")
@@ -71,7 +81,9 @@ let pkce () =
     = refused Error_codes.Sign_in.Exchange);
   assert (!calls = 0);
   assert (
-    (get (O.finish_redirect http redirect ~callback:(callback (param "state"))))
+    (get
+       (O.finish_redirect ~clock ~timing http redirect
+          ~callback:(callback (param "state"))))
       .access_token = "access");
   assert (!calls = 1)
 
@@ -112,12 +124,12 @@ let store () =
           ~monotonic:(Eio.Stdenv.mono_clock env)
           ~jitter:(Random.State.make [| 1 |])
       in
-      let store = Store.make ~clock ~directory in
-      let issuer = issuer () in
+      let store = Store.make ~timing ~clock ~directory in
+      let issuer = issuer ~clock () in
       let key = "local:example.org" in
       let device =
         get
-          (O.begin_device
+          (O.begin_device ~clock ~timing
              (fun _ ->
                ( 200,
                  {|{"device_code":"device","user_code":"USER","verification_uri":"https://issuer.example/verify","expires_in":30}|}
@@ -129,14 +141,18 @@ let store () =
         0o600 path (fun file ->
           output_string file {|{"future":{"newField":true}}|});
       let save label =
-        match O.poll_device (fun _ -> token_response label) issuer device with
+        match
+          O.poll_device ~clock ~timing
+            (fun _ -> token_response label)
+            issuer device
+        with
         | Ok (O.Issued tokens) ->
             get (Store.save_device store ~key ~issuer tokens)
         | _ -> failwith "the poll issued no tokens"
       in
       save "first";
       let refused error =
-        O.poll_device
+        O.poll_device ~clock ~timing
           (fun _ -> (400, {|{"error":"|} ^ error ^ {|"}|}))
           issuer device
       in
@@ -220,7 +236,7 @@ let empty_token () =
           output_string channel
             (Yojson.Safe.to_string
                (`Assoc [ ("empty", stored ""); ("held", stored "access-1") ])));
-      let store = Store.make ~clock ~directory in
+      let store = Store.make ~timing ~clock ~directory in
       assert (Store.find store ~key:"empty" = None);
       assert (
         Option.map Store.access_token (Store.find store ~key:"held")
@@ -252,19 +268,23 @@ let sign_in_census () =
           ~monotonic:(Eio.Stdenv.mono_clock env)
           ~jitter:(Random.State.make [| 1 |])
       in
-      let store = Store.make ~clock ~directory in
-      let issuer = issuer () in
+      let store = Store.make ~timing ~clock ~directory in
+      let issuer = issuer ~clock () in
       let key = "local:example.org" in
       let device =
         get
-          (O.begin_device
+          (O.begin_device ~clock ~timing
              (fun _ ->
                ( 200,
                  {|{"device_code":"device","user_code":"USER","verification_uri":"https://issuer.example/verify","expires_in":30}|}
                ))
              issuer)
       in
-      (match O.poll_device (fun _ -> token_response "kept") issuer device with
+      (match
+         O.poll_device ~clock ~timing
+           (fun _ -> token_response "kept")
+           issuer device
+       with
       | Ok (O.Issued tokens) ->
           get (Store.save_device store ~key ~issuer tokens)
       | _ -> failwith "the poll issued no tokens");
@@ -377,7 +397,7 @@ let renewals () =
           | Some _ | None -> ()
         in
         meanwhile Before;
-        let store = Store.make ~clock ~directory:dir in
+        let store = Store.make ~timing ~clock ~directory:dir in
         let spent = ref [] in
         let http (request : O.request) =
           spent := List.assoc "refresh_token" request.form :: !spent;
@@ -440,7 +460,8 @@ let rsa () =
       let token_endpoint = row.token_endpoint in
       let issuer =
         get
-          (O.discover ~issuer:issuer_url (fun _ ->
+          (O.discover ~clock:(mock_clock env) ~timing ~issuer:issuer_url
+             (fun _ ->
                ( 200,
                  json
                    [
@@ -491,7 +512,7 @@ let rsa () =
       in
       assert (
         (get
-           (O.service_key http issuer ~clock
+           (O.service_key ~clock ~timing http issuer
               ~jti:(fun () -> row.jti)
               ~client_id:row.client_id ~key))
           .access_token = "rsa-token"))
@@ -501,8 +522,10 @@ let rsa () =
    try again is refused, whatever its body; one it tries again, and one with
    no answer, is not. *)
 let refusals () =
+  Eio_mock.Backend.run_full @@ fun env ->
+  let clock = mock_clock env in
   let renewal answer =
-    O.refresh_script
+    O.refresh_script ~clock ~timing
       (fun _ -> answer)
       ~token_endpoint:endpoint ~refresh_token:"kept"
   in
@@ -525,6 +548,8 @@ let refusals () =
          { O.code = Error_codes.Sign_in.Exchange; status = None }))
 
 let revoke () =
+  Eio_mock.Backend.run_full @@ fun env ->
+  let clock = mock_clock env in
   let http (request : O.request) =
     assert (request.url = issuer_url ^ "/revoke");
     assert (request.meth = "POST");
@@ -534,9 +559,45 @@ let revoke () =
     (200, "")
   in
   assert (
-    O.revoke_script http ~revocation_endpoint:(issuer_url ^ "/revoke")
-      ~refresh_token:"kept"
+    O.revoke_script ~clock ~timing http
+      ~revocation_endpoint:(issuer_url ^ "/revoke") ~refresh_token:"kept"
     = Ok ())
+
+(* An issuer that does not answer fails each exchange with no status once the
+   caller's request timeout has passed. *)
+let unanswered () =
+  Eio_mock.Backend.run @@ fun () ->
+  let mono = Eio_mock.Clock.Mono.make () in
+  let clock =
+    Clock.make ~monotonic:mono ~wall:(Eio_mock.Clock.make ())
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let timing = { timing with Client_timing.http_request_timeout_ms = 1234 } in
+  let silent (_ : O.request) = Eio.Fiber.await_cancel () in
+  let waited exchange =
+    Eio.Switch.run @@ fun sw ->
+    let after milliseconds =
+      Option.get
+        (Mtime.add_span (Eio.Time.Mono.now mono) Mtime.Span.(milliseconds * ms))
+    in
+    let before_due = after 1233 and due = after 1234 in
+    let outcome = Eio.Fiber.fork_promise ~sw exchange in
+    Eio_mock.Clock.Mono.set_time mono before_due;
+    Eio.Fiber.yield ();
+    Alcotest.(check bool)
+      "no outcome before the caller's timeout" false
+      (Eio.Promise.is_resolved outcome);
+    Eio_mock.Clock.Mono.set_time mono due;
+    Eio.Promise.await_exn outcome
+  in
+  assert (
+    waited (fun () -> O.discover ~clock ~timing silent ~issuer:issuer_url)
+    = Error { O.code = Error_codes.Sign_in.Discovery; status = None });
+  assert (
+    waited (fun () ->
+        O.revoke_script ~clock ~timing silent
+          ~revocation_endpoint:(issuer_url ^ "/revoke") ~refresh_token:"kept")
+    = Error { O.code = Error_codes.Sign_in.Exchange; status = None })
 
 let agent () =
   Eio_mock.Backend.run_full @@ fun env ->
@@ -574,8 +635,8 @@ let agent () =
   in
   let agent =
     get
-      (Agent.sign_in ~sw ~clock ~issuer:(issuer ()) ~http ~client_id:"worker"
-         ~proof:(Agent.Secret "secret")
+      (Agent.sign_in ~timing ~sw ~clock ~issuer:(issuer ~clock ()) ~http
+         ~client_id:"worker" ~proof:(Agent.Secret "secret")
          ~key:(fun () -> "unique")
          ~call ())
   in
@@ -609,8 +670,8 @@ let agent_named_once () =
       answer ()
     in
     let outcome =
-      Agent.sign_in ~sw ~clock ~issuer:(issuer ()) ~http ~client_id:"worker"
-        ~proof:(Agent.Secret "secret")
+      Agent.sign_in ~timing ~sw ~clock ~issuer:(issuer ~clock ()) ~http
+        ~client_id:"worker" ~proof:(Agent.Secret "secret")
         ~key:(fun () -> "unique")
         ~call ()
     in
@@ -641,6 +702,8 @@ let () =
           Alcotest.test_case "RSA assertion and thumbprint" `Quick rsa;
           Alcotest.test_case "renewal refused by status" `Quick refusals;
           Alcotest.test_case "issuer revocation form" `Quick revoke;
+          Alcotest.test_case "an issuer unanswered within the request timeout"
+            `Quick unanswered;
           Alcotest.test_case "agent identity and renewal" `Quick agent;
           Alcotest.test_case "agent named once" `Quick agent_named_once;
         ] );

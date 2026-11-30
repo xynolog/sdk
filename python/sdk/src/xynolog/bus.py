@@ -5,11 +5,11 @@ payload is that channel's own, so a type checker refuses a wrong payload for a
 channel, gives a frame its payload's type, and gives a request its
 operation's reply:
 
-    bus = Bus(transport)
+    bus = Bus(transport, timing)
     await bus.emit(BECKON_FOCUS, BeckonFocusEvent(resource_id=resource, annotation_id=annotation))
     async for heard in bus.frames(BECKON_FOCUS): ...        # a Delivered, its payload that channel's, or a FrameRefusal
     async with bus.frames(MARK_ADDED, resource) as added: ...  # a resource's channel, read for it
-    created = await bus.request(MARK_CREATE_REQUEST, command)
+    created = await bus.request(MARK_CREATE_REQUEST, command)  # within timing's bus_request_timeout_ms
 
 A frame the transport refused, and one whose payload is not its channel's, is
 told its reader, in its place, as a `FrameRefusal`, and the frames after it
@@ -51,7 +51,7 @@ from xynolog.events import Events
 from xynolog.identifiers import ResourceId, UserId
 from xynolog.model import WireModel, written
 from xynolog.required import UNDECODED, as_read, said, within
-from xynolog.timing import BUS_REQUEST_TIMEOUT_MS
+from xynolog.timing import ClientTiming
 from xynolog.transport import ConnectionState, Frame, ResourceHold, Transport
 from xynolog.types import CommandError, Delivered, Fault, FrameRefusal
 from xynolog.watched import NeverReached, reached
@@ -81,7 +81,7 @@ async def request(
     operation: AnyOperation,
     payload: Mapping[str, JsonValue],
     *,
-    timeout_ms: int = BUS_REQUEST_TIMEOUT_MS,
+    timeout_ms: int,
 ) -> Mapping[str, JsonValue]:
     """Send `payload` as the request of `operation`, and wait for its reply, all within `timeout_ms` of the call.
 
@@ -312,10 +312,14 @@ class Typed[P: WireModel]:
 
 @final
 class Bus:
-    """The bus over `transport`, typed by channel. See the module's documentation."""
+    """The bus over `transport`, typed by channel. See the module's documentation.
 
-    def __init__(self, transport: Transport) -> None:
+    A request waits `timing`'s `bus_request_timeout_ms` unless it states a deadline of its own.
+    """
+
+    def __init__(self, transport: Transport, timing: ClientTiming) -> None:
         self._transport: Final = transport
+        self._timeout_ms: Final = timing.bus_request_timeout_ms
 
     async def emit[P: WireModel](
         self, channel: Channel[P], payload: P, *, scope: ResourceId | None = None, correlation_id: str | None = None
@@ -349,14 +353,16 @@ class Bus:
         return Typed(channel, self._transport.frames(channel.name))
 
     async def request[Q: WireModel, R: WireModel, F: WireModel](
-        self, operation: Operation[Q, R, F], payload: Q, *, timeout_ms: int = BUS_REQUEST_TIMEOUT_MS
+        self, operation: Operation[Q, R, F], payload: Q, *, timeout_ms: int | None = None
     ) -> R:
         """Send `payload` as the request of `operation`, and wait for its result, all within `timeout_ms` of the call.
+
+        Left out, `timeout_ms` is the bus's: its timing's `bus_request_timeout_ms`.
 
         Raises as `request` does, and `TransportError` when the result that
         came is not the operation's.
         """
-        return (await answer_of(self._transport, operation, payload, timeout_ms)).payload
+        return (await answer_of(self._transport, operation, payload, self._timeout_ms if timeout_ms is None else timeout_ms)).payload
 
     async def answer[Q: WireModel, R: WireModel, F: WireModel](
         self, operation: Operation[Q, R, F], asked: Heard[Q], handle: Callable[[Delivered[Q]], Awaitable[R | CommandError]]

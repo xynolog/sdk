@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import xynolog.ClientTiming
+import xynolog.TransportTiming
 import xynolog.errors.IdentityUnverifiableError
 import xynolog.errors.IdentityUnverifiableReason
 import xynolog.errors.SignInError
@@ -52,7 +54,7 @@ private fun pendingIn(storage: SessionStorage): PendingAuthorization? = storage.
 
 /** A sign-in begun at the realm, as `storage` remembers it. */
 private suspend fun begun(realm: Realm, storage: SessionStorage): PendingAuthorization {
-    beginAuthorization(BeginAuthorizationOptions(endpointOf(realm), REDIRECT), storage)
+    beginAuthorization(BeginAuthorizationOptions(endpointOf(realm), REDIRECT), storage, TransportTiming())
     return checkNotNull(pendingIn(storage))
 }
 
@@ -90,7 +92,7 @@ class AuthorizationTest {
     fun beginningASignInRemembersItAndBuildsTheUrlAroundWhatItRemembered() = runBlocking {
         Realm().use { realm ->
             val storage = MemoryStorage()
-            val address = beginAuthorization(BeginAuthorizationOptions(endpointOf(realm), REDIRECT, "kb-a", DID_A, "KB A"), storage)
+            val address = beginAuthorization(BeginAuthorizationOptions(endpointOf(realm), REDIRECT, "kb-a", DID_A, "KB A"), storage, TransportTiming())
             val record = checkNotNull(pendingIn(storage))
             assertTrue(address.startsWith("${realm.origin}/authorize?"), address)
             assertEquals(
@@ -130,7 +132,7 @@ class AuthorizationTest {
                     },
                 ),
             )
-            val address = beginAuthorization(BeginAuthorizationOptions(endpointOf(realm), REDIRECT), MemoryStorage())
+            val address = beginAuthorization(BeginAuthorizationOptions(endpointOf(realm), REDIRECT), MemoryStorage(), TransportTiming())
             assertTrue(address.startsWith("$asking&"), address)
             val asked = query(address)
             assertEquals(Triple("login", "code", "S256"), Triple(asked["prompt"], asked["response_type"], asked["code_challenge_method"]))
@@ -140,7 +142,7 @@ class AuthorizationTest {
     @Test
     fun aSignInToAHostThatIsNoHostsNameAsksNobodyAndRemembersNothing() {
         val storage = MemoryStorage()
-        val refused = assertThrows(SignInError::class.java) { runBlocking { beginAuthorization(BeginAuthorizationOptions(NOWHERE, REDIRECT), storage) } }
+        val refused = assertThrows(SignInError::class.java) { runBlocking { beginAuthorization(BeginAuthorizationOptions(NOWHERE, REDIRECT), storage, TransportTiming()) } }
         assertEquals(SignInErrorCode.Discovery to "Invalid KB hostname: \"evil.example/x\"", refused.reason to refused.message)
         assertNull(pendingIn(storage))
     }
@@ -153,7 +155,7 @@ class AuthorizationTest {
             realm.script("/token", issued("an-access-token", "a-refresh-token"))
             val callback = "$REDIRECT?state=${record.state}&code=the-code"
 
-            val (completed, tokens) = completeAuthorization(callback, storage)
+            val (completed, tokens) = completeAuthorization(callback, storage, TransportTiming())
 
             assertEquals(record, completed)
             assertEquals(IssuedTokens("an-access-token", "a-refresh-token"), tokens)
@@ -171,7 +173,7 @@ class AuthorizationTest {
             )
             // The pending record is gone: the same callback again completes nothing.
             assertNull(pendingIn(storage))
-            val replayed = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization(callback, storage) } }
+            val replayed = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization(callback, storage, TransportTiming()) } }
             assertEquals(SignInErrorCode.NoPending, replayed.reason)
             assertEquals(1, realm.of("/token").size)
         }
@@ -190,7 +192,7 @@ class AuthorizationTest {
                     val storage = MemoryStorage()
                     realm.script("/token", issued("an-access-token", "a-refresh-token"))
                     begun(realm, storage)
-                    val refused = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?$response", storage) } }
+                    val refused = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?$response", storage, TransportTiming()) } }
                     assertEquals(code to message, refused.reason to refused.message)
                     // Refused by what came back, not by the issuer: no status, as though the issuer had answered.
                     assertNull(refused.status)
@@ -207,11 +209,11 @@ class AuthorizationTest {
         Realm().use { realm ->
             val storage = MemoryStorage()
             var record = begun(realm, storage)
-            val withoutACode = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?state=${record.state}", storage) } }
+            val withoutACode = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?state=${record.state}", storage, TransportTiming()) } }
             assertEquals(SignInErrorCode.Exchange to "The sign-in response carries no authorization code", withoutACode.reason to withoutACode.message)
 
             record = begun(realm, storage)
-            val relative = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("/callback?state=${record.state}&code=the-code", storage) } }
+            val relative = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("/callback?state=${record.state}&code=the-code", storage, TransportTiming()) } }
             assertEquals(SignInErrorCode.Exchange, relative.reason)
             assertTrue(checkNotNull(relative.message).startsWith("The sign-in response is not a URL"), relative.message)
 
@@ -223,7 +225,7 @@ class AuthorizationTest {
     fun whatIsPendingAndDoesNotReadAsASignInIsNoSignInAndIsTaken() {
         val storage = MemoryStorage()
         storage.set(PENDING_AUTHORIZATION_KEY, """{"state":"s"}""")
-        val refused = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?state=s&code=the-code", storage) } }
+        val refused = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?state=s&code=the-code", storage, TransportTiming()) } }
         assertEquals(SignInErrorCode.NoPending to "No sign-in is pending here", refused.reason to refused.message)
         assertNull(storage.get(PENDING_AUTHORIZATION_KEY))
     }
@@ -237,7 +239,7 @@ class AuthorizationTest {
             """{"state":"s","verifier":"v","redirectUri":"$REDIRECT","target":{"kind":"http","host":"localhost","port":4000,"protocol":"http"},""" +
                 """"issuer":{"issuer":"https://issuer.test","authorization":"https://issuer.test/auth","token":"https://issuer.test/token"},"kbId":null}""",
         )
-        val refused = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?state=s&code=the-code", storage) } }
+        val refused = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?state=s&code=the-code", storage, TransportTiming()) } }
         assertEquals(SignInErrorCode.NoPending, refused.reason)
         assertNull(storage.get(PENDING_AUTHORIZATION_KEY))
     }
@@ -257,7 +259,7 @@ class AuthorizationTest {
                     },
                 ),
             )
-            val refused = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?state=${record.state}&code=the-code", storage) } }
+            val refused = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?state=${record.state}&code=the-code", storage, TransportTiming()) } }
             assertEquals(SignInErrorCode.Exchange to 400, refused.reason to refused.status)
             assertEquals("The issuer refused the token request (invalid_grant: Code not valid)", refused.message)
         }
@@ -269,7 +271,7 @@ class AuthorizationTest {
             val storage = MemoryStorage()
             val record = begun(realm, storage)
             realm.script("/token", issued("an-access-token"))
-            val refused = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?state=${record.state}&code=the-code", storage) } }
+            val refused = assertThrows(SignInError::class.java) { runBlocking { completeAuthorization("$REDIRECT?state=${record.state}&code=the-code", storage, TransportTiming()) } }
             assertEquals(SignInErrorCode.Exchange, refused.reason)
             assertTrue(checkNotNull(refused.message).contains("no refresh token"), refused.message)
         }
@@ -282,7 +284,7 @@ class AuthorizationTest {
         Realm().use { realm ->
             realm.describing(DESCRIBED)
             val asking = tokenFor("asking")
-            val identity = withTimeout(10_000) { describeConnection(endpointOf(realm), asking) }
+            val identity = withTimeout(10_000) { describeConnection(endpointOf(realm), asking, ClientTiming(), TransportTiming()) }
             assertEquals(UserId(DID_A), identity.did)
             assertEquals("KB A" to "main", identity.description.name to identity.description.gitBranch)
             // Asked with the token it was given, for that one operation.
@@ -295,7 +297,7 @@ class AuthorizationTest {
     fun aKnowledgeBaseThatAnswersItCannotSayWhatItIsIsNotReported() = runBlocking {
         Realm().use { realm ->
             realm.describing(null)
-            val refused = assertThrows(IdentityUnverifiableError::class.java) { runBlocking { withTimeout(10_000) { describeConnection(endpointOf(realm), tokenFor("asking")) } } }
+            val refused = assertThrows(IdentityUnverifiableError::class.java) { runBlocking { withTimeout(10_000) { describeConnection(endpointOf(realm), tokenFor("asking"), ClientTiming(), TransportTiming()) } } }
             assertEquals(IdentityUnverifiableReason.NotReported, refused.reason)
             assertEquals("not-reported", refused.code)
         }
@@ -303,7 +305,7 @@ class AuthorizationTest {
 
     @Test
     fun aKnowledgeBaseAtAHostThatIsNoHostsNameIsNotAskedWhoItIs() {
-        val refused = assertThrows(IdentityUnverifiableError::class.java) { runBlocking { describeConnection(NOWHERE, tokenFor("asking")) } }
+        val refused = assertThrows(IdentityUnverifiableError::class.java) { runBlocking { describeConnection(NOWHERE, tokenFor("asking"), ClientTiming(), TransportTiming()) } }
         assertEquals(IdentityUnverifiableReason.Unreachable to "Invalid KB hostname: \"evil.example/x\"", refused.reason to refused.message)
     }
 }

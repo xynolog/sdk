@@ -10,7 +10,6 @@ import qualified Xynolog.Cache as Cache
 import qualified Xynolog.Channels as Channels
 import Xynolog.Discovery (readDiscovery, textDiscovery)
 import qualified Xynolog.StoragePersister as Stored
-import qualified Xynolog.Timing as Timing
 import Xynolog.Types (DiscoveryRead, EmptyBusPayload, FrameAddEntityTypeCommand, ResourceDescriptor, ResourceId, mkResourceId)
 
 identifier :: Either String ResourceId
@@ -23,7 +22,7 @@ discover :: FilePath -> IO DiscoveryRead
 discover path = readDiscovery (textDiscovery (Text.readFile path))
 
 ask :: Bus.Bus -> FrameAddEntityTypeCommand -> IO EmptyBusPayload
-ask bus payload = Bus.request bus Channels.FrameAddEntityTypeOperation payload Timing.busRequestTimeoutMs
+ask bus payload = Bus.request bus Channels.FrameAddEntityTypeOperation payload Nothing
 
 observe :: Bus.Bus -> ResourceId -> IO ()
 observe bus resource = Bus.frames bus Channels.MarkAdded (Channels.InScope resource) (const (pure ()))

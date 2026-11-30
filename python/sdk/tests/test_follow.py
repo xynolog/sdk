@@ -23,7 +23,7 @@ from xynolog.namespaces.yield_ import generation_stall_deadline_ms
 from xynolog.required import fault_of
 from xynolog.running import Running
 from xynolog.testing import FaultyTransport, InMemoryContent, Refuse, StubGateway
-from xynolog.timing import GENERATION_STALL_FLOOR_MS, JOB_SILENCE_MS, JOB_STATUS_POLL_MS
+from xynolog.timing import GENERATION_STALL_FLOOR_MS
 from xynolog.transport import Frame
 from xynolog.types import (
     CommentingJobParams,
@@ -48,7 +48,7 @@ from xynolog.types import (
     YieldJobDone,
 )
 
-SILENCE, POLL = JOB_SILENCE_MS / 1000, JOB_STATUS_POLL_MS / 1000
+SILENCE, POLL = ClientTiming().job_silence_ms / 1000, ClientTiming().job_status_poll_ms / 1000
 RESOURCE = ResourceId("res-1")
 CONTEXT: JsonObject = {
     "focus": {
@@ -67,7 +67,7 @@ def world(*, answered: bool = True) -> tuple[Client, FaultyTransport]:
     transport = FaultyTransport(channels=BRIDGED_CHANNELS) if answered else silent()
     if answered:
         transport.queue_reply("job:create", [{"jobId": "job-1"}])
-    return XynologClient(transport, InMemoryContent(), StubGateway()), transport
+    return XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming()), transport
 
 
 def highlighting(client: Client) -> Delegation[MarkJobCompleteCommand]:

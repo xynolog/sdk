@@ -7,7 +7,7 @@
 //! token.
 
 use crate::client_assertion::{JWT_BEARER, client_assertion};
-use crate::transport::why_unanswered;
+use crate::transport::{TransportTiming, why_unanswered};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use ring::signature::RsaKeyPair;
@@ -21,7 +21,6 @@ use xynolog::gateway_http::client_secret_form;
 use xynolog::identity::encode_uri_component;
 use xynolog::retry::RetryFacts;
 use xynolog::session::{refresh_delay, renewal_delay};
-use xynolog::timing::HTTP_REQUEST_TIMEOUT;
 use xynolog::types::ClientSecretFormGrantType;
 
 /// A service account at an issuer, by how it proves itself.
@@ -224,9 +223,12 @@ impl fmt::Display for SignInError {
 
 impl std::error::Error for SignInError {}
 
-/// A service account's token, fetched on first use and renewed when it is due.
+/// A service account's token, fetched on first use and renewed when it is
+/// due. Each request to the issuer is within its timing's
+/// `http_request_timeout`.
 pub struct ServiceToken {
     http: reqwest::Client,
+    timing: TransportTiming,
     credential: Credential,
     token_endpoint: Mutex<Option<String>>,
     /// The token, and until when it is used.
@@ -234,9 +236,14 @@ pub struct ServiceToken {
 }
 
 impl ServiceToken {
-    pub fn new(credential: Credential, http: reqwest::Client) -> ServiceToken {
+    pub fn new(
+        credential: Credential,
+        http: reqwest::Client,
+        timing: &TransportTiming,
+    ) -> ServiceToken {
         ServiceToken {
             http,
+            timing: timing.clone(),
             credential,
             token_endpoint: Mutex::new(None),
             token: Mutex::new(None),
@@ -255,16 +262,17 @@ impl ServiceToken {
             format!("{issuer}/")
         };
         let url = format!("{base}.well-known/openid-configuration");
+        let deadline = self.timing.http_request_timeout;
         let response = self
             .http
             .get(&url)
-            .timeout(HTTP_REQUEST_TIMEOUT)
+            .timeout(deadline)
             .send()
             .await
             .map_err(|e| {
                 SignInError::Unreachable(format!(
                     "OIDC discovery for {issuer} got no answer{}",
-                    why_unanswered(&e)
+                    why_unanswered(&e, deadline)
                 ))
             })?;
         if !response.status().is_success() {
@@ -307,18 +315,19 @@ impl ServiceToken {
         let endpoint = self.token_endpoint().await?;
         let (issuer, client_id) = (self.credential.issuer(), self.credential.client_id());
         let form = self.credential.proof(&endpoint)?;
+        let deadline = self.timing.http_request_timeout;
         let response = self
             .http
             .post(&endpoint)
             .header("content-type", "application/x-www-form-urlencoded")
             .body(form)
-            .timeout(HTTP_REQUEST_TIMEOUT)
+            .timeout(deadline)
             .send()
             .await
             .map_err(|e| {
                 SignInError::Unreachable(format!(
                     "Client-credentials grant for {client_id} at {issuer} got no answer{}",
-                    why_unanswered(&e)
+                    why_unanswered(&e, deadline)
                 ))
             })?;
         if !response.status().is_success() {

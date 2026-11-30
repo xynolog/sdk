@@ -152,17 +152,18 @@ function DelegateStatus({ mark }: { mark: MarkStateUnit | undefined }) {
 
 ```tsx
 import { XynologProvider } from '@xynolog/react-ui';
+import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
 
 export default function App({ children }: { children: React.ReactNode }) {
   return (
-    <XynologProvider>
+    <XynologProvider clientTiming={DEFAULT_CLIENT_TIMING} transportTiming={DEFAULT_TRANSPORT_TIMING}>
       {children}
     </XynologProvider>
   );
 }
 ```
 
-`XynologProvider` puts the `XynologBrowser` singleton into context. Both event
+`XynologProvider` puts the `XynologBrowser` singleton into context, built over the `ClientTiming` and `TransportTiming` it is given, or the `browser` it is given. Both event
 buses (the app-scoped bus on `XynologBrowser` and the per-session bus on the
 active `XynologClient`) are reached through it, so `useEventSubscription` works
 without any separate event-bus provider.

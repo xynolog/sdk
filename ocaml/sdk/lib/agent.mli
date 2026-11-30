@@ -12,6 +12,7 @@ type t
 val sign_in :
   sw:Eio.Switch.t ->
   clock:Clock.t ->
+  timing:Client_timing.transport ->
   issuer:Records.Pending_authorization_issuer.t ->
   http:Oauth.http ->
   client_id:string ->
@@ -26,7 +27,9 @@ val sign_in :
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->
   unit ->
   (t, error) result
-(** The key source provides unique assertion IDs and HTTP idempotency keys. *)
+(** The key source provides unique assertion IDs and HTTP idempotency keys.
+    [timing] bounds the grant, its renewals and the request for who the token
+    is, and steps the session's renewal backoff. *)
 
 val did : t -> Identifiers.User_id.t
 val session : t -> Session.t

@@ -31,8 +31,8 @@ let budget attempts initial max =
 let entries =
   [
     entry ~docs:go_wrapped ~record:"transport" "lingerMs" "1000";
-    entry ~docs:python_wrapped ~record:"transport" "emitRetry"
-      (budget 4 1000 4000);
+    entry ~docs:"Emitted." ~record:"transport" "emitRetry" (budget 4 1000 4000);
+    entry ~docs:python_wrapped "refreshRetry" (budget 4 500 4000);
     entry ~docs:"Counted, */ even." "seenEventIdsCount" "512";
     entry ~docs:"Silent." ~record:"client" "jobSilenceMs" "10000";
     entry ~docs:"Hovered." ~member:"hoverDwell.delay" "hoverDelayMs" "150";
@@ -92,6 +92,9 @@ let rules =
               Budget
                 { attempts = 4; initial_delay_ms = 1000; max_delay_ms = 4000 }
             );
+            ( "refreshRetry",
+              Budget
+                { attempts = 4; initial_delay_ms = 500; max_delay_ms = 4000 } );
             ("seenEventIdsCount", Count 512);
             ("jobSilenceMs", Duration 10000);
             ("hoverDelayMs", Duration 150);
@@ -237,21 +240,14 @@ import (
 ~"github.com/xynolog/sdk/go/api"
 )
 
-// Linger is lingerMs: closed closed emit request the request a a gateway peer
-// closed reply a a request retry an gateway an closed reply peer the an an
-// gateway emit peer closed a closed closed closed the open.
-const Linger = 1000 * time.Millisecond
-
-// EmitRetry is emitRetry: timer wait request a retry retry wait open an the
-// wait gateway request stream closed peer peer an timer peer reply gateway an
-// gateway closed the wait request emit emit emit an emit reply the closed.
-var EmitRetry = api.RetryBudget{Attempts: 4, InitialDelayMs: 1000, MaxDelayMs: 4000}
+// RefreshRetry is refreshRetry: timer wait request a retry retry wait open an
+// the wait gateway request stream closed peer peer an timer peer reply
+// gateway an gateway closed the wait request emit emit emit an emit reply the
+// closed.
+var RefreshRetry = api.RetryBudget{Attempts: 4, InitialDelayMs: 500, MaxDelayMs: 4000}
 
 // SeenEventIdsCount is seenEventIdsCount: Counted, */ even.
 const SeenEventIdsCount = 512
-
-// JobSilence is jobSilenceMs: Silent.
-const JobSilence = 10000 * time.Millisecond
 
 // HoverDelay is hoverDelayMs: Hovered.
 const HoverDelay = 150 * time.Millisecond
@@ -269,7 +265,6 @@ import (
 ~"time"
 
 ~"github.com/xynolog/sdk/go/api"
-~"github.com/xynolog/sdk/go/internal/timing"
 )
 
 // ClientTiming holds what a caller may set of the timing a client keeps, one
@@ -284,7 +279,7 @@ type ClientTiming struct {
 // DefaultClientTiming is the table's values of ClientTiming.
 func DefaultClientTiming() ClientTiming {
 ~return ClientTiming{
-~~JobSilence: timing.JobSilence,
+~~JobSilence: 10000 * time.Millisecond,
 ~}
 }
 
@@ -297,18 +292,15 @@ type TransportTiming struct {
 ~// peer closed reply a a request retry an gateway an closed reply peer the an
 ~// an gateway emit peer closed a closed closed closed the open.
 ~Linger time.Duration
-~// EmitRetry is emitRetry: timer wait request a retry retry wait open an the
-~// wait gateway request stream closed peer peer an timer peer reply gateway
-~// an gateway closed the wait request emit emit emit an emit reply the
-~// closed.
+~// EmitRetry is emitRetry: Emitted.
 ~EmitRetry api.RetryBudget
 }
 
 // DefaultTransportTiming is the table's values of TransportTiming.
 func DefaultTransportTiming() TransportTiming {
 ~return TransportTiming{
-~~Linger:    timing.Linger,
-~~EmitRetry: timing.EmitRetry,
+~~Linger:    1000 * time.Millisecond,
+~~EmitRetry: api.RetryBudget{Attempts: 4, InitialDelayMs: 1000, MaxDelayMs: 4000},
 ~}
 }
 |}
@@ -321,10 +313,11 @@ let python =
 """The timing a Xynolog client keeps: its deadlines, its retry budgets, the
 cadence of its stream, and what it keeps count of.
 
-Each constant is an entry of the table every SDK generates from, under the
-entry's own name: `emitRetry` is `EMIT_RETRY`. `ClientTiming` and
-`TransportTiming` hold the entries a caller may set. `TIMING_NAMES` lists
-the names as the table states them.
+Each constant is an entry of the table every SDK generates from that no
+caller sets, under the entry's own name: `refreshRetry` is
+`REFRESH_RETRY`. `ClientTiming` and `TransportTiming` hold the entries a
+caller may set, with the table's values as their defaults.
+`TIMING_NAMES` lists every name as the table states it.
 """
 
 from dataclasses import dataclass
@@ -334,30 +327,20 @@ from xynolog.types import RetryBudget
 
 __all__ = [
     "ClientTiming",
-    "EMIT_RETRY",
     "HOVER_DELAY_MS",
-    "JOB_SILENCE_MS",
-    "LINGER_MS",
+    "REFRESH_RETRY",
     "SEEN_EVENT_IDS_COUNT",
     "TIMING_NAMES",
     "TransportTiming",
 ]
 
-# closed closed emit request the request a a gateway peer closed reply a a request retry an
-# gateway an closed reply peer the an an gateway emit peer closed a closed closed closed the
-# open.
-LINGER_MS: Final = 1000
-
 # timer wait request a retry retry wait open an the wait gateway request stream closed peer peer
 # an timer peer reply gateway an gateway closed the wait request emit emit emit an emit reply
 # the closed.
-EMIT_RETRY: Final = RetryBudget(attempts=4, initial_delay_ms=1000, max_delay_ms=4000)
+REFRESH_RETRY: Final = RetryBudget(attempts=4, initial_delay_ms=500, max_delay_ms=4000)
 
 # Counted, */ even.
 SEEN_EVENT_IDS_COUNT: Final = 512
-
-# Silent.
-JOB_SILENCE_MS: Final = 10000
 
 # Hovered.
 HOVER_DELAY_MS: Final = 150
@@ -366,6 +349,7 @@ HOVER_DELAY_MS: Final = 150
 TIMING_NAMES: Final[tuple[str, ...]] = (
     "lingerMs",
     "emitRetry",
+    "refreshRetry",
     "seenEventIdsCount",
     "jobSilenceMs",
     "hoverDelayMs",
@@ -377,7 +361,7 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
 class ClientTiming:
     """What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another."""
 
-    job_silence_ms: int = JOB_SILENCE_MS
+    job_silence_ms: int = 10000
     """Silent."""
 
 
@@ -386,10 +370,10 @@ class ClientTiming:
 class TransportTiming:
     """What a caller may set of the timing a transport keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another."""
 
-    linger_ms: int = LINGER_MS
+    linger_ms: int = 1000
     """closed closed emit request the request a a gateway peer closed reply a a request retry an gateway an closed reply peer the an an gateway emit peer closed a closed closed closed the open."""
-    emit_retry: RetryBudget = EMIT_RETRY
-    """timer wait request a retry retry wait open an the wait gateway request stream closed peer peer an timer peer reply gateway an gateway closed the wait request emit emit emit an emit reply the closed."""
+    emit_retry: RetryBudget = RetryBudget(attempts=4, initial_delay_ms=1000, max_delay_ms=4000)
+    """Emitted."""
 |}
 
 let typescript =
@@ -400,17 +384,11 @@ let typescript =
 
 import type { RetryBudget } from './retry';
 
-/** closed closed emit request the request a a gateway peer closed reply a a request retry an gateway an closed reply peer the an an gateway emit peer closed a closed closed closed the open. */
-export const LINGER_MS = 1000;
-
 /** timer wait request a retry retry wait open an the wait gateway request stream closed peer peer an timer peer reply gateway an gateway closed the wait request emit emit emit an emit reply the closed. */
-export const EMIT_RETRY: RetryBudget = { attempts: 4, initialDelayMs: 1000, maxDelayMs: 4000 };
+export const REFRESH_RETRY: RetryBudget = { attempts: 4, initialDelayMs: 500, maxDelayMs: 4000 };
 
 /** Counted, *\/ even. */
 export const SEEN_EVENT_IDS_COUNT = 512;
-
-/** Silent. */
-export const JOB_SILENCE_MS = 10000;
 
 /** Hovered. */
 export const HOVER_DELAY_MS = 150;
@@ -423,21 +401,21 @@ export interface ClientTiming {
 
 /** The table's values of ClientTiming. */
 export const DEFAULT_CLIENT_TIMING: ClientTiming = {
-  jobSilenceMs: JOB_SILENCE_MS,
+  jobSilenceMs: 10000,
 };
 
 /** What a caller may set of the timing a transport keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */
 export interface TransportTiming {
   /** closed closed emit request the request a a gateway peer closed reply a a request retry an gateway an closed reply peer the an an gateway emit peer closed a closed closed closed the open. */
   lingerMs: number;
-  /** timer wait request a retry retry wait open an the wait gateway request stream closed peer peer an timer peer reply gateway an gateway closed the wait request emit emit emit an emit reply the closed. */
+  /** Emitted. */
   emitRetry: RetryBudget;
 }
 
 /** The table's values of TransportTiming. */
 export const DEFAULT_TRANSPORT_TIMING: TransportTiming = {
-  lingerMs: LINGER_MS,
-  emitRetry: EMIT_RETRY,
+  lingerMs: 1000,
+  emitRetry: { attempts: 4, initialDelayMs: 1000, maxDelayMs: 4000 },
 };
 |}
 

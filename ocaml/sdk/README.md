@@ -56,13 +56,15 @@ let () =
       ~wall:(Eio.Stdenv.clock env)
       ~jitter:(Random.State.make_self_init ())
   in
+  let transport_timing = Client_timing.transport_defaults in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some token)
+    Session.start ~sw ~clock ~timing:transport_timing ~initial_token:(Some token)
       ~renew:(fun ~holding:_ -> Session.Refused)
       ()
   in
   let client =
-    Client.connect ~sw ~clock ~session ~client_id:(key ()) ~key ~call
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing ~sw ~clock ~session ~client_id:(key ()) ~key ~call
       ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
   let request =
@@ -84,7 +86,7 @@ Its Dune `libraries` are `xynolog eio_main cohttp-eio uri cstruct`. The session 
 - **Interactive application.** Use `Registry.begin_sign_in` to store the pending PKCE exchange and get the authorization URL. After the redirect, use `Registry.complete_sign_in` to consume the callback and verify the knowledge base. Supply a `Storage.t` with an atomic update when multiple application contexts share the store.
 - **Agent.** Use `Agent.sign_in` with a client secret or RSA key. For RSA assertions, initialize Mirage's secure random generator and supply a fresh assertion ID. Use `Service_token` when you need the issuer bearer or authorization header independently of a client.
 
-Pass the credential session, Eio switch, clock, and gateway HTTP adapter to `Client.connect`, with the channels its bus subscribes to as `~global`: `Bus_registry.bridged_channels` for a full client. The application owns the HTTP adapter, the client, and the lifetime of its Eio switch. `~client_timing` and `~transport_timing` set what a caller may override of the timing a client and its transport keep, each a record changed from `Client_timing.client_defaults` or `Client_timing.transport_defaults`; every other timing is a constant of `Client_timing`. The [sign-in guide](https://github.com/xynolog/docs/blob/main/builder/SIGN-IN.md) describes the grants.
+Pass the credential session, Eio switch, clock, and gateway HTTP adapter to `Client.connect`, with the channels its bus subscribes to as `~global`: `Bus_registry.bridged_channels` for a full client. The application owns the HTTP adapter, the client, and the lifetime of its Eio switch. `~client_timing` and `~transport_timing`, both required, are what a caller may set of the timing a client and its transport keep: `Client_timing.client_defaults` and `Client_timing.transport_defaults`, or a record changed from them. The transport's record bounds every request it names, so each maker of a request to the issuer, a launcher's discovery read, a session or an agent takes it too (`~timing`). Every other timing is a constant of `Client_timing`. The [sign-in guide](https://github.com/xynolog/docs/blob/main/builder/SIGN-IN.md) describes the grants.
 
 `Client.errors` says each failure of the client's transport, from its first request on. `State_units.Session.errors` says the session's own errors and what its client says, in the order met. The first reader of each is first given the latest said before it came. A registry's factory builds each knowledge base's session and reads none of its errors. `Registry.activate` reads them from the first thing the session said: `Registry.errors` says the session's own errors, and a refusal for lack of permission goes to the signals the factory was handed. A session the factory cannot build is said on `Registry.errors` as `session.construct-failed`. `Registry.close` closes the active session's client and then ends the session and `Registry.errors`, so what the client's closing flush meets is said first; an activation after it builds nothing. `Error_codes` names each code of the bus request, transport, job and session vocabularies of `protocol/specs/src/errors/codes.json`, from which it is generated.
 

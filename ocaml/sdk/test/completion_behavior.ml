@@ -226,8 +226,9 @@ let service () =
     | _ -> assert false
   in
   let service =
-    Service_token.make ~clock ~http ~authority:"https://issuer.example"
-      ~client_id:"service" ~proof:(Service_token.Secret "secret")
+    Service_token.make ~timing:Client_timing.transport_defaults ~clock ~http
+      ~authority:"https://issuer.example" ~client_id:"service"
+      ~proof:(Service_token.Secret "secret")
       ~jti:(fun () -> "id")
       ()
   in
@@ -276,6 +277,7 @@ let service () =
 
 let redirect () =
   Eio_mock.Backend.run @@ fun () ->
+  let clock, _, _ = mock_clock () in
   let module R = Redirect_sign_in in
   check
     (R.code_challenge "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
@@ -292,7 +294,9 @@ let redirect () =
       (200, {|{"access_token":"access","refresh_token":"refresh"}|}))
   in
   let issuer =
-    OAuth.discover http ~issuer:"https://issuer.example" |> Result.get_ok
+    OAuth.discover ~clock ~timing:Client_timing.transport_defaults http
+      ~issuer:"https://issuer.example"
+    |> Result.get_ok
   in
   let pending =
     R.begin_authorization ~issuer
@@ -323,7 +327,8 @@ let redirect () =
   check (R.take a = None) "pending record taken once across contexts";
   check
     (Result.is_error
-       (R.complete_authorization http restored
+       (R.complete_authorization ~clock ~timing:Client_timing.transport_defaults
+          http restored
           ~callback:
             ("http://localhost/callback?state=" ^ state ^ "&state=" ^ state
            ^ "&code=one")))
@@ -331,7 +336,9 @@ let redirect () =
   check (!exchanges = 0) "rejected callback did not spend its code";
   let callback = "http://localhost/callback?state=" ^ state ^ "&code=one" in
   check
-    (Result.is_ok (R.complete_authorization http restored ~callback))
+    (Result.is_ok
+       (R.complete_authorization ~clock ~timing:Client_timing.transport_defaults
+          http restored ~callback))
     "restored callback completes";
   check (!exchanges = 1) "issuer rediscovery not required"
 
@@ -352,13 +359,16 @@ let testing () =
               `Assoc [ ("response", `Assoc [ ("entityTypes", `List []) ]) ] ))
     in
     let session =
-      Session.start ~sw ~clock ~initial_token:(Some "token")
+      Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+        ~initial_token:(Some "token")
         ~renew:(fun ~holding:_ -> Session.Refused)
         ()
     in
     let serial = ref 0 in
     let client =
-      Client.connect ~sw ~clock ~session ~client_id:"testing"
+      Client.connect ~client_timing:Client_timing.client_defaults
+        ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+        ~client_id:"testing"
         ~key:(fun () ->
           incr serial;
           string_of_int !serial)
@@ -506,8 +516,8 @@ let real_delivery () =
   let scripted = Testing.scripted_sessions () in
   Testing.queue_renewal scripted (Session.Renewed "second");
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some "initial")
-      ~renew:(Testing.renew scripted) ()
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "initial") ~renew:(Testing.renew scripted) ()
   in
   let seen = ref [] in
   let events = Eio.Stream.create 32 in
@@ -529,7 +539,8 @@ let real_delivery () =
       )
   in
   let client =
-    Client.connect ~sw ~clock ~session ~client_id:"test" ~persistence
+    Client.connect ~client_timing:Client_timing.client_defaults ~sw ~clock
+      ~session ~client_id:"test" ~persistence
       ~transport_timing:
         { Client_timing.transport_defaults with reconnect_ms = 1 }
       ~key:(fun () ->
@@ -718,12 +729,15 @@ let kept_client ~sw ~clock ~persistence ~content ~global =
         None)
   in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some "test")
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "test")
       ~renew:(fun ~holding:_ -> Session.Refused)
       ()
   in
   let client =
-    Client.connect ~sw ~clock ~session ~client_id:"test"
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"test"
       ~key:(fun () -> "key")
       ~call:(Testing.call ~content transport)
       ~persistence
@@ -885,7 +899,8 @@ let unobserved_refresh () =
   let clock, _, _ = mock_clock () in
   let loads = ref 0 in
   let query =
-    Live_query.make ~sw ~clock
+    Live_query.make
+      ~window_ms:Client_timing.client_defaults.invalidation_window_ms ~sw ~clock
       ~load:(fun _ ->
         incr loads;
         Ok (`Int !loads))
@@ -914,7 +929,8 @@ let replay_waits_for_every_key () =
   let answered, answer = Promise.create () in
   let listed : Yojson.Safe.t = `List [] in
   let query =
-    Live_query.make ~sw ~clock
+    Live_query.make
+      ~window_ms:Client_timing.client_defaults.invalidation_window_ms ~sw ~clock
       ~load:(fun (_, resource, _) ->
         if resource = Some "res-2" then Promise.await answered;
         Ok listed)
@@ -957,7 +973,8 @@ let asked_query ~restored ~sw ~clock =
   let asks = Queue.create () in
   let saves = ref [] in
   let query =
-    Live_query.make ~sw ~clock
+    Live_query.make
+      ~window_ms:Client_timing.client_defaults.invalidation_window_ms ~sw ~clock
       ~load:(fun () ->
         let reply, answer = Promise.create () in
         Queue.add answer asks;
@@ -1265,7 +1282,8 @@ let list_write_rides () =
   let clock, _, _ = mock_clock () in
   let asks = Queue.create () in
   let query =
-    Live_query.make ~sw ~clock
+    Live_query.make
+      ~window_ms:Client_timing.client_defaults.invalidation_window_ms ~sw ~clock
       ~load:(fun _ ->
         let reply, answer = Promise.create () in
         Queue.add answer asks;
@@ -1337,7 +1355,8 @@ let observe_during_invalidation () =
   let ready, mark_ready = Promise.create () in
   let requests = ref 0 in
   let query =
-    Live_query.make ~sw ~clock
+    Live_query.make
+      ~window_ms:Client_timing.client_defaults.invalidation_window_ms ~sw ~clock
       ~load:(fun () ->
         incr requests;
         Ok (Promise.await reply))

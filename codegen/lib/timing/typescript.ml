@@ -1,28 +1,33 @@
 (* The timing as the TypeScript SDK reads it (typescript/core/src): a constant
-   per entry under its name in upper case, and for each record of what a
-   caller may set its interface and the table's values of it. *)
+   per entry no caller sets, under its name in upper case, and for each record
+   of what a caller may set its interface and the table's values of it. *)
 
 module T = Typescript_syntax
 
 let path = "typescript/core/src/client-timing.ts"
 let name (e : Table.entry) = Text.upper_snake e.name
 
-let constant (e : Table.entry) =
-  let name = name e and about = [ T.Doc e.docs ] in
+let value (e : Table.entry) : T.expr =
   match e.value with
-  | Duration n | Count n -> T.const ~about name (Int n)
+  | Duration n | Count n -> Int n
   | Budget { attempts; initial_delay_ms; max_delay_ms } ->
-      T.const ~about name ~annotation:(T_name "RetryBudget")
-        (Object
-           {
-             layout = Inline;
-             entries =
-               [
-                 T.entry (Ident "attempts") (Int attempts);
-                 T.entry (Ident "initialDelayMs") (Int initial_delay_ms);
-                 T.entry (Ident "maxDelayMs") (Int max_delay_ms);
-               ];
-           })
+      Object
+        {
+          layout = Inline;
+          entries =
+            [
+              T.entry (Ident "attempts") (Int attempts);
+              T.entry (Ident "initialDelayMs") (Int initial_delay_ms);
+              T.entry (Ident "maxDelayMs") (Int max_delay_ms);
+            ];
+        }
+
+let constant (e : Table.entry) =
+  let about = [ T.Doc e.docs ] in
+  match e.value with
+  | Duration _ | Count _ -> T.const ~about (name e) (value e)
+  | Budget _ ->
+      T.const ~about (name e) ~annotation:(T_name "RetryBudget") (value e)
 
 let record (t : Table.t) record =
   let record_name = Table.record_name record in
@@ -48,8 +53,7 @@ let record (t : Table.t) record =
       ("DEFAULT_" ^ Text.upper_snake record_name)
       (T.rows
          (List.map
-            (fun (e : Table.entry) ->
-              T.entry (T.Ident e.name) (T.Name (name e)))
+            (fun (e : Table.entry) -> T.entry (T.Ident e.name) (value e))
             members));
   ]
 
@@ -62,7 +66,8 @@ let text (t : Table.t) =
           __FILE__;
       body =
         T.import ~type_only:true [ "RetryBudget" ] "./retry"
-        :: (List.map constant t @ List.concat_map (record t) Table.records);
+        :: (List.map constant (Table.fixed t)
+           @ List.concat_map (record t) Table.records);
     }
 
 let file t = { Output.path; text = text t }

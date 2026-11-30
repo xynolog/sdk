@@ -47,7 +47,7 @@ from xynolog.identifiers import UserId
 from xynolog.required import read_as, said
 from xynolog.retry import REFRESH, RetryFacts, retry_after_ms, retry_with_backoff
 from xynolog.session import refresh_delay, renew_when_due, renewal_delay
-from xynolog.timing import HTTP_REQUEST_TIMEOUT_MS, REFRESH_RETRY
+from xynolog.timing import REFRESH_RETRY, TransportTiming
 from xynolog.types import Fault, UserResponse
 from xynolog.watched import Variable, Watched
 
@@ -144,8 +144,8 @@ def _proof(credential: Credential, token_endpoint: str) -> list[tuple[str, str]]
             ]
 
 
-def _within() -> asyncio.Timeout:
-    return asyncio.timeout(HTTP_REQUEST_TIMEOUT_MS / 1000)
+def _within(timing: TransportTiming) -> asyncio.Timeout:
+    return asyncio.timeout(timing.http_request_timeout_ms / 1000)
 
 
 @final
@@ -155,11 +155,13 @@ class ServiceToken:
     It is kept until it is due for renewal by the schedule every Xynolog
     client keeps: half its lifetime before it expires, at most
     `REFRESH_BEFORE_EXP_MS`. A service reaches another as itself with this
-    token. Its issuer is asked with `http`, when one is given (`issuer_client`).
+    token. Its issuer is asked within `timing`'s request deadline, with
+    `http`, when one is given (`issuer_client`).
     """
 
-    def __init__(self, credential: Credential, *, http: httpx.AsyncClient | None = None) -> None:
+    def __init__(self, credential: Credential, *, timing: TransportTiming, http: httpx.AsyncClient | None = None) -> None:
         self._credential: Final = credential
+        self._timing: Final = timing
         self._http: Final = http
         self._token_endpoint: str | None = None
         self._held: tuple[str, float] | None = None
@@ -174,7 +176,7 @@ class ServiceToken:
         issuer = self._credential.issuer
         url = f"{issuer if issuer.endswith('/') else issuer + '/'}.well-known/openid-configuration"
         try:
-            async with _within():
+            async with _within(self._timing):
                 response = await http.get(url)
         except (TimeoutError, httpx.HTTPError) as error:
             raise SignInError("discovery", f"OIDC discovery for {issuer} got no answer: {why_unanswered(error)}") from None
@@ -205,7 +207,7 @@ class ServiceToken:
             async with issuer_client(http=self._http) as http:
                 endpoint = await self._endpoint(http)
                 try:
-                    status, answer = await post_form(http, endpoint, _proof(self._credential, endpoint))
+                    status, answer = await post_form(http, endpoint, _proof(self._credential, endpoint), timing=self._timing)
                 except SignInError as error:
                     raise SignInError("exchange", f"Client-credentials grant for {client_id} at {issuer} got no answer") from error
             if not 200 <= status < 300:
@@ -249,12 +251,14 @@ class AgentToken:
 
     A transport is given `token` as its token and `refresh` as its refresher.
     Signed in, it says who the agent is (`did`). The gateway is asked who it
-    is with `http`, when one is given (`issuer_client`).
+    is within `timing`'s request deadline, with `http`, when one is given
+    (`issuer_client`).
     """
 
-    def __init__(self, gateway: str, *, service: ServiceToken, http: httpx.AsyncClient | None = None) -> None:
+    def __init__(self, gateway: str, *, service: ServiceToken, timing: TransportTiming, http: httpx.AsyncClient | None = None) -> None:
         self._gateway: Final = gateway.rstrip("/")
         self._service: Final = service
+        self._timing: Final = timing
         self._http: Final = http
         self._token: Final[Variable[str | None]] = Variable(None)
         self._did: UserId | None = None
@@ -373,7 +377,7 @@ class AgentToken:
         """The DID the gateway names the bearer of `token` by: `GET_CURRENT_USER`."""
         url = f"{self._gateway}{GET_CURRENT_USER.path}"
         try:
-            async with issuer_client(http=self._http) as http, _within():
+            async with issuer_client(http=self._http) as http, _within(self._timing):
                 response = await http.request(GET_CURRENT_USER.method, url, headers={"Authorization": f"Bearer {token}"})
         except (TimeoutError, httpx.HTTPError) as error:
             raise TransportError.without_response(f"{url} got no answer: {why_unanswered(error)}") from None

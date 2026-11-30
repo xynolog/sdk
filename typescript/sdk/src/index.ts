@@ -18,12 +18,23 @@
  *
  * ```ts
  * import { XynologClient, HttpTransport, HttpContentTransport } from '@xynolog/sdk';
- * import { BRIDGED_CHANNELS, baseUrl } from '@xynolog/core';
+ * import {
+ *   BRIDGED_CHANNELS,
+ *   DEFAULT_CLIENT_TIMING,
+ *   DEFAULT_TRANSPORT_TIMING,
+ *   baseUrl,
+ * } from '@xynolog/core';
  *
- * const transport = new HttpTransport({ baseUrl: baseUrl('https://kb.example/'), channels: BRIDGED_CHANNELS });
+ * const transport = new HttpTransport({
+ *   baseUrl: baseUrl('https://kb.example/'),
+ *   channels: BRIDGED_CHANNELS,
+ *   timing: DEFAULT_TRANSPORT_TIMING,
+ * });
  * // HttpTransport implements both ITransport and IGatewayOperations;
  * // passing it as the third arg wires `client.auth` and `client.system`.
- * const client = new XynologClient(transport, new HttpContentTransport(transport), transport);
+ * const client = new XynologClient(transport, new HttpContentTransport(transport), transport, {
+ *   timing: DEFAULT_CLIENT_TIMING,
+ * });
  * ```
  */
 

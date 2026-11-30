@@ -65,12 +65,18 @@ data Client = Client
   }
 
 -- | A client given a CachePersistence keeps from construction on.
-newClient :: Transport.Transport -> Content.ContentTransport -> Maybe GatewayOperations -> Bus.BusOptions -> Timing.ClientTiming -> Maybe CachePersistence -> IO Client
-newClient carrier contents gateway options timing persistence = do
+--
+-- It takes the TransportTiming its transport was made with, though no part of
+-- a client reads a transport row: the record fills only the transport rows of
+-- the settings Delegation and Refresh are given, and they read client rows
+-- alone. The client built the default record here until every maker took the
+-- caller's; the record stays so that a transport row a client comes to read
+-- is the caller's from the start.
+newClient :: Transport.Transport -> Content.ContentTransport -> Maybe GatewayOperations -> Bus.BusOptions -> Timing.ClientTiming -> Timing.TransportTiming -> Maybe CachePersistence -> IO Client
+newClient carrier contents gateway options timing transportTiming persistence = do
   keeping <- newTVarIO Unkept
   places <- newTVarIO Map.empty
-  -- No part of a client reads a transport's timing, and this client's transport is its caller's.
-  made <- construct carrier contents gateway options timing Timing.protocolTransportTiming keeping places
+  made <- construct carrier contents gateway options timing transportTiming keeping places
   mapM_ (keepIn made) persistence `onException` dispose made
   pure made
 
@@ -87,12 +93,12 @@ construct ::
 construct carrier contents gateway options timing transportTiming keeping places =
   bracketOnError Local.newEventBus Local.closeEventBus $ \local ->
     bracketOnError (Transport.bridgeInto carrier local) id $ \disconnect -> do
-      let typed = Bus.newBus options carrier
+      let typed = Bus.newBus options timing carrier
           settings = settingsOf timing transportTiming
       bracketOnError (Delegation.newFollower typed local options settings) Delegation.dispose $ \follower ->
-        bracketOnError (Browse.newBrowse typed local carrier contents options settings) Browse.dispose $ \browseQueries ->
-          bracketOnError (Gather.newGather typed carrier options settings) Gather.dispose $ \gatherQueries ->
-            bracketOnError (Match.newMatch typed local options settings) Match.dispose $ \matchQueries -> do
+        bracketOnError (Browse.newBrowse typed local carrier contents options) Browse.dispose $ \browseQueries ->
+          bracketOnError (Gather.newGather typed carrier options) Gather.dispose $ \gatherQueries ->
+            bracketOnError (Match.newMatch typed local options) Match.dispose $ \matchQueries -> do
               let controls = Browse.controls browseQueries ++ Gather.controls gatherQueries ++ Match.controls matchQueries
               unless (sort (map fst controls) == [minBound .. maxBound]) (ioError (userError "the client does not own every refresh-table query exactly once"))
               bracketOnError (Refresh.newRefresher local carrier options settings controls) Refresh.dispose $ \refresher ->
@@ -102,14 +108,14 @@ construct carrier contents gateway options timing transportTiming keeping places
                       contents
                       typed
                       local
-                      (newFrame typed timing)
-                      (newBind typed local timing)
+                      (newFrame typed)
+                      (newBind typed local)
                       (newBeckon typed local)
                       browseQueries
                       gatherQueries
                       matchQueries
-                      (Mark.newMark typed local settings follower)
-                      (Yield.newYield typed local contents settings follower)
+                      (Mark.newMark typed local follower)
+                      (Yield.newYield typed local contents follower)
                       follower
                       refresher
                       (newJob typed local carrier options timing)

@@ -15,8 +15,8 @@ file layout and the invariants the implementation keeps.
 │   ├── xynolog-browser.ts       ← XynologBrowser (app singleton)
 │   ├── session-signals.ts       ← SessionSignals (the modals' state)
 │   ├── session-factory.ts       ← SessionFactory type
-│   ├── http-session-factory.ts  ← createHttpSessionFactory()
-│   ├── registry.ts              ← getBrowser({ storage, sessionFactory }) singleton
+│   ├── http-session-factory.ts  ← createHttpSessionFactory({ clientTiming, transportTiming })
+│   ├── registry.ts              ← getBrowser({ storage, sessionFactory, clientTiming, transportTiming }) singleton
 │   ├── oauth.ts                 ← issuer discovery, PKCE / device grants, refresh, revoke
 │   ├── connect.ts               ← what a completed sign-in learns about the KB
 │   ├── storage.ts               ← pure helpers + adapter-fed loaders

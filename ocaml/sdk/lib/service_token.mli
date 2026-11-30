@@ -8,6 +8,7 @@ type service_token
 
 val make :
   clock:Clock.t ->
+  timing:Client_timing.transport ->
   http:Oauth.http ->
   authority:string ->
   client_id:string ->
@@ -23,6 +24,7 @@ val dispose : service_token -> unit
 
 val grant :
   clock:Clock.t ->
+  timing:Client_timing.transport ->
   http:Oauth.http ->
   issuer:Records.Pending_authorization_issuer.t ->
   client_id:string ->

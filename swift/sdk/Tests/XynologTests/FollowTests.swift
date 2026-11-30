@@ -79,7 +79,7 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
 }
 @Test func delegationBuffersEarlyFramesAndNamesTheJobFirst() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   let gate = ReplyGate<[String: JSONValue]>()
   let reply = try jobCreatedFixture()
@@ -118,7 +118,7 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
 }
 @Test func aRefusedFrameOfTheLifecycleIsReportedOnceTheJobHasItsIdInTheOrderItCame() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   let gate = ReplyGate<[String: JSONValue]>()
   let reply = try jobCreatedFixture()
@@ -158,7 +158,7 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
 }
 @Test func aCompletionWhoseJobTypeItsChannelRefusesIsReportedAndIsNotTheEnd() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   probe.handle { _, _ in try jobCreatedFixture() }
   let (names, reading) = named(
@@ -306,7 +306,7 @@ final class AskedClock: Clock {
 }
 @Test func aRetriedAttemptIsReportedAndNotAnEnd() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   probe.handle { [weak client] _, payload in
     let bus = try #require(client?.bus)
@@ -333,7 +333,7 @@ final class AskedClock: Clock {
 @Test func terminalFailurePreservesItsMessageAndClassification() async throws {
   for retry in [nil, false] as [Bool?] {
     let probe = ProbeTransport(channels: bridgedChannels)
-    let client = try await XynologClient(transport: probe)
+    let client = try await XynologClient(transport: probe, timing: ClientTiming())
     defer { client.dispose() }
     probe.handle { [weak client] _, _ in
       try report(
@@ -532,7 +532,7 @@ final class AskedClock: Clock {
 }
 @Test func cancellingAFollowerStopsFollowingWithoutCancellingItsJob() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   let created = Watched(false)
   probe.handle { _, _ in
@@ -584,7 +584,7 @@ private struct UnexpectedStatusFailure: Error {}
 }
 @Test func jobPollingReportsEveryStatusUntilCompletion() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   let calls = Mutex(0)
   probe.handle { _, _ in
@@ -608,7 +608,7 @@ private struct UnexpectedStatusFailure: Error {}
 func jobPollingDeadlineBoundsRequestsAndIntervals(unanswered: Bool) async throws {
   let clock = AskedClock()
   let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(transport: probe, clock: clock)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   defer { client.dispose() }
   let requestBegan = Watched(false)
   let requestEnded = Watched(false)

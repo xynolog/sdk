@@ -6,7 +6,7 @@ type t = {
   flush : unit -> unit;
 }
 
-let make ~sw ~clock ~load ?restore ?save () =
+let make ~(timing : Client_timing.client) ~sw ~clock ~load ?restore ?save () =
   let task = State_task.make () in
   let pending = Hashtbl.create 8 in
   let flush () =
@@ -29,7 +29,8 @@ let make ~sw ~clock ~load ?restore ?save () =
       save
   in
   let cache =
-    Live_query.make ~sw ~clock ~load ?restore ?save:schedule
+    Live_query.make ~window_ms:timing.invalidation_window_ms ~sw ~clock ~load
+      ?restore ?save:schedule
       ~hold:(fun _ -> Fun.id)
       ()
   in

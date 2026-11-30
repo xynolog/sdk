@@ -20,7 +20,12 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { filter, firstValueFrom, map, take } from 'rxjs';
 import { HttpTransport } from '@xynolog/http-transport';
-import { PERSISTED_QUERIES, resourceId } from '@xynolog/core';
+import {
+  PERSISTED_QUERIES,
+  resourceId,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
+} from '@xynolog/core';
 
 import { isReady } from '../../cache';
 import { renewKept } from '../../index';
@@ -105,6 +110,8 @@ describe('XynologSession.fromHttp', () => {
       kb: KB,
       kept: new MemorySignIn(),
       baseUrl: 'http://test.local',
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     await opened.session.ready;
     const { client } = opened.session;
@@ -128,6 +135,8 @@ describe('XynologSession.fromHttp', () => {
       kb: KB,
       kept: new MemorySignIn(),
       baseUrl: 'http://test.local',
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const { session } = opened;
     try {
@@ -145,6 +154,8 @@ describe('XynologSession.fromHttp', () => {
       kept: new MemorySignIn(),
       baseUrl: 'http://test.local',
       token: 'header.payload.sig',
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const { session } = opened;
     try {
@@ -184,6 +195,8 @@ describe('XynologSession.fromHttp', () => {
       token: 'old-token',
       fetch: fetch as typeof globalThis.fetch,
       refresh,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
 
     try {
@@ -209,6 +222,8 @@ describe('XynologSession.fromHttp', () => {
       baseUrl: 'http://test.local',
       refresh,
       onAuthFailed,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
 
     const { session } = opened;
@@ -243,6 +258,8 @@ describe('XynologSession.fromHttp', () => {
       refresh: async () => {
         throw new Error('ECONNREFUSED');
       },
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const said = saidBy(opened.session);
     try {
@@ -341,6 +358,8 @@ describe('XynologSession.fromKept', () => {
       kb: KB,
       kept,
       fetch: gateway.fetch,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
 
     try {
@@ -356,6 +375,8 @@ describe('XynologSession.fromKept', () => {
     const opened = await XynologSession.fromKept({
       kb: KB,
       kept: new MemorySignIn(),
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
 
     try {
@@ -379,7 +400,12 @@ describe('XynologSession.fromKept', () => {
       personKey: 'gqB898gk4Ww_orAHhzDCSVl7yHP9UEsX0DA_xbGbq-I',
     });
 
-    const opened = await XynologSession.fromKept({ kb: KB, kept });
+    const opened = await XynologSession.fromKept({
+      kb: KB,
+      kept,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
     const { session } = opened;
 
     try {
@@ -418,6 +444,8 @@ describe('XynologSession.fromKept', () => {
     const opened = await XynologSession.fromKept({
       kb: KB,
       kept: new MemorySignIn(testSession(freshJwt(), 'refresh-tok')),
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const { session } = opened;
 
@@ -449,6 +477,8 @@ describe('XynologSession.fromKept', () => {
       kb: KB,
       kept,
       onAuthFailed,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const { session } = opened;
 
@@ -474,7 +504,12 @@ describe('XynologSession.fromKept', () => {
     );
     const kept = new MemorySignIn(testSession(freshJwt(-60), 'refresh-tok'));
 
-    const opened = await XynologSession.fromKept({ kb: KB, kept });
+    const opened = await XynologSession.fromKept({
+      kb: KB,
+      kept,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
 
     try {
       expect(opened.session.token$.getValue()).toBe(newAccess);
@@ -494,7 +529,12 @@ describe('XynologSession.fromKept', () => {
     );
     const kept = new MemorySignIn(testSession(freshJwt(-60), 'refresh-tok'));
 
-    const opened = await XynologSession.fromKept({ kb: KB, kept });
+    const opened = await XynologSession.fromKept({
+      kb: KB,
+      kept,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
 
     try {
       expect(opened.session.token$.getValue()).toBeNull();
@@ -528,6 +568,8 @@ describe('XynologSession.fromKept', () => {
       kept,
       storage,
       fetch: gateway.fetch,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     try {
       const name = await firstValueFrom(
@@ -577,6 +619,8 @@ describe('XynologSession.fromKept', () => {
       storage,
       fetch: gateway.fetch,
       validate: true,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     try {
       expect(
@@ -630,6 +674,8 @@ describe('XynologSession.fromKept', () => {
       kept: new MemorySignIn(testSession(freshJwt(), 'refresh-tok')),
       fetch: gateway.fetch,
       validate: true,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     try {
       expect(asked).toBe(1);
@@ -660,6 +706,8 @@ describe('XynologSession.fromKept', () => {
       kept: new MemorySignIn(testSession(freshJwt(), 'refresh-tok')),
       fetch: gateway.fetch,
       validate: false,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     try {
       expect(asked).toBe(0);
@@ -685,6 +733,8 @@ describe('XynologSession.fromKept', () => {
       kb: KB,
       kept: new MemorySignIn(testSession(freshJwt(), 'refresh-tok')),
       fetch: gateway.fetch,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     try {
       expect(asked).toBe(1);
@@ -710,6 +760,8 @@ describe('XynologSession.fromKept', () => {
       kept: new MemorySignIn(testSession(freshJwt(), 'refresh-tok')),
       fetch: gateway.fetch,
       onAuthFailed,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const said = saidBy(opened.session);
     try {
@@ -739,6 +791,8 @@ describe('XynologSession.fromKept', () => {
           kb: KB,
           kept,
           ...(withStorage ? { storage } : {}),
+          clientTiming: DEFAULT_CLIENT_TIMING,
+          transportTiming: DEFAULT_TRANSPORT_TIMING,
         }),
       ).rejects.toThrow(UNREADABLE);
     },
@@ -760,6 +814,8 @@ describe('XynologSession.fromKept', () => {
       kept,
       storage,
       fetch: gateway.fetch,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const said = saidBy(opened.session);
     try {
@@ -795,6 +851,8 @@ describe('XynologSession.fromKept', () => {
       kept,
       storage,
       fetch: gateway.fetch,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const said = saidBy(opened.session);
     try {
@@ -829,6 +887,8 @@ describe('XynologSession.fromKept', () => {
       kept,
       storage: refusing,
       fetch: gateway.fetch,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const said = saidBy(opened.session);
     const words: string[] = [];
@@ -870,6 +930,8 @@ describe('XynologSession.fromKept', () => {
       kept,
       storage: refusing,
       fetch: gateway.fetch,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const said = saidBy(opened.session);
     try {
@@ -911,6 +973,8 @@ describe('XynologSession.fromKept', () => {
       storage,
       fetch: gateway.fetch,
       validate: true,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const said = saidBy(opened.session);
     // What the start said, it said before its caller could read the stream: whether the stream holds it is not this test's.
@@ -947,6 +1011,8 @@ describe('XynologSession.fromKept', () => {
       kept,
       storage,
       fetch: gateway.fetch,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     // Its first reader: what the start said is kept for it.
     const said = saidBy(opened.session);
@@ -1020,7 +1086,12 @@ describe('XynologSession.signInDevice', () => {
     const onCode = vi.fn();
     const kept = new MemorySignIn();
 
-    const pending = XynologSession.signInDevice({ kb: KB, kept, onCode });
+    const pending = XynologSession.signInDevice({
+      kb: KB,
+      kept,
+      onCode,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
     await vi.advanceTimersByTimeAsync(1500);
     await pending;
 
@@ -1099,6 +1170,7 @@ describe('XynologSession.signInDevice', () => {
       kept,
       onCode: () => {},
       fetch: given,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     await vi.advanceTimersByTimeAsync(1500);
     await pending;
@@ -1107,6 +1179,8 @@ describe('XynologSession.signInDevice', () => {
       kb: KB,
       kept,
       fetch: given,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
 
     try {
@@ -1203,7 +1277,11 @@ describe('a new sign-in saved over a stored one', () => {
       );
 
       expect(
-        await renewKept(keptIn(storage, KB.id), held.access),
+        await renewKept(
+          keptIn(storage, KB.id),
+          held.access,
+          DEFAULT_TRANSPORT_TIMING,
+        ),
       ).not.toBeNull();
 
       expect(getStoredSession(storage, KB.id)?.personKey).toBe(JO);

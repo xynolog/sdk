@@ -52,7 +52,6 @@ import {
   equalJitter,
   KeptForFirstReader,
   MAX_RECONNECT_MS,
-  RECONNECT_MS,
   RETRY_RULES,
   SignInError,
   type AccessToken,
@@ -131,6 +130,11 @@ export interface XynologSessionConfig {
    * transport reads from here.
    */
   token$: BehaviorSubject<AccessToken | null>;
+  /**
+   * The client's transport's timing. A renewal that got no answer is made
+   * again on its reconnect backoff, from `reconnectMs`.
+   */
+  transportTiming: TransportTiming;
   /**
    * Re-authenticate after expiry / 401. `holding` is the token it renews:
    * the one the session holds, the one the gateway refused or the one due;
@@ -268,7 +272,9 @@ export class XynologSession implements StateUnit {
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   /** The next renewal owed after one that got no answer, and the step of the wait after it. */
   private unansweredTimer: ReturnType<typeof setTimeout> | null = null;
-  private unansweredWaitMs = RECONNECT_MS;
+  /** The first step of the wait after a renewal that got no answer: the transport's `reconnectMs`. */
+  private readonly reconnectMs: number;
+  private unansweredWaitMs: number;
   /** Whether the session is still doing what it does at its start. */
   private starting = true;
   /** The renewal a refusal is being answered with, shared by the refusals that arrive during it. */
@@ -284,6 +290,8 @@ export class XynologSession implements StateUnit {
     this.kept = config.kept;
     this.doRefresh = config.refresh;
     this.doValidate = config.validate;
+    this.reconnectMs = config.transportTiming.reconnectMs;
+    this.unansweredWaitMs = this.reconnectMs;
     this.onAuthFailed = config.onAuthFailed ?? (() => {});
     this.client = config.client;
     this.#heldToken$ = config.token$;
@@ -645,8 +653,8 @@ export class XynologSession implements StateUnit {
 
   /**
    * After a renewal that got no answer, renew again on the reconnect backoff:
-   * each wait is the equal jitter of its step, the step `RECONNECT_MS`
-   * doubling to `MAX_RECONNECT_MS`. It ends when a renewal is made or refused,
+   * each wait is the equal jitter of its step, the step the transport's
+   * `reconnectMs` doubling to `MAX_RECONNECT_MS`. It ends when a renewal is made or refused,
    * when a token arrives some other way, and when the session ends. A renewal
    * already owed is not owed twice. A renewal made while nobody has said who
    * the session's token is asks the gateway once, as the start would have.
@@ -659,7 +667,7 @@ export class XynologSession implements StateUnit {
       this.unansweredTimer = null;
       if (this.disposed) return;
       if (this.#heldToken$.getValue() !== null) {
-        this.unansweredWaitMs = RECONNECT_MS;
+        this.unansweredWaitMs = this.reconnectMs;
         return;
       }
       void (this.#heldUser$.getValue() === null
@@ -673,7 +681,7 @@ export class XynologSession implements StateUnit {
       clearTimeout(this.unansweredTimer);
       this.unansweredTimer = null;
     }
-    this.unansweredWaitMs = RECONNECT_MS;
+    this.unansweredWaitMs = this.reconnectMs;
   }
 
   private scheduleProactiveRefresh(token: string): void {
@@ -746,8 +754,8 @@ export class XynologSession implements StateUnit {
     baseUrl: BaseUrl | string;
     token?: AccessToken | string | null;
     fetch?: typeof fetch;
-    clientTiming?: Partial<ClientTiming>;
-    transportTiming?: Partial<TransportTiming>;
+    clientTiming: ClientTiming;
+    transportTiming: TransportTiming;
     refresh?: (holding: string | null) => Promise<string | null>;
     validate?: (token: AccessToken) => Promise<UserInfo | null>;
     onAuthFailed?: (reason: SessionEndReason) => void;
@@ -797,7 +805,7 @@ export class XynologSession implements StateUnit {
         ? {}
         : { loadLastEventIds: keeps.fromStart.places.loadLastEventIds }),
       ...(opts.fetch ? { fetch: opts.fetch } : {}),
-      ...(opts.transportTiming ? { timing: opts.transportTiming } : {}),
+      timing: opts.transportTiming,
     });
     const content = new HttpContentTransport(transport);
     const fromStart = keeps === null ? null : keeps.fromStart;
@@ -805,7 +813,7 @@ export class XynologSession implements StateUnit {
       ...(fromStart === null
         ? {}
         : { cachePersistence: fromStart.persistence }),
-      ...(opts.clientTiming ? { timing: opts.clientTiming } : {}),
+      timing: opts.clientTiming,
     });
     if (fromStart !== null) fromStart.places.coupleTo(client);
     const config: XynologSessionConfig = {
@@ -813,6 +821,7 @@ export class XynologSession implements StateUnit {
       kept: opts.kept,
       client,
       token$,
+      transportTiming: opts.transportTiming,
     };
     if (opts.refresh) config.refresh = opts.refresh;
     if (opts.validate) {
@@ -883,8 +892,8 @@ export class XynologSession implements StateUnit {
     kept: SignInKept;
     storage?: SessionStorage;
     fetch?: typeof fetch;
-    clientTiming?: Partial<ClientTiming>;
-    transportTiming?: Partial<TransportTiming>;
+    clientTiming: ClientTiming;
+    transportTiming: TransportTiming;
     /** Whether the session asks the gateway who its token is. Left out, `KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE`. */
     validate?: boolean;
     onAuthFailed?: (reason: SessionEndReason) => void;
@@ -909,20 +918,28 @@ export class XynologSession implements StateUnit {
         kept: opts.kept,
         baseUrl: gateway,
         refresh: (holding) => {
-          renewing ??= renewKept(opts.kept, holding, opts.fetch).finally(() => {
+          renewing ??= renewKept(
+            opts.kept,
+            holding,
+            opts.transportTiming,
+            opts.fetch,
+          ).finally(() => {
             renewing = null;
           });
           return renewing;
         },
         ...(opts.fetch ? { fetch: opts.fetch } : {}),
-        ...(opts.clientTiming ? { clientTiming: opts.clientTiming } : {}),
-        ...(opts.transportTiming
-          ? { transportTiming: opts.transportTiming }
-          : {}),
+        clientTiming: opts.clientTiming,
+        transportTiming: opts.transportTiming,
         ...(asks
           ? {
               validate: (token: AccessToken) =>
-                currentUserOf(baseUrl(gateway), token, opts.fetch),
+                currentUserOf(
+                  baseUrl(gateway),
+                  token,
+                  opts.transportTiming,
+                  opts.fetch,
+                ),
             }
           : {}),
         ...(opts.onAuthFailed ? { onAuthFailed: opts.onAuthFailed } : {}),
@@ -940,14 +957,15 @@ export class XynologSession implements StateUnit {
    * the tokens come back here — no password ever passes through the process.
    * A script then builds its session over `kept` with `fromKept`. Throws a
    * `SignInError` when the KB trusts no issuer, the person denies, or the
-   * code expires. The knowledge base and its issuer are asked with `fetch`,
-   * or the runtime's own.
+   * code expires. The knowledge base and its issuer are asked with
+   * `transportTiming` and `fetch`, or the runtime's own.
    */
   static async signInDevice(opts: {
     kb: KbTarget;
     kept: SignInKept;
     onCode: (code: DeviceCode) => void;
     signal?: AbortSignal;
+    transportTiming: TransportTiming;
     fetch?: typeof fetch;
   }): Promise<void> {
     if (opts.kb.endpoint.kind !== 'http') {
@@ -959,6 +977,7 @@ export class XynologSession implements StateUnit {
       target: opts.kb.endpoint,
       onCode: opts.onCode,
       ...(opts.signal ? { signal: opts.signal } : {}),
+      timing: opts.transportTiming,
       ...(opts.fetch ? { fetch: opts.fetch } : {}),
     });
     opts.kept.keep(storedSessionOf(SCRIPT_CLIENT_ID, issuer, tokens));

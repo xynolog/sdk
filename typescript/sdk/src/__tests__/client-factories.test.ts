@@ -15,6 +15,8 @@ import { describe, test, expect, vi, afterEach } from 'vitest';
 import {
   accessToken as makeAccessToken,
   baseUrl as makeBaseUrl,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { HttpTransport } from '@xynolog/http-transport';
 
@@ -26,7 +28,11 @@ afterEach(() => {
 
 describe('XynologClient.fromHttp', () => {
   test('accepts string baseUrl and brands it; returns a XynologClient', () => {
-    const client = XynologClient.fromHttp({ baseUrl: 'http://test.local' });
+    const client = XynologClient.fromHttp({
+      baseUrl: 'http://test.local',
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
     try {
       expect(client).toBeInstanceOf(XynologClient);
       expect(client.baseUrl).toBe('http://test.local');
@@ -38,7 +44,11 @@ describe('XynologClient.fromHttp', () => {
 
   test('accepts already-branded BaseUrl', () => {
     const url = makeBaseUrl('http://branded.local');
-    const client = XynologClient.fromHttp({ baseUrl: url });
+    const client = XynologClient.fromHttp({
+      baseUrl: url,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
     try {
       expect(client.baseUrl).toBe('http://branded.local');
     } finally {
@@ -50,6 +60,8 @@ describe('XynologClient.fromHttp', () => {
     const client = XynologClient.fromHttp({
       baseUrl: 'http://test.local',
       token: 'header.payload.sig',
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     try {
       // The token flows into the transport's internal token$, which the
@@ -67,6 +79,8 @@ describe('XynologClient.fromHttp', () => {
     const client = XynologClient.fromHttp({
       baseUrl: 'http://test.local',
       token: tok,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     try {
       expect(client).toBeInstanceOf(XynologClient);
@@ -76,7 +90,11 @@ describe('XynologClient.fromHttp', () => {
   });
 
   test('omitting token constructs an unauthenticated client', () => {
-    const client = XynologClient.fromHttp({ baseUrl: 'http://test.local' });
+    const client = XynologClient.fromHttp({
+      baseUrl: 'http://test.local',
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
     try {
       expect(client).toBeInstanceOf(XynologClient);
     } finally {
@@ -88,6 +106,8 @@ describe('XynologClient.fromHttp', () => {
     const client = XynologClient.fromHttp({
       baseUrl: 'http://test.local',
       token: null,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     try {
       expect(client).toBeInstanceOf(XynologClient);
@@ -97,7 +117,11 @@ describe('XynologClient.fromHttp', () => {
   });
 
   test('dispose() shuts down the underlying transport+content cleanly', () => {
-    const client = XynologClient.fromHttp({ baseUrl: 'http://test.local' });
+    const client = XynologClient.fromHttp({
+      baseUrl: 'http://test.local',
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
     // dispose() should not throw and should be idempotent enough that the
     // test runner cleanup succeeds.
     expect(() => client.dispose()).not.toThrow();

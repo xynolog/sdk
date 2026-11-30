@@ -9,7 +9,7 @@
  *
  * Transport-agnostic: the browser orchestrates session *lifecycle* but
  * delegates session *construction* to a `SessionFactory` injected at
- * construction. HTTP-backed apps pass `createHttpSessionFactory()` from
+ * construction. HTTP-backed apps pass `createHttpSessionFactory(...)` from
  * `@xynolog/sdk`; in-process apps pass their own factory.
  *
  * Persistence goes through a `SessionStorage` adapter provided at
@@ -35,9 +35,11 @@ import {
   ACTIVE_KEY,
   LAST_VIEWED_RESOURCE_BY_KB_KEY,
   OPEN_RESOURCES_BY_KB_KEY,
+  type ClientTiming,
   type EventMap,
   type KbDescription,
   type ResourceId,
+  type TransportTiming,
 } from '@xynolog/core';
 import {
   forgetKept,
@@ -193,10 +195,18 @@ export interface XynologBrowserConfig {
   /**
    * Builds a `XynologSession` for a KB. The browser is transport-
    * agnostic — every HTTP-vs-local construction concern lives in the
-   * factory. HTTP-backed apps pass `createHttpSessionFactory()` from
+   * factory. HTTP-backed apps pass `createHttpSessionFactory(...)` from
    * `@xynolog/sdk`; an in-process app passes its own.
    */
   sessionFactory: SessionFactory;
+  /** The timing of the client a sign-in asks the knowledge base what it is with. */
+  clientTiming: ClientTiming;
+  /**
+   * The timing of a sign-in's requests and a sign-out's revocation, of the
+   * knowledge base and of its issuer, and of the transport a sign-in asks
+   * the knowledge base what it is over. The sessions' own are the factory's.
+   */
+  transportTiming: TransportTiming;
   /**
    * What a sign-in's requests and a sign-out's revocation are sent with: of
    * the knowledge base, and of its issuer. Absent, the runtime's own `fetch`.
@@ -249,6 +259,8 @@ export class XynologBrowser {
   private readonly storage: SessionStorage;
   private readonly sessionFactory: SessionFactory;
   private readonly fetch: typeof fetch | undefined;
+  private readonly clientTiming: ClientTiming;
+  private readonly transportTiming: TransportTiming;
   /**
    * App-scoped EventBus. Hosts UI-shell events that must work regardless
    * of whether a KB session is active: panel toggles, sidebar state,
@@ -278,6 +290,8 @@ export class XynologBrowser {
     this.storage = config.storage;
     this.sessionFactory = config.sessionFactory;
     this.fetch = config.fetch;
+    this.clientTiming = config.clientTiming;
+    this.transportTiming = config.transportTiming;
 
     const kbs = loadKnowledgeBases(this.storage);
     const storedActive = this.storage.get(ACTIVE_KEY);
@@ -398,7 +412,12 @@ export class XynologBrowser {
    * `window.location`, a test asserts the URL.
    */
   async beginSignIn(opts: BeginAuthorizationOptions): Promise<string> {
-    return beginAuthorization(opts, this.storage, this.fetch);
+    return beginAuthorization(
+      opts,
+      this.storage,
+      this.transportTiming,
+      this.fetch,
+    );
   }
 
   /**
@@ -420,11 +439,14 @@ export class XynologBrowser {
     const { pending, tokens } = await completeAuthorization(
       callbackUrl,
       this.storage,
+      this.transportTiming,
       this.fetch,
     );
     const identity = await describeConnection(
       pending.target,
       tokens.access,
+      this.clientTiming,
+      this.transportTiming,
       this.fetch,
     );
     const label = identity.description.name;
@@ -684,6 +706,7 @@ export class XynologBrowser {
         stored.revocationEndpoint,
         stored.clientId,
         stored.refresh,
+        this.transportTiming,
         this.fetch,
       ).catch(() => {});
     }

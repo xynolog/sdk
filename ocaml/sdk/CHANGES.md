@@ -514,6 +514,39 @@ the coming release's, and gathers its changes as they land.
   carries as its generated table. It used to hold the statuses and methods as
   literals.
 
+- **Breaking:** every request waits the timing its caller resolved.
+  `Client_timing` loses the constants of the 11 timings a caller may set:
+  `bus_request_timeout_ms`, `invalidation_window_ms`, `job_silence_ms`,
+  `job_status_poll_ms`, `emit_retry`, `http_request_timeout_ms`,
+  `stream_open_timeout_ms`, `reconnect_ms`, `linger_ms`,
+  `seen_event_ids_count` and `lazy_remove_ms`. `client_defaults` and
+  `transport_defaults` are their one value, and the library builds neither.
+  Each maker takes the caller's record, required: `Client.connect`'s
+  `~client_timing` and `~transport_timing`, `Http_wire.make`'s and
+  `Subscription.start`'s `~timing` (a `Client_timing.transport`),
+  `Delegation.make`'s and `State_units.Cache.make`'s `~timing` (a
+  `Client_timing.client`), and `Live_query.make`'s `~window_ms`. Each
+  `OAuth` exchange (`discover`, `finish_redirect`,
+  `Redirect_sign_in.complete_authorization`, `begin_device`, `poll_device`,
+  `await_device`, `refresh_kept`, `refresh_script`, `service_secret`,
+  `service_key`, `revoke_script`) takes `~clock` and `~timing`, as do
+  `Service_token.make`, `Service_token.grant` and
+  `Discovery.http_discovery`. `Agent.sign_in`, `Session.start` and
+  `Sign_in_store.make` take `~timing`, and `Registry.xynolog_browser_config`
+  holds `transport_timing`. A caller who set nothing builds the record from
+  the default (`Client_timing.transport_defaults`), and sees no change.
+- A caller's `http_request_timeout_ms` now bounds every request Protocol
+  says it bounds. An issuer's discovery, grants, refreshes, revocations and
+  device polls, and a launcher's discovery read, had no deadline: each waited
+  as long as the adapter let it, and now fails with no status, an
+  unreadable read for discovery. An agent's request for who its token is
+  waited the table's 30 s, and now waits the caller's. A session's renewal
+  backoff steps from the caller's `reconnect_ms`, where it stepped from the
+  table's, and a state cache waits the caller's `invalidation_window_ms`.
+  The bus's requests, made over the client's wire, already waited the
+  client's `bus_request_timeout_ms`, and `Subscription.request` takes its
+  deadline with no default.
+
 ### Removed
 
 - **Breaking:** `Storage_persister.restore`, `positions`, `save_batch` and

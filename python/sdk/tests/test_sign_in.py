@@ -7,7 +7,7 @@ is spent once.
 """
 
 import asyncio
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Coroutine, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Final, final, override
@@ -67,7 +67,7 @@ from xynolog.storage import MemoryStorage, SessionStorage
 from xynolog.storage_keys import cache_key, last_event_id_key, person_key
 from xynolog.stored import KEPT_QUERIES
 from xynolog.testing import create_test_client
-from xynolog.timing import DEVICE_POLL_MS, DEVICE_SLOW_DOWN_MS, MAX_RECONNECT_MS, MIN_REFRESH_DELAY_MS
+from xynolog.timing import DEVICE_POLL_MS, DEVICE_SLOW_DOWN_MS, MAX_RECONNECT_MS, MIN_REFRESH_DELAY_MS, ClientTiming, TransportTiming
 from xynolog.types import (
     CacheStatePending,
     CacheStateReady,
@@ -125,7 +125,7 @@ def test_the_knowledge_base_names_its_issuer_and_the_issuer_its_endpoints() -> N
     async def scenario() -> None:
         async with GatewayServer() as gateway:
             trusting(gateway)
-            found = await soon(discover_issuer(gateway.origin))
+            found = await soon(discover_issuer(gateway.origin, timing=TransportTiming()))
             assert found.issuer == issuer_of(gateway)
             assert (found.authorization, found.token) == (f"{issuer_of(gateway)}/auth", f"{gateway.origin}{TOKEN}")
             assert (found.device, found.revocation) == (f"{gateway.origin}{DEVICE}", f"{gateway.origin}{REVOKE}")
@@ -134,7 +134,7 @@ def test_the_knowledge_base_names_its_issuer_and_the_issuer_its_endpoints() -> N
             assert gateway.of("POST", "/bus/subscribe") == []
 
             trusting(gateway, device=False, revocation=False)
-            bare = await soon(discover_issuer(gateway.origin))
+            bare = await soon(discover_issuer(gateway.origin, timing=TransportTiming()))
             assert (bare.device, bare.revocation) == (None, None)
 
     run(scenario())
@@ -145,7 +145,7 @@ def test_a_knowledge_base_that_names_no_issuer_has_nowhere_to_sign_in() -> None:
         async with GatewayServer() as gateway:
             # One that does not serve the document at all.
             with pytest.raises(SignInError) as absent:
-                await soon(discover_issuer(gateway.origin))
+                await soon(discover_issuer(gateway.origin, timing=TransportTiming()))
             assert absent.value.code == "no-issuer"
             # One that serves it and lists nobody.
             gateway.answers[METADATA] = {
@@ -154,7 +154,7 @@ def test_a_knowledge_base_that_names_no_issuer_has_nowhere_to_sign_in() -> None:
                 "bearer_methods_supported": ["header"],
             }
             with pytest.raises(SignInError) as empty:
-                await soon(discover_issuer(gateway.origin))
+                await soon(discover_issuer(gateway.origin, timing=TransportTiming()))
             assert empty.value.code == "no-issuer"
 
     run(scenario())
@@ -171,12 +171,12 @@ def test_an_issuer_that_cannot_be_found_is_said_with_the_answer_there_was() -> N
                 Answer(status=503, body=b'{"error":"starting"}'),
             ]
             with pytest.raises(SignInError) as away:
-                await soon(discover_issuer(gateway.origin))
+                await soon(discover_issuer(gateway.origin, timing=TransportTiming()))
             assert (away.value.code, away.value.status) == ("discovery", 503)
 
             gateway.scripted[("GET", CONFIGURATION)] = [Answer(status=500)]
             with pytest.raises(SignInError, match="discovery answered HTTP 500") as failing:
-                await soon(discover_issuer(gateway.origin))
+                await soon(discover_issuer(gateway.origin, timing=TransportTiming()))
             assert (failing.value.code, failing.value.status) == ("discovery", 500)
 
             # A document that describes another issuer is not this one's.
@@ -184,21 +184,21 @@ def test_an_issuer_that_cannot_be_found_is_said_with_the_answer_there_was() -> N
                 says({"issuer": "https://elsewhere.example", "authorization_endpoint": "a", "token_endpoint": "t"})
             ]
             with pytest.raises(SignInError, match="not an OpenID configuration for it") as another:
-                await soon(discover_issuer(gateway.origin))
+                await soon(discover_issuer(gateway.origin, timing=TransportTiming()))
             assert (another.value.code, another.value.status) == ("discovery", 200)
 
             gateway.scripted[("GET", CONFIGURATION)] = [says({"issuer": issuer, "authorization_endpoint": "a"})]
             with pytest.raises(SignInError, match="not an OpenID configuration for it"):
-                await soon(discover_issuer(gateway.origin))
+                await soon(discover_issuer(gateway.origin, timing=TransportTiming()))
 
             # No answer at all carries no status: an outage is not a refusal.
             gateway.scripted[("GET", CONFIGURATION)] = [Answer(hang_up=True)]
             with pytest.raises(SignInError, match="discovery was not answered") as silent:
-                await soon(discover_issuer(gateway.origin))
+                await soon(discover_issuer(gateway.origin, timing=TransportTiming()))
             assert (silent.value.code, silent.value.status) == ("discovery", None)
         # A gateway that is not there.
         with pytest.raises(SignInError) as gone:
-            await soon(discover_issuer(gateway.origin))
+            await soon(discover_issuer(gateway.origin, timing=TransportTiming()))
         assert (gone.value.code, gone.value.status) == ("discovery", None)
 
     run(scenario())
@@ -220,7 +220,7 @@ def test_the_refresh_grant_is_one_form_and_an_issuer_that_does_not_rotate_leaves
                 # An answer that carries no access token is no grant, whatever its status.
                 says({"token_type": "Bearer"}),
             ]
-            assert await soon(refresh_at_issuer(http, endpoint, "xynolog-cli", "refresh 1&=")) == IssuedTokens(
+            assert await soon(refresh_at_issuer(http, endpoint, "xynolog-cli", "refresh 1&=", timing=TransportTiming())) == IssuedTokens(
                 access="access-2", refresh="refresh-2"
             )
             asked = gateway.of("POST", TOKEN)[0]
@@ -229,7 +229,7 @@ def test_the_refresh_grant_is_one_form_and_an_issuer_that_does_not_rotate_leaves
             assert b"refresh_token=refresh%201%26%3D" in asked.body
             assert asked.headers["accept"] == "application/json"
 
-            assert await soon(refresh_at_issuer(http, endpoint, "xynolog-cli", "refresh-2")) == IssuedTokens(
+            assert await soon(refresh_at_issuer(http, endpoint, "xynolog-cli", "refresh-2", timing=TransportTiming())) == IssuedTokens(
                 access="access-3", refresh="refresh-2"
             )
 
@@ -240,16 +240,40 @@ def test_the_refresh_grant_is_one_form_and_an_issuer_that_does_not_rotate_leaves
                 ("HTTP 200", 200),
             ]:
                 with pytest.raises(SignInError) as refused:
-                    await soon(refresh_at_issuer(http, endpoint, "xynolog-cli", "refresh-2"))
+                    await soon(refresh_at_issuer(http, endpoint, "xynolog-cli", "refresh-2", timing=TransportTiming()))
                 assert (refused.value.code, refused.value.status) == ("exchange", status)
                 assert refused.value.message == f"The issuer refused the token request ({said})"
 
             gateway.scripted[("POST", TOKEN)] = [Answer(hang_up=True)]
             with pytest.raises(SignInError, match="The issuer did not answer") as silent:
-                await soon(refresh_at_issuer(http, endpoint, "xynolog-cli", "refresh-2"))
+                await soon(refresh_at_issuer(http, endpoint, "xynolog-cli", "refresh-2", timing=TransportTiming()))
             assert (silent.value.code, silent.value.status) == ("exchange", None)
 
     run(scenario())
+
+
+def test_each_request_of_the_issuer_is_given_up_at_its_callers_deadline() -> None:
+    caller = TransportTiming(http_request_timeout_ms=4250)
+
+    async def given_up_after(asking: Coroutine[object, object, object]) -> float:
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        with pytest.raises(SignInError):
+            await hurried(asking)
+        return loop.time() - started
+
+    async def scenario() -> list[float]:
+        async with GatewayServer() as gateway, issuer_client() as http:
+            trusting(gateway)
+            gateway.scripted[("GET", CONFIGURATION)] = [Answer(hold=True)]
+            gateway.scripted[("POST", TOKEN)] = [Answer(hold=True)]
+            return [
+                await given_up_after(discover_issuer(gateway.origin, timing=caller)),
+                await given_up_after(refresh_at_issuer(http, f"{gateway.origin}{TOKEN}", "xynolog-cli", "refresh-2", timing=caller)),
+            ]
+
+    for took in run(scenario()):
+        assert 4.25 <= took < 4.25 + 2, f"took {took}s"
 
 
 def test_a_renewal_the_issuer_did_not_refuse_is_tried_again_inside_its_budget() -> None:
@@ -261,7 +285,7 @@ def test_a_renewal_the_issuer_did_not_refuse_is_tried_again_inside_its_budget() 
             # "Not now", and no answer at all: neither is the issuer's verdict.
             gateway.scripted[("POST", TOKEN)] = [Answer(status=503), Answer(hang_up=True), says({"access_token": renewed})]
 
-            assert await hurried(renew_kept(kept, first)) == renewed
+            assert await hurried(renew_kept(kept, first, timing=TransportTiming())) == renewed
             assert len(gateway.of("POST", TOKEN)) == 3
             # The same refresh token each time: it was not spent by an attempt that got no grant.
             assert {form(asked)["refresh_token"] for asked in gateway.of("POST", TOKEN)} == {"refresh-1"}
@@ -277,13 +301,13 @@ def test_a_refused_grant_is_final_and_a_spent_budget_says_how_many_attempts_it_t
 
             gateway.scripted[("POST", TOKEN)] = [says({"error": "invalid_grant"}, 400)]
             with pytest.raises(SignInError) as refused:
-                await hurried(renew_kept(kept, first))
+                await hurried(renew_kept(kept, first, timing=TransportTiming()))
             assert refused.value.message == "The issuer refused the token request (invalid_grant)"
             assert (refused.value.status, len(gateway.of("POST", TOKEN))) == (400, 1)
 
             gateway.scripted[("POST", TOKEN)] = [Answer(status=503)] * 9
             with pytest.raises(SignInError) as spent:
-                await hurried(renew_kept(kept, first))
+                await hurried(renew_kept(kept, first, timing=TransportTiming()))
             assert (
                 spent.value.message == "The session could not be renewed after 4 attempts: The issuer refused the token request (HTTP 503)"
             )
@@ -301,14 +325,14 @@ def test_revocation_is_one_form_and_a_refusal_is_said() -> None:
             endpoint = f"{gateway.origin}{REVOKE}"
             gateway.scripted[("POST", REVOKE)] = [Answer(), Answer(status=503)]
 
-            await soon(revoke_at_issuer(http, endpoint, "xynolog-cli", "refresh-1"))
+            await soon(revoke_at_issuer(http, endpoint, "xynolog-cli", "refresh-1", timing=TransportTiming()))
             assert form(gateway.of("POST", REVOKE)[0]) == {
                 "token": "refresh-1",
                 "token_type_hint": "refresh_token",
                 "client_id": "xynolog-cli",
             }
             with pytest.raises(SignInError, match=r"refused the revocation \(HTTP 503\)") as refused:
-                await soon(revoke_at_issuer(http, endpoint, "xynolog-cli", "refresh-1"))
+                await soon(revoke_at_issuer(http, endpoint, "xynolog-cli", "refresh-1", timing=TransportTiming()))
             assert refused.value.status == 503
 
     run(scenario())
@@ -356,7 +380,7 @@ def test_the_device_grant_shows_the_code_and_asks_at_the_issuers_interval_until_
             def polls() -> int:
                 return len(gateway.of("POST", TOKEN))
 
-            signing = asyncio.create_task(sign_in_with_device_grant(gateway.origin, shown.append))
+            signing = asyncio.create_task(sign_in_with_device_grant(gateway.origin, shown.append, timing=TransportTiming()))
             await soon(gateway.arrived("POST", DEVICE))
             await settle()
             # The person is shown where to approve before the token endpoint is asked anything.
@@ -413,7 +437,7 @@ def test_an_issuer_that_states_no_interval_is_asked_every_device_poll_until_the_
             loop = asyncio.get_running_loop()
             began = loop.time()
             with pytest.raises(SignInError, match="expired before it was approved") as over:
-                await hurried(sign_in_with_device_grant(gateway.origin, lambda _: None))
+                await hurried(sign_in_with_device_grant(gateway.origin, lambda _: None, timing=TransportTiming()))
             assert (over.value.code, over.value.status) == ("expired", None)
             # One ask each `devicePollMs` of the half minute, and none once it is over.
             assert 30 / poll - 1 <= len(gateway.of("POST", TOKEN)) <= 30 / poll
@@ -433,7 +457,7 @@ def test_an_issuer_that_states_no_lifetime_has_answered_without_what_was_asked_f
             shown: list[DeviceCode] = []
 
             with pytest.raises(SignInError) as refused:
-                await soon(sign_in_with_device_grant(gateway.origin, shown.append))
+                await soon(sign_in_with_device_grant(gateway.origin, shown.append, timing=TransportTiming()))
             assert (refused.value.code, refused.value.status, refused.value.message) == (
                 "exchange",
                 200,
@@ -454,7 +478,7 @@ def test_an_issuer_that_states_a_lifetime_that_is_no_whole_number_of_seconds_has
             shown: list[DeviceCode] = []
 
             with pytest.raises(SignInError) as refused:
-                await soon(sign_in_with_device_grant(gateway.origin, shown.append))
+                await soon(sign_in_with_device_grant(gateway.origin, shown.append, timing=TransportTiming()))
             assert (refused.value.code, refused.value.status) == ("exchange", 200)
             assert shown == []
             assert gateway.of("POST", TOKEN) == []
@@ -471,7 +495,7 @@ def test_an_issuer_that_states_no_link_with_the_code_shows_none() -> None:
             shown: list[DeviceCode] = []
 
             with pytest.raises(SignInError):
-                await hurried(sign_in_with_device_grant(gateway.origin, shown.append))
+                await hurried(sign_in_with_device_grant(gateway.origin, shown.append, timing=TransportTiming()))
             assert (shown[0].expires_in, shown[0].verification_uri_complete) == (600, None)
 
     run(scenario())
@@ -505,7 +529,7 @@ def test_a_device_grant_that_does_not_sign_in_says_why(answers: Sequence[Answer]
             gateway.scripted[("POST", DEVICE)] = [minted(interval=1)]
             gateway.scripted[("POST", TOKEN)] = list(answers)
             with pytest.raises(SignInError) as failed:
-                await hurried(sign_in_with_device_grant(gateway.origin, lambda _: None))
+                await hurried(sign_in_with_device_grant(gateway.origin, lambda _: None, timing=TransportTiming()))
             assert (failed.value.code, failed.value.status, failed.value.message) == (code, status, message)
             assert len(gateway.of("POST", TOKEN)) == len(answers)
 
@@ -518,20 +542,20 @@ def test_a_device_grant_the_issuer_does_not_offer_or_will_not_begin_shows_nobody
             shown: list[DeviceCode] = []
             trusting(gateway, device=False)
             with pytest.raises(SignInError, match=r"offers no device authorization endpoint.*xynolog-cli") as absent:
-                await soon(sign_in_with_device_grant(gateway.origin, shown.append))
+                await soon(sign_in_with_device_grant(gateway.origin, shown.append, timing=TransportTiming()))
             assert absent.value.code == "discovery"
 
             trusting(gateway)
             gateway.scripted[("POST", DEVICE)] = [says({"error": "unauthorized_client"}, 400)]
             with pytest.raises(SignInError) as refused:
-                await soon(sign_in_with_device_grant(gateway.origin, shown.append))
+                await soon(sign_in_with_device_grant(gateway.origin, shown.append, timing=TransportTiming()))
             assert refused.value.message == "The issuer refused the device authorization request (unauthorized_client)"
             assert (refused.value.code, refused.value.status) == ("exchange", 400)
 
             # An answer that lacks what the person is to be shown is no code.
             gateway.scripted[("POST", DEVICE)] = [says({"device_code": "the-device-code", "user_code": "WDJB-MJHT"})]
             with pytest.raises(SignInError, match=r"refused the device authorization request \(HTTP 200\)"):
-                await soon(sign_in_with_device_grant(gateway.origin, shown.append))
+                await soon(sign_in_with_device_grant(gateway.origin, shown.append, timing=TransportTiming()))
             assert shown == []
             assert gateway.of("POST", TOKEN) == []
 
@@ -547,7 +571,7 @@ def test_a_service_account_signs_in_once_and_its_token_is_used_until_it_is_due()
             trusting(gateway)
             first, second = token(300, 1), token(300, 2)
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": first, "expires_in": 300}), says({"access_token": second})]
-            service = ServiceToken(account(gateway))
+            service = ServiceToken(account(gateway), timing=TransportTiming())
 
             # Asked for together, it is granted once.
             together = await soon(asyncio.gather(service.authorization(), service.authorization()))
@@ -581,7 +605,7 @@ def test_a_service_token_that_says_nothing_of_how_long_it_lives_is_not_kept() ->
                 says({"access_token": "opaque-2", "expires_in": 60}),
                 says({"access_token": "opaque-3", "expires_in": 60}),
             ]
-            service = ServiceToken(account(gateway))
+            service = ServiceToken(account(gateway), timing=TransportTiming())
 
             assert await soon(service.authorization()) == "Bearer opaque-1"
             assert await soon(service.authorization()) == "Bearer opaque-2"
@@ -598,7 +622,7 @@ def test_a_service_account_that_cannot_sign_in_says_where_and_as_whom_and_never_
         async with GatewayServer() as gateway:
             credential = account(gateway)
             assert SECRET not in repr(credential)
-            service = ServiceToken(credential)
+            service = ServiceToken(credential, timing=TransportTiming())
             failures: list[SignInError] = []
 
             async def fails(code: str, status: int | None, saying: str) -> None:
@@ -638,7 +662,9 @@ def test_an_agent_is_signed_in_as_its_account_and_feeds_a_transport() -> None:
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": first}), says({"access_token": second})]
             gateway.answers[ME] = agent_named("xynolog-smelter")
 
-            agent = AgentToken(f"{gateway.origin}/", service=ServiceToken(account(gateway)))
+            agent = AgentToken(
+                f"{gateway.origin}/", service=ServiceToken(account(gateway), timing=TransportTiming()), timing=TransportTiming()
+            )
             assert now(agent.token) is None
             async with agent:
                 assert agent.gateway == gateway.origin
@@ -651,7 +677,9 @@ def test_an_agent_is_signed_in_as_its_account_and_feeds_a_transport() -> None:
                 # What a service holds: a transport, its agent's token source, and the channels it awaits replies on.
                 channels = reply_channels_for(BROWSE_RESOURCE_REQUESTED, MARK_DELETE)
                 assert channels == ("browse:resource-result", "browse:resource-failed", "mark:delete-ok", "mark:delete-failed")
-                async with HttpTransport(gateway.origin, token=agent.token, refresher=agent.refresh, channels=channels) as transport:
+                async with HttpTransport(
+                    gateway.origin, token=agent.token, refresher=agent.refresh, channels=channels, timing=TransportTiming()
+                ) as transport:
                     await soon(reached(transport.state, lambda state: state == "open"))
                     assert sent_with(gateway, "POST", "/bus/subscribe") == [f"Bearer {first}"]
                     assert gateway.subscriptions[0]["global"] == list(channels)
@@ -681,10 +709,10 @@ def test_an_agent_that_cannot_be_signed_in_says_so_on_the_way_in() -> None:
         async with GatewayServer() as gateway:
             trusting(gateway)
             gateway.answers[TOKEN] = {"access_token": token(3600, 0)}
-            service = ServiceToken(account(gateway))
+            service = ServiceToken(account(gateway), timing=TransportTiming())
 
             def agent() -> AgentToken:
-                return AgentToken(gateway.origin, service=service)
+                return AgentToken(gateway.origin, service=service, timing=TransportTiming())
 
             gateway.scripted[("GET", ME)] = [REFUSED]
             with pytest.raises(TransportError, match=r"the gateway did not name the agent \(HTTP 401\)") as refused:
@@ -713,7 +741,9 @@ def test_an_agent_that_cannot_be_signed_in_says_so_on_the_way_in() -> None:
             gateway.scripted[("POST", TOKEN)] = [Answer(status=401)]
             asked = len(gateway.of("GET", ME))
             with pytest.raises(SignInError):
-                async with AgentToken(gateway.origin, service=ServiceToken(account(gateway))):
+                async with AgentToken(
+                    gateway.origin, service=ServiceToken(account(gateway), timing=TransportTiming()), timing=TransportTiming()
+                ):
                     pass
             assert len(gateway.of("GET", ME)) == asked
 
@@ -743,7 +773,9 @@ def test_an_answer_that_does_not_say_who_the_agent_is_is_refused_for_its_first_f
             gateway.answers[TOKEN] = {"access_token": token(3600, 0)}
             gateway.scripted[("GET", ME)] = [answer]
             with pytest.raises(TransportError) as refused:
-                async with AgentToken(gateway.origin, service=ServiceToken(account(gateway))):
+                async with AgentToken(
+                    gateway.origin, service=ServiceToken(account(gateway), timing=TransportTiming()), timing=TransportTiming()
+                ):
                     pass
             # What an answer carries is its own, whatever it is: no part of it is said.
             assert parts_of(CARRIED, printed(refused.value)) == []
@@ -767,20 +799,20 @@ def test_a_grant_that_fails_while_its_answer_carries_a_token_says_no_part_of_the
             ]
             for said in (r"failed \(HTTP 403\)", "returned no `access_token`"):
                 with pytest.raises(SignInError, match=said) as failed:
-                    await soon(ServiceToken(account(gateway)).authorization())
+                    await soon(ServiceToken(account(gateway), timing=TransportTiming()).authorization())
                 failures.append(failed.value)
 
             # The refresh grant, answered a token under a status that is no grant.
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": CARRIED, "refresh_token": CARRIED}, 500)]
             with pytest.raises(SignInError, match=r"refused the token request \(HTTP 500\)") as failed:
-                await soon(refresh_at_issuer(http, endpoint, "xynolog-cli", "refresh-1"))
+                await soon(refresh_at_issuer(http, endpoint, "xynolog-cli", "refresh-1", timing=TransportTiming()))
             failures.append(failed.value)
 
             # The device grant, answered an access token and no refresh token.
             gateway.scripted[("POST", DEVICE)] = [minted(interval=1)]
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": CARRIED})]
             with pytest.raises(SignInError, match="returned no refresh token") as failed:
-                await hurried(sign_in_with_device_grant(gateway.origin, lambda _: None))
+                await hurried(sign_in_with_device_grant(gateway.origin, lambda _: None, timing=TransportTiming()))
             failures.append(failed.value)
 
             assert len(failures) == 4
@@ -799,7 +831,7 @@ def test_an_agent_says_the_did_its_gateway_names_it_by_as_it_came_once_it_is_sig
             named_as = "did:web:example.org:agents:indexer"
             gateway.answers[ME] = {"did": named_as, "email": None, "name": None, "image": None, "domain": "example.org"}
 
-            agent = AgentToken(gateway.origin, service=ServiceToken(account(gateway)))
+            agent = AgentToken(gateway.origin, service=ServiceToken(account(gateway), timing=TransportTiming()), timing=TransportTiming())
             # The gateway says who the agent is. Before it has, nobody does: asking is refused, and no DID is made up.
             with pytest.raises(RuntimeError, match="not signed in"):
                 _ = agent.did
@@ -833,7 +865,9 @@ def test_an_agent_renews_its_token_when_it_is_due_and_keeps_the_one_it_has_when_
             gateway.answers[ME] = agent_named("xynolog-smelter")
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": token(300, 1)}), says({"access_token": token(30, 2)})]
 
-            async with AgentToken(gateway.origin, service=ServiceToken(account(gateway))) as agent:
+            async with AgentToken(
+                gateway.origin, service=ServiceToken(account(gateway), timing=TransportTiming()), timing=TransportTiming()
+            ) as agent:
                 first = agent.token.value
                 # Half its life: not before.
                 await pass_time(140)
@@ -881,7 +915,9 @@ def test_refusals_of_an_agents_token_while_it_is_renewed_are_answered_by_that_on
             granting, granting_when_due = asyncio.Event(), asyncio.Event()
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": first}), replace(says({"access_token": second}), after=granting)]
 
-            async with AgentToken(gateway.origin, service=ServiceToken(account(gateway))) as agent:
+            async with AgentToken(
+                gateway.origin, service=ServiceToken(account(gateway), timing=TransportTiming()), timing=TransportTiming()
+            ) as agent:
                 # Two requests refused with the token it holds, the second while the issuer is answering the first's renewal.
                 refusals = asyncio.gather(agent.refresh(first), agent.refresh(first))
                 await soon(gateway.arrived("POST", TOKEN, 2))
@@ -912,7 +948,9 @@ def test_an_agents_due_renewal_tried_again_renews_nothing_once_a_refusal_has_ren
             first, second = token(300, 1), token(3600, 2)
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": first}), Answer(status=503), says({"access_token": second})]
 
-            async with AgentToken(gateway.origin, service=ServiceToken(account(gateway))) as agent:
+            async with AgentToken(
+                gateway.origin, service=ServiceToken(account(gateway), timing=TransportTiming()), timing=TransportTiming()
+            ) as agent:
                 # Due, and the issuer is out: the renewal is to be tried again inside its budget.
                 # The clock passes the time it is due in one step, and no further: the wait before the next attempt is not over.
                 await pass_time(140)
@@ -943,7 +981,9 @@ def test_an_agent_that_closes_while_its_token_is_renewed_gives_the_refusal_no_to
                 replace(says({"access_token": third}), after=granting),
             ]
 
-            async with AgentToken(gateway.origin, service=ServiceToken(account(gateway))) as agent:
+            async with AgentToken(
+                gateway.origin, service=ServiceToken(account(gateway), timing=TransportTiming()), timing=TransportTiming()
+            ) as agent:
                 assert await soon(agent.refresh(first)) == second
                 # A request refused with the token it holds, and the issuer holds its answer to the grant.
                 refusing = asyncio.create_task(agent.refresh(second))
@@ -977,7 +1017,7 @@ def test_an_agent_the_gateway_refuses_to_name_by_its_refusal_rate_limit_is_refus
             trusting(gateway)
             gateway.answers[TOKEN] = {"access_token": token(86_400, 0)}
             gateway.scripted[("GET", ME)] = [refused_by_limit]
-            agent = AgentToken(gateway.origin, service=ServiceToken(account(gateway)))
+            agent = AgentToken(gateway.origin, service=ServiceToken(account(gateway), timing=TransportTiming()), timing=TransportTiming())
             with pytest.raises(TransportError, match=r"the gateway did not name the agent \(HTTP 429\)") as refused:
                 async with agent:
                     pass
@@ -1002,7 +1042,12 @@ def test_a_session_over_what_xynolog_login_kept_is_ready_and_renews_through_the_
             told: list[SessionEndReason] = []
 
             async with session_from_kept(
-                gateway.target("local"), kept=kept, on_auth_failed=told.append, channels=BRIDGED_CHANNELS
+                gateway.target("local"),
+                kept=kept,
+                on_auth_failed=told.append,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
             ) as session:
                 # Ready inside: the gateway has said who the kept token is, and the stream is opening with it.
                 assert session.token.value == first
@@ -1057,7 +1102,9 @@ def test_a_request_the_gateway_refuses_is_made_again_with_the_sessions_renewed_t
             }
             gateway.scripted[("GET", "/api/health")] = [REFUSED]
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, channels=()) as session:
+            async with session_from_kept(
+                gateway.target("kb"), kept=kept, channels=(), client_timing=ClientTiming(), transport_timing=TransportTiming()
+            ) as session:
                 transport = session.client.transport
                 await soon(transport.health_check())
                 assert sent_with(gateway, "GET", "/api/health") == [f"Bearer {first}", f"Bearer {second}"]
@@ -1076,7 +1123,9 @@ def test_a_session_is_with_the_knowledge_base_it_was_given() -> None:
         async with GatewayServer() as gateway:
             trusting(gateway)
             target = gateway.target("kb")
-            async with session_from_kept(target, kept=MemorySignIn(), channels=()) as session:
+            async with session_from_kept(
+                target, kept=MemorySignIn(), channels=(), client_timing=ClientTiming(), transport_timing=TransportTiming()
+            ) as session:
                 assert session.kb == target
 
     run(scenario())
@@ -1085,7 +1134,9 @@ def test_a_session_is_with_the_knowledge_base_it_was_given() -> None:
 def test_a_knowledge_base_reached_through_no_gateway_has_no_session_over_http() -> None:
     async def scenario() -> None:
         with pytest.raises(SessionError) as refused:
-            async with session_from_kept(HERE, kept=MemorySignIn(), channels=BRIDGED_CHANNELS):
+            async with session_from_kept(
+                HERE, kept=MemorySignIn(), channels=BRIDGED_CHANNELS, client_timing=ClientTiming(), transport_timing=TransportTiming()
+            ):
                 pass
         assert (refused.value.code, refused.value.message, refused.value.kb_id) == (
             "session.construct-failed",
@@ -1100,11 +1151,13 @@ def test_a_host_that_is_no_hosts_name_is_never_put_into_a_url() -> None:
     async def scenario() -> None:
         nowhere = KbTarget(id="kb", label="KB", endpoint=HttpEndpoint(kind="http", host="evil.example/x", port=4000, protocol="https"))
         with pytest.raises(SessionError) as refused:
-            async with session_from_kept(nowhere, kept=MemorySignIn(), channels=BRIDGED_CHANNELS):
+            async with session_from_kept(
+                nowhere, kept=MemorySignIn(), channels=BRIDGED_CHANNELS, client_timing=ClientTiming(), transport_timing=TransportTiming()
+            ):
                 pass
         assert (refused.value.code, refused.value.message) == ("session.construct-failed", 'Invalid KB hostname: "evil.example/x"')
         with pytest.raises(SignInError) as not_signed_in:
-            await sign_in_device(nowhere, MemorySignIn(), lambda _: None)
+            await sign_in_device(nowhere, MemorySignIn(), lambda _: None, timing=TransportTiming())
         assert (not_signed_in.value.code, not_signed_in.value.message) == ("discovery", 'Invalid KB hostname: "evil.example/x"')
 
     run(scenario())
@@ -1114,7 +1167,7 @@ def test_the_device_grant_needs_a_gateway() -> None:
     async def scenario() -> None:
         kept = MemorySignIn()
         with pytest.raises(SignInError) as refused:
-            await sign_in_device(HERE, kept, lambda _: None)
+            await sign_in_device(HERE, kept, lambda _: None, timing=TransportTiming())
         assert (refused.value.code, refused.value.message) == (
             "discovery",
             'The device grant needs an HTTP endpoint; this knowledge base\'s is "local"',
@@ -1132,7 +1185,12 @@ def test_with_nothing_kept_a_session_is_signed_out_and_its_requests_are_refused(
             told: list[SessionEndReason] = []
 
             async with session_from_kept(
-                gateway.target("kb"), kept=MemorySignIn(), on_auth_failed=told.append, channels=BRIDGED_CHANNELS
+                gateway.target("kb"),
+                kept=MemorySignIn(),
+                on_auth_failed=told.append,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
             ) as session:
                 assert (session.token.value, session.user.value) == (None, None)
                 transport = session.client.transport
@@ -1160,7 +1218,12 @@ def test_a_session_whose_issuer_will_not_renew_it_is_over_and_its_sign_in_is_for
             told: list[SessionEndReason] = []
 
             async with session_from_kept(
-                gateway.target("local"), kept=kept, on_auth_failed=told.append, channels=BRIDGED_CHANNELS
+                gateway.target("local"),
+                kept=kept,
+                on_auth_failed=told.append,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
             ) as session:
                 heard = Heard(session.errors())
                 # The kept token had expired: it was renewed before anyone was asked.
@@ -1239,7 +1302,12 @@ def test_renewals_asked_for_together_spend_one_refresh_token() -> None:
 
             async def held_open() -> str | None:
                 async with session_from_kept(
-                    gateway.target("kb"), kept=kept, on_auth_failed=told.append, channels=BRIDGED_CHANNELS
+                    gateway.target("kb"),
+                    kept=kept,
+                    on_auth_failed=told.append,
+                    channels=BRIDGED_CHANNELS,
+                    client_timing=ClientTiming(),
+                    transport_timing=TransportTiming(),
                 ) as session:
                     await soon(reached(session.client.transport.state, lambda state: state == "open"))
                     return session.token.value
@@ -1270,7 +1338,9 @@ def test_a_renewal_runs_to_its_end_when_the_request_that_asked_for_it_stops_wait
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": second, "refresh_token": "refresh-2"})]
             gateway.scripted[("GET", "/api/health")] = [REFUSED]
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, channels=()) as session:
+            async with session_from_kept(
+                gateway.target("kb"), kept=kept, channels=(), client_timing=ClientTiming(), transport_timing=TransportTiming()
+            ) as session:
                 transport = session.client.transport
                 # A caller that gives its request a moment, and no more.
                 with pytest.raises(TimeoutError):
@@ -1303,7 +1373,14 @@ def test_a_session_that_closes_while_its_sign_in_is_renewed_gives_the_refusal_no
             leave = asyncio.Event()
 
             async def held_open() -> None:
-                async with session_from_kept(gateway.target("kb"), kept=kept, on_auth_failed=told.append, channels=()) as session:
+                async with session_from_kept(
+                    gateway.target("kb"),
+                    kept=kept,
+                    on_auth_failed=told.append,
+                    channels=(),
+                    client_timing=ClientTiming(),
+                    transport_timing=TransportTiming(),
+                ) as session:
                     opened.set_result(session)
                     await leave.wait()
 
@@ -1348,7 +1425,7 @@ def test_a_person_signs_in_by_the_device_grant_and_the_sign_in_is_kept_as_xynolo
             gateway.scripted[("POST", TOKEN)] = [PENDING, says({"access_token": issued, "refresh_token": "refresh-1"})]
             shown: list[DeviceCode] = []
 
-            await hurried(sign_in_device(gateway.target("local"), kept, shown.append))
+            await hurried(sign_in_device(gateway.target("local"), kept, shown.append, timing=TransportTiming()))
 
             assert [code.user_code for code in shown] == ["WDJB-MJHT"]
             assert await kept.held() == held(gateway, issued)
@@ -1357,7 +1434,9 @@ def test_a_person_signs_in_by_the_device_grant_and_the_sign_in_is_kept_as_xynolo
             assert (written["email"], written["issuer"]) == ("alice@example.org", issuer_of(gateway))
 
             # And a session over it is that person's.
-            async with session_from_kept(gateway.target("local"), kept=kept, channels=()) as session:
+            async with session_from_kept(
+                gateway.target("local"), kept=kept, channels=(), client_timing=ClientTiming(), transport_timing=TransportTiming()
+            ) as session:
                 assert session.token.value == issued
                 assert sent_with(gateway, "GET", ME) == [f"Bearer {issued}"]
 
@@ -1373,7 +1452,7 @@ def test_a_device_grant_that_does_not_sign_in_keeps_nothing() -> None:
             gateway.scripted[("POST", TOKEN)] = [says({"error": "access_denied"}, 400)]
 
             with pytest.raises(SignInError) as denied:
-                await hurried(sign_in_device(gateway.target("local"), kept, lambda _: None))
+                await hurried(sign_in_device(gateway.target("local"), kept, lambda _: None, timing=TransportTiming()))
             assert denied.value.code == "denied"
             assert await kept.held() is None
 
@@ -1385,7 +1464,7 @@ def test_signing_out_revokes_the_refresh_token_and_forgets_the_sign_in_whatever_
         async with GatewayServer() as gateway:
             kept = MemorySignIn(held(gateway, access(1)))
             gateway.scripted[("POST", REVOKE)] = [Answer()]
-            await soon(sign_out(kept))
+            await soon(sign_out(kept, timing=TransportTiming()))
             assert form(gateway.of("POST", REVOKE)[0]) == {
                 "token": "refresh-1",
                 "token_type_hint": "refresh_token",
@@ -1394,20 +1473,20 @@ def test_signing_out_revokes_the_refresh_token_and_forgets_the_sign_in_whatever_
             assert await kept.held() is None
 
             # With nothing kept nobody is told anything.
-            await soon(sign_out(kept))
+            await soon(sign_out(kept, timing=TransportTiming()))
             assert len(gateway.of("POST", REVOKE)) == 1
 
             for answer in (Answer(status=503), Answer(hang_up=True), NOT_FOUND):
                 await kept.keep(held(gateway, access(2)))
                 gateway.scripted[("POST", REVOKE)] = [answer]
-                await soon(sign_out(kept))
+                await soon(sign_out(kept, timing=TransportTiming()))
                 assert await kept.held() is None
 
             # An issuer that named no revocation endpoint is told nothing, and the sign-in is forgotten all the same.
             asked = len(gateway.of("POST", REVOKE))
             unrevocable = StoredSession(access=access(3), refresh="r", client_id="xynolog-cli", token_endpoint=f"{gateway.origin}{TOKEN}")
             await kept.keep(unrevocable)
-            await soon(sign_out(kept))
+            await soon(sign_out(kept, timing=TransportTiming()))
             assert await kept.held() is None
             assert len(gateway.of("POST", REVOKE)) == asked
 
@@ -1427,10 +1506,15 @@ def test_an_issuer_and_an_agent_given_a_client_are_asked_through_it_and_it_is_le
             trusting(gateway)
             first = access(1)
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": access(2)}), says({"access_token": token(3600, 3)})]
-            await soon(discover_issuer(gateway.origin, http=http))
-            await soon(renew_kept(MemorySignIn(held(gateway, first)), first, http=http))
+            await soon(discover_issuer(gateway.origin, http=http, timing=TransportTiming()))
+            await soon(renew_kept(MemorySignIn(held(gateway, first)), first, http=http, timing=TransportTiming()))
             gateway.answers[ME] = agent_named("xynolog-smelter")
-            async with AgentToken(gateway.origin, service=ServiceToken(account(gateway), http=http), http=http):
+            async with AgentToken(
+                gateway.origin,
+                service=ServiceToken(account(gateway), http=http, timing=TransportTiming()),
+                http=http,
+                timing=TransportTiming(),
+            ):
                 pass
             return recording.seen, gateway.came_through(recording), http.is_closed
 
@@ -1458,11 +1542,13 @@ def test_a_person_s_sign_in_session_and_sign_out_given_a_client_are_made_through
             gateway.scripted[("GET", "/api/health")] = [REFUSED]
             gateway.scripted[("POST", REVOKE)] = [Answer()]
 
-            await hurried(sign_in_device(gateway.target("kb"), kept, lambda _: None, http=http))
-            async with session_from_kept(gateway.target("kb"), kept=kept, channels=(), http=http) as session:
+            await hurried(sign_in_device(gateway.target("kb"), kept, lambda _: None, http=http, timing=TransportTiming()))
+            async with session_from_kept(
+                gateway.target("kb"), kept=kept, channels=(), http=http, client_timing=ClientTiming(), transport_timing=TransportTiming()
+            ) as session:
                 # Refused, its token is renewed at the issuer, and the request made again with the new one.
                 await soon(session.client.transport.health_check())
-            await soon(sign_out(kept, http=http))
+            await soon(sign_out(kept, http=http, timing=TransportTiming()))
             return recording.seen, gateway.came_through(recording), http.is_closed
 
     seen, came_through, closed = run(scenario())
@@ -1512,7 +1598,14 @@ def test_a_session_with_a_storage_keeps_what_its_queries_hold_and_the_streams_pl
             gateway.on_emit = answering
             kept = MemorySignIn(held(gateway, access(1)))
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 client = session.client
                 await soon(reached(client.transport.state, lambda state: state == "open"))
                 async with client.browse.resource(resource) as live, client.browse.entity_types():
@@ -1551,7 +1644,14 @@ def test_a_session_with_a_storage_keeps_what_its_queries_hold_and_the_streams_pl
             # The next session of the same knowledge base, over the same storage: what was kept is shown at once,
             # and the resource's scope resumes from the place that was kept.
             subscriptions = len(gateway.subscriptions)
-            async with session_from_kept(gateway.target("kb"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 await soon(reached(session.client.transport.state, lambda state: state == "open"))
                 async with session.client.browse.resource(resource) as live:
                     shown = await soon(anext(live))
@@ -1573,7 +1673,14 @@ def test_a_session_with_a_storage_keeps_what_its_queries_hold_and_the_streams_pl
                     assert (entry["scope"], entry["lastEventId"]) == ("res-1", "p-res-1-7")
 
             # A session of another knowledge base, over the same storage, begins with neither.
-            async with session_from_kept(gateway.target("another"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("another"),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 await soon(reached(session.client.transport.state, lambda state: state == "open"))
                 async with session.client.browse.resource(resource) as live:
                     assert await soon(anext(live)) == CacheStatePending(status="pending")
@@ -1599,7 +1706,13 @@ def test_a_session_that_never_asks_who_its_token_is_over_a_sign_in_naming_nobody
             kept = MemorySignIn(held(gateway, access(1)))
 
             async with session_from_kept(
-                gateway.target("kb"), kept=kept, validate=False, storage=storage, channels=BRIDGED_CHANNELS
+                gateway.target("kb"),
+                kept=kept,
+                validate=False,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
             ) as session:
                 client = session.client
                 await soon(reached(client.transport.state, lambda state: state == "open"))
@@ -1642,7 +1755,14 @@ def test_a_session_over_a_registrys_kept_sign_in_puts_back_nothing_that_forgetti
             kept = kept_in(storage, "kb")
             await kept.keep(held(gateway, access(1)))
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 client = session.client
                 await soon(reached(client.transport.state, lambda state: state == "open"))
                 await soon(client.browse.resource(ResourceId("res-1")).fresh())
@@ -1679,7 +1799,14 @@ def test_a_write_a_sessions_storage_refuses_is_still_owed_and_its_close_makes_it
             gateway.on_emit = answering
             kept = MemorySignIn(held(gateway, access(1)))
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 heard = Heard(session.errors())
                 client = session.client
                 await soon(reached(client.transport.state, lambda state: state == "open"))
@@ -1776,7 +1903,7 @@ async def renewed_on_the_backoff(token: Watched[str | None], renewed: str) -> st
     """`token` once the reconnect backoff has renewed it to `renewed`, with the loop's clock moved ahead meanwhile (`hurried`).
 
     Bounded on that clock, which `hurried` moves: the backoff's first wait is
-    up to `RECONNECT_MS` of it before the renewal is even asked for, all of
+    up to the transport timing's `reconnect_ms` of it before the renewal is even asked for, all of
     `soon`'s default. `MAX_RECONNECT_MS`, its longest wait, leaves the renewal
     time to be answered.
     """
@@ -1812,7 +1939,14 @@ def test_a_sign_in_that_cannot_be_read_as_its_session_starts_is_raised_to_whoeve
             kept = Unreadable(held(gateway, access(1)))
             kept.failing = True
             with pytest.raises(OSError, match="the sign-in could not be read"):
-                async with session_from_kept(gateway.target("kb"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS):
+                async with session_from_kept(
+                    gateway.target("kb"),
+                    kept=kept,
+                    storage=storage,
+                    channels=BRIDGED_CHANNELS,
+                    client_timing=ClientTiming(),
+                    transport_timing=TransportTiming(),
+                ):
                     pytest.fail("a session was handed over whose sign-in could not be read")
             assert gateway.of("GET", ME) == []
 
@@ -1837,9 +1971,10 @@ def test_a_renewal_at_the_start_that_cannot_read_the_sign_in_got_no_answer_says_
                 client=create_test_client().client,
                 token=Variable[str | None](None),
                 kept=kept,
-                refresh=lambda holding: renew_kept(kept, holding),
+                refresh=lambda holding: renew_kept(kept, holding, timing=TransportTiming()),
                 validate=who,
                 on_auth_failed=told.append,
+                transport_timing=TransportTiming(),
             )
             # Heard from before it starts, so what its start says is heard too.
             heard = Heard(session.errors())
@@ -1870,7 +2005,14 @@ def test_a_renewal_that_cannot_read_the_sign_in_got_no_answer_says_so_and_is_tri
             kept = Unreadable(held(gateway, first))
             told: list[SessionEndReason] = []
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, on_auth_failed=told.append, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                on_auth_failed=told.append,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 heard = Heard(session.errors())
                 assert session.token.value == first
                 kept.failing = True
@@ -1902,7 +2044,14 @@ def test_a_renewal_on_the_backoff_is_handed_the_token_the_gateway_refused_and_as
             kept = MemorySignIn(held(gateway, first))
             told: list[SessionEndReason] = []
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, on_auth_failed=told.append, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                on_auth_failed=told.append,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 heard = Heard(session.errors())
                 assert session.token.value == first
                 # The gateway refused the token, which has not expired, and its renewal got no answer.
@@ -1942,7 +2091,14 @@ def test_a_sign_in_that_cannot_record_who_the_gateway_named_says_keep_failed_onc
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": renewed, "refresh_token": "refresh-2"})]
             kept = Unrecording(held(gateway, first))
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 # Said as the session started, before it was handed over: its errors' first reader hears it.
                 heard = Heard(session.errors())
                 said = [error for error in await heard.so_far() if isinstance(error, SessionError)]
@@ -1981,7 +2137,14 @@ def test_a_sign_in_that_names_its_person_and_cannot_record_who_the_gateway_named
             # The sign-in names her already: the client keeps for her from the start, before the gateway is asked.
             kept = Unrecording(held(gateway, first).model_copy(update={"person_key": ALICE_KEY}))
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 heard = Heard(session.errors())
                 said = [error for error in await heard.so_far() if isinstance(error, SessionError)]
                 assert said_by_the_session(said) == [("session.keep-failed", "kb")]
@@ -2010,7 +2173,14 @@ def test_a_session_whose_sign_in_cannot_be_read_when_its_client_saves_keeps_noth
             gateway.on_emit = describing(gateway)
             kept = Unreadable(held(gateway, access(1)))
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 heard = Heard(session.errors())
                 client = session.client
                 # Ready once the gateway has named the person: what the client holds is kept for her from then on.
@@ -2047,7 +2217,14 @@ def test_a_sign_in_the_closing_flush_cannot_read_is_said_once_on_the_sessions_er
             gateway.on_emit = describing(gateway)
             kept = Unreadable(held(gateway, access(1)))
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 heard = Heard(session.errors())
                 client = session.client
                 await soon(client.browse.resource(ResourceId("res-1")).fresh())
@@ -2080,7 +2257,14 @@ def test_a_write_the_storage_still_refuses_after_the_closing_flush_is_said_on_th
             gateway.on_emit = answering
             kept = MemorySignIn(held(gateway, access(1)))
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 heard = Heard(session.errors())
                 client = session.client
                 client_first = asyncio.create_task(closed_before_it_ended(session))
@@ -2124,7 +2308,14 @@ def test_a_save_still_waiting_as_its_session_closes_is_tried_once_by_the_close_a
             gateway.on_emit = answering
             kept = MemorySignIn(held(gateway, access(1)))
 
-            async with session_from_kept(gateway.target("kb"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target("kb"),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 heard = Heard(session.errors())
                 client = session.client
                 await soon(reached(client.transport.state, lambda state: state == "open"))

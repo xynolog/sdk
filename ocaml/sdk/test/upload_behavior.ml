@@ -100,7 +100,7 @@ let run f =
       ~jitter:(Random.State.make [| 1 |])
   in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some "token")
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock ~initial_token:(Some "token")
       ~renew:(fun ~holding:_ -> Session.Refused)
       ()
   in

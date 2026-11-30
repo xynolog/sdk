@@ -606,9 +606,31 @@ let error_codes (t : Error_codes.Table.t) (models : Models.t) =
          ]
        @ List.concat several)
 
-(* The timing a client keeps (client/timing.json), a constant an entry,
-   named as the entry is; a budget is the model of client/RetryBudget.json. *)
+(* The timing a client keeps (client/timing.json), a constant an entry no
+   caller sets, named as the entry is; a budget is the model of
+   client/RetryBudget.json. *)
 let timing_name (e : Timing.Table.entry) = String.capitalize_ascii e.name
+
+let timing_value (e : Timing.Table.entry) =
+  match e.value with
+  | Timing.Table.Duration n | Timing.Table.Count n -> C.Int n
+  | Timing.Table.Budget { attempts; initial_delay_ms; max_delay_ms } ->
+      New
+        {
+          type_ = None;
+          args = Some [];
+          init =
+            Some
+              (Members
+                 (List.map
+                    (fun (member, n) ->
+                      (Models.field_name "RetryBudget" member, C.Int n))
+                    [
+                      ("attempts", attempts);
+                      ("initialDelayMs", initial_delay_ms);
+                      ("maxDelayMs", max_delay_ms);
+                    ]));
+        }
 
 let timings (entries : Timing.Table.t) =
   let member (e : Timing.Table.entry) =
@@ -616,7 +638,7 @@ let timings (entries : Timing.Table.t) =
     match e.value with
     | Timing.Table.Duration n | Timing.Table.Count n ->
         constant "int" name (C.Int n)
-    | Timing.Table.Budget { attempts; initial_delay_ms; max_delay_ms } ->
+    | Timing.Table.Budget _ ->
         C.Property
           {
             attributes = [];
@@ -624,34 +646,16 @@ let timings (entries : Timing.Table.t) =
             type_ = T (Models.types ^ "RetryBudget");
             name;
             accessors = [ Get ];
-            value =
-              Some
-                (New
-                   {
-                     type_ = None;
-                     args = Some [];
-                     init =
-                       Some
-                         (Members
-                            (List.map
-                               (fun (member, n) ->
-                                 ( Models.field_name "RetryBudget" member,
-                                   C.Int n ))
-                               [
-                                 ("attempts", attempts);
-                                 ("initialDelayMs", initial_delay_ms);
-                                 ("maxDelayMs", max_delay_ms);
-                               ]));
-                   });
+            value = Some (timing_value e);
           }
   in
   file ~namespace:"Xynolog.Protocol"
     ~from_:("protocol/specs/src/" ^ Timing.Table.file)
     (generated ^ "Timings.g.cs")
-    [ static_class "Timings" (List.map member entries) ]
+    [ static_class "Timings" (List.map member (Timing.Table.fixed entries)) ]
 
 (* The records of what a caller may set of a client's timing, a property an
-   entry, whose initial value is the entry's constant. *)
+   entry, whose initial value is the table's value. *)
 let timing_records (entries : Timing.Table.t) =
   let member (e : Timing.Table.entry) =
     let name = timing_name e in
@@ -669,7 +673,7 @@ let timing_records (entries : Timing.Table.t) =
             type_ = T type_;
             name;
             accessors = [ Get; Init ];
-            value = Some (Member (Name "Xynolog.Protocol.Timings", name));
+            value = Some (timing_value e);
           } )
   in
   let record record =

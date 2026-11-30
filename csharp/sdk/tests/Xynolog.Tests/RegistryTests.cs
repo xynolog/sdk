@@ -113,7 +113,7 @@ public sealed partial class TransportTests
         async Task<JsonElement> Kept(BeginAuthorizationOptions options)
         {
             var store = new MemoryStorage();
-            await RedirectSignIn.BeginAuthorizationAsync(options, store, http);
+            await RedirectSignIn.BeginAuthorizationAsync(options, store, new TransportTiming(), http);
             return JsonSerializer.Deserialize<JsonElement>(Assert.IsType<string>(store.Get(RedirectSignIn.PendingAuthorizationKey)));
         }
         static bool HoldsNull(JsonElement value) =>
@@ -275,7 +275,7 @@ public sealed partial class TransportTests
                 case var answer: throw new InvalidOperationException("No resource answers " + answer);
             }
         };
-        var client = new XynologClient("https://kb.test", "token", http, clientTiming: new ClientTiming { BusRequestTimeoutMs = 200 });
+        var client = new XynologClient("https://kb.test", new ClientTiming { BusRequestTimeoutMs = 200 }, new TransportTiming(), "token", http);
         return new OpenedSession(client, () =>
         {
             client.Dispose();
@@ -594,19 +594,19 @@ public sealed partial class TransportTests
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var endpoint = Assert.IsType<KbEndpoint.HttpEndpoint>(expected.Endpoint).Value;
         var options = new BeginAuthorizationOptions { Target = endpoint, RedirectUri = "https://app.test/callback", KbId = expected.Id };
-        var url = await BrowserSignIn.BeginSignInAsync(browser, options, http, deadline.Token);
+        var url = await BrowserSignIn.BeginSignInAsync(browser, options, new TransportTiming(), http, deadline.Token);
         Assert.Contains("code_challenge_method=S256", url);
         var pending = Assert.IsType<PendingAuthorization>(RegistryStorage.Read<PendingAuthorization>(store.Get(RedirectSignIn.PendingAuthorizationKey)));
         Assert.Contains("code_challenge=" + RedirectSignIn.CodeChallenge(pending.Verifier), url);
         var callback = options.RedirectUri + "?code=approved&state=" + pending.State;
-        var outcome = await BrowserSignIn.CompleteSignInAsync(browser, callback, http, deadline.Token);
+        var outcome = await BrowserSignIn.CompleteSignInAsync(browser, callback, new ClientTiming(), new TransportTiming(), http, deadline.Token);
         Assert.Equal("did:web:observed.test", outcome.Kb.Did);
         Assert.Equal(expected.Did, outcome.Expected?.Did);
         Assert.Equal(expected.Endpoint, outcome.Kb.Endpoint);
         Assert.NotEqual(expected.Id, outcome.Kb.Id);
         Assert.Equal(RegistryTokens(), RegistryStorage.StoredSession(store, expected.Id));
         Assert.Equal("verified refresh", RegistryStorage.StoredSession(store, outcome.Kb.Id)?.Refresh);
-        var replay = await Assert.ThrowsAsync<SignInError>(() => BrowserSignIn.CompleteSignInAsync(browser, callback, http, deadline.Token));
+        var replay = await Assert.ThrowsAsync<SignInError>(() => BrowserSignIn.CompleteSignInAsync(browser, callback, new ClientTiming(), new TransportTiming(), http, deadline.Token));
         Assert.Equal("no-pending", replay.Code);
         Assert.Equal(1, exchanges);
     }
@@ -642,7 +642,7 @@ public sealed partial class TransportTests
             Reply(server, sent, BusOperations.BrowseKbRequested.Result.Name,
                 new { response = new { domain = observedDomain ?? kb.Did["did:web:".Length..], name = kb.Label } });
         };
-        var client = new XynologClient("https://kb.test", "token", http);
+        var client = new XynologClient("https://kb.test", new ClientTiming(), new TransportTiming(), "token", http);
         return new OpenedSession(client, () =>
         {
             client.Dispose();

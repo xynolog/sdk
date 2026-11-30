@@ -172,7 +172,7 @@ let through_cohttp ~serve file =
       ~jitter:(Random.State.make [| 1 |])
   in
   let session =
-    Xynolog.Session.start ~sw ~clock ~initial_token:(Some "token")
+    Xynolog.Session.start ~timing:Xynolog.Client_timing.transport_defaults ~sw ~clock ~initial_token:(Some "token")
       ~renew:(fun ~holding:_ -> Xynolog.Session.Refused)
       ()
   in

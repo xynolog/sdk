@@ -7,11 +7,11 @@
 import util from 'node:util';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
-  HTTP_REQUEST_TIMEOUT_MS,
   PENDING_AUTHORIZATION_KEY,
   REFRESH_RETRY,
   SignInError,
   faultOf,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { APIError, HttpTransport } from '@xynolog/http-transport';
 import { keptIn, renewKept } from '../../index';
@@ -149,6 +149,7 @@ describe('PKCE in an insecure browsing context (no crypto.subtle)', () => {
       await beginAuthorization(
         { target: TARGET, redirectUri: REDIRECT },
         storage,
+        DEFAULT_TRANSPORT_TIMING,
       ),
     );
 
@@ -166,7 +167,7 @@ describe('PKCE in an insecure browsing context (no crypto.subtle)', () => {
 
 describe('discoverIssuer', () => {
   it('follows the resource metadata to the issuer, then discovery to its endpoints', async () => {
-    const endpoints = await discoverIssuer(TARGET);
+    const endpoints = await discoverIssuer(TARGET, DEFAULT_TRANSPORT_TIMING);
 
     expect(endpoints).toEqual({
       issuer: ISSUER,
@@ -202,7 +203,9 @@ describe('discoverIssuer', () => {
       },
     );
 
-    await expect(discoverIssuer(TARGET, given)).resolves.toMatchObject({
+    await expect(
+      discoverIssuer(TARGET, DEFAULT_TRANSPORT_TIMING, given),
+    ).resolves.toMatchObject({
       issuer: ISSUER,
       token: `${ISSUER}/token`,
     });
@@ -223,7 +226,9 @@ describe('discoverIssuer', () => {
       APIError.fromStatus('Not Found', 404, 'Not Found', undefined, undefined),
     );
 
-    await expect(discoverIssuer(TARGET)).rejects.toMatchObject({
+    await expect(
+      discoverIssuer(TARGET, DEFAULT_TRANSPORT_TIMING),
+    ).rejects.toMatchObject({
       code: 'no-issuer',
     });
   });
@@ -233,7 +238,9 @@ describe('discoverIssuer', () => {
       reply({ ...DISCOVERY, issuer: 'https://other.test' }),
     );
 
-    await expect(discoverIssuer(TARGET)).rejects.toMatchObject({
+    await expect(
+      discoverIssuer(TARGET, DEFAULT_TRANSPORT_TIMING),
+    ).rejects.toMatchObject({
       code: 'discovery',
     });
   });
@@ -241,9 +248,10 @@ describe('discoverIssuer', () => {
   it('an issuer that does not answer its discovery is said by the kind of error, with no status and nothing of the answer', async () => {
     fetchMock.mockRejectedValue(unread());
 
-    const failure: unknown = await discoverIssuer(TARGET).catch(
-      (e: unknown) => e,
-    );
+    const failure: unknown = await discoverIssuer(
+      TARGET,
+      DEFAULT_TRANSPORT_TIMING,
+    ).catch((e: unknown) => e);
 
     expect(failure).toBeInstanceOf(SignInError);
     expect(failure).toMatchObject({
@@ -260,9 +268,10 @@ describe('discoverIssuer', () => {
     });
     fetchMock.mockImplementation(async () => new Response(stopped));
 
-    const failure: unknown = await discoverIssuer(TARGET).catch(
-      (e: unknown) => e,
-    );
+    const failure: unknown = await discoverIssuer(
+      TARGET,
+      DEFAULT_TRANSPORT_TIMING,
+    ).catch((e: unknown) => e);
 
     expect(failure).toMatchObject({
       code: 'discovery',
@@ -278,9 +287,10 @@ describe('discoverIssuer', () => {
       async () => new Response(`{"issuer": ${UNREAD}}`),
     );
 
-    const failure: unknown = await discoverIssuer(TARGET).catch(
-      (e: unknown) => e,
-    );
+    const failure: unknown = await discoverIssuer(
+      TARGET,
+      DEFAULT_TRANSPORT_TIMING,
+    ).catch((e: unknown) => e);
 
     expect(failure).toMatchObject({
       code: 'discovery',
@@ -303,6 +313,7 @@ describe('the authorization-code grant', () => {
           expectedName: 'KB',
         },
         pending,
+        DEFAULT_TRANSPORT_TIMING,
       ),
     );
 
@@ -337,9 +348,14 @@ describe('the authorization-code grant', () => {
         expectedName: 'KB',
       },
       believed,
+      DEFAULT_TRANSPORT_TIMING,
     );
     const bare = new InMemorySessionStorage();
-    await beginAuthorization({ target: TARGET, redirectUri: REDIRECT }, bare);
+    await beginAuthorization(
+      { target: TARGET, redirectUri: REDIRECT },
+      bare,
+      DEFAULT_TRANSPORT_TIMING,
+    );
     for (const kept of [believed, bare]) {
       expect(
         faultOf(
@@ -355,6 +371,7 @@ describe('the authorization-code grant', () => {
     await beginAuthorization(
       { target: TARGET, redirectUri: REDIRECT, kbId: 'kb-1' },
       pending,
+      DEFAULT_TRANSPORT_TIMING,
     );
     const record = JSON.parse(pending.get(PENDING_AUTHORIZATION_KEY)!);
     return {
@@ -377,6 +394,7 @@ describe('the authorization-code grant', () => {
     const result = await completeAuthorization(
       `${REDIRECT}?code=the-code&state=${state}`,
       pending,
+      DEFAULT_TRANSPORT_TIMING,
     );
 
     expect(result.tokens).toEqual({ access: 'acc', refresh: 'ref' });
@@ -397,6 +415,7 @@ describe('the authorization-code grant', () => {
       completeAuthorization(
         `${REDIRECT}?code=the-code&state=${state}`,
         pending,
+        DEFAULT_TRANSPORT_TIMING,
       ),
     ).rejects.toMatchObject({ code: 'no-pending' });
   });
@@ -405,7 +424,11 @@ describe('the authorization-code grant', () => {
     const { pending } = await begun();
 
     await expect(
-      completeAuthorization(`${REDIRECT}?code=c&state=forged`, pending),
+      completeAuthorization(
+        `${REDIRECT}?code=c&state=forged`,
+        pending,
+        DEFAULT_TRANSPORT_TIMING,
+      ),
     ).rejects.toMatchObject({ code: 'state' });
     expect(
       fetchMock.mock.calls.some(([url]) => url === `${ISSUER}/token`),
@@ -419,6 +442,7 @@ describe('the authorization-code grant', () => {
       completeAuthorization(
         `${REDIRECT}?error=access_denied&state=${state}`,
         pending,
+        DEFAULT_TRANSPORT_TIMING,
       ),
     ).rejects.toMatchObject({ code: 'denied' });
   });
@@ -430,7 +454,11 @@ describe('the authorization-code grant', () => {
     );
 
     await expect(
-      completeAuthorization(`${REDIRECT}?code=c&state=${state}`, pending),
+      completeAuthorization(
+        `${REDIRECT}?code=c&state=${state}`,
+        pending,
+        DEFAULT_TRANSPORT_TIMING,
+      ),
     ).rejects.toMatchObject({ code: 'exchange' });
   });
 });
@@ -445,6 +473,7 @@ describe('refresh and revocation', () => {
       `${ISSUER}/token`,
       BROWSER_CLIENT_ID,
       'ref-1',
+      DEFAULT_TRANSPORT_TIMING,
     );
 
     expect(tokens).toEqual({ access: 'acc-2', refresh: 'ref-1' });
@@ -466,6 +495,7 @@ describe('refresh and revocation', () => {
         `${ISSUER}/token`,
         BROWSER_CLIENT_ID,
         'ref-1',
+        DEFAULT_TRANSPORT_TIMING,
         given,
       ),
     ).toEqual({ access: 'acc-2', refresh: 'ref-1' });
@@ -482,7 +512,12 @@ describe('refresh and revocation', () => {
     );
 
     expect(
-      await refreshAtIssuer(`${ISSUER}/token`, BROWSER_CLIENT_ID, 'ref-1'),
+      await refreshAtIssuer(
+        `${ISSUER}/token`,
+        BROWSER_CLIENT_ID,
+        'ref-1',
+        DEFAULT_TRANSPORT_TIMING,
+      ),
     ).toEqual({ access: 'acc-2', refresh: 'ref-2' });
   });
 
@@ -492,7 +527,12 @@ describe('refresh and revocation', () => {
     );
 
     await expect(
-      refreshAtIssuer(`${ISSUER}/token`, BROWSER_CLIENT_ID, 'ref-1'),
+      refreshAtIssuer(
+        `${ISSUER}/token`,
+        BROWSER_CLIENT_ID,
+        'ref-1',
+        DEFAULT_TRANSPORT_TIMING,
+      ),
     ).rejects.toThrow(/invalid_grant: revoked/);
   });
 
@@ -537,7 +577,9 @@ describe('refresh and revocation', () => {
       });
 
       // The issuer renewed it, and there is no session left to hold the token.
-      expect(await renewKept(keptIn(storage, KB), 'acc-1')).toBeNull();
+      expect(
+        await renewKept(keptIn(storage, KB), 'acc-1', DEFAULT_TRANSPORT_TIMING),
+      ).toBeNull();
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(stored(storage)).toBeNull();
@@ -557,9 +599,9 @@ describe('refresh and revocation', () => {
         return reply({ access_token: 'acc-2', refresh_token: 'ref-2' });
       });
 
-      expect(await renewKept(keptIn(storage, KB), 'acc-1')).toBe(
-        'acc-elsewhere',
-      );
+      expect(
+        await renewKept(keptIn(storage, KB), 'acc-1', DEFAULT_TRANSPORT_TIMING),
+      ).toBe('acc-elsewhere');
       expect(storage.get(`xynolog.session.${KB}`)).toBe(renewedElsewhere);
     });
 
@@ -577,7 +619,9 @@ describe('refresh and revocation', () => {
         reply({ access_token: 'acc-2', refresh_token: 'ref-2' }),
       );
 
-      expect(await renewKept(keptIn(storage, KB), 'acc-1')).toBe('acc-2');
+      expect(
+        await renewKept(keptIn(storage, KB), 'acc-1', DEFAULT_TRANSPORT_TIMING),
+      ).toBe('acc-2');
       expect(
         JSON.parse(storage.get(`xynolog.session.${KB}`) ?? 'null'),
       ).toEqual({ ...signIn, access: 'acc-2', refresh: 'ref-2' });
@@ -591,7 +635,9 @@ describe('refresh and revocation', () => {
         );
       const storage = seeded();
 
-      expect(await renewKept(keptIn(storage, KB), 'acc-1')).toBe('acc-2');
+      expect(
+        await renewKept(keptIn(storage, KB), 'acc-1', DEFAULT_TRANSPORT_TIMING),
+      ).toBe('acc-2');
       expect(stored(storage)?.access, 'the rotation is persisted').toBe(
         'acc-2',
       );
@@ -605,6 +651,7 @@ describe('refresh and revocation', () => {
         `${ISSUER}/token`,
         BROWSER_CLIENT_ID,
         'ref-1',
+        DEFAULT_TRANSPORT_TIMING,
       ).catch((e: unknown) => e);
 
       expect(failure).toBeInstanceOf(SignInError);
@@ -630,6 +677,7 @@ describe('refresh and revocation', () => {
         `${ISSUER}/token`,
         BROWSER_CLIENT_ID,
         'ref-1',
+        DEFAULT_TRANSPORT_TIMING,
       ).catch((e: unknown) => e);
 
       expect(failure).toMatchObject({
@@ -647,7 +695,13 @@ describe('refresh and revocation', () => {
         })
         .mockImplementationOnce(async () => reply({ access_token: 'acc-2' }));
 
-      expect(await renewKept(keptIn(seeded(), KB), 'acc-1')).toBe('acc-2');
+      expect(
+        await renewKept(
+          keptIn(seeded(), KB),
+          'acc-1',
+          DEFAULT_TRANSPORT_TIMING,
+        ),
+      ).toBe('acc-2');
     });
 
     it('does NOT retry a refused grant — null on the first answer', async () => {
@@ -657,7 +711,9 @@ describe('refresh and revocation', () => {
         reply({ error: 'invalid_grant' }, 400),
       );
 
-      await expect(renewKept(keptIn(seeded(), KB), 'acc-1')).rejects.toThrow();
+      await expect(
+        renewKept(keptIn(seeded(), KB), 'acc-1', DEFAULT_TRANSPORT_TIMING),
+      ).rejects.toThrow();
       expect(
         fetchMock,
         'a refusal is final on the first answer',
@@ -667,7 +723,9 @@ describe('refresh and revocation', () => {
     it('does not retry an unclassified fault either — terminal by default', async () => {
       fetchMock.mockImplementation(async () => reply(undefined, 404));
 
-      await expect(renewKept(keptIn(seeded(), KB), 'acc-1')).rejects.toThrow();
+      await expect(
+        renewKept(keptIn(seeded(), KB), 'acc-1', DEFAULT_TRANSPORT_TIMING),
+      ).rejects.toThrow();
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
@@ -678,7 +736,9 @@ describe('refresh and revocation', () => {
       fetchMock.mockImplementation(async () => reply(undefined, 503));
       const storage = seeded();
 
-      await expect(renewKept(keptIn(storage, KB), 'acc-1')).rejects.toThrow();
+      await expect(
+        renewKept(keptIn(storage, KB), 'acc-1', DEFAULT_TRANSPORT_TIMING),
+      ).rejects.toThrow();
       expect(fetchMock.mock.calls.length, 'bounded').toBeLessThanOrEqual(4);
       expect(fetchMock.mock.calls.length, 'and it did retry').toBeGreaterThan(
         1,
@@ -708,9 +768,11 @@ describe('refresh and revocation', () => {
         vi.useFakeTimers();
         fetchMock.mockImplementation(answer);
 
-        const failed = renewKept(keptIn(seeded(), KB), 'acc-1').catch(
-          (e: unknown) => e,
-        );
+        const failed = renewKept(
+          keptIn(seeded(), KB),
+          'acc-1',
+          DEFAULT_TRANSPORT_TIMING,
+        ).catch((e: unknown) => e);
         await vi.advanceTimersByTimeAsync(60_000);
         const failure = await failed;
 
@@ -753,9 +815,9 @@ describe('refresh and revocation', () => {
         reply({ error: 'invalid_grant', error_description: 'revoked' }, 400),
       );
 
-      await expect(renewKept(keptIn(seeded(), KB), 'acc-1')).rejects.toThrow(
-        /invalid_grant: revoked/,
-      );
+      await expect(
+        renewKept(keptIn(seeded(), KB), 'acc-1', DEFAULT_TRANSPORT_TIMING),
+      ).rejects.toThrow(/invalid_grant: revoked/);
     });
 
     it('names the exhausted budget as well as the last cause', async () => {
@@ -764,9 +826,9 @@ describe('refresh and revocation', () => {
       // whether they look at the network or at the issuer.
       fetchMock.mockImplementation(async () => reply(undefined, 503));
 
-      await expect(renewKept(keptIn(seeded(), KB), 'acc-1')).rejects.toThrow(
-        /4 attempts.*HTTP 503/s,
-      );
+      await expect(
+        renewKept(keptIn(seeded(), KB), 'acc-1', DEFAULT_TRANSPORT_TIMING),
+      ).rejects.toThrow(/4 attempts.*HTTP 503/s);
     });
 
     it('a storage that will not keep a renewal it took retries to make fails as itself, not as the issuer', async () => {
@@ -782,9 +844,11 @@ describe('refresh and revocation', () => {
         throw full;
       });
 
-      const failed = renewKept(keptIn(storage, KB), 'acc-1').catch(
-        (e: unknown) => e,
-      );
+      const failed = renewKept(
+        keptIn(storage, KB),
+        'acc-1',
+        DEFAULT_TRANSPORT_TIMING,
+      ).catch((e: unknown) => e);
       await vi.advanceTimersByTimeAsync(60_000);
 
       expect(await failed).toBe(full);
@@ -796,7 +860,11 @@ describe('refresh and revocation', () => {
       // An absence is not a failure. The caller distinguishes "never signed in"
       // from "could not renew", and this is the only case that is the former.
       expect(
-        await renewKept(keptIn(new InMemorySessionStorage(), KB), null),
+        await renewKept(
+          keptIn(new InMemorySessionStorage(), KB),
+          null,
+          DEFAULT_TRANSPORT_TIMING,
+        ),
       ).toBeNull();
     });
   });
@@ -804,7 +872,12 @@ describe('refresh and revocation', () => {
   it('revokes the refresh token as the client it was issued to', async () => {
     fetchMock.mockImplementation(async () => reply(undefined, 200));
 
-    await revokeAtIssuer(`${ISSUER}/revoke`, SCRIPT_CLIENT_ID, 'ref-1');
+    await revokeAtIssuer(
+      `${ISSUER}/revoke`,
+      SCRIPT_CLIENT_ID,
+      'ref-1',
+      DEFAULT_TRANSPORT_TIMING,
+    );
 
     expect(formOf(fetchMock.mock.calls[0]!)).toEqual({
       token: 'ref-1',
@@ -863,7 +936,11 @@ describe('the device grant', () => {
     ]);
     const onCode = vi.fn();
 
-    const result = signInWithDeviceGrant({ target: TARGET, onCode });
+    const result = signInWithDeviceGrant({
+      target: TARGET,
+      onCode,
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
     await vi.advanceTimersByTimeAsync(2500);
 
     await expect(result).resolves.toMatchObject({
@@ -888,7 +965,11 @@ describe('the device grant', () => {
   it('reports a denial at the issuer', async () => {
     scriptIssuer([{ json: { error: 'access_denied' }, status: 400 }]);
 
-    const result = signInWithDeviceGrant({ target: TARGET, onCode: () => {} });
+    const result = signInWithDeviceGrant({
+      target: TARGET,
+      onCode: () => {},
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
     const outcome = result.catch((e: unknown) => e);
     await vi.advanceTimersByTimeAsync(1500);
 
@@ -917,6 +998,7 @@ describe('the device grant', () => {
     const refused = await signInWithDeviceGrant({
       target: TARGET,
       onCode,
+      timing: DEFAULT_TRANSPORT_TIMING,
     }).catch((e: unknown) => e);
 
     expect(refused).toBeInstanceOf(SignInError);
@@ -936,7 +1018,11 @@ describe('the device grant', () => {
     fetchMock.mockImplementation(async () => reply(withoutDevice));
 
     await expect(
-      signInWithDeviceGrant({ target: TARGET, onCode: () => {} }),
+      signInWithDeviceGrant({
+        target: TARGET,
+        onCode: () => {},
+        timing: DEFAULT_TRANSPORT_TIMING,
+      }),
     ).rejects.toThrow(new RegExp(SCRIPT_CLIENT_ID));
   });
 });
@@ -946,22 +1032,39 @@ describe('a request to the issuer has a deadline', () => {
     [
       'discovery',
       `${ISSUER}/.well-known/openid-configuration`,
-      () => discoverIssuer(TARGET),
+      () => discoverIssuer(TARGET, DEFAULT_TRANSPORT_TIMING),
     ],
     [
       'a grant',
       `${ISSUER}/token`,
-      () => refreshAtIssuer(`${ISSUER}/token`, BROWSER_CLIENT_ID, 'ref'),
+      () =>
+        refreshAtIssuer(
+          `${ISSUER}/token`,
+          BROWSER_CLIENT_ID,
+          'ref',
+          DEFAULT_TRANSPORT_TIMING,
+        ),
     ],
     [
       'a revocation',
       `${ISSUER}/revoke`,
-      () => revokeAtIssuer(`${ISSUER}/revoke`, BROWSER_CLIENT_ID, 'ref'),
+      () =>
+        revokeAtIssuer(
+          `${ISSUER}/revoke`,
+          BROWSER_CLIENT_ID,
+          'ref',
+          DEFAULT_TRANSPORT_TIMING,
+        ),
     ],
     [
       'a device authorization',
       `${ISSUER}/device`,
-      () => signInWithDeviceGrant({ target: TARGET, onCode: () => {} }),
+      () =>
+        signInWithDeviceGrant({
+          target: TARGET,
+          onCode: () => {},
+          timing: DEFAULT_TRANSPORT_TIMING,
+        }),
     ],
   ];
 
@@ -998,7 +1101,9 @@ describe('a request to the issuer has a deadline', () => {
           },
         );
 
-        await vi.advanceTimersByTimeAsync(HTTP_REQUEST_TIMEOUT_MS - 1);
+        await vi.advanceTimersByTimeAsync(
+          DEFAULT_TRANSPORT_TIMING.httpRequestTimeoutMs - 1,
+        );
         expect(outcome).toBe('unsettled');
         await vi.advanceTimersByTimeAsync(1);
         expect(outcome).toBeInstanceOf(SignInError);
@@ -1030,7 +1135,7 @@ describe('a request to the issuer has a deadline', () => {
     );
 
     const renewed = expect(
-      renewKept(keptIn(storage, 'kb-1'), 'a1'),
+      renewKept(keptIn(storage, 'kb-1'), 'a1', DEFAULT_TRANSPORT_TIMING),
     ).rejects.toThrow(
       `The session could not be renewed after ${REFRESH_RETRY.attempts} attempts: The issuer did not answer: TimeoutError`,
     );

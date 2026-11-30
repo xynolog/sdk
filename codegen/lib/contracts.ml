@@ -419,51 +419,113 @@ let identifier_kinds t (spec : Spec.t) =
             ("\nmodule ", " = struct")
             (Identifiers.Ocaml.module_name n))
 
+(* An entry a caller sets is declared as a member of its record, which holds
+   the table's value as its default; no SDK has a constant of it. *)
+let timing_member t sdk record (e : Timing.Table.entry) =
+  let name = Timing.Table.record_name record in
+  let within path ~opening ~closing =
+    block ~opening ~closing (t.generated path)
+  in
+  match (sdk : Sdk.t) with
+  | Go ->
+      declares
+        (within "go/timing_gen.go"
+           ~opening:("type " ^ name ^ " struct {")
+           ~closing:"\n}")
+        ("\n\t", " ") (Timing.Go.field e)
+  | Typescript ->
+      declares
+        (within "typescript/core/src/client-timing.ts"
+           ~opening:("export interface " ^ name ^ " {")
+           ~closing:"\n}")
+        ("\n  ", ":") e.name
+  | Python ->
+      declares
+        (t.generated "python/sdk/src/xynolog/timing.py")
+        ("\n    ", ": ") (Text.snake e.name)
+  | Rust ->
+      declares
+        (within "rust/sdk/src/generated/timing.rs"
+           ~opening:("pub struct " ^ name ^ " {")
+           ~closing:"\n}")
+        ("pub ", ":")
+        (Rust_syntax.snake (Timing.Rust.stem e))
+  | Swift ->
+      declares
+        (within swift_models
+           ~opening:("public struct " ^ name ^ ": Sendable {")
+           ~closing:"\n}")
+        ("public var ", ":") e.name
+  | Kotlin ->
+      declares
+        (within
+           (kotlin_generated ^ "Timings.kt")
+           ~opening:("data class " ^ name ^ " ")
+           ~closing:"\n)")
+        ("public val ", ":") e.name
+  | Csharp ->
+      declares
+        (within
+           (csharp_generated ^ "TimingRecords.g.cs")
+           ~opening:("record " ^ name) ~closing:"\n}")
+        (" ", " { get; init; }") (Csharp_sdk.timing_name e)
+  | Haskell ->
+      declares
+        (t.generated (haskell_generated ^ name ^ ".hs"))
+        (" ", " ::") e.name
+  | Ocaml ->
+      declares
+        (within "ocaml/sdk/lib/client_timing.ml"
+           ~opening:("type " ^ Timing.Ocaml.record_type record ^ " = {")
+           ~closing:"\n}")
+        ("  ", " :") (Timing.Ocaml.name e)
+
 let timing t (spec : Spec.t) =
   kind "timing"
     (derived (Timing.Table.derive spec.tables.client_timing))
     ~item:(fun (e : Timing.Table.entry) -> e.name)
     ~declared:(fun sdk (e : Timing.Table.entry) ->
-      match sdk with
-      | Go ->
+      match (e.record, sdk) with
+      | Some record, sdk -> timing_member t sdk record e
+      | None, Go ->
           any
             (t.generated "go/internal/timing/timing_gen.go")
             [ ("\nconst ", " ="); ("\nvar ", " =") ]
             (Timing.Go.field e)
-      | Typescript ->
+      | None, Typescript ->
           any
             (t.generated "typescript/core/src/client-timing.ts")
             [ ("export const ", " ="); ("export const ", ":") ]
             (Timing.Typescript.name e)
-      | Python ->
+      | None, Python ->
           declares
             (t.generated "python/sdk/src/xynolog/timing.py")
             ("\n", ": Final") (Timing.Python.name e)
-      | Rust ->
+      | None, Rust ->
           declares
             (t.generated "rust/sdk/src/generated/timing.rs")
             ("pub const ", ":") (Timing.Rust.name e)
-      | Swift ->
+      | None, Swift ->
           any
             (block ~opening:"public enum Timings {" ~closing:"\n}"
                (t.generated swift_models))
             [ ("public static let ", ":"); ("public static let ", " =") ]
             e.name
-      | Kotlin ->
+      | None, Kotlin ->
           declares
             (t.generated (kotlin_generated ^ "Timings.kt"))
             ("val ", ":")
             (Kotlin_sdk.Names.camel_constant e.name)
-      | Csharp ->
+      | None, Csharp ->
           any
             (t.generated (csharp_generated ^ "Timings.g.cs"))
             [ (" ", " ="); (" ", " { get; }") ]
             (Csharp_sdk.timing_name e)
-      | Haskell ->
+      | None, Haskell ->
           declares
             (t.generated "haskell/sdk/src/Xynolog/Timing.hs")
             ("\n", " ::") e.name
-      | Ocaml ->
+      | None, Ocaml ->
           declares
             (t.generated "ocaml/sdk/lib/client_timing.ml")
             ("\nlet ", " =") (Timing.Ocaml.name e))

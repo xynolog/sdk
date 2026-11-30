@@ -106,6 +106,9 @@ func BeginAuthorization(ctx context.Context, issuer Issuer, options api.BeginAut
 // protocol/specs/src/session/stored.json's pendingAuthorization requires is
 // no pending sign-in.
 func CompleteAuthorization(ctx context.Context, issuer Issuer, callbackURL string, pending SessionStorage) (api.PendingAuthorization, api.IssuedTokens, error) {
+	if err := issuer.Timing.Refused(); err != nil {
+		return api.PendingAuthorization{}, api.IssuedTokens{}, err
+	}
 	var taken string
 	var had bool
 	if err := pending.Update(PendingAuthorizationKey, func(stored string, has bool) (string, bool) {

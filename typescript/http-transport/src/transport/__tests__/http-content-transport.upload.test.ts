@@ -28,6 +28,7 @@ import {
   type PutBinaryRequest,
   type TransportTiming,
   type XynologError,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { HttpContentTransport } from '../http-content-transport';
 import { HttpTransport } from '../http-transport';
@@ -110,13 +111,14 @@ const TOKEN = accessToken('first');
 function contentOf(
   url: string,
   config: {
-    timing?: Partial<TransportTiming>;
+    timing?: TransportTiming;
     tokenRefresher?: () => Promise<string | null>;
   } = {},
 ) {
   const transport = new HttpTransport({
     baseUrl: baseUrl(url),
     channels: BRIDGED_CHANNELS,
+    timing: DEFAULT_TRANSPORT_TIMING,
     ...config,
   });
   const errors: XynologError[] = [];
@@ -353,7 +355,7 @@ describe('an upload outside a browser', () => {
         setTimeout(() => accepts(request, response, received, nth), 500);
       });
       const { content, errors } = contentOf(url, {
-        timing: { httpRequestTimeoutMs: 150 },
+        timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 150 },
       });
 
       await expect(

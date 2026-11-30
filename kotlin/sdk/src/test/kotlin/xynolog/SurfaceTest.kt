@@ -226,7 +226,7 @@ class SurfaceTest {
     private fun held(method: String, first: Step, args: Args, case: JsonObject) = runBlocking {
         val (route, name, sends) = first
         val recording = Recording()
-        XynologClient(recording, recording, recording).use { client ->
+        XynologClient(recording, recording, recording, ClientTiming()).use { client ->
             val call = calls.getValue(method)
             when (route) {
                 "local" -> {

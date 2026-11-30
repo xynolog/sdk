@@ -7,7 +7,7 @@
  *
  * The caller provides a `SessionStorage` implementation and a
  * `SessionFactory` — both are environment-specific (browsers use
- * `WebBrowserStorage` + `createHttpSessionFactory()`, CLI/embedded
+ * `WebBrowserStorage` + `createHttpSessionFactory(...)`, CLI/embedded
  * hosts use a filesystem adapter and possibly a local-process
  * factory, tests use `InMemorySessionStorage` and stubs). The first
  * call to `getBrowser` wins; subsequent calls return the cached
@@ -17,6 +17,7 @@
 import { XynologBrowser } from './xynolog-browser';
 import type { SessionStorage } from './session-storage';
 import type { SessionFactory } from './session-factory';
+import type { ClientTiming, TransportTiming } from '@xynolog/core';
 
 let instance: XynologBrowser | null = null;
 
@@ -25,6 +26,10 @@ export interface GetBrowserOptions {
   storage: SessionStorage;
   /** Session factory used to build a `XynologSession` per active KB. */
   sessionFactory: SessionFactory;
+  /** The browser's `clientTiming`: of the client a sign-in asks the knowledge base what it is with. */
+  clientTiming: ClientTiming;
+  /** The browser's `transportTiming`: of a sign-in's and a sign-out's requests. */
+  transportTiming: TransportTiming;
 }
 
 export function getBrowser(options: GetBrowserOptions): XynologBrowser {
@@ -32,6 +37,8 @@ export function getBrowser(options: GetBrowserOptions): XynologBrowser {
     instance = new XynologBrowser({
       storage: options.storage,
       sessionFactory: options.sessionFactory,
+      clientTiming: options.clientTiming,
+      transportTiming: options.transportTiming,
     });
   }
   return instance;

@@ -5,24 +5,11 @@ namespace Xynolog.Protocol;
 
 internal static class Timings
 {
-    internal const int BusRequestTimeoutMs = 30000;
     internal const int EmitTimeoutMs = 30000;
-    internal static global::Xynolog.Types.RetryBudget EmitRetry { get; } = new()
-    {
-        Attempts = 4,
-        InitialDelayMs = 1000,
-        MaxDelayMs = 4000,
-    };
-    internal const int HttpRequestTimeoutMs = 30000;
     internal const int RequestRetryPauseMs = 300;
-    internal const int StreamOpenTimeoutMs = 30000;
-    internal const int ReconnectMs = 5000;
     internal const int MaxReconnectMs = 60000;
     internal const int DegradedThresholdMs = 3000;
-    internal const int LingerMs = 1000;
-    internal const int SeenEventIdsCount = 512;
     internal const int ReconnectDebounceMs = 100;
-    internal const int LazyRemoveMs = 5000;
     internal static global::Xynolog.Types.RetryBudget RefreshRetry { get; } = new()
     {
         Attempts = 4,
@@ -34,12 +21,9 @@ internal static class Timings
     internal const int DevicePollMs = 5000;
     internal const int DeviceSlowDownMs = 5000;
     internal const int DevicePollFloorMs = 1000;
-    internal const int InvalidationWindowMs = 1000;
     internal const int SaveDebounceMs = 50;
     internal const int MaxStoredBytesCount = 2097152;
     internal const int ErrorsKeptForFirstReaderCount = 100;
-    internal const int JobSilenceMs = 10000;
-    internal const int JobStatusPollMs = 5000;
     internal const int JobPollMs = 1000;
     internal const int JobPollTimeoutMs = 60000;
     internal const int GenerationStallFloorMs = 120000;

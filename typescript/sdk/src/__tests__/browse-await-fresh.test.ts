@@ -14,7 +14,12 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { EventBus, resourceId as makeResourceId } from '@xynolog/core';
+import {
+  EventBus,
+  resourceId as makeResourceId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
+} from '@xynolog/core';
 import type { IContentTransport, ResourceId } from '@xynolog/core';
 import { BrowseNamespace } from '../namespaces/browse';
 import {
@@ -44,7 +49,14 @@ describe('browse read — the one-shot .fresh() read is fresh', () => {
 
   beforeEach(() => {
     bus = new EventBus();
-    browse = new BrowseNamespace(inMemoryTransport(), bus, makeContent());
+    const browseTransport = inMemoryTransport();
+    browse = new BrowseNamespace(
+      browseTransport,
+      new Bus(browseTransport, DEFAULT_CLIENT_TIMING),
+      bus,
+      makeContent(),
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
   });
 
   afterEach(() => {

@@ -706,7 +706,7 @@ async fn refused_request(given: &Map<String, Value>) -> (Arc<HttpTransport>, Net
             &*asking,
             events,
             payload.as_object().cloned().expect("an object"),
-            xynolog::timing::BUS_REQUEST_TIMEOUT,
+            xynolog::client::ClientTiming::default().bus_request_timeout,
         )
         .await;
         *telling.lock().expect("the outcome") = Some(asked);
@@ -849,7 +849,9 @@ fn device_grant(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
             .expect("the issuer is serving");
         let target = HttpEndpoint::new("127.0.0.1", network.port, HttpEndpointProtocol::Http);
         tokio::spawn(async move {
-            let _ = sign_in_with_device_grant(&target, |_| {}, &http()).await;
+            let _ =
+                sign_in_with_device_grant(&target, |_| {}, &http(), &TransportTiming::default())
+                    .await;
         });
         Subject {
             counted: Box::new(move || issuer.token_asks()),
@@ -920,6 +922,7 @@ fn renewal(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
             validate: Some(Arc::new(|_token| Box::pin(async { Ok(alice()) }))),
             on_auth_failed: None,
             random: Some(lowest()),
+            transport_timing: TransportTiming::default(),
         });
         Subject {
             counted: Box::new(move || renewals.load(Ordering::SeqCst)),
@@ -1041,9 +1044,17 @@ async fn agent_sign_in(
             client_secret: "a-client-secret".to_owned(),
         }),
         http(),
+        &TransportTiming::default(),
     );
     let signing_in = tokio::spawn(async move {
-        let _ = AgentToken::sign_in(&gateway, service, http(), Some(lowest())).await;
+        let _ = AgentToken::sign_in(
+            &gateway,
+            service,
+            http(),
+            &TransportTiming::default(),
+            Some(lowest()),
+        )
+        .await;
     });
     held.push(Box::new(AbortOnDrop(signing_in)));
     Subject {

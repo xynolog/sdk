@@ -63,8 +63,6 @@ import type {
 } from '@xynolog/core';
 import {
   asDeclared,
-  DEFAULT_TRANSPORT_TIMING,
-  HTTP_REQUEST_TIMEOUT_MS,
   REQUEST_RETRY_PAUSE_MS,
   RETRY_RULES,
   RESOURCE_SCOPED_CHANNELS,
@@ -113,8 +111,8 @@ export interface HttpTransportConfig {
    * set fails fast with `bus.unsubscribed` (see `BusPrimitive`).
    */
   channels: readonly (keyof EventMap)[];
-  /** What of the transport's timing differs from `DEFAULT_TRANSPORT_TIMING`. */
-  timing?: Partial<TransportTiming>;
+  /** The transport's timing: the deadlines, retry budget and cadence of its stream, its emits and its own requests. */
+  timing: TransportTiming;
   /**
    * What every request of the transport is sent with: its stream, its emits,
    * its own requests and its content's. The certificates trusted, and the
@@ -280,11 +278,13 @@ const CURRENT_USER = gatewayRoutes.getCurrentUser;
  * holds nothing else. There is no transport behind it, so no stream is
  * opened for it, and nothing renews the token: a refusal is the answer. A
  * session asks this of a credential it found stored, before it trusts it.
- * The request is sent with `fetch`, or the runtime's own.
+ * The request has `timing`'s `httpRequestTimeoutMs`, and is sent with
+ * `fetch`, or the runtime's own.
  */
 export function currentUserOf(
   baseUrl: BaseUrl,
   token: AccessToken,
+  timing: TransportTiming,
   fetch?: typeof globalThis.fetch,
 ): Promise<UserResponse> {
   return asked(CURRENT_USER.method, CURRENT_USER.path, async () =>
@@ -294,7 +294,7 @@ export function currentUserOf(
       CURRENT_USER.path,
       await ky.get(`${withoutTrailingSlash(baseUrl)}${CURRENT_USER.path}`, {
         headers: { Authorization: `Bearer ${token}` },
-        timeout: HTTP_REQUEST_TIMEOUT_MS,
+        timeout: timing.httpRequestTimeoutMs,
         retry: RETRY,
         fetch: fetchOf(fetch),
         hooks: {
@@ -358,7 +358,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
     const { baseUrl, logger, tokenRefresher } = config;
     this.config = config;
     this.fetch = fetchOf(config.fetch);
-    this.timing = { ...DEFAULT_TRANSPORT_TIMING, ...config.timing };
+    this.timing = config.timing;
     const { httpRequestTimeoutMs } = this.timing;
 
     this.baseUrl = withoutTrailingSlash(baseUrl);

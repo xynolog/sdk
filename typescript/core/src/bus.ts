@@ -41,7 +41,7 @@ import {
 import { TransportError } from './errors';
 import { readOfShape, said, within, type Shape } from './required';
 import type { components } from './types';
-import { BUS_REQUEST_TIMEOUT_MS } from './client-timing';
+import type { ClientTiming } from './client-timing';
 import type {
   ResourceScopedChannel,
   UnscopedChannel,
@@ -271,9 +271,12 @@ function onAbort(signal: AbortSignal): Observable<never> {
 /** See the module's documentation. */
 export class Bus {
   readonly #transport: BusPrimitive;
+  readonly #busRequestTimeoutMs: number;
 
-  constructor(transport: BusPrimitive) {
+  /** A bus over `transport`, whose requests have `timing`'s `busRequestTimeoutMs` unless a call states its own deadline. */
+  constructor(transport: BusPrimitive, timing: ClientTiming) {
     this.#transport = transport;
+    this.#busRequestTimeoutMs = timing.busRequestTimeoutMs;
   }
 
   /**
@@ -364,7 +367,8 @@ export class Bus {
    * failure's words. So does a reply its transport refused that carries the
    * request's `correlationId`, at once, naming the frame's fault.
    *
-   * `timeoutMs` is the request's one deadline, counted from the call. It
+   * `timeoutMs` is the request's one deadline, counted from the call: left
+   * out, the bus's `busRequestTimeoutMs`. It
    * covers the wait for the stream to open, the emit with its retries and the
    * waits between them, and the wait for the reply. When it falls due the
    * request rejects `bus.timeout`, and an emit still in flight is given up:
@@ -382,7 +386,7 @@ export class Bus {
   async request<Op extends BusOperationKey>(
     operation: Op,
     payload: EventMap[Op],
-    timeoutMs = BUS_REQUEST_TIMEOUT_MS,
+    timeoutMs: number = this.#busRequestTimeoutMs,
     signal?: AbortSignal,
   ): Promise<BusResult<Op>> {
     const bus = this.#transport;

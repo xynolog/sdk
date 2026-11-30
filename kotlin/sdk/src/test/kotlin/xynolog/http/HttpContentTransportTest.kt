@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.Timings
+import xynolog.TransportTiming
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.errors.XynologError
@@ -216,7 +217,7 @@ private class Endless {
 class HttpContentTransportTest {
     /** The resource an upload of `sent` through `gateway` created. */
     private suspend fun uploaded(gateway: UploadGateway, sent: PutBinaryRequest = request, refresher: TokenRefresher? = null): CreateResourceResponse =
-        HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), refresher = refresher).use { transport ->
+        HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming(), refresher = refresher).use { transport ->
             HttpContentTransport(transport).use { content ->
                 withTimeout(10_000) { content.putBinary(sent).use { it.await() } }
             }
@@ -224,7 +225,7 @@ class HttpContentTransportTest {
 
     /** What an upload of `sent` through `gateway` reported, read to its end, and then what awaiting it gave or threw. */
     private suspend fun reported(gateway: UploadGateway, sent: PutBinaryRequest = request): Pair<List<UploadProgress>, Result<CreateResourceResponse>> =
-        HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList()).use { transport ->
+        HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
             HttpContentTransport(transport).use { content ->
                 withTimeout(10_000) {
                     content.putBinary(sent).use { upload -> upload.progress.toList() to runCatching { upload.await() } }
@@ -360,7 +361,7 @@ class HttpContentTransportTest {
     /** What an upload of `source` through a gateway that would take it failed with, and the failure the transport reported. */
     private suspend fun sourceFailure(source: ByteSource): Pair<TransportError, XynologError> =
         UploadGateway(Answered(202, CREATED), Answered(202, CREATED)).use { gateway ->
-            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList()).use { transport ->
+            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
                 val failures = transport.failures()
                 HttpContentTransport(transport).use { content ->
                     val failed = withTimeout(10_000) {
@@ -427,7 +428,7 @@ class HttpContentTransportTest {
     fun anUploadCancelledInTheMiddleOfItsBytesClosesWhatItOpened() = runBlocking {
         val endless = Endless()
         UploadGateway(Stalled).use { gateway ->
-            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList()).use { transport ->
+            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
                 HttpContentTransport(transport).use { content ->
                     val upload = content.putBinary(request.copy(file = endless.source))
                     // Sent until the gateway, reading none of it, holds the rest back.
@@ -475,7 +476,7 @@ class HttpContentTransportTest {
     fun anUploadAnswered2xxWhoseSourceCannotBeClosedResolvesWithItsResourceAndReportsTheClose() = runBlocking {
         val stuck = IOException("the file would not close")
         UploadGateway(Answered(202, CREATED)).use { gateway ->
-            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList()).use { transport ->
+            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
                 val failures = transport.failures()
                 HttpContentTransport(transport).use { content ->
                     val created = withTimeout(10_000) { content.putBinary(request.copy(file = Unclosable(words, stuck).source)).use { it.await() } }
@@ -503,7 +504,7 @@ class HttpContentTransportTest {
     fun aCancelledUploadIsNotSentAgainAndClosesWhatItOpened() = runBlocking {
         val counted = Counted(words, stated = false)
         UploadGateway(Held).use { gateway ->
-            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList()).use { transport ->
+            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
                 HttpContentTransport(transport).use { content ->
                     val upload = content.putBinary(request.copy(file = counted.source))
                     withTimeout(10_000) {

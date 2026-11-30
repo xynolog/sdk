@@ -50,7 +50,7 @@ func asked(t *testing.T, response string) (api.BrowseResourceResult, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return xynolog.Request(context.Background(), xynolog.NewWire(transport), bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource}, xynolog.DefaultClientTiming().BusRequestTimeout)
+	return xynolog.Request(context.Background(), xynolog.NewWire(transport, xynolog.DefaultClientTiming()), bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource})
 }
 
 func TestAReplyWithAFaultIsRefusedNamingIt(t *testing.T) {
@@ -111,10 +111,10 @@ func TestAWrappedResponseIsHeldToItsSchemaFromTheResponse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = xynolog.Request(context.Background(), xynolog.NewWire(transport), bus.JobCancelRequested, api.JobCancelRequest{JobId: job}, xynolog.DefaultClientTiming().BusRequestTimeout)
+	_, err = xynolog.Request(context.Background(), xynolog.NewWire(transport, xynolog.DefaultClientTiming()), bus.JobCancelRequested, api.JobCancelRequest{JobId: job})
 	refusedAs(t, "an empty response", err, "a payload on job:cancel-ok is not that channel's: it has no `response.cancelled`")
 	transport.QueueReply(bus.JobCancelRequested.Request().Channel(), nil)
-	_, err = xynolog.Request(context.Background(), xynolog.NewWire(transport), bus.JobCancelRequested, api.JobCancelRequest{JobId: job}, xynolog.DefaultClientTiming().BusRequestTimeout)
+	_, err = xynolog.Request(context.Background(), xynolog.NewWire(transport, xynolog.DefaultClientTiming()), bus.JobCancelRequested, api.JobCancelRequest{JobId: job})
 	refusedAs(t, "no response", err, "a payload on job:cancel-ok is not that channel's: it has no `response`")
 }
 
@@ -129,9 +129,9 @@ func failed(t *testing.T, failure string) (byType, byChannel error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	within := xynolog.DefaultClientTiming().BusRequestTimeout
-	_, byType = xynolog.Request(context.Background(), xynolog.NewWire(transport), bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource}, within)
-	_, byChannel = xynolog.RequestOf(context.Background(), transport, bus.BrowseResourceRequested.Request().Channel(), map[string]any{"resourceId": "res-1"}, within)
+	timing := xynolog.DefaultClientTiming()
+	_, byType = xynolog.Request(context.Background(), xynolog.NewWire(transport, timing), bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource})
+	_, byChannel = xynolog.RequestOf(context.Background(), transport, bus.BrowseResourceRequested.Request().Channel(), map[string]any{"resourceId": "res-1"}, timing.BusRequestTimeout)
 	return byType, byChannel
 }
 
@@ -201,7 +201,7 @@ func TestARequestIsToldAtOnceOfAReplyItsTransportRefused(t *testing.T) {
 	}
 	asked := make(chan error, 1)
 	go func() {
-		_, err := xynolog.Request(context.Background(), xynolog.NewWire(transport), bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource}, time.Minute)
+		_, err := xynolog.Request(context.Background(), xynolog.NewWire(transport, xynolog.DefaultClientTiming()), bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource})
 		asked <- err
 	}()
 	deadline := time.Now().Add(time.Second)

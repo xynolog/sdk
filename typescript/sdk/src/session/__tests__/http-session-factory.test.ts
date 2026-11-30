@@ -11,7 +11,12 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { filter, firstValueFrom, map, take } from 'rxjs';
-import { PERSISTED_QUERIES, resourceId } from '@xynolog/core';
+import {
+  PERSISTED_QUERIES,
+  resourceId,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
+} from '@xynolog/core';
 import { isReady } from '../../cache';
 import { keptPersister } from '../../cache-persister';
 import { mockAnnotation } from '../../__tests__/fixtures/annotation';
@@ -146,7 +151,10 @@ describe('a session over HTTP, starting on a stored credential', () => {
     const stored = jwt(1);
     seedStoredSession(storage, KB.id, stored, 'r');
 
-    const session = createHttpSessionFactory()({
+    const session = createHttpSessionFactory({
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    })({
       kb: KB,
       storage,
       signals: createSessionSignals(),
@@ -170,7 +178,11 @@ describe('a session over HTTP, starting on a stored credential', () => {
     const stored = jwt(1);
     seedStoredSession(storage, KB.id, stored, 'r');
 
-    const session = createHttpSessionFactory(given)({
+    const session = createHttpSessionFactory({
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+      fetch: given,
+    })({
       kb: KB,
       storage,
       signals: createSessionSignals(),
@@ -198,7 +210,10 @@ describe('a session over HTTP, starting on a stored credential', () => {
     seedStoredSession(storage, KB.id, jwt(1), 'r');
     const signals = createSessionSignals();
 
-    const session = createHttpSessionFactory()({ kb: KB, storage, signals });
+    const session = createHttpSessionFactory({
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    })({ kb: KB, storage, signals });
     const errors = ownErrorsOf(session);
     await session.ready;
 
@@ -227,7 +242,10 @@ describe('a session over HTTP, starting on a stored credential', () => {
     const stored = jwt(1);
     seedStoredSession(storage, KB.id, stored, 'r');
     const signals = createSessionSignals();
-    const session = createHttpSessionFactory()({ kb: KB, storage, signals });
+    const session = createHttpSessionFactory({
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    })({ kb: KB, storage, signals });
     const errors = ownErrorsOf(session);
     await session.ready;
     expect(session.user$.getValue()).toMatchObject({ name: 'Alice' });
@@ -294,7 +312,11 @@ describe('a session over HTTP whose gateway names its person only after it has s
       resourceName: 'fresh',
     });
 
-    const session = createHttpSessionFactory(gateway.fetch)({
+    const session = createHttpSessionFactory({
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+      fetch: gateway.fetch,
+    })({
       kb: KB,
       storage,
       signals: createSessionSignals(),
@@ -368,7 +390,11 @@ describe('a session over HTTP whose stored sign-in cannot be read as its client 
       issuer: renews,
       resourceName: 'fresh',
     });
-    const session = createHttpSessionFactory(gateway.fetch)({
+    const session = createHttpSessionFactory({
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+      fetch: gateway.fetch,
+    })({
       kb: KB,
       storage,
       signals: createSessionSignals(),
@@ -476,7 +502,11 @@ describe('a session over HTTP: the place of an event the refresher has taken, an
     const placesKey = lastEventIdKey(KB.id, alice);
     const resourceKey = cacheKey(KB.id, alice, 'resource');
 
-    const session = createHttpSessionFactory(fetch)({
+    const session = createHttpSessionFactory({
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+      fetch: fetch,
+    })({
       kb: KB,
       storage,
       signals: createSessionSignals(),

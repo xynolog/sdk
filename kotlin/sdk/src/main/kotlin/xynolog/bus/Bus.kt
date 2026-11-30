@@ -15,7 +15,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import xynolog.Timings
+import xynolog.ClientTiming
 import xynolog.channels.Channel
 import xynolog.channels.ScopedChannel
 import xynolog.channels.USER_FIELD
@@ -118,7 +118,7 @@ public suspend fun request(
     transport: Transport,
     operation: Operation<*, *, *>,
     payload: JsonObject,
-    timeoutMs: Long = Timings.BUS_REQUEST_TIMEOUT_MS,
+    timeoutMs: Long,
     clock: TimeSource = TimeSource.Monotonic,
 ): JsonObject = resultOf(transport, operation, payload, timeoutMs, clock).payload
 
@@ -275,12 +275,14 @@ public class Typed<P> internal constructor(
  * A caller abandons a request by cancelling the coroutine that awaits it, or
  * from Java the future: what was sent stays sent, the reply stops being
  * tracked, and one that comes anyway reaches nobody. Cancelled while it waits
- * for the stream, it sends nothing. A request's deadline is measured by
- * `clock`, and a future runs on `context`, under the job `context` has when
- * it has one.
+ * for the stream, it sends nothing. A request's deadline, unless the call
+ * states its own, is `timing`'s `busRequestTimeoutMs`, and is measured by
+ * `clock`; a future runs on `context`, under the job `context` has when it
+ * has one.
  */
 public class Bus @JvmOverloads constructor(
     private val transport: Transport,
+    private val timing: ClientTiming,
     context: CoroutineContext = Dispatchers.Default,
     private val clock: TimeSource = TimeSource.Monotonic,
 ) {
@@ -308,13 +310,15 @@ public class Bus @JvmOverloads constructor(
 
     /**
      * Send `payload` as the request of `operation`, and wait for its result,
-     * all within `timeoutMs` of the call. Throws as the free `request` does, and
-     * `TransportError` when the result that came is not the operation's.
+     * all within `timeoutMs` of the call, the bus's own deadline when the call
+     * states none. Throws as the free `request` does, and `TransportError`
+     * when the result that came is not the operation's.
      */
-    public suspend fun <Q, R, F> request(operation: Operation<Q, R, F>, payload: Q, timeoutMs: Long = Timings.BUS_REQUEST_TIMEOUT_MS): R =
+    public suspend fun <Q, R, F> request(operation: Operation<Q, R, F>, payload: Q, timeoutMs: Long = timing.busRequestTimeoutMs): R =
         decoded(operation.result, resultOf(transport, operation, encoded(operation.request, payload), timeoutMs, clock).payload)
 
     /** `request`, for Java. */
-    public fun <Q, R, F> requestFuture(operation: Operation<Q, R, F>, payload: Q, timeoutMs: Long): CompletableFuture<R> =
+    @JvmOverloads
+    public fun <Q, R, F> requestFuture(operation: Operation<Q, R, F>, payload: Q, timeoutMs: Long = timing.busRequestTimeoutMs): CompletableFuture<R> =
         scope.futureOf { request(operation, payload, timeoutMs) }
 }

@@ -1,4 +1,8 @@
-type t = { directory : string; clock : Clock.t }
+type t = {
+  directory : string;
+  clock : Clock.t;
+  timing : Client_timing.transport;
+}
 
 type entry = {
   token : string;
@@ -33,7 +37,7 @@ let state_directory ~system ~home ~xdg_state_home ~local_app_data =
             "xynolog")
     (nonempty home)
 
-let make ~clock ~directory = { directory; clock }
+let make ~clock ~timing ~directory = { directory; clock; timing }
 let file t name = Filename.concat t.directory name
 let access_token entry = entry.token
 let issuer entry = entry.issuer
@@ -264,8 +268,8 @@ let renew t ~key ~http ~holding =
              their end, whoever stops waiting. *)
           Eio.Cancel.protect (fun () ->
               let result =
-                Oauth.refresh_script http ~token_endpoint:prior.token_endpoint
-                  ~refresh_token
+                Oauth.refresh_script ~clock:t.clock ~timing:t.timing http
+                  ~token_endpoint:prior.token_endpoint ~refresh_token
               in
               with_lock t (fun entries ->
                   match lookup entries key with
@@ -302,7 +306,7 @@ let renew t ~key ~http ~holding =
 let session t ~sw ~key ~http =
   let found = find t ~key in
   let session =
-    Session.start ~sw ~clock:t.clock
+    Session.start ~sw ~clock:t.clock ~timing:t.timing
       ~initial_token:(Option.map (fun entry -> entry.token) found)
       ~renew:(renew t ~key ~http) ()
   in
@@ -324,6 +328,7 @@ let sign_out t ~key ~http =
       | Some revocation_endpoint, Some refresh_token ->
           Result.map
             (fun () -> true)
-            (Oauth.revoke_script http ~revocation_endpoint ~refresh_token)
+            (Oauth.revoke_script ~clock:t.clock ~timing:t.timing http
+               ~revocation_endpoint ~refresh_token)
       | _ -> Ok false)
   | None -> Ok false

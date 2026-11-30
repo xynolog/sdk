@@ -27,7 +27,13 @@ import type {
   EventMap,
   TransportError,
 } from '@xynolog/core';
-import { EventBus, Refused, baseUrl } from '@xynolog/core';
+import {
+  EventBus,
+  Refused,
+  baseUrl,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
+} from '@xynolog/core';
 import { type ITransport } from '@xynolog/core';
 import { BrowseNamespace } from '@xynolog/sdk';
 import { useStateUnit } from '../useStateUnit';
@@ -143,10 +149,13 @@ function makeBrowse(answerEntityTypes: string[]) {
         }
       },
     );
+  const transport = inMemoryTransport(transportBus, emit);
   return new BrowseNamespace(
-    inMemoryTransport(transportBus, emit),
+    transport,
+    new Bus(transport, DEFAULT_CLIENT_TIMING),
     new EventBus(),
     inMemoryContent(),
+    { timing: DEFAULT_CLIENT_TIMING },
   );
 }
 
@@ -207,10 +216,16 @@ describe('useStateUnit identity seam — stale client references', () => {
     const deferredEmit = vi.fn().mockImplementation(() => {
       /* never answers */
     });
+    const browseATransport = inMemoryTransport(
+      deferredTransportBus,
+      deferredEmit,
+    );
     const browseA = new BrowseNamespace(
-      inMemoryTransport(deferredTransportBus, deferredEmit),
+      browseATransport,
+      new Bus(browseATransport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
       inMemoryContent(),
+      { timing: DEFAULT_CLIENT_TIMING },
     );
     const browseB = makeBrowse(['FromBrowseB']);
 
@@ -256,10 +271,13 @@ describe('useStateUnit identity seam — stale client references', () => {
           }
         },
       );
+    const browseATransport = inMemoryTransport(transportBus, emit);
     const browseA = new BrowseNamespace(
-      inMemoryTransport(transportBus, emit),
+      browseATransport,
+      new Bus(browseATransport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
       inMemoryContent(),
+      { timing: DEFAULT_CLIENT_TIMING },
     );
     const browseB = makeBrowse(NINE_TYPES);
 

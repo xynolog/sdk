@@ -25,7 +25,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import xynolog.ClientTiming
 import xynolog.Spec
+import xynolog.TransportTiming
 import xynolog.XynologClient
 import xynolog.cache.PERSISTED_QUERIES
 import xynolog.http.HttpSessionFactory
@@ -429,7 +431,7 @@ class PersistedCasesTest {
             storage.set(ACTIVE_KEY, KB_A)
             val signIn = checkNotNull(signInOf(row) { person -> realm.signIn(person, access) }) { "a session over nothing stored has no sign-in to forget" }
             storeSession(storage, KB_A, signIn)
-            XynologBrowser(XynologBrowserConfig(storage, HttpSessionFactory())).use { browser ->
+            XynologBrowser(XynologBrowserConfig(storage, HttpSessionFactory(ClientTiming(), TransportTiming()))).use { browser ->
                 live(browser)
                 assertNull(storedSession(storage, KB_A), "kb-a's session ended without forgetting its sign-in")
             }
@@ -468,7 +470,7 @@ class PersistedCasesTest {
             }
             storeSession(storage, KB_A, realm.signIn(signedIn))
             SessionSignals().use { signals ->
-                HttpSessionFactory().session(SessionFactoryOptions(realm.kbA(), storage, signals)).use { opened ->
+                HttpSessionFactory(ClientTiming(), TransportTiming()).session(SessionFactoryOptions(realm.kbA(), storage, signals)).use { opened ->
                     eventually("the gateway is asked who the token is") { realm.of(WHO).isNotEmpty() }
                     assertEquals(row.text("first"), Watching(opened.client, "res-2", this).use { it.given() }, "first")
                     when (val gateway = row.text("gateway")) {
@@ -505,7 +507,7 @@ class PersistedCasesTest {
             val storage = SharedStorage()
             saveKnowledgeBases(storage, listOf(realm.kbA()))
             storeSession(storage, KB_A, realm.signIn(JO))
-            XynologBrowser(XynologBrowserConfig(storage, HttpSessionFactory())).use { browser ->
+            XynologBrowser(XynologBrowserConfig(storage, HttpSessionFactory(ClientTiming(), TransportTiming()))).use { browser ->
                 val client = live(browser).client
                 assertEquals("fresh", Watching(client, "res-1", this).use { it.given() })
                 // The table's state holds only while the client has not yet written what it holds of res-1: its write waits
@@ -538,7 +540,7 @@ class PersistedCasesTest {
             repeat(10) { realm.script(WHO, Said(200, whoAmI)) }
             val storage = MemoryStorage()
             val kept = MemorySignIn(realm.held(JO))
-            sessionFromKept(realm.targetA(), kept, storage = storage).use { opened ->
+            sessionFromKept(realm.targetA(), kept, ClientTiming(), TransportTiming(), storage = storage).use { opened ->
                 assertEquals("fresh", Watching(opened.client, "res-1", this).use { it.given() })
                 // The table's state holds only while the client has not yet written what it holds of res-1: its write waits
                 // for a pause, and nothing here waits.
@@ -573,7 +575,7 @@ class PersistedCasesTest {
             storeSession(storage, KB_A, realm.signIn(JO))
             val frames = row.getValue("frames").jsonArray.map { it.jsonPrimitive.content }
             SessionSignals().use { signals ->
-                HttpSessionFactory().session(SessionFactoryOptions(realm.kbA(), storage, signals)).use { opened ->
+                HttpSessionFactory(ClientTiming(), TransportTiming()).session(SessionFactoryOptions(realm.kbA(), storage, signals)).use { opened ->
                     withTimeout(10_000) { opened.session.ready() }
                     val client = opened.client
                     Watching(client, "res-1", this).use { watching ->
@@ -598,7 +600,7 @@ class PersistedCasesTest {
                     }
                 }
                 val before = realm.subscriptions.size
-                HttpSessionFactory().session(SessionFactoryOptions(realm.kbA(), storage, signals)).use { opened ->
+                HttpSessionFactory(ClientTiming(), TransportTiming()).session(SessionFactoryOptions(realm.kbA(), storage, signals)).use { opened ->
                     withTimeout(10_000) { opened.session.ready() }
                     Watching(opened.client, "res-1", this).use {
                         fun resumed(): JsonObject? = realm.subscriptions.drop(before).flatMap { (it["scoped"] as? JsonArray).orEmpty() }
@@ -627,7 +629,7 @@ class PersistedCasesTest {
             val storage = HeldWrite(JO_RESOURCE_ON_A)
             storeSession(storage, KB_A, realm.signIn(JO))
             SessionSignals().use { signals ->
-                HttpSessionFactory().session(SessionFactoryOptions(realm.kbA(), storage, signals)).use { opened ->
+                HttpSessionFactory(ClientTiming(), TransportTiming()).session(SessionFactoryOptions(realm.kbA(), storage, signals)).use { opened ->
                     val session = opened.session
                     withTimeout(10_000) { session.ready() }
                     assertEquals("fresh", Watching(opened.client, "res-1", this).use { it.given() })

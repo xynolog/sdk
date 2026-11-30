@@ -443,7 +443,7 @@ let subscription_replay () =
   let base = Eio_mock.Clock.Mono.make () in
   let jitter = Random.State.make [| 42 |] in
   let expected_delay =
-    float Xynolog.Client_timing.reconnect_ms
+    float Xynolog.Client_timing.transport_defaults.reconnect_ms
     *. (0.5 +. (Random.State.float (Random.State.copy jitter) 1. *. 0.5))
   in
   let retry_at = Int64.of_float (expected_delay *. 1_000_000.) in
@@ -503,7 +503,8 @@ let subscription_replay () =
     Ok (Eio.Buf_read.of_flow ~max_size:65536 response)
   in
   let subscription =
-    S.start ~sw ~clock ~client_id:"client"
+    S.start ~timing:Xynolog.Client_timing.transport_defaults ~sw ~clock
+      ~client_id:"client"
       ~global:
         [
           B.Channel B.Channels.mark_archive_ok;
@@ -516,7 +517,8 @@ let subscription_replay () =
   let pending =
     Fiber.fork_promise ~sw (fun () ->
         S.request subscription
-          ~timeout_ms:Xynolog.Client_timing.bus_request_timeout_ms
+          ~timeout_ms:
+            Xynolog.Client_timing.client_defaults.bus_request_timeout_ms
           ~correlation_id:"pending" B.Operations.mark_archive ~send:(fun () ->
             Promise.resolve send ()))
   in
@@ -604,7 +606,8 @@ let scope_handoff () =
     Ok (Eio.Buf_read.of_flow ~max_size:65536 (Served_body.source chunks))
   in
   let subscription =
-    S.start ~sw ~clock ~client_id:"client"
+    S.start ~timing:Xynolog.Client_timing.transport_defaults ~sw ~clock
+      ~client_id:"client"
       ~global:[ B.Channel B.Channels.mark_archive_ok ]
       ~scopes:[] ~connect
       ~on_event:(fun event -> Eio.Stream.add events event)
@@ -661,7 +664,8 @@ let scope_handoff () =
     (S.state subscription = Xynolog.Enums.Connection_state.Open);
   Promise.resolve open_successor ();
   let retire_at =
-    Int64.add handoff_at (nanos Xynolog.Client_timing.linger_ms)
+    Int64.add handoff_at
+      (nanos Xynolog.Client_timing.transport_defaults.linger_ms)
   in
   await_timer retire_at;
   publish original "overlap";
@@ -682,7 +686,8 @@ let scope_handoff () =
   check "old body still open before linger" true (not (List.mem 1 !closed));
   tick retire_at;
   let removal_at =
-    Int64.add retire_at (nanos Xynolog.Client_timing.lazy_remove_ms)
+    Int64.add retire_at
+      (nanos Xynolog.Client_timing.transport_defaults.lazy_remove_ms)
   in
   release_second ();
   release_second ();

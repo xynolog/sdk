@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import xynolog.StateUnit
 import xynolog.Timings
+import xynolog.TransportTiming
 import xynolog.XynologClient
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
@@ -74,8 +75,9 @@ private fun now(): Double = System.currentTimeMillis() / 1000.0
  * twice and the issuer at most once. Whenever a token is renewed, what is kept
  * is forgotten only when the issuer refuses: a renewal that got no answer leaves
  * the session no usable token and keeps what is kept, and the next refusal
- * renews again, and so does the session on its own, on the reconnect backoff,
- * its jitter drawn from `random`. Every renewal (`renew`) is handed the token
+ * renews again, and so does the session on its own, on the reconnect backoff
+ * that begins at `transportTiming`'s `reconnectMs`, its jitter drawn from
+ * `random`. Every renewal (`renew`) is handed the token
  * it renews. What went wrong the session says once, on its errors; it takes
  * no callback for it.
  */
@@ -90,6 +92,7 @@ public class XynologSession internal constructor(
     private val validate: (suspend (String) -> UserResponse)?,
     private val onAuthFailed: ((SessionEndReason) -> Unit)?,
     private val random: Random,
+    private val transportTiming: TransportTiming,
 ) : StateUnit {
     /** Which live session this is: a new one for the same knowledge base has another. */
     public val id: String = "session-${UUID.randomUUID()}"
@@ -300,14 +303,14 @@ public class XynologSession internal constructor(
 
     /**
      * After a renewal that got no answer, renew again on the reconnect backoff: each wait is the equal jitter of its
-     * step, the step `RECONNECT_MS` doubling to `MAX_RECONNECT_MS`. It ends when a renewal is made or refused, when a
-     * token arrives some other way, and when the session ends. A renewal made while nobody has said who the session's
-     * token is asks the gateway once, as the start would have.
+     * step, the step `transportTiming`'s `reconnectMs` doubling to `MAX_RECONNECT_MS`. It ends when a renewal is made
+     * or refused, when a token arrives some other way, and when the session ends. A renewal made while nobody has said
+     * who the session's token is asks the gateway once, as the start would have.
      */
     private suspend fun renewWhenUnanswered() {
         while (true) {
             unanswered.first { it }
-            var step = Timings.RECONNECT_MS
+            var step = transportTiming.reconnectMs
             while (unanswered.value) {
                 delay(equalJitter(step, random))
                 when {

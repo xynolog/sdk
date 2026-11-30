@@ -5,6 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import xynolog.ClientTiming
+import xynolog.TransportTiming
 import xynolog.XynologClient
 import xynolog.bus.Operations
 import xynolog.bus.replyChannelsFor
@@ -29,14 +31,17 @@ import kotlin.time.TimeSource
  * describes itself only to a caller that is signed in, so this is asked after
  * the sign-in, and never assumed from the address a person typed or the row
  * they clicked. The knowledge base is asked with `http`, by a client that runs
- * on the caller's context, measures its deadline by `clock`, and draws its
- * emit retry's jitter from `random`. Throws `IdentityUnverifiableError`:
+ * on the caller's context, keeps `clientTiming` over a transport that keeps
+ * `transportTiming`, measures its deadline by `clock`, and draws its emit
+ * retry's jitter from `random`. Throws `IdentityUnverifiableError`:
  * `unreachable` when the knowledge base was not reached, `not-reported` when
  * it answered that it cannot say what it is.
  */
 public suspend fun describeConnection(
     target: HttpEndpoint,
     access: String,
+    clientTiming: ClientTiming,
+    transportTiming: TransportTiming,
     http: HttpClient = ownHttp,
     clock: TimeSource = TimeSource.Monotonic,
     random: Random = Random.Default,
@@ -48,9 +53,9 @@ public suspend fun describeConnection(
     }
     // A client of this one operation: it hears its replies and nothing else.
     val context = currentCoroutineContext().minusKey(Job)
-    val transport = HttpTransport(baseUrl, MutableStateFlow(access), replyChannelsFor(Operations.BROWSE_KB_REQUESTED), http = http, context = context, clock = clock, random = random)
+    val transport = HttpTransport(baseUrl, MutableStateFlow(access), replyChannelsFor(Operations.BROWSE_KB_REQUESTED), transportTiming, http = http, context = context, clock = clock, random = random)
     val description = try {
-        XynologClient(transport, HttpContentTransport(transport), transport, context = context, clock = clock).use { asking -> asking.browse.kb() }
+        XynologClient(transport, HttpContentTransport(transport), transport, clientTiming, context = context, clock = clock).use { asking -> asking.browse.kb() }
     } catch (refusal: BusRequestError) {
         // A refusal is the knowledge base answering that it cannot say what it is.
         val why = if (refusal.reason == BusRequestErrorCode.Rejected) IdentityUnverifiableReason.NotReported else IdentityUnverifiableReason.Unreachable
@@ -75,8 +80,10 @@ public suspend fun describeConnection(
 public fun describeConnectionFuture(
     target: HttpEndpoint,
     access: String,
+    clientTiming: ClientTiming,
+    transportTiming: TransportTiming,
     http: HttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
     clock: TimeSource = TimeSource.Monotonic,
     random: Random = Random.Default,
-): CompletableFuture<ConnectionIdentity> = CoroutineScope(context).futureOf { describeConnection(target, access, http, clock, random) }
+): CompletableFuture<ConnectionIdentity> = CoroutineScope(context).futureOf { describeConnection(target, access, clientTiming, transportTiming, http, clock, random) }

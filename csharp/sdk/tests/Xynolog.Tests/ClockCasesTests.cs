@@ -172,7 +172,7 @@ public sealed class ClockCasesTests
     private static HttpTransport Over(Gateway gateway, Case play)
     {
         var http = play.Keep(new HttpClient(gateway) { Timeout = Timeout.InfiniteTimeSpan });
-        return play.Keep(new HttpTransport(GatewayUrl, "a-token", BusRegistry.BridgedChannels, httpClient: http,
+        return play.Keep(new HttpTransport(GatewayUrl, "a-token", BusRegistry.BridgedChannels, new TransportTiming(), httpClient: http,
             timeProvider: play.Clock, random: play.Random));
     }
 
@@ -263,7 +263,7 @@ public sealed class ClockCasesTests
     {
         var gateway = new Gateway(StreamAnswer.Holds, GivenSeconds(given, "retryAfterSeconds")) { Refused = [Emit] };
         var transport = Over(gateway, play);
-        var asked = play.Running(stop => transport.RequestAsync("browse:events-requested", Parsed("""{"resourceId":"res-1"}"""), cancellation: stop));
+        var asked = play.Running(stop => transport.RequestAsync("browse:events-requested", Parsed("""{"resourceId":"res-1"}"""), new ClientTiming().BusRequestTimeoutMs, stop));
         return (gateway, asked);
     }
 
@@ -297,7 +297,7 @@ public sealed class ClockCasesTests
             ?? throw new InvalidOperationException("An answer is null")).ToArray();
         var issuer = new DeviceIssuer(GivenSeconds(given, "intervalSeconds"), answers);
         var http = play.Keep(new HttpClient(issuer) { Timeout = Timeout.InfiniteTimeSpan });
-        var signIn = play.Keep(new SignIn.Issuer(http, play.Clock, play.Random));
+        var signIn = play.Keep(new SignIn.Issuer(new TransportTiming(), http, play.Clock, play.Random));
         var endpoint = Read<HttpEndpoint>("""{"kind":"http","host":"gateway.test","port":80,"protocol":"http"}""");
         play.Running(stop => signIn.SignInDeviceAsync(endpoint, new MemorySignIn(), _ => { }, stop));
         return Task.FromResult(new Subject(() => issuer.TokenAsks, null));
@@ -322,7 +322,7 @@ public sealed class ClockCasesTests
             TokenEndpoint = IssuerUrl + "/token",
         });
         var alice = Read<UserResponse>("""{"did":"did:web:example.org:users:alice","domain":"example.org","email":null,"name":null,"image":null}""");
-        var session = play.Keep(new KeptSession(kept, (_, _) =>
+        var session = play.Keep(new KeptSession(kept, new TransportTiming(), (_, _) =>
         {
             Interlocked.Increment(ref renewals);
             return Task.FromResult<string?>(Issued());
@@ -348,8 +348,8 @@ public sealed class ClockCasesTests
     private static Subject AgentSignIn(Case play, AgentServers servers)
     {
         var http = play.Keep(new HttpClient(servers) { Timeout = Timeout.InfiniteTimeSpan });
-        var service = play.Keep(new ServiceToken(IssuerUrl, "smelter", "a-client-secret", http, play.Clock, play.Random));
-        var agent = play.Keep(new AgentToken(Read<HttpEndpoint>("""{"kind":"http","host":"gateway.test","port":80,"protocol":"http"}"""), service, http));
+        var service = play.Keep(new ServiceToken(IssuerUrl, "smelter", "a-client-secret", new TransportTiming(), http, play.Clock, play.Random));
+        var agent = play.Keep(new AgentToken(Read<HttpEndpoint>("""{"kind":"http","host":"gateway.test","port":80,"protocol":"http"}"""), service, new TransportTiming(), http));
         var signingIn = play.Running(agent.SignInAsync);
         return new Subject(() =>
         {
@@ -368,7 +368,7 @@ public sealed class ClockCasesTests
             : throw Unscripted(operation), timeProvider: play.Clock));
         var http = play.Keep(new HttpClient(dispatcher, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
         var client = play.Keep(new XynologClient(new HttpTransport(GatewayUrl, "a-token", WorkerRules.JobClaimChannels,
-            httpClient: http, timeProvider: play.Clock, random: play.Random)));
+            new TransportTiming(), httpClient: http, timeProvider: play.Clock, random: play.Random), new ClientTiming()));
         var claims = client.Job.Claim(new ClaimOptions { Accepts = Read<JobFilter[]>("""[{"jobType":"mark","params":{"motivation":"highlighting"}}]""") });
         play.Then(claims.StopAsync);
         var job = await claims.NextAsync() ?? throw new CaseFailed("the claims handed no job");
@@ -405,7 +405,7 @@ public sealed class ClockCasesTests
             ? Parsed("""{"events":[],"total":0,"resourceId":"res-1"}""")
             : throw Unscripted(operation), timeProvider: play.Clock));
         var http = play.Keep(new HttpClient(gateway, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
-        var client = play.Keep(new XynologClient(GatewayUrl, "a-token", http, play.Clock, play.Random));
+        var client = play.Keep(new XynologClient(GatewayUrl, new ClientTiming(), new TransportTiming(), "a-token", http, play.Clock, play.Random));
         play.Running(async stop =>
         {
             await foreach (var _ in client.Browse.Events(Resource).WithCancellation(stop)) { }
@@ -431,7 +431,7 @@ public sealed class ClockCasesTests
         var person = Registry.RegistryStorage.PersonKey(UserId.Parse("did:web:example.org:users:alice"));
         var storage = play.Keep(new LiveCacheStorage(new CachePersistence(saves, "kb-a", person), play.Clock, () => false));
         var cache = play.Keep(new Cache<ResourceId, ResourceDescriptor>((key, _) => throw new CaseFailed($"a cache that is only written fetched {key}"), null,
-            play.Clock, TimeSpan.FromMilliseconds(Timings.InvalidationWindowMs), storage.Changed("resource")));
+            play.Clock, TimeSpan.FromMilliseconds(new ClientTiming().InvalidationWindowMs), storage.Changed("resource")));
         storage.Start([storage.Keep("resource", cache, KeptKeys.ByResource<ResourceDescriptor>())], _ => { });
         var changes = 0;
         return Task.FromResult(new Subject(() => saves.Count, () =>
@@ -450,7 +450,7 @@ public sealed class ClockCasesTests
             : operation == status ? Parsed("""{"jobId":"job-1","type":"mark","status":"running","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z"}""")
             : throw Unscripted(operation), timeProvider: play.Clock));
         var http = play.Keep(new HttpClient(queue, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
-        var client = play.Keep(new XynologClient(GatewayUrl, "a-token", http, play.Clock, play.Random));
+        var client = play.Keep(new XynologClient(GatewayUrl, new ClientTiming(), new TransportTiming(), "a-token", http, play.Clock, play.Random));
         var highlighting = Read<MarkJobParams>("""{"motivation":"highlighting"}""");
         play.Running(async stop =>
         {
@@ -476,7 +476,7 @@ public sealed class ClockCasesTests
             ? Parsed("""{"jobId":"job-1","type":"mark","status":"running","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z"}""")
             : throw Unscripted(operation), timeProvider: play.Clock));
         var http = play.Keep(new HttpClient(queue, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
-        var client = play.Keep(new XynologClient(GatewayUrl, "a-token", http, play.Clock, play.Random));
+        var client = play.Keep(new XynologClient(GatewayUrl, new ClientTiming(), new TransportTiming(), "a-token", http, play.Clock, play.Random));
         return (queue, play.Running(stop => client.Job.PollUntilCompleteAsync(JobId.Parse("job-1"), cancellation: stop)));
     }
 

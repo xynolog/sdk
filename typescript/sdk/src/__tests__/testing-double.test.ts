@@ -9,7 +9,11 @@
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { BusRequestError, resourceId } from '@xynolog/core';
+import {
+  BusRequestError,
+  resourceId,
+  DEFAULT_CLIENT_TIMING,
+} from '@xynolog/core';
 import { createTestClient, createTestSession } from '../testing';
 
 afterEach(() => {
@@ -30,7 +34,7 @@ describe('createTestClient', () => {
         schedule: [{ kind: 'drop-reply' }],
         makeResponse: () => ({ entityTypes: [] }),
       },
-      timing: { busRequestTimeoutMs: 40 },
+      timing: { ...DEFAULT_CLIENT_TIMING, busRequestTimeoutMs: 40 },
     });
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 

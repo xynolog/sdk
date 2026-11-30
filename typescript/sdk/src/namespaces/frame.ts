@@ -18,16 +18,11 @@
  * Frame for its reads would duplicate machinery without benefit.
  */
 
-import type { ITransport, TagSchema } from '@xynolog/core';
-import { Bus } from '@xynolog/core';
+import type { Bus, TagSchema } from '@xynolog/core';
 import type { FrameNamespace as IFrameNamespace } from './types';
 
 export class FrameNamespace implements IFrameNamespace {
-  private readonly wire: Bus;
-
-  constructor(transport: ITransport) {
-    this.wire = new Bus(transport);
-  }
+  constructor(private readonly wire: Bus) {}
 
   // Writes are confirmed: each awaits the gateway's correlation-keyed
   // `*-add-ok`/`*-add-failed` reply (bridged) via Bus.request and REJECTS on

@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 )
 
@@ -15,7 +16,7 @@ func TestATestSessionThatNamesNoKnowledgeBaseIsWithTheTables(t *testing.T) {
 	if err := json.Unmarshal([]byte(testingCreateTestSessionKb), &want); err != nil {
 		t.Fatal(err)
 	}
-	test, err := NewTestSession(TestSessionConfig{})
+	test, err := NewTestSession(TestSessionConfig{Client: TestClientConfig{Timing: xynolog.DefaultClientTiming()}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -36,25 +36,26 @@ public final class Cache<Key: Hashable & Sendable, Value: Sendable>: StateUnit {
   }
 
   public convenience init(
-    clock: any Clock<Duration> = ContinuousClock(),
+    timing: ClientTiming, clock: any Clock<Duration> = ContinuousClock(),
     fetch: @escaping @Sendable (Key) async throws -> Value
   ) {
     self.init(
       lifetime: Lifetime(), ownsLifetime: true, owed: nil,
-      invalidationWindowMs: Timings.invalidationWindowMs, clock: clock, fetch: fetch)
+      invalidationWindowMs: timing.invalidationWindowMs, clock: clock, fetch: fetch)
   }
 
   /// A cache whose values `persister` keeps: it starts with every value kept, each asked for again
   /// when first observed (B17, B18), and it closes `persister` when it is disposed.
   public convenience init(
-    persister: StoragePersister<Key, Value>, clock: any Clock<Duration> = ContinuousClock(),
+    persister: StoragePersister<Key, Value>, timing: ClientTiming,
+    clock: any Clock<Duration> = ContinuousClock(),
     fetch: @escaping @Sendable (Key) async throws -> Value
   ) where Key: Codable, Value: Codable & Held {
     let life = Lifetime()
     life.onEnd { persister.close() }
     self.init(
       lifetime: life, ownsLifetime: true, kept: { KeptValue(book: persister, key: $0) },
-      owed: persister.underway, invalidationWindowMs: Timings.invalidationWindowMs, clock: clock,
+      owed: persister.underway, invalidationWindowMs: timing.invalidationWindowMs, clock: clock,
       persistencePending: { persister.pending }, fetch: fetch)
     for key in persister.keys { _ = observe(key) }
   }

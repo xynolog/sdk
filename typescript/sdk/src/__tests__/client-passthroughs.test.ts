@@ -16,7 +16,13 @@
 
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { BehaviorSubject, type Observable } from 'rxjs';
-import { EventBus, baseUrl, resourceId, annotationId } from '@xynolog/core';
+import {
+  EventBus,
+  baseUrl,
+  resourceId,
+  annotationId,
+  DEFAULT_CLIENT_TIMING,
+} from '@xynolog/core';
 
 import { XynologClient } from '../client';
 import type {
@@ -68,7 +74,9 @@ describe('XynologClient lifecycle + namespace routing', () => {
     wire = new EventBus();
     transport = makeMockTransport(wire);
     content = makeMockContent();
-    client = new XynologClient(transport, content);
+    client = new XynologClient(transport, content, undefined, {
+      timing: DEFAULT_CLIENT_TIMING,
+    });
   });
 
   // ── Lifecycle / connection ─────────────────────────────────────────────

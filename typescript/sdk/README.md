@@ -107,16 +107,20 @@ session to renew it.
 
 ```ts
 import { MemorySignIn, XynologSession, httpKb } from '@xynolog/sdk';
+import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
 
 const kb = httpKb({ id: 'my-watcher', label: 'My Watcher',
                     host: 'localhost', port: 4000, protocol: 'http' });
 const kept = new MemorySignIn();
+const clientTiming = DEFAULT_CLIENT_TIMING;
+const transportTiming = DEFAULT_TRANSPORT_TIMING;
 await XynologSession.signInDevice({
   kb,
   kept,
+  transportTiming,
   onCode: ({ verificationUri, userCode }) => console.log(`Open ${verificationUri} and enter ${userCode}`),
 });
-const opened = await XynologSession.fromKept({ kb, kept });
+const opened = await XynologSession.fromKept({ kb, kept, clientTiming, transportTiming });
 const { resources } = await opened.session.client.browse.resources({ limit: 10 }).fresh();
 opened.dispose(); // the client it was built with, then the session
 ```
@@ -137,8 +141,8 @@ Already hold tokens? Keep the access and refresh pair in a `MemorySignIn` and op
 `XynologSession.fromKept(...)`. `XynologSession.fromHttp(...)` takes a bare access token and the
 `refresh` that renews it, which is given the token it renews, and gives an
 `OpenedSession` too. A holder of tokens that builds no session over them renews a kept
-sign-in with `renewKept(kept, holding)`.
-`XynologClient.fromHttp({ baseUrl, token })` takes a bare token and never renews it, which suits
+sign-in with `renewKept(kept, holding, transportTiming)`.
+`XynologClient.fromHttp({ baseUrl, token, clientTiming, transportTiming })` takes a bare token and never renews it, which suits
 a one-shot script that finishes inside one token's life.
 
 ### The sign-in `xynolog login` keeps
@@ -159,6 +163,8 @@ const opened = await XynologSession.fromKept({
   kb: httpKb({ id: 'local:example.org-my-kb', label: 'My KB',
                host: 'localhost', port: 4000, protocol: 'http' }),
   kept: new SignInStore(signInFiles).entry('local:example.org-my-kb'),
+  clientTiming,
+  transportTiming,
 });
 ```
 
@@ -182,19 +188,31 @@ file with the launcher and the other SDKs, each member must do the following:
 Each member is synchronous, as a `SignInKept` is. The store holds the lock from before its read
 until after its rename, and never asks for it while it holds it.
 
-To sign out, `signOut(kept)` revokes the refresh token at the issuer, when the issuer says where,
+To sign out, `signOut(kept, transportTiming)` revokes the refresh token at the issuer, when the issuer says where,
 and forgets the sign-in whatever the issuer answers.
 
 Every request these make, of the gateway and of the issuer, is sent with the `fetch` they are
 given, or with the runtime's own when they are given none. `signInDevice`, `fromKept`,
 `fromHttp`, `startAgentSession` and `XynologBrowser` take it in their options as `fetch`;
-`signOut` and `httpDiscovery` take it as their last argument, and `createHttpSessionFactory` as
-its first. The certificates a request trusts, and the proxy it goes through, are that fetch's:
+`signOut` and `httpDiscovery` take it as their last argument, and `createHttpSessionFactory` in
+its options as `fetch`. The certificates a request trusts, and the proxy it goes through, are that fetch's:
 the SDK reads no setting of its own for either. In Node, a gateway whose certificate another
 authority signed is reached with undici's `fetch` sent through an `Agent` that trusts that
 authority; in a browser page, the browser decides.
 [`@xynolog/http-transport`](https://github.com/xynolog/sdk/tree/v0.8.2/typescript/http-transport#the-fetch-it-sends-with)
 says which requests that covers.
+
+Every request these make waits the timing its caller gives them. A client's `ClientTiming`
+bounds what it asks over the bus, and a transport's `TransportTiming` bounds each request it
+sends over HTTP: of the gateway, of the issuer, and of the launcher. Both are required wherever
+something makes a request: `XynologClient`, `HttpTransport`, `XynologSession.fromKept` and
+`fromHttp`, `XynologClient.fromHttp`, `createHttpSessionFactory`, `XynologBrowser` and
+`getBrowser` take both, and `signInDevice`, `startAgentSession`, `ServiceToken`, `signOut`,
+`renewKept` and `httpDiscovery` take the transport's. `DEFAULT_CLIENT_TIMING` and
+`DEFAULT_TRANSPORT_TIMING`, from `@xynolog/core`, hold the values
+[`timing.json`](https://github.com/xynolog/protocol/blob/main/specs/src/client/timing.json)
+gives; a caller that changes one spreads the record and names it:
+`{ ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 5_000 }`. The SDK fills in none of it.
 
 ## Eight verbs
 

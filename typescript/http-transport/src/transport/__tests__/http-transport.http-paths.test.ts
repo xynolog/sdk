@@ -20,10 +20,10 @@ import { describe, test, expect, beforeEach, vi } from 'vitest';
 import type { KyInstance } from 'ky';
 import {
   BRIDGED_CHANNELS,
-  HTTP_REQUEST_TIMEOUT_MS,
   annotationId,
   baseUrl,
   resourceId,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 
 vi.mock('ky', () => ({
@@ -127,7 +127,7 @@ describe('HttpTransport — HTTP wire shape', () => {
     transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10000 },
     });
     content = new HttpContentTransport(transport);
   });
@@ -135,9 +135,13 @@ describe('HttpTransport — HTTP wire shape', () => {
   describe('The deadline on a request', () => {
     test('is the one every SDK keeps, when the caller states none', () => {
       vi.mocked(ky.create).mockClear();
-      new HttpTransport({ baseUrl: testBaseUrl, channels: BRIDGED_CHANNELS });
+      new HttpTransport({
+        baseUrl: testBaseUrl,
+        channels: BRIDGED_CHANNELS,
+        timing: DEFAULT_TRANSPORT_TIMING,
+      });
       expect(vi.mocked(ky.create).mock.calls[0]?.[0]).toMatchObject({
-        timeout: HTTP_REQUEST_TIMEOUT_MS,
+        timeout: DEFAULT_TRANSPORT_TIMING.httpRequestTimeoutMs,
       });
     });
 
@@ -146,7 +150,7 @@ describe('HttpTransport — HTTP wire shape', () => {
       new HttpTransport({
         baseUrl: testBaseUrl,
         channels: BRIDGED_CHANNELS,
-        timing: { httpRequestTimeoutMs: 1234 },
+        timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 1234 },
       });
       expect(vi.mocked(ky.create).mock.calls[0]?.[0]).toMatchObject({
         timeout: 1234,
@@ -920,6 +924,7 @@ describe('HttpTransport — HTTP wire shape', () => {
         baseUrl: testBaseUrl,
         channels: BRIDGED_CHANNELS,
         token$: token$ as never,
+        timing: DEFAULT_TRANSPORT_TIMING,
       });
       expect(t).toBeDefined();
       // Updates propagate; no throw.
@@ -930,6 +935,7 @@ describe('HttpTransport — HTTP wire shape', () => {
       const t = new HttpTransport({
         baseUrl: testBaseUrl,
         channels: BRIDGED_CHANNELS,
+        timing: DEFAULT_TRANSPORT_TIMING,
       });
       expect(t).toBeDefined();
     });
