@@ -487,19 +487,19 @@ and marshalers st name ~parameters ~lists ~open_ ~told =
             (G.prose
                (match told with
                | Some (property, value) ->
-                   "MarshalJSON writes v with the `" ^ property ^ "` "
-                   ^ value
-                   ^ (if lists = [] then "."
-                      else
-                        ", each list its schema requires that Go holds as nil \
-                         written as the empty list.")
+                   "MarshalJSON writes v with the `" ^ property ^ "` " ^ value
+                   ^
+                   if lists = [] then "."
+                   else
+                     ", each list its schema requires that Go holds as nil \
+                      written as the empty list."
                | None when open_ ->
                    "MarshalJSON writes v with the members its schema does not \
                     name, and each list its schema requires that Go holds as \
                     nil as the empty list."
                | None ->
-                   "MarshalJSON writes v, each list its schema requires that Go \
-                    holds as nil written as the empty list."))
+                   "MarshalJSON writes v, each list its schema requires that \
+                    Go holds as nil written as the empty list."))
           ~receiver:("v", self)
           ~results:(G.Unnamed [ G.Slice (named "byte"); named "error" ])
           "MarshalJSON"
@@ -771,7 +771,9 @@ and sealed st name ~parameters ~wire (u : T.union) doc =
             values )
     | None -> refuse "%s: a generic union told apart by no property" name
   in
-  let held = List.map (fun (p : T.parameter) -> ("", named p.name)) parameters in
+  let held =
+    List.map (fun (p : T.parameter) -> ("", named p.name)) parameters
+  in
   let member_types =
     List.map2
       (fun (b : T.branch) tag ->
@@ -783,12 +785,9 @@ and sealed st name ~parameters ~wire (u : T.union) doc =
             let methods =
               G.Adjacent
                 [
-                  G.func ~receiver:("", self) ~params:held (marker name)
-                    G.Empty;
-                  G.func ~receiver:("", self)
-                    ~results:(G.Unnamed [ string_ ])
-                    "Discriminator"
-                    (G.One_line (G.Return [ G.Quoted tag ]));
+                  G.func ~receiver:("", self) ~params:held (marker name) G.Empty;
+                  G.func ~receiver:("", self) ~results:(G.Unnamed [ string_ ])
+                    "Discriminator" (G.One_line (G.Return [ G.Quoted tag ]));
                 ]
             in
             Hashtbl.replace st.written i.name [];
@@ -823,8 +822,7 @@ and sealed st name ~parameters ~wire (u : T.union) doc =
                   (G.prose
                      ("Discriminator is the `" ^ property
                     ^ "` this value states."))
-                ~results:(G.Unnamed [ string_ ])
-                "Discriminator" [];
+                ~results:(G.Unnamed [ string_ ]) "Discriminator" [];
             ];
       };
   ]
@@ -899,7 +897,7 @@ let generate (typing : T.t) =
   {
     decls;
     imports =
-      (if st.json then [ "encoding/json" ] else [])
-      @ if st.io then [ "io" ] else [];
+      ((if st.json then [ "encoding/json" ] else [])
+      @ if st.io then [ "io" ] else []);
     declared;
   }
