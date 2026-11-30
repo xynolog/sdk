@@ -1427,10 +1427,10 @@ async fn each_engine_has_its_limits_as_its_key_holder_reports_them() {
     let mut watcher = client.browse.engines().watch();
     let engines = holds(&mut watcher).await;
     let engines = engines.ready().expect("the engines");
-    assert_eq!(limits_of(engines), [Some(1000.0), Some(2000.0)]);
+    assert_eq!(limits_of(&engines.0), [Some(1000.0), Some(2000.0)]);
     // An entry is given as the knowledge base states it.
     assert_eq!(
-        serde_json::to_value(&engines[0]).expect("it serializes")["jobs"],
+        serde_json::to_value(&engines.0[0]).expect("it serializes")["jobs"],
         json!([{ "jobType": "mark", "params": { "motivation": "highlighting" } }, { "jobType": "yield" }])
     );
     assert_eq!(
@@ -1442,7 +1442,7 @@ async fn each_engine_has_its_limits_as_its_key_holder_reports_them() {
     );
 
     let read = client.browse.engines().fresh().await.expect("the engines");
-    assert_eq!(limits_of(&read), [Some(1000.0), Some(2000.0)]);
+    assert_eq!(limits_of(&read.0), [Some(1000.0), Some(2000.0)]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -1456,11 +1456,11 @@ async fn a_key_holder_that_does_not_answer_holds_up_nothing_but_its_own_engines_
     let mut watcher = client.browse.engines().watch();
     let engines = holds(&mut watcher).await;
     assert_eq!(
-        limits_of(engines.ready().expect("the engines")),
+        limits_of(&engines.ready().expect("the engines").0),
         [Some(1000.0), None]
     );
     let read = client.browse.engines().fresh().await.expect("the engines");
-    assert_eq!(limits_of(&read), [Some(1000.0), None]);
+    assert_eq!(limits_of(&read.0), [Some(1000.0), None]);
 }
 
 /// A report its result channel refuses is a mistaken key holder's, though
@@ -1481,7 +1481,7 @@ async fn a_key_holder_whose_report_is_not_its_channels_reports_no_limits() {
         });
     let client = client_over(&transport, None);
     let read = client.browse.engines().fresh().await.expect("the engines");
-    assert_eq!(limits_of(&read), [Some(1000.0), None]);
+    assert_eq!(limits_of(&read.0), [Some(1000.0), None]);
 }
 
 #[tokio::test(start_paused = true)]

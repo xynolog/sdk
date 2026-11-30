@@ -721,9 +721,9 @@ impl Shared {
             return;
         }
         if let Some(held) = &held {
-            *locked(&self.renewed_for) = Some(held.access.clone());
-            if !is_token_expired(&held.access, SystemTime::now()) && self.token.now().is_none() {
-                self.token.set(Some(held.access.clone()));
+            *locked(&self.renewed_for) = Some(held.access.0.clone());
+            if !is_token_expired(&held.access.0, SystemTime::now()) && self.token.now().is_none() {
+                self.token.set(Some(held.access.0.clone()));
             }
         }
         self.validate(held).await;
@@ -739,9 +739,9 @@ impl Shared {
     /// (protocol/specs/src/session/cases.json, `startup`).
     async fn validate(&self, held: Option<StoredSession>) {
         let Some(held) = held else { return };
-        let expired = is_token_expired(&held.access, SystemTime::now());
+        let expired = is_token_expired(&held.access.0, SystemTime::now());
         let mut token = if expired {
-            let Some(answer) = self.try_refresh(Some(held.access.clone())).await else {
+            let Some(answer) = self.try_refresh(Some(held.access.0.clone())).await else {
                 return;
             };
             match answer {
@@ -770,9 +770,9 @@ impl Shared {
                 }
             }
         } else {
-            held.access.clone()
+            held.access.0.clone()
         };
-        if token != held.access {
+        if token != held.access.0 {
             self.token.set(Some(token.clone()));
         }
         let Some(validate) = &self.validate else {

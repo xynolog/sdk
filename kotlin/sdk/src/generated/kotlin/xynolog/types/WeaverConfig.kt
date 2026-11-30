@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -16,6 +17,7 @@ public data class WeaverConfig(
     /** Where the Archivist listens. The Weaver reads the record by position from it, and a resource's annotations, as its service account. */
     public val archivist: ServiceAddress,
     public val graph: GraphConfig,
+    @get:JvmExposeBoxed
     public val cursorsPath: CursorsPath,
     /** The port the Weaver answers `/health` on. */
     public val port: Long,
@@ -40,6 +42,7 @@ public data class WeaverConfig(
     public companion object {
         /** A builder of a `WeaverConfig` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(kb: KbIdentity, gatewayUrl: String, identity: ServiceIdentity, archivist: ServiceAddress, graph: GraphConfig, cursorsPath: CursorsPath, port: Long, logLevel: LogLevel, logFormat: LogFormat): Builder = Builder(kb, gatewayUrl, identity, archivist, graph, cursorsPath, port, logLevel, logFormat)
     }
 }

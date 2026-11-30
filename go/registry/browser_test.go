@@ -205,7 +205,7 @@ func jwt(expiresIn time.Duration) string {
 
 func tokens(refresh string) api.StoredSession {
 	return api.StoredSession{
-		Access:             jwt(time.Hour),
+		Access:             api.AccessToken(jwt(time.Hour)),
 		Refresh:            refresh,
 		ClientId:           "xynolog-browser",
 		TokenEndpoint:      "https://issuer.test/token",
@@ -501,7 +501,7 @@ func TestAStoredCredentialSaysWhetherItIsGoodExpiredOrNotThere(t *testing.T) {
 	bubble(t, func(t *testing.T, w *world) {
 		w.with(kbOfA(), kbOfB())
 		expired := tokens("r")
-		expired.Access = jwt(-time.Minute)
+		expired.Access = api.AccessToken(jwt(-time.Minute))
 		must(t, registry.StoreSession(w.storage, kbB, expired))
 		browser := w.browser()
 

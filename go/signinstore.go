@@ -215,7 +215,7 @@ func (e *signInEntry) Held(context.Context) (api.StoredSession, bool, error) {
 		return api.StoredSession{}, false, err
 	}
 	return api.StoredSession{
-		Access:             signIn.Token,
+		Access:             api.AccessToken(signIn.Token),
 		Refresh:            signIn.RefreshToken,
 		ClientId:           ScriptClientID,
 		TokenEndpoint:      signIn.TokenEndpoint,
@@ -230,14 +230,15 @@ func (e *signInEntry) Keep(_ context.Context, signIn api.StoredSession) error {
 	if signIn.ClientId != ScriptClientID {
 		return fmt.Errorf("the sign-in store keeps what the client %s was issued, and this was issued to %s", ScriptClientID, signIn.ClientId)
 	}
-	issuer, hasIssuer := TextClaim(signIn.Access, "iss")
+	access := string(signIn.Access)
+	issuer, hasIssuer := TextClaim(access, "iss")
 	if !hasIssuer {
 		return signInUnanswered(api.SignInErrorCodeExchange, fmt.Sprintf("The sign-in to %s was not kept: its access token names no issuer", e.key))
 	}
-	email, _ := TextClaim(signIn.Access, "email")
+	email, _ := TextClaim(access, "email")
 	learned := SignIn{Email: email, Issuer: issuer, TokenEndpoint: signIn.TokenEndpoint, RevocationEndpoint: optional.Said(signIn.RevocationEndpoint)}
 	return e.store.change(func(document map[string]json.RawMessage) (bool, error) {
-		return true, put(document, e.key, written(learned, signIn.Access, signIn.Refresh))
+		return true, put(document, e.key, written(learned, access, signIn.Refresh))
 	})
 }
 
@@ -256,7 +257,7 @@ func (e *signInEntry) Renewed(_ context.Context, read api.StoredSession, access,
 			return false, nil
 		}
 		kept = true
-		if before.Token != read.Access || before.RefreshToken != read.Refresh {
+		if before.Token != string(read.Access) || before.RefreshToken != read.Refresh {
 			current = before.Token
 			return false, nil
 		}

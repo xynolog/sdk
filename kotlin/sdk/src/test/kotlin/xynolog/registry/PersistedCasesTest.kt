@@ -47,6 +47,7 @@ import xynolog.storage.MemoryStorage
 import xynolog.storage.SessionStorage
 import xynolog.testing.ScriptedSessions
 import xynolog.testing.SharedStorage
+import xynolog.types.AccessToken
 import xynolog.types.CacheState
 import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
@@ -127,14 +128,14 @@ private fun Realm.kbA(): KnowledgeBase =
 
 /** A sign-in kept for the browser client, renewed and revoked at the realm's issuer, naming `personKey`, or nobody for null. */
 private fun Realm.signIn(personKey: String?, access: String = tokenFor("access"), refresh: String = "r1"): StoredSession =
-    StoredSession(access, refresh, "xynolog-browser", "$origin/token", "$origin/revoke", personKey)
+    StoredSession(AccessToken(access), refresh, "xynolog-browser", "$origin/token", "$origin/revoke", personKey)
 
 /** kb-a as a script's session reaches it, at the realm's gateway. */
 private fun Realm.targetA(): KbTarget = kbA().let { KbTarget(it.id, it.label, it.endpoint) }
 
 /** A script's sign-in, renewed at the realm's issuer, naming `personKey`, or nobody for null. */
 private fun Realm.held(personKey: String?, access: String = tokenFor("access"), refresh: String = "r1"): StoredSession =
-    StoredSession(access, refresh, SCRIPT_CLIENT_ID, "$origin/token", null, personKey)
+    StoredSession(AccessToken(access), refresh, SCRIPT_CLIENT_ID, "$origin/token", null, personKey)
 
 /** kb-a's stored sign-in as the row's `signedIn` says, made by `signIn` for the person it names (null for nobody); null when nothing is stored. */
 private fun signInOf(row: JsonObject, signIn: (String?) -> StoredSession): StoredSession? = when (val signedIn = row.text("signedIn")) {

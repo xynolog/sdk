@@ -30,7 +30,7 @@ func placesOf(t *testing.T, kept map[string]string) api.LastEventIds {
 	t.Helper()
 	read := api.LastEventIds{}
 	for scope, place := range kept {
-		read[mustResource(t, scope)] = place
+		read[mustResource(t, scope)] = api.PersistedEventId(place)
 	}
 	return read
 }

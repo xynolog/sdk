@@ -452,7 +452,7 @@ public final class xynolog/http/AuthorizationKt {
 }
 
 public abstract interface class xynolog/http/Bookmarks {
-	public abstract fun load ()Ljava/util/Map;
+	public abstract fun load--WMq7nU ()Ljava/util/Map;
 }
 
 public final class xynolog/http/ConnectKt {
@@ -1261,7 +1261,8 @@ public final class xynolog/storage/CoupledBookmarks : xynolog/http/Bookmarks {
 	public fun <init> (Lxynolog/storage/SessionStorage;Ljava/lang/String;)V
 	public final fun coupleTo (Lxynolog/XynologClient;)V
 	public final fun getStorage ()Lxynolog/storage/SessionStorage;
-	public fun load ()Ljava/util/Map;
+	public fun load ()Lxynolog/types/LastEventIds;
+	public fun load--WMq7nU ()Ljava/util/Map;
 }
 
 public final class xynolog/storage/MemoryStorage : xynolog/storage/SessionStorage {

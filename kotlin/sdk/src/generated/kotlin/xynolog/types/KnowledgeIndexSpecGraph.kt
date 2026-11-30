@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -12,6 +13,7 @@ public data class KnowledgeIndexSpecGraph(
     public val type: String,
     /** The user the services sign in to the store as. */
     public val username: String,
+    @get:JvmExposeBoxed
     public val image: Image? = null,
     public val resources: Resources? = null,
     /** A graph store somebody else runs. */
@@ -26,7 +28,9 @@ public data class KnowledgeIndexSpecGraph(
         private var resources: Resources? = null
         private var external: KnowledgeIndexSpecGraphExternal? = null
 
+        @JvmExposeBoxed
         public fun image(image: Image?): Builder = apply { this.image = image }
+
         public fun resources(resources: Resources?): Builder = apply { this.resources = resources }
         public fun external(external: KnowledgeIndexSpecGraphExternal?): Builder = apply { this.external = external }
 

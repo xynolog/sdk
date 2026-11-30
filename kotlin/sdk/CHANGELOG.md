@@ -55,6 +55,22 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a component schema whose value is a text, a number, a list
+  or a map is a value class, no longer a `typealias` of what it holds:
+  `AccessToken`, `ContentFormat`, `CursorsPath`, `EnginesWithLimits`,
+  `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`, `LastEventIds`,
+  `PersistedEventId`, `ReplyEventId` and `RunInstance`. One whose value is
+  bytes, `Binary` and `ByteSource`, is a class that compares its bytes by
+  what they hold. Each holds its value as `value`, is made from it
+  (`AccessToken(text)`), and is written and read as that value. Each is held
+  as its own schema, where it was held only as its kind: a `StoragePersister`
+  of one holds a stored value to that schema, so an empty `AccessToken`, or
+  an `HttpStatus` below 100, is an entry the cache never kept. Java reads a
+  property or builder argument of a value class boxed, as it reads a kind of
+  id, and makes a data class that holds one through its `builder`
+  (`StoredSession.builder(new AccessToken(...), ...)`), since its constructor
+  takes the value class. `Bookmarks.load` gives a `LastEventIds`: Java reads it from
+  `CoupledBookmarks.load`, and can no longer implement `Bookmarks`.
 - **Breaking:** every request waits the timing its caller resolved. The 11
   rows of `client/timing.json` a caller may set (`busRequestTimeoutMs`,
   `invalidationWindowMs`, `jobSilenceMs`, `jobStatusPollMs`, `emitRetry`,

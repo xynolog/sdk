@@ -31,6 +31,7 @@ public data class YieldClonePersistCommand(
     public val storageUri: String,
     public val contentChecksum: String,
     public val byteSize: Long,
+    @get:JvmExposeBoxed
     public val format: ContentFormat,
     public val language: String? = null,
     /** Inherited from the source resource by the CloneTokenManager, which is the only party that knows the token is valid. */

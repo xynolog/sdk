@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -16,6 +17,7 @@ public data class ServiceRunParams(
     public val runtime: Runtime? = null,
     /** The service whose image runs. */
     public val service: RunService,
+    @get:JvmExposeBoxed
     public val instance: RunInstance,
     /** The configuration document's text, written as it is, at the path the image's own arguments name: it need not be JSON. Absent: no file is at that path. */
     public val document: String? = null,
@@ -55,6 +57,7 @@ public data class ServiceRunParams(
     public companion object {
         /** A builder of a `ServiceRunParams` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(apiVersion: ApiVersion, target: LocalTarget, service: RunService, instance: RunInstance, environment: kotlin.collections.Map<String, String>, mounts: kotlin.collections.List<String>, pathFirst: kotlin.collections.List<String>, ports: kotlin.collections.List<Long>): Builder = Builder(apiVersion, target, service, instance, environment, mounts, pathFirst, ports)
     }
 }

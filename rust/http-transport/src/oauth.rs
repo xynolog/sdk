@@ -34,7 +34,7 @@ use xynolog::session::{
 use xynolog::storage::SessionStorage;
 use xynolog::timing::{DEVICE_POLL, DEVICE_POLL_FLOOR, DEVICE_SLOW_DOWN, REFRESH_RETRY};
 use xynolog::transport::{GatewayOperations, Transport};
-use xynolog::types::StoredSession;
+use xynolog::types::{AccessToken, StoredSession};
 use xynolog::types::{
     BeginAuthorizationOptions, DeviceCode, HttpEndpoint, IssuedTokens, PendingAuthorization,
     PendingAuthorizationIssuer,
@@ -235,7 +235,7 @@ pub fn stored_session_of(
     tokens: IssuedTokens,
 ) -> StoredSession {
     StoredSession {
-        access: tokens.access,
+        access: AccessToken(tokens.access),
         refresh: tokens.refresh,
         client_id: client_id.to_owned(),
         token_endpoint: issuer.token,
@@ -466,10 +466,10 @@ pub async fn renew_kept(
     let Some(stored) = kept.held().await? else {
         return Ok(None);
     };
-    if holding != Some(stored.access.as_str())
-        && !is_token_expired(&stored.access, SystemTime::now())
+    if holding != Some(stored.access.0.as_str())
+        && !is_token_expired(&stored.access.0, SystemTime::now())
     {
-        return Ok(Some(stored.access));
+        return Ok(Some(stored.access.0));
     }
     let mut attempts = 0;
     let renewed = retry_with_backoff(

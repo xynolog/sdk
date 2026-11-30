@@ -599,8 +599,8 @@ impl Actor {
                 }
             }
             Command::Restore(places) => {
-                for (scope, place) in places {
-                    self.watermarks.entry(scope).or_insert(place);
+                for (scope, place) in places.0 {
+                    self.watermarks.entry(scope).or_insert(place.0);
                 }
             }
             Command::Close(_) => {}

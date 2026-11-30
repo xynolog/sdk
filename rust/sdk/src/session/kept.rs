@@ -6,7 +6,7 @@
 
 use crate::locked;
 use crate::transport::BoxFuture;
-use crate::types::StoredSession;
+use crate::types::{AccessToken, StoredSession};
 use std::error::Error;
 use std::sync::Mutex;
 
@@ -92,9 +92,9 @@ impl SignInKept for MemorySignIn {
                 return Ok(None);
             };
             if held.access != read.access || held.refresh != read.refresh {
-                return Ok(Some(held.access.clone()));
+                return Ok(Some(held.access.0.clone()));
             }
-            held.access = access.to_owned();
+            held.access = AccessToken(access.to_owned());
             held.refresh = refresh.to_owned();
             Ok(Some(access.to_owned()))
         })
@@ -107,7 +107,7 @@ impl SignInKept for MemorySignIn {
     ) -> BoxFuture<'a, Result<bool, Box<dyn Error + Send + Sync>>> {
         Box::pin(async move {
             let mut kept = locked(&self.kept);
-            let Some(held) = kept.as_mut().filter(|held| held.access == access) else {
+            let Some(held) = kept.as_mut().filter(|held| held.access.0 == access) else {
                 return Ok(false);
             };
             let named = held.person_key.get_or_insert_with(|| person_key.to_owned());

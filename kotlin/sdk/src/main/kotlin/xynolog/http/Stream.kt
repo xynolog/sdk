@@ -52,6 +52,7 @@ import xynolog.types.BusSubscribeRequestScopedItem
 import xynolog.types.ConnectionState
 import xynolog.types.Fault
 import xynolog.types.FrameRefusal
+import xynolog.types.PersistedEventId
 import xynolog.types.TraceCarrier
 import xynolog.types.wireJson
 import java.io.IOException
@@ -186,7 +187,7 @@ internal class Stream(
     private val scoped = sortedMapOf<String, Pair<ResourceId, List<String>>>()
 
     /** Each scope's position: where the client's last life left it, when it kept that, and what has been delivered since. */
-    private val watermarks = bookmarks?.load().orEmpty().mapKeys { it.key.value }.toMutableMap()
+    private val watermarks = bookmarks?.load()?.value.orEmpty().mapKeys { it.key.value }.toMutableMap()
     private val seen = SeenIds(timing.seenEventIdsCount)
 
     private var nextConn = 0
@@ -281,7 +282,7 @@ internal class Stream(
                 if (scoped.remove(report.resource.value) != null && debounceAt == null && lazyAt == null) lazyAt = now + timing.lazyRemoveMs
             }
             TokenChanged -> tokenChanged(now)
-            is PlacesKept -> for ((resource, id) in report.bookmarks.load()) watermarks.putIfAbsent(resource.value, id)
+            is PlacesKept -> for ((resource, id) in report.bookmarks.load().value) watermarks.putIfAbsent(resource.value, id)
             is Renewed -> scheduleRetry(0, report.keepPrevious, now)
             Stop -> Unit
         }
@@ -347,7 +348,7 @@ internal class Stream(
         val body = BusSubscribeRequest(
             clientId = clientId,
             global = global,
-            scoped = scoped.values.map { (resource, channels) -> BusSubscribeRequestScopedItem(scope = resource, channels = channels, lastEventId = watermarks[resource.value]) },
+            scoped = scoped.values.map { (resource, channels) -> BusSubscribeRequestScopedItem(scope = resource, channels = channels, lastEventId = watermarks[resource.value]?.value) },
             pendingReplies = router.awaited().ifEmpty { null },
         )
         val conn = nextConn++
@@ -426,7 +427,7 @@ internal class Stream(
         // It is kept across the client's lives only once the client's refresher has taken the event, which the place
         // delivered with the frame lets it note.
         val place = if (id != null && scope != null && isPlace(scope, id)) Place(scope, id) else null
-        place?.let { watermarks[it.scope.value] = it.eventId }
+        place?.let { watermarks[it.scope.value] = PersistedEventId(it.eventId) }
         hub.deliver(frame, place)
     }
 

@@ -26,7 +26,6 @@ use xynolog::testing::{
     TestClientOptions, create_test_client,
 };
 use xynolog::transport::{BoxFuture, Frame};
-use xynolog::types::PutBinaryRequest;
 use xynolog::types::StoredSession;
 use xynolog::types::{
     Agent, ClaimOptions, GatherResourceOptions, GenerationJobParams, HighlightingJobParams,
@@ -35,6 +34,7 @@ use xynolog::types::{
     PendingAnnotation, QuotedText, ResourceId, TextSpan, YieldJobResult,
 };
 use xynolog::types::{BusFrame, Envelope};
+use xynolog::types::{ByteSource, PutBinaryRequest};
 
 // ── The examples ────────────────────────────────────────────────────────
 
@@ -60,7 +60,7 @@ async fn a_first_program(
         .yield_
         .resource(PutBinaryRequest::new(
             "Attention Is All You Need",
-            paper,
+            ByteSource(paper),
             "application/pdf",
             "file://papers/attention-is-all-you-need.pdf",
         ))
@@ -426,7 +426,7 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
         panic!("one upload, and nothing else asked of the content: {uploads:?}");
     };
     assert_eq!(
-        (&uploaded.file, uploaded.format.as_str()),
+        (&uploaded.file.0, uploaded.format.as_str()),
         (&paper, "application/pdf")
     );
     assert_eq!(

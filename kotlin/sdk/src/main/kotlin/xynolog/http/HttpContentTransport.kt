@@ -27,6 +27,7 @@ import xynolog.transport.ContentTransport
 import xynolog.transport.Events
 import xynolog.transport.Upload
 import xynolog.types.AnchoredTextAnswer
+import xynolog.types.Binary
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
@@ -69,7 +70,7 @@ private class Form(request: PutBinaryRequest) {
             ResourceUpload.serializer(),
             ResourceUpload(
                 name = request.name,
-                file = ByteArray(0),
+                file = Binary(ByteArray(0)),
                 format = request.format,
                 storageUri = request.storageUri,
                 language = request.language?.takeIf { it.isNotEmpty() },
@@ -95,7 +96,7 @@ private class Form(request: PutBinaryRequest) {
             if (member.required) before.append(part) else after.append(part)
         }
         before.append("--$boundary\r\nContent-Disposition: form-data; name=\"${UploadField.File.wire}\"; filename=\"${quoted(request.name)}\"\r\nContent-Type: ${request.format}\r\n\r\n")
-        parts = listOf(before.toString().toByteArray(), request.file, "\r\n$after--$boundary--\r\n".toByteArray())
+        parts = listOf(before.toString().toByteArray(), request.file.value, "\r\n$after--$boundary--\r\n".toByteArray())
         size = parts.sumOf { it.size.toLong() }
     }
 
@@ -169,7 +170,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
                     "name" to JsonPrimitive(request.name),
                     "format" to JsonPrimitive(request.format),
                     "storageUri" to JsonPrimitive(request.storageUri),
-                    "sizeBytes" to JsonPrimitive(request.file.size),
+                    "sizeBytes" to JsonPrimitive(request.file.value.size),
                 )
                 BusLog.line(Logged.PUT, "content", JsonObject(described), null, null)
                 val created = Telemetry.putting(request.format, form.size) {
@@ -209,7 +210,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
         } catch (error: IOException) {
             throw exchange.failed(TransportError.withoutResponse("${GET_RESOURCE_REPRESENTATION.method} ${GET_RESOURCE_REPRESENTATION.pathOf(resourceId)} ended before its bytes did: ${error.message}"))
         }
-        return ResourceRepresentation(data = bytes, contentType = contentType)
+        return ResourceRepresentation(data = Binary(bytes), contentType = contentType)
     }
 
     @JvmExposeBoxed

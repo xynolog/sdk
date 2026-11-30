@@ -304,6 +304,22 @@ func TestAnEntryThatIsNotThisCachesShapeIsOneItNeverKept(t *testing.T) {
 	}
 }
 
+// A schema whose value is a text or a number is a type of its own, so a kept
+// value of one is held to what its schema states, not only to its kind.
+func TestAKeptValueOfASchemaThatHoldsATextOrANumberIsHeldToItsOwnSchema(t *testing.T) {
+	storage := NewMemoryStorage()
+	storage.Set("held-token", `{"version": 1, "entries": [["good", "token", 5], ["empty", "", 5]]}`)
+	storage.Set("held-status", `{"version": 1, "entries": [["good", 404, 5], ["low", 99, 5]]}`)
+	tokens := NewStoragePersister[string, api.AccessToken](storage, "held-token").Load()
+	if !maps.Equal(tokens, map[string]api.AccessToken{"good": "token"}) {
+		t.Errorf("an access token is at least one character, and kept %v", tokens)
+	}
+	statuses := NewStoragePersister[string, api.HttpStatus](storage, "held-status").Load()
+	if !maps.Equal(statuses, map[string]api.HttpStatus{"good": 404}) {
+		t.Errorf("an HTTP status is at least 100, and kept %v", statuses)
+	}
+}
+
 func TestADocumentTooLargeLosesTheEntriesThatHaveGoneLongestWithoutANewValueUntilItFits(t *testing.T) {
 	ids := make([]api.ResourceId, 4)
 	values := map[api.ResourceId]api.ResourceDescriptor{}

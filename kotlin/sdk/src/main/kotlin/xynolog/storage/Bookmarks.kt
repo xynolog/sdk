@@ -1,8 +1,8 @@
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
+
 package xynolog.storage
 
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
 import xynolog.XynologClient
 import xynolog.http.Bookmarks
@@ -12,9 +12,6 @@ import xynolog.registry.isPlace
 import xynolog.types.LastEventIds
 import xynolog.types.PersistedEventId
 import xynolog.types.wireJson
-
-/** How places are written and read: `lastEventIds` as its generated type. */
-private val placesSerializer = MapSerializer(ResourceId.serializer(), String.serializer())
 
 /**
  * A stream's place in each scope, kept in `storage` under `key` as
@@ -80,24 +77,25 @@ public class CoupledBookmarks(private val beneath: SessionStorage, private val k
         override fun subscribe(onChange: (key: String, value: String?) -> Unit): AutoCloseable? = beneath.subscribe(onChange)
     }
 
+    @JvmExposeBoxed
     override fun load(): LastEventIds {
         val kept = try {
-            wireJson.parseToJsonElement(beneath.get(key) ?: return emptyMap())
+            wireJson.parseToJsonElement(beneath.get(key) ?: return LastEventIds(emptyMap()))
         } catch (_: SerializationException) {
-            return emptyMap()
+            return LastEventIds(emptyMap())
         }
-        if (kept !is JsonObject) return emptyMap()
+        if (kept !is JsonObject) return LastEventIds(emptyMap())
         val places = LinkedHashMap<ResourceId, PersistedEventId>()
         for ((scope, place) in kept) {
             val pair = JsonObject(mapOf(scope to place))
-            if (holdsPlaces(pair)) places += wireJson.decodeFromJsonElement(placesSerializer, pair)
+            if (holdsPlaces(pair)) places += wireJson.decodeFromJsonElement(LastEventIds.serializer(), pair).value
         }
-        return places
+        return LastEventIds(places)
     }
 
     /** Remember `eventId` as the place of `scope`: the id of a recorded event delivered on it, which the client has taken in. */
     internal fun save(scope: ResourceId, eventId: String) {
-        if (isPlace(scope, eventId)) synchronized(pending) { if (!closing) pending[scope] = eventId }
+        if (isPlace(scope, eventId)) synchronized(pending) { if (!closing) pending[scope] = PersistedEventId(eventId) }
     }
 
     /**
@@ -120,7 +118,7 @@ public class CoupledBookmarks(private val beneath: SessionStorage, private val k
             if (pending.isEmpty() || !mayWrite()) return
             LinkedHashMap(pending).also { pending.clear() }
         }
-        beneath.set(key, wireJson.encodeToString(placesSerializer, load() + reached))
+        beneath.set(key, wireJson.encodeToString(LastEventIds.serializer(), LastEventIds(load().value + reached)))
     }
 
     /**

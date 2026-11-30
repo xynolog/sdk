@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -9,6 +10,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 public data class ServiceOutput(
     public val requestId: RequestId,
+    @get:JvmExposeBoxed
     public val instance: RunInstance,
     public val stream: OutputStream,
     /** The line, without its newline. */
@@ -27,6 +29,7 @@ public data class ServiceOutput(
     public companion object {
         /** A builder of a `ServiceOutput` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(requestId: RequestId, instance: RunInstance, stream: OutputStream, line: String): Builder = Builder(requestId, instance, stream, line)
     }
 }

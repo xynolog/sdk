@@ -311,7 +311,7 @@ func TestALoadOfThePlacesKeepsWhatTheCaseTableSays(t *testing.T) {
 			}
 			got := map[string]string{}
 			for scope, place := range NewCoupledBookmarks(storage, key).Load() {
-				got[scope.String()] = place
+				got[scope.String()] = string(place)
 			}
 			if !maps.Equal(got, c.Kept) {
 				t.Fatalf("kept %v, want %v", got, c.Kept)

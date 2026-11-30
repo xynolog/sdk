@@ -249,8 +249,8 @@ func (i Issuer) RenewKept(ctx context.Context, kept SignInKept, holding string) 
 	if err != nil || !ok {
 		return "", err
 	}
-	if held.Access != holding && !IsTokenExpired(held.Access, time.Now()) {
-		return held.Access, nil
+	if access := string(held.Access); access != holding && !IsTokenExpired(access, time.Now()) {
+		return access, nil
 	}
 	attempts := 0
 	tokens, err := RetryWithBackoff(ctx, timing.RefreshRetry, i.Random,
