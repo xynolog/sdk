@@ -222,7 +222,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             stream.contentType to read.toByteArray()
         } else {
             val content = current().content.getBinary(id)
-            content.contentType to content.data
+            content.contentType to content.data.value
         }
         return JsonObject(mapOf("contentType" to JsonPrimitive(contentType), "bytes" to JsonPrimitive(Base64.getEncoder().encodeToString(bytes))))
     }

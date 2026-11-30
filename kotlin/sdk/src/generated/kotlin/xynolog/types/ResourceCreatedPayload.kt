@@ -13,6 +13,7 @@ import xynolog.identifiers.JobId
 @JsonIgnoreUnknownKeys
 public data class ResourceCreatedPayload(
     public val name: String,
+    @get:JvmExposeBoxed
     public val format: ContentFormat,
     /** SHA-256 of content */
     public val contentChecksum: String,
@@ -73,6 +74,7 @@ public data class ResourceCreatedPayload(
     public companion object {
         /** A builder of a `ResourceCreatedPayload` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(name: String, format: ContentFormat, contentChecksum: String): Builder = Builder(name, format, contentChecksum)
     }
 }

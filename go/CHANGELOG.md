@@ -106,6 +106,16 @@ the coming release's, and gathers its changes as they land.
     upload: the failure is reported to `HTTPTransport.Failures` as a
     `*TransportError` coded `error`, its cause kept, and never returned. The
     wire driver answers `upload-unsized`.
+- **Breaking:** a component schema whose value is a text, a number, bytes
+  or a list is a defined type, no longer an alias of what it holds:
+  `AccessToken`, `Binary`, `ContentFormat`, `CursorsPath`,
+  `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`,
+  `PersistedEventId`, `ReplyEventId` and `RunInstance` (`LastEventIds`
+  already was one). Each is held as its own schema, where it was held only as
+  its kind: a `StoragePersister` of one holds a stored value to that schema,
+  so an empty `AccessToken`, or an `HttpStatus` below 100, is an entry the
+  cache never kept. A value of one converts to and from what it holds
+  (`api.AccessToken(text)`, `string(token)`).
 - **Breaking:** Every request waits the timing its caller stated. The eleven
   rows of the timing table a caller sets (`busRequestTimeoutMs`,
   `invalidationWindowMs`, `jobSilenceMs`, `jobStatusPollMs`, `emitRetry`,

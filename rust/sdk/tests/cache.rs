@@ -24,7 +24,7 @@ use xynolog::testing::axioms::{
 };
 use xynolog::timing::{MAX_STORED_BYTES_COUNT, SAVE_DEBOUNCE};
 use xynolog::transport::BoxFuture;
-use xynolog::types::{CacheState, ResourceDescriptor, ResourceId};
+use xynolog::types::{AccessToken, CacheState, HttpStatus, ResourceDescriptor, ResourceId};
 
 type Answer = Result<String, XynologError>;
 
@@ -1275,6 +1275,43 @@ fn a_stored_value_with_a_fault_as_its_schemas_is_one_the_cache_never_kept() {
     assert_eq!(
         kept.keys().map(ToString::to_string).collect::<Vec<_>>(),
         ["res-1"]
+    );
+}
+
+/// A schema whose value is a text or a number is a type of its own, so a
+/// stored value of one is held to what its schema states, not only to its
+/// kind.
+#[test]
+fn a_stored_value_of_a_schema_that_holds_a_text_or_a_number_is_held_to_its_own_schema() {
+    let storage = Arc::new(InMemorySessionStorage::new());
+    storage
+        .set(
+            "held-token",
+            r#"{"version": 1, "entries": [["good", "token", 5], ["empty", "", 5]]}"#,
+        )
+        .expect("stored");
+    storage
+        .set(
+            "held-status",
+            r#"{"version": 1, "entries": [["good", 404, 5], ["low", 99, 5]]}"#,
+        )
+        .expect("stored");
+    let tokens: StoragePersister<String, AccessToken> =
+        StoragePersister::new(storage.clone(), "held-token");
+    assert_eq!(
+        tokens.load(),
+        Some(HashMap::from([(
+            "good".to_owned(),
+            AccessToken("token".to_owned())
+        )])),
+        "an access token is at least one character"
+    );
+    let statuses: StoragePersister<String, HttpStatus> =
+        StoragePersister::new(storage.clone(), "held-status");
+    assert_eq!(
+        statuses.load(),
+        Some(HashMap::from([("good".to_owned(), HttpStatus(404))])),
+        "an HTTP status is at least 100"
     );
 }
 

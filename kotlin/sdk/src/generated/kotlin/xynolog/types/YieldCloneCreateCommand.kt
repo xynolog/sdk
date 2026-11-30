@@ -23,6 +23,7 @@ public data class YieldCloneCreateCommand(
     public val storageUri: String,
     public val contentChecksum: String,
     public val byteSize: Long,
+    @get:JvmExposeBoxed
     public val format: ContentFormat,
     public val archiveOriginal: Boolean? = null,
 ) {
@@ -49,6 +50,7 @@ public data class YieldCloneCreateCommand(
     public companion object {
         /** A builder of a `YieldCloneCreateCommand` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(token: String, name: String, storageUri: String, contentChecksum: String, byteSize: Long, format: ContentFormat): Builder = Builder(token, name, storageUri, contentChecksum, byteSize, format)
     }
 }

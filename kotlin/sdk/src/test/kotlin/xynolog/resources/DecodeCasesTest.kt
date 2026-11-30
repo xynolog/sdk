@@ -18,6 +18,7 @@ import xynolog.XynologClient
 import xynolog.errors.TransportError
 import xynolog.identifiers.ResourceId
 import xynolog.mediatypes.textSourceOf
+import xynolog.types.Binary
 import xynolog.types.ResourceRepresentation
 
 private val RESOURCE = ResourceId("res-1")
@@ -29,7 +30,7 @@ private fun bytesOf(hexadecimal: String): ByteArray =
 /** What a client reads of some bytes, served with a content type. */
 private fun read(contentType: String, data: ByteArray): String = runBlocking {
     val recording = Recording()
-    recording.serves = ResourceRepresentation(data = data, contentType = contentType)
+    recording.serves = ResourceRepresentation(data = Binary(data), contentType = contentType)
     XynologClient(recording, recording, recording, ClientTiming()).use { it.browse.resourceContent(RESOURCE) }
 }
 

@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -12,6 +13,7 @@ public data class StackKnowledgeBaseSpecMessaging(
     public val jobs: StackKnowledgeBaseSpecMessagingJobs,
     /** The Gateway's signal plane. */
     public val signal: StackKnowledgeBaseSpecMessagingSignal,
+    @get:JvmExposeBoxed
     public val image: Image? = null,
     public val resources: Resources? = null,
     /** A broker somebody else runs, serving this knowledge base alone: a second knowledge base on it would share the job queue and, on a `nats` signal plane, the frames and the gateway's record of pending replies. The launcher refuses to start a knowledge base whose `servers` another knowledge base on its machine names. */
@@ -26,7 +28,9 @@ public data class StackKnowledgeBaseSpecMessaging(
         private var resources: Resources? = null
         private var external: StackKnowledgeBaseSpecMessagingExternal? = null
 
+        @JvmExposeBoxed
         public fun image(image: Image?): Builder = apply { this.image = image }
+
         public fun resources(resources: Resources?): Builder = apply { this.resources = resources }
         public fun external(external: StackKnowledgeBaseSpecMessagingExternal?): Builder = apply { this.external = external }
 

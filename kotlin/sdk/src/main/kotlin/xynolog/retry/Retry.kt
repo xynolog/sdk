@@ -8,6 +8,7 @@ import xynolog.Tables
 import xynolog.errors.RequestFailureCode
 import xynolog.errors.XynologError
 import xynolog.telemetry.futureOf
+import xynolog.types.HttpStatus
 import xynolog.types.RetryBudget
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionStage
@@ -46,7 +47,7 @@ public class RetryRule internal constructor(
  * the statuses that say "up, but not now". A 500 is not among them: replaying
  * it re-runs whatever broke it.
  */
-public val BOOT: RetryRule = RetryRule("boot") { it.status?.toLong() in Tables.RETRY_RULES.boot.statuses }
+public val BOOT: RetryRule = RetryRule("boot") { it.status != null && HttpStatus(it.status.toLong()) in Tables.RETRY_RULES.boot.statuses }
 
 /**
  * An HTTP client's request: a retryable status, when a repeat cannot cause a
@@ -56,7 +57,7 @@ public val BOOT: RetryRule = RetryRule("boot") { it.status?.toLong() in Tables.R
  */
 public val TRANSPORT: RetryRule = RetryRule("transport") {
     val rule = Tables.RETRY_RULES.transport
-    it.status != null && (it.keyed || it.method?.uppercase() in rule.idempotentMethods) && it.status.toLong() in rule.statuses
+    it.status != null && (it.keyed || it.method?.uppercase() in rule.idempotentMethods) && HttpStatus(it.status.toLong()) in rule.statuses
 }
 
 /**
@@ -66,7 +67,7 @@ public val TRANSPORT: RetryRule = RetryRule("transport") {
  */
 public val REFRESH: RetryRule = RetryRule("refresh") {
     val rule = Tables.RETRY_RULES.refresh
-    if (it.status == null) rule.noResponse else it.status.toLong() in rule.statuses || it.status >= rule.statusFrom
+    if (it.status == null) rule.noResponse else HttpStatus(it.status.toLong()) in rule.statuses || it.status >= rule.statusFrom.value
 }
 
 /**

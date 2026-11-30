@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -8,6 +9,7 @@ import kotlinx.serialization.Serializable
 /** The refusal of every route of the HTTP surface but `/health`: a token that is missing, or not of the knowledge base's issuer and audience, or without the service role. */
 @Serializable
 public data class ArchivistMessagesUnauthorized(
+    @get:JvmExposeBoxed
     public val status: HttpStatus,
     /** The body's `error`. */
     public val error: String,
@@ -29,6 +31,7 @@ public data class ArchivistMessagesUnauthorized(
     public companion object {
         /** A builder of a `ArchivistMessagesUnauthorized` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(status: HttpStatus, error: String, presented: String, absent: String): Builder = Builder(status, error, presented, absent)
     }
 }

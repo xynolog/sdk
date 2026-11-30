@@ -14,7 +14,7 @@ use crate::refresh::CacheQuery;
 use crate::required::read_as;
 use crate::storage::SessionStorage;
 use crate::transport::BoxFuture;
-use crate::types::{KnowledgeBase, StoredSession};
+use crate::types::{AccessToken, KnowledgeBase, StoredSession};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use ring::digest::{SHA256, digest};
@@ -165,13 +165,13 @@ impl SignInKept for KeptIn {
                     // token alone does not tell, since an issuer that
                     // rotates none leaves it as it was.
                     if kept.access != read.access || kept.refresh != read.refresh {
-                        given = Some(kept.access);
+                        given = Some(kept.access.0);
                         return stored.map(str::to_owned);
                     }
                     given = Some(access.to_owned());
                     Some(
                         StoredSession {
-                            access: access.to_owned(),
+                            access: AccessToken(access.to_owned()),
                             refresh: refresh.to_owned(),
                             ..kept
                         }
@@ -189,7 +189,7 @@ impl SignInKept for KeptIn {
     ) -> BoxFuture<'a, Result<bool, Box<dyn Error + Send + Sync>>> {
         Box::pin(async move {
             let names = |held: &StoredSession| {
-                held.access == access
+                held.access.0 == access
                     && held
                         .person_key
                         .as_deref()

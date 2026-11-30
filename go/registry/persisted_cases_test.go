@@ -767,7 +767,7 @@ func runPersistedResumeFrom(t *testing.T, table persistedCases) {
 // heldSignIn is a sign-in of the stage's issuer as a script keeps it, naming
 // the person whose key is personKey, or nobody for nil.
 func (s *stage) heldSignIn(access, refresh string, personKey *string) api.StoredSession {
-	return api.StoredSession{Access: access, Refresh: refresh, ClientId: xynolog.ScriptClientID, TokenEndpoint: s.issuerURL + "/token", RevocationEndpoint: optional.Text(s.issuerURL + "/revoke"), PersonKey: personKey}
+	return api.StoredSession{Access: api.AccessToken(access), Refresh: refresh, ClientId: xynolog.ScriptClientID, TokenEndpoint: s.issuerURL + "/token", RevocationEndpoint: optional.Text(s.issuerURL + "/revoke"), PersonKey: personKey}
 }
 
 // stalledWrite is a storage whose first write of key, once it has begun,

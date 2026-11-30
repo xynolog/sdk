@@ -32,10 +32,10 @@ let closed_empty_named (form : T.form) =
    [@context] is, as a map of whatever members it is given, where [Typing]
    has it hold none. *)
 
-(* Go declares a named map whose key and item types carry every constraint
-   its schema states ([LastEventIds]) as a type of its own, where [Typing]
-   has it an alias of the map: go/internal/required attaches what a value
-   is held to to a named type. *)
+(* Go, Rust and Kotlin declare a schema whose value is a text, a number, a
+   list or a map, and is JSON, as a type of its own ([AccessToken],
+   [LastEventIds]), where [Typing] has it an alias: each SDK's Required walk
+   holds a value of a named type to that type's schema. *)
 
 (* Go and Python hold a member that may be left out and one that may be
    null alike (a pointer, [T | None]), where [Typing] has them apart

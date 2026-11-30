@@ -28,6 +28,7 @@ import xynolog.transport.ContentTransport
 import xynolog.transport.Events
 import xynolog.transport.Upload
 import xynolog.types.AnchoredTextAnswer
+import xynolog.types.Binary
 import xynolog.types.ByteSource
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
@@ -73,7 +74,7 @@ private class Form(request: PutBinaryRequest) {
             ResourceUpload.serializer(),
             ResourceUpload(
                 name = request.name,
-                file = ByteArray(0),
+                file = Binary(ByteArray(0)),
                 format = request.format,
                 storageUri = request.storageUri,
                 language = request.language?.takeIf { it.isNotEmpty() },
@@ -316,7 +317,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
         } catch (error: IOException) {
             throw exchange.failed(TransportError.withoutResponse("${GET_RESOURCE_REPRESENTATION.method} ${GET_RESOURCE_REPRESENTATION.pathOf(resourceId)} ended before its bytes did: ${error.message}"))
         }
-        return ResourceRepresentation(data = bytes, contentType = contentType)
+        return ResourceRepresentation(data = Binary(bytes), contentType = contentType)
     }
 
     @JvmExposeBoxed

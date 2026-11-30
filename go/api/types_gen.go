@@ -50,9 +50,7 @@ func (v AboutResult) MarshalJSON() ([]byte, error) {
 // AccessToken An access token, as its issuer issued it: short-lived, and what
 // a session's transport sends as a Bearer token. Opaque to a client, which
 // reads nothing in it but its expiry.
-type (
-	AccessToken = string
-)
+type AccessToken string
 
 // Agent Web Annotation / W3C PROV Agent. Discriminated by @type — Person,
 // Organization, or Software (named member schemas: AgentPerson,
@@ -1539,9 +1537,7 @@ type BeginAuthorizationOptions struct {
 }
 
 // Binary Bytes held whole: all of them at once, read as often as wanted.
-type (
-	Binary = []byte
-)
+type Binary []byte
 
 // BindBodyOperation One edit to a linking annotation's body list: add or
 // remove a body item, or replace an existing one.
@@ -4804,9 +4800,7 @@ func (e ConnectionState) Valid() bool {
 // deliberately no pattern here, the vocabulary lives in SupportedMediaType.
 // Examples: text/plain, text/plain; charset=iso-8859-1, text/markdown;
 // charset=windows-1252, image/png, application/pdf
-type (
-	ContentFormat = string
-)
+type ContentFormat string
 
 type ContextualSummaryResponse struct {
 	Summary string `json:"summary"`
@@ -5062,9 +5056,7 @@ type CreateResourceResponse struct {
 // file of the service's own disk, never of the knowledge base: a service that
 // finds none starts each log as it starts one with no cursor, so losing it
 // costs time and never correctness.
-type (
-	CursorsPath = string
-)
+type CursorsPath string
 
 // DelegationFailureCode Why a delegated job's follower ended without its
 // result: how the job ended (`job`, contract/JOBS.md § Following a job), or
@@ -5818,9 +5810,7 @@ type EngineWithLimits struct {
 
 // EnginesWithLimits The knowledge base's engines, in the order
 // `browse:engines-result` names them, each with the limits reported for it.
-type (
-	EnginesWithLimits = []EngineWithLimits
-)
+type EnginesWithLimits []EngineWithLimits
 
 // EnrichedResourceEvent Wire format for persisted events delivered over the
 // bus SSE stream (GET /bus/subscribe). Extends StoredEventResponse with
@@ -5897,9 +5887,7 @@ type Envelope struct {
 // when the frame is published: the same on every connection that carries it,
 // through every replica, so a copy arriving on two connections (a reconnect
 // overlap) dedups. Never a resumption watermark.
-type (
-	EphemeralEventId = string
-)
+type EphemeralEventId string
 
 // ErrorData The data of a control error: the launcher's code for the failure,
 // one of specs/src/errors/codes.json's control group, and what a client can
@@ -7899,9 +7887,7 @@ func (e HttpEndpointProtocol) Valid() bool {
 
 // HttpStatus An HTTP response's status code, as the tables state one. No API
 // states it, so it is no component.
-type (
-	HttpStatus = int
-)
+type HttpStatus int
 
 // IdentifiersKinds identifiers/kinds.json: the kinds of id the protocol
 // names, the properties that carry each, and the properties named like an id
@@ -8025,9 +8011,7 @@ func (v IdentityUsersListResult) MarshalJSON() ([]byte, error) {
 
 // Image The container image a service runs, as a registry names it:
 // `ghcr.io/xynolog/xynolog-gateway:latest`.
-type (
-	Image = string
-)
+type Image string
 
 // Inference The engines a machine uses for a knowledge base: the providers it
 // reaches, and the provider and model each job and each Librarian actor is
@@ -9893,9 +9877,7 @@ type KbDescription struct {
 
 // KbDid A knowledge base's DID: `did:web:` and its domain. No API states one
 // as such, so it is no component.
-type (
-	KbDid = string
-)
+type KbDid string
 
 // KbEndpoint How a knowledge base is reached: a gateway over HTTP, or a
 // knowledge base the host process has loaded. Told apart by `kind`. Only what
@@ -12100,9 +12082,7 @@ type PermissionDenied struct {
 // PersistedEventId `p-<scope>-<sequenceNumber>` — the id of a persisted event
 // delivered on a scoped subscription. Resumable: send it back as that scope's
 // `lastEventId`. Stable across connections, so a client dedups by it.
-type (
-	PersistedEventId = string
-)
+type PersistedEventId string
 
 // PrincipalProfileCommand Bus command saying what a principal is called. The
 // gateway emits it when a principal ACTS, carrying the display name it just
@@ -12602,9 +12582,7 @@ func (e ReconciledSpanUniqueMatchAnchorMethod) Valid() bool {
 // a correlationId. Deterministic: the same reply has the same id on every
 // connection, so a copy arriving on two connections (a reconnect overlap, or
 // a replay of a retained reply) dedups. Never a resumption watermark.
-type (
-	ReplyEventId = string
-)
+type ReplyEventId string
 
 // Representation A specific, byte-addressable rendition of a resource
 // (file/asset/variant).
@@ -13617,9 +13595,7 @@ func (v RootsListResult) MarshalJSON() ([]byte, error) {
 // the target's instances that run on this machine. A second dispatcher beside
 // the first is another instance. The launcher names the instance's container
 // from the target's key and this name.
-type (
-	RunInstance = string
-)
+type RunInstance string
 
 // RunService One of a knowledge base's own services, which service.run runs:
 // the seven Xynolog services, as service-telemetry/telemetry.json names them.

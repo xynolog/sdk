@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -12,6 +13,7 @@ public data class KnowledgeIndexSpecVectors(
     public val type: String,
     /** The vector store the launcher runs for the knowledge bases on a machine (the state home's VectorStore document). Each knowledge base keeps its index in collections of its own there, so nothing is said of it here. */
     public val shared: EmptyObject? = null,
+    @get:JvmExposeBoxed
     public val image: Image? = null,
     public val resources: Resources? = null,
     /** A vector store somebody else runs, with the token each service presents to it: the Smelter's may make, write and delete this knowledge base's collections, and the Librarian's may read them. */
@@ -27,7 +29,10 @@ public data class KnowledgeIndexSpecVectors(
         private var external: KnowledgeIndexSpecVectorsExternal? = null
 
         public fun shared(shared: EmptyObject?): Builder = apply { this.shared = shared }
+
+        @JvmExposeBoxed
         public fun image(image: Image?): Builder = apply { this.image = image }
+
         public fun resources(resources: Resources?): Builder = apply { this.resources = resources }
         public fun external(external: KnowledgeIndexSpecVectorsExternal?): Builder = apply { this.external = external }
 

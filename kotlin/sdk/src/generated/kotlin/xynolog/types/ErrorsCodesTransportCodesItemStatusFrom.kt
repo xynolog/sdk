@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -12,6 +13,7 @@ public data class ErrorsCodesTransportCodesItemStatusFrom(
     public val code: String,
     /** Its documentation, in prose: what a generated type or member says of it. */
     public val docs: String,
+    @get:JvmExposeBoxed
     public val statusFrom: HttpStatus,
 ) : ErrorsCodesTransportCodesItem {
     /** How Java makes a `ErrorsCodesTransportCodesItemStatusFrom`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
@@ -26,6 +28,7 @@ public data class ErrorsCodesTransportCodesItemStatusFrom(
     public companion object {
         /** A builder of a `ErrorsCodesTransportCodesItemStatusFrom` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(code: String, docs: String, statusFrom: HttpStatus): Builder = Builder(code, docs, statusFrom)
     }
 }

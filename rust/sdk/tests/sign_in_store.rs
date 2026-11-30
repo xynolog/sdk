@@ -15,7 +15,7 @@ use std::sync::Arc;
 use xynolog::errors::{SignInError, SignInErrorCode};
 use xynolog::session::{SignInKept, person_key};
 use xynolog::sign_in_store::{SignInStore, state_dir};
-use xynolog::types::{StoredSession, System};
+use xynolog::types::{AccessToken, StoredSession, System};
 
 // ── Where it is ─────────────────────────────────────────────────────────
 
@@ -135,7 +135,7 @@ fn launchers(token: &str, refresh: &str) -> Value {
 
 fn script(access: &str, refresh: &str) -> StoredSession {
     StoredSession {
-        access: access.to_owned(),
+        access: AccessToken(access.to_owned()),
         refresh: refresh.to_owned(),
         client_id: "xynolog-cli".to_owned(),
         token_endpoint: "https://issuer.test/realms/xynolog/token".to_owned(),
@@ -647,7 +647,7 @@ async fn an_entry_records_no_person() {
 
     let recorded = kept
         .record_person_key(
-            &signed_in.access,
+            &signed_in.access.0,
             &person_key("did:web:example.org:users:a"),
         )
         .await

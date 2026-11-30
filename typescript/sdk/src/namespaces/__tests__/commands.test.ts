@@ -1522,9 +1522,10 @@ describe('YieldNamespace', () => {
 
   it('resource() of an empty source over the in-memory content says started, then none of it sent, then finished', async () => {
     const inMemory = new YieldNamespace(
-      createMockTransport({}).transport,
+      new Bus(createMockTransport({}).transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       inMemoryContent(),
+      DEFAULT_CLIENT_TIMING,
     );
     const events: UploadProgress[] = [];
 

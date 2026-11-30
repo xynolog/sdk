@@ -45,6 +45,7 @@ import xynolog.storage.MemoryStorage;
 import xynolog.storage.StoragePersister;
 import xynolog.transport.Events;
 import xynolog.transport.TransportKt;
+import xynolog.types.AccessToken;
 import xynolog.types.AgentSoftware;
 import xynolog.types.AnchorMethod;
 import xynolog.types.Annotation;
@@ -209,7 +210,7 @@ final class ModulesTest {
         assertNull(storage.get(StoredKeysKt.LAST_VIEWED_RESOURCE_BY_KB_KEY));
         assertNotNull(KeepingKt.keptIn(storage, "kb-a"));
 
-        StoredSession session = new StoredSession("an-access-token", "a-refresh-token", "xynolog-browser", "https://issuer.example/token", null, null);
+        StoredSession session = StoredSession.builder(new AccessToken("an-access-token"), "a-refresh-token", "xynolog-browser", "https://issuer.example/token").build();
         SignedIn signedIn = SignedIn.builder(kb.getEndpoint(), KbDescription.builder("A KB", "kb.example").build(), session).build();
         assertEquals(session, signedIn.getSession());
         SignInOutcome outcome = new SignInOutcome(kb, new Expected("did:web:kb.example", "A KB"));

@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -8,6 +9,7 @@ import kotlinx.serialization.Serializable
 /** The Smelter: it writes the vectors and the anchored text. */
 @Serializable
 public data class KnowledgeIndexSpecSmelter(
+    @get:JvmExposeBoxed
     public val image: Image,
     public val resources: Resources,
     /** How many PDFs it works on at once. A page of a scan held for OCR is large; one for each 2G of its memory is a reading of what fits. */
@@ -25,6 +27,7 @@ public data class KnowledgeIndexSpecSmelter(
     public companion object {
         /** A builder of a `KnowledgeIndexSpecSmelter` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(image: Image, resources: Resources, pdfsAtOnce: Long): Builder = Builder(image, resources, pdfsAtOnce)
     }
 }

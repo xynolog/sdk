@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -9,6 +10,7 @@ import kotlinx.serialization.Serializable
 public data class GatewayMessagesMessagesItem(
     /** The situation's name. */
     public val name: String,
+    @get:JvmExposeBoxed
     public val status: HttpStatus,
     /** Its `code`, where it carries one: a LimitRefusal's, or the transport code errors/codes.json names for its status. */
     public val code: String? = null,
@@ -38,6 +40,7 @@ public data class GatewayMessagesMessagesItem(
     public companion object {
         /** A builder of a `GatewayMessagesMessagesItem` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(name: String, status: HttpStatus, situation: String, error: String): Builder = Builder(name, status, situation, error)
     }
 }

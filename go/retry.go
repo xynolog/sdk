@@ -56,7 +56,7 @@ var (
 	// seconds from ready: the statuses that say "up, but not now". A 500 is
 	// not among them: replaying it re-runs whatever broke it.
 	RetryRuleBoot = RetryRule{Name: "boot", retryable: func(facts RetryFacts) bool {
-		return facts.Status != nil && slices.Contains(retryRules.Boot.Statuses, *facts.Status)
+		return facts.Status != nil && slices.Contains(retryRules.Boot.Statuses, api.HttpStatus(*facts.Status))
 	}}
 
 	// RetryRuleJob is a job's retry budget, where not trying again discards a
@@ -64,7 +64,11 @@ var (
 	// explicit timeout.
 	RetryRuleJob = RetryRule{Name: "job", retryable: func(facts RetryFacts) bool {
 		rule := retryRules.Job
-		return facts.Status != nil && (slices.Contains(rule.Statuses, *facts.Status) || *facts.Status >= rule.StatusFrom)
+		if facts.Status == nil {
+			return false
+		}
+		status := api.HttpStatus(*facts.Status)
+		return slices.Contains(rule.Statuses, status) || status >= rule.StatusFrom
 	}}
 
 	// RetryRuleTransport is an HTTP client's request: a retryable status, when
@@ -77,7 +81,7 @@ var (
 			return false
 		}
 		repeatable := facts.Keyed || (facts.Method != nil && slices.Contains(rule.IdempotentMethods, strings.ToUpper(*facts.Method)))
-		return repeatable && slices.Contains(rule.Statuses, *facts.Status)
+		return repeatable && slices.Contains(rule.Statuses, api.HttpStatus(*facts.Status))
 	}}
 
 	// RetryRuleRefresh is exchanging a refresh token at its issuer. Its answer
@@ -89,7 +93,8 @@ var (
 		if facts.Status == nil {
 			return rule.NoResponse
 		}
-		return slices.Contains(rule.Statuses, *facts.Status) || *facts.Status >= rule.StatusFrom
+		status := api.HttpStatus(*facts.Status)
+		return slices.Contains(rule.Statuses, status) || status >= rule.StatusFrom
 	}}
 
 	// RetryRuleFollow is a job's follower's ask for the job's status, asked

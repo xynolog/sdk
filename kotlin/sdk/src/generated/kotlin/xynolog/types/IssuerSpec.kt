@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -10,6 +11,7 @@ import kotlinx.serialization.Serializable
 public data class IssuerSpec(
     /** The issuer's driver: `keycloak`. */
     public val type: String,
+    @get:JvmExposeBoxed
     public val image: Image,
     public val resources: Resources,
     /** The port the issuer is published on, on this machine: the origin of every realm's `iss`, so the one number wherever the issuer is reached. */
@@ -31,6 +33,7 @@ public data class IssuerSpec(
     public companion object {
         /** A builder of a `IssuerSpec` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(type: String, image: Image, resources: Resources, port: Long, database: IssuerSpecDatabase): Builder = Builder(type, image, resources, port, database)
     }
 }

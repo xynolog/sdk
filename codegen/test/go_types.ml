@@ -54,6 +54,23 @@ let cases =
            \tId   ThingId  `json:\"id\"`\n\
            \tWhen *string  `json:\"when\"`\n\
            }");
+    case "a named string, number or list is a type of its own" (fun () ->
+        let code =
+          generated
+            [
+              ( "Holder",
+                {|{"type": "object", "required": ["token", "status", "names"], "properties": {"token": {"$ref": "Token.json"}, "status": {"$ref": "Status.json"}, "names": {"$ref": "Names.json"}}}|}
+              );
+              ("Token", {|{"type": "string", "minLength": 1}|});
+              ("Status", {|{"type": "integer", "minimum": 100}|});
+              ("Names", {|{"type": "array", "items": {"type": "string"}}|});
+            ]
+            "Holder"
+        in
+        has code "type Token string";
+        has code "type Status int";
+        has code "type Names []string";
+        lacks code "Token = string");
     case "a kind of id is named, and not written" (fun () ->
         lacks
           (generated ~identifiers:[ "ThingId" ] holder "Holder")

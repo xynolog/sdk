@@ -10,7 +10,7 @@ use crate::errors::TransportError;
 use crate::locked;
 use crate::transport::{BoxFuture, ContentTransport, Upload};
 use crate::types::{
-    AnchoredTextAnswer, ByteSource, CreateResourceResponse, GetAnnotationsResponse,
+    AnchoredTextAnswer, Binary, ByteSource, CreateResourceResponse, GetAnnotationsResponse,
     GetResourceResponse, PutBinaryRequest, ResourceId, ResourceRepresentation,
     ResourceRepresentationStream, UploadProgress, UploadProgressProgress, UploadProgressStarted,
 };
@@ -139,7 +139,7 @@ impl ContentTransport for InMemoryContent {
                     stored.insert(
                         resource_id.clone(),
                         ResourceRepresentation {
-                            data: bytes.clone(),
+                            data: Binary(bytes.clone()),
                             content_type: request.format.clone(),
                         },
                     );
@@ -177,7 +177,7 @@ impl ContentTransport for InMemoryContent {
             locked(&self.inner.calls).push(ContentCall::GetBinaryStream(resource_id.clone()));
             let content = self.read(resource_id)?;
             Ok(ResourceRepresentationStream {
-                stream: Box::pin(Once(Some(content.data))),
+                stream: Box::pin(Once(Some(content.data.0))),
                 content_type: content.content_type,
             })
         })

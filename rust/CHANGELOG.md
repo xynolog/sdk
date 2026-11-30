@@ -75,6 +75,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a component schema whose value is a text, a number, bytes,
+  a list or a map is a newtype, no longer a `type` alias of what it holds:
+  `AccessToken`, `Binary`, `ContentFormat`, `CursorsPath`,
+  `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`,
+  `LastEventIds`, `PersistedEventId`, `ReplyEventId` and `RunInstance`. Each
+  holds its value as its one public field (`AccessToken(text)`, `token.0`),
+  is written and read as that value, and names its schema (`Schema`). Each is
+  `Held` as its own schema, where `String` was held only as its kind and
+  `u16` not at all: a `StoragePersister` of one, and `read_as`, hold a value
+  to that schema, so an empty `AccessToken`, or an `HttpStatus` below 100, is
+  an entry the cache never kept.
 - **Breaking:** Every request waits the timing its caller stated. The eleven
   rows of the timing table a caller sets have no constant of their own:
   `timing::BUS_REQUEST_TIMEOUT`, `INVALIDATION_WINDOW`, `JOB_SILENCE`,

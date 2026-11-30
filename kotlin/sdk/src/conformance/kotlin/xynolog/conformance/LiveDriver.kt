@@ -48,7 +48,7 @@ import xynolog.types.ConformanceDriverLineEmissionEmissionStateReady
 import xynolog.types.ConformanceDriverLineErrorStream
 import xynolog.types.ConformanceDriverLineState
 import xynolog.types.ConnectionState
-import xynolog.types.EngineWithLimits
+import xynolog.types.EnginesWithLimits
 import xynolog.types.GenerationJobParams
 import xynolog.types.GetReferencedByResponseReferencedByItem
 import xynolog.types.JobCompleteCommand
@@ -214,7 +214,7 @@ private class LiveDriver : Driver {
             "referencedBy" -> Query(client.gather.referencedBy(of()), ListSerializer(GetReferencedByResponseReferencedByItem.serializer()))
             "entityTypes" -> Query(client.browse.entityTypes(), ListSerializer(String.serializer()))
             "tagSchemas" -> Query(client.browse.tagSchemas(), ListSerializer(TagSchema.serializer()))
-            "engines" -> Query(client.browse.engines(), ListSerializer(EngineWithLimits.serializer()))
+            "engines" -> Query(client.browse.engines(), EnginesWithLimits.serializer())
             "resources" -> Query(client.browse.resources(filters(stated, BrowseResourcesRequest.serializer())), ListResourcesResponse.serializer())
             "matchedResources" -> Query(client.match.resources(stated.text("search"), filters(stated, ResourceSearchFilters.serializer())), MatchResourcesResponse.serializer())
             else -> throw Misuse("$name is no query of client/refresh.json")

@@ -1,13 +1,13 @@
 (* Rust types from Protocol's schemas as [Typing] reads them: a struct per
-   object, an enum per string enumeration, an untagged enum per union, an
-   alias per named string, a type of its own per kind of id, a field per
-   member, optional where the schema does not require it. It spells what
-   [Typing] decides, and refuses a form Rust has no spelling for, so a schema
-   that grows a new shape stops the run rather than generating something
-   wrong.
+   object, an enum per string enumeration, an untagged enum per union, a
+   newtype per schema whose value is a text, a number, a list or a map, a
+   type of its own per kind of id, a field per member, optional where the
+   schema does not require it. It spells what [Typing] decides, and refuses
+   a form Rust has no spelling for, so a schema that grows a new shape stops
+   the run rather than generating something wrong.
 
-   Every type written for a schema of the generation, and not an alias,
-   names that schema ([Schema::NAME]), so code that needs a type's schema
+   Every type written for a schema of the generation names that schema
+   ([Schema::NAME]), so code that needs a type's schema
    takes it from the type, and a type with none does not compile there. A
    type with no wire form ([Typing.has_wire_form]) names none, and serde
    neither reads nor writes it. The SDK's own error is an
@@ -332,13 +332,8 @@ and declare_named st name =
       declaration st name ~parameters:d.parameters ~wire d.form
         (describe d.node_description)
     in
-    let alias =
-      List.exists
-        (function R.Type_alias { name = n; _ } -> n = name | _ -> false)
-        items
-    in
     let items =
-      if alias || not wire then items
+      if not wire then items
       else
         let calls_before =
           match List.rev items with
@@ -487,7 +482,14 @@ and in_place st what (i : T.inline) =
       shape what
 
 and declaration st name ~parameters ~wire (form : T.form) doc =
-  let alias ty = [ R.Type_alias { doc; vis = Pub; name; ty } ] in
+  (* A schema whose value is a value of another type is a type of its own
+     that holds it, so a value of it is held to its own schema; one that is
+     never JSON, a read-once stream, states nothing to hold it to, and is
+     the type it names. *)
+  let holding held =
+    if wire then newtype name held doc
+    else [ R.Type_alias { doc; vis = Pub; name; ty = held } ]
+  in
   match form with
   | T.Record { members; rest } ->
       structure st name ~parameters ~wire members rest doc
@@ -521,9 +523,9 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
   | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
       several_codes name vocabularies doc
   | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as held) ->
-      alias (type_of st name held)
+      holding (type_of st name held)
   | T.Alias T.Source -> source st name doc
-  | T.Map { key; value } -> alias (map_of st name key value)
+  | T.Map { key; value } -> holding (map_of st name key value)
   | T.Empty { rest; _ } -> structure st name ~parameters:[] ~wire [] rest doc
   | T.Alias _ | T.Json -> shape name
 
@@ -577,6 +579,33 @@ and source st name doc =
                 (generic "Option" [ ty "u64" ]);
             ];
       };
+  ]
+
+(* A type of its own that holds a value of [held], written and read as that
+   value. *)
+and newtype name held doc =
+  let copied =
+    match held with
+    | R.Named ([ ("u16" | "u64" | "i64" | "f64" | "bool") ], []) -> [ "Copy" ]
+    | _ -> []
+  in
+  [
+    R.Struct_def
+      {
+        doc;
+        attrs =
+          [
+            derive
+              ([ "Debug"; "Clone" ] @ copied
+              @ [ "PartialEq"; "serde::Deserialize"; "serde::Serialize" ]);
+            serde [ R.Word [ "transparent" ] ];
+          ];
+        vis = Pub;
+        name;
+        generics = [];
+        body = Newtype held;
+      };
+    R.Blank;
   ]
 
 (* A map, each of its keys a [key] (text, where it says none), of what
@@ -1439,6 +1468,8 @@ let hashable st names =
         | R.Struct_def { name = n; generics; body = Tuple_fields tys; _ }
           when n = name ->
             Some (parameters generics, tys)
+        | R.Struct_def { name = n; body = Newtype ty; _ } when n = name ->
+            Some ([], [ ty ])
         | R.Enum { name = n; generics; variants; _ } when n = name ->
             Some
               ( parameters generics,
@@ -1447,6 +1478,7 @@ let hashable st names =
                     match v.body with
                     | None -> []
                     | Some (R.Tuple_fields tys) -> tys
+                    | Some (R.Newtype ty) -> [ ty ]
                     | Some (R.Fields fields) ->
                         List.map (fun (f : R.field) -> f.ty) fields)
                   variants )

@@ -47,11 +47,13 @@ import xynolog.signin.SignInKept
 import xynolog.storage.CoupledBookmarks
 import xynolog.storage.MemoryStorage
 import xynolog.storage.SessionStorage
+import xynolog.types.AccessToken
 import xynolog.types.CacheState
 import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
 import xynolog.types.KbTarget
 import xynolog.types.LocalEndpoint
+import xynolog.types.PersistedEventId
 import xynolog.types.SessionEndReason
 import xynolog.types.StoredSession
 import java.io.IOException
@@ -182,12 +184,12 @@ class SessionFromKeptTest {
             realm.script("/bus/subscribe", Said(401, refused))
             realm.script("/api/users/me", Said(401, refused), Said(200, alice))
             realm.script("/token", issued(renewed, "refresh-2"))
-            val kept = MemorySignIn(StoredSession(stored, "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            val kept = MemorySignIn(StoredSession(AccessToken(stored), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming()).use { opened ->
                 assertEquals(renewed, opened.session.token.value)
                 assertEquals("alice@example.org", opened.session.user.value?.email)
                 assertEquals(listOf("refresh-1"), realm.of("/token").map { it.form["refresh_token"] })
-                assertEquals(renewed, kept.held()?.access)
+                assertEquals(renewed, kept.held()?.access?.value)
                 // A session given no storage keeps nothing, and records nobody.
                 assertNull(kept.held()?.personKey)
             }
@@ -200,7 +202,7 @@ class SessionFromKeptTest {
             val renewed = tokenFor("access-2")
             realm.script("/api/users/me", Said(401, refused), Said(200, alice))
             realm.script("/token", issued(renewed, "refresh-2"))
-            val kept = MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
             val http = CallersHttp()
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), http = http).use { opened ->
                 assertEquals(renewed, opened.session.token.value)
@@ -223,7 +225,7 @@ class SessionFromKeptTest {
             realm.script("/bus/subscribe", Said(401, refused))
             realm.script("/api/users/me", Said(200, alice), Said(200, alice))
             realm.script("/token", issued(renewed, "refresh-2"))
-            val kept = MemorySignIn(StoredSession(stored, "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            val kept = MemorySignIn(StoredSession(AccessToken(stored), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming()).use { opened ->
                 withTimeout(10_000) { opened.session.token.first { it == renewed } }
                 assertEquals(listOf("refresh-1"), realm.of("/token").map { it.form["refresh_token"] })
@@ -238,7 +240,7 @@ class SessionFromKeptTest {
             val storage = MemoryStorage()
             storage.set(KEPT_FOR_ALICE.first, KEPT_FOR_ALICE.second)
             // A sign-in whose person no gateway has named yet.
-            val kept = MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage).use { opened ->
                 assertEquals(ALICE_KEY, kept.held()?.personKey)
                 // What was kept for them is shown at once.
@@ -254,7 +256,7 @@ class SessionFromKeptTest {
             realm.answersFresh()
             realm.script("/api/users/me", Said(200, alice))
             val storage = MemoryStorage()
-            storeSession(storage, "local", StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
+            storeSession(storage, "local", StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
             val kept = keptIn(storage, "local")
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage).use { opened ->
                 val shown = withTimeout(5_000) { opened.client.browse.resource(ResourceId("res-1")).first { it is CacheState.Ready } }
@@ -274,7 +276,7 @@ class SessionFromKeptTest {
             realm.script("/api/users/me", Said(200, alice))
             val places = lastEventIdKey("local", ALICE_KEY)
             val storage = RefusingTheFirstWriteOf(MemoryStorage(), KEPT_FOR_ALICE.first)
-            val kept = MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage).use { opened ->
                 val transport = opened.client.transport
                 val heard = transport.frames("mark:added")
@@ -307,7 +309,7 @@ class SessionFromKeptTest {
             val places = lastEventIdKey("local", ALICE_KEY)
             val annotations = cacheKey("local", ALICE_KEY, "annotations")
             val storage = RefusingTheFirstWriteOf(MemoryStorage(), KEPT_FOR_ALICE.first)
-            val kept = Waiting(MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
+            val kept = Waiting(MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage).use { opened ->
                 val client = opened.client
                 val transport = client.transport
@@ -351,7 +353,7 @@ class SessionFromKeptTest {
             withTimeout(5_000) {
                 while (storage.get(places) == null) delay(5)
             }
-            assertEquals(mapOf(ResourceId("res-1") to "p-res-1-9"), CoupledBookmarks(storage, places).load())
+            assertEquals(mapOf(ResourceId("res-1") to PersistedEventId("p-res-1-9")), CoupledBookmarks(storage, places).load().value)
         }
     }
 
@@ -361,7 +363,7 @@ class SessionFromKeptTest {
             realm.answersFresh()
             realm.script("/api/users/me", Said(200, alice))
             val storage = RefusingTheFirstWriteOf(MemoryStorage(), KEPT_FOR_ALICE.first)
-            val kept = Waiting(MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
+            val kept = Waiting(MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
             val uncaught = CopyOnWriteArrayList<Throwable>()
             val context = Dispatchers.Default + CoroutineExceptionHandler { _, thrown -> uncaught += thrown }
             val opened = sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage, context = context)
@@ -399,7 +401,7 @@ class SessionFromKeptTest {
             realm.answersFresh()
             realm.script("/api/users/me", Said(200, alice))
             val storage = RefusingTheFirstWriteOf(MemoryStorage(), KEPT_FOR_ALICE.first)
-            val kept = MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
             val opened = sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage)
             val said = CopyOnWriteArrayList<XynologError>()
             val errors = opened.session.errors()
@@ -430,7 +432,7 @@ class SessionFromKeptTest {
             realm.answersFresh()
             realm.script("/api/users/me", Said(200, alice))
             val storage = RefusingEveryWriteOf(MemoryStorage(), KEPT_FOR_ALICE.first)
-            val kept = MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
             val opened = sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage)
             val errors = opened.session.errors()
             opened.use {
@@ -456,7 +458,7 @@ class SessionFromKeptTest {
             // The issuer does not answer the renewal of the refused token, through its whole retry budget, and then renews it.
             repeat(xynolog.Timings.REFRESH_RETRY.attempts.toInt()) { realm.script("/token", Said(503, buildJsonObject { put("error", "unavailable") })) }
             realm.script("/token", issued(renewed, "refresh-2"))
-            val kept = MemorySignIn(StoredSession(access, "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            val kept = MemorySignIn(StoredSession(AccessToken(access), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), random = LowestDraw).use { opened ->
                 val session = opened.session
                 session.errors().use { errors ->
@@ -464,12 +466,12 @@ class SessionFromKeptTest {
                     assertNull(session.refresh(access))
                     assertEquals(SessionErrorCode.RefreshExhausted, withTimeout(5_000) { errors.filterIsInstance<SessionError>().first() }.reason)
                 }
-                assertEquals(access, kept.held()?.access)
+                assertEquals(access, kept.held()?.access?.value)
                 // The renewal on the reconnect backoff is handed the token that renewal was for, the one kept, which the
                 // gateway refused: so the issuer is asked, and its new token is the session's, not the refused one.
                 withTimeout(15_000) { session.token.first { it == renewed } }
                 assertEquals(xynolog.Timings.REFRESH_RETRY.attempts.toInt() + 1, realm.of("/token").size)
-                assertEquals(renewed, kept.held()?.access)
+                assertEquals(renewed, kept.held()?.access?.value)
             }
         }
     }
@@ -480,7 +482,7 @@ class SessionFromKeptTest {
             realm.script("/api/users/me", Said(200, alice))
             val access = tokenFor("access-1")
             val renewed = tokenFor("access-2")
-            val kept = MemorySignIn(StoredSession(access, "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            val kept = MemorySignIn(StoredSession(AccessToken(access), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
             val ended = CopyOnWriteArrayList<SessionEndReason>()
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), onAuthFailed = { ended += it }).use { opened ->
                 val session = opened.session
@@ -499,7 +501,7 @@ class SessionFromKeptTest {
                 withTimeout(5_000) { closing.await() }
                 // The close returned once the renewal had ended: what the issuer rotated is kept, the closed session took
                 // none of it and asked the gateway nothing with it, and nobody was signed out.
-                assertEquals(renewed to "refresh-2", kept.held()?.let { it.access to it.refresh })
+                assertEquals(renewed to "refresh-2", kept.held()?.let { it.access.value to it.refresh })
                 assertEquals(access, session.token.value)
                 assertEquals(listOf("Bearer $access"), realm.of("/api/users/me").map { it.authorization })
                 assertEquals(emptyList<SessionEndReason>(), ended)
@@ -517,7 +519,7 @@ class SessionFromKeptTest {
             realm.answersFresh()
             realm.script("/api/users/me", Said(200, alice))
             val storage = MemoryStorage()
-            val kept = Unreadable(MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
+            val kept = Unreadable(MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
             val opened = sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage)
             val told = CopyOnWriteArrayList<SessionError>()
             val errors = opened.session.errors()
@@ -549,7 +551,7 @@ class SessionFromKeptTest {
             val storage = MemoryStorage()
             // A sign-in whose person no gateway has named yet, and which cannot record one.
             val access = tokenFor("access-1")
-            val kept = Unrecording(MemorySignIn(StoredSession(access, "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null)))
+            val kept = Unrecording(MemorySignIn(StoredSession(AccessToken(access), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null)))
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage).use { opened ->
                 // Said as the session started, before its opener could listen: the stream's first reader hears it.
                 val said = withTimeout(5_000) { opened.session.errors().use { errors -> errors.filterIsInstance<SessionError>().first() } }
@@ -572,7 +574,7 @@ class SessionFromKeptTest {
             realm.answersFresh()
             realm.script("/api/users/me", Said(200, alice))
             val storage = MemoryStorage()
-            val kept = Unreadable(MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
+            val kept = Unreadable(MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
             val opened = sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage)
             val errors = opened.session.errors()
             opened.use {
@@ -595,7 +597,7 @@ class SessionFromKeptTest {
             realm.answersFresh()
             realm.script("/api/users/me", Said(200, alice))
             val storage = MemoryStorage()
-            val unreadable = Unreadable(MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
+            val unreadable = Unreadable(MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
             val kept = Waiting(unreadable)
             val opened = sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage)
             val errors = opened.session.errors()
@@ -623,7 +625,7 @@ class SessionFromKeptTest {
     fun aSignInThatCannotBeReadAsTheSessionStartsFailsItsOpeningWithWhatTheReadingThrew() {
         Realm().use { realm ->
             for (storage in listOf(null, MemoryStorage())) {
-                val kept = Unreadable(MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
+                val kept = Unreadable(MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY)))
                 kept.unreadable = true
                 val failure = assertThrows(IOException::class.java) { runBlocking { sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage) } }
                 assertEquals("the sign-in cannot be read", failure.message)
@@ -635,7 +637,7 @@ class SessionFromKeptTest {
     @Test
     fun aSignInThatCannotBeReadAsTheStartRenewsItIsARenewalWithNoAnswer() = runBlocking {
         Realm().use { realm ->
-            val beneath = MemorySignIn(StoredSession(tokenFor("access-1", -3600), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            val beneath = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1", -3600)), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
             // Read as the session starts, and not when its start renews the kept token, which has expired.
             val kept = ReadableFor(1, beneath)
             val ended = CopyOnWriteArrayList<SessionEndReason>()
@@ -657,7 +659,7 @@ class SessionFromKeptTest {
     fun aSignInThatCannotBeReadAsARefusedTokenIsRenewedIsARenewalWithNoAnswer() = runBlocking {
         Realm().use { realm ->
             realm.script("/api/users/me", Said(200, alice))
-            val kept = Unreadable(MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null)))
+            val kept = Unreadable(MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null)))
             val ended = CopyOnWriteArrayList<SessionEndReason>()
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), onAuthFailed = { ended += it }).use { opened ->
                 val session = opened.session
@@ -683,7 +685,7 @@ class SessionFromKeptTest {
         Realm().use { realm ->
             val storage = MemoryStorage()
             storage.set(KEPT_FOR_ALICE.first, KEPT_FOR_ALICE.second)
-            val kept = MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), validate = false, storage = storage).use { opened ->
                 val shown = withTimeout(5_000) { opened.client.browse.resource(ResourceId("res-1")).first() }
                 assertEquals("kept", (shown as? CacheState.Ready)?.value?.name, "$shown")
@@ -697,7 +699,7 @@ class SessionFromKeptTest {
         Realm().use { realm ->
             val storage = MemoryStorage()
             storage.set(KEPT_FOR_ALICE.first, KEPT_FOR_ALICE.second)
-            val kept = MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
             sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), validate = false, storage = storage).use { opened ->
                 assertEquals(CacheState.Pending, withTimeout(5_000) { opened.client.browse.resource(ResourceId("res-1")).first() })
             }

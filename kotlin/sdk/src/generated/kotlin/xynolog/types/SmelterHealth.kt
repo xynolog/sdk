@@ -1,6 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class, kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -13,6 +13,7 @@ public data class SmelterHealth(
     @EncodeDefault
     public val status: SmelterHealthStatus = SmelterHealthStatus.Ok,
     /** The DID of the knowledge base it serves: the one its settings name, which that knowledge base said it is before the Smelter reached its index. */
+    @get:JvmExposeBoxed
     public val kb: KbDid,
     /** The state of its own stream of the record, one of client/connection-states.json's. Events are delivered to it while it is `open`. */
     public val stream: ConnectionState,
@@ -40,6 +41,7 @@ public data class SmelterHealth(
     public companion object {
         /** A builder of a `SmelterHealth` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(kb: KbDid, stream: ConnectionState, following: FollowerFollowing, eventsProcessed: Long, reconcile: SmelterHealthReconcile, index: SmelterHealthIndex): Builder = Builder(kb, stream, following, eventsProcessed, reconcile, index)
     }
 }

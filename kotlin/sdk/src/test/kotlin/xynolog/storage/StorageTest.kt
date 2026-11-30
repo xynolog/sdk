@@ -21,6 +21,8 @@ import xynolog.Timings
 import xynolog.identifiers.ResourceId
 import xynolog.registry.cacheKey
 import xynolog.testing.SharedStorage
+import xynolog.types.AccessToken
+import xynolog.types.HttpStatus
 import xynolog.types.ResourceDescriptor
 import xynolog.types.wireJson
 
@@ -199,6 +201,24 @@ class StorageTest {
         assertThrows<IllegalArgumentException> {
             StoragePersister(MemoryStorage(), KEY, ResourceId.serializer(), MapSerializer(String.serializer(), Int.serializer()), 1)
         }
+    }
+
+    @Test
+    fun aStoredValueOfASchemaThatHoldsATextOrANumberIsHeldToItsOwnSchema() {
+        // A schema whose value is a text or a number is a type of its own, held to what its schema states, not only to its kind.
+        val storage = MemoryStorage()
+        storage.set("held-token", """{"version": 1, "entries": [["good", "token", 5], ["empty", "", 5]]}""")
+        storage.set("held-status", """{"version": 1, "entries": [["good", 404, 5], ["low", 99, 5]]}""")
+        assertEquals(
+            mapOf("good" to AccessToken("token")),
+            StoragePersister(storage, "held-token", String.serializer(), AccessToken.serializer(), 1).load(),
+            "An access token is at least one character",
+        )
+        assertEquals(
+            mapOf("good" to HttpStatus(404)),
+            StoragePersister(storage, "held-status", String.serializer(), HttpStatus.serializer(), 1).load(),
+            "An HTTP status is at least 100",
+        )
     }
 
     @Test

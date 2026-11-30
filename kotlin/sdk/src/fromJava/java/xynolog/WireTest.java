@@ -146,7 +146,7 @@ final class WireTest {
                 HttpContentTransport content = new HttpContentTransport(transport)) {
             ResourceRepresentation whole = content.getBinaryFuture(new ResourceId("res-1")).get(10, SECONDS);
             assertEquals("text/plain", whole.getContentType());
-            assertEquals("the bytes", new String(whole.getData(), UTF_8));
+            assertEquals("the bytes", new String(whole.getData().getValue(), UTF_8));
 
             ResourceRepresentationStream stream = content.getBinaryStreamFuture(new ResourceId("res-1")).get(10, SECONDS);
             ByteArrayOutputStream read = new ByteArrayOutputStream();

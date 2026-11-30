@@ -3,11 +3,11 @@
 //! naming the person the gateway said its token is, recorded as one step.
 
 use xynolog::session::{MemorySignIn, SignInKept, person_key};
-use xynolog::types::StoredSession;
+use xynolog::types::{AccessToken, StoredSession};
 
 fn signed_in(access: &str, refresh: &str) -> StoredSession {
     StoredSession {
-        access: access.to_owned(),
+        access: AccessToken(access.to_owned()),
         refresh: refresh.to_owned(),
         client_id: "xynolog-cli".to_owned(),
         token_endpoint: "https://issuer.test/token".to_owned(),

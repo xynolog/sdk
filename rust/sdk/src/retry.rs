@@ -18,7 +18,7 @@
 //! protocol/specs/src/client/clock-cases.json says.
 
 use crate::locked;
-use crate::types::{self, RequestFailureCode, RetryBudget};
+use crate::types::{self, HttpStatus, RequestFailureCode, RetryBudget};
 use getrandom::SysRng;
 use rand_core::{Rng, UnwrapErr};
 use serde_json::Error;
@@ -69,7 +69,7 @@ pub const BOOT: RetryRule = RetryRule {
     retryable: |facts| {
         facts
             .status
-            .is_some_and(|status| rules().boot.statuses.contains(&status))
+            .is_some_and(|status| rules().boot.statuses.contains(&HttpStatus(status)))
     },
 };
 
@@ -79,9 +79,9 @@ pub const JOB: RetryRule = RetryRule {
     name: "job",
     retryable: |facts| {
         let rule = rules().job;
-        facts
-            .status
-            .is_some_and(|status| rule.statuses.contains(&status) || status >= rule.status_from)
+        facts.status.is_some_and(|status| {
+            rule.statuses.contains(&HttpStatus(status)) || status >= rule.status_from.0
+        })
     },
 };
 
@@ -104,7 +104,7 @@ pub const TRANSPORT: RetryRule = RetryRule {
                     .iter()
                     .any(|m| m.eq_ignore_ascii_case(method))
             });
-        repeatable && rule.statuses.contains(&status)
+        repeatable && rule.statuses.contains(&HttpStatus(status))
     },
 };
 
@@ -119,7 +119,9 @@ pub const REFRESH: RetryRule = RetryRule {
         let rule = rules().refresh;
         match facts.status {
             None => rule.no_response,
-            Some(status) => rule.statuses.contains(&status) || status >= rule.status_from,
+            Some(status) => {
+                rule.statuses.contains(&HttpStatus(status)) || status >= rule.status_from.0
+            }
         }
     },
 };

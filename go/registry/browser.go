@@ -310,7 +310,7 @@ func (b *XynologBrowser) KbSessionStatus(kbID string) api.KbSessionStatus {
 	switch {
 	case !ok:
 		return api.KbSessionStatusSignedOut
-	case xynolog.IsTokenExpired(stored.Access, time.Now()):
+	case xynolog.IsTokenExpired(string(stored.Access), time.Now()):
 		return api.KbSessionStatusExpired
 	default:
 		return api.KbSessionStatusAuthenticated

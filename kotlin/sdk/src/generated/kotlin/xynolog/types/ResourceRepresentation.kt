@@ -13,10 +13,6 @@ public data class ResourceRepresentation(
     /** The media type the content transport answered with. */
     public val contentType: String,
 ) {
-    override fun equals(other: Any?): Boolean = other is ResourceRepresentation && data.contentEquals(other.data) && contentType == other.contentType
-
-    override fun hashCode(): Int = listOf(data.contentHashCode(), contentType).hashCode()
-
     /** How Java makes a `ResourceRepresentation`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val data: Binary,

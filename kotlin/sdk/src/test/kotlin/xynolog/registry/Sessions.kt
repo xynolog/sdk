@@ -27,6 +27,7 @@ import xynolog.testing.FaultyTransport
 import xynolog.testing.ScriptedSessions
 import xynolog.testing.SharedStorage
 import xynolog.transport.Watched
+import xynolog.types.AccessToken
 import xynolog.types.ConnectionState
 import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
@@ -176,7 +177,7 @@ internal fun kbOfA(): KnowledgeBase = kb(KB_A, "KB A", DID_A, endpoint("localhos
 internal fun kbOfB(): KnowledgeBase = kb(KB_B, "KB B", DID_B, endpoint("example.com", 443))
 
 internal fun tokens(refresh: String, access: String = tokenFor("access")): StoredSession =
-    StoredSession(access, refresh, "xynolog-browser", "https://issuer.test/token", "https://issuer.test/revoke")
+    StoredSession(AccessToken(access), refresh, "xynolog-browser", "https://issuer.test/token", "https://issuer.test/revoke")
 
 internal fun description(name: String, domain: String, branch: String? = null): JsonObject = buildJsonObject {
     put("name", name)

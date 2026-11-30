@@ -341,7 +341,7 @@ impl XynologBrowser {
     pub fn kb_session_status(&self, kb_id: &str) -> KbSessionStatus {
         match stored_session(self.inner.storage.as_ref(), kb_id) {
             None => KbSessionStatus::SignedOut,
-            Some(stored) if is_token_expired(&stored.access, SystemTime::now()) => {
+            Some(stored) if is_token_expired(&stored.access.0, SystemTime::now()) => {
                 KbSessionStatus::Expired
             }
             Some(_) => KbSessionStatus::Authenticated,

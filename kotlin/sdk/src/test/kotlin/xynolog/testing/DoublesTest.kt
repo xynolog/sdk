@@ -32,6 +32,7 @@ import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
 import xynolog.transport.Carried
 import xynolog.transport.Frame
+import xynolog.types.Binary
 import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
 import xynolog.types.PutBinaryRequest
@@ -235,7 +236,7 @@ class DoublesTest {
             listOf(UploadProgressStarted(totalBytes = null), UploadProgressProgress(bytesUploaded = 9, totalBytes = null), UploadProgressFinished(resourceId = made)),
             upload.progress.toList(),
         )
-        assertEquals("the words", String(content.getBinary(made).data))
+        assertEquals("the words", String(content.getBinary(made).data.value))
     }
 
     @Test
@@ -248,8 +249,8 @@ class DoublesTest {
             listOf(UploadProgressStarted(totalBytes = 9), UploadProgressProgress(bytesUploaded = 9, totalBytes = 9), UploadProgressFinished(resourceId = made)),
             upload.progress.toList(),
         )
-        assertEquals("the words", String(content.getBinary(made).data))
-        content.seed(RESOURCE, ResourceRepresentation(data = "seeded".toByteArray(), contentType = "text/plain"))
+        assertEquals("the words", String(content.getBinary(made).data.value))
+        content.seed(RESOURCE, ResourceRepresentation(data = Binary("seeded".toByteArray()), contentType = "text/plain"))
         assertEquals("seeded", String(content.getBinaryStream(RESOURCE).stream.toList().single()))
         val missing = assertThrows<TransportError> { content.getAnnotations(ResourceId("res-9")) }
         assertEquals(TransportErrorCode.NotFound, missing.reason)

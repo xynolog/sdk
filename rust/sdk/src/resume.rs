@@ -31,8 +31,9 @@ use crate::client::XynologClient;
 use crate::locked;
 use crate::required::{fault_of, schema};
 use crate::storage::{SessionStorage, StorageChange, StorageSubscription};
-use crate::types::{LastEventIds, ResourceId};
+use crate::types::{LastEventIds, PersistedEventId, ResourceId};
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 type Gate = Box<dyn Fn() -> bool + Send + Sync>;
@@ -71,19 +72,21 @@ impl Coupling {
         let Some(Value::Object(places)) =
             stored.and_then(|stored| serde_json::from_str(stored).ok())
         else {
-            return LastEventIds::new();
+            return LastEventIds(BTreeMap::new());
         };
-        places
-            .into_iter()
-            .filter_map(|pair| {
-                let mut pair = Value::Object(serde_json::Map::from_iter([pair]));
-                if !holds_places(&mut pair) {
-                    return None;
-                }
-                serde_json::from_value::<LastEventIds>(pair).ok()
-            })
-            .flatten()
-            .collect()
+        LastEventIds(
+            places
+                .into_iter()
+                .filter_map(|pair| {
+                    let mut pair = Value::Object(serde_json::Map::from_iter([pair]));
+                    if !holds_places(&mut pair) {
+                        return None;
+                    }
+                    serde_json::from_value::<LastEventIds>(pair).ok()
+                })
+                .flat_map(|LastEventIds(places)| places)
+                .collect(),
+        )
     }
 
     /// Write what is remembered, when the gate allows it; once closing has
@@ -94,16 +97,16 @@ impl Coupling {
                 if !locked(&self.gate).as_ref().is_none_or(|gate| gate()) {
                     return Ok(());
                 }
-                std::mem::take(pending)
+                std::mem::take(&mut pending.0)
             }
-            Places::Closing(taken) => std::mem::take(taken),
+            Places::Closing(taken) => std::mem::take(&mut taken.0),
         };
         if reached.is_empty() {
             return Ok(());
         }
         self.storage.update(&self.key, &mut |stored| {
             let mut places = Coupling::stored(stored);
-            places.extend(reached.clone());
+            places.0.extend(reached.clone());
             // A map of strings always serializes.
             serde_json::to_string(&places).ok()
         })
@@ -123,7 +126,7 @@ impl CoupledBookmarks {
             coupling: Arc::new(Coupling {
                 storage,
                 key: key.to_owned(),
-                places: Mutex::new(Places::Noting(LastEventIds::new())),
+                places: Mutex::new(Places::Noting(LastEventIds(BTreeMap::new()))),
                 gate: Mutex::new(None),
             }),
         }
@@ -142,7 +145,9 @@ impl CoupledBookmarks {
             return;
         }
         if let Places::Noting(pending) = &mut *locked(&self.coupling.places) {
-            pending.insert(scope.clone(), event_id.to_owned());
+            pending
+                .0
+                .insert(scope.clone(), PersistedEventId(event_id.to_owned()));
         }
     }
 
@@ -154,9 +159,9 @@ impl CoupledBookmarks {
         let mut places = locked(&self.coupling.places);
         if let Places::Noting(pending) = &mut *places {
             let taken = if settled() {
-                std::mem::take(pending)
+                LastEventIds(std::mem::take(&mut pending.0))
             } else {
-                LastEventIds::new()
+                LastEventIds(BTreeMap::new())
             };
             *places = Places::Closing(taken);
         }
@@ -229,10 +234,12 @@ mod tests {
     const KEY: &str = "xynolog.lastEventId.kb-a";
 
     fn places(pairs: &[(&str, &str)]) -> LastEventIds {
-        pairs
-            .iter()
-            .map(|(scope, id)| (scope.parse().unwrap(), (*id).to_owned()))
-            .collect()
+        LastEventIds(
+            pairs
+                .iter()
+                .map(|(scope, id)| (scope.parse().unwrap(), PersistedEventId((*id).to_owned())))
+                .collect(),
+        )
     }
 
     #[test]
@@ -240,7 +247,7 @@ mod tests {
         let storage = Arc::new(InMemorySessionStorage::new());
         let bookmarks = CoupledBookmarks::new(storage.clone(), KEY);
         let caches = bookmarks.storage();
-        assert!(bookmarks.load().is_empty());
+        assert!(bookmarks.load().0.is_empty());
 
         bookmarks.save(&"res-1".parse().unwrap(), "p-res-1-7");
         bookmarks.save(&"res-1".parse().unwrap(), "p-res-1-8");
@@ -320,6 +327,7 @@ mod tests {
             assert!(
                 CoupledBookmarks::new(storage.clone(), KEY)
                     .load()
+                    .0
                     .is_empty(),
                 "{kept}"
             );

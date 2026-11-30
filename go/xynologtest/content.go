@@ -143,7 +143,7 @@ func (c *InMemoryContent) PutBinary(_ context.Context, request api.PutBinaryRequ
 			c.mu.Unlock()
 			return api.CreateResourceResponse{}, err
 		}
-		c.stored[resource] = api.ResourceRepresentation{Data: content, ContentType: request.Format}
+		c.stored[resource] = api.ResourceRepresentation{Data: api.Binary(content), ContentType: request.Format}
 		c.calls = append(c.calls, ContentCall{Operation: "putBinary", Put: &request})
 		c.mu.Unlock()
 		report(sent)

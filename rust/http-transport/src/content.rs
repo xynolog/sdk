@@ -31,6 +31,7 @@ use xynolog::gateway_http::{
 };
 use xynolog::transport::{BoxFuture, ContentTransport, Upload};
 use xynolog::types::AnchoredTextAnswer;
+use xynolog::types::Binary;
 use xynolog::types::GetAnnotationsResponse;
 use xynolog::types::GetResourceResponse;
 use xynolog::types::ResourceId;
@@ -283,7 +284,7 @@ impl ContentTransport for HttpContentTransport {
                     .await
                     .map_err(|error| self.shared.failed(interrupted(resource_id, &error)))?;
                 Ok(ResourceRepresentation {
-                    data: bytes,
+                    data: Binary(bytes),
                     content_type,
                 })
             })
@@ -440,6 +441,7 @@ fn interrupted(resource_id: &ResourceId, error: &reqwest::Error) -> TransportErr
 mod tests {
     use super::*;
     use xynolog::testing::as_id;
+    use xynolog::types::ByteSource;
 
     fn request() -> PutBinaryRequest {
         PutBinaryRequest {

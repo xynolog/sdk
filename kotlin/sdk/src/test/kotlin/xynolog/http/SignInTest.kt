@@ -27,6 +27,7 @@ import xynolog.errors.SignInErrorCode
 import xynolog.identifiers.UserId
 import xynolog.signin.MemorySignIn
 import xynolog.signin.SCRIPT_CLIENT_ID
+import xynolog.types.AccessToken
 import xynolog.types.DeviceCode
 import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
@@ -311,7 +312,7 @@ class SignInTest {
         val shown = mutableListOf<DeviceCode>()
         signInDevice(kb(realm), kept, TransportTiming()) { shown += it }
         assertEquals(listOf(DeviceCode(userCode = "ABCD-EFGH", verificationUri = "https://issuer.example/device", expiresIn = 600)), shown)
-        assertEquals(StoredSession(access, "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null), kept.held())
+        assertEquals(StoredSession(AccessToken(access), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null), kept.held())
         assertEquals(listOf("device-1", "device-1", "device-1"), realm.of("/token").map { it.form.getValue("device_code") })
     }
 
@@ -366,7 +367,7 @@ class SignInTest {
     fun signingOutRevokesAtTheIssuerAndForgets() = runBlocking {
         val realm = realm()
         realm.script("/revoke", Said(200, JsonObject(emptyMap())))
-        val kept = MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null))
+        val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null))
         signOut(kept, TransportTiming())
         assertEquals("refresh-1", realm.of("/revoke").single().form["token"])
         assertNull(kept.held())
@@ -376,7 +377,7 @@ class SignInTest {
     fun aSignOutTheIssuerRefusesStillForgets() = runBlocking {
         val realm = realm()
         realm.script("/revoke", error("server_error", 500))
-        val kept = MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null))
+        val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null))
         signOut(kept, TransportTiming())
         assertNull(kept.held())
     }
@@ -580,7 +581,7 @@ class SignInTest {
         assertTrue(failed.message.contains("no refresh token"), failed.message)
     }
 
-    private fun kept(realm: Realm, access: String) = MemorySignIn(StoredSession(access, "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+    private fun kept(realm: Realm, access: String) = MemorySignIn(StoredSession(AccessToken(access), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
 
     @Test
     fun aRenewalTheIssuerRefusesOutrightSaysSoInItsWords() = runBlocking {
@@ -735,7 +736,7 @@ class SignInTest {
         realm.script("/token", issued(tokenFor("access-2"), "refresh-2"))
         realm.script("/revoke", Said(200, JsonObject(emptyMap())))
         val access = tokenFor("access-1")
-        val kept = MemorySignIn(StoredSession(access, "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null))
+        val kept = MemorySignIn(StoredSession(AccessToken(access), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null))
         val http = CallersHttp()
         renewKept(kept, access, TransportTiming(), http)
         signOut(kept, TransportTiming(), http)
@@ -757,7 +758,7 @@ class SignInTest {
     @Test
     fun aKeptSignInIsReachedFromJavaThroughFutures() {
         val kept = MemorySignIn()
-        val held = StoredSession("access-1", "refresh-1", SCRIPT_CLIENT_ID, "https://issuer.example/token", null, null)
+        val held = StoredSession(AccessToken("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "https://issuer.example/token", null, null)
         kept.keepFuture(held).get()
         assertEquals(held, kept.heldFuture().get())
         assertEquals("access-2", kept.renewedFuture(held, "access-2", "refresh-2").get())
