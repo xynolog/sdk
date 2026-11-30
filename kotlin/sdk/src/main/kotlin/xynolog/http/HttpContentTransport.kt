@@ -23,7 +23,6 @@ import xynolog.identifiers.ResourceId
 import xynolog.telemetry.Telemetry
 import xynolog.telemetry.callersTrace
 import xynolog.telemetry.futureOf
-import xynolog.transport.ContentStream
 import xynolog.transport.ContentTransport
 import xynolog.transport.Events
 import xynolog.transport.Upload
@@ -34,6 +33,7 @@ import xynolog.types.GetResourceResponse
 import xynolog.types.OneOrMoreAgents
 import xynolog.types.PutBinaryRequest
 import xynolog.types.ResourceRepresentation
+import xynolog.types.ResourceRepresentationStream
 import xynolog.types.ResourceUpload
 import xynolog.types.UploadProgress
 import xynolog.types.UploadProgressFinished
@@ -215,12 +215,12 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     @JvmExposeBoxed
     override fun getBinaryFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = scope.futureOf { getBinary(resourceId) }
 
-    override suspend fun getBinaryStream(resourceId: ResourceId): ContentStream {
+    override suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream {
         BusLog.line(Logged.GET, "content", asked(resourceId, "stream"), null, null)
         return Telemetry.getting(resourceId, stream = true) { stream(resourceId) }
     }
 
-    private suspend fun stream(resourceId: ResourceId): ContentStream {
+    private suspend fun stream(resourceId: ResourceId): ResourceRepresentationStream {
         val (contentType, body) = arriving(resourceId)
         val pieces = flow {
             try {
@@ -235,11 +235,11 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
                 throw exchange.failed(TransportError.withoutResponse("${GET_RESOURCE_REPRESENTATION.method} ${GET_RESOURCE_REPRESENTATION.pathOf(resourceId)} ended before its bytes did: ${error.message}"))
             }
         }
-        return ContentStream(contentType, pieces, scope)
+        return ResourceRepresentationStream(stream = Events(pieces) {}, contentType = contentType)
     }
 
     @JvmExposeBoxed
-    override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ContentStream> = scope.futureOf { getBinaryStream(resourceId) }
+    override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = scope.futureOf { getBinaryStream(resourceId) }
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse {
         BusLog.line(Logged.GET, "content", asked(resourceId, "graph"), null, null)

@@ -116,8 +116,8 @@ val context = client.gather.annotation(resource, annotation).await().response
 val params = GenerationJobParams(title = "A summary", storageUri = "file://summary.md", context = context)
 client.yield.delegate(params).collect { event ->
     when (event) {
-        is JobProgressed -> println("${event.data.percentage}%")
-        is JobCompleted -> println("made ${event.data.result}")
+        is JobEvent.Progress -> println("${event.data.percentage}%")
+        is JobEvent.Complete -> println("made ${event.data.result}")
         else -> {}
     }
 }

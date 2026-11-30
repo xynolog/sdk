@@ -27,83 +27,8 @@ public final class xynolog/Delegation : kotlinx/coroutines/flow/Flow {
 	public fun collect (Lkotlinx/coroutines/flow/FlowCollector;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
-public final class xynolog/JobAttemptFailed : xynolog/JobEvent {
-	public fun <init> (Lxynolog/types/JobFailCommand;)V
-	public final fun component1 ()Lxynolog/types/JobFailCommand;
-	public final fun copy (Lxynolog/types/JobFailCommand;)Lxynolog/JobAttemptFailed;
-	public static synthetic fun copy$default (Lxynolog/JobAttemptFailed;Lxynolog/types/JobFailCommand;ILjava/lang/Object;)Lxynolog/JobAttemptFailed;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getData ()Lxynolog/types/JobFailCommand;
-	public fun getKind ()Lxynolog/types/JobEventKind;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class xynolog/JobCompleted : xynolog/JobEvent {
-	public fun <init> (Lxynolog/types/JobCompleteCommand;)V
-	public final fun component1 ()Lxynolog/types/JobCompleteCommand;
-	public final fun copy (Lxynolog/types/JobCompleteCommand;)Lxynolog/JobCompleted;
-	public static synthetic fun copy$default (Lxynolog/JobCompleted;Lxynolog/types/JobCompleteCommand;ILjava/lang/Object;)Lxynolog/JobCompleted;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getData ()Lxynolog/types/JobCompleteCommand;
-	public fun getKind ()Lxynolog/types/JobEventKind;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class xynolog/JobCreated : xynolog/JobEvent {
-	public fun <init> (Lxynolog/types/JobCreatedResultResponse;)V
-	public final fun component1 ()Lxynolog/types/JobCreatedResultResponse;
-	public final fun copy (Lxynolog/types/JobCreatedResultResponse;)Lxynolog/JobCreated;
-	public static synthetic fun copy$default (Lxynolog/JobCreated;Lxynolog/types/JobCreatedResultResponse;ILjava/lang/Object;)Lxynolog/JobCreated;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getData ()Lxynolog/types/JobCreatedResultResponse;
-	public fun getKind ()Lxynolog/types/JobEventKind;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class xynolog/JobEvent {
-	public abstract fun getKind ()Lxynolog/types/JobEventKind;
-}
-
-public final class xynolog/JobProgressed : xynolog/JobEvent {
-	public fun <init> (Lxynolog/types/JobProgress;)V
-	public final fun component1 ()Lxynolog/types/JobProgress;
-	public final fun copy (Lxynolog/types/JobProgress;)Lxynolog/JobProgressed;
-	public static synthetic fun copy$default (Lxynolog/JobProgressed;Lxynolog/types/JobProgress;ILjava/lang/Object;)Lxynolog/JobProgressed;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getData ()Lxynolog/types/JobProgress;
-	public fun getKind ()Lxynolog/types/JobEventKind;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class xynolog/JobRefused : xynolog/JobEvent {
-	public fun <init> (Lxynolog/RefusedFrame;)V
-	public final fun component1 ()Lxynolog/RefusedFrame;
-	public final fun copy (Lxynolog/RefusedFrame;)Lxynolog/JobRefused;
-	public static synthetic fun copy$default (Lxynolog/JobRefused;Lxynolog/RefusedFrame;ILjava/lang/Object;)Lxynolog/JobRefused;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getData ()Lxynolog/RefusedFrame;
-	public fun getKind ()Lxynolog/types/JobEventKind;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class xynolog/RefusedFrame {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/FrameRefusalReason;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Lxynolog/types/FrameRefusalReason;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/FrameRefusalReason;)Lxynolog/RefusedFrame;
-	public static synthetic fun copy$default (Lxynolog/RefusedFrame;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/FrameRefusalReason;ILjava/lang/Object;)Lxynolog/RefusedFrame;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getChannel ()Ljava/lang/String;
-	public final fun getMember ()Ljava/lang/String;
-	public final fun getReason ()Lxynolog/types/FrameRefusalReason;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
+public final class xynolog/DelegationKt {
+	public static final fun getKind (Lxynolog/types/JobEvent;)Lxynolog/types/JobEventKind;
 }
 
 public final class xynolog/Running : kotlinx/coroutines/flow/Flow {
@@ -301,40 +226,8 @@ public abstract interface class xynolog/cache/CachePersister {
 	public abstract fun save (Ljava/util/Map;)V
 }
 
-public abstract interface class xynolog/cache/CacheState {
-	public abstract fun getStatus ()Lxynolog/types/CacheStatus;
-}
-
-public final class xynolog/cache/CacheState$Failed : xynolog/cache/CacheState {
-	public fun <init> (Ljava/lang/Exception;)V
-	public final fun component1 ()Ljava/lang/Exception;
-	public final fun copy (Ljava/lang/Exception;)Lxynolog/cache/CacheState$Failed;
-	public static synthetic fun copy$default (Lxynolog/cache/CacheState$Failed;Ljava/lang/Exception;ILjava/lang/Object;)Lxynolog/cache/CacheState$Failed;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getError ()Ljava/lang/Exception;
-	public fun getStatus ()Lxynolog/types/CacheStatus;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class xynolog/cache/CacheState$Pending : xynolog/cache/CacheState {
-	public static final field INSTANCE Lxynolog/cache/CacheState$Pending;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getStatus ()Lxynolog/types/CacheStatus;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class xynolog/cache/CacheState$Ready : xynolog/cache/CacheState {
-	public fun <init> (Ljava/lang/Object;)V
-	public final fun component1 ()Ljava/lang/Object;
-	public final fun copy (Ljava/lang/Object;)Lxynolog/cache/CacheState$Ready;
-	public static synthetic fun copy$default (Lxynolog/cache/CacheState$Ready;Ljava/lang/Object;ILjava/lang/Object;)Lxynolog/cache/CacheState$Ready;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getStatus ()Lxynolog/types/CacheStatus;
-	public final fun getValue ()Ljava/lang/Object;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
+public final class xynolog/cache/CacheStateKt {
+	public static final fun getStatus (Lxynolog/types/CacheState;)Lxynolog/types/CacheStatus;
 }
 
 public final class xynolog/cache/Cached : kotlinx/coroutines/flow/Flow {
@@ -1680,12 +1573,6 @@ public final class xynolog/testing/TestSessionOptions {
 public abstract interface class xynolog/transport/Carried {
 	public abstract fun getChannel ()Ljava/lang/String;
 	public abstract fun getCorrelationId ()Ljava/lang/String;
-}
-
-public final class xynolog/transport/ContentStream {
-	public final fun asPublisher ()Ljava/util/concurrent/Flow$Publisher;
-	public final fun getBytes ()Lxynolog/transport/Events;
-	public final fun getContentType ()Ljava/lang/String;
 }
 
 public abstract interface class xynolog/transport/ContentTransport : java/lang/AutoCloseable {

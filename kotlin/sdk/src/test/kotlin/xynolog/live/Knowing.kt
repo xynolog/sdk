@@ -28,7 +28,6 @@ import xynolog.bus.OPERATIONS
 import xynolog.cache.CacheQuery
 import xynolog.cache.CacheRefreshTrigger
 import xynolog.cache.CacheRefreshWhen
-import xynolog.cache.CacheState
 import xynolog.cache.Cached
 import xynolog.errors.XynologError
 import xynolog.identifiers.AnnotationId
@@ -36,7 +35,6 @@ import xynolog.identifiers.ResourceId
 import xynolog.storage.CachePersistence
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
-import xynolog.transport.ContentStream
 import xynolog.transport.ContentTransport
 import xynolog.transport.Events
 import xynolog.transport.Frame
@@ -48,11 +46,13 @@ import xynolog.transport.Transport
 import xynolog.transport.Upload
 import xynolog.transport.Watched
 import xynolog.types.AnchoredTextAnswer
+import xynolog.types.CacheState
 import xynolog.types.ConnectionState
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.PutBinaryRequest
 import xynolog.types.ResourceRepresentation
+import xynolog.types.ResourceRepresentationStream
 import xynolog.types.wireJson
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -249,9 +249,9 @@ internal class KbContent(private val answered: Boolean = true) : ContentTranspor
 
     override fun getBinaryFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = unasked()
 
-    override suspend fun getBinaryStream(resourceId: ResourceId): ContentStream = unasked()
+    override suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream = unasked()
 
-    override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ContentStream> = unasked()
+    override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = unasked()
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse = unasked()
 

@@ -8,8 +8,10 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonContentPolymorphicSerializer
 import kotlinx.serialization.json.JsonDecoder
@@ -177,6 +179,55 @@ internal open class SignatureUnionSerializer<T : Any>(
         }
 
         override fun serialize(encoder: Encoder, value: T): Unit = throw SerializationException(message)
+    }
+}
+
+/**
+ * A member of a union its tag tells apart: the tag's [value] that names it, how a value of the union is [narrowed] to
+ * it, and its [serializer], which reads and writes its other members.
+ */
+internal class Tagged<T, V : T>(
+    val value: String,
+    private val narrowed: (T) -> V?,
+    private val serializer: KSerializer<V>,
+) {
+    fun decoded(json: Json, element: JsonElement): T = json.decodeFromJsonElement(serializer, element)
+
+    /** [member]'s own members, written; null when it is no value of this one. */
+    fun encoded(json: Json, member: T): JsonElement? = narrowed(member)?.let { json.encodeToJsonElement(serializer, it) }
+}
+
+/**
+ * A union its [tag] tells apart, each of its [variants] written as the tag's value beside the variant's own members:
+ * decoded, the tag taken away, as the one of its [members] that [member] finds, and refused as
+ * [SignatureUnionSerializer] refuses.
+ */
+internal open class TaggedUnionSerializer<T : Any>(
+    union: KClass<*>,
+    private val tag: String,
+    private val members: List<List<Signature>>,
+    private val variants: List<Tagged<T, *>>,
+) : KSerializer<T> {
+    private val union: String = union.simpleName ?: throw IllegalArgumentException("$union has no name")
+
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor(serialNameOf(union))
+
+    override fun deserialize(decoder: Decoder): T {
+        val json = decoder as? JsonDecoder ?: throw SerializationException("a $union is read from JSON alone")
+        val element = json.decodeJsonElement()
+        val (at, found) = member(element, members) ?: throw SerializationException(noneOf(union, members))
+        val variant = variants[at]
+        val read = variant.decoded(json.json, JsonObject(element.jsonObject - tag))
+        return when (found) {
+            Found.ADMITTED -> read
+            Found.NAMED -> throw SerializationException("a $union its member ${variant.value} does not admit")
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: T) {
+        val json = encoder as? JsonEncoder ?: throw SerializationException("a $union is written as JSON alone")
+        val (variant, own) = variants.firstNotNullOf { candidate -> candidate.encoded(json.json, value)?.let { candidate to it } }
+        json.encodeJsonElement(JsonObject(mapOf(tag to JsonPrimitive(variant.value)) + own.jsonObject))
     }
 }
 
