@@ -4,15 +4,9 @@ type endpoint = [ `KbEndpoint ] Models.t
 
 type knowledge_base = [ `KnowledgeBase ] Models.t
 
-type storage = {
-  read : string -> string option;
-  write : string -> string -> unit;
-  remove : string -> unit;
-}
-
 type session_factory_options = {
   kb : knowledge_base;
-  storage : storage;
+  storage : Storage.t;
   signals : State_units.Session_signals.t;
 }
 
@@ -26,7 +20,9 @@ type session_factory =
     makes the [signals] it is handed for the session. *)
 
 type xynolog_browser_config = {
-  storage : storage;
+  storage : Storage.t;
+      (** Where the registry keeps what it knows, and its sessions what they
+          keep: its [update] must commit atomically across writers. *)
   clock : Clock.t;
   transport_timing : Client_timing.transport;
       (** Bounds each request to the issuer, and steps a kept session's renewal
@@ -52,9 +48,7 @@ type sign_in_error =
   | Sign_in of Error_codes.Sign_in.t
   | Identity of Error_codes.Kb_identity.t
 
-val new_xynolog_browser :
-  ?storage:Storage.t -> xynolog_browser_config -> xynolog_browser
-
+val new_xynolog_browser : xynolog_browser_config -> xynolog_browser
 val same_place : endpoint -> endpoint -> bool
 val knowledge_bases : xynolog_browser -> knowledge_base list
 val active_id : xynolog_browser -> string option
@@ -64,6 +58,11 @@ val record_sign_in :
   xynolog_browser ->
   Records.Signed_in.t ->
   (Records.Sign_in_outcome.t, sign_in_error) result
+(** Keeps the sign-in in place of the one stored, and makes its knowledge base
+    the active one, closing the active session. A new sign-in names nobody until
+    its gateway names them, so then every key of the person the replaced one
+    named is deleted (protocol/specs/src/session/persisted-cases.json,
+    [forget]). *)
 
 val describe_connection :
   Client.t -> (Records.Connection_identity.t, Error_codes.Kb_identity.t) result
@@ -100,12 +99,17 @@ val close : xynolog_browser -> unit
     flush meets is said on [errors], and then ends [errors]. *)
 
 val sign_out : xynolog_browser -> string -> unit
-val session_status : xynolog_browser -> string -> Enums.Kb_session_status.t
+(** Forgets a knowledge base's stored sign-in and, when it is active, closes its
+    session. Then every key of the person the sign-in named is deleted, once the
+    client has closed, so nothing its closing writes is left. *)
 
-val http_session_factory :
-  (session_factory_options ->
-  (State_units.Session.t, Client.session_error) result) ->
-  session_factory
+val remove : xynolog_browser -> string -> unit
+(** Forgets a knowledge base: its entry, its stored sign-in, what was open in it
+    and the resource last viewed there. When it was active, its session is
+    closed and the first of the others becomes active, or none. Then every key
+    of the person its sign-in named is deleted, as [sign_out] does. *)
+
+val session_status : xynolog_browser -> string -> Enums.Kb_session_status.t
 
 val sort_open_resources :
   Records.Open_resource.t list -> Records.Open_resource.t list
@@ -121,11 +125,18 @@ val open_resources_by_kb_key : string
 val last_viewed_resource_by_kb_key : string
 val session_key : string -> string
 val kb_of_session_key : string -> string option
-val stored_session : storage -> string -> Records.Stored_session.t option
-val store_session : storage -> string -> Records.Stored_session.t -> unit
-val clear_stored_session : storage -> string -> unit
-val load_knowledge_bases : storage -> knowledge_base list
-val save_knowledge_bases : storage -> knowledge_base list -> unit
+val stored_session : Storage.t -> string -> Records.Stored_session.t option
+
+val store_session : Storage.t -> string -> Records.Stored_session.t -> unit
+(** Keeps a sign-in for a knowledge base in place of the one stored, then
+    deletes every key of the person the replaced one named. *)
+
+val clear_stored_session : Storage.t -> string -> unit
+(** Forgets the sign-in stored for a knowledge base, then deletes every key of
+    the person it named. *)
+
+val load_knowledge_bases : Storage.t -> knowledge_base list
+val save_knowledge_bases : Storage.t -> knowledge_base list -> unit
 
 val open_resources :
   xynolog_browser -> kb_id:string -> Records.Open_resource.t list
@@ -140,28 +151,82 @@ val pending_authorization_key : string
 type kept_sign_in = {
   held : unit -> Records.Stored_session.t option;
   keep : Records.Stored_session.t -> unit;
-  forget : unit -> unit;
+      (** Keeps a sign-in in place of whatever was kept, and forgets the person
+          the one it replaced named. *)
+  renewed :
+    Records.Stored_session.t -> access:string -> refresh:string -> string option;
+      (** Keeps the tokens a renewal of the sign-in read issued, against what is
+          kept now, keeping the person it names, and is the access token kept
+          then. When what is kept no longer holds the tokens read, it was
+          renewed or replaced meanwhile: that stands, and its access token is
+          given. None when nothing is kept. *)
+  record_person_key : access:string -> person_key:string -> bool;
+      (** Records the key of the person the gateway said [access] is on the
+          sign-in kept now, as one step, while it holds [access] and names
+          nobody. Whether it names that person afterwards. *)
+  forget : holding:string -> unit;
+      (** Forgets the sign-in while its access token is [holding], and every key
+          of the person it named. *)
 }
+(** A knowledge base's sign-in, as its sessions keep it. *)
 
-val kept_in : storage -> string -> kept_sign_in
+val kept_in : Storage.t -> string -> kept_sign_in
+(** The sign-in a registry keeps for a knowledge base in a storage, each change
+    made as one update of it. *)
 
 val renew_kept :
-  xynolog_browser ->
+  kept_sign_in ->
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
   http:Oauth.http ->
-  string ->
   holding:string option ->
   Session.renewal
-(** Renew the sign-in kept for a knowledge base, handed the token the renewal
-    renews (protocol/specs/src/sign-in-store/README.md, Renewing it). *)
-
-val forget_rejected : xynolog_browser -> string -> string -> unit
-(** Forget the sign-in kept for a knowledge base while its access token is the
-    one the gateway rejected. *)
+(** Renew a kept sign-in, handed the token the renewal renews
+    (protocol/specs/src/sign-in-store/README.md, Renewing it). [timing] bounds
+    the request to the issuer. A refusal forgets the sign-in while it still
+    holds the token read. *)
 
 val start_kept_session :
-  xynolog_browser -> sw:Eio.Switch.t -> http:Oauth.http -> string -> Session.t
-(** A session over the sign-in kept for a knowledge base: [renew_kept] renews it
-    and [forget_rejected] is told each token the gateway rejects. *)
+  kept_sign_in ->
+  sw:Eio.Switch.t ->
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
+  http:Oauth.http ->
+  Session.t
+(** A session over a kept sign-in: [renew_kept] renews it, and each token the
+    gateway rejects forgets it while it still holds that token. *)
+
+val http_session_factory :
+  sw:Eio.Switch.t ->
+  clock:Clock.t ->
+  client_timing:Client_timing.client ->
+  transport_timing:Client_timing.transport ->
+  http:Oauth.http ->
+  call:
+    (gateway:string ->
+    sw:Eio.Switch.t ->
+    meth:string ->
+    path:string ->
+    headers:(string * string) list ->
+    body:Eio.Flow.source_ty Eio.Resource.t ->
+    int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->
+  fresh_id:(unit -> string) ->
+  session_factory
+(** Builds each knowledge base's session over its gateway: [call] makes one
+    request of the gateway whose URL it is handed, as {!Client.connect}'s does,
+    and [http] each of the issuer, which renews the sign-in [kept_in] keeps in
+    the registry's storage. The session asks who its token is, and its identity
+    is read with {!describe_connection}. Its client keeps the persisted queries
+    and the stream's places for the person the gateway names, under the
+    knowledge base's id and their key, which the stored sign-in records
+    (protocol/specs/src/session/persisted-cases.json): from the start when the
+    stored sign-in names them, otherwise once the gateway names them and the
+    sign-in records it. Each write is made only while the stored sign-in names
+    that person, checked and made as one step: once a write finds it forgotten,
+    or naming nobody or another person, here or by another context, the client
+    writes nothing more there. The session's own forget of its sign-in stops
+    what its client keeps first. A knowledge base not reached over HTTP, or
+    whose host is no host's name, is refused as session.construct-failed. *)
 
 val begin_sign_in :
   xynolog_browser ->

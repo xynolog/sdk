@@ -711,8 +711,8 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
              its close seals the stream's places." );
         ( Ocaml,
           Absent
-            "OCaml's client keeps no stream places beside its caches, so its \
-             close asks no cache whether it is fetching." );
+            "OCaml's is Live_query.quiet, asked of every kept query at once: \
+             the client reads it as each write notes the stream's places." );
         ( Swift,
           Absent
             "A Swift cache counts each fetch in the work under way of what \

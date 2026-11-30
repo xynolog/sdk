@@ -675,13 +675,7 @@ let sign_in () =
       ~jitter:(Random.State.make [| 1 |])
   in
   let values = Hashtbl.create 8 in
-  let storage : R.storage =
-    {
-      read = Hashtbl.find_opt values;
-      write = Hashtbl.replace values;
-      remove = Hashtbl.remove values;
-    }
-  in
+  let storage = Table_storage.make values in
   let serial = ref 0 in
   let browser =
     R.new_xynolog_browser
@@ -753,22 +747,15 @@ let redirect () =
       ~jitter:(Random.State.make [| 1 |])
   in
   let data = Hashtbl.create 4 in
-  let storage : R.storage =
-    {
-      read = Hashtbl.find_opt data;
-      write = Hashtbl.replace data;
-      remove = Hashtbl.remove data;
-    }
-  in
   let takes = ref 0 in
-  let atomic_storage =
-    Storage.make ~get:storage.read
+  let storage =
+    Storage.make ~get:(Hashtbl.find_opt data)
       ~update:(fun key change ->
-        match change (storage.read key) with
-        | Some value -> storage.write key value
+        match change (Hashtbl.find_opt data key) with
+        | Some value -> Hashtbl.replace data key value
         | None ->
             if key = R.pending_authorization_key then incr takes;
-            storage.remove key)
+            Hashtbl.remove data key)
       ()
   in
   let config : R.xynolog_browser_config =
@@ -815,7 +802,7 @@ let redirect () =
       String.make length (Char.chr !count)
     in
     R.begin_sign_in
-      (R.new_xynolog_browser ~storage:atomic_storage config)
+      (R.new_xynolog_browser config)
       ~http ~issuer:"https://issuer.example" ~random ~redirect_uri:origin
       ~target:
         (decode Models.http_endpoint
@@ -828,9 +815,7 @@ let redirect () =
     Ok description
   in
   let complete ?(describe = described) callback =
-    R.complete_sign_in
-      (R.new_xynolog_browser ~storage:atomic_storage config)
-      ~http ~callback ~describe
+    R.complete_sign_in (R.new_xynolog_browser config) ~http ~callback ~describe
   in
   let location = begin_ () in
   let state = Option.get (Uri.get_query_param location "state") in
@@ -883,13 +868,7 @@ let census ~what schema written reads =
         (reads (List.remove_assoc member written)))
     members
 
-let hashtable_storage () : R.storage =
-  let values = Hashtbl.create 4 in
-  {
-    read = Hashtbl.find_opt values;
-    write = Hashtbl.replace values;
-    remove = Hashtbl.remove values;
-  }
+let hashtable_storage () = Table_storage.make (Hashtbl.create 4)
 
 let stored_session_census () =
   let storage = hashtable_storage () in
@@ -904,11 +883,11 @@ let stored_session_census () =
     };
   let key = R.session_key "kb-1" in
   let written =
-    J.to_assoc (Yojson.Safe.from_string (Option.get (storage.read key)))
+    J.to_assoc (Yojson.Safe.from_string (Option.get (Storage.get storage key)))
   in
   census ~what:"a stored session"
     Protocol_cases.Session_stored_session_schema.schema written (fun fields ->
-      storage.write key (Yojson.Safe.to_string (`Assoc fields));
+      Storage.set storage key (Yojson.Safe.to_string (`Assoc fields));
       R.stored_session storage "kb-1" <> None)
 
 let open_resource_census () =
@@ -942,16 +921,69 @@ let open_resource_census () =
   let key = R.open_resources_by_kb_key in
   let written =
     match
-      field "kb-1" (Yojson.Safe.from_string (Option.get (storage.read key)))
+      field "kb-1"
+        (Yojson.Safe.from_string (Option.get (Storage.get storage key)))
     with
     | `List [ `Assoc fields ] -> fields
     | _ -> Alcotest.fail "the open resource is not written as one object"
   in
   census ~what:"an open resource"
     Protocol_cases.Session_open_resource_schema.schema written (fun fields ->
-      storage.write key
+      Storage.set storage key
         (Yojson.Safe.to_string (`Assoc [ ("kb-1", `List [ `Assoc fields ]) ]));
       R.open_resources browser ~kb_id:"kb-1" <> [])
+
+(* A storage that refuses a write leaves the registry usable: the refusal
+   reaches the caller, and the next call that writes is made. *)
+let refused_write () =
+  Eio_mock.Backend.run @@ fun () ->
+  let table = hashtable_storage () in
+  let refused = ref 0 in
+  let storage =
+    Storage.make ~get:(Storage.get table)
+      ~update:(fun key change ->
+        if key = R.open_resources_by_kb_key && !refused = 0 then (
+          incr refused;
+          failwith "full")
+        else Storage.update table key change)
+      ()
+  in
+  let browser =
+    R.new_xynolog_browser
+      {
+        storage;
+        clock =
+          Clock.make
+            ~monotonic:(Eio_mock.Clock.Mono.make ())
+            ~wall:(Eio_mock.Clock.make ())
+            ~jitter:(Random.State.make [| 1 |]);
+        transport_timing = Client_timing.transport_defaults;
+        fresh_id = (fun () -> "kb-1");
+        factory = (fun _ -> assert false);
+      }
+  in
+  let opened : Records.Open_resource.t =
+    {
+      id = "res-1";
+      name = "A resource";
+      opened_at = 1;
+      order = 0;
+      media_type = None;
+      storage_uri = None;
+    }
+  in
+  Alcotest.check_raises "the refusal reaches the caller" (Failure "full")
+    (fun () -> R.set_open_resources browser ~kb_id:"kb-1" [ opened ]);
+  R.set_open_resources browser ~kb_id:"kb-1" [ opened ];
+  Alcotest.(check (list string))
+    "the next write is made" [ "res-1" ]
+    (List.map
+       (fun (resource : Records.Open_resource.t) -> resource.id)
+       (R.open_resources browser ~kb_id:"kb-1"));
+  R.set_last_viewed browser ~kb_id:"kb-1" (Some "res-1");
+  Alcotest.(check (option string))
+    "and the one after" (Some "res-1")
+    (R.last_viewed browser ~kb_id:"kb-1")
 
 let session_unit startup () =
   Eio_mock.Backend.run @@ fun () ->
@@ -963,13 +995,7 @@ let session_unit startup () =
       ~jitter:(Random.State.make [| 1 |])
   in
   let data = Hashtbl.create 4 in
-  let storage : R.storage =
-    {
-      read = Hashtbl.find_opt data;
-      write = Hashtbl.replace data;
-      remove = Hashtbl.remove data;
-    }
-  in
+  let storage = Table_storage.make data in
   let browser =
     R.new_xynolog_browser
       {
@@ -1024,7 +1050,10 @@ let session_unit startup () =
       assert (List.assoc "refresh_token" request.form = "rotated");
       (400, {|{"error":"invalid_grant"}|}))
   in
-  let credentials = R.start_kept_session browser ~sw ~http:issuer "kb" in
+  let credentials =
+    R.start_kept_session kept ~sw ~clock
+      ~timing:Client_timing.transport_defaults ~http:issuer
+  in
   let asks = ref 0 in
   let call ~sw:_ ~meth:_ ~path ~headers ~body:_ =
     match path with
@@ -2043,13 +2072,7 @@ let errors_identity : Records.Connection_identity.t =
 
 let errors_browser ~clock factory =
   let values = Hashtbl.create 4 in
-  let storage : R.storage =
-    {
-      read = Hashtbl.find_opt values;
-      write = Hashtbl.replace values;
-      remove = Hashtbl.remove values;
-    }
-  in
+  let storage = Table_storage.make values in
   R.save_knowledge_bases storage [ errors_kb ];
   R.new_xynolog_browser
     {
@@ -2295,15 +2318,9 @@ let registry_activation (row : Registry_cases.activations_item) () =
          ])
   in
   let values = Hashtbl.create 4 in
-  let storage : R.storage =
-    {
-      read = Hashtbl.find_opt values;
-      write = Hashtbl.replace values;
-      remove = Hashtbl.remove values;
-    }
-  in
+  let storage = Table_storage.make values in
   R.save_knowledge_bases storage (List.map kb row.registered);
-  Option.iter (storage.write R.active_key) row.active;
+  Option.iter (Storage.set storage R.active_key) row.active;
   let kept = List.sort compare (List.of_seq (Hashtbl.to_seq values)) in
   let built = ref [] in
   let factory (options : R.session_factory_options) =
@@ -2593,6 +2610,8 @@ let () =
             stored_session_census;
           Alcotest.test_case "an open resource is the table's" `Quick
             open_resource_census;
+          Alcotest.test_case "a refused write leaves the registry usable" `Quick
+            refused_write;
           Alcotest.test_case "session unit and durable renewal" `Quick
             (session_unit `Accept);
           Alcotest.test_case "startup refuses once then confirms" `Quick

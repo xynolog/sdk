@@ -602,19 +602,12 @@ let real_delivery () =
             description;
           } ));
   let factory = Testing.factory scripted in
-  let registry_storage : Registry.storage =
-    {
-      read = Storage.get storage;
-      write = Storage.set storage;
-      remove = Storage.delete storage;
-    }
-  in
   let signals = State_units.Session_signals.make () in
   check
-    (Result.is_ok (factory { kb; storage = registry_storage; signals }))
+    (Result.is_ok (factory { kb; storage; signals }))
     "scripted factory builds a session";
   check
-    (Result.is_error (factory { kb; storage = registry_storage; signals }))
+    (Result.is_error (factory { kb; storage; signals }))
     "unscripted factory input fails";
   let bus = Client.subscription client in
   let rec await_open () =

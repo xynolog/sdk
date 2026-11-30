@@ -580,15 +580,7 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
             [
               "kotlin/sdk/src/test/kotlin/xynolog/registry/PersistedCasesTest.kt";
             ]
-      | Ocaml ->
-          Not_yet_reached
-            "OCaml's client keeps each persisted query and the stream's places \
-             under these keys when it is given a \
-             Storage_persister.persistence, but its registry gives none: it is \
-             to keep for the person its gateway names, with personKey on the \
-             stored session, forgetting that deletes every key of the person, \
-             a replaced sign-in forgetting the person it named, and the check \
-             before each write of a session the SDK builds."
+      | Ocaml -> Run_by [ "ocaml/sdk/test/persisted_cases.ml" ]
       | Swift ->
           Run_by [ "swift/sdk/Tests/XynologTests/PersistedCasesTests.swift" ] );
     ( "session/registry-cases.json",

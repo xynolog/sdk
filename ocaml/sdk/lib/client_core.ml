@@ -1,21 +1,11 @@
 open Eio.Std
 include Client_record
 
-let connect ~client_timing ~transport_timing ?telemetry ?restore ?save
-    ?persistence ~sw ~clock ~session ~client_id ~key ~call ~global ~on_event ()
-    =
-  let kept =
-    match (persistence, restore, save) with
-    | Some persistence, None, None ->
-        Some (persistence, Kept_cache.make persistence ~clock)
-    | None, _, _ -> None
-    | _ -> invalid_arg "choose either a cache persistence or individual hooks"
-  in
-  let restore =
-    match kept with
-    | Some (_, cache) -> Some (Kept_cache.restore cache)
-    | None -> restore
-  in
+let connect ~client_timing ~transport_timing ?telemetry ?persistence ~sw ~clock
+    ~session ~client_id ~key ~call ~global ~on_event () =
+  (* Where the client keeps what its kept queries hold, and the stream's
+     places: none until it is given a person to keep for. *)
+  let kept = ref None in
   let said = Kept_for_first_reader.make () in
   let report failure =
     Kept_for_first_reader.say said (Transport_failure failure)
@@ -63,85 +53,87 @@ let connect ~client_timing ~transport_timing ?telemetry ?restore ?save
     deliver frame
   in
   let bus =
-    Subscription.start ~timing:transport_timing ?telemetry
-      ?positions:
-        (Option.map
-           (fun (persistence, _) ->
-             Kept_places.load persistence.Storage_persister.storage
-               (Storage_persister.last_event_id_key persistence))
-           kept)
-      ~sw ~clock ~client_id ~global ~scopes:[] ~connect ~on_event ()
+    Subscription.start ~timing:transport_timing ?telemetry ~sw ~clock ~client_id
+      ~global ~scopes:[] ~connect ~on_event ()
   in
   let delegation =
     Delegation.make ~timing:client_timing ~sw ~clock ~subscription:bus ~http
       ~client_id ~correlation_id:key ()
   in
   follower := Some delegation;
-  let save, flush_cache =
-    match kept with
-    | None -> (save, ignore)
-    | Some (persistence, cache) ->
-        let task = State_task.make () in
-        (* protocol/contract/CACHE-SEMANTICS.md, B17: a storage's write
-           returns or throws, and a write it refuses stays owed. *)
-        let refused refusal =
-          Kept_for_first_reader.say said
-            (Own
-               {
-                 code = Error_codes.Session.Save_refused;
-                 message =
-                   "The storage refused a write of what the client keeps: "
-                   ^ Printexc.to_string refusal;
-               })
-        in
-        (* Where the stream was, while no kept query has a fetch in flight
-           and no refetch is owed (session/stored.json,
-           lastEventIdKeyPrefix): none otherwise. *)
-        let places () =
-          match !live with
-          | Some queries
-            when Live_query.quiet queries ~kept:(Kept_cache.keeps cache) ->
-              Subscription.positions bus
-          | _ -> []
-        in
-        (* Writes each kept query's document that owes a save, then, when
-           every one was written, the places noted with them: so the places
-           never lead what the queries keep. *)
-        let flush places =
-          if Kept_cache.owed cache then
-            match Kept_cache.write cache with
-            | [] -> (
-                try
-                  Kept_places.write persistence.Storage_persister.storage
-                    (Storage_persister.last_event_id_key persistence)
-                    places
-                with
-                | Eio.Cancel.Cancelled _ as cancelled -> raise cancelled
-                | refusal -> refused refusal)
-            | refusals -> List.iter refused refusals
-        in
-        let schedule ((name, _, _) as key) value =
-          if Kept_cache.keeps cache name then (
-            Kept_cache.note cache key value;
-            let due =
-              State_task.deadline clock Client_timing.save_debounce_ms
-            in
-            State_task.replace task ~sw (fun current ->
-                Clock.sleep_until clock due;
-                if current () then flush (places ())))
-        in
-        ( Some schedule,
-          fun () ->
-            (* Read once, before the queries are disposed. *)
-            let places = places () in
-            State_task.dispose task;
-            flush places )
+  let task = State_task.make () in
+  (* protocol/contract/CACHE-SEMANTICS.md, B17: a storage's write returns or
+     throws, and a write it refuses stays owed. *)
+  let refused refusal =
+    Kept_for_first_reader.say said
+      (Own
+         {
+           code = Error_codes.Session.Save_refused;
+           message =
+             "The storage refused a write of what the client keeps: "
+             ^ Printexc.to_string refusal;
+         })
+  in
+  (* Where the stream was, while no kept query has a fetch in flight and no
+     refetch is owed (session/stored.json, lastEventIdKeyPrefix): none
+     otherwise. *)
+  let places () =
+    match (!live, !kept) with
+    | Some queries, Some (_, cache)
+      when Live_query.quiet queries ~kept:(Kept_cache.keeps cache) ->
+        Subscription.positions bus
+    | _ -> []
+  in
+  (* Writes each kept query's document that owes a save, then, when every one
+     was written, the places noted with them: so the places never lead what
+     the queries keep. *)
+  let flush places =
+    match !kept with
+    | Some (persistence, cache) when Kept_cache.owed cache -> (
+        match Kept_cache.write cache with
+        | [] -> (
+            try
+              Kept_places.write persistence.Storage_persister.storage
+                (Storage_persister.last_event_id_key persistence)
+                places
+            with
+            | Eio.Cancel.Cancelled _ as cancelled -> raise cancelled
+            | refusal -> refused refusal)
+        | refusals -> List.iter refused refusals)
+    | _ -> ()
+  in
+  let restore key =
+    Option.bind !kept (fun (_, cache) -> Kept_cache.restore cache key)
+  in
+  let save ((name, _, _) as key) value =
+    match !kept with
+    | Some (_, cache) when Kept_cache.keeps cache name ->
+        Kept_cache.note cache key value;
+        let due = State_task.deadline clock Client_timing.save_debounce_ms in
+        State_task.replace task ~sw (fun current ->
+            Clock.sleep_until clock due;
+            if current () then flush (places ()))
+    | _ -> ()
+  in
+  let flush_cache () =
+    (* Read once, before the queries are disposed. *)
+    let places = places () in
+    State_task.dispose task;
+    flush places
+  in
+  let keep persistence =
+    if Option.is_none !kept then (
+      kept := Some (persistence, Kept_cache.make persistence ~clock);
+      Subscription.take_up_places bus
+        (Kept_places.load persistence.Storage_persister.storage
+           (Storage_persister.last_event_id_key persistence)))
   in
   let cache =
-    Client_query.make ~timing:client_timing ?restore ?save ~sw ~clock ~bus ~http
+    Client_query.make ~timing:client_timing ~restore ~save ~sw ~clock ~bus ~http
       ~client_id ~key ()
   in
   live := Some cache;
+  Option.iter keep persistence;
   Fiber.fork_daemon ~sw (fun () ->
       let rec monitor previous dropped =
         match Subscription.await_state_change bus ~from:previous with
@@ -164,6 +156,7 @@ let connect ~client_timing ~transport_timing ?telemetry ?restore ?save
     timing = client_timing;
     cache;
     flush_cache;
+    keep;
     session;
     http;
     bus;
