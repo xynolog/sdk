@@ -5,7 +5,8 @@
    Protocol states in a table ([Table_records]) that is one but a union's
    tag, which is the union's constructors ([Records]), as a module of the
    OCaml SDK (ocaml/sdk/lib/enums.ml): a
-   variant per member, and its name both ways. A member is a letter and then
+   variant per member, with what it means where a table says, and its name
+   both ways. A member is a letter and then
    letters, digits and . / + - :, so it names a constructor; no two name the
    same one, and no two enums name one module. *)
 
