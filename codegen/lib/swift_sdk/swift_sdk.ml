@@ -110,6 +110,7 @@ let swift_files ~root (spec : Spec.t) =
             ~roots:[ "SignIn" ] ~identifiers:[] ~value_docs:[];
         ]
         ~schema:bundle.definitions.schema
+        ~held:(List.map fst derivation.shapes)
     in
     let identifiers =
       List.sort String.compare
