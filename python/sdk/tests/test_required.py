@@ -3,7 +3,8 @@
 import pytest
 from pydantic import JsonValue
 
-from xynolog.required import Bounds, bounds_of, fault_of
+from xynolog.identifiers import ResourceId
+from xynolog.required import Bounds, bounds_of, fault_of, reader_of
 from xynolog.types import (
     BrowseProfilesRequest,
     BusPingMessage,
@@ -45,6 +46,33 @@ def test_a_value_is_one_of_its_values_of_its_form_and_of_its_size() -> None:
     ]
     for declared, value, fault in cases:
         assert fault_of(declared, value) == fault, value
+
+
+type _Ids = list[ResourceId]
+"""An alias that names no schema: what it stands for."""
+
+
+def test_an_id_an_alias_a_list_and_a_primitive_are_each_held_as_go_holds_them() -> None:
+    cases: list[tuple[object, JsonValue, Fault | None]] = [
+        (ResourceId, "res-1", None),
+        (ResourceId, "res 1", malformed("")),
+        (_Ids, ["res-1", "res-2"], None),
+        (_Ids, ["res-1", "res 2"], malformed("")),
+        (_Ids, "res-1", malformed("")),
+        (list[str], ["a", "b"], None),
+        (list[str], ["a", 1], malformed("")),
+        (bool, True, None),
+        (int, 1.5, malformed("")),
+        (float, 1.5, None),
+    ]
+    for declared, value, fault in cases:
+        assert fault_of(declared, value) == fault, (declared, value)
+
+
+def test_what_is_no_shape_of_the_protocol_is_refused() -> None:
+    for declared in (dict[str, int], bytes, object):
+        with pytest.raises(TypeError):
+            reader_of(declared)
 
 
 def test_a_closed_object_carries_no_member_it_does_not_name() -> None:

@@ -3,7 +3,10 @@ package xynolog.bus
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.SerialKind
+import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonContentPolymorphicSerializer
 import kotlinx.serialization.json.JsonElement
@@ -109,16 +112,40 @@ private fun schema(name: String): Shape = schemas.getOrPut(name) {
 private val RESPONSE: String = Response.serializer(JsonElement.serializer()).descriptor.serialName
 private val EMPTY: String = EmptyObject.serializer().descriptor.serialName
 private const val TYPES = "xynolog.types."
+private const val IDENTIFIERS = "xynolog.identifiers."
 
-/** What a value of `descriptor`'s type must be: a type of `xynolog.types`, `Response` of one, or `EmptyObject`. */
-private fun shapeOf(descriptor: SerialDescriptor): Shape = when (val named = descriptor.serialName) {
-    RESPONSE -> Shape(kinds = listOf("object"), required = listOf("response"), members = mapOf("response" to shapeOf(descriptor.getElementDescriptor(0))))
-    EMPTY -> Shape(kinds = listOf("object"))
-    else -> {
-        require(named.startsWith(TYPES) && named.removePrefix(TYPES) in REQUIRED_SCHEMAS) { "$named is no component schema of the spec" }
-        Shape(ref = named.removePrefix(TYPES))
+/**
+ * What a value of `descriptor`'s type must be: a type of `xynolog.types` or a
+ * kind of id, each its component schema; `Response` of one; `EmptyObject`; a
+ * list of one; or a text, a number or a boolean, which is only that. Any other
+ * type is no shape of the protocol, and is refused.
+ */
+internal fun shapeOf(descriptor: SerialDescriptor): Shape {
+    val named = descriptor.serialName
+    val component = listOf(TYPES, IDENTIFIERS).firstOrNull(named::startsWith)?.let(named::removePrefix)
+    return when {
+        named == RESPONSE -> Shape(kinds = listOf("object"), required = listOf("response"), members = mapOf("response" to shapeOf(descriptor.getElementDescriptor(0))))
+        named == EMPTY -> Shape(kinds = listOf("object"))
+        component != null -> {
+            require(component in REQUIRED_SCHEMAS) { "$named is no component schema of the spec" }
+            Shape(ref = component)
+        }
+        descriptor.kind == StructureKind.LIST -> Shape(kinds = listOf("array"), items = shapeOf(descriptor.getElementDescriptor(0)))
+        else -> Shape(kinds = listOf(requireNotNull(PRIMITIVE_KINDS[descriptor.kind]) { "$named is no shape of the protocol" }))
     }
 }
+
+/** The kind of JSON value each primitive is read from. */
+private val PRIMITIVE_KINDS: Map<SerialKind, String> = mapOf(
+    PrimitiveKind.STRING to "string",
+    PrimitiveKind.BOOLEAN to "boolean",
+    PrimitiveKind.BYTE to "integer",
+    PrimitiveKind.SHORT to "integer",
+    PrimitiveKind.INT to "integer",
+    PrimitiveKind.LONG to "integer",
+    PrimitiveKind.FLOAT to "number",
+    PrimitiveKind.DOUBLE to "number",
+)
 
 private tailrec fun resolved(shape: Shape): Shape = if (shape.ref == null) shape else resolved(schema(shape.ref))
 

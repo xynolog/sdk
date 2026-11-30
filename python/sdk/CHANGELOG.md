@@ -86,6 +86,18 @@ the coming release's, and gathers its changes as they land.
   `xynolog.bus` declared a dataclass of its own; import it from
   `xynolog.types`. It carries no `status`: a reader tells it from a
   `FrameRefusal` by its class, as a `match` does. Its own census is gone.
+- **Breaking:** `StoragePersister`'s `key` and `value` are the types an
+  entry's key and value are, where they were `TypeAdapter`s:
+  `StoragePersister(storage, storage_key, key=ResourceId,
+  value=ResourceDescriptor)`. A stored value is held to the
+  Required table before it is decoded, as Go's is: one with a fault there,
+  such as a null where its schema allows only a text, is an entry the cache
+  never kept, where the model read the null as absent. A `value` that is no
+  shape of the protocol is refused as the persister is made.
+- `as_read`, `fault_of` and `read_as` take a kind of id, an alias of a
+  shape, a list of one, and a text, a number or a boolean, as Go's
+  `required.ReadAs` does. `reader_of(declared)` is `as_read` of a `declared`
+  whose shape is found once, for what reads many values of it.
 - The sign-in store holds each entry to the Required table's `SignIn`
   (`as_read(SignIn, …)`), as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an
