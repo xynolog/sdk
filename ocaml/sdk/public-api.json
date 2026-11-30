@@ -198,8 +198,8 @@
     "lib/media_facts.ml": "462bb526a754d71c947d838d618ffdc3ad255ab8b61307ac3aa05ddc498fcf2a",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "6701942ccd2dfb6cb4134ff8385144141e952bb3fccbb3de3029be1d01a48c55",
-    "lib/models.mli": "932adcb77e549c3b8ecad164a9dc5381b6112466e64d615886f0743f27ac4bde",
+    "lib/models.ml": "eb9260897530967d2ca94409949a7abcc58e4f9630eac7aaeeb770ec1b5935a6",
+    "lib/models.mli": "216144752610a7331f83bf2e79629d946231f7fa3b161b2de20efb59f1beda11",
     "lib/namespace_methods.ml": "37178853cd16d5975132820d07bf0ee703039b946557167dd39560f0b5025147",
     "lib/oauth.ml": "d908e2497f7a14f92a98e35cd9be8b92f717faaa2e20480e703efd6fb8ef09a0",
     "lib/oauth.mli": "b535175120377dd42d5d60ce71dbf893b51839f4fe61db06135f6f525728543d",
@@ -226,7 +226,7 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "1a446ac9da40c767de40d10e730552081bb9c3a8d405140d0c9d6fa9dde5e793",
     "lib/schema_shape.ml": "d81d5e9313ecb2bb7cb3613072538c36290c95c879c9cfe168d6f2b7e97b74ee",
-    "lib/schema_shapes.ml": "7ba4449213b98040fa8bddcf929cc6ad161e8a10524840423170ddb492695bec",
+    "lib/schema_shapes.ml": "fb7c9e024b39bdfbcd745ada0ce76831a78413973312bd629b0a5b97d8343f2e",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "f631bad7d16a82910665c02614d271aa21ec4e8f8262848c82b360f95072e07a",
@@ -7848,6 +7848,11 @@
       "kind": "value",
       "path": "Xynolog.Models.job_declined",
       "declaration": "val job_declined : [ `JobDeclined ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.job_event",
+      "declaration": "val job_event : [ `JobEvent ] descriptor"
     },
     {
       "kind": "value",
