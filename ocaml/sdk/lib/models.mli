@@ -6,6 +6,7 @@ type 'schema descriptor
 type decode_error = Invalid_json of string | Invalid_payload of Fault.t
 
 val decode : 'schema descriptor -> string -> ('schema t, decode_error) result
+val read : 'schema descriptor -> Yojson.Raw.t -> ('schema t, Fault.t) result
 val encode : 'schema t -> string
 val json : 'schema t -> Yojson.Raw.t
 val about_params : [ `AboutParams ] descriptor
@@ -283,6 +284,7 @@ val job_create_command : [ `JobCreateCommand ] descriptor
 val job_created_result : [ `JobCreatedResult ] descriptor
 val job_created_result_response : [ `JobCreatedResultResponse ] descriptor
 val job_declined : [ `JobDeclined ] descriptor
+val job_event : [ `JobEvent ] descriptor
 val job_event_kind : [ `JobEventKind ] descriptor
 val job_fail_command : [ `JobFailCommand ] descriptor
 val job_failed : [ `JobFailed ] descriptor

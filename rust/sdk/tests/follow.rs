@@ -12,7 +12,7 @@ use tokio::time::Instant;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::XynologClient;
 use xynolog::errors::{BusRequestErrorCode, XynologError};
-use xynolog::namespaces::{Delegation, JobEvent, stall_deadline};
+use xynolog::namespaces::{Delegation, stall_deadline};
 use xynolog::testing::as_id;
 use xynolog::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
 use xynolog::timing::{JOB_SILENCE, JOB_STATUS_POLL};
@@ -25,6 +25,7 @@ use xynolog::types::{
     HighlightingJobParams, JobDeclinedReason, LinkingJobParams, MarkJobCompleteCommand,
     MarkJobDone, MarkJobResult, TaggingJobParams, YieldJobCompleteCommand, YieldJobResult,
 };
+use xynolog::types::{JobEvent, JobEventRefusedData};
 
 fn object(value: Value) -> Map<String, Value> {
     value.as_object().cloned().expect("an object")
@@ -121,15 +122,20 @@ fn asked(transport: &FaultyTransport, channel: &str) -> usize {
 fn kinds<C>(seen: &[Result<JobEvent<C>, XynologError>]) -> Vec<String> {
     seen.iter()
         .map(|item| match item {
-            Ok(JobEvent::Created(created)) => format!("created {}", created.job_id),
-            Ok(JobEvent::Progress(progress)) => format!("progress {}", progress.percentage),
-            Ok(JobEvent::Failed(_)) => "failed".to_owned(),
+            Ok(JobEvent::Created { data: created }) => format!("created {}", created.job_id),
+            Ok(JobEvent::Progress { data: progress }) => {
+                format!("progress {}", progress.percentage)
+            }
+            Ok(JobEvent::Failed { .. }) => "failed".to_owned(),
             Ok(JobEvent::Refused {
-                channel,
-                member,
-                reason,
+                data:
+                    JobEventRefusedData {
+                        channel,
+                        member,
+                        reason,
+                    },
             }) => format!("refused {channel} {member} {}", reason.as_str()),
-            Ok(JobEvent::Complete(_)) => "complete".to_owned(),
+            Ok(JobEvent::Complete { .. }) => "complete".to_owned(),
             Err(error) => format!(
                 "error {}",
                 error
@@ -288,7 +294,7 @@ async fn a_completion_learned_from_the_status_is_read_as_the_verbs_or_ends_the_f
 
     let seen = learned(json!({ "result": { "found": 4, "persisted": 3, "errors": 1 } })).await;
     assert_eq!(kinds(&seen), ["created job-1", "complete"]);
-    let Some(Ok(JobEvent::Complete(done))) = seen.last() else {
+    let Some(Ok(JobEvent::Complete { data: done })) = seen.last() else {
         panic!("a completion was expected");
     };
     assert_eq!(
@@ -590,7 +596,7 @@ async fn a_silent_job_is_asked_for_its_status_until_its_status_is_an_end() {
     match &seen[1] {
         // What the stream did not carry, from the status: which says what the
         // job was, and the follower knows what it was about.
-        Ok(JobEvent::Complete(complete)) => {
+        Ok(JobEvent::Complete { data: complete }) => {
             assert_eq!(complete.job_id, "job-1");
             assert_eq!(complete.resource_id, "res-1");
             assert_eq!(complete.result, None);

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..))
 import Data.Aeson.Types (parseEither)
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 newtype UserId = UserId Text deriving (Eq, Ord, Show)
 
@@ -20,3 +21,5 @@ userIdValue (UserId value) = value
 
 mkUserId :: Text -> Either String UserId
 mkUserId value = parseEither parseJSON (toJSON value)
+
+instance Held UserId where heldAs _ = Component "UserId"

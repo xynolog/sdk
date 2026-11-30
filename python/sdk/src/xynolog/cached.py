@@ -33,9 +33,10 @@ from collections.abc import AsyncIterator, Callable, Hashable
 from types import TracebackType
 from typing import Final, Protocol, Self, final, override
 
-from xynolog.cache import Cache, CacheState, Failed, Pending, Ready
+from xynolog.cache import Cache
 from xynolog.identifiers import ResourceId
 from xynolog.transport import ResourceHold, Transport
+from xynolog.types import CacheState, CacheStateFailed, CacheStatePending, CacheStateReady
 
 __all__ = ["Cached", "Keyed", "Source", "itself", "shown"]
 
@@ -99,9 +100,9 @@ def itself[V](value: V) -> V:
 def shown[V, T](state: CacheState[V], view: Callable[[V], T]) -> CacheState[T]:
     """A state of a cache's value, as a state of what a query shows of it."""
     match state:
-        case Ready(value=value):
-            return Ready(view(value))
-        case Pending() | Failed():
+        case CacheStateReady(value=value):
+            return CacheStateReady(status="ready", value=view(value))
+        case CacheStatePending() | CacheStateFailed():
             return state
 
 

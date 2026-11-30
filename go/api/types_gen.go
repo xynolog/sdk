@@ -4,7 +4,10 @@
 
 package api
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"io"
+)
 
 // AboutParams launcher.about's params.
 type AboutParams struct {
@@ -2394,6 +2397,48 @@ func (v BusSubscribeRequestScopedItem) MarshalJSON() ([]byte, error) {
 type (
 	ByteSource = []byte
 )
+
+// ByteStream Bytes read once, in order, as they arrive, released by whoever
+// holds them.
+type (
+	ByteStream = io.ReadCloser
+)
+
+// CacheState Where a live query's key stands, told apart by `status`,
+// CacheStatus's (contract/CACHE-SEMANTICS.md): pending, with no value yet;
+// ready, with its value, a V; or failed, with the SDK's error. A V is what
+// the query holds, the cache's.
+//
+// Its members are CacheStatePending, CacheStateReady, CacheStateFailed.
+type CacheState[V any] interface {
+	memberOfCacheState(V)
+	// Discriminator is the `status` this value states.
+	Discriminator() string
+}
+
+// CacheStateFailed The key holds no value, and its fetch failed.
+type CacheStateFailed[V any] struct {
+	// Error The failure: the SDK's own error.
+	Error error
+}
+
+func (CacheStateFailed[V]) memberOfCacheState(V)  {}
+func (CacheStateFailed[V]) Discriminator() string { return "failed" }
+
+// CacheStatePending No value yet.
+type CacheStatePending[V any] struct{}
+
+func (CacheStatePending[V]) memberOfCacheState(V)  {}
+func (CacheStatePending[V]) Discriminator() string { return "pending" }
+
+// CacheStateReady The key holds a value.
+type CacheStateReady[V any] struct {
+	// Value The value the key holds.
+	Value V
+}
+
+func (CacheStateReady[V]) memberOfCacheState(V)  {}
+func (CacheStateReady[V]) Discriminator() string { return "ready" }
 
 // CacheStatus Where a live query's key stands (contract/CACHE-SEMANTICS.md):
 // pending, with no value yet; ready, with a stored value; or failed, a
@@ -8646,6 +8691,68 @@ func (e JobDeclinedReason) Valid() bool {
 	return false
 }
 
+// JobEvent What a delegation reports as its job goes, told apart by `kind`,
+// JobEventKind's: the queue's naming of the job first, then its progress,
+// each failure the queue will try again, and each frame of the job's that was
+// refused, and last its completion. A failure the queue will not try again is
+// no event: the delegation ends with it, as an error (contract/JOBS.md). Each
+// operation that delegates completes with its own verb's completion, a C, a
+// branch of JobCompleteCommand.
+//
+// Its members are JobEventCreated, JobEventProgress, JobEventFailed,
+// JobEventRefused, JobEventComplete.
+type JobEvent[C JobCompleteCommandMember] interface {
+	memberOfJobEvent(C)
+	// Discriminator is the `kind` this value states.
+	Discriminator() string
+}
+
+// JobEventComplete The job completed.
+type JobEventComplete[C JobCompleteCommandMember] struct {
+	// Data The completion, a C: the delegating verb's own branch of
+	// JobCompleteCommand.
+	Data C `json:"data"`
+}
+
+func (JobEventComplete[C]) memberOfJobEvent(C)    {}
+func (JobEventComplete[C]) Discriminator() string { return "complete" }
+
+// MarshalJSON writes v with the `kind` complete.
+func (v JobEventComplete[C]) MarshalJSON() ([]byte, error) {
+	type written JobEventComplete[C]
+	return writeTold(written(v), "kind", "complete")
+}
+
+// JobEventCreated The queue took the job.
+type JobEventCreated[C JobCompleteCommandMember] struct {
+	Data JobCreatedResultResponse `json:"data"`
+}
+
+func (JobEventCreated[C]) memberOfJobEvent(C)    {}
+func (JobEventCreated[C]) Discriminator() string { return "created" }
+
+// MarshalJSON writes v with the `kind` created.
+func (v JobEventCreated[C]) MarshalJSON() ([]byte, error) {
+	type written JobEventCreated[C]
+	return writeTold(written(v), "kind", "created")
+}
+
+// JobEventFailed The job failed, and the queue will try it again: its
+// job:fail says `willRetry`. Any other failure ends the delegation instead,
+// as job.failed (contract/JOBS.md).
+type JobEventFailed[C JobCompleteCommandMember] struct {
+	Data JobFailCommand `json:"data"`
+}
+
+func (JobEventFailed[C]) memberOfJobEvent(C)    {}
+func (JobEventFailed[C]) Discriminator() string { return "failed" }
+
+// MarshalJSON writes v with the `kind` failed.
+func (v JobEventFailed[C]) MarshalJSON() ([]byte, error) {
+	type written JobEventFailed[C]
+	return writeTold(written(v), "kind", "failed")
+}
+
 // JobEventKind What a delegation's event reports of its job
 // (contract/JOBS.md): created, the queue's naming of the job; progress;
 // failed, a failure the queue will try again; refused, a frame of the job's
@@ -8668,6 +8775,44 @@ func (e JobEventKind) Valid() bool {
 		return true
 	}
 	return false
+}
+
+// JobEventProgress The job's progress.
+type JobEventProgress[C JobCompleteCommandMember] struct {
+	Data JobProgress `json:"data"`
+}
+
+func (JobEventProgress[C]) memberOfJobEvent(C)    {}
+func (JobEventProgress[C]) Discriminator() string { return "progress" }
+
+// MarshalJSON writes v with the `kind` progress.
+func (v JobEventProgress[C]) MarshalJSON() ([]byte, error) {
+	type written JobEventProgress[C]
+	return writeTold(written(v), "kind", "progress")
+}
+
+// JobEventRefused A frame of the job's was refused: its channel, the member
+// at fault, and why.
+type JobEventRefused[C JobCompleteCommandMember] struct {
+	Data JobEventRefusedData `json:"data"`
+}
+
+func (JobEventRefused[C]) memberOfJobEvent(C)    {}
+func (JobEventRefused[C]) Discriminator() string { return "refused" }
+
+// MarshalJSON writes v with the `kind` refused.
+func (v JobEventRefused[C]) MarshalJSON() ([]byte, error) {
+	type written JobEventRefused[C]
+	return writeTold(written(v), "kind", "refused")
+}
+
+type JobEventRefusedData struct {
+	// Channel The channel the frame came on.
+	Channel string `json:"channel"`
+	// Member The member at fault, named by its way from the frame.
+	Member string `json:"member"`
+	// Reason Why it is at fault.
+	Reason FrameRefusalReason `json:"reason"`
 }
 
 // JobFailCommand Command to mark a job as failed
@@ -13040,6 +13185,15 @@ type ResourceRepresentation struct {
 	Data Binary `json:"data"`
 	// ContentType The media type the content transport answered with.
 	ContentType string `json:"contentType"`
+}
+
+// ResourceRepresentationStream A resource's bytes as the content transport
+// answers them, read as they arrive, with the media type it answered with.
+type ResourceRepresentationStream struct {
+	// Stream The bytes, in order, as they arrive: read once.
+	Stream ByteStream
+	// ContentType The media type the content transport answered with.
+	ContentType string
 }
 
 // ResourceSearchFilters What a text search for resources is told beside its

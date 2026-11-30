@@ -51,6 +51,11 @@ val encode_emit :
     fault (contract/TRANSPORT-CONTRACT.md § The transport). *)
 type refused = Refused of Records.Frame_refusal.t | Not_a_frame of Fault.t
 
+val payload_refused :
+  route -> Yojson.Safe.t -> Bus_registry.decode_error -> Records.Frame_refusal.t
+(** The refusal of a frame whose payload, [source] as it came, is not its
+    channel's: for the payload's first fault. *)
+
 val normalized : (frame, refusal) result -> (frame, refused) result
 
 val refusal_message : refused -> string

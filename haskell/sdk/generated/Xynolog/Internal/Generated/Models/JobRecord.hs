@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Job
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobRecord = JobRecord
   { jobRecordJob :: Job,
@@ -19,3 +20,5 @@ data JobRecord = JobRecord
 instance FromJSON JobRecord where parseJSON = checked "JobRecord" $ withObject "JobRecord" (\fields -> JobRecord <$> (fields .: "job") <*> (fields .: "lastProgressAt"))
 
 instance ToJSON JobRecord where toJSON value = Object (KM.fromList (concat [[("job", toJSON (jobRecordJob value))], [("lastProgressAt", toJSON (jobRecordLastProgressAt value))]]))
+
+instance Held JobRecord where heldAs _ = Component "JobRecord"

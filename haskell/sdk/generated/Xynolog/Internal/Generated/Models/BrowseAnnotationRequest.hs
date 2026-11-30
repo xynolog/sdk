@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseAnnotationRequest = BrowseAnnotationRequest
   { browseAnnotationRequestResourceId :: ResourceId,
@@ -19,3 +20,5 @@ data BrowseAnnotationRequest = BrowseAnnotationRequest
 instance FromJSON BrowseAnnotationRequest where parseJSON = checked "BrowseAnnotationRequest" $ withObject "BrowseAnnotationRequest" (\fields -> BrowseAnnotationRequest <$> (fields .: "resourceId") <*> (fields .: "annotationId"))
 
 instance ToJSON BrowseAnnotationRequest where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (browseAnnotationRequestResourceId value))], [("annotationId", toJSON (browseAnnotationRequestAnnotationId value))]]))
+
+instance Held BrowseAnnotationRequest where heldAs _ = Component "BrowseAnnotationRequest"

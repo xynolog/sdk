@@ -23,7 +23,7 @@
 
 import type { Observable } from 'rxjs';
 
-import type { components } from './types';
+import type { ResourceRepresentationStream, components } from './types';
 import type {
   ConnectionState,
   PutBinaryRequest,
@@ -219,12 +219,6 @@ export interface IGatewayOperations {
 }
 
 // ── IContentTransport ───────────────────────────────────────────────────
-
-/** A resource's bytes as they arrive, read once, with the media type they were answered with (client/types/ResourceRepresentationStream.json). */
-export interface ResourceRepresentationStream {
-  stream: ReadableStream<Uint8Array>;
-  contentType: ResourceRepresentation['contentType'];
-}
 
 /**
  * Optional byte-progress hook for `putBinary`. Receives raw byte counts;

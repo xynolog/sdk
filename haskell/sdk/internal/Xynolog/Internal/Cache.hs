@@ -61,16 +61,10 @@ import Streaming (Of, Stream)
 import Streaming.Prelude qualified as Stream
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..))
+import Xynolog.Internal.Generated.CacheState (CacheState (..))
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Timing (saveDebounceMs)
-
-data CacheState value = Pending | Ready value | Failed SomeException deriving (Show)
-
-instance Functor CacheState where
-  fmap _ Pending = Pending
-  fmap transform (Ready value) = Ready (transform value)
-  fmap _ (Failed problem) = Failed problem
 
 data CachePersister key value = CachePersister
   { load :: IO [(key, value)],

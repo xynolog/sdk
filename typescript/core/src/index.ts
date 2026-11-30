@@ -278,7 +278,6 @@ export type {
   IGatewayOperations,
   IContentTransport,
   PutBinaryOptions,
-  ResourceRepresentationStream,
   PutBinaryProgress,
   HealthCheckResponse,
   StatusResponse,

@@ -142,15 +142,7 @@ internal sealed class LiveDriver : IDisposable
             first.TrySetResult();
             await foreach (var update in delegation.WithCancellation(cancellation).ConfigureAwait(false))
             {
-                var value = update switch
-                {
-                    JobEvent<T>.Created(var data) => Event("created", data),
-                    JobEvent<T>.Progress(var data) => Event("progress", data),
-                    JobEvent<T>.Failed(var data) => Event("failed", data),
-                    JobEvent<T>.Refused(var channel, var member, var reason) => Event("refused", new { channel, member, reason }),
-                    JobEvent<T>.Complete(var data) => Event("complete", data),
-                };
-                WireDriver.Say(Lines.Value(observer, value));
+                WireDriver.Say(Lines.Value(observer, JsonSerializer.SerializeToElement(update, WireDriver.Json)));
             }
         });
 
@@ -180,7 +172,6 @@ internal sealed class LiveDriver : IDisposable
     private static string Text(JsonElement row, string key) => row.GetProperty(key).GetString() ?? throw new InvalidOperationException("Missing " + key);
     private static T Required<T>(JsonElement row, string key) where T : class =>
         row.GetProperty(key).Deserialize<T>() ?? throw new InvalidOperationException("Missing " + key);
-    private static JsonElement Event<T>(string kind, T data) => JsonSerializer.SerializeToElement(new { kind, data }, WireDriver.Json);
 
     public void Dispose() => client?.Dispose();
 
@@ -205,8 +196,8 @@ internal sealed class LiveDriver : IDisposable
                 WireDriver.Say(state switch
                 {
                     CacheState<T>.Pending => Lines.Pending(observer),
-                    CacheState<T>.Ready(var value) => Lines.Value(observer, encode(value)),
-                    CacheState<T>.Failed(var error) => Lines.Unread(observer, error),
+                    CacheState<T>.Ready({ Value: var value }) => Lines.Value(observer, encode(value)),
+                    CacheState<T>.Failed({ Error: var error }) => Lines.Unread(observer, error),
                 });
                 first.TrySetResult();
             }

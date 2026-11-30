@@ -330,6 +330,10 @@ let decode shape source =
       | Ok value -> Ok value
       | Error fault -> Error (Invalid_payload fault))
 
+(* A value as the table reads it: a member whose code the table does not
+   recognize is left out, as a reader leaves it. *)
+let read shape value = validate Reading "" shape value
+
 (* The HTTP gateway stamps these verified identity facts after it validates
    the channel payload: the emitter under [user_field], and its roles. Keep
    them for consumers, beside the payload as read. *)

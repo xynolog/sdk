@@ -105,7 +105,7 @@ let schema_of (spec : Spec.t) path =
 
 (* The schemas the models are made from: every root ([Roots]), the gateway's
    components and the discovery document's among them, the sign-in store's
-   entry, the client types it generates ([Definitions.generated_client_types]), each service table's own schema
+   entry, the client types it generates ([Definitions.client_types]), each service table's own schema
    ([Services]), and the records Protocol states in its tables ([Table_records]);
    each with the file, or the place in a file, it is read from. *)
 let roots (spec : Spec.t) =
@@ -147,7 +147,7 @@ let roots (spec : Spec.t) =
           (Services.schemas spec)
       @ List.map
           (fun name -> whole name (Roots.client_types ^ name ^ ".json"))
-          (Definitions.generated_client_types spec))
+          (Definitions.client_types spec))
   in
   Ok
     ( roots @ List.map (fun (key, name, schema) -> read name key schema) records,

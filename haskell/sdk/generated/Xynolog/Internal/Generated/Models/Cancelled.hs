@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.RequestId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Cancelled = Cancelled
   { cancelledRequestId :: RequestId,
@@ -19,3 +20,5 @@ data Cancelled = Cancelled
 instance FromJSON Cancelled where parseJSON = checked "Cancelled" $ withObject "Cancelled" (\fields -> Cancelled <$> (fields .: "requestId") <*> optional fields "reason")
 
 instance ToJSON Cancelled where toJSON value = Object (KM.fromList (concat [[("requestId", toJSON (cancelledRequestId value))], optionalPair "reason" (cancelledReason value)]))
+
+instance Held Cancelled where heldAs _ = Component "Cancelled"

@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnchorRect
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.Motivation
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowsePanelOpenEvent = BrowsePanelOpenEvent
   { browsePanelOpenEventPanel :: Text,
@@ -23,3 +24,5 @@ data BrowsePanelOpenEvent = BrowsePanelOpenEvent
 instance FromJSON BrowsePanelOpenEvent where parseJSON = checked "BrowsePanelOpenEvent" $ withObject "BrowsePanelOpenEvent" (\fields -> BrowsePanelOpenEvent <$> (fields .: "panel") <*> optional fields "scrollToAnnotationId" <*> optional fields "motivation" <*> optional fields "anchorRect")
 
 instance ToJSON BrowsePanelOpenEvent where toJSON value = Object (KM.fromList (concat [[("panel", toJSON (browsePanelOpenEventPanel value))], optionalPair "scrollToAnnotationId" (browsePanelOpenEventScrollToAnnotationId value), optionalPair "motivation" (browsePanelOpenEventMotivation value), optionalPair "anchorRect" (browsePanelOpenEventAnchorRect value)]))
+
+instance Held BrowsePanelOpenEvent where heldAs _ = Component "BrowsePanelOpenEvent"

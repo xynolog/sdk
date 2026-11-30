@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BusResumeGap = BusResumeGap
   { busResumeGapScope :: ResourceId,
@@ -20,6 +21,8 @@ data BusResumeGap = BusResumeGap
 instance FromJSON BusResumeGap where parseJSON = checked "BusResumeGap" $ withObject "BusResumeGap" (\fields -> BusResumeGap <$> (fields .: "scope") <*> (fields .: "lastSeenId") <*> (fields .: "reason"))
 
 instance ToJSON BusResumeGap where toJSON value = Object (KM.fromList (concat [[("scope", toJSON (busResumeGapScope value))], [("lastSeenId", toJSON (busResumeGapLastSeenId value))], [("reason", toJSON (busResumeGapReason value))]]))
+
+instance Held BusResumeGap where heldAs _ = Component "BusResumeGap"
 
 data BusResumeGapReason = BusResumeGapReasonUnparseableLastEventId | BusResumeGapReasonScopeMismatch | BusResumeGapReasonRetentionExceeded | BusResumeGapReasonQueryError deriving (Eq, Show)
 

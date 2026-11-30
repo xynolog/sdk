@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.HttpEndpoint
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data PendingAuthorization = PendingAuthorization
   { pendingAuthorizationState :: Text,
@@ -25,6 +26,8 @@ data PendingAuthorization = PendingAuthorization
 instance FromJSON PendingAuthorization where parseJSON = checked "PendingAuthorization" $ withObject "PendingAuthorization" (\fields -> PendingAuthorization <$> (fields .: "state") <*> (fields .: "verifier") <*> (fields .: "redirectUri") <*> (fields .: "target") <*> (fields .: "issuer") <*> optional fields "kbId" <*> optional fields "expectedDid" <*> optional fields "expectedName")
 
 instance ToJSON PendingAuthorization where toJSON value = Object (KM.fromList (concat [[("state", toJSON (pendingAuthorizationState value))], [("verifier", toJSON (pendingAuthorizationVerifier value))], [("redirectUri", toJSON (pendingAuthorizationRedirectUri value))], [("target", toJSON (pendingAuthorizationTarget value))], [("issuer", toJSON (pendingAuthorizationIssuer value))], optionalPair "kbId" (pendingAuthorizationKbId value), optionalPair "expectedDid" (pendingAuthorizationExpectedDid value), optionalPair "expectedName" (pendingAuthorizationExpectedName value)]))
+
+instance Held PendingAuthorization where heldAs _ = Component "PendingAuthorization"
 
 data PendingAuthorizationIssuer = PendingAuthorizationIssuer
   { pendingAuthorizationIssuerIssuer :: Text,

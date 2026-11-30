@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), FromJSONKey (..), FromJSONKeyFunction (..), To
 import Data.Aeson.Types (toJSONKeyText)
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data InferenceProvider = InferenceProviderAnthropic | InferenceProviderGoogle | InferenceProviderLlamacpp | InferenceProviderOllama | InferenceProviderOpenai | InferenceProviderTogether | InferenceProviderVllm deriving (Eq, Ord, Show)
 
@@ -34,3 +35,5 @@ inferenceProviderText InferenceProviderVllm = "vllm"
 instance FromJSONKey InferenceProvider where fromJSONKey = FromJSONKeyTextParser (parseJSON . String)
 
 instance ToJSONKey InferenceProvider where toJSONKey = toJSONKeyText inferenceProviderText
+
+instance Held InferenceProvider where heldAs _ = Component "InferenceProvider"

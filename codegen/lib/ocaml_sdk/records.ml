@@ -19,7 +19,7 @@
    reads a member otherwise than [Typing] does, it is [Deviations].
 
    And every record Protocol states in a table ([Table_records]) and every
-   client type the SDK generates ([Definitions.generated_client_types]), but a
+   client type the SDK generates ([Definitions.client_types]), but a
    string enum ([Enums]), as the SDK builds it and hands it its callers: an
    object as a record of its members, and a union as a variant, a constructor
    per value of its tag carrying an inline branch's other members or the
@@ -30,7 +30,11 @@
    other as its [Models] value, or a list of one of those; one that may be
    absent, or null, is an option. Each is read from JSON and written to it
    through ocaml/sdk/lib/table_codec.ml, a read naming the first member that
-   is not of its shape. *)
+   is not of its shape, but one of no wire form ([Typing.has_wire_form]),
+   which has no codec. A read-once stream is Eio's flow source, and a schema
+   of one ([ByteStream]) a module of that type alone. The SDK's own error is
+   a request's code, RequestFailureCode as [Error_codes] generates it. A type
+   parameter is the caller's, bounded or not: OCaml bounds none. *)
 
 module O = Ocaml_syntax
 
@@ -395,6 +399,8 @@ type base =
   | Json_base  (** any value, as it is given *)
   | Parameter_base of string
       (** a type parameter of its record, read and written as its caller says *)
+  | Stream_base  (** bytes read once, as they arrive: no JSON *)
+  | Sdk_error_base  (** the SDK's own error, a request's code: no JSON *)
 
 type field = {
   json : string;
@@ -409,6 +415,7 @@ type tabled = {
   parameters : string list;  (** Its type parameters, each as OCaml names it. *)
   form : form;
   needs : string list;  (** The modules of the records its members name. *)
+  wired : bool;  (** Whether it has a wire form, and so a codec. *)
 }
 
 and form =
@@ -417,6 +424,7 @@ and form =
   | Map of base
       (** each member's value, the member named as the caller chooses *)
   | Items of base  (** each item of a list *)
+  | Alias of base  (** a value of [base] alone *)
   | Variants of { property : string; variants : variant list }
 
 and variant = { tag : string; constructor : string; body : body }
@@ -455,11 +463,10 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
     match ty with
     | T.Named name when (typing.find name).parameters <> [] ->
         refuse key at "names a generic record with no type arguments"
-    | T.Parameter { name; bound = None } ->
+    | T.Parameter { name; _ } ->
         (Parameter_base (String.uncapitalize_ascii name), None)
-    | T.Parameter { bound = Some _; _ } ->
-        refuse key at
-          "holds a bounded type parameter, which OCaml does not bound"
+    | T.Stream -> (Stream_base, None)
+    | T.Sdk_error -> (Sdk_error_base, None)
     | T.Named name -> (
         match (enum_of name, module_of name) with
         | Some m, _ -> (Enum_base m, None)
@@ -504,6 +511,7 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
             parameters = [];
             form = Fields { fields; fixed };
             needs;
+            wired = true;
           }
           :: !stated;
         (Record_base named, Some named)
@@ -543,22 +551,32 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
       refuse key at "has two members OCaml names alike";
     (List.map fst typed, fixed, List.filter_map snd typed)
   in
-  let derive (key, title) =
+  let rec derive (key, title) =
     let file, pointer = Enums.place key in
     let refuse at message = refuse file (pointer ^ at) message in
     let module_ = Enums.module_name title in
     let declared = typing.find title in
+    let wired = T.has_wire_form typing (T.Named title) in
+    let parameters =
+      List.map
+        (fun (p : T.parameter) -> String.uncapitalize_ascii p.name)
+        declared.parameters
+    in
     match declared.form with
     | T.Record { members = ms; _ } ->
         let fields, fixed, needs = members key "" ~owner:module_ ms in
-        let parameters =
-          List.map
-            (fun (p : T.parameter) -> String.uncapitalize_ascii p.name)
-            declared.parameters
-        in
-        { module_; parameters; form = Fields { fields; fixed }; needs }
+        { module_; parameters; form = Fields { fields; fixed }; needs; wired }
+    | T.Union _ -> variants ~key ~module_ ~parameters ~wired declared
     | _ when declared.parameters <> [] ->
-        refuse "" "is generic, and no record of members"
+        refuse "" "is generic, and no record of members or union"
+    | T.Alias T.Stream ->
+        {
+          module_;
+          parameters = [];
+          form = Alias Stream_base;
+          needs = [];
+          wired;
+        }
     | T.Map { value; _ } ->
         let base, need =
           base_of key "/additionalProperties" ~named:(module_ ^ "_value") value
@@ -568,6 +586,7 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
           parameters = [];
           form = Map base;
           needs = Option.to_list need;
+          wired;
         }
     | T.Alias (T.List (Some item)) ->
         let base, need = base_of key "/items" ~named:(module_ ^ "_item") item in
@@ -576,7 +595,14 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
           parameters = [];
           form = Items base;
           needs = Option.to_list need;
+          wired;
         }
+    | _ -> refuse "" "is no object, no union, no list and no string enum"
+  (* A union of a tag, each branch a variant of the value its tag is. *)
+  and variants ~key ~module_ ~parameters ~wired (declared : T.declaration) =
+    let file, pointer = Enums.place key in
+    let refuse at message = refuse file (pointer ^ at) message in
+    match declared.form with
     | T.Union { tag = Some { property; _ }; branches } ->
         (* The value a branch's members fix its tag to, and the constructor
            it names. *)
@@ -602,7 +628,8 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
               | T.Inline { form = T.Record { members = ms; _ }; _ } ->
                   let tag, constructor = tag_of at ms in
                   let fields, fixed, needs =
-                    members key at ~owner:module_
+                    members key at
+                      ~owner:(module_ ^ "_" ^ String.lowercase_ascii constructor)
                       (List.filter
                          (fun (m : T.member) -> m.wire <> property)
                          ms)
@@ -635,11 +662,12 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
         then refuse "/oneOf" "names two variants alike";
         {
           module_;
-          parameters = [];
+          parameters;
           form = Variants { property; variants = List.map fst variants };
           needs = List.concat_map snd variants;
+          wired;
         }
-    | _ -> refuse "" "is no object, no union, no list and no string enum"
+    | _ -> refuse "" "is a union of no tag"
   in
   let derived = List.map derive written in
   let rec parameters_of = function
@@ -666,7 +694,7 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
                          f.json))
                 (parameters_of f.base))
             fields
-      | Map _ | Items _ | Variants _ -> ())
+      | Map _ | Items _ | Alias _ | Variants _ -> ())
     (List.rev !stated @ derived);
   let derived = List.rev !stated @ derived in
   let rec after placed = function
@@ -718,7 +746,7 @@ let derive (spec : Spec.t) (typing : T.t) table =
             if is_record name then
               Some (Roots.client_types ^ name ^ ".json", name)
             else None)
-          (Definitions.generated_client_types spec)
+          (Definitions.client_types spec)
     in
     let tabled_records = tabled typing ~written ~enum_of ~rooted in
     let tabled_module name =
@@ -1087,6 +1115,14 @@ let rec base_type = function
       O.type_ "list" ~args:[ O.type_tuple [ O.type_ "string"; base_type b ] ]
   | Json_base -> O.type_ "Yojson.Safe.t"
   | Parameter_base p -> O.type_var p
+  | Stream_base ->
+      O.type_ "Eio.Resource.t" ~args:[ O.type_ "Eio.Flow.source_ty" ]
+  | Sdk_error_base -> O.type_ "Error_codes.Request_failure_code.t"
+
+(* A stream and the SDK's error have no JSON: a codec of either is never
+   written. *)
+let no_json () =
+  invalid_arg "Records: a read-once stream and the SDK's error have no JSON"
 
 let rec base_reader = function
   | Text_base -> O.ident "string"
@@ -1103,6 +1139,7 @@ let rec base_reader = function
   | Map_base b -> O.call "assoc" [ base_reader b ]
   | Json_base -> O.ident "any"
   | Parameter_base p -> O.call "record" [ O.ident ("read_" ^ p) ]
+  | Stream_base | Sdk_error_base -> no_json ()
 
 let rec base_writer = function
   | Text_base -> O.ident "json_string"
@@ -1119,6 +1156,7 @@ let rec base_writer = function
   | Map_base b -> O.call "json_map" [ base_writer b ]
   | Json_base -> O.ident "json_any"
   | Parameter_base p -> O.ident ("write_" ^ p)
+  | Stream_base | Sdk_error_base -> no_json ()
 
 let field_type f =
   if f.required && not f.nullable then base_type f.base
@@ -1204,8 +1242,9 @@ let declaration t =
              ~args:[ O.type_tuple [ O.type_ "string"; base_type base ] ])
   | Items base ->
       O.type_declaration "t" O.Abstract ~manifest:(base_type (List_base base))
+  | Alias base -> O.type_declaration "t" O.Abstract ~manifest:(base_type base)
   | Variants { variants; _ } ->
-      O.type_declaration "t"
+      O.type_declaration ~params:t.parameters "t"
         (Variant
            (List.map
               (fun v ->
@@ -1248,7 +1287,7 @@ let files (entries, tabled) =
           O.case O.Pattern.any (O.call "malformed" [ O.string "" ]);
         ]
     in
-    let read =
+    let read () =
       match t.form with
       | Fields { fields; fixed } ->
           members
@@ -1267,6 +1306,7 @@ let files (entries, tabled) =
       | Map base ->
           members (O.call "map" [ base_reader base; O.ident "members" ])
       | Items base -> O.call "list" [ base_reader base; O.string "" ]
+      | Alias base -> base_reader base
       | Variants { property; variants } ->
           members
           @@ O.let_star (O.Pattern.var "tag")
@@ -1322,12 +1362,12 @@ let files (entries, tabled) =
     let to_json_type =
       taking (fun p -> O.arrow (O.type_var p) json) (O.arrow self json)
     in
-    let of_json =
+    let of_json () =
       O.let_ "of_json" ~type_:of_json_type
-        (taken "read_" (O.open_in "Table_codec" read))
+        (taken "read_" (O.open_in "Table_codec" (read ())))
     in
     let value = O.ident "value" in
-    let to_json =
+    let to_json () =
       O.let_ "to_json" ~type_:to_json_type
         (taken "write_"
         @@ O.open_in "Table_codec"
@@ -1354,6 +1394,7 @@ let files (entries, tabled) =
                       ])
              | Map base -> O.call "json_map" [ base_writer base ]
              | Items base -> base_writer (List_base base)
+             | Alias base -> base_writer base
              | Variants { property; variants } ->
                  O.function_
                    (List.map
@@ -1388,13 +1429,17 @@ let files (entries, tabled) =
                                  [ O.ident "value" ]))
                       variants)))
     in
-    ( O.module_ t.module_ [ O.type_item declaration; of_json; to_json ],
-      O.module_spec t.module_
-        [
-          O.type_spec declaration;
-          O.val_ "of_json" of_json_type;
-          O.val_ "to_json" to_json_type;
-        ] )
+    if t.wired then
+      ( O.module_ t.module_ [ O.type_item declaration; of_json (); to_json () ],
+        O.module_spec t.module_
+          [
+            O.type_spec declaration;
+            O.val_ "of_json" of_json_type;
+            O.val_ "to_json" to_json_type;
+          ] )
+    else
+      ( O.module_ t.module_ [ O.type_item declaration ],
+        O.module_spec t.module_ [ O.type_spec declaration ] )
   in
   let banner =
     Banner.ocaml

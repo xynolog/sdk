@@ -68,8 +68,8 @@ public sealed class BrowseNamespace
     public Task<ResourceRepresentation> ResourceRepresentationAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
         content.GetBinaryAsync(resourceId, cancellation);
 
-    /// <summary>Opens the resource's representation as a stream, for content too large to hold in memory.</summary>
-    public Task<BinaryStream> ResourceRepresentationStreamAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
+    /// <summary>Opens the resource's representation as a stream, for content too large to hold in memory, which the caller disposes.</summary>
+    public Task<ResourceRepresentationStream> ResourceRepresentationStreamAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
         content.GetBinaryStreamAsync(resourceId, cancellation);
 
     /// <summary>Asks once for the events recorded against the resource.</summary>

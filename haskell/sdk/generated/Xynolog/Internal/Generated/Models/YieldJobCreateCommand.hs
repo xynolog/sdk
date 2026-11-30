@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.GenerationJobParams
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data YieldJobCreateCommand = YieldJobCreateCommand
   { yieldJobCreateCommandUserId :: Maybe UserId,
@@ -22,6 +23,8 @@ data YieldJobCreateCommand = YieldJobCreateCommand
 instance FromJSON YieldJobCreateCommand where parseJSON = checked "YieldJobCreateCommand" $ withObject "YieldJobCreateCommand" (\fields -> YieldJobCreateCommand <$> optional fields "_userId" <*> optional fields "_roles" <*> (fields .: "jobType") <*> (fields .: "params"))
 
 instance ToJSON YieldJobCreateCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (yieldJobCreateCommandUserId value), optionalPair "_roles" (yieldJobCreateCommandRoles value), [("jobType", toJSON (yieldJobCreateCommandJobType value))], [("params", toJSON (yieldJobCreateCommandParams value))]]))
+
+instance Held YieldJobCreateCommand where heldAs _ = Component "YieldJobCreateCommand"
 
 data YieldJobCreateCommandJobType = YieldJobCreateCommandJobTypeYield deriving (Eq, Show)
 

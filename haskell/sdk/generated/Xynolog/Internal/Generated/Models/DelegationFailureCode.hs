@@ -9,6 +9,7 @@ import Data.Foldable (asum)
 import Data.Text (Text)
 import Xynolog.ErrorCodes (BusRequestCode (..), JobCode (..), TransportCode (..), busRequestCode, jobCode, parseBusRequestCode, parseJobCode, parseTransportCode, transportCode)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DelegationFailureCode = DelegationFailureCodeJob JobCode | DelegationFailureCodeBusRequest BusRequestCode | DelegationFailureCodeTransport TransportCode deriving (Eq, Ord, Show)
 
@@ -23,3 +24,5 @@ parseDelegationFailureCode value = asum [DelegationFailureCodeJob <$> parseJobCo
 instance FromJSON DelegationFailureCode where parseJSON = checked "DelegationFailureCode" $ withText "DelegationFailureCode" (\value -> maybe (fail "unknown error code") pure (parseDelegationFailureCode value))
 
 instance ToJSON DelegationFailureCode where toJSON value = String (delegationFailureCode value)
+
+instance Held DelegationFailureCode where heldAs _ = Component "DelegationFailureCode"

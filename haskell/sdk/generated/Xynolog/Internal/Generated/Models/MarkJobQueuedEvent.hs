@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.MarkJobParams
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkJobQueuedEvent = MarkJobQueuedEvent
   { markJobQueuedEventJobId :: JobId,
@@ -25,6 +26,8 @@ data MarkJobQueuedEvent = MarkJobQueuedEvent
 instance FromJSON MarkJobQueuedEvent where parseJSON = checked "MarkJobQueuedEvent" $ withObject "MarkJobQueuedEvent" (\fields -> MarkJobQueuedEvent <$> (fields .: "jobId") <*> (fields .: "jobType") <*> (fields .: "resourceId") <*> (fields .: "userId") <*> (fields .: "params"))
 
 instance ToJSON MarkJobQueuedEvent where toJSON value = Object (KM.fromList (concat [[("jobId", toJSON (markJobQueuedEventJobId value))], [("jobType", toJSON (markJobQueuedEventJobType value))], [("resourceId", toJSON (markJobQueuedEventResourceId value))], [("userId", toJSON (markJobQueuedEventUserId value))], [("params", toJSON (markJobQueuedEventParams value))]]))
+
+instance Held MarkJobQueuedEvent where heldAs _ = Component "MarkJobQueuedEvent"
 
 data MarkJobQueuedEventJobType = MarkJobQueuedEventJobTypeMark deriving (Eq, Show)
 

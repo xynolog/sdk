@@ -14,6 +14,7 @@ import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
 import Xynolog.Internal.Generated.Models.YieldJobResult
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data YieldJobCompleteCommand = YieldJobCompleteCommand
   { yieldJobCompleteCommandUserId :: Maybe UserId,
@@ -30,6 +31,8 @@ data YieldJobCompleteCommand = YieldJobCompleteCommand
 instance FromJSON YieldJobCompleteCommand where parseJSON = checked "YieldJobCompleteCommand" $ withObject "YieldJobCompleteCommand" (\fields -> YieldJobCompleteCommand <$> optional fields "_userId" <*> (fields .: "resourceId") <*> (fields .: "jobId") <*> (fields .: "jobType") <*> optional fields "attempt" <*> optional fields "annotationId" <*> optional fields "result" <*> optional fields "durability")
 
 instance ToJSON YieldJobCompleteCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (yieldJobCompleteCommandUserId value), [("resourceId", toJSON (yieldJobCompleteCommandResourceId value))], [("jobId", toJSON (yieldJobCompleteCommandJobId value))], [("jobType", toJSON (yieldJobCompleteCommandJobType value))], optionalPair "attempt" (yieldJobCompleteCommandAttempt value), optionalPair "annotationId" (yieldJobCompleteCommandAnnotationId value), optionalPair "result" (yieldJobCompleteCommandResult value), optionalPair "durability" (yieldJobCompleteCommandDurability value)]))
+
+instance Held YieldJobCompleteCommand where heldAs _ = Component "YieldJobCompleteCommand"
 
 data YieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield deriving (Eq, Show)
 

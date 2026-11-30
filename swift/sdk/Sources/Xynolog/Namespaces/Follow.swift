@@ -109,7 +109,7 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
         switch wake {
         case .created(let answer):
           job = try answer.get()
-          if let job { report(.created(job)) }
+          if let job { report(.created(data: job)) }
           askAt = clock.now.advanced(by: .milliseconds(timing.jobSilenceMs))
           heard = held
           held.removeAll()
@@ -136,7 +136,8 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
               throw TransportError(.error, "The status is not the followed job's")
             }
             switch status.status {
-            case .complete: return .complete(try Completion.learned(status, resource: resource))
+            case .complete:
+              return .complete(data: try Completion.learned(status, resource: resource))
             case .failed:
               throw JobError(
                 reason: .jobFailed, description: status.error ?? "Job failed", jobId: status.jobId,
@@ -156,14 +157,14 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
             // asked, and starts neither the silence nor the stall deadline again.
             report(
               .refused(
-                RefusedFrame(
+                data: JobEventRefusedData(
                   channel: refusal.channel, member: refusal.member, reason: refusal.reason)))
           case .said(let named, let word) where named == job?.jobId:
             asking?.1.cancel()
             asking = nil
             switch word {
             case .progress(let value):
-              if let progress = value.progress { report(.progress(progress)) }
+              if let progress = value.progress { report(.progress(data: progress)) }
               askAt = clock.now.advanced(by: .milliseconds(timing.jobSilenceMs))
             case .failed(let value):
               guard value.willRetry == true else {
@@ -171,9 +172,9 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
                   reason: .jobFailed, description: value.error, jobId: value.jobId,
                   failureClass: value.failureClass)
               }
-              report(.failed(value))
+              report(.failed(data: value))
               askAt = nil
-            case .complete(let value): return .complete(try Completion.matching(value))
+            case .complete(let value): return .complete(data: try Completion.matching(value))
             }
             stallAt = stallMs.map { clock.now.advanced(by: .milliseconds($0)) }
           case .said:

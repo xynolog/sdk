@@ -4,7 +4,7 @@ val delegate :
   Delegation.t ->
   resource:Identifiers.Resource_id.t ->
   params:[ `MarkJobParams ] Models.t ->
-  on_report:(Delegation.report_kind -> Yojson.Safe.t -> unit) ->
+  on_report:([ `MarkJobCompleteCommand ] Models.t Records.Job_event.t -> unit) ->
   on_failure:(Delegation.failure -> unit) ->
   on_close:(unit -> unit) ->
   unit ->

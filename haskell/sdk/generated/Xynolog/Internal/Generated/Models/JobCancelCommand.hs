@@ -14,6 +14,7 @@ import Xynolog.Internal.Generated.Models.JobType
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UnitCursor
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobCancelCommand = JobCancelCommand
   { jobCancelCommandUserId :: Maybe UserId,
@@ -29,3 +30,5 @@ data JobCancelCommand = JobCancelCommand
 instance FromJSON JobCancelCommand where parseJSON = checked "JobCancelCommand" $ withObject "JobCancelCommand" (\fields -> JobCancelCommand <$> optional fields "_userId" <*> (fields .: "resourceId") <*> (fields .: "jobId") <*> (fields .: "jobType") <*> optional fields "annotationId" <*> optional fields "completedUnits" <*> optional fields "unitCursors")
 
 instance ToJSON JobCancelCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (jobCancelCommandUserId value), [("resourceId", toJSON (jobCancelCommandResourceId value))], [("jobId", toJSON (jobCancelCommandJobId value))], [("jobType", toJSON (jobCancelCommandJobType value))], optionalPair "annotationId" (jobCancelCommandAnnotationId value), optionalPair "completedUnits" (jobCancelCommandCompletedUnits value), optionalPair "unitCursors" (jobCancelCommandUnitCursors value)]))
+
+instance Held JobCancelCommand where heldAs _ = Component "JobCancelCommand"

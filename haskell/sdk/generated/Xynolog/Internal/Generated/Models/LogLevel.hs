@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.LogLevel (LogLevel (..), logLevelText) 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LogLevel = LogLevelError | LogLevelWarn | LogLevelInfo | LogLevelHttp | LogLevelDebug deriving (Eq, Show)
 
@@ -25,3 +26,5 @@ logLevelText LogLevelWarn = "warn"
 logLevelText LogLevelInfo = "info"
 logLevelText LogLevelHttp = "http"
 logLevelText LogLevelDebug = "debug"
+
+instance Held LogLevel where heldAs _ = Component "LogLevel"

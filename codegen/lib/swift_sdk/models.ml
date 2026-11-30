@@ -131,30 +131,50 @@ type t = {
   written : (string, S.decl list option) Hashtbl.t;
       (** Each declaration by its name; [None] while it is being written. *)
   keys : string list;  (** The types a map's members are named by. *)
+  wire : T.ty -> bool;
+      (** Whether a value of a type is ever JSON ([Typing.has_wire_form]). *)
+  held : string list;
+      (** The schemas the Required table holds a value to, by their names. *)
 }
 
 (* The declarations of [typings], the first of which types what a writer of
-   tables states, and [schema], which it reads. *)
-let create (typings : T.t list) ~schema =
+   tables states, [schema], which it reads, and [held], the names of the
+   schemas the Required table holds a value to. *)
+let create (typings : T.t list) ~schema ~held =
   match typings with
   | [] -> refuse "no schemas to declare"
   | first :: _ ->
+      let declaring n =
+        List.find_opt (fun (t : T.t) -> List.mem n t.names) typings
+      in
+      let typing n =
+        match declaring n with
+        | Some t -> t
+        | None -> refuse "the spec declares no schema %s" n
+      in
       {
         names =
           List.sort String.compare
             (List.concat_map (fun (t : T.t) -> t.names) typings);
-        find =
-          (fun n ->
-            match
-              List.find_opt (fun (t : T.t) -> List.mem n t.names) typings
-            with
-            | Some t -> t.find n
-            | None -> refuse "the spec declares no schema %s" n);
+        find = (fun n -> (typing n).find n);
         place = first.place;
         defined = first.defined;
         schema;
         written = Hashtbl.create 1024;
         keys = List.concat_map T.keys typings;
+        (* Each thing a type holds asked of the typing that declares it; a
+           name none does is a vocabulary a table declares in place, text. *)
+        wire =
+          (fun ty ->
+            List.for_all
+              (function
+                | T.Named n as leaf -> (
+                    match declaring n with
+                    | Some typing -> T.has_wire_form typing leaf
+                    | None -> true)
+                | leaf -> T.has_wire_form first leaf)
+              (T.leaves_of_ty ty));
+        held;
       }
 
 (* The one schema an [allOf] names, which Swift holds as that schema, what
@@ -164,6 +184,53 @@ let single_ref = function
   | _ -> None
 
 let schema t n = t.schema n
+
+(* What each of a union's [branches] admits ([Typing]'s signatures), as
+   UnionSignature.swift reads them. *)
+let signatures (branches : T.branch list) =
+  let words ws = S.Array (S.Inline, List.map (fun w -> S.String w) ws) in
+  let literal (l : Schema.literal) =
+    match l with
+    | Schema.String_literal s -> call (S.Implicit_member "text") [ S.String s ]
+    | Schema.Int_literal i -> call (S.Implicit_member "integer") [ S.Int i ]
+    | Schema.Bool_literal b -> call (S.Implicit_member "boolean") [ S.Bool b ]
+  in
+  let literals ls = S.Array (S.Inline, List.map literal ls) in
+  let stated f = function Some v -> f v | None -> S.Nil in
+  let signature (s : T.signature) =
+    let kind =
+      match s.kind with
+      | T.Text_kind -> "text"
+      | T.Integer_kind -> "integer"
+      | T.Number_kind -> "number"
+      | T.Boolean_kind -> "boolean"
+      | T.List_kind -> "list"
+      | T.Object_kind -> "object"
+      | T.Null_kind -> "null"
+      | T.Any_kind -> "any"
+    in
+    labelled (name "UnionSignature")
+      [
+        arg "kind" (S.Implicit_member kind);
+        arg "required" (words s.required);
+        arg "allowed" (stated words s.allowed);
+        arg "fixed"
+          (S.Array
+             ( S.Inline,
+               List.map
+                 (fun (p, vs) ->
+                   labelled (S.Implicit_member "init")
+                     [ arg "property" (S.String p); arg "values" (literals vs) ])
+                 s.fixed ));
+        arg "values" (stated literals s.values);
+      ]
+  in
+  S.Array
+    ( S.Lines,
+      List.map
+        (fun (b : T.branch) ->
+          S.Array (S.Lines, List.map signature b.signature))
+        branches )
 
 (* [n] where a type refers to it, declared: never a generic one, which no
    schema refers to without its arguments. A name no schema has, a
@@ -178,17 +245,56 @@ and declare_named t n =
   if not (Hashtbl.mem t.written n) then (
     Hashtbl.replace t.written n None;
     let d = t.find n in
-    Hashtbl.replace t.written n
-      (Some
-         (declaration t ~modifiers:[ "public" ] ~parameters:d.parameters n
-            d.form d.composition)))
+    let declared =
+      declaration t ~modifiers:[ "public" ] ~parameters:d.parameters
+        ~wire:(t.wire (T.Named n)) n d.form d.composition
+    in
+    Hashtbl.replace t.written n (Some (declared @ held_as t n declared)))
+
+(* A type of its own of a schema the Required table holds a value to is Held
+   as that schema; a typealias is held as what it names. *)
+and held_as t n declared =
+  let alias =
+    List.exists
+      (function
+        | { S.body = S.Typealias { name = a; _ }; _ } -> a = n | _ -> false)
+      declared
+  in
+  if alias || not (List.mem n t.held) then []
+  else
+    [
+      decl []
+        (S.Extension
+           {
+             name = n;
+             inherits = [ S.Named "Held" ];
+             where_ = [];
+             layout = S.Lines;
+             members =
+               [
+                 decl [ "public"; "static" ]
+                   (S.Computed
+                      {
+                        name = "heldShape";
+                        type_ = S.Named "Shape";
+                        body =
+                          inline_block
+                            [
+                              S.Expr
+                                (labelled (name "Shape")
+                                   [ arg "ref" (S.String n) ]);
+                            ];
+                      });
+               ];
+           });
+    ]
 
 (* A type of its own written in place, declared by the name [Typing] gives
    it. *)
 and declare t ~modifiers (i : T.inline) =
   let declared =
-    declaration t ~modifiers ~parameters:i.parameters i.name i.form
-      i.composition
+    declaration t ~modifiers ~parameters:i.parameters
+      ~wire:(t.wire (T.Inline i)) i.name i.form i.composition
   in
   (match Hashtbl.find_opt t.written i.name with
   | Some (Some old) when old <> declared ->
@@ -205,11 +311,11 @@ and declare t ~modifiers (i : T.inline) =
 and type_of t what (ty : T.ty) =
   match ty with
   | T.Named n -> named t n
+  (* Swift bounds a parameter by no union, which no type conforms to: what
+     it is bounded by is only what a round trip holds ([Test_bridge]). *)
   | T.Parameter p -> S.Named p.name
-  | T.Sdk_error | T.Stream ->
-      refuse "%s holds %s" what
-        "a type parameter, the SDK's own error or a read-once stream, which \
-         this writer does not write"
+  | T.Sdk_error -> S.Any (S.Named "Error")
+  | T.Stream -> S.Generic ("Events", [ S.Named "Data" ])
   | T.Any -> json_value
   | T.Nullable inner -> type_of t what inner
   | T.Inline i -> in_place t what i
@@ -265,16 +371,25 @@ and inline t ~modifiers owner part raw =
   | T.Inline i when i.name = n -> declare t ~modifiers i
   | _ -> refuse "%s%s is no type of its own" owner part
 
-and declaration t ~modifiers ~parameters n (form : T.form) composition =
+and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
   let alias type_ = [ decl modifiers (S.Typealias { name = n; type_ }) ] in
   match (form, single_ref composition) with
   | T.Record { members; rest }, None when parameters <> [] ->
-      object_ t ~modifiers ~parameters n members ~rest ~closed:(rest = T.Closed)
+      object_ t ~modifiers ~parameters ~wire n members ~rest
+        ~closed:(rest = T.Closed)
+  | T.Union ({ tag = Some tag; _ } as u), None when parameters <> [] ->
+      [ tagged t ~modifiers ~parameters n u tag ]
+      @ if wire then tagged_codec t ~parameters n u tag else []
   | _ when parameters <> [] ->
-      refuse "%s: a generic schema other than a struct of members" n
+      refuse
+        "%s: a generic schema other than a struct of members or a union its \
+         tag tells apart"
+        n
   | T.Identifier { pattern }, _ -> [ identifier n pattern ]
   | _, Some r -> alias (named t r)
   | T.Union u, None when Deviations.text_union u -> alias string_type
+  | T.Union _, None when not wire ->
+      refuse "%s: a union that is never JSON, which is generic in Swift" n
   | T.Union u, None -> [ union t ~modifiers n u ]
   | T.Enum { base; values; docs }, None ->
       [
@@ -288,13 +403,18 @@ and declaration t ~modifiers ~parameters n (form : T.form) composition =
       [ several_vocabularies ~modifiers n vocabularies ]
   | T.Alias ty, None -> alias (type_of t n ty)
   | T.Empty { rest; _ }, None ->
-      object_ t ~modifiers ~parameters:[] n [] ~rest ~closed:(T.holds_none form)
+      object_ t ~modifiers ~parameters:[] ~wire n [] ~rest
+        ~closed:(T.holds_none form)
   | T.Record { members; rest }, None ->
-      object_ t ~modifiers ~parameters:[] n members ~rest
+      object_ t ~modifiers ~parameters:[] ~wire n members ~rest
         ~closed:(rest = T.Closed)
   | T.Json, None -> refuse "%s: schema without a type" n
 
-and object_ t ~modifiers ~parameters n (members : T.member list) ~rest ~closed =
+(* A struct of [members]. One that is never JSON ([wire]) holds the SDK's
+   error or its stream, neither of which is Codable, Equatable or Hashable:
+   it is Sendable alone. *)
+and object_ t ~modifiers ~parameters ~wire n (members : T.member list) ~rest
+    ~closed =
   let open_ =
     match rest with
     | T.Open -> true
@@ -462,9 +582,10 @@ and object_ t ~modifiers ~parameters n (members : T.member list) ~rest ~closed =
              {
                name = n;
                generics = [];
-               inherits = schema_value;
+               inherits =
+                 (if wire then schema_value else [ S.Named "Sendable" ]);
                layout = S.Lines;
-               members = stored @ (init :: codec);
+               members = stored @ (init :: (if wire then codec else []));
              });
       ]
   | parameters ->
@@ -496,10 +617,15 @@ and object_ t ~modifiers ~parameters n (members : T.member list) ~rest ~closed =
                layout = S.Lines;
                members = stored @ [ init ];
              });
-        extension (S.Named "Codable") codec;
-        extension (S.Named "Equatable") [];
-        extension (S.Named "Hashable") [];
       ]
+      @
+      if wire then
+        [
+          extension (S.Named "Codable") codec;
+          extension (S.Named "Equatable") [];
+          extension (S.Named "Hashable") [];
+        ]
+      else []
 
 (* An enumeration of [values]: of text when [text], else of one integer or
    boolean. *)
@@ -533,6 +659,7 @@ and enumeration ~modifiers n values docs ~text ~key =
       (S.Enum
          {
            name = n;
+           generics = [];
            inherits =
              ([
                 string_type;
@@ -558,6 +685,7 @@ and enumeration ~modifiers n values docs ~text ~key =
       (S.Enum
          {
            name = n;
+           generics = [];
            inherits = schema_value;
            layout = S.Lines;
            members =
@@ -641,43 +769,6 @@ and union t ~modifiers n (u : T.union) =
          Swift SDK does not read"
         n a b
   | None -> ());
-  let words ws = S.Array (S.Inline, List.map (fun w -> S.String w) ws) in
-  let literal (l : Schema.literal) =
-    match l with
-    | Schema.String_literal s -> call (S.Implicit_member "text") [ S.String s ]
-    | Schema.Int_literal i -> call (S.Implicit_member "integer") [ S.Int i ]
-    | Schema.Bool_literal b -> call (S.Implicit_member "boolean") [ S.Bool b ]
-  in
-  let literals ls = S.Array (S.Inline, List.map literal ls) in
-  let stated f = function Some v -> f v | None -> S.Nil in
-  let signature (s : T.signature) =
-    let kind =
-      match s.kind with
-      | T.Text_kind -> "text"
-      | T.Integer_kind -> "integer"
-      | T.Number_kind -> "number"
-      | T.Boolean_kind -> "boolean"
-      | T.List_kind -> "list"
-      | T.Object_kind -> "object"
-      | T.Null_kind -> "null"
-      | T.Any_kind -> "any"
-    in
-    labelled (name "UnionSignature")
-      [
-        arg "kind" (S.Implicit_member kind);
-        arg "required" (words s.required);
-        arg "allowed" (stated words s.allowed);
-        arg "fixed"
-          (S.Array
-             ( S.Inline,
-               List.map
-                 (fun (p, vs) ->
-                   labelled (S.Implicit_member "init")
-                     [ arg "property" (S.String p); arg "values" (literals vs) ])
-                 s.fixed ));
-        arg "values" (stated literals s.values);
-      ]
-  in
   let members =
     decl [ "static" ]
       (S.Property
@@ -685,14 +776,7 @@ and union t ~modifiers n (u : T.union) =
            var = false;
            name = "members";
            type_ = Some (S.Array_of (S.Array_of (S.Named "UnionSignature")));
-           value =
-             Some
-               (S.Array
-                  ( S.Lines,
-                    List.map
-                      (fun (b : T.branch) ->
-                        S.Array (S.Lines, List.map signature b.signature))
-                      u.branches ));
+           value = Some (signatures u.branches);
          })
   in
   let decoding =
@@ -741,12 +825,15 @@ and union t ~modifiers n (u : T.union) =
     (S.Enum
        {
          name = n;
+         generics = [];
          inherits = schema_value;
          layout = S.Lines;
          members =
            List.map
              (fun (label, type_) ->
-               decl [] (S.Case { name = label; value = S.Associated [ type_ ] }))
+               decl []
+                 (S.Case
+                    { name = label; value = S.Associated [ (None, type_) ] }))
              variants
            @ [
                members;
@@ -849,12 +936,15 @@ and several_vocabularies ~modifiers n vocabularies =
     (S.Enum
        {
          name = n;
+         generics = [];
          inherits = schema_value;
          layout = S.Lines;
          members =
            List.map
              (fun (label, type_) ->
-               decl [] (S.Case { name = label; value = S.Associated [ type_ ] }))
+               decl []
+                 (S.Case
+                    { name = label; value = S.Associated [ (None, type_) ] }))
              cases
            @ List.map made cases
            @ [
@@ -929,6 +1019,216 @@ and several_vocabularies ~modifiers n vocabularies =
                  ];
              ];
        })
+
+(* A generic union its [tag] tells apart, each member an object in place: a
+   case of each, as the union names it, whose associated values are the
+   member's other members, by their names. It is Sendable; what makes it
+   JSON is [tagged_codec]. *)
+and tagged t ~modifiers ~parameters n (u : T.union) (tag : T.tag) =
+  decl modifiers
+    (S.Enum
+       {
+         name = n;
+         generics =
+           List.map
+             (fun (p : T.parameter) ->
+               { S.name = p.name; conforms = S.Named "Sendable" })
+             parameters;
+         inherits = [ S.Named "Sendable" ];
+         layout = S.Lines;
+         members =
+           List.map
+             (fun (label, _, held) ->
+               decl []
+                 (S.Case
+                    {
+                      name = label;
+                      value =
+                        (match held with
+                        | [] -> S.Bare
+                        | held ->
+                            S.Associated
+                              (List.map
+                                 (fun (_, m, _, declared) -> (Some m, declared))
+                                 held));
+                    }))
+             (tagged_cases t n u tag);
+       })
+
+(* Each member of a union its [tag] tells apart: its case's label, the one
+   value of the tag it states, and its other members, each with its wire
+   name, its Swift name, whether it is required, and its type as the case
+   holds it. *)
+and tagged_cases t n (u : T.union) (tag : T.tag) =
+  List.map2
+    (fun (b : T.branch) values ->
+      let value =
+        match values with
+        | [ value ] -> value
+        | _ ->
+            refuse "%s.%s states other than one value of %s" n b.variant
+              tag.property
+      in
+      match b.ty with
+      | T.Inline { form = T.Record { members; rest = T.Closed }; _ } ->
+          ( String.uncapitalize_ascii b.variant,
+            value,
+            List.filter_map
+              (fun (m : T.member) ->
+                if m.wire = tag.property then None
+                else
+                  let type_ =
+                    type_of t (n ^ "." ^ b.variant ^ "." ^ m.wire) m.ty
+                  in
+                  let nullable =
+                    match m.ty with T.Nullable _ -> true | _ -> false
+                  in
+                  Some
+                    ( m.wire,
+                      member_name m.wire,
+                      m.required,
+                      if m.required && not nullable then type_
+                      else S.Optional type_ ))
+              members )
+      | _ ->
+          refuse "%s.%s: a member of a tagged union that is no closed object" n
+            b.variant)
+    u.branches tag.values
+
+(* A tagged union's Codable, Equatable and Hashable, where what it is of is:
+   a value is decoded as the one member that admits it (UnionSignature.swift)
+   and its members read, and written as its tag's value and its members. *)
+and tagged_codec t ~parameters n (u : T.union) (tag : T.tag) =
+  let cases = tagged_cases t n u tag in
+  let c = name "c" in
+  let read (label, _, held) =
+    let made =
+      match held with
+      | [] -> member (name "Self") label
+      | held ->
+          try_
+            (labelled
+               (member (name "Self") label)
+               (List.map
+                  (fun (wire, m, required, _) ->
+                    arg m
+                      (call
+                         (member c (if required then "value" else "ifPresent"))
+                         [ S.String wire ]))
+                  held))
+    in
+    S.Tuple
+      [
+        S.String label;
+        S.Closure
+          {
+            params = [ "decoder" ];
+            layout = S.Lines;
+            body =
+              (match held with
+                | [] -> []
+                | _ ->
+                    [
+                      S.Let
+                        {
+                          var = false;
+                          name = "c";
+                          type_ = None;
+                          value =
+                            try_
+                              (labelled
+                                 (member (name "decoder") "container")
+                                 [
+                                   arg "keyedBy" (type_self (S.Named "WireKey"));
+                                 ]);
+                        };
+                    ])
+              @ [ S.Return (Some made) ];
+          };
+      ]
+  in
+  let decoding =
+    [
+      assign (name "self")
+        (try_
+           (labelled
+              (member (name "UnionSignature") "decode")
+              [
+                arg "from" (name "decoder");
+                arg "union" (S.String n);
+                arg "members" (signatures u.branches);
+                arg "variants" (S.Array (S.Lines, List.map read cases));
+              ]));
+    ]
+  in
+  let on_c f args = S.Expr (try_ (labelled (member c f) args)) in
+  let unlabelled value = { S.label = None; value } in
+  let encoding =
+    [
+      S.Let
+        {
+          var = true;
+          name = "c";
+          type_ = None;
+          value =
+            labelled
+              (member (name "encoder") "container")
+              [ arg "keyedBy" (type_self (S.Named "WireKey")) ];
+        };
+      S.Switch
+        {
+          subject = name "self";
+          layout = S.Lines;
+          cases =
+            List.map
+              (fun (label, value, held) ->
+                {
+                  S.patterns =
+                    [
+                      (match held with
+                      | [] -> S.Implicit_member label
+                      | held ->
+                          call (S.Implicit_member label)
+                            (List.map (fun (_, m, _, _) -> S.Bind m) held));
+                    ];
+                  body =
+                    on_c "encode"
+                      [
+                        unlabelled (S.String value);
+                        arg "as" (S.String tag.property);
+                      ]
+                    :: List.map
+                         (fun (wire, m, required, _) ->
+                           on_c
+                             (if required then "encode" else "encodeIfPresent")
+                             [ unlabelled (name m); arg "as" (S.String wire) ])
+                         held;
+                })
+              cases;
+        };
+    ]
+  in
+  let extension protocol members =
+    decl []
+      (S.Extension
+         {
+           name = n;
+           inherits = [ protocol ];
+           where_ =
+             List.map
+               (fun (p : T.parameter) ->
+                 { S.name = p.name; conforms = protocol })
+               parameters;
+           layout = S.Lines;
+           members;
+         })
+  in
+  [
+    extension (S.Named "Codable")
+      [ decoding_init decoding; encoding_func S.Lines encoding ];
+    extension (S.Named "Equatable") [];
+    extension (S.Named "Hashable") [];
+  ]
 
 (* An identifier kind's checked struct: its pattern is a prefix, then one
    character set repeated. *)

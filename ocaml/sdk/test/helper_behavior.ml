@@ -59,7 +59,7 @@ let request_routing ~request ~member source =
         Fiber.fork_promise ~sw (fun () ->
             Subscription.request sub
               ~timeout_ms:Client_timing.bus_request_timeout_ms
-              ~normalize_refusals:true ~correlation_id:"c-1"
+              ~correlation_id:"c-1"
               Bus_registry.Operations.browse_resource_requested ~send:(fun () ->
                 Eio.Stream.add bus source))
       in

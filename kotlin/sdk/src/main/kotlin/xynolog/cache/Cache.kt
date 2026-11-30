@@ -23,6 +23,7 @@ import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.telemetry.futureOf
 import xynolog.transport.Events
+import xynolog.types.CacheState
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionStage
 import java.util.function.Function

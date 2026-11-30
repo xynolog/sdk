@@ -36,7 +36,7 @@ from xynolog.http.gateway_http import (
     GatewayRoute,
 )
 from xynolog.identifiers import ResourceId
-from xynolog.transport import ContentStream, ContentTransport, Upload
+from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
     Agent,
     AnchoredTextAnswer,
@@ -46,6 +46,7 @@ from xynolog.types import (
     OneOrMoreAgents,
     PutBinaryRequest,
     ResourceRepresentation,
+    ResourceRepresentationStream,
     ResourceUpload,
     UploadProgress,
     UploadProgressProgress,
@@ -259,11 +260,11 @@ class HttpContentTransport(ContentTransport):
             return ResourceRepresentation(data=data, content_type=_content_type(response))
 
     @override
-    async def get_binary_stream(self, resource_id: ResourceId) -> ContentStream:
+    async def get_binary_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
         bus_log("GET", "content", {"resourceId": resource_id, "stream": True})
         with telemetry.getting(resource_id, stream=True):
             response = await self._exchange.begin(GET_RESOURCE_REPRESENTATION.method, _path_of(GET_RESOURCE_REPRESENTATION, resource_id))
-        return ContentStream(_content_type(response), self._arriving(resource_id, response))
+        return ResourceRepresentationStream(stream=self._arriving(resource_id, response), content_type=_content_type(response))
 
     async def _arriving(self, resource_id: ResourceId, response: httpx.Response) -> AsyncGenerator[bytes]:
         pieces: AsyncIterator[bytes] = response.aiter_bytes()

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkCommitOk = MarkCommitOk
   { markCommitOkResponse :: MarkCommitOkResponse
@@ -17,6 +18,8 @@ data MarkCommitOk = MarkCommitOk
 instance FromJSON MarkCommitOk where parseJSON = checked "MarkCommitOk" $ withObject "MarkCommitOk" (\fields -> MarkCommitOk <$> (fields .: "response"))
 
 instance ToJSON MarkCommitOk where toJSON value = Object (KM.fromList (concat [[("response", toJSON (markCommitOkResponse value))]]))
+
+instance Held MarkCommitOk where heldAs _ = Component "MarkCommitOk"
 
 data MarkCommitOkResponse = MarkCommitOkResponse
   { markCommitOkResponsePersisted :: Integer,

@@ -21,20 +21,11 @@ let request ?(on_sent = ignore) ~timeout_ms bus http ~client_id ~key operation
     on_sent ()
   in
   try
-    match
-      Subscription.request bus ~timeout_ms ~correlation_id operation ~send
-    with
-    | Ok (Subscription.Result response) ->
-        Ok (J.member "response" (Yojson.Safe.from_string (B.encode response)))
-    | Ok (Subscription.Failure failure) ->
-        Error (`Bus_request (Http_wire.bus_failure failure))
-    | Error Subscription.Timeout ->
-        Error (`Bus_request Error_codes.Bus_request.Timeout)
-    | Error Subscription.Transport_closed ->
-        Error (`Bus_request Error_codes.Bus_request.Closed)
-    | Error Subscription.Unsubscribed ->
-        Error (`Bus_request Error_codes.Bus_request.Unsubscribed)
-    | Error _ -> Error (`Bus_request Error_codes.Bus_request.Rejected)
+    Subscription.request bus ~timeout_ms ~correlation_id operation ~send
+    |> Request_failure.of_reply
+    |> Result.map (fun response ->
+        J.member "response" (Yojson.Safe.from_string (B.encode response)))
+    |> Result.map_error (fun (failure : Request_failure.t) -> failure.code)
   with Http_wire.Failed failure -> Error (`Transport failure.code)
 
 let join_limits engines limits =
@@ -83,10 +74,7 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
     match asked query with
     | None -> invalid_arg (misused query)
     | Some (Annotations id) -> (
-        try
-          Ok
-            (J.member "annotations"
-               (Yojson.Safe.from_string (Http_wire.annotations http id)))
+        try Ok (Yojson.Safe.from_string (Http_wire.annotations http id))
         with Http_wire.Failed failure -> Error (`Transport failure.code))
     | Some (Operation (B.Operation operation)) ->
         let field name = Option.map (fun value -> (name, `String value)) in

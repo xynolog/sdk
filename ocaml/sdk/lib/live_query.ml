@@ -1,20 +1,15 @@
 open Eio.Std
-
-type 'value cache_state =
-  | Pending
-  | Ready of 'value
-  | Failed of Error_codes.Request_failure_code.t
+open Records.Cache_state
 
 type 'value observer = {
   id : unit ref;
-  on_state : 'value cache_state -> unit;
+  on_state : 'value Records.Cache_state.t -> unit;
   on_close : unit -> unit;
 }
 
 type 'value entry = {
   mutable restored : bool;
-  mutable confirmed : bool;
-  mutable state : 'value cache_state;
+  mutable state : 'value Records.Cache_state.t;
   mutable observers : 'value observer list;
   mutable release : unit -> unit;
   mutable in_flight :
@@ -61,9 +56,10 @@ let entry t key =
       let entry =
         {
           restored = Option.is_some restored;
-          confirmed = false;
           state =
-            Option.fold ~none:Pending ~some:(fun value -> Ready value) restored;
+            Option.fold ~none:Pending
+              ~some:(fun value -> Ready { value })
+              restored;
           observers = [];
           release = Fun.id;
           in_flight = None;
@@ -80,19 +76,13 @@ let publish entry state =
   List.iter (fun observer -> observer.on_state state) (List.rev entry.observers)
 
 let store t key entry state =
-  entry.confirmed <- (match state with Ready _ -> true | _ -> false);
-  t.save key (match state with Ready value -> Some value | _ -> None);
+  t.save key (match state with Ready { value } -> Some value | _ -> None);
   publish entry state
 
 let held entry =
   match entry with
   | { state = Ready _ | Failed _; _ } | { in_flight = Some _; _ } -> true
   | _ -> false
-
-let settled entry =
-  Option.is_none entry.in_flight
-  && (not entry.invalidated)
-  && Option.fold ~none:true ~some:(fun again -> not !again) entry.trailing
 
 let rec fetch ?(force = false) ?(retry = true) t key entry =
   match entry.in_flight with
@@ -101,7 +91,6 @@ let rec fetch ?(force = false) ?(retry = true) t key entry =
       let pending, settle = Promise.create () in
       entry.in_flight <- Some pending;
       entry.patches <- [];
-      entry.confirmed <- false;
       (* Only the key's current fetch writes (B9): one that an invalidation, a
          write or a removal let go of answers its own callers. *)
       let current () =
@@ -140,9 +129,9 @@ let rec fetch ?(force = false) ?(retry = true) t key entry =
                   result
               in
               (match (result, entry.state) with
-              | Ok value, _ -> store t key entry (Ready value)
+              | Ok value, _ -> store t key entry (Ready { value })
               | Error _, Ready _ -> ()
-              | Error reason, _ -> publish entry (Failed reason));
+              | Error reason, _ -> publish entry (Failed { error = reason }));
               if entry.invalidated then (
                 entry.invalidated <- false;
                 ignore (fetch t key entry));
@@ -260,12 +249,12 @@ let update t key state =
     entry.invalidated <- false;
     store t key entry state)
 
-let set t key value = update t key (Ready value)
-let remove t key reason = update t key (Failed reason)
+let set t key value = update t key (Ready { value })
+let remove t key reason = update t key (Failed { error = reason })
 
 (* A patch lets go of nothing (B13b): it is kept with the fetch in flight, to
    be applied to that fetch's reply, and applied at once to the value the key
-   holds. It leaves the restored mark and the confirmation as they were. *)
+   holds. It leaves the restored mark as it was. *)
 let patch t key change =
   if not (Promise.is_resolved t.stopped) then
     match Hashtbl.find_opt t.entries key with
@@ -273,24 +262,33 @@ let patch t key change =
         if Option.is_some entry.in_flight then
           entry.patches <- entry.patches @ [ change ];
         match entry.state with
-        | Ready value ->
+        | Ready { value } ->
             let patched = change value in
             t.save key (Some patched);
-            publish entry (Ready patched)
+            publish entry (Ready { value = patched })
         | Pending | Failed _ -> ())
     | None -> ()
 
 (* An annotation an event carries, written into its resource's list: in place
    of the one with its id, or at the end. *)
 let written_into annotation = function
-  | `List values ->
+  | `Assoc members ->
       let id = at [ "id" ] annotation in
-      if List.exists (fun prior -> at [ "id" ] prior = id) values then
-        `List
-          (List.map
-             (fun prior -> if at [ "id" ] prior = id then annotation else prior)
-             values)
-      else `List (values @ [ annotation ])
+      `Assoc
+        (List.map
+           (function
+             | "annotations", `List values ->
+                 ( "annotations",
+                   if List.exists (fun prior -> at [ "id" ] prior = id) values
+                   then
+                     `List
+                       (List.map
+                          (fun prior ->
+                            if at [ "id" ] prior = id then annotation else prior)
+                          values)
+                   else `List (values @ [ annotation ]) )
+             | member -> member)
+           members)
   | other -> other
 
 let refetch t ~on ~payload =
@@ -398,7 +396,7 @@ let close t =
 
 let get t key =
   match Hashtbl.find_opt t.entries key with
-  | Some { state = Ready value; _ } -> Some value
+  | Some { state = Ready { value }; _ } -> Some value
   | _ -> None
 
 let known t key =
@@ -416,17 +414,13 @@ let in_flight t =
     (fun _ entry active -> active || Option.is_some entry.in_flight)
     t.entries false
 
-let ready_for_replay t scope changes =
-  let belongs (_, resource, _) = resource = Some scope in
-  let keys =
-    Hashtbl.to_seq t.entries
-    |> Seq.filter (fun (key, _) -> belongs key)
-    |> List.of_seq
-  in
-  keys <> []
-  && Hashtbl.fold (fun _ entry all -> all && settled entry) t.entries true
-  && List.for_all
-       (fun (key, entry) -> entry.confirmed && List.mem_assoc key changes)
-       keys
+let quiet t ~kept =
+  Hashtbl.fold
+    (fun (name, _, _) entry quiet ->
+      quiet
+      && ((not (kept name)) || Option.is_none entry.in_flight)
+      && (not entry.invalidated)
+      && Option.fold ~none:true ~some:(fun again -> not !again) entry.trailing)
+    t.entries true
 
 let invalidate_all t = List.iter (invalidate t) (keys t)

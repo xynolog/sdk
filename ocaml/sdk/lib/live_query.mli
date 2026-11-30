@@ -2,11 +2,6 @@
 
 type ('key, 'value) t
 
-type 'value cache_state =
-  | Pending
-  | Ready of 'value
-  | Failed of Error_codes.Request_failure_code.t
-
 val make :
   ?window_ms:int ->
   sw:Eio.Switch.t ->
@@ -21,7 +16,7 @@ val make :
 val observe :
   ('key, 'value) t ->
   'key ->
-  on_state:('value cache_state -> unit) ->
+  on_state:('value Records.Cache_state.t -> unit) ->
   on_close:(unit -> unit) ->
   unit ->
   unit
@@ -53,5 +48,7 @@ val remove :
 
 val patch : ('key, 'value) t -> 'key -> ('value -> 'value) -> unit
 
-val ready_for_replay :
-  (key, 'value) t -> string -> (key * 'value option) list -> bool
+val quiet : (key, 'value) t -> kept:(string -> bool) -> bool
+(** Whether no key of a query [kept] names has a fetch in flight, and no refetch
+    is owed: a fetch's reply asked again for, or an invalidation a window holds
+    (CACHE-SEMANTICS.md, B19). *)

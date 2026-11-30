@@ -5,7 +5,6 @@ Through the two methods that create one: `mark.delegate` and `yield_.delegate`.
 
 import asyncio
 from collections.abc import Mapping
-from dataclasses import asdict
 from typing import assert_never
 
 import pytest
@@ -19,7 +18,7 @@ from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import ClientTiming, XynologClient
 from xynolog.errors import BusRequestError, JobError, TransportError
 from xynolog.identifiers import ResourceId
-from xynolog.namespaces.follow import Delegation, JobAttemptFailed, JobCompleted, JobCreated, JobEvent, JobProgressed, JobRefused
+from xynolog.namespaces.follow import Delegation
 from xynolog.namespaces.yield_ import generation_stall_deadline_ms
 from xynolog.required import fault_of
 from xynolog.running import Running
@@ -34,6 +33,12 @@ from xynolog.types import (
     HighlightingJobParams,
     JobCompleteCommand,
     JobDeclined,
+    JobEvent,
+    JobEventComplete,
+    JobEventCreated,
+    JobEventFailed,
+    JobEventProgress,
+    JobEventRefused,
     JobProgress,
     JobType,
     MarkJobCompleteCommand,
@@ -102,15 +107,15 @@ def asked(transport: FaultyTransport, channel: str) -> list[Frame]:
 
 def kind[C: JobCompleteCommand](event: JobEvent[C]) -> str:
     match event:
-        case JobCreated(data=data):
+        case JobEventCreated(data=data):
             return f"created {data.job_id}"
-        case JobProgressed(data=data):
+        case JobEventProgress(data=data):
             return f"progress {data.percentage:g}"
-        case JobAttemptFailed():
+        case JobEventFailed():
             return "failed"
-        case JobRefused(data=data):
+        case JobEventRefused(data=data):
             return f"refused {data.channel} {data.member}"
-        case JobCompleted():
+        case JobEventComplete():
             return "complete"
         case _:
             assert_never(event)
@@ -152,7 +157,7 @@ def test_a_job_reports_its_progress_and_ends_with_its_completion() -> None:
         assert await soon(task) == ["created job-1", "progress 10", "progress 60", "complete"]
         # Its completion is the last of its events.
         last = seen[-1]
-        assert isinstance(last, JobCompleted)
+        assert isinstance(last, JobEventComplete)
         assert (last.kind, last.data.job_id, last.data.resource_id) == ("complete", "job-1", "res-1")
         assert last.data.result == MarkJobDone(found=3, persisted=2, errors=1)
         assert asked(transport, "job:status-requested") == []
@@ -171,7 +176,7 @@ def test_a_job_is_named_before_anything_else_of_it_is_given() -> None:
         say(client, "job:complete", "job-1")
         assert (await soon(task))[0] == "created job-1"
         first = seen[0]
-        assert isinstance(first, JobCreated)
+        assert isinstance(first, JobEventCreated)
         assert (first.kind, first.data.model_dump(mode="json", by_alias=True)) == ("created", {"jobId": "job-1"})
         await client.close()
 
@@ -273,7 +278,7 @@ def test_a_delegation_is_awaited_or_read_and_once() -> None:
 def test_a_follower_that_ends_on_anything_but_a_completion_is_no_completion() -> None:
     async def scenario() -> None:
         async def ended_early() -> JobEvent[MarkJobCompleteCommand]:
-            return JobProgressed(JobProgress(percentage=50))
+            return JobEventProgress(kind="progress", data=JobProgress(percentage=50))
 
         with pytest.raises(RuntimeError, match="ended on a progress event, not on its completion"):
             await Delegation(Running(lambda _: asyncio.ensure_future(ended_early())))
@@ -340,10 +345,10 @@ def test_a_refused_frame_of_the_lifecycle_is_reported_once_the_job_has_its_id_in
             "complete",
         ]
         refused = seen[1]
-        assert isinstance(refused, JobRefused)
+        assert isinstance(refused, JobEventRefused)
         # The frame's channel, and the member and reason of its fault: nothing else, as in every SDK.
         assert refused.kind == "refused"
-        assert asdict(refused.data) == {"channel": "job:fail", "member": "payload.error", "reason": "lacks"}
+        assert refused.data.model_dump() == {"channel": "job:fail", "member": "payload.error", "reason": "lacks"}
         await client.close()
 
     run(scenario())
@@ -387,7 +392,7 @@ def test_a_silent_job_is_asked_for_its_status_until_its_status_is_an_end() -> No
 
         # What the stream did not carry, from the status: which says what the job was, and the follower knows what it was about.
         done = seen[1]
-        assert isinstance(done, JobCompleted)
+        assert isinstance(done, JobEventComplete)
         assert (done.data.job_id, done.data.resource_id, done.data.job_type, done.data.result) == ("job-1", "res-1", "mark", None)
         await client.close()
 
@@ -460,10 +465,10 @@ def test_a_status_carries_the_result_its_job_was_stored_with_and_an_empty_one_is
         return seen[1]
 
     stored = run(scenario({"found": 3, "persisted": 2}))
-    assert isinstance(stored, JobCompleted)
+    assert isinstance(stored, JobEventComplete)
     assert stored.data.result == MarkJobDone(found=3, persisted=2)
     empty = run(scenario({}))
-    assert isinstance(empty, JobCompleted)
+    assert isinstance(empty, JobEventComplete)
     assert empty.data.result is None
 
 
@@ -597,7 +602,7 @@ def test_a_failure_the_queue_will_retry_is_reported_and_followed_past() -> None:
         say(client, "job:complete", "job-1")
         assert await soon(task) == ["created job-1", "failed", "progress 60", "complete"]
         setback = seen[1]
-        assert isinstance(setback, JobAttemptFailed)
+        assert isinstance(setback, JobEventFailed)
         assert (setback.kind, setback.data.error) == ("failed", "a blip")
         await client.close()
 

@@ -280,6 +280,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> JSONValue {
   case "JobCreatedResult": return try roundTrip(JobCreatedResult.self, value)
   case "JobCreatedResultResponse": return try roundTrip(JobCreatedResultResponse.self, value)
   case "JobDeclined": return try roundTrip(JobDeclined.self, value)
+  case "JobEvent": return try roundTrip(JobEvent<JobCompleteCommand>.self, value)
   case "JobEventKind": return try roundTrip(JobEventKind.self, value)
   case "JobFailCommand": return try roundTrip(JobFailCommand.self, value)
   case "JobFailed": return try roundTrip(JobFailed.self, value)

@@ -76,15 +76,11 @@ type request_error =
   | Timeout
   | Duplicate_id
   | Unsubscribed
-  | Unrecognized_failure
-  | Invalid_reply of Bus_registry.decode_error
-  | Invalid_frame of Models.decode_error
   | Frame_refusal of Records.Frame_refusal.t
 
 val request :
   t ->
   timeout_ms:int ->
-  ?normalize_refusals:bool ->
   correlation_id:string ->
   ('request, 'result, 'failure) Bus_registry.operation ->
   send:(unit -> unit) ->

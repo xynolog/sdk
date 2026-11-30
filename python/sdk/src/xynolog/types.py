@@ -6,7 +6,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from collections.abc import AsyncGenerator
+from dataclasses import dataclass
+from typing import Annotated, Literal, final
 from pydantic import JsonValue, Field
 from xynolog.model import WireModel
 from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
@@ -149,6 +151,11 @@ __all__ = [
     "BusSubscribeRequest",
     "BusSubscribeRequestScopedItem",
     "ByteSource",
+    "ByteStream",
+    "CacheState",
+    "CacheStateFailed",
+    "CacheStatePending",
+    "CacheStateReady",
     "CacheStatus",
     "Cancelled",
     "ChannelName",
@@ -466,7 +473,14 @@ __all__ = [
     "JobCreatedResultResponse",
     "JobDeclined",
     "JobDeclinedReason",
+    "JobEvent",
+    "JobEventComplete",
+    "JobEventCreated",
+    "JobEventFailed",
     "JobEventKind",
+    "JobEventProgress",
+    "JobEventRefused",
+    "JobEventRefusedData",
     "JobFailCommand",
     "JobFailed",
     "JobFailedPayload",
@@ -672,6 +686,7 @@ __all__ = [
     "ResourceErrorEvent",
     "ResourceMovedPayload",
     "ResourceRepresentation",
+    "ResourceRepresentationStream",
     "ResourceSearchFilters",
     "ResourceUnarchivedPayload",
     "ResourceUpdatedPayload",
@@ -3128,6 +3143,51 @@ type ByteSource = Annotated[
         description="Bytes opened afresh each time they are to be sent. Each opening reads them from the first byte, in order, once, and gives the same bytes as every other; whoever opened them releases what they opened. Their length is stated when it is known and stated by nothing when it is not. An upload takes its bytes so: held whole, a file larger than memory could not be sent at all, and read once, as a ByteStream is, an upload sent again would have nothing left to send."
     ),
 ]
+
+type ByteStream = AsyncGenerator[bytes]
+"""
+Bytes read once, in order, as they arrive, released by whoever holds them.
+"""
+
+
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CacheStatePending:
+    """
+    No value yet.
+    """
+
+    status: Literal["pending"]
+
+
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CacheStateReady[V]:
+    """
+    The key holds a value.
+    """
+
+    status: Literal["ready"]
+    value: V
+    """The value the key holds."""
+
+
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CacheStateFailed:
+    """
+    The key holds no value, and its fetch failed.
+    """
+
+    status: Literal["failed"]
+    error: Exception
+    """The failure: the SDK's own error."""
+
+
+type CacheState[V] = CacheStatePending | CacheStateReady[V] | CacheStateFailed
+"""
+Where a live query's key stands, told apart by `status`, CacheStatus's (contract/CACHE-SEMANTICS.md): pending, with no value yet; ready, with its value, a V; or failed, with the SDK's error. A V is what the query holds, the cache's.
+"""
 
 type CacheStatus = Annotated[
     Literal["pending", "ready", "failed"],
@@ -7665,12 +7725,22 @@ class JobCreatedResult(WireModel, frozen=True):
     response: JobCreatedResultResponse
 
 
-type JobEventKind = Annotated[
-    Literal["created", "progress", "failed", "refused", "complete"],
-    Field(
-        description="What a delegation's event reports of its job (contract/JOBS.md): created, the queue's naming of the job; progress; failed, a failure the queue will try again; refused, a frame of the job's that was refused; or complete, its completion."
-    ),
-]
+class JobEventCreated(WireModel, frozen=True, extra="forbid"):
+    """
+    The queue took the job.
+    """
+
+    kind: Literal["created"]
+    data: JobCreatedResultResponse
+
+
+class JobEventProgress(WireModel, frozen=True, extra="forbid"):
+    """
+    The job's progress.
+    """
+
+    kind: Literal["progress"]
+    data: JobProgress
 
 
 class JobFailCommand(WireModel, frozen=True):
@@ -7722,6 +7792,55 @@ class JobFailCommand(WireModel, frozen=True):
         ),
     ] = None
     durability: DurabilityEvidence | None = None
+
+
+class JobEventFailed(WireModel, frozen=True, extra="forbid"):
+    """
+    The job failed, and the queue will try it again: its job:fail says `willRetry`. Any other failure ends the delegation instead, as job.failed (contract/JOBS.md).
+    """
+
+    kind: Literal["failed"]
+    data: JobFailCommand
+
+
+class JobEventRefusedData(WireModel, frozen=True, extra="forbid"):
+    channel: Annotated[str, Field(description="The channel the frame came on.")]
+    member: Annotated[str, Field(description="The member at fault, named by its way from the frame.")]
+    reason: Annotated[FrameRefusalReason, Field(description="Why it is at fault.")]
+
+
+class JobEventRefused(WireModel, frozen=True, extra="forbid"):
+    """
+    A frame of the job's was refused: its channel, the member at fault, and why.
+    """
+
+    kind: Literal["refused"]
+    data: JobEventRefusedData
+
+
+class JobEventComplete[C: JobCompleteCommand](WireModel, frozen=True, extra="forbid"):
+    """
+    The job completed.
+    """
+
+    kind: Literal["complete"]
+    data: Annotated[C, Field(description="The completion, a C: the delegating verb's own branch of JobCompleteCommand.")]
+
+
+type JobEvent[C: JobCompleteCommand] = Annotated[
+    JobEventCreated | JobEventProgress | JobEventFailed | JobEventRefused | JobEventComplete[C],
+    Field(
+        description="What a delegation reports as its job goes, told apart by `kind`, JobEventKind's: the queue's naming of the job first, then its progress, each failure the queue will try again, and each frame of the job's that was refused, and last its completion. A failure the queue will not try again is no event: the delegation ends with it, as an error (contract/JOBS.md). Each operation that delegates completes with its own verb's completion, a C, a branch of JobCompleteCommand.",
+        discriminator="kind",
+    ),
+]
+
+type JobEventKind = Annotated[
+    Literal["created", "progress", "failed", "refused", "complete"],
+    Field(
+        description="What a delegation's event reports of its job (contract/JOBS.md): created, the queue's naming of the job; progress; failed, a failure the queue will try again; refused, a frame of the job's that was refused; or complete, its completion."
+    ),
+]
 
 
 class JobFailedPayload(WireModel, frozen=True):
@@ -9652,6 +9771,19 @@ class ResourceRepresentation(WireModel, frozen=True, extra="forbid"):
 
     data: Annotated[Binary, Field(description="The bytes, whole.")]
     content_type: Annotated[str, Field(alias="contentType", description="The media type the content transport answered with.")]
+
+
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ResourceRepresentationStream:
+    """
+    A resource's bytes as the content transport answers them, read as they arrive, with the media type it answered with.
+    """
+
+    stream: ByteStream
+    """The bytes, in order, as they arrive: read once."""
+    content_type: str
+    """The media type the content transport answered with."""
 
 
 class ResourceSearchFilters(WireModel, frozen=True, extra="forbid"):

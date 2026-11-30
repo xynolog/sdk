@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.KbIdentity
 import Xynolog.Internal.Generated.Models.LogFormat
 import Xynolog.Internal.Generated.Models.LogLevel
 import Xynolog.Internal.Generated.Models.ServiceIdentity
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DispatcherConfig = DispatcherConfig
   { dispatcherConfigKb :: KbIdentity,
@@ -28,6 +29,8 @@ data DispatcherConfig = DispatcherConfig
 instance FromJSON DispatcherConfig where parseJSON = checked "DispatcherConfig" $ withObject "DispatcherConfig" (\fields -> DispatcherConfig <$> (fields .: "kb") <*> (fields .: "gatewayUrl") <*> (fields .: "identity") <*> (fields .: "queue") <*> (fields .: "port") <*> (fields .: "timing") <*> (fields .: "logLevel") <*> (fields .: "logFormat"))
 
 instance ToJSON DispatcherConfig where toJSON value = Object (KM.fromList (concat [[("kb", toJSON (dispatcherConfigKb value))], [("gatewayUrl", toJSON (dispatcherConfigGatewayUrl value))], [("identity", toJSON (dispatcherConfigIdentity value))], [("queue", toJSON (dispatcherConfigQueue value))], [("port", toJSON (dispatcherConfigPort value))], [("timing", toJSON (dispatcherConfigTiming value))], [("logLevel", toJSON (dispatcherConfigLogLevel value))], [("logFormat", toJSON (dispatcherConfigLogFormat value))]]))
+
+instance Held DispatcherConfig where heldAs _ = Component "DispatcherConfig"
 
 data DispatcherConfigQueue = DispatcherConfigQueue
   { dispatcherConfigQueueServers :: Text,

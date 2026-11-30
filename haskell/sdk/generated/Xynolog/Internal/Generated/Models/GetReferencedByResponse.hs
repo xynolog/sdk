@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.GetReferencedByResponseReferencedByItem
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GetReferencedByResponse = GetReferencedByResponse
   { getReferencedByResponseReferencedBy :: [GetReferencedByResponseReferencedByItem]
@@ -17,3 +18,5 @@ data GetReferencedByResponse = GetReferencedByResponse
 instance FromJSON GetReferencedByResponse where parseJSON = checked "GetReferencedByResponse" $ withObject "GetReferencedByResponse" (\fields -> GetReferencedByResponse <$> (fields .: "referencedBy"))
 
 instance ToJSON GetReferencedByResponse where toJSON value = Object (KM.fromList (concat [[("referencedBy", toJSON (getReferencedByResponseReferencedBy value))]]))
+
+instance Held GetReferencedByResponse where heldAs _ = Component "GetReferencedByResponse"

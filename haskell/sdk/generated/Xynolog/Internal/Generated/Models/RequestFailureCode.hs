@@ -9,6 +9,7 @@ import Data.Foldable (asum)
 import Data.Text (Text)
 import Xynolog.ErrorCodes (BusRequestCode (..), TransportCode (..), busRequestCode, parseBusRequestCode, parseTransportCode, transportCode)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RequestFailureCode = RequestFailureCodeBusRequest BusRequestCode | RequestFailureCodeTransport TransportCode deriving (Eq, Ord, Show)
 
@@ -22,3 +23,5 @@ parseRequestFailureCode value = asum [RequestFailureCodeBusRequest <$> parseBusR
 instance FromJSON RequestFailureCode where parseJSON = checked "RequestFailureCode" $ withText "RequestFailureCode" (\value -> maybe (fail "unknown error code") pure (parseRequestFailureCode value))
 
 instance ToJSON RequestFailureCode where toJSON value = String (requestFailureCode value)
+
+instance Held RequestFailureCode where heldAs _ = Component "RequestFailureCode"

@@ -25,8 +25,8 @@ package xynolog
 //
 // A frame of the lifecycle the follower's reading refuses, its transport
 // refusing it or its payload not being its channel's, names no job: it is
-// reported as a JobRefused, held like the job's own frames until the job is
-// named, and followed past. It is no word of the job, so it starts neither
+// reported as an api.JobEventRefused, held like the job's own frames until
+// the job is named, and followed past. It is no word of the job, so it starts neither
 // the silence nor the stall deadline again.
 //
 // A job completes as its verb's jobs do: a mark job with a
@@ -50,85 +50,6 @@ import (
 	"github.com/xynolog/sdk/go/internal/required"
 )
 
-// JobEvent is what a followed job reports, and how it ends: a JobCreated
-// first, then JobProgressed, JobAttemptFailed and JobRefused as they come,
-// and a JobCompleted last. As JSON it is {"kind": "progress", "data": …}, the
-// same event in every SDK.
-type JobEvent interface {
-	jobEvent()
-}
-
-// JobCreated is the queue's answer to the job's creation, naming the job. A
-// follower's first event.
-type JobCreated struct {
-	Data api.JobCreatedResultResponse
-}
-
-// JobProgressed is the job's progress.
-type JobProgressed struct {
-	Data api.JobProgress
-}
-
-// JobAttemptFailed is an attempt that failed, which the queue will try
-// again. The job is not over.
-type JobAttemptFailed struct {
-	Data api.JobFailCommand
-}
-
-// JobRefused is a frame of a job's progress, completion or failure that the
-// follower's reading refused: its transport refused the frame, or its
-// payload is not its channel's. It names the frame's channel, and the member
-// and reason of its fault. It names no job, so it may be this job's or
-// another's, and it is no word of the job: the job goes on being followed,
-// and its silence goes on being counted.
-type JobRefused struct {
-	Data struct {
-		Channel bus.Channel            `json:"channel"`
-		Member  string                 `json:"member"`
-		Reason  api.FrameRefusalReason `json:"reason"`
-	}
-}
-
-// JobCompleted is the job's completion, as its verb's jobs give it. A
-// follower's last event.
-type JobCompleted[C any] struct {
-	Data C
-}
-
-func (JobCreated) jobEvent()       {}
-func (JobProgressed) jobEvent()    {}
-func (JobAttemptFailed) jobEvent() {}
-func (JobRefused) jobEvent()       {}
-func (JobCompleted[C]) jobEvent()  {}
-
-// kinded is a JobEvent as JSON: its kind, and what it carries.
-func kinded(kind api.JobEventKind, data any) ([]byte, error) {
-	return json.Marshal(struct {
-		Kind api.JobEventKind `json:"kind"`
-		Data any              `json:"data"`
-	}{kind, data})
-}
-
-func (e JobCreated) MarshalJSON() ([]byte, error) {
-	return kinded(api.JobEventKindCreated, e.Data)
-}
-
-func (e JobProgressed) MarshalJSON() ([]byte, error) {
-	return kinded(api.JobEventKindProgress, e.Data)
-}
-
-func (e JobAttemptFailed) MarshalJSON() ([]byte, error) {
-	return kinded(api.JobEventKindFailed, e.Data)
-}
-
-func (e JobRefused) MarshalJSON() ([]byte, error) {
-	return kinded(api.JobEventKindRefused, e.Data)
-}
-
-func (e JobCompleted[C]) MarshalJSON() ([]byte, error) {
-	return kinded(api.JobEventKindComplete, e.Data)
-}
-
 // Delegation is a job another party does (Mark.Delegate, Yield.Delegate),
 // consumed one of two ways, once:
 //
@@ -145,8 +66,8 @@ func (e JobCompleted[C]) MarshalJSON() ([]byte, error) {
 // waited for or ranged over; its caller abandons it by cancelling the context
 // it gave Wait or Events, or by stopping the loop: the job goes on, and is
 // followed no more.
-type Delegation[C any] struct {
-	following *Running[JobEvent]
+type Delegation[C api.JobCompleteCommandMember] struct {
+	following *Running[api.JobEvent[C]]
 }
 
 // Wait follows the job and gives its completion.
@@ -156,7 +77,7 @@ func (d *Delegation[C]) Wait(ctx context.Context) (C, error) {
 	if err != nil {
 		return none, err
 	}
-	completed, ok := last.(JobCompleted[C])
+	completed, ok := last.(api.JobEventComplete[C])
 	if !ok {
 		return none, fmt.Errorf("a delegated job ended on a %T, not on its completion", last)
 	}
@@ -166,7 +87,7 @@ func (d *Delegation[C]) Wait(ctx context.Context) (C, error) {
 // Events follows the job as it is ranged over, until ctx is done: every
 // event, the completion the last, or the failure where the completion would
 // have been.
-func (d *Delegation[C]) Events(ctx context.Context) iter.Seq2[JobEvent, error] {
+func (d *Delegation[C]) Events(ctx context.Context) iter.Seq2[api.JobEvent[C], error] {
 	return d.following.Events(ctx)
 }
 
@@ -175,8 +96,8 @@ func (d *Delegation[C]) Events(ctx context.Context) iter.Seq2[JobEvent, error] {
 // for a completion learned from the job's status. stall is how long the job
 // may say nothing before its follower gives up on it; nil when it never
 // does.
-func follow[C any](l *links, create api.JobCreateCommand, delegated api.JobType, resourceID api.ResourceId, stall *time.Duration) *Delegation[C] {
-	return &Delegation[C]{following: &Running[JobEvent]{links: l, work: func(ctx context.Context, report func(JobEvent)) (JobEvent, error) {
+func follow[C api.JobCompleteCommandMember](l *links, create api.JobCreateCommand, delegated api.JobType, resourceID api.ResourceId, stall *time.Duration) *Delegation[C] {
+	return &Delegation[C]{following: &Running[api.JobEvent[C]]{links: l, work: func(ctx context.Context, report func(api.JobEvent[C])) (api.JobEvent[C], error) {
 		return followed[C](ctx, l, create, delegated, resourceID, stall, report)
 	}}}
 }
@@ -301,7 +222,7 @@ type outcome[R any] struct {
 	err   error
 }
 
-func followed[C any](ctx context.Context, l *links, create api.JobCreateCommand, delegated api.JobType, resourceID api.ResourceId, stall *time.Duration, report func(JobEvent)) (JobEvent, error) {
+func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, create api.JobCreateCommand, delegated api.JobType, resourceID api.ResourceId, stall *time.Duration, report func(api.JobEvent[C])) (api.JobEvent[C], error) {
 	silence, poll := l.timing.JobSilence, l.timing.JobStatusPoll
 	// One reader of the three channels, so the job's frames are heard in the order they were published.
 	frames, leave := l.own.listenAmong(lifecycle...)
@@ -363,7 +284,7 @@ func followed[C any](ctx context.Context, l *links, create api.JobCreateCommand,
 			creating = nil
 			jobID = created.value.Response.JobId
 			// Ahead of the frames held for it: the job's id is the first thing its follower gives.
-			report(JobCreated{Data: created.value.Response})
+			report(api.JobEventCreated[C]{Data: created.value.Response})
 			askAt = time.Now().Add(silence)
 			said, held = held, nil
 		case <-frames.Ready():
@@ -405,7 +326,7 @@ func followed[C any](ctx context.Context, l *links, create api.JobCreateCommand,
 				if err != nil {
 					return nil, err
 				}
-				return JobCompleted[C]{Data: completion}, nil
+				return api.JobEventComplete[C]{Data: completion}, nil
 			case api.JobStatusResponseStatusFailed:
 				message := "Job failed"
 				if answer.Error != nil && *answer.Error != "" {
@@ -433,9 +354,7 @@ func followed[C any](ctx context.Context, l *links, create api.JobCreateCommand,
 		for _, one := range said {
 			if one.refusal != nil {
 				// It names no job, and is no word of this one: neither deadline starts again.
-				var event JobRefused
-				event.Data.Channel, event.Data.Member, event.Data.Reason = bus.Channel(one.refusal.Channel), one.refusal.Member, one.refusal.Reason
-				report(event)
+				report(api.JobEventRefused[C]{Data: api.JobEventRefusedData{Channel: one.refusal.Channel, Member: one.refusal.Member, Reason: one.refusal.Reason}})
 				continue
 			}
 			if one.jobID != jobID {
@@ -444,7 +363,7 @@ func followed[C any](ctx context.Context, l *links, create api.JobCreateCommand,
 			switch one.channel {
 			case bus.JobReportProgress.Channel():
 				if one.progress.Progress != nil {
-					report(JobProgressed{Data: *one.progress.Progress})
+					report(api.JobEventProgress[C]{Data: *one.progress.Progress})
 				}
 				askAt = now.Add(silence)
 				if stall != nil {
@@ -464,7 +383,7 @@ func followed[C any](ctx context.Context, l *links, create api.JobCreateCommand,
 				if stall != nil {
 					stallAt = now.Add(*stall)
 				}
-				report(JobAttemptFailed{Data: one.fail})
+				report(api.JobEventFailed[C]{Data: one.fail})
 			default:
 				// The third thing a job says: that it completed, read as the delegated verb's completion.
 				if one.jobType != delegated {
@@ -474,7 +393,7 @@ func followed[C any](ctx context.Context, l *links, create api.JobCreateCommand,
 				if err := json.Unmarshal(one.complete, &completion); err != nil {
 					return nil, transportErrorWithoutResponse(fmt.Sprintf("The job:complete of job %s is not a completed %s job's: %v", one.jobID, delegated, err), api.TransportErrorCodeError)
 				}
-				return JobCompleted[C]{Data: completion}, nil
+				return api.JobEventComplete[C]{Data: completion}, nil
 			}
 		}
 	}
@@ -482,8 +401,8 @@ func followed[C any](ctx context.Context, l *links, create api.JobCreateCommand,
 
 // refused is a delegation whose job could not be written: consumed, it fails
 // with err, and nothing is sent.
-func refused[C any](l *links, err error) *Delegation[C] {
-	return &Delegation[C]{following: &Running[JobEvent]{links: l, work: func(context.Context, func(JobEvent)) (JobEvent, error) {
+func refused[C api.JobCompleteCommandMember](l *links, err error) *Delegation[C] {
+	return &Delegation[C]{following: &Running[api.JobEvent[C]]{links: l, work: func(context.Context, func(api.JobEvent[C])) (api.JobEvent[C], error) {
 		return nil, err
 	}}}
 }

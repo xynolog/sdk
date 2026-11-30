@@ -16,6 +16,7 @@ import Xynolog.Internal.Generated.Models.JobType
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UnitCursor
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobFailCommand = JobFailCommand
   { jobFailCommandUserId :: Maybe UserId,
@@ -36,3 +37,5 @@ data JobFailCommand = JobFailCommand
 instance FromJSON JobFailCommand where parseJSON = checked "JobFailCommand" $ withObject "JobFailCommand" (\fields -> JobFailCommand <$> optional fields "_userId" <*> (fields .: "resourceId") <*> (fields .: "jobId") <*> (fields .: "jobType") <*> optional fields "attempt" <*> optional fields "annotationId" <*> (fields .: "error") <*> optional fields "completedUnits" <*> optional fields "unitCursors" <*> optional fields "failureClass" <*> optional fields "willRetry" <*> optional fields "durability")
 
 instance ToJSON JobFailCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (jobFailCommandUserId value), [("resourceId", toJSON (jobFailCommandResourceId value))], [("jobId", toJSON (jobFailCommandJobId value))], [("jobType", toJSON (jobFailCommandJobType value))], optionalPair "attempt" (jobFailCommandAttempt value), optionalPair "annotationId" (jobFailCommandAnnotationId value), [("error", toJSON (jobFailCommandError value))], optionalPair "completedUnits" (jobFailCommandCompletedUnits value), optionalPair "unitCursors" (jobFailCommandUnitCursors value), optionalPair "failureClass" (jobFailCommandFailureClass value), optionalPair "willRetry" (jobFailCommandWillRetry value), optionalPair "durability" (jobFailCommandDurability value)]))
+
+instance Held JobFailCommand where heldAs _ = Component "JobFailCommand"

@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.TabVerdict (TabVerdict (..), tabVerdict
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data TabVerdict = TabVerdictGone | TabVerdictReady | TabVerdictUnknown deriving (Eq, Show)
 
@@ -21,3 +22,5 @@ tabVerdictText :: TabVerdict -> Text
 tabVerdictText TabVerdictGone = "gone"
 tabVerdictText TabVerdictReady = "ready"
 tabVerdictText TabVerdictUnknown = "unknown"
+
+instance Held TabVerdict where heldAs _ = Component "TabVerdict"

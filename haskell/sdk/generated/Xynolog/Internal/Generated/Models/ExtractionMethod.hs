@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.ExtractionMethod (ExtractionMethod (..)
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ExtractionMethod = ExtractionMethodTextPassthrough | ExtractionMethodPdfTextLayer | ExtractionMethodTable | ExtractionMethodForm | ExtractionMethodOcr deriving (Eq, Show)
 
@@ -25,3 +26,5 @@ extractionMethodText ExtractionMethodPdfTextLayer = "pdf-text-layer"
 extractionMethodText ExtractionMethodTable = "table"
 extractionMethodText ExtractionMethodForm = "form"
 extractionMethodText ExtractionMethodOcr = "ocr"
+
+instance Held ExtractionMethod where heldAs _ = Component "ExtractionMethod"

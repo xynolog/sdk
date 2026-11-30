@@ -157,16 +157,17 @@ let request_delegate t params =
       Client.Mark.delegate
         (Client.delegation t.client)
         ~resource:t.resource ~params
-        ~on_report:(fun kind value ->
-          match kind with
-          | Delegation.Created ->
-              set t.job_id (J.member "jobId" value |> J.to_string_option);
+        ~on_report:(function
+          | Records.Job_event.Created { data } ->
+              set t.job_id
+                (Some (Records.Job_created_result_response.of_model data).job_id);
               arm ()
-          | Progress ->
-              set t.progress (Some value);
+          | Progress { data } ->
+              set t.progress
+                (Some (Yojson.Safe.from_string (Models.encode data)));
               arm ()
-          | Retrying -> arm ()
-          | Complete | Refused -> ())
+          | Failed _ -> arm ()
+          | Complete _ | Refused _ -> ())
         ~on_failure:(fun failure ->
           set t.failure (Some failure);
           if failure.code <> `Job Error_codes.Job.Cancelled then (

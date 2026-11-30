@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator, Callable, Hashable
 from typing import Final, Self, final, override
 
 from xynolog._option_defaults import BROWSE_FILES_DIR_PATH, BROWSE_FILES_SORT
-from xynolog.cache import Cache, CacheState, Ready
+from xynolog.cache import Cache
 from xynolog.cached import Cached, Keyed, Source, itself, shown
 from xynolog.channels import BROWSE_CLICK, BROWSE_RESOURCE_OPEN, BROWSE_RESOURCE_VIEWED
 from xynolog.errors import XynologError
@@ -22,7 +22,7 @@ from xynolog.namespaces.live import LIMITS_HOLDERS, Live
 from xynolog.operations import BROWSE_ANNOTATION_HISTORY_REQUESTED, BROWSE_DIRECTORY_REQUESTED, BROWSE_KB_REQUESTED
 from xynolog.resources import decode_representation
 from xynolog.stored import WHOLE_KEY
-from xynolog.transport import ContentStream, ContentTransport, ResourceHold
+from xynolog.transport import ContentTransport, ResourceHold
 from xynolog.types import (
     AnchoredTextAnswer,
     AnchorRect,
@@ -37,6 +37,8 @@ from xynolog.types import (
     BrowseResourceOpenEvent,
     BrowseResourcesRequest,
     BrowseResourceViewedEvent,
+    CacheState,
+    CacheStateReady,
     EngineEntry,
     EngineLimits,
     EnginesWithLimits,
@@ -48,6 +50,7 @@ from xynolog.types import (
     ListResourcesResponse,
     ResourceDescriptor,
     ResourceRepresentation,
+    ResourceRepresentationStream,
     TagSchema,
 )
 
@@ -115,7 +118,7 @@ class _Joined:
                         # The caches end together, when their client closes.
                         raise StopAsyncIteration
                     # A holder's report is pending, then what it reported: it never fails (`Live`).
-                    if isinstance(state, Ready):
+                    if isinstance(state, CacheStateReady):
                         self._reported[index], changed = state.value, True
             if self._entries is not None and changed:
                 joined = shown(self._entries, self._with_limits)
@@ -248,7 +251,7 @@ class BrowseNamespace:
         """A resource's bytes, unchanged, with their media type."""
         return await self._content.get_binary(resource_id)
 
-    async def resource_representation_stream(self, resource_id: ResourceId) -> ContentStream:
+    async def resource_representation_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
         """The same, as a stream."""
         return await self._content.get_binary_stream(resource_id)
 

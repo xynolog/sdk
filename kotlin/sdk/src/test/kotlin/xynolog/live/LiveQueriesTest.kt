@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.cache.CacheQuery
 import xynolog.cache.CacheRefreshTrigger
-import xynolog.cache.CacheState
 import xynolog.cache.PERSISTED_QUERIES
 import xynolog.errors.BusRequestError
 import xynolog.registry.cacheKey
@@ -41,6 +40,7 @@ import xynolog.storage.MemoryStorage
 import xynolog.storage.SessionStorage
 import xynolog.transport.Frame
 import xynolog.types.BrowseResourcesRequest
+import xynolog.types.CacheState
 import xynolog.types.EnginesWithLimits
 import xynolog.types.ResourceSearchFilters
 import java.util.concurrent.CountDownLatch

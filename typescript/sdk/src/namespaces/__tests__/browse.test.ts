@@ -177,7 +177,7 @@ function makeContent(): IContentTransport {
 }
 
 function firstDefined<T>(
-  obs: import('rxjs').Observable<import('../../cache').CacheState<T>>,
+  obs: import('rxjs').Observable<import('@xynolog/core').CacheState<T>>,
 ): Promise<T> {
   return firstValueFrom(
     obs.pipe(

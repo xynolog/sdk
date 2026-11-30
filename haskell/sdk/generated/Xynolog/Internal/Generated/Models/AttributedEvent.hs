@@ -13,6 +13,7 @@ import Xynolog.Internal.Generated.Models.EventMetadata
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.StoredEventResponse
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AttributedEvent = AttributedEvent
   { attributedEventId :: Text,
@@ -30,3 +31,5 @@ data AttributedEvent = AttributedEvent
 instance FromJSON AttributedEvent where parseJSON = checked "AttributedEvent" $ withObject "AttributedEvent" (\fields -> AttributedEvent <$> (fields .: "id") <*> (fields .: "type") <*> (fields .: "timestamp") <*> (fields .: "userId") <*> optional fields "resourceId" <*> (fields .: "version") <*> (fields .: "payload") <*> (fields .: "metadata") <*> (fields .: "agent"))
 
 instance ToJSON AttributedEvent where toJSON value = Object (KM.fromList (concat [[("id", toJSON (attributedEventId value))], [("type", toJSON (attributedEventType value))], [("timestamp", toJSON (attributedEventTimestamp value))], [("userId", toJSON (attributedEventUserId value))], optionalPair "resourceId" (attributedEventResourceId value), [("version", toJSON (attributedEventVersion value))], [("payload", toJSON (attributedEventPayload value))], [("metadata", toJSON (attributedEventMetadata value))], [("agent", toJSON (attributedEventAgent value))]]))
+
+instance Held AttributedEvent where heldAs _ = Component "AttributedEvent"

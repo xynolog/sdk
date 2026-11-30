@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.IdentityUser
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data IdentityUsersListResult = IdentityUsersListResult
   { identityUsersListResultUsers :: [IdentityUser]
@@ -17,3 +18,5 @@ data IdentityUsersListResult = IdentityUsersListResult
 instance FromJSON IdentityUsersListResult where parseJSON = checked "IdentityUsersListResult" $ withObject "IdentityUsersListResult" (\fields -> IdentityUsersListResult <$> (fields .: "users"))
 
 instance ToJSON IdentityUsersListResult where toJSON value = Object (KM.fromList (concat [[("users", toJSON (identityUsersListResultUsers value))]]))
+
+instance Held IdentityUsersListResult where heldAs _ = Component "IdentityUsersListResult"

@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnchoredTextEntry
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnchoredTextWrite = AnchoredTextWrite
   { anchoredTextWriteContentChecksum :: Text,
@@ -19,3 +20,5 @@ data AnchoredTextWrite = AnchoredTextWrite
 instance FromJSON AnchoredTextWrite where parseJSON = checked "AnchoredTextWrite" $ withObject "AnchoredTextWrite" (\fields -> AnchoredTextWrite <$> (fields .: "contentChecksum") <*> (fields .: "entry"))
 
 instance ToJSON AnchoredTextWrite where toJSON value = Object (KM.fromList (concat [[("contentChecksum", toJSON (anchoredTextWriteContentChecksum value))], [("entry", toJSON (anchoredTextWriteEntry value))]]))
+
+instance Held AnchoredTextWrite where heldAs _ = Component "AnchoredTextWrite"

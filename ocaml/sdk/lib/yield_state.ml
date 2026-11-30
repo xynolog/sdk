@@ -63,7 +63,7 @@ let generate t ?stall_ms params =
         when List.mem
                (List.assoc_opt "language" fields)
                [ None; Some (`String ""); Some `Null ] ->
-          Models.decode Models.generation_job_request
+          Models.decode Models.generation_job_params
             (Yojson.Safe.to_string
                (`Assoc
                   (("language", `String t.locale)
@@ -75,24 +75,27 @@ let generate t ?stall_ms params =
       Client.Yield.delegate
         (Client.delegation t.client)
         ?stall_ms ~params
-        ~on_report:(fun kind value ->
-          let member key = Yojson.Safe.Util.member key value in
-          match kind with
-          | Delegation.Created ->
+        ~on_report:(function
+          | Records.Job_event.Created { data } ->
               run.accepted <- true;
               if current () then
                 set t.job_id
-                  (Yojson.Safe.Util.to_string_option (member "jobId"))
+                  (Some
+                     (Records.Job_created_result_response.of_model data).job_id)
               else run.release ()
           | _ when not (current ()) -> ()
-          | Progress ->
-              set t.progress (Some value);
+          | Progress { data } ->
+              set t.progress
+                (Some (Yojson.Safe.from_string (Models.encode data)));
               set t.is_generating true
-          | Complete -> (
-              match member "result" with
+          | Complete { data } -> (
+              match
+                Yojson.Safe.Util.member "result"
+                  (Yojson.Safe.from_string (Models.encode data))
+              with
               | `Assoc _ as result -> set t.outcome (Some result)
               | _ -> ())
-          | Retrying | Refused -> ())
+          | Failed _ | Refused _ -> ())
         ~on_failure:(fun failure ->
           if current () then (
             set t.failure (Some failure);

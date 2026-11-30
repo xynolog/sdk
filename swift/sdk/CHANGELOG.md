@@ -8,6 +8,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ByteStream`, Protocol's bytes read once as they arrive: `Events<Data>`.
 - `JobEventKind`, Protocol's kinds of a delegation's event.
 - `OptionDefaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.
@@ -96,6 +97,18 @@ the coming release's, and gathers its changes as they land.
     `browse.files` returns `BrowseDirectoryResultResponse`, which now refuses
     a member its schema does not state.
   - `BrowsePanelOpenEvent` states `anchorRect`, an `AnchorRect`.
+- **Breaking:** `CacheState` and `JobEvent` are generated from Protocol's
+  `client/types/CacheState.json` and `client/types/JobEvent.json`, and their
+  cases' values are labelled: `.ready(value:)` and `.failed(error:)`;
+  `.created(data:)`, `.progress(data:)`, `.failed(data:)`, `.refused(data:)`
+  and `.complete(data:)`. A refused frame is a `JobEventRefusedData`, where it
+  was a `RefusedFrame`. `JobEvent` is `Codable`, `Equatable` and `Hashable`
+  where its completion is. Their own census is gone.
+- **Breaking:** `ContentStream` is gone. `getBinaryStream` and
+  `browse.resourceRepresentationStream` give a `ResourceRepresentationStream`,
+  generated from Protocol's `client/types/ResourceRepresentationStream.json`:
+  its `stream` is the bytes, a `ByteStream` iterated and disposed as the
+  `ContentStream` was, and its `contentType` their media type.
 - A key credential's grant states its `grant_type` as the generated
   `ClientSecretFormGrantType`, as the secret's form does, where it wrote the
   value by hand.
@@ -126,8 +139,15 @@ the coming release's, and gathers its changes as they land.
   or an empty `identifier` list, which its decoder took, is an entry the cache
   never kept. What is decoded is the value as the table reads it. A value's
   shape is its type's component schema (an id among them), an array of its
-  item's shape, or only a text, a boolean, an integer or a `Double`; making a
-  `StoragePersister` whose `Value` is any other type traps.
+  item's shape, or only a text, a boolean, an integer or a `Double`.
+- **Breaking:** `StoragePersister`'s `Value` is `Held`, a shape of the
+  protocol, and a persister of any other value type does not compile, as in
+  Rust: every type generated from a component schema, an id among them, is
+  `Held` as that schema, an array as an array of its item's shape, and
+  `String`, `Bool`, the integers and `Double` as only that kind. A schema
+  generated as a typealias is held as what it names. `Shape`, what a `Held`
+  type is held to, is public, and only the SDK makes one. The persister no
+  longer reads a type's name to find its shape, and no longer traps.
 - A map whose schema names its keys by a schema of their own is keyed by that
   schema's type: `InferenceSpec.providers` is a
   `[InferenceProvider: Provider]`, and `ServiceTelemetryTelemetry.sdk` is

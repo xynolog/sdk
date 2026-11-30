@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.ControlSender (ControlSender (..), cont
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ControlSender = ControlSenderClient | ControlSenderLauncher deriving (Eq, Show)
 
@@ -19,3 +20,5 @@ instance ToJSON ControlSender where
 controlSenderText :: ControlSender -> Text
 controlSenderText ControlSenderClient = "client"
 controlSenderText ControlSenderLauncher = "launcher"
+
+instance Held ControlSender where heldAs _ = Component "ControlSender"

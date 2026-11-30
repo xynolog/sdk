@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.KbEndpoint
 import Xynolog.Internal.Generated.Models.KbRead
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data KnowledgeBase = KnowledgeBase
   { knowledgeBaseId :: Text,
@@ -23,3 +24,5 @@ data KnowledgeBase = KnowledgeBase
 instance FromJSON KnowledgeBase where parseJSON = checked "KnowledgeBase" $ withObject "KnowledgeBase" (\fields -> KnowledgeBase <$> (fields .: "id") <*> (fields .: "label") <*> (fields .: "endpoint") <*> (fields .: "did") <*> optional fields "lastRead")
 
 instance ToJSON KnowledgeBase where toJSON value = Object (KM.fromList (concat [[("id", toJSON (knowledgeBaseId value))], [("label", toJSON (knowledgeBaseLabel value))], [("endpoint", toJSON (knowledgeBaseEndpoint value))], [("did", toJSON (knowledgeBaseDid value))], optionalPair "lastRead" (knowledgeBaseLastRead value)]))
+
+instance Held KnowledgeBase where heldAs _ = Component "KnowledgeBase"

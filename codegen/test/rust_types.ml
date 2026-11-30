@@ -6,12 +6,12 @@ module D = Definitions
 module G = Rust_types.Generate
 open Fixture
 
-let generated ?(identifiers = []) ?(accessors = []) schemas root =
+let generated ?(identifiers = []) ?(accessors = []) ?(held = []) schemas root =
   Rust_syntax.text ~header:[]
     (G.items
        (Typing.make (definitions schemas) ~roots:[ root ] ~identifiers
           ~value_docs:[])
-       ~accessors)
+       ~accessors ~held)
 
 let thing pattern =
   [
@@ -59,6 +59,21 @@ let cases =
         in
         has code "schema!(Holder);";
         Alcotest.(check int) "one" 1 (count code "schema!("));
+    case
+      "a type of a schema the Required table states is Held, and one it does \
+       not state is not" (fun () ->
+        let code =
+          generated ~held:[ "Holder" ]
+            [
+              ( "Holder",
+                {|{"type": "object", "properties": {"part": {"$ref": "Part.json"}}}|}
+              );
+              ("Part", {|{"type": "object", "properties": {}}|});
+            ]
+            "Holder"
+        in
+        has code "schema!(Holder);\nheld!(Holder);";
+        Alcotest.(check int) "one" 1 (count code "held!("));
     case
       "a kind of id is a type of its own that decodes through its constructor"
       (fun () ->

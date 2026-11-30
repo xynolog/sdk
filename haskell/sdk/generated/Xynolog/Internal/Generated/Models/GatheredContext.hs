@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.Annotation
 import Xynolog.Internal.Generated.Models.KnowledgeGraph
 import Xynolog.Internal.Generated.Models.ResourceDescriptor
 import Xynolog.Internal.Generated.Models.SemanticMatch
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GatheredContext = GatheredContext
   { gatheredContextFocus :: GatheredContextFocus,
@@ -25,6 +26,8 @@ data GatheredContext = GatheredContext
 instance FromJSON GatheredContext where parseJSON = checked "GatheredContext" $ withObject "GatheredContext" (\fields -> GatheredContext <$> (fields .: "focus") <*> (fields .: "graph") <*> optional fields "semanticContext" <*> (fields .: "metadata") <*> optional fields "inferredRelationshipSummary")
 
 instance ToJSON GatheredContext where toJSON value = Object (KM.fromList (concat [[("focus", toJSON (gatheredContextFocus value))], [("graph", toJSON (gatheredContextGraph value))], optionalPair "semanticContext" (gatheredContextSemanticContext value), [("metadata", toJSON (gatheredContextMetadata value))], optionalPair "inferredRelationshipSummary" (gatheredContextInferredRelationshipSummary value)]))
+
+instance Held GatheredContext where heldAs _ = Component "GatheredContext"
 
 data GatheredContextFocus = GatheredContextFocusAnnotation GatheredContextFocusAnnotation | GatheredContextFocusResource GatheredContextFocusResource deriving (Eq, Show)
 

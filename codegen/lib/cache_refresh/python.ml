@@ -163,7 +163,7 @@ let text (t : Table.t) =
             "CacheRefreshWay"
             (P.sub "tuple" [ P.item (P.Name "str"); P.item P.Ellipsis ]);
           P.frozen_dataclass "CacheRefresh"
-            "What one trigger does to the cache."
+            ~doc:(P.As_is "What one trigger does to the cache.")
             [
               P.field "reach" (P.Name "CacheRefreshReach");
               P.field "names_resource" (optional way) ~default:(P.Name "None")

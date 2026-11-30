@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Profile
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ProfilesProjection = ProfilesProjection
   { profilesProjectionProfiles :: KM.KeyMap Profile
@@ -17,3 +18,5 @@ data ProfilesProjection = ProfilesProjection
 instance FromJSON ProfilesProjection where parseJSON = checked "ProfilesProjection" $ withObject "ProfilesProjection" (\fields -> ProfilesProjection <$> (fields .: "profiles"))
 
 instance ToJSON ProfilesProjection where toJSON value = Object (KM.fromList (concat [[("profiles", toJSON (profilesProjectionProfiles value))]]))
+
+instance Held ProfilesProjection where heldAs _ = Component "ProfilesProjection"

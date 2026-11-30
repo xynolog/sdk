@@ -6,6 +6,6 @@ val progress : t -> Yojson.Safe.t option State_value.t
 val outcome : t -> Yojson.Safe.t option State_value.t
 val failure : t -> Delegation.failure option State_value.t
 val job_id : t -> string option State_value.t
-val generate : t -> ?stall_ms:int -> [ `GenerationJobRequest ] Models.t -> unit
+val generate : t -> ?stall_ms:int -> [ `GenerationJobParams ] Models.t -> unit
 val dismiss_progress : t -> unit
 val dispose : t -> unit

@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ApiVersion
 import Xynolog.Internal.Generated.Models.LocalTarget
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data IdentityUsersListParams = IdentityUsersListParams
   { identityUsersListParamsApiVersion :: ApiVersion,
@@ -19,3 +20,5 @@ data IdentityUsersListParams = IdentityUsersListParams
 instance FromJSON IdentityUsersListParams where parseJSON = checked "IdentityUsersListParams" $ withObject "IdentityUsersListParams" (\fields -> IdentityUsersListParams <$> (fields .: "apiVersion") <*> (fields .: "target"))
 
 instance ToJSON IdentityUsersListParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (identityUsersListParamsApiVersion value))], [("target", toJSON (identityUsersListParamsTarget value))]]))
+
+instance Held IdentityUsersListParams where heldAs _ = Component "IdentityUsersListParams"

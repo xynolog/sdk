@@ -16,8 +16,9 @@
 //! `invalidate` says the value is out of date: it is asked for again, and
 //! shown meanwhile.
 
-use crate::cache::{Cache, CacheKey, CacheState, CacheValue};
+use crate::cache::{Cache, CacheKey, CacheValue};
 use crate::transport::{BoxFuture, ResourceHold, Transport};
+use crate::types::CacheState;
 use crate::types::ResourceId;
 use futures_core::Stream;
 use std::pin::Pin;

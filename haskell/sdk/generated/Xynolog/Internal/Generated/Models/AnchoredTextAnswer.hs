@@ -9,6 +9,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnchoredTextAbsent
 import Xynolog.Internal.Generated.Models.ExtractedText
 import Xynolog.Internal.Generated.Models.ExtractionDeclined
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnchoredTextAnswer = AnchoredTextAnswerExtractedText ExtractedText | AnchoredTextAnswerExtractionDeclined ExtractionDeclined | AnchoredTextAnswerAnchoredTextAbsent AnchoredTextAbsent deriving (Eq, Show)
 
@@ -18,3 +19,5 @@ instance ToJSON AnchoredTextAnswer where
   toJSON (AnchoredTextAnswerExtractedText value) = toJSON value
   toJSON (AnchoredTextAnswerExtractionDeclined value) = toJSON value
   toJSON (AnchoredTextAnswerAnchoredTextAbsent value) = toJSON value
+
+instance Held AnchoredTextAnswer where heldAs _ = Component "AnchoredTextAnswer"

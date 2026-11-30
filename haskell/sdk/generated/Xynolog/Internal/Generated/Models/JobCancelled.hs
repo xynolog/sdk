@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobMetadata
 import Xynolog.Internal.Generated.Models.JobParams
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobCancelled = JobCancelled
   { jobCancelledStatus :: JobCancelledStatus,
@@ -23,6 +24,8 @@ data JobCancelled = JobCancelled
 instance FromJSON JobCancelled where parseJSON = checked "JobCancelled" $ withObject "JobCancelled" (\fields -> JobCancelled <$> (fields .: "status") <*> (fields .: "metadata") <*> (fields .: "params") <*> optional fields "startedAt" <*> (fields .: "completedAt"))
 
 instance ToJSON JobCancelled where toJSON value = Object (KM.fromList (concat [[("status", toJSON (jobCancelledStatus value))], [("metadata", toJSON (jobCancelledMetadata value))], [("params", toJSON (jobCancelledParams value))], optionalPair "startedAt" (jobCancelledStartedAt value), [("completedAt", toJSON (jobCancelledCompletedAt value))]]))
+
+instance Held JobCancelled where heldAs _ = Component "JobCancelled"
 
 data JobCancelledStatus = JobCancelledStatusCancelled deriving (Eq, Show)
 

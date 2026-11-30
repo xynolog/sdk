@@ -390,8 +390,8 @@ A `Running` and an `Upload` are consumed by value, so one operation is never
 started twice. Nothing is sent until one is first polled, and dropping one
 abandons it.
 
-A watched query (`Observed<T>`) gives `CacheState<T>`: `Pending`,
-`Ready(value)` or `Failed(error)`. `Failed` is a state, not the end of the
+A watched query (`Observed<T>`) gives `types::CacheState<T>`: `Pending`,
+`Ready { value }` or `Failed { error }`. `Failed` is a state, not the end of the
 stream: the next watcher, or `invalidate`, tries again. Its `error`, and the
 error of `.fresh()`, is what the query's fetch failed with, an
 `Arc<dyn std::error::Error + Send + Sync>`: of a client's query, a

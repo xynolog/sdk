@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.DiscoveredKB
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DiscoveryManaged = DiscoveryManaged
   { discoveryManagedKind :: DiscoveryManagedKind,
@@ -19,6 +20,8 @@ data DiscoveryManaged = DiscoveryManaged
 instance FromJSON DiscoveryManaged where parseJSON = checked "DiscoveryManaged" $ withObject "DiscoveryManaged" (\fields -> DiscoveryManaged <$> (fields .: "kind") <*> (fields .: "kbs"))
 
 instance ToJSON DiscoveryManaged where toJSON value = Object (KM.fromList (concat [[("kind", toJSON (discoveryManagedKind value))], [("kbs", toJSON (discoveryManagedKbs value))]]))
+
+instance Held DiscoveryManaged where heldAs _ = Component "DiscoveryManaged"
 
 data DiscoveryManagedKind = DiscoveryManagedKindManaged deriving (Eq, Show)
 

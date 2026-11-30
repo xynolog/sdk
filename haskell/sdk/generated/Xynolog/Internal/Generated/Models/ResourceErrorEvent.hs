@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ResourceErrorEvent = ResourceErrorEvent
   { resourceErrorEventResourceId :: ResourceId,
@@ -19,3 +20,5 @@ data ResourceErrorEvent = ResourceErrorEvent
 instance FromJSON ResourceErrorEvent where parseJSON = checked "ResourceErrorEvent" $ withObject "ResourceErrorEvent" (\fields -> ResourceErrorEvent <$> (fields .: "resourceId") <*> (fields .: "message"))
 
 instance ToJSON ResourceErrorEvent where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (resourceErrorEventResourceId value))], [("message", toJSON (resourceErrorEventMessage value))]]))
+
+instance Held ResourceErrorEvent where heldAs _ = Component "ResourceErrorEvent"

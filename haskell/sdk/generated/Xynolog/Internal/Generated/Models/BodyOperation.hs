@@ -9,6 +9,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.BodyOperationAdd
 import Xynolog.Internal.Generated.Models.BodyOperationRemove
 import Xynolog.Internal.Generated.Models.BodyOperationReplace
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BodyOperation = BodyOperationBodyOperationAdd BodyOperationAdd | BodyOperationBodyOperationRemove BodyOperationRemove | BodyOperationBodyOperationReplace BodyOperationReplace deriving (Eq, Show)
 
@@ -18,3 +19,5 @@ instance ToJSON BodyOperation where
   toJSON (BodyOperationBodyOperationAdd value) = toJSON value
   toJSON (BodyOperationBodyOperationRemove value) = toJSON value
   toJSON (BodyOperationBodyOperationReplace value) = toJSON value
+
+instance Held BodyOperation where heldAs _ = Component "BodyOperation"

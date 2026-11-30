@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data TraceCarrier = TraceCarrier
   { traceCarrierTraceparent :: Text,
@@ -18,3 +19,5 @@ data TraceCarrier = TraceCarrier
 instance FromJSON TraceCarrier where parseJSON = checked "TraceCarrier" $ withObject "TraceCarrier" (\fields -> TraceCarrier <$> (fields .: "traceparent") <*> optional fields "tracestate")
 
 instance ToJSON TraceCarrier where toJSON value = Object (KM.fromList (concat [[("traceparent", toJSON (traceCarrierTraceparent value))], optionalPair "tracestate" (traceCarrierTracestate value)]))
+
+instance Held TraceCarrier where heldAs _ = Component "TraceCarrier"

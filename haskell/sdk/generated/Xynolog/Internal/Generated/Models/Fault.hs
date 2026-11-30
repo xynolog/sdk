@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.FrameRefusalReason
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Fault = Fault
   { faultMember :: Text,
@@ -19,3 +20,5 @@ data Fault = Fault
 instance FromJSON Fault where parseJSON = checked "Fault" $ withObject "Fault" (\fields -> Fault <$> (fields .: "member") <*> (fields .: "reason"))
 
 instance ToJSON Fault where toJSON value = Object (KM.fromList (concat [[("member", toJSON (faultMember value))], [("reason", toJSON (faultReason value))]]))
+
+instance Held Fault where heldAs _ = Component "Fault"

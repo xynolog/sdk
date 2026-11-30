@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseExternalNavigateEvent = BrowseExternalNavigateEvent
   { browseExternalNavigateEventUrl :: Text,
@@ -19,3 +20,5 @@ data BrowseExternalNavigateEvent = BrowseExternalNavigateEvent
 instance FromJSON BrowseExternalNavigateEvent where parseJSON = checked "BrowseExternalNavigateEvent" $ withObject "BrowseExternalNavigateEvent" (\fields -> BrowseExternalNavigateEvent <$> (fields .: "url") <*> optional fields "resourceId")
 
 instance ToJSON BrowseExternalNavigateEvent where toJSON value = Object (KM.fromList (concat [[("url", toJSON (browseExternalNavigateEventUrl value))], optionalPair "resourceId" (browseExternalNavigateEventResourceId value)]))
+
+instance Held BrowseExternalNavigateEvent where heldAs _ = Component "BrowseExternalNavigateEvent"

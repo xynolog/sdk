@@ -8,7 +8,6 @@ import Data.IORef
 import Data.Int (Int64)
 import Data.Text (Text)
 import Network.HTTP.Client (GivesPopper)
-import Streaming (Of, Stream)
 import Xynolog.Internal.Generated.OperationReports (UploadEvent)
 import Xynolog.Types
 
@@ -26,7 +25,7 @@ bytesBody bytes = ReplayableBody (Just (fromIntegral (Bytes.length bytes))) $ \c
 data ContentTransport = ContentTransport
   { putBinary :: Maybe Text -> ResourceUploadMetadata -> ReplayableBody -> (UploadEvent -> IO ()) -> IO CreateResourceResponse,
     getBinary :: Maybe Text -> ResourceId -> IO ResourceRepresentation,
-    getBinaryStream :: forall result. Maybe Text -> ResourceId -> (Text -> Stream (Of ByteString) IO () -> IO result) -> IO result,
+    getBinaryStream :: forall result. Maybe Text -> ResourceId -> (ResourceRepresentationStream -> IO result) -> IO result,
     getResourceGraph :: Maybe Text -> ResourceId -> IO GetResourceResponse,
     getAnnotations :: Maybe Text -> ResourceId -> IO GetAnnotationsResponse,
     getAnchoredText :: Maybe Text -> ResourceId -> IO AnchoredTextAnswer,

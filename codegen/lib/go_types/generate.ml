@@ -13,7 +13,12 @@
    writes of the membership. A member that is no named schema (a text, a
    list, an object written in place) is named after the union. A member
    whose schema states one value of the property its union is told apart by
-   says so ([told]), and [From] states it.
+   says so ([told]), and [From] states it. A generic union is no [union]: it
+   is an interface its members have, each a struct ([sealed]).
+
+   The SDK's own error is Go's [error], which every failure of the SDK is,
+   and a read-once stream is an [io.ReadCloser]. A type with no wire form
+   ([Typing.has_wire_form]) has no JSON tag and no method that writes it.
 
    The kinds of id are go/api/ids_gen.go's (the identifiers group), and are
    not written here.
@@ -22,7 +27,9 @@
    writes the list Go holds as nil as [[]]: encoding/json writes a nil slice
    as null, which a required member may not be. An object that keeps the
    members its schema does not name ([AdditionalProperties]) reads and writes
-   them through go/api/written.go's [readOpen] and [writeOpen]. *)
+   them through go/api/written.go's [readOpen] and [writeOpen], and a member
+   of a generic union is written with the value it is told apart by through
+   its [writeTold]. *)
 
 module G = Go_syntax
 module T = Typing
@@ -41,6 +48,7 @@ type state = {
   marshal : (string, G.decl list) Hashtbl.t;
       (** The methods that write and read a type, by its name. *)
   mutable json : bool;  (** Whether a method calls encoding/json. *)
+  mutable io : bool;  (** Whether a type is package io's. *)
 }
 
 let named name = G.Named name
@@ -168,7 +176,9 @@ and declare_named st name =
     let d = st.typing.find name in
     Hashtbl.replace st.written name [];
     Hashtbl.replace st.written name
-      (declaration st name ~parameters:d.parameters d.form
+      (declaration st name ~parameters:d.parameters
+         ~wire:(T.has_wire_form st.typing (T.Named name))
+         d.form
          (doc_of name d.node_description)))
 
 (* A type of its own written in place, declared by the name [Typing] gives
@@ -177,16 +187,27 @@ and declared st (i : T.inline) =
   if not (Hashtbl.mem st.written i.name) then (
     Hashtbl.replace st.written i.name [];
     Hashtbl.replace st.written i.name
-      (declaration st i.name ~parameters:i.parameters i.form
+      (declaration st i.name ~parameters:i.parameters
+         ~wire:(T.has_wire_form st.typing (T.Inline i))
+         i.form
          (doc_of i.name i.node_description)));
   of_parameters i.name i.parameters
 
 (* [name]'s type parameters, each with its constraint: the type its schema
-   says a value of it always is, else any. *)
+   says a value of it always is, a union by its member interface, else
+   any. *)
 and type_params st (parameters : T.parameter list) =
   List.map
     (fun (p : T.parameter) ->
-      (p.name, Option.fold ~none:any ~some:(named_type st) p.bound))
+      ( p.name,
+        match p.bound with
+        | None -> any
+        | Some bound -> (
+            let t = named_type st bound in
+            match (st.typing.find bound).form with
+            | T.Union u when not (Deviations.text_union u) ->
+                named (member_interface bound)
+            | _ -> t) ))
     parameters
 
 and empty st =
@@ -209,10 +230,10 @@ and type_of st what (ty : T.ty) =
   match ty with
   | T.Named name -> named_type st name
   | T.Parameter p -> named p.name
-  | T.Sdk_error | T.Stream ->
-      refuse "%s holds %s" what
-        "a type parameter, the SDK's own error or a read-once stream, which \
-         this writer does not write"
+  | T.Sdk_error -> named "error"
+  | T.Stream ->
+      st.io <- true;
+      named "io.ReadCloser"
   | T.Any -> any
   | T.Nullable inner -> type_of st what inner
   | T.Inline i -> in_place st what i
@@ -247,16 +268,18 @@ and in_place st what (i : T.inline) =
   | T.Map { key; value }, None -> map_of st what key value
   | (T.Alias _ | T.Identifier _ | T.Json), None -> shape what
 
-and declaration st name ~parameters (form : T.form) doc =
+and declaration st name ~parameters ~wire (form : T.form) doc =
   match form with
-  | T.Record { members; rest } -> structure st name ~parameters members rest doc
+  | T.Record { members; rest } ->
+      structure st name ~parameters ~wire ~told:None members rest doc
+  | T.Union u when parameters <> [] -> sealed st name ~parameters ~wire u doc
   | _ when parameters <> [] ->
       refuse "%s: a generic schema other than a struct of members" name
   | T.Union u -> union_declaration st name u doc
   | T.Enum { base; values; docs } -> enumeration name base values docs doc
   | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
       several_vocabularies name vocabularies doc
-  | T.Alias ((T.Scalar _ | T.List _) as ty) ->
+  | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as ty) ->
       [ G.Aliases { doc; specs = [ (name, type_of st name ty) ] } ]
   | T.Empty { rest = T.Open | T.Of _; none = false } ->
       (* A type of its own, not an alias: the required table holds a value
@@ -388,8 +411,17 @@ and enumeration name (base : T.scalar option) values docs doc =
          ]);
   ]
 
-and structure st name ~parameters (members : T.member list) (rest : T.rest) doc
-    =
+(* A struct of [members]: written as JSON by its tags where it has a wire
+   form ([wire]), and a member of a union told apart by a property ([told]),
+   which it states by being of its type, without the property. *)
+and structure st name ~parameters ~wire ~told (members : T.member list)
+    (rest : T.rest) doc =
+  let members =
+    match told with
+    | None -> members
+    | Some (property, _) ->
+        List.filter (fun (m : T.member) -> m.wire <> property) members
+  in
   let open_ =
     match rest with
     | T.Open -> true
@@ -410,15 +442,16 @@ and structure st name ~parameters (members : T.member list) (rest : T.rest) doc
           if (m.required && not nullable) || t = any then t else G.Pointer t
         in
         let tag =
-          if m.required then Printf.sprintf "json:%S" m.wire
-          else Printf.sprintf "json:%S" (m.wire ^ ",omitempty")
+          if not wire then None
+          else if m.required then Some (Printf.sprintf "json:%S" m.wire)
+          else Some (Printf.sprintf "json:%S" (m.wire ^ ",omitempty"))
         in
         ( (field, m.required && not nullable, t),
           {
             G.doc = doc_of field m.node_description;
             names = [ field ];
             type_ = held;
-            tag = Some tag;
+            tag;
           } ))
       members
   in
@@ -449,7 +482,9 @@ and structure st name ~parameters (members : T.member list) (rest : T.rest) doc
         match t with G.Slice _ when held_as_value -> Some field | _ -> None)
       fields
   in
-  marshalers st name ~parameters ~lists ~open_;
+  if wire then marshalers st name ~parameters ~lists ~open_ ~told
+  else if open_ then
+    refuse "%s keeps the members its schema does not name, and is no JSON" name;
   [
     G.Type
       {
@@ -460,9 +495,11 @@ and structure st name ~parameters (members : T.member list) (rest : T.rest) doc
       };
   ]
 
-(* How [name] is written, where it holds a list its schema requires or keeps
-   the members its schema does not name, and how such an object is read. *)
-and marshalers st name ~parameters ~lists ~open_ =
+(* How [name] is written, where it holds a list its schema requires, keeps
+   the members its schema does not name or is a member of a union told apart
+   by a property, which it is written with; and how an object that keeps
+   them is read. *)
+and marshalers st name ~parameters ~lists ~open_ ~told =
   let v = G.Name "v" in
   let self = of_parameters name parameters in
   let listed =
@@ -474,19 +511,27 @@ and marshalers st name ~parameters ~lists ~open_ =
   in
   let written = G.Convert (named "written", v) in
   let write =
-    if lists = [] && not open_ then []
+    if lists = [] && (not open_) && told = None then []
     else
       [
         G.func
           ~doc:
             (G.prose
-               (if open_ then
-                  "MarshalJSON writes v with the members its schema does not \
-                   name, and each list its schema requires that Go holds as \
-                   nil as the empty list."
-                else
-                  "MarshalJSON writes v, each list its schema requires that Go \
-                   holds as nil written as the empty list."))
+               (match told with
+               | Some (property, value) ->
+                   "MarshalJSON writes v with the `" ^ property ^ "` " ^ value
+                   ^
+                   if lists = [] then "."
+                   else
+                     ", each list its schema requires that Go holds as nil \
+                      written as the empty list."
+               | None when open_ ->
+                   "MarshalJSON writes v with the members its schema does not \
+                    name, and each list its schema requires that Go holds as \
+                    nil as the empty list."
+               | None ->
+                   "MarshalJSON writes v, each list its schema requires that \
+                    Go holds as nil written as the empty list."))
           ~receiver:("v", self)
           ~results:(G.Unnamed [ G.Slice (named "byte"); named "error" ])
           "MarshalJSON"
@@ -495,12 +540,21 @@ and marshalers st name ~parameters ~lists ~open_ =
              @ [
                  G.Return
                    [
-                     (if open_ then
-                        G.call "writeOpen"
-                          [ written; G.Name "v.AdditionalProperties" ]
-                      else (
-                        st.json <- true;
-                        G.call "json.Marshal" [ written ]));
+                     (match told with
+                     | Some _ when open_ ->
+                         refuse
+                           "%s: a member of a union told apart by a property \
+                            that keeps the members its schema does not name"
+                           name
+                     | Some (property, value) ->
+                         G.call "writeTold"
+                           [ written; G.Quoted property; G.Quoted value ]
+                     | None when open_ ->
+                         G.call "writeOpen"
+                           [ written; G.Name "v.AdditionalProperties" ]
+                     | None ->
+                         st.json <- true;
+                         G.call "json.Marshal" [ written ]);
                    ];
                ]));
       ]
@@ -726,6 +780,85 @@ and union_declaration st name (u : T.union) doc =
   ]
   @ discriminated @ [ member; table ]
 
+(* A generic union: an interface each of its members has, generic in what the
+   union is, and a struct per member, each an object written in place that
+   states its one value of the property the union is told apart by by being
+   of its type. Go's [union] holds a value as the wire carries it, read by a
+   table of what each member admits, which no generic type has; and a union
+   with no wire form holds no JSON. Where it has one, each member is written
+   with the property ([structure]'s [told]). *)
+and sealed st name ~parameters ~wire (u : T.union) doc =
+  let property, tags =
+    match u.tag with
+    | Some { property; values } ->
+        ( property,
+          List.map
+            (function
+              | [ tag ] -> tag
+              | _ ->
+                  refuse
+                    "%s: a member of a generic union states no one value of \
+                     `%s`"
+                    name property)
+            values )
+    | None -> refuse "%s: a generic union told apart by no property" name
+  in
+  let held =
+    List.map (fun (p : T.parameter) -> ("", named p.name)) parameters
+  in
+  let member_types =
+    List.map2
+      (fun (b : T.branch) tag ->
+        match b.ty with
+        | T.Inline
+            ({ form = T.Record { members; rest }; composition = None; _ } as i)
+          ->
+            let self = of_parameters i.name parameters in
+            let methods =
+              G.Adjacent
+                [
+                  G.func ~receiver:("", self) ~params:held (marker name) G.Empty;
+                  G.func ~receiver:("", self) ~results:(G.Unnamed [ string_ ])
+                    "Discriminator" (G.One_line (G.Return [ G.Quoted tag ]));
+                ]
+            in
+            Hashtbl.replace st.written i.name [];
+            Hashtbl.replace st.written i.name
+              (structure st i.name ~parameters ~wire
+                 ~told:(Some (property, tag))
+                 members rest
+                 (doc_of i.name i.node_description)
+              @ [ methods ]);
+            i.name
+        | _ ->
+            refuse
+              "%s: its member %s is no object written in place, which each \
+               member of a generic union is"
+              name b.variant)
+      u.branches tags
+  in
+  [
+    G.Type
+      {
+        params = type_params st parameters;
+        doc =
+          (match doc with [] -> [] | said -> said @ [ G.Line "" ])
+          @ G.prose ("Its members are " ^ String.concat ", " member_types ^ ".");
+        name;
+        def =
+          G.Interface
+            [
+              G.method_ (marker name) held;
+              G.method_
+                ~doc:
+                  (G.prose
+                     ("Discriminator is the `" ^ property
+                    ^ "` this value states."))
+                ~results:(G.Unnamed [ string_ ]) "Discriminator" [];
+            ];
+      };
+  ]
+
 (* The methods that make each member type a member of its unions, and say the
    value it is told apart by. *)
 let membership st t =
@@ -767,6 +900,7 @@ let generate (typing : T.t) =
       told = Hashtbl.create 64;
       marshal = Hashtbl.create 64;
       json = false;
+      io = false;
     }
   in
   List.iter (declare_named st) typing.names;
@@ -792,4 +926,10 @@ let generate (typing : T.t) =
         | _ -> [])
       decls
   in
-  { decls; imports = (if st.json then [ "encoding/json" ] else []); declared }
+  {
+    decls;
+    imports =
+      ((if st.json then [ "encoding/json" ] else [])
+      @ if st.io then [ "io" ] else []);
+    declared;
+  }

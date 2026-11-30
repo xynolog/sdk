@@ -24,13 +24,13 @@ use crate::kept_for_first_reader::KeptForFirstReader;
 use crate::locked;
 use crate::required::{fault_of, schema};
 use crate::types::ConnectionState;
+use crate::types::ResourceRepresentationStream;
 use crate::types::{
     AnchoredTextAnswer, CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse,
     HealthResponse, MediaTokenResponse, ProtectedResourceMetadata, PutBinaryRequest,
     ResourceRepresentation, StatusResponse, UploadProgress, UploadProgressFinished, UserResponse,
 };
 use crate::types::{BusFrame, Envelope, Fault, FrameRefusal, ResourceId, Schema, TraceCarrier};
-use bytes::Bytes;
 use futures_core::Stream;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -601,12 +601,6 @@ impl IntoFuture for Upload {
     }
 }
 
-/// A resource's bytes as they arrive, with their media type.
-pub struct ContentStream {
-    pub bytes: Pin<Box<dyn Stream<Item = Result<Bytes, TransportError>> + Send>>,
-    pub content_type: String,
-}
-
 /// Bytes, which never ride the bus, a resource's description as linked data,
 /// its annotations and its anchored text.
 pub trait ContentTransport: Send + Sync + 'static {
@@ -623,7 +617,7 @@ pub trait ContentTransport: Send + Sync + 'static {
     fn get_binary_stream<'a>(
         &'a self,
         resource_id: &'a ResourceId,
-    ) -> BoxFuture<'a, Result<ContentStream, TransportError>>;
+    ) -> BoxFuture<'a, Result<ResourceRepresentationStream, TransportError>>;
 
     /// A resource's description: itself and its annotations, as linked data.
     fn get_resource_graph<'a>(

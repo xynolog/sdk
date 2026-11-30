@@ -91,7 +91,7 @@ let archivist_routes (spec : Spec.t) =
 
 let namespace ~doc name members =
   decl ~doc:(docs doc) [ "public" ]
-    (S.Enum { name; inherits = []; layout = S.Lines; members })
+    (S.Enum { name; generics = []; inherits = []; layout = S.Lines; members })
 
 let media (m : Model.t) =
   namespace
@@ -128,6 +128,7 @@ let upload_fields (m : Model.t) =
     (S.Enum
        {
          name = "UploadField";
+         generics = [];
          inherits =
            [ S.Named "String"; S.Named "Sendable"; S.Named "CaseIterable" ];
          layout = S.Lines;

@@ -324,7 +324,8 @@ let python (t : t) =
                 ~about:[ Line "The instruments the table states." ]
                 "Instrument"
                 (literal (List.map (fun r -> r.kind) t.metrics));
-              P.frozen_dataclass "SpanRow" "A span an SDK exports."
+              P.frozen_dataclass "SpanRow"
+                ~doc:(P.As_is "A span an SDK exports.")
                 [
                   P.field "name" (P.Name "str");
                   P.field "kind" (P.Name "SpanKindName");
@@ -333,7 +334,8 @@ let python (t : t) =
                   P.field "always" keys
                     ~doc:"The attributes every one of them carries.";
                 ];
-              P.frozen_dataclass "MetricRow" "A metric an SDK exports."
+              P.frozen_dataclass "MetricRow"
+                ~doc:(P.As_is "A metric an SDK exports.")
                 [
                   P.field "name" (P.Name "str");
                   P.field "instrument" (P.Name "Instrument");

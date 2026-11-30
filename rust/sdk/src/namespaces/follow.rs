@@ -53,49 +53,20 @@ use crate::retry::{FOLLOW, RetryFacts};
 use crate::running::{Reporter, Running};
 use crate::transport::BoxFuture;
 use crate::types::FrameRefusal;
-use crate::types::FrameRefusalReason;
 use crate::types::{
     FailureClass, JobCancelRequest, JobCompleteCommand, JobCreateCommand, JobCreatedResult,
-    JobCreatedResultResponse, JobFailCommand, JobId, JobProgress, JobReportProgressCommand,
+    JobEvent, JobEventRefusedData, JobFailCommand, JobId, JobReportProgressCommand,
     JobStatusRequest, JobStatusResponse, JobStatusResponseStatus, JobStoredResult,
     MarkJobCompleteCommand, ResourceId, YieldJobCompleteCommand,
 };
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
 use std::future::Future;
 use std::time::Duration;
 use tokio::time::Instant;
 
-/// What a followed job reports, and how it ends. As JSON it is
-/// `{"kind": "progress", "data": …}`, the same event in every SDK. `C` is the
-/// completion of the job's verb.
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(tag = "kind", content = "data", rename_all = "lowercase")]
-pub enum JobEvent<C> {
-    /// The queue's answer to the job's creation, naming the job. A
-    /// follower's first event.
-    Created(JobCreatedResultResponse),
-    /// The job's progress.
-    Progress(JobProgress),
-    /// An attempt failed and the queue will try again. The job is not over.
-    Failed(JobFailCommand),
-    /// A frame of a job's progress, completion or failure that the
-    /// follower's reading refused: its transport refused it, or its payload
-    /// is not its channel's. It names no job, so it may be this job's or
-    /// another's, and it is no word of the job: the follower goes on, and
-    /// its silence goes on being counted. It comes only after `Created`.
-    Refused {
-        channel: String,
-        member: String,
-        reason: FrameRefusalReason,
-    },
-    /// The job completed. A follower's last event.
-    Complete(C),
-}
-
 impl<C> From<C> for JobEvent<C> {
     fn from(completion: C) -> JobEvent<C> {
-        JobEvent::Complete(completion)
+        JobEvent::Complete { data: completion }
     }
 }
 
@@ -307,7 +278,7 @@ async fn followed<C: Completion>(
                 job_id = Some(created.job_id.clone());
                 // Ahead of the frames held for it: the job's id is the first
                 // thing its follower gives.
-                reporter.report(JobEvent::Created(created));
+                reporter.report(JobEvent::Created { data: created });
                 ask_at = Some(Instant::now() + links.timing.job_silence);
                 frames = std::mem::take(&mut held);
             }
@@ -418,14 +389,16 @@ async fn followed<C: Completion>(
                         ..
                     } = *refusal;
                     reporter.report(JobEvent::Refused {
-                        channel,
-                        member,
-                        reason,
+                        data: JobEventRefusedData {
+                            channel,
+                            member,
+                            reason,
+                        },
                     });
                 }
                 Heard::Progress(frame) => {
                     if let Some(progress) = frame.progress {
-                        reporter.report(JobEvent::Progress(progress));
+                        reporter.report(JobEvent::Progress { data: progress });
                     }
                     ask_at = Some(Instant::now() + links.timing.job_silence);
                     stall_at = stall.map(|within| Instant::now() + within);
@@ -442,7 +415,7 @@ async fn followed<C: Completion>(
                 Heard::Fail(frame) if frame.will_retry == Some(true) => {
                     ask_at = None;
                     stall_at = stall.map(|within| Instant::now() + within);
-                    reporter.report(JobEvent::Failed(frame));
+                    reporter.report(JobEvent::Failed { data: frame });
                 }
                 // Absent reads as final: a follower that ends early is seen,
                 // one that never ends is not.

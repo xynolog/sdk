@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.AnnotationSelector (AnnotationSelector 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Selector
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnnotationSelector = AnnotationSelectorSelector Selector | AnnotationSelectorList [Selector] deriving (Eq, Show)
 
@@ -15,3 +16,5 @@ instance FromJSON AnnotationSelector where parseJSON = checked "AnnotationSelect
 instance ToJSON AnnotationSelector where
   toJSON (AnnotationSelectorSelector value) = toJSON value
   toJSON (AnnotationSelectorList value) = toJSON value
+
+instance Held AnnotationSelector where heldAs _ = Component "AnnotationSelector"

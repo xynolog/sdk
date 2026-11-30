@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BusFrame = BusFrame
   { busFrameChannel :: Text,
@@ -21,6 +22,8 @@ data BusFrame = BusFrame
 instance FromJSON BusFrame where parseJSON = checked "BusFrame" $ withObject "BusFrame" (\fields -> BusFrame <$> (fields .: "channel") <*> optional fields "correlationId" <*> (fields .: "payload") <*> optional fields "scope")
 
 instance ToJSON BusFrame where toJSON value = Object (KM.fromList (concat [[("channel", toJSON (busFrameChannel value))], optionalPair "correlationId" (busFrameCorrelationId value), [("payload", toJSON (busFramePayload value))], optionalPair "scope" (busFrameScope value)]))
+
+instance Held BusFrame where heldAs _ = Component "BusFrame"
 
 data BusFramePayload = BusFramePayload
   { busFramePayloadAdditionalProperties :: KM.KeyMap Value

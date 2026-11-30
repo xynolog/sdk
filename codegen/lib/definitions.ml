@@ -227,36 +227,15 @@ let typed (spec : Spec.t) =
   let whole = whole spec in
   fun s -> Result.map Normalize.shape_only (whole s)
 
-(* The client types each SDK writes by hand: CacheState and JobEvent, each
-   held to its schema by a census in each SDK that writes it, CacheState
-   because its failure is the SDK's own error, which no schema states;
-   ResourceRepresentationStream, which the content methods return, which
-   waits on each SDK's methods returning what client/surface.json says they
-   return; ByteStream, bytes read once as they arrive, which only
-   ResourceRepresentationStream holds, as each SDK's own read-once stream. *)
-let hand_written_client_types =
-  [ "CacheState"; "JobEvent"; "ResourceRepresentationStream"; "ByteStream" ]
-
-(* The client types every SDK generates, by name: each file of
-   protocol/specs/src/client/types but the hand-written ones, each of which
-   must still be one. *)
-let generated_client_types (spec : Spec.t) =
-  let names =
-    List.filter_map
-      (fun (key, _) ->
-        if String.starts_with ~prefix:Roots.client_types key then
-          Some (Filename.remove_extension (Filename.basename key))
-        else None)
-      spec.schemas
-  in
-  List.iter
-    (fun name ->
-      if not (List.mem name names) then
-        refuse "%s%s.json, which an SDK writes by hand, is gone"
-          Roots.client_types name)
-    hand_written_client_types;
+(* The client types, by name: each file of protocol/specs/src/client/types. *)
+let client_types (spec : Spec.t) =
   List.sort String.compare
-    (List.filter (fun n -> not (List.mem n hand_written_client_types)) names)
+    (List.filter_map
+       (fun (key, _) ->
+         if String.starts_with ~prefix:Roots.client_types key then
+           Some (Filename.remove_extension (Filename.basename key))
+         else None)
+       spec.schemas)
 
 let records spec =
   match Table_records.all spec with

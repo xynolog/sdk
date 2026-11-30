@@ -15,6 +15,7 @@ import Xynolog.Internal.Generated.Models.Metadata
 import Xynolog.Internal.Generated.Models.Resources
 import Xynolog.Internal.Generated.Models.Runner
 import Xynolog.Internal.Generated.Models.StackApiVersion
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data StackKnowledgeBase = StackKnowledgeBase
   { stackKnowledgeBaseApiVersion :: StackApiVersion,
@@ -27,6 +28,8 @@ data StackKnowledgeBase = StackKnowledgeBase
 instance FromJSON StackKnowledgeBase where parseJSON = checked "StackKnowledgeBase" $ withObject "StackKnowledgeBase" (\fields -> StackKnowledgeBase <$> (fields .: "apiVersion") <*> (fields .: "kind") <*> (fields .: "metadata") <*> (fields .: "spec"))
 
 instance ToJSON StackKnowledgeBase where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (stackKnowledgeBaseApiVersion value))], [("kind", toJSON (stackKnowledgeBaseKind value))], [("metadata", toJSON (stackKnowledgeBaseMetadata value))], [("spec", toJSON (stackKnowledgeBaseSpec value))]]))
+
+instance Held StackKnowledgeBase where heldAs _ = Component "StackKnowledgeBase"
 
 data StackKnowledgeBaseKind = StackKnowledgeBaseKindKnowledgeBase deriving (Eq, Show)
 

@@ -11,6 +11,7 @@ import xynolog.identifiers.ResourceId
 import xynolog.telemetry.futureOf
 import xynolog.transport.ResourceHold
 import xynolog.transport.Transport
+import xynolog.types.CacheState
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Flow.Publisher
 

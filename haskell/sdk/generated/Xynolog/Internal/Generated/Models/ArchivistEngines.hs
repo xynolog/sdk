@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Engine
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ArchivistEngines = ArchivistEngines
   { archivistEnginesJobs :: ArchivistEnginesJobs,
@@ -18,6 +19,8 @@ data ArchivistEngines = ArchivistEngines
 instance FromJSON ArchivistEngines where parseJSON = checked "ArchivistEngines" $ withObject "ArchivistEngines" (\fields -> ArchivistEngines <$> (fields .: "jobs") <*> (fields .: "actors"))
 
 instance ToJSON ArchivistEngines where toJSON value = Object (KM.fromList (concat [[("jobs", toJSON (archivistEnginesJobs value))], [("actors", toJSON (archivistEnginesActors value))]]))
+
+instance Held ArchivistEngines where heldAs _ = Component "ArchivistEngines"
 
 data ArchivistEnginesActors = ArchivistEnginesActors
   { archivistEnginesActorsGatherer :: Maybe Engine,

@@ -43,6 +43,8 @@ let errors_package = "xynolog.errors"
 let empty_object = "EmptyObject"
 let invalid_identifier = "InvalidIdentifier"
 let signature_union_serializer = "SignatureUnionSerializer"
+let tagged_union_serializer = "TaggedUnionSerializer"
+let tagged = "Tagged"
 let wrapper_serializer = "WrapperSerializer"
 let open_object_serializer = "OpenObjectSerializer"
 let constant_serializer = "ConstantSerializer"
@@ -77,7 +79,12 @@ let after_last_dot name =
 
 (* What a generation reads: the schemas it writes, each [Typing]'s
    declaration of one of [typings], in the order of their names. *)
-type spec = { names : string list; find : string -> T.declaration }
+type spec = {
+  names : string list;
+  find : string -> T.declaration;
+  wire : T.ty -> bool;
+      (** Whether a value of a type is ever JSON ([Typing.has_wire_form]). *)
+}
 
 let spec typings =
   let names =
@@ -92,15 +99,22 @@ let spec typings =
            record or the sign-in store's entry"
           name)
     names;
+  let typing name =
+    match List.find_opt (fun (t : T.t) -> List.mem name t.names) typings with
+    | Some t -> t
+    | None -> refuse "the spec declares no schema %s" name
+  in
   {
     names;
-    find =
-      (fun name ->
-        match
-          List.find_opt (fun (t : T.t) -> List.mem name t.names) typings
-        with
-        | Some t -> t.find name
-        | None -> refuse "the spec declares no schema %s" name);
+    find = (fun name -> (typing name).find name);
+    (* A schema asked of the typing that declares it, and a type in place of
+       the first, whose names every other's types hold. *)
+    wire =
+      (fun ty ->
+        match (ty, typings) with
+        | T.Named name, _ -> T.has_wire_form (typing name) ty
+        | _, first :: _ -> T.has_wire_form first ty
+        | _, [] -> refuse "no schemas to write");
   }
 
 (* The kinds of id among them. *)
@@ -221,7 +235,56 @@ let of_parameters name = function
           List.map (fun (p : T.parameter) -> K.Type_parameter p.name) parameters
         )
 
-let type_params = List.map (fun (p : T.parameter) -> p.name)
+let type_params = List.map (fun (p : T.parameter) -> K.type_param p.name)
+
+(* What each of a union's [branches] admits ([Typing]'s signatures), as
+   SignatureUnionSerializer reads them. *)
+let signatures (branches : T.branch list) =
+  let list = function
+    | [] -> K.call (K.Name "emptyList") []
+    | items -> K.call (K.Name "listOf") items
+  in
+  let stated = function Some e -> e | None -> K.Null in
+  let literal (l : Schema.literal) =
+    match l with
+    | Schema.String_literal s -> K.call (K.Name "Literal.Text") [ K.Str s ]
+    | Schema.Int_literal n -> K.call (K.Name "Literal.Integer") [ K.Int n ]
+    | Schema.Bool_literal b -> K.call (K.Name "Literal.Boolean") [ K.Bool b ]
+  in
+  let words ws = list (List.map (fun w -> K.Str w) ws) in
+  let signature (s : T.signature) =
+    let kind =
+      match s.kind with
+      | T.Text_kind -> "TEXT"
+      | T.Integer_kind -> "INTEGER"
+      | T.Number_kind -> "NUMBER"
+      | T.Boolean_kind -> "BOOLEAN"
+      | T.List_kind -> "LIST"
+      | T.Object_kind -> "OBJECT"
+      | T.Null_kind -> "NULL"
+      | T.Any_kind -> "ANY"
+    in
+    K.named_call ~layout:K.Lines (K.Name "Signature")
+      [
+        ("kind", K.Name ("Kind." ^ kind));
+        ("required", words s.required);
+        ("allowed", stated (Option.map words s.allowed));
+        ( "fixed",
+          list
+            (List.map
+               (fun (p, vs) ->
+                 K.Binary (K.Str p, K.To, list (List.map literal vs)))
+               s.fixed) );
+        ( "values",
+          stated (Option.map (fun vs -> list (List.map literal vs)) s.values) );
+      ]
+  in
+  K.call ~layout:K.Lines (K.Name "listOf")
+    (List.map
+       (fun (b : T.branch) ->
+         K.call ~layout:K.Lines (K.Name "listOf")
+           (List.map signature b.signature))
+       branches)
 
 (* The type a schema of the generation names: never a generic one, which no
    schema refers to without its arguments. *)
@@ -246,8 +309,9 @@ and declare_named st name =
       if not (Hashtbl.mem st.written name) then (
         Hashtbl.replace st.written name Pending;
         Hashtbl.replace st.written name
-          (declaration st name ~parameters:d.parameters form
-             (doc d.node_description)))
+          (declaration st name ~parameters:d.parameters
+             ~wire:(st.spec.wire (T.Named name))
+             form (doc d.node_description)))
 
 (* A type of its own written in place, declared by the name [Typing] gives
    it. *)
@@ -255,8 +319,9 @@ and inline st (i : T.inline) =
   if not (Hashtbl.mem st.written i.name) then (
     Hashtbl.replace st.written i.name Pending;
     Hashtbl.replace st.written i.name
-      (declaration st i.name ~parameters:i.parameters i.form
-         (doc i.node_description)));
+      (declaration st i.name ~parameters:i.parameters
+         ~wire:(st.spec.wire (T.Inline i))
+         i.form (doc i.node_description)));
   of_parameters i.name i.parameters
 
 (* The Kotlin type of a value of [ty], not null. *)
@@ -264,10 +329,8 @@ and type_of st what (ty : T.ty) =
   match ty with
   | T.Named name -> t (named st name)
   | T.Parameter p -> K.Type_parameter p.name
-  | T.Sdk_error | T.Stream ->
-      refuse "%s holds %s" what
-        "a type parameter, the SDK's own error or a read-once stream, which \
-         this writer does not write"
+  | T.Sdk_error -> t "Exception"
+  | T.Stream -> K.Generic ("xynolog.transport.Events", [ t "ByteArray" ])
   | T.Any -> t "JsonElement"
   | T.Nullable inner -> type_of st what inner
   | T.Scalar (T.Text { binary = true; _ }) -> t "ByteArray"
@@ -330,15 +393,22 @@ and the_empty_object st =
   t empty_object
 
 (* The declaration of [name], of [form]. *)
-and declaration st name ~parameters (form : T.form) about : written =
+and declaration st name ~parameters ~wire (form : T.form) about : written =
   let alias type_ =
     Alias (K.Typealias { about; visibility = K.Public; name; type_ })
   in
   match form with
   | T.Record { members; rest } ->
-      object_declaration st name ~parameters members rest about
+      object_declaration st name ~parameters ~wire members rest about
+  | T.Union ({ tag = Some tag; _ } as u) when parameters <> [] ->
+      tagged_declaration st name ~parameters ~wire u tag about
   | _ when parameters <> [] ->
-      refuse "%s: a generic schema other than a data class of members" name
+      refuse
+        "%s: a generic schema other than a data class of members or a union \
+         its tag tells apart"
+        name
+  | T.Union _ when not wire ->
+      refuse "%s: a union that is never JSON, which is generic in Kotlin" name
   | T.Union u -> union_declaration st name u about
   | T.Enum { base = Some (T.Text _); values; docs } ->
       enum_declaration name values docs about
@@ -353,6 +423,7 @@ and declaration st name ~parameters (form : T.form) about : written =
   | T.Alias (T.Scalar (T.Integer _)) -> alias (t "Long")
   | T.Alias (T.Scalar T.Number) -> alias (t "Double")
   | T.Alias (T.Scalar T.Boolean) -> alias (t "Boolean")
+  | T.Alias T.Stream -> alias (type_of st name T.Stream)
   | T.Map { key; value } -> alias (map_of st name key value)
   | T.Alias (T.List (Some items)) -> alias (list_of (type_of st name items))
   | T.Empty { rest = T.Open; _ } -> alias (t "JsonObject")
@@ -446,7 +517,9 @@ and holds_bytes st what (ty : T.ty) =
       refuse "%s: a list of bytes, which Kotlin compares array by array" what
   | _ -> false
 
-and object_declaration st name ~parameters (members : T.member list)
+(* A data class of [members]. One that is never JSON ([wire]) holds the SDK's
+   error or its stream, and has no serializer. *)
+and object_declaration st name ~parameters ~wire (members : T.member list)
     (rest_ : T.rest) about : written =
   let open_ =
     match rest_ with
@@ -492,15 +565,17 @@ and object_declaration st name ~parameters (members : T.member list)
       [
         K.class_ ?about
           ~annotations:
-            ((if open_ then
-                [
-                  serializable_with (name ^ ".Serializer");
-                  K.annotation "KeepGeneratedSerializer";
-                ]
-              else [ serializable ])
-            @
-            if closed || open_ then []
-            else [ K.annotation "JsonIgnoreUnknownKeys" ])
+            (if not wire then []
+             else
+               (if open_ then
+                  [
+                    serializable_with (name ^ ".Serializer");
+                    K.annotation "KeepGeneratedSerializer";
+                  ]
+                else [ serializable ])
+               @
+               if closed || open_ then []
+               else [ K.annotation "JsonIgnoreUnknownKeys" ])
           ~visibility:K.Public ~type_params:(type_params parameters)
           ~constructor:
             (K.constructor
@@ -958,57 +1033,12 @@ and union_declaration st name (u : T.union) about : written =
     u.branches;
   let read = !read and variants = !variants in
   let serializer = name ^ "Serializer" in
-  let list = function
-    | [] -> K.call (K.Name "emptyList") []
-    | items -> K.call (K.Name "listOf") items
-  in
-  let stated = function Some e -> e | None -> K.Null in
-  let literal (l : Schema.literal) =
-    match l with
-    | Schema.String_literal s -> K.call (K.Name "Literal.Text") [ K.Str s ]
-    | Schema.Int_literal n -> K.call (K.Name "Literal.Integer") [ K.Int n ]
-    | Schema.Bool_literal b -> K.call (K.Name "Literal.Boolean") [ K.Bool b ]
-  in
-  let words ws = list (List.map (fun w -> K.Str w) ws) in
-  let signature (s : T.signature) =
-    let kind =
-      match s.kind with
-      | T.Text_kind -> "TEXT"
-      | T.Integer_kind -> "INTEGER"
-      | T.Number_kind -> "NUMBER"
-      | T.Boolean_kind -> "BOOLEAN"
-      | T.List_kind -> "LIST"
-      | T.Object_kind -> "OBJECT"
-      | T.Null_kind -> "NULL"
-      | T.Any_kind -> "ANY"
-    in
-    K.named_call ~layout:K.Lines (K.Name "Signature")
-      [
-        ("kind", K.Name ("Kind." ^ kind));
-        ("required", words s.required);
-        ("allowed", stated (Option.map words s.allowed));
-        ( "fixed",
-          list
-            (List.map
-               (fun (p, vs) ->
-                 K.Binary (K.Str p, K.To, list (List.map literal vs)))
-               s.fixed) );
-        ( "values",
-          stated (Option.map (fun vs -> list (List.map literal vs)) s.values) );
-      ]
-  in
   let chooser =
     K.super ~layout:K.Lines
       ~args:
         [
           K.arg (K.Class_literal name);
-          K.arg ~label:"members"
-            (K.call ~layout:K.Lines (K.Name "listOf")
-               (List.map
-                  (fun (b : T.branch) ->
-                    K.call ~layout:K.Lines (K.Name "listOf")
-                      (List.map signature b.signature))
-                  u.branches));
+          K.arg ~label:"members" (signatures u.branches);
           K.arg ~label:"variants"
             (K.Lambda
                ( [],
@@ -1026,6 +1056,136 @@ and union_declaration st name (u : T.union) about : written =
           K.Sealed_interface name;
         K.class_ ~visibility:K.Internal ~supers:[ chooser ] K.Object serializer;
       ])
+
+(* A generic union its [tag] tells apart, each member an object in place: a
+   sealed interface, covariant in each of its parameters, with a variant of
+   each member as the union names it, whose properties are the member's other
+   members. A variant that holds no parameter is the union of [Nothing] in
+   it. Where it is JSON ([wire]), its serializer writes a variant as its
+   tag's value beside its properties (TaggedUnionSerializer), and takes a
+   serializer of each parameter, as a generic serializable class's does. *)
+and tagged_declaration st name ~parameters ~wire (u : T.union) (tag : T.tag)
+    about : written =
+  let bounded ~out_ (ps : T.parameter list) =
+    List.map
+      (fun (p : T.parameter) ->
+        K.type_param ~out_
+          ?bound:(Option.map (fun b -> t (named st b)) p.bound)
+          p.name)
+      ps
+  in
+  let annotations = if wire then [ serializable ] else [] in
+  let variants =
+    List.map2
+      (fun (b : T.branch) values ->
+        let value =
+          match values with
+          | [ value ] -> value
+          | _ ->
+              refuse "%s.%s states other than one value of %s" name b.variant
+                tag.property
+        in
+        match b.ty with
+        | T.Inline
+            {
+              form = T.Record { members; rest = T.Closed };
+              parameters = own;
+              node_description;
+              _;
+            } -> (
+            let props =
+              List.map
+                (property st (name ^ "." ^ b.variant))
+                (List.filter
+                   (fun (m : T.member) -> m.wire <> tag.property)
+                   members)
+            in
+            if List.exists (fun p -> p.bytes) props then
+              refuse "%s.%s holds bytes, which a variant compares as an array"
+                name b.variant;
+            let super =
+              K.super
+                (K.Generic
+                   ( name,
+                     List.map
+                       (fun (p : T.parameter) ->
+                         if List.mem p own then K.Type_parameter p.name
+                         else t "Nothing")
+                       parameters ))
+            in
+            let about = doc node_description in
+            ( value,
+              b.variant,
+              own,
+              match props with
+              | [] ->
+                  K.class_ ?about ~annotations ~visibility:K.Public
+                    ~supers:[ super ] K.Data_object b.variant
+              | props ->
+                  K.class_ ?about ~annotations ~visibility:K.Public
+                    ~type_params:(bounded ~out_:true own)
+                    ~constructor:(K.constructor (List.map declared props))
+                    ~supers:[ super ] K.Data_class b.variant ))
+        | _ ->
+            refuse "%s.%s: a member of a tagged union that is no closed object"
+              name b.variant)
+      u.branches tag.values
+  in
+  let serializer = name ^ "Serializer" in
+  let serializer_of (p : T.parameter) = String.uncapitalize_ascii p.name in
+  let codec =
+    K.class_ ~visibility:K.Internal
+      ~type_params:(bounded ~out_:false parameters)
+      ~constructor:
+        (K.constructor
+           (List.map
+              (fun (p : T.parameter) ->
+                K.param (serializer_of p)
+                  (K.Generic ("KSerializer", [ K.Type_parameter p.name ])))
+              parameters))
+      ~supers:
+        [
+          K.super ~layout:K.Lines
+            ~args:
+              [
+                K.arg (K.Class_literal name);
+                K.arg ~label:"tag" (K.Str tag.property);
+                K.arg ~label:"members" (signatures u.branches);
+                K.arg ~label:"variants"
+                  (K.call ~layout:K.Lines (K.Name "listOf")
+                     (List.map
+                        (fun (value, variant, own, _) ->
+                          K.call (K.Name tagged)
+                            [
+                              K.Str value;
+                              K.Lambda
+                                ( [],
+                                  K.Safe_cast
+                                    (K.Name "it", t (name ^ "." ^ variant)) );
+                              K.call
+                                (K.Name (name ^ "." ^ variant ^ ".serializer"))
+                                (List.map
+                                   (fun p -> K.Name (serializer_of p))
+                                   own);
+                            ])
+                        variants));
+              ]
+            (K.Generic
+               (tagged_union_serializer, [ of_parameters name parameters ]));
+        ]
+      K.Class serializer
+  in
+  Declared
+    (fun unions ->
+      if unions <> [] then
+        refuse "%s: a generic union a union counts a member" name;
+      K.class_ ?about
+        ~annotations:(if wire then [ serializable_with serializer ] else [])
+        ~visibility:K.Public
+        ~type_params:(bounded ~out_:true parameters)
+        ~members:(List.map (fun (_, _, _, decl) -> decl) variants)
+        K.Sealed_interface name
+      :: (if wire then [ codec ] else []))
 
 (* A variant of a union that holds a value of [type_], written as the value
    itself. [type_] is qualified where the variant is named as it is, which
@@ -1087,6 +1247,8 @@ let generate spec =
             empty_object;
             invalid_identifier;
             signature_union_serializer;
+            tagged_union_serializer;
+            tagged;
             "Signature";
             "Kind";
             "Literal";

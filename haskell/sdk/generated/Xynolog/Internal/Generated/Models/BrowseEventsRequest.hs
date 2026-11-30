@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseEventsRequest = BrowseEventsRequest
   { browseEventsRequestResourceId :: ResourceId,
@@ -22,3 +23,5 @@ data BrowseEventsRequest = BrowseEventsRequest
 instance FromJSON BrowseEventsRequest where parseJSON = checked "BrowseEventsRequest" $ withObject "BrowseEventsRequest" (\fields -> BrowseEventsRequest <$> (fields .: "resourceId") <*> optional fields "type" <*> optional fields "userId" <*> optional fields "limit")
 
 instance ToJSON BrowseEventsRequest where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (browseEventsRequestResourceId value))], optionalPair "type" (browseEventsRequestType value), optionalPair "userId" (browseEventsRequestUserId value), optionalPair "limit" (browseEventsRequestLimit value)]))
+
+instance Held BrowseEventsRequest where heldAs _ = Component "BrowseEventsRequest"

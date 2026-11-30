@@ -115,6 +115,7 @@ let cache_refresh (table : T.t) (t : Table.t) =
               attrs = [ derives ];
               vis = Pub;
               name = "CacheQuery";
+              generics = [];
               variants =
                 List.map
                   (fun (q : Table.query) ->
@@ -169,6 +170,7 @@ let cache_refresh (table : T.t) (t : Table.t) =
               attrs = [ derives ];
               vis = Pub;
               name = "RefreshTrigger";
+              generics = [];
               variants =
                 List.map
                   (fun (tr : Table.trigger) ->
@@ -250,7 +252,7 @@ let live_kept (t : Table.t) =
                             ( R.Tuple_of
                                 [
                                   R.named "CacheQuery";
-                                  R.Ref (None, R.Dyn (R.named "Kept"));
+                                  R.Ref (None, R.Dyn [ R.named "Kept" ]);
                                 ],
                               List.length persisted ))
                        [

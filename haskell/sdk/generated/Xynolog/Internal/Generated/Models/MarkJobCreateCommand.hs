@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.MarkJobParams
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkJobCreateCommand = MarkJobCreateCommand
   { markJobCreateCommandUserId :: Maybe UserId,
@@ -24,6 +25,8 @@ data MarkJobCreateCommand = MarkJobCreateCommand
 instance FromJSON MarkJobCreateCommand where parseJSON = checked "MarkJobCreateCommand" $ withObject "MarkJobCreateCommand" (\fields -> MarkJobCreateCommand <$> optional fields "_userId" <*> optional fields "_roles" <*> (fields .: "jobType") <*> (fields .: "resourceId") <*> (fields .: "params"))
 
 instance ToJSON MarkJobCreateCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (markJobCreateCommandUserId value), optionalPair "_roles" (markJobCreateCommandRoles value), [("jobType", toJSON (markJobCreateCommandJobType value))], [("resourceId", toJSON (markJobCreateCommandResourceId value))], [("params", toJSON (markJobCreateCommandParams value))]]))
+
+instance Held MarkJobCreateCommand where heldAs _ = Component "MarkJobCreateCommand"
 
 data MarkJobCreateCommandJobType = MarkJobCreateCommandJobTypeMark deriving (Eq, Show)
 

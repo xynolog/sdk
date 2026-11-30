@@ -1,7 +1,8 @@
 (* What the Haskell models writer states bytes as: a named schema of them is
    a newtype of a ByteString, read and written as their base64, since aeson
    has no JSON of bytes; bytes stated in place have no such name, and are
-   refused. And a code of several vocabularies: a named one is a sum of each
+   refused. A type of a schema the Required table holds a value to is Held as
+   that schema. And a code of several vocabularies: a named one is a sum of each
    vocabulary's code, read and written as the code's text; one in place has
    no name to be written by, and is refused. *)
 
@@ -21,7 +22,7 @@ let schema json =
 let generated definitions =
   M.generate ~banner:[] ~ids ~sources:[]
     ~referred:(fun _ -> false)
-    ~identifiers:[] ~value_docs:[]
+    ~identifiers:[] ~value_docs:[] ~held:(List.map fst definitions)
     (List.map (fun (name, json) -> (name, schema json)) definitions)
 
 let written definitions =
@@ -119,5 +120,14 @@ let () =
               | exception Invalid_argument message ->
                   if not (contains message "in place, which no schema names")
                   then Alcotest.failf "refused with %S" message);
+        ] );
+      ( "held",
+        [
+          holds "a type of a schema the table holds a value to is Held"
+            [ ("Bytes", bytes) ]
+            [
+              "instance Held Bytes where heldAs _ = Component \"Bytes\"";
+              "import Xynolog.Internal.Held (Held (..), HeldAs (..))";
+            ];
         ] );
     ]

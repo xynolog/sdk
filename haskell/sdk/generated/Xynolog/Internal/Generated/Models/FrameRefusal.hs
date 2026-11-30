@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.FrameRefusalReason
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data FrameRefusal = FrameRefusal
   { frameRefusalChannel :: Text,
@@ -24,3 +25,5 @@ data FrameRefusal = FrameRefusal
 instance FromJSON FrameRefusal where parseJSON = checked "FrameRefusal" $ withObject "FrameRefusal" (\fields -> FrameRefusal <$> (fields .: "channel") <*> (fields .: "member") <*> (fields .: "reason") <*> optional fields "payload" <*> optional fields "scope" <*> optional fields "correlationId")
 
 instance ToJSON FrameRefusal where toJSON value = Object (KM.fromList (concat [[("channel", toJSON (frameRefusalChannel value))], [("member", toJSON (frameRefusalMember value))], [("reason", toJSON (frameRefusalReason value))], optionalPair "payload" (frameRefusalPayload value), optionalPair "scope" (frameRefusalScope value), optionalPair "correlationId" (frameRefusalCorrelationId value)]))
+
+instance Held FrameRefusal where heldAs _ = Component "FrameRefusal"

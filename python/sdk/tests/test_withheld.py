@@ -19,6 +19,7 @@ import json
 import logging
 import re
 from collections.abc import Awaitable, Callable
+from contextlib import aclosing
 from typing import Final, Literal, get_args
 
 import httpx
@@ -155,8 +156,9 @@ async def resource_stream(gateway: GatewayServer, said: Answer) -> XynologError:
     gateway.scripted[("GET", BYTES)] = [said]
 
     async def reading(transport: HttpTransport) -> None:
-        async with await transport.content.get_binary_stream(RESOURCE) as stream:
-            _ = [piece async for piece in stream]
+        streamed = await transport.content.get_binary_stream(RESOURCE)
+        async with aclosing(streamed.stream) as pieces:
+            _ = [piece async for piece in pieces]
 
     return await refused_by(gateway.origin, reading)
 

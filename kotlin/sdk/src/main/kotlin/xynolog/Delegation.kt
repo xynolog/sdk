@@ -5,61 +5,21 @@ package xynolog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.jdk9.asPublisher
-import xynolog.types.FrameRefusalReason
 import xynolog.types.JobCompleteCommand
-import xynolog.types.JobCreatedResultResponse
+import xynolog.types.JobEvent
 import xynolog.types.JobEventKind
-import xynolog.types.JobFailCommand
-import xynolog.types.JobProgress
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Flow.Publisher
 
-/**
- * What a followed job reports, and how it ends, `C` being the completion its
- * verb's jobs give. As JSON it is `{"kind": "progress", "data": …}`, the same
- * event in every SDK.
- */
-public sealed interface JobEvent<out C : JobCompleteCommand> {
-    /** Which event it is, as every SDK spells it. */
-    public val kind: JobEventKind
-}
-
-/** The queue's answer to the job's creation, naming the job. A follower's first value. */
-public data class JobCreated(public val data: JobCreatedResultResponse) : JobEvent<Nothing> {
-    override val kind: JobEventKind get() = JobEventKind.Created
-}
-
-/** The job's progress. */
-public data class JobProgressed(public val data: JobProgress) : JobEvent<Nothing> {
-    override val kind: JobEventKind get() = JobEventKind.Progress
-}
-
-/** An attempt failed and the queue will try again. The job is not over. */
-public data class JobAttemptFailed(public val data: JobFailCommand) : JobEvent<Nothing> {
-    override val kind: JobEventKind get() = JobEventKind.Failed
-}
-
-/**
- * A frame of a job's progress, completion or failure, refused by its
- * transport or as its channel's. It names no job, so it may be this job's or
- * another's, and it is no word of the job: the follower goes on, and its
- * silence goes on being counted. It comes only after `JobCreated`.
- */
-public data class JobRefused(public val data: RefusedFrame) : JobEvent<Nothing> {
-    override val kind: JobEventKind get() = JobEventKind.Refused
-}
-
-/** A refused frame as a follower reports one: its channel, and the member and reason of its fault. */
-public data class RefusedFrame(
-    public val channel: String,
-    public val member: String,
-    public val reason: FrameRefusalReason,
-)
-
-/** The job completed, with the completion its verb's jobs give. A follower's last value. */
-public data class JobCompleted<out C : JobCompleteCommand>(public val data: C) : JobEvent<C> {
-    override val kind: JobEventKind get() = JobEventKind.Complete
-}
+/** Which event it is, as every SDK spells it. */
+public val JobEvent<*>.kind: JobEventKind
+    get() = when (this) {
+        is JobEvent.Created -> JobEventKind.Created
+        is JobEvent.Progress -> JobEventKind.Progress
+        is JobEvent.Failed -> JobEventKind.Failed
+        is JobEvent.Refused -> JobEventKind.Refused
+        is JobEvent.Complete -> JobEventKind.Complete
+    }
 
 /**
  * A job another party does (`mark.delegate`, `yield.delegate`), consumed one
@@ -79,7 +39,7 @@ public class Delegation<C : JobCompleteCommand> internal constructor(private val
     public fun awaitFuture(): CompletableFuture<C> = following.awaitFuture(::completionOf)
 
     private fun completionOf(last: JobEvent<C>): C = when (last) {
-        is JobCompleted -> last.data
+        is JobEvent.Complete -> last.data
         else -> throw IllegalStateException("a delegated job ended on a ${last.kind.value} event, not on its completion")
     }
 

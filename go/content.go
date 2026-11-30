@@ -37,7 +37,7 @@ type ContentTransport interface {
 	GetBinary(ctx context.Context, resource api.ResourceId) (api.ResourceRepresentation, error)
 	// GetBinaryStream reads a resource's bytes as a stream, with their media
 	// type.
-	GetBinaryStream(ctx context.Context, resource api.ResourceId) (ContentStream, error)
+	GetBinaryStream(ctx context.Context, resource api.ResourceId) (api.ResourceRepresentationStream, error)
 	// GetResourceGraph reads a resource's description as linked data.
 	GetResourceGraph(ctx context.Context, resource api.ResourceId) (api.GetResourceResponse, error)
 	// GetAnnotations reads a resource's annotations.
@@ -124,13 +124,6 @@ func (u *Upload) Wait(ctx context.Context) (api.CreateResourceResponse, error) {
 	case <-ctx.Done():
 		return api.CreateResourceResponse{}, ctx.Err()
 	}
-}
-
-// ContentStream is a resource's bytes as they arrive, with their media type.
-// Its reader is closed by its caller.
-type ContentStream struct {
-	Bytes       io.ReadCloser
-	ContentType string
 }
 
 // HTTPContentTransport is ContentTransport over the gateway an HTTPTransport
@@ -387,16 +380,16 @@ func (s *streamed) Close() error {
 
 // GetBinaryStream reads a resource's bytes as a stream; its reader is closed
 // by its caller.
-func (c *HTTPContentTransport) GetBinaryStream(ctx context.Context, resource api.ResourceId) (ContentStream, error) {
+func (c *HTTPContentTransport) GetBinaryStream(ctx context.Context, resource api.ResourceId) (api.ResourceRepresentationStream, error) {
 	busLog(ctx, busGet, "content", map[string]any{"resourceId": resource, "stream": true}, Envelope{})
 	ctx, span := getting(ctx, resource, true)
 	defer span.End()
 	got, err := c.read(ctx, resource)
 	if err != nil {
-		return ContentStream{}, err
+		return api.ResourceRepresentationStream{}, err
 	}
-	return ContentStream{
-		Bytes:       &streamed{body: got.response.Body, done: got.done, resource: resource, shared: c.shared},
+	return api.ResourceRepresentationStream{
+		Stream:      &streamed{body: got.response.Body, done: got.done, resource: resource, shared: c.shared},
 		ContentType: contentType(got.response),
 	}, nil
 }

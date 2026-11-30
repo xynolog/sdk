@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationSelector
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnnotationTarget = AnnotationTarget
   { annotationTargetType :: Maybe AnnotationTargetType,
@@ -21,6 +22,8 @@ data AnnotationTarget = AnnotationTarget
 instance FromJSON AnnotationTarget where parseJSON = checked "AnnotationTarget" $ withObject "AnnotationTarget" (\fields -> AnnotationTarget <$> optional fields "type" <*> (fields .: "source") <*> optional fields "selector")
 
 instance ToJSON AnnotationTarget where toJSON value = Object (KM.fromList (concat [optionalPair "type" (annotationTargetType value), [("source", toJSON (annotationTargetSource value))], optionalPair "selector" (annotationTargetSelector value)]))
+
+instance Held AnnotationTarget where heldAs _ = Component "AnnotationTarget"
 
 data AnnotationTargetType = AnnotationTargetTypeSpecificResource deriving (Eq, Show)
 

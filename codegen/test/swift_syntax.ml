@@ -26,6 +26,7 @@ let snippets =
               (S.Enum
                  {
                    name = "Mode";
+                   generics = [];
                    inherits = [ S.Named "String"; S.Named "Sendable" ];
                    layout = S.Lines;
                    members =

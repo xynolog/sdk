@@ -9,6 +9,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AgentOrganization
 import Xynolog.Internal.Generated.Models.AgentPerson
 import Xynolog.Internal.Generated.Models.AgentSoftware
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Agent = AgentAgentPerson AgentPerson | AgentAgentOrganization AgentOrganization | AgentAgentSoftware AgentSoftware deriving (Eq, Show)
 
@@ -18,3 +19,5 @@ instance ToJSON Agent where
   toJSON (AgentAgentPerson value) = toJSON value
   toJSON (AgentAgentOrganization value) = toJSON value
   toJSON (AgentAgentSoftware value) = toJSON value
+
+instance Held Agent where heldAs _ = Component "Agent"

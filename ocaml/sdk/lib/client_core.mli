@@ -20,7 +20,7 @@ val connect :
   ?telemetry:Telemetry.t ->
   ?restore:(Live_query.key -> Yojson.Safe.t option) ->
   ?save:(Live_query.key -> Yojson.Safe.t option -> unit) ->
-  ?persister:Storage_persister.storage_persister ->
+  ?persistence:Storage_persister.persistence ->
   sw:Eio.Switch.t ->
   clock:Clock.t ->
   session:Session.t ->
@@ -40,7 +40,9 @@ val connect :
   t
 (** Starts the bus on [sw]. The caller owns [session] and its lifetime. [global]
     is every channel the bus subscribes to: a full client passes
-    [Bus_registry.bridged_channels]. *)
+    [Bus_registry.bridged_channels]. [restore] and [save] see each value as the
+    cache holds it, a resource's annotations as the GetAnnotationsResponse of
+    them; [persistence] keeps the queries {!Kept_queries} names. *)
 
 val switch : t -> Eio.Switch.t
 val client_id : t -> string
@@ -62,7 +64,6 @@ val emit :
 val request :
   t ->
   ?timeout_ms:int ->
-  ?normalize_refusals:bool ->
   ('request, 'reply, 'failure) Bus_registry.operation ->
   'request Bus_registry.decoded ->
   (('reply, 'failure) Subscription.reply, Subscription.request_error) result
@@ -80,16 +81,11 @@ val errors :
 val close : t -> unit
 val await_closed : t -> unit
 
-type error =
-  | Transport of Subscription.request_error
-  | Refused of Error_codes.Request_failure_code.t
-  | Http of Http_wire.failure
-
 val ask :
   t ->
   ('request, 'reply, 'failure) Bus_registry.operation ->
   'request Bus_registry.decoded ->
-  ('reply Bus_registry.decoded, error) result
+  ('reply Bus_registry.decoded, Request_failure.t) result
 
 val publish :
   t ->
@@ -110,7 +106,7 @@ val drive :
   ?scope:Identifiers.Resource_id.t ->
   'a Bus_registry.channel ->
   'a Bus_registry.decoded ->
-  (int option, error) result
+  (int option, Request_failure.t) result
 
 type query
 
@@ -120,12 +116,16 @@ val query : t -> Live_query.key -> query
 
 val observe :
   query ->
-  on_state:(Yojson.Safe.t Live_query.cache_state -> unit) ->
+  on_state:(Yojson.Safe.t Records.Cache_state.t -> unit) ->
   on_close:(unit -> unit) ->
   unit ->
   unit
+(** The query's states until released: a resource's annotations as their list,
+    any other value as the cache holds it. *)
 
 val fresh : query -> (Yojson.Safe.t, Error_codes.Request_failure_code.t) result
+(** The query's answer once fresh, as {!observe} gives it. *)
+
 val invalidate : query -> unit
 
 type unsubscribe = unit -> unit
@@ -138,7 +138,7 @@ val on_channel :
 (** Registers a listener for decoded frames. The returned function releases it.
 *)
 
-val content : (unit -> 'a) -> ('a, error) result
+val content : (unit -> 'a) -> ('a, Request_failure.t) result
 
 val on_frame :
   t -> ((Wire_stream.frame, Wire_stream.refusal) result -> unit) -> unsubscribe
