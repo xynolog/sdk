@@ -38,6 +38,14 @@ let service_tables (spec : Spec.t) =
     spec.table_files
   @ [ "bus/reply-bounds.json" ]
 
+(* The tables a client keeps to that an SDK carries as a value of its own
+   schema's model ([Places.schema_of]), as it carries [service_tables]: what
+   each retry rule retries. *)
+let client_tables = [ "retry/rules.json" ]
+
+(* Every table an SDK carries as a value of its schema's model. *)
+let carried_tables spec = service_tables spec @ client_tables
+
 (* The tables whose schemas [all] does not root, each with why. Every other
    table that is no case table and no service table is rooted, its schema
    named as its file is. *)
@@ -65,7 +73,7 @@ let unrooted_tables =
     (* The Haskell SDK carries it, typed by its schema, in Xynolog.Tables, and
        the Kotlin SDK in xynolog.Tables. *)
     "locales/registry.json";
-    (* The TypeScript, Swift and Haskell SDKs carry it, typed by its schema. *)
+    (* An SDK carries it typed by its schema, as one of [client_tables]. *)
     "retry/rules.json";
     (* Its content is schemas, whose records each SDK types already. *)
     "session/stored.json";

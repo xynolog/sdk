@@ -8,7 +8,6 @@ import kotlinx.serialization.json.long
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
-import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.Spec
 import xynolog.sameJson
@@ -58,12 +57,5 @@ class ClientAssertionCasesTest {
             val claims = assertionClaims(row.text("clientId"), row.text("tokenEndpoint"), issuedAt, row.text("jti"))
             assertTrue(sameJson(row.getValue("claims"), claims)) { "the claims are $claims" }
         }
-    }
-
-    @Test
-    fun anAssertionIsOfTheTablesTypeAndLivesAsLongAsItSays() {
-        // The form a grant posts is held where a grant is made, in KeyCredentialTest.
-        assertEquals(table.text("assertionType"), JWT_BEARER)
-        assertEquals(table.getValue("lifetimeSeconds").jsonPrimitive.long, ASSERTION_LIFETIME_SECONDS)
     }
 }

@@ -10,6 +10,8 @@ package xynolog
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"math/rand/v2"
 	"regexp"
 	"slices"
@@ -33,35 +35,77 @@ type RetryFacts struct {
 }
 
 // RetryRule is which failures one context tries again: one rule of
-// protocol/specs/src/retry/rules.json, whose values retry_gen.go writes.
+// protocol/specs/src/retry/rules.json, which it asks.
 type RetryRule struct {
 	// Name is the rule's name in the table.
-	Name string
-	// Statuses are the statuses it retries.
-	Statuses []int
-	// StatusFrom, when the rule states it, is a status at or above which every
-	// status is retried too.
-	StatusFrom *int
-	// IdempotentMethods, when the rule states them, are the methods a repeat
-	// of which cannot cause a second effect: a request of another method is
-	// retried only when it carries an Idempotency-Key. A rule that states none
-	// does not ask about the request.
-	IdempotentMethods []string
-	// NoResponse is whether a failure that got no response is retried.
-	NoResponse bool
+	Name      string
+	retryable func(RetryFacts) bool
 }
 
 // Retryable reports whether a failure of these facts is worth another attempt
 // under this rule.
 func (r RetryRule) Retryable(facts RetryFacts) bool {
-	if facts.Status == nil {
-		return r.NoResponse
+	return r.retryable(facts)
+}
+
+var (
+	// RetryRuleBoot is a boot pass or a bus request, where the peer is usually
+	// seconds from ready: the statuses that say "up, but not now". A 500 is
+	// not among them: replaying it re-runs whatever broke it.
+	RetryRuleBoot = RetryRule{Name: "boot", retryable: func(facts RetryFacts) bool {
+		return facts.Status != nil && slices.Contains(retryRules.Boot.Statuses, *facts.Status)
+	}}
+
+	// RetryRuleJob is a job's retry budget, where not trying again discards a
+	// long attempt already paid for: any server fault, a limit, and an
+	// explicit timeout.
+	RetryRuleJob = RetryRule{Name: "job", retryable: func(facts RetryFacts) bool {
+		rule := retryRules.Job
+		return facts.Status != nil && (slices.Contains(rule.Statuses, *facts.Status) || *facts.Status >= rule.StatusFrom)
+	}}
+
+	// RetryRuleTransport is an HTTP client's request: a retryable status, when
+	// a repeat cannot cause a second effect. Its method cannot, or it carries
+	// an Idempotency-Key, whose repeat the server answers as it answered the
+	// first. An unkeyed POST answered 502 may already have been processed.
+	RetryRuleTransport = RetryRule{Name: "transport", retryable: func(facts RetryFacts) bool {
+		rule := retryRules.Transport
+		if facts.Status == nil {
+			return false
+		}
+		repeatable := facts.Keyed || (facts.Method != nil && slices.Contains(rule.IdempotentMethods, strings.ToUpper(*facts.Method)))
+		return repeatable && slices.Contains(rule.Statuses, *facts.Status)
+	}}
+
+	// RetryRuleRefresh is exchanging a refresh token at its issuer. Its answer
+	// is the verdict and its absence never is: no answer, or one saying "not
+	// now", is transient; a refused grant, and any fault this rule does not
+	// name, is final.
+	RetryRuleRefresh = RetryRule{Name: "refresh", retryable: func(facts RetryFacts) bool {
+		rule := retryRules.Refresh
+		if facts.Status == nil {
+			return rule.NoResponse
+		}
+		return slices.Contains(rule.Statuses, *facts.Status) || *facts.Status >= rule.StatusFrom
+	}}
+)
+
+// RetryRules is every rule of retry/rules.json.
+func RetryRules() []RetryRule {
+	return []RetryRule{RetryRuleBoot, RetryRuleJob, RetryRuleTransport, RetryRuleRefresh}
+}
+
+// readTable is a table of protocol/specs/src, as text, read as its schema's
+// type. The text is the package's own, so one that does not read is a defect
+// of the build.
+func readTable[T any](text string) T {
+	var table T
+	decoder := json.NewDecoder(strings.NewReader(text))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&table); err != nil {
+		panic(fmt.Sprintf("a table that does not read as %T: %v", table, err))
 	}
-	if r.IdempotentMethods != nil && !facts.Keyed &&
-		(facts.Method == nil || !slices.Contains(r.IdempotentMethods, strings.ToUpper(*facts.Method))) {
-		return false
-	}
-	return slices.Contains(r.Statuses, *facts.Status) || (r.StatusFrom != nil && *facts.Status >= *r.StatusFrom)
+	return table
 }
 
 var wholeSeconds = regexp.MustCompile(`^[0-9]+$`)

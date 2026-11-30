@@ -277,6 +277,11 @@ the coming release's, and gathers its changes as they land.
 - `StoragePersister::new` no longer takes `max_bytes`: a document larger than
   `timing::MAX_STORED_BYTES_COUNT` loses the entries received longest ago,
   until it fits.
+- Each rule of `retry` reads Protocol's `retry/rules.json`, which the crate
+  carries as the generated `types::RetryRules`, where it restated the table's
+  statuses and methods.
+- `client_assertion::JWT_BEARER` and `LIFETIME_SECONDS` are generated from
+  `session/client-assertion-cases.json`. Their values are unchanged.
 
 ## 0.8.1
 

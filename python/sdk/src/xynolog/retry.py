@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final, final
 
+from xynolog._retry_rules import RULES
 from xynolog.errors import XynologError
 from xynolog.types import RetryBudget
 
@@ -52,7 +53,7 @@ class RetryRule:
 
 
 def _boot(facts: RetryFacts) -> bool:
-    return facts.status in (429, 503, 504)
+    return facts.status in RULES.boot.statuses
 
 
 BOOT: Final = RetryRule("boot", _boot)
@@ -60,15 +61,13 @@ BOOT: Final = RetryRule("boot", _boot)
 the statuses that say "up, but not now". A `500` is not among them: replaying
 it re-runs whatever broke it."""
 
-# Repeating these cannot cause a second effect upstream (RFC 9110 §9.2.2).
-_IDEMPOTENT_METHODS: Final = frozenset({"GET", "HEAD", "PUT", "DELETE", "OPTIONS", "TRACE"})
-
 
 def _transport(facts: RetryFacts) -> bool:
+    rule = RULES.transport
     if facts.status is None:
         return False
-    repeatable = facts.keyed or (facts.method is not None and facts.method.upper() in _IDEMPOTENT_METHODS)
-    return repeatable and facts.status in (408, 413, 429, 500, 502, 503, 504)
+    repeatable = facts.keyed or (facts.method is not None and facts.method.upper() in rule.idempotent_methods)
+    return repeatable and facts.status in rule.statuses
 
 
 TRANSPORT: Final = RetryRule("transport", _transport)
@@ -81,7 +80,10 @@ same token gets the same answer."""
 
 
 def _refresh(facts: RetryFacts) -> bool:
-    return facts.status is None or facts.status in (408, 429) or facts.status >= 500
+    rule = RULES.refresh
+    if facts.status is None:
+        return rule.no_response
+    return facts.status in rule.statuses or facts.status >= rule.status_from
 
 
 REFRESH: Final = RetryRule("refresh", _refresh)
@@ -93,7 +95,8 @@ anyway."""
 
 
 def _job(facts: RetryFacts) -> bool:
-    return facts.status is not None and (facts.status in (408, 429) or facts.status >= 500)
+    rule = RULES.job
+    return facts.status is not None and (facts.status in rule.statuses or facts.status >= rule.status_from)
 
 
 JOB: Final = RetryRule("job", _job)

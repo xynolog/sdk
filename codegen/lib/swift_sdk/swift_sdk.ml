@@ -23,17 +23,11 @@ let import module_ = { S.module_; testable = false }
    that file is. *)
 let table_model table = D.stem (Places.schema_of table)
 
-(* The tables Swift reads as their schemas' models: the services'
-   ([Roots.service_tables]), and the retry rules, which its transport retries
-   by. *)
-let read_tables (spec : Spec.t) =
-  Roots.service_tables spec @ [ "retry/rules.json" ]
-
-(* Each table [read_tables] names, a public constant of its schema's model,
+(* Each table of [Roots.carried_tables], a public constant of its schema's model,
    read from the table's text once; and the services' tables by their
    files. *)
 let service_tables ~root (spec : Spec.t) =
-  let tables = read_tables spec in
+  let tables = Roots.carried_tables spec in
   let constant table = Models.member_name (Filename.remove_extension table) in
   let read table =
     Yojson.Safe.to_string
@@ -110,7 +104,7 @@ let swift_files ~root (spec : Spec.t) =
     let models =
       Models.create
         [
-          Typing.of_spec spec ~tables:(read_tables spec);
+          Typing.of_spec spec ~tables:(Roots.carried_tables spec);
           Typing.make
             (D.alone ~ids:spec.ids ~name:"SignIn" sign_in)
             ~roots:[ "SignIn" ] ~identifiers:[] ~value_docs:[];

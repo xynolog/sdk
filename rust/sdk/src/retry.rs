@@ -18,9 +18,10 @@
 //! protocol/specs/src/client/clock-cases.json says.
 
 use crate::locked;
-use crate::types::RetryBudget;
+use crate::types::{self, RetryBudget};
 use getrandom::SysRng;
 use rand_core::{Rng, UnwrapErr};
+use serde_json::Error;
 use std::future::Future;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -48,22 +49,38 @@ impl RetryRule {
     }
 }
 
-/// Repeating these cannot cause a second effect upstream (RFC 9110 §9.2.2).
-const IDEMPOTENT_METHODS: [&str; 6] = ["GET", "HEAD", "PUT", "DELETE", "OPTIONS", "TRACE"];
+include!("generated/retry_rules.rs");
+
+/// protocol/specs/src/retry/rules.json, which every rule asks when it is
+/// asked, as the services' tables are read. Its text is the crate's own, so a
+/// table that does not read is a defect of the build.
+fn rules() -> types::RetryRules {
+    retry_rules()
+        .unwrap_or_else(|error| panic!("retry/rules.json does not read as RetryRules: {error}"))
+}
 
 /// A boot pass or a bus request, where the peer is usually seconds from being
 /// ready: the statuses that say "up, but not now". A `500` is not among them:
 /// replaying it in a boot pass re-runs whatever broke it.
 pub const BOOT: RetryRule = RetryRule {
     name: "boot",
-    retryable: |facts| matches!(facts.status, Some(429 | 503 | 504)),
+    retryable: |facts| {
+        facts
+            .status
+            .is_some_and(|status| rules().boot.statuses.contains(&status))
+    },
 };
 
 /// A job's retry budget, where not retrying discards a long attempt already
 /// paid for: any server fault, a limit, and an explicit timeout.
 pub const JOB: RetryRule = RetryRule {
     name: "job",
-    retryable: |facts| matches!(facts.status, Some(status) if status == 408 || status == 429 || status >= 500),
+    retryable: |facts| {
+        let rule = rules().job;
+        facts
+            .status
+            .is_some_and(|status| rule.statuses.contains(&status) || status >= rule.status_from)
+    },
 };
 
 /// An HTTP client's request. A retryable status applies only when a repeat
@@ -78,13 +95,14 @@ pub const TRANSPORT: RetryRule = RetryRule {
         let Some(status) = facts.status else {
             return false;
         };
+        let rule = rules().transport;
         let repeatable = facts.keyed
             || facts.method.is_some_and(|method| {
-                IDEMPOTENT_METHODS
+                rule.idempotent_methods
                     .iter()
                     .any(|m| m.eq_ignore_ascii_case(method))
             });
-        repeatable && matches!(status, 408 | 413 | 429 | 500 | 502 | 503 | 504)
+        repeatable && rule.statuses.contains(&status)
     },
 };
 
@@ -95,9 +113,12 @@ pub const TRANSPORT: RetryRule = RetryRule {
 /// perform anyway.
 pub const REFRESH: RetryRule = RetryRule {
     name: "refresh",
-    retryable: |facts| match facts.status {
-        None => true,
-        Some(status) => status == 408 || status == 429 || status >= 500,
+    retryable: |facts| {
+        let rule = rules().refresh;
+        match facts.status {
+            None => rule.no_response,
+            Some(status) => rule.statuses.contains(&status) || status >= rule.status_from,
+        }
     },
 };
 
