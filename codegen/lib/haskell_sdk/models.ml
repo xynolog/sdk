@@ -12,7 +12,9 @@
    enumeration and its value. A string, integer, number and boolean are
    Text, Integer, Scientific and Bool. Words are a type of constructors, with
    a function that gives each its word, branches a type of one constructor
-   each, an object, or a map whose schema states more than a map can carry,
+   each, a generic union its tag tells apart a constructor of each member's
+   other members, an object, or a map whose schema states more than a map
+   can carry,
    a record, and anything else a newtype of what it holds, so a value of it
    is held to its own schema; an identifier's newtype is opaque, made only
    by its module's mk. A member the object needn't state is a Maybe, and an
@@ -116,11 +118,13 @@ let stream =
     ( "Stream",
       [ T_apply ("Of", [ T_name "ByteString" ]); T_name "IO"; T_tuple [] ] )
 
-(* [decls] of a type of no wire form: no instance, and no derived class. *)
+(* [decls] of a type of no wire form: no instance, and no derived class but
+   Functor, which asks nothing of what its members hold. *)
 let unwired =
+  let mapped = List.filter (( = ) "Functor") in
   List.filter_map (function
     | H.Instance _ -> None
-    | H.Data d -> Some (H.Data { d with deriving = [] })
+    | H.Data d -> Some (H.Data { d with deriving = mapped d.deriving })
     | H.Record r -> Some (H.Record { r with deriving = [] })
     | H.Newtype n -> Some (H.Newtype { n with deriving = [] })
     | decl -> Some decl)
@@ -708,7 +712,8 @@ and stated state at original (ty : T.ty) =
   | Sdk_error ->
       Error
         (at
-       ^ " holds the SDK's own error, which no type this writer writes holds")
+       ^ " holds the SDK's own error, which only a generic union its tag tells \
+          apart holds")
 
 (* The map [original] states, its members named by [key] and each of
    [value]: a [Map] by a named key's type, else a [KM.KeyMap]. *)
@@ -773,8 +778,15 @@ and declare state name original ~parameters (form : T.form) =
               (match rest with
               | Open | Of _ -> true
               | Closed | Unstated -> false)
+      | Union ({ tag = Some tag; _ } as u) when parameters <> [] ->
+          tagged state name original u tag
+            ~params:
+              (List.map (fun (p : T.parameter) -> lower p.name) parameters)
       | _ when parameters <> [] ->
-          Error (name ^ ": a generic schema other than a record of members")
+          Error
+            (name
+           ^ ": a generic schema other than a record of members or a union its \
+              tag tells apart")
       | Alias (Nullable _) ->
           Error
             (name ^ ": nullable named schemas need an explicit representation")
@@ -895,6 +907,160 @@ and union state name original (u : T.union) =
   in
   state.unions <- (name, u.branches) :: state.unions;
   union_decls name members
+
+(* A generic union its [tag] tells apart, each member an object in place: a
+   constructor of each, the union's name and the member's variant, holding
+   the member's other members in their order, one the object needn't state a
+   Maybe. A member that is a type parameter is its type variable, unbounded
+   ([Deviations]), and one that is the SDK's own error a SomeException. It
+   is read as the member whose signatures admit the value, and written as
+   its tag's value and its members. It derives Eq but where it holds the
+   SDK's error, which has none, and Functor over its one type variable. *)
+and tagged state name original (u : T.union) (tag : T.tag) ~params =
+  let* parts = union_parts state name original in
+  let* () =
+    if List.length parts = List.length u.branches then Ok ()
+    else Error (name ^ ": its members are not Typing's")
+  in
+  let value i = Printf.sprintf "value%d" i in
+  let* rows =
+    Result.map List.rev
+      (List.fold_left
+         (fun found ((part, (b : T.branch)), values) ->
+           let* found = found in
+           let at = name ^ "." ^ b.variant in
+           let* word =
+             match values with
+             | [ word ] -> Ok word
+             | _ ->
+                 Error (at ^ " states other than one value of " ^ tag.property)
+           in
+           let* members =
+             match b.ty with
+             | Inline { form = Record { members; rest = Closed }; _ } ->
+                 Ok
+                   (List.filter
+                      (fun (m : T.member) -> m.wire <> tag.property)
+                      members)
+             | _ ->
+                 Error
+                   (at ^ ": a member of a tagged union that is no closed object")
+           in
+           let* fields =
+             Result.map List.rev
+               (List.fold_left
+                  (fun held (i, (m : T.member)) ->
+                    let* held = held in
+                    let at = at ^ "." ^ m.wire in
+                    let nullable, ty =
+                      match m.ty with
+                      | Nullable ty -> (true, ty)
+                      | ty -> (false, ty)
+                    in
+                    let* t =
+                      match ty with
+                      | Parameter { name; _ } -> Ok (H.T_name (lower name))
+                      | Sdk_error -> Ok (H.T_name "SomeException")
+                      | ty ->
+                          let* stated = property state at part m.wire in
+                          let* beside = beside_null at stated in
+                          type_of state at beside ty
+                    in
+                    Ok
+                      (( m.ty = Sdk_error,
+                         member ~row:"fields" ~key:m.wire
+                           ~held:(H.Name (value i))
+                           ~nullable ~mandatory:m.required t )
+                      :: held))
+                  (Ok [])
+                  (List.mapi (fun i m -> (i, m)) members))
+           in
+           Ok ((name ^ b.variant, word, fields, b.signature) :: found))
+         (Ok [])
+         (List.combine (List.combine parts u.branches) tag.values))
+  in
+  let holds_error =
+    List.exists
+      (fun (_, _, fields, _) -> List.exists (fun (error, _) -> error) fields)
+      rows
+  in
+  let reader (constructor, _, fields, signatures) =
+    let parsers = List.map (fun (_, (_, parser, _)) -> parser) fields in
+    H.Tuple
+      [
+        List (List.map signature signatures);
+        (match parsers with
+        | [] -> Apply (Name "pure", [ Name constructor ])
+        | first :: rest ->
+            Apply
+              ( Name "withObject",
+                [
+                  Str name;
+                  Lambda
+                    ( "fields",
+                      Infix
+                        ( Name constructor,
+                          ("<$>", first) :: List.map (fun p -> ("<*>", p)) rest
+                        ) );
+                  Name "value";
+                ] ));
+      ]
+  in
+  let writer (constructor, word, fields, _) =
+    {
+      H.patterns =
+        [
+          Constructor
+            (constructor, List.mapi (fun i _ -> H.Var (value i)) fields);
+        ];
+      body =
+        Apply
+          ( Name "Object",
+            [
+              Apply
+                ( Name "KM.fromList",
+                  [
+                    Apply
+                      ( Name "concat",
+                        [
+                          List
+                            (List
+                               [
+                                 Tuple
+                                   [
+                                     Str tag.property;
+                                     Apply (Name "String", [ Str word ]);
+                                   ];
+                               ]
+                            :: List.map
+                                 (fun (_, (_, _, encoder)) -> encoder)
+                                 fields);
+                        ] );
+                  ] );
+            ] );
+    }
+  in
+  if wired state name then state.unions <- (name, u.branches) :: state.unions;
+  Ok
+    [
+      H.data name ~params
+        ~deriving:
+          ((if holds_error then [] else [ "Eq" ])
+          @ [ "Show" ]
+          @ match params with [ _ ] -> [ "Functor" ] | _ -> [])
+        (List.map
+           (fun (constructor, _, fields, _) ->
+             H.constructor constructor
+               ~fields:(List.map (fun (_, (t, _, _)) -> t) fields))
+           rows);
+      instance_from ~params name
+        (Lambda
+           ( "value",
+             Apply
+               ( Name "readMember",
+                 [ Str name; List (List.map reader rows); Name "value" ] ) ));
+      to_json ~params (List.map writer rows) name;
+    ]
 
 (* Whether [name], or the schema it is written in place within, has a wire
    form. *)
@@ -1081,6 +1247,8 @@ let imports body dependencies =
   @ when_ (type_ "GivesPopper")
       (H.import "Network.HTTP.Client" ~items:[ Plain "GivesPopper" ])
   @ when_ (type_ "Text") (H.import "Data.Text" ~items:[ Plain "Text" ])
+  @ when_ (type_ "SomeException")
+      (H.import "Control.Exception" ~items:[ Plain "SomeException" ])
   @ when_
       (List.exists value
          [

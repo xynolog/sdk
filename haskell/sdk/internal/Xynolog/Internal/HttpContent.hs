@@ -32,7 +32,6 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
-import Xynolog.Internal.Generated.OperationReports (UploadEvent (..))
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentStream, attributeResourceId)
 import Xynolog.Internal.Generated.TelemetryNames (spanContentGet, spanContentGetAnchoredText, spanContentGetAnnotations, spanContentGetGraph)
 import Xynolog.Internal.Http
@@ -111,11 +110,11 @@ newContent http = do
                   (throwIO (TransportError Code.TransportBadRequest "Upload length exceeds the HTTP body's range" Nothing Nothing))
                 pure (size + fromIntegral (Bytes.length prefix + Bytes.length suffix))
           mapM_ framed stated
-          progress (UploadStarted total)
+          progress (UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted total))
           high <- newIORef (-1 :: Integer)
           let reached actual = do
                 previous <- readIORef high
-                when (actual > previous) (writeIORef high actual >> progress (UploadProgress actual total))
+                when (actual > previous) (writeIORef high actual >> progress (UploadProgressProgress (MkUploadProgressProgress UploadProgressProgressPhaseProgress actual total)))
               give bound opening consume = do
                 ended <- newIORef Nothing
                 fromSource (transport http) ended $ opening $ \popper -> do
@@ -155,7 +154,7 @@ newContent http = do
           exchange http uploadRoute Nothing body (Just key) override [("Content-Type", media <> "; boundary=" <> marker)] $ \response -> do
             bytes <- deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) (Bytes.concat <$> brConsume (responseBody response))
             created <- readAnswer uploadRoute bytes
-            progress (UploadFinished (createResourceResponseResourceId created))
+            progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished (createResourceResponseResourceId created)))
             pure created
   let readNote :: ResourceId -> IO result -> IO result
       readNote resource action = BusLog.content (logger http) "GET" (object ["resourceId" .= resource]) >> action

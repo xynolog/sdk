@@ -47,7 +47,7 @@ let cases =
   [
     case "every type written for a component schema names it" (fun () ->
         let code =
-          generated
+          generated ~held:[ "Name" ]
             [
               ( "Holder",
                 {|{"type": "object", "properties": {"name": {"$ref": "Name.json"}, "inner": {"type": "object", "properties": {}}}}|}
@@ -59,6 +59,31 @@ let cases =
         has code "schema!(Holder);";
         has code "schema!(Name);";
         Alcotest.(check int) "two" 2 (count code "schema!("));
+    case
+      "a schema that holds a value of another type, which the Required table \
+       holds no value to, is refused"
+      (refused
+         "Token holds a value of another type, and the table holds no value to \
+          it" (fun () ->
+           generated
+             [ ("Token", {|{"type": "string", "minLength": 1}|}) ]
+             "Token"));
+    case "a schema that holds a value of another type and keys a map is refused"
+      (refused "Key holds a value of another type, and keys a map" (fun () ->
+           generated ~held:[ "Key"; "Where" ]
+             [
+               ("Key", {|{"type": "string", "minLength": 1}|});
+               ( "Where",
+                 {|{"type": "object", "propertyNames": {"$ref": "Key.json"}, "additionalProperties": {"type": "integer"}}|}
+               );
+             ]
+             "Where"));
+    case "a type that holds text is ordered, so one can key a map" (fun () ->
+        has
+          (generated ~held:[ "Token" ]
+             [ ("Token", {|{"type": "string", "minLength": 1}|}) ]
+             "Token")
+          "PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize");
     case
       "a type of a schema the Required table states is Held, and one it does \
        not state is not" (fun () ->
@@ -138,7 +163,7 @@ let cases =
         has code "    pub maybe: Option<ThingId>,");
     case "a map named by its keys' schema is keyed by that type" (fun () ->
         let code =
-          generated ~identifiers:[ "ThingId" ]
+          generated ~identifiers:[ "ThingId" ] ~held:[ "Where" ]
             [
               ("ThingId", {|{"type": "string", "pattern": "^[a-z]+$"}|});
               ( "Where",
@@ -151,7 +176,7 @@ let cases =
           "pub struct Where(pub std::collections::BTreeMap<ThingId, i64>);");
     case "a union names each member by what it is" (fun () ->
         has
-          (generated
+          (generated ~held:[ "Target" ]
              [
                ("Target", {|{"type": "integer"}|});
                ( "Holder",
@@ -232,27 +257,31 @@ let cases =
              ]
              "MediaType")
           "/// A MIME type.\n\
-           #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, \
-           serde::Serialize)]\n\
+           #[derive(\n\
+          \    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, \
+           serde::Deserialize, serde::Serialize,\n\
+           )]\n\
            #[serde(transparent)]\n\
            pub struct MediaType(pub String);\n\n\
            schema!(MediaType);\n\
            held!(MediaType);");
     case "a named integer is a newtype that is Copy" (fun () ->
         has
-          (generated
+          (generated ~held:[ "Status" ]
              [
                ( "Status",
                  {|{"type": "integer", "minimum": 100, "maximum": 599}|} );
              ]
              "Status")
-          "#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, \
-           serde::Deserialize, serde::Serialize)]\n\
+          "#[derive(\n\
+          \    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, \
+           serde::Deserialize, serde::Serialize,\n\
+           )]\n\
            #[serde(transparent)]\n\
            pub struct Status(pub u16);");
     case "a named list is a newtype of a Vec" (fun () ->
         has
-          (generated
+          (generated ~held:[ "Thing"; "Things" ]
              [
                ( "Things",
                  {|{"type": "array", "description": "Some things.", "items": {"$ref": "Thing.json"}}|}
@@ -573,7 +602,7 @@ let cases =
       "a member that is a schema of its own is its union wherever the union is \
        wanted" (fun () ->
         let code =
-          generated
+          generated ~held:[ "Named" ]
             [
               ("Named", {|{"type": "string"}|});
               ( "Target",
@@ -626,7 +655,7 @@ let cases =
       (refused
          "U: its members A and B are told apart only by a pattern, which the \
           Rust SDK does not read" (fun () ->
-           generated
+           generated ~held:[ "A"; "B" ]
              [
                ("A", {|{"type": "string", "pattern": "^a$"}|});
                ("B", {|{"type": "string", "pattern": "^b$"}|});

@@ -40,9 +40,12 @@ __all__ = [
     "AnnotationBodies",
     "AnnotationBody",
     "AnnotationBodyUpdatedPayload",
+    "AnnotationContext",
     "AnnotationRemovedPayload",
     "AnnotationSelector",
     "AnnotationTarget",
+    "AnnotationTargetType",
+    "AnnotationType",
     "ApiVersion",
     "ArchivistConfig",
     "ArchivistConfigStaging",
@@ -54,6 +57,7 @@ __all__ = [
     "ArchivistEventsResponse",
     "ArchivistHealth",
     "ArchivistHealthActorsItem",
+    "ArchivistHealthStatus",
     "ArchivistLayout",
     "ArchivistLayoutAnchoredTextEntry",
     "ArchivistLayoutAnchoredTextStamp",
@@ -94,8 +98,11 @@ __all__ = [
     "BindUpdateBodyCommand",
     "BodyOperation",
     "BodyOperationAdd",
+    "BodyOperationAddOp",
     "BodyOperationRemove",
+    "BodyOperationRemoveOp",
     "BodyOperationReplace",
+    "BodyOperationReplaceOp",
     "BodyPurpose",
     "BrowseAnnotationHistoryRequest",
     "BrowseAnnotationHistoryResult",
@@ -137,12 +144,15 @@ __all__ = [
     "BrowseTagSchemasRequest",
     "BrowseTagSchemasResult",
     "Browser",
+    "BrowserKind",
     "BrowserSpec",
     "BusEmitAccepted",
     "BusEmitRequest",
     "BusEventMessage",
+    "BusEventMessageEvent",
     "BusFrame",
     "BusPingMessage",
+    "BusPingMessageEvent",
     "BusReplyBounds",
     "BusReplyBoundsRepliesValueValueBy",
     "BusReplyBoundsRepliesValueValueGrows",
@@ -155,8 +165,11 @@ __all__ = [
     "ByteStream",
     "CacheState",
     "CacheStateFailed",
+    "CacheStateFailedStatus",
     "CacheStatePending",
+    "CacheStatePendingStatus",
     "CacheStateReady",
+    "CacheStateReadyStatus",
     "CacheStatus",
     "Cancelled",
     "ChannelName",
@@ -169,6 +182,7 @@ __all__ = [
     "ClientOptionDefaults",
     "ClientOptionDefaultsDefaultsItem",
     "ClientOptionDefaultsDefaultsItemSchemaDateTime",
+    "ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat",
     "ClientOptionDefaultsDefaultsItemSchemaDateTimeType",
     "ClientOptionDefaultsDefaultsItemSchemaDecided",
     "ClientOptionDefaultsDefaultsItemSchemaDecidedDecided",
@@ -199,6 +213,7 @@ __all__ = [
     "ClientRefreshRefreshItemStream",
     "ClientRefreshRefreshItemStreamStream",
     "ClientSecretForm",
+    "ClientSecretFormGrantType",
     "ClientTesting",
     "ClientTestingDelayMs",
     "ClientTestingDeliveryOps",
@@ -221,8 +236,11 @@ __all__ = [
     "ConformanceDriverLineEmission",
     "ConformanceDriverLineEmissionEmission",
     "ConformanceDriverLineEmissionEmissionStateFailed",
+    "ConformanceDriverLineEmissionEmissionStateFailedStatus",
     "ConformanceDriverLineEmissionEmissionStatePending",
+    "ConformanceDriverLineEmissionEmissionStatePendingStatus",
     "ConformanceDriverLineEmissionEmissionStateReady",
+    "ConformanceDriverLineEmissionEmissionStateReadyStatus",
     "ConformanceDriverLineErrorStream",
     "ConformanceDriverLineFailed",
     "ConformanceDriverLineFrame",
@@ -312,6 +330,8 @@ __all__ = [
     "DispatcherConfigQueue",
     "DispatcherConfigTiming",
     "DispatcherHealth",
+    "DispatcherHealthQueue",
+    "DispatcherHealthStatus",
     "DispatcherMessages",
     "DispatcherMessagesErrorsItem",
     "DispatcherMessagesRefusalsItem",
@@ -371,7 +391,12 @@ __all__ = [
     "GatewayConfigSignalType",
     "GatewayMediaToken",
     "GatewayMediaTokenClaims",
+    "GatewayMediaTokenClaimsIss",
+    "GatewayMediaTokenClaimsPurpose",
+    "GatewayMediaTokenClaimsSub",
     "GatewayMediaTokenHeader",
+    "GatewayMediaTokenHeaderAlg",
+    "GatewayMediaTokenHeaderTyp",
     "GatewayMessages",
     "GatewayMessagesChallenges",
     "GatewayMessagesFailuresItem",
@@ -395,10 +420,12 @@ __all__ = [
     "GatherSummaryRequest",
     "GatheredContext",
     "GatheredContextFocusAnnotation",
+    "GatheredContextFocusAnnotationKind",
     "GatheredContextFocusAnnotationSelected",
     "GatheredContextFocusAnnotationTargetContext",
     "GatheredContextFocusResource",
     "GatheredContextFocusResourceContent",
+    "GatheredContextFocusResourceKind",
     "GatheredContextMetadata",
     "GatheredContextSemanticContext",
     "GenerationJobParams",
@@ -443,6 +470,7 @@ __all__ = [
     "IdentityUsersListResult",
     "Image",
     "Inference",
+    "InferenceKind",
     "InferenceLimits",
     "InferenceLimitsRequest",
     "InferenceLimitsResult",
@@ -451,6 +479,7 @@ __all__ = [
     "InferenceSpec",
     "IssuedTokens",
     "Issuer",
+    "IssuerKind",
     "IssuerSpec",
     "IssuerSpecDatabase",
     "IssuerSpecDatabaseExternal",
@@ -552,6 +581,7 @@ __all__ = [
     "KnowledgeGraphEdgesItem",
     "KnowledgeGraphNodesItem",
     "KnowledgeIndex",
+    "KnowledgeIndexKind",
     "KnowledgeIndexSpec",
     "KnowledgeIndexSpecEmbedding",
     "KnowledgeIndexSpecEmbeddingChunking",
@@ -572,6 +602,7 @@ __all__ = [
     "LibrarianEngineConfig",
     "LibrarianHealth",
     "LibrarianHealthActorsItem",
+    "LibrarianHealthStatus",
     "LibrarianPromptScore",
     "LimitRefusal",
     "LimitRefusalCode",
@@ -580,6 +611,7 @@ __all__ = [
     "ListResourcesResponse",
     "LocalEndpoint",
     "LocalTarget",
+    "LocalTargetKind",
     "LogFormat",
     "LogLevel",
     "LogRecord",
@@ -659,6 +691,7 @@ __all__ = [
     "ProjectConfigProject",
     "ProjectConfigSite",
     "ProtectedResourceMetadata",
+    "ProtectedResourceMetadataBearerMethodsSupportedItem",
     "Provider",
     "PutBinaryRequest",
     "QdrantVectorsConfig",
@@ -812,6 +845,7 @@ __all__ = [
     "SmelterHealthIndexStampEmbedding",
     "SmelterHealthReconcile",
     "SmelterHealthReconcilePhase",
+    "SmelterHealthStatus",
     "SmelterMessages",
     "SmelterMessagesLoggedItem",
     "SmelterMessagesRefusalsItem",
@@ -819,6 +853,7 @@ __all__ = [
     "SpecificResource",
     "StackApiVersion",
     "StackKnowledgeBase",
+    "StackKnowledgeBaseKind",
     "StackKnowledgeBaseSpec",
     "StackKnowledgeBaseSpecArchivist",
     "StackKnowledgeBaseSpecDispatcher",
@@ -871,6 +906,7 @@ __all__ = [
     "UserAction",
     "UserResponse",
     "VectorStore",
+    "VectorStoreKind",
     "VectorStoreSpec",
     "VectorsConfig",
     "VoyageEmbeddingConfig",
@@ -881,6 +917,7 @@ __all__ = [
     "WeaverHealthReconcile",
     "WeaverHealthReconcilePhase",
     "WeaverHealthReconcileSummary",
+    "WeaverHealthStatus",
     "WorkerActiveJob",
     "WorkerAnswerFormats",
     "WorkerAnswerFormatsFormatsItem",
@@ -888,6 +925,7 @@ __all__ = [
     "WorkerEngineConfig",
     "WorkerEngineHealth",
     "WorkerHealth",
+    "WorkerHealthStatus",
     "WorkerKnowledgeBaseConfig",
     "WorkerKnowledgeBaseConfigIdentity",
     "WorkerKnowledgeBaseHealth",
@@ -902,6 +940,7 @@ __all__ = [
     "WorkerMessagesReasonsItem",
     "WorkerMessagesWaitsItem",
     "WorkerPool",
+    "WorkerPoolKind",
     "WorkerPoolSpec",
     "WorkerPoolSpecWorker",
     "WorkerVitals",
@@ -1292,9 +1331,20 @@ class AnchoredTextWrite(WireModel, frozen=True, extra="forbid"):
     entry: AnchoredTextEntry
 
 
+type AnnotationContext = Annotated[Literal["http://www.w3.org/ns/anno.jsonld"], Field(description="W3C Web Annotation JSON-LD context")]
+
+type AnnotationType = Annotated[Literal["Annotation"], Field(description="W3C Annotation type")]
+
 type Motivation = Annotated[
     Literal["assessing", "commenting", "highlighting", "linking", "tagging"],
     Field(description="Xynolog-supported W3C Web Annotation motivations - https://www.w3.org/TR/annotation-vocab/#motivation"),
+]
+
+type AnnotationTargetType = Annotated[
+    Literal["SpecificResource"],
+    Field(
+        description="Stated by the annotation of a span: the target is a part of its source, which the selector picks out. An annotation of a resource as a whole states none."
+    ),
 ]
 
 
@@ -1354,12 +1404,7 @@ class AnnotationTarget(WireModel, frozen=True):
     W3C Web Annotation target object - source is required, selector is optional
     """
 
-    type: Annotated[
-        Literal["SpecificResource"] | None,
-        Field(
-            description="Stated by the annotation of a span: the target is a part of its source, which the selector picks out. An annotation of a resource as a whole states none."
-        ),
-    ] = None
+    type: AnnotationTargetType | None = None
     source: Annotated[ResourceId, Field(description="The id of the resource being annotated")]
     selector: Annotated[
         AnnotationSelector | None, Field(description="Optional selector to identify a specific segment of the source resource")
@@ -1424,10 +1469,8 @@ type OneOrMoreAgents = Annotated[
 
 
 class Annotation(WireModel, frozen=True):
-    context: Annotated[
-        Literal["http://www.w3.org/ns/anno.jsonld"], Field(alias="@context", description="W3C Web Annotation JSON-LD context")
-    ]
-    type: Annotated[Literal["Annotation"], Field(description="W3C Annotation type")]
+    context: Annotated[AnnotationContext, Field(alias="@context")]
+    type: AnnotationType
     id: AnnotationId
     motivation: Motivation
     target: Annotated[
@@ -1481,18 +1524,27 @@ class AnnotationAddedPayload(WireModel, frozen=True):
     ] = None
 
 
+type BodyOperationAddOp = Literal["add"]
+
+
 class BodyOperationAdd(WireModel, frozen=True):
-    op: Literal["add"]
+    op: BodyOperationAddOp
     item: AnnotationBody
+
+
+type BodyOperationRemoveOp = Literal["remove"]
 
 
 class BodyOperationRemove(WireModel, frozen=True):
-    op: Literal["remove"]
+    op: BodyOperationRemoveOp
     item: AnnotationBody
 
 
+type BodyOperationReplaceOp = Literal["replace"]
+
+
 class BodyOperationReplace(WireModel, frozen=True):
-    op: Literal["replace"]
+    op: BodyOperationReplaceOp
     old_item: Annotated[AnnotationBody, Field(alias="oldItem")]
     new_item: Annotated[AnnotationBody, Field(alias="newItem")]
 
@@ -1711,6 +1763,8 @@ class ArchivistEventsResponse(WireModel, frozen=True):
     ]
 
 
+type ArchivistHealthStatus = Literal["ok"]
+
 type ArchivistHealthActorsItem = Literal["stower", "browser", "cloneTokenManager"]
 
 
@@ -1719,7 +1773,7 @@ class ArchivistHealth(WireModel, frozen=True):
     The Archivist's liveness answer: it serves, and the actors it hosts.
     """
 
-    status: Literal["ok"]
+    status: ArchivistHealthStatus
     actors: Annotated[
         list[ArchivistHealthActorsItem],
         Field(description="The record actors this process hosts: each of the enum's, once, in the order the enum lists them."),
@@ -2873,6 +2927,8 @@ type StackApiVersion = Annotated[
     ),
 ]
 
+type BrowserKind = Literal["Browser"]
+
 
 class Metadata(WireModel, frozen=True, extra="forbid"):
     """
@@ -2932,7 +2988,7 @@ class Browser(WireModel, frozen=True, extra="forbid"):
     """
 
     api_version: Annotated[StackApiVersion, Field(alias="apiVersion")]
-    kind: Literal["Browser"]
+    kind: BrowserKind
     metadata: Metadata
     spec: BrowserSpec
 
@@ -2983,6 +3039,8 @@ class BusEmitRequest(WireModel, frozen=True):
         ),
     ] = None
 
+
+type BusEventMessageEvent = Literal["bus-event"]
 
 type PersistedEventId = Annotated[
     str,
@@ -3035,9 +3093,12 @@ class BusEventMessage(WireModel, frozen=True, extra="forbid"):
     A bus frame on the stream: `event: bus-event`, an `id:` line, and one `data:` line holding the JSON-serialised BusFrame. This schema describes the message with `data` already parsed.
     """
 
-    event: Literal["bus-event"]
+    event: BusEventMessageEvent
     id: PersistedEventId | ReplyEventId | EphemeralEventId
     data: BusFrame
+
+
+type BusPingMessageEvent = Literal["ping"]
 
 
 class BusPingMessage(WireModel, frozen=True, extra="forbid"):
@@ -3045,7 +3106,7 @@ class BusPingMessage(WireModel, frozen=True, extra="forbid"):
     The heartbeat: `event: ping` with an empty `data:` line. The first is written once the stream has caught up (after any replay), then one every `x-xynolog-limits.heartbeatSeconds`. It carries no id, so it never disturbs a client's last-seen ids.
     """
 
-    event: Literal["ping"]
+    event: BusPingMessageEvent
     data: str
 
 
@@ -3166,6 +3227,8 @@ type ByteStream = AsyncGenerator[bytes]
 Bytes read once, in order, as they arrive, released by whoever holds them.
 """
 
+type CacheStatePendingStatus = Literal["pending"]
+
 
 @final
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -3174,7 +3237,10 @@ class CacheStatePending:
     No value yet.
     """
 
-    status: Literal["pending"]
+    status: CacheStatePendingStatus
+
+
+type CacheStateReadyStatus = Literal["ready"]
 
 
 @final
@@ -3184,9 +3250,12 @@ class CacheStateReady[V]:
     The key holds a value.
     """
 
-    status: Literal["ready"]
+    status: CacheStateReadyStatus
     value: V
     """The value the key holds."""
+
+
+type CacheStateFailedStatus = Literal["failed"]
 
 
 @final
@@ -3196,7 +3265,7 @@ class CacheStateFailed:
     The key holds no value, and its fetch failed.
     """
 
-    status: Literal["failed"]
+    status: CacheStateFailedStatus
     error: Exception
     """The failure: the SDK's own error."""
 
@@ -3605,13 +3674,15 @@ type ClientOptionDefaultsDefaultsItemSchemaDateTimeType = Annotated[
     Literal["integer", "string", "boolean"], Field(description="The value's type, where no component states one.")
 ]
 
+type ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat = Annotated[
+    Literal["date-time"], Field(description="The string's format, where it has one: `date-time` is an RFC 3339 time.")
+]
+
 
 class ClientOptionDefaultsDefaultsItemSchemaDateTime(WireModel, frozen=True, extra="forbid"):
     type: ClientOptionDefaultsDefaultsItemSchemaDateTimeType
     minimum: Annotated[int | None, Field(description="The least an integer may be.")] = None
-    format: Annotated[
-        Literal["date-time"] | None, Field(description="The string's format, where it has one: `date-time` is an RFC 3339 time.")
-    ] = None
+    format: ClientOptionDefaultsDefaultsItemSchemaDateTimeFormat | None = None
     description: Annotated[str, Field(description="What the value is.")]
 
 
@@ -3841,12 +3912,17 @@ class ClientRefresh(WireModel, frozen=True, extra="forbid"):
     refresh: Annotated[list[ClientRefreshRefreshItem], Field(description="A row per trigger.")]
 
 
+type ClientSecretFormGrantType = Annotated[
+    Literal["client_credentials"], Field(description="The grant, client-assertion-cases.json's grantType.")
+]
+
+
 class ClientSecretForm(WireModel, frozen=True):
     """
     The form a service account that holds a client secret posts to its issuer's token endpoint for a client-credentials grant: its client id and secret in the body (RFC 6749 §2.3.1). An account that holds a key proves itself by the client assertion of client-assertion-cases.json instead.
     """
 
-    grant_type: Annotated[Literal["client_credentials"], Field(description="The grant, client-assertion-cases.json's grantType.")]
+    grant_type: ClientSecretFormGrantType
     client_id: Annotated[str, Field(description="The account's client id.")]
     client_secret: Annotated[str, Field(description="The account's client secret.")]
 
@@ -4430,17 +4506,26 @@ class ConformanceDriverLineProgress(WireModel, frozen=True, extra="forbid"):
     progress: ConformanceDriverLineProgressProgress
 
 
+type ConformanceDriverLineEmissionEmissionStatePendingStatus = Annotated[Literal["pending"], Field(description="Nothing to show yet.")]
+
+
 class ConformanceDriverLineEmissionEmissionStatePending(WireModel, frozen=True, extra="forbid"):
-    status: Annotated[Literal["pending"], Field(description="Nothing to show yet.")]
+    status: ConformanceDriverLineEmissionEmissionStatePendingStatus
+
+
+type ConformanceDriverLineEmissionEmissionStateReadyStatus = Annotated[Literal["ready"], Field(description="A value to show.")]
 
 
 class ConformanceDriverLineEmissionEmissionStateReady(WireModel, frozen=True, extra="forbid"):
-    status: Annotated[Literal["ready"], Field(description="A value to show.")]
+    status: ConformanceDriverLineEmissionEmissionStateReadyStatus
     value: JsonValue
 
 
+type ConformanceDriverLineEmissionEmissionStateFailedStatus = Annotated[Literal["failed"], Field(description="The query failed.")]
+
+
 class ConformanceDriverLineEmissionEmissionStateFailed(WireModel, frozen=True, extra="forbid"):
-    status: Annotated[Literal["failed"], Field(description="The query failed.")]
+    status: ConformanceDriverLineEmissionEmissionStateFailedStatus
     error: Annotated[ConformanceFailure, Field(description="The failure.")]
 
 
@@ -4624,13 +4709,15 @@ type ConformanceDriverLine = Annotated[
     ),
 ]
 
+type LocalTargetKind = Annotated[Literal["local"], Field(description="Only a local stack.")]
+
 
 class LocalTarget(WireModel, frozen=True, extra="forbid"):
     """
     A local knowledge base, named explicitly: the operations that act on one local stack and never resolve one for the caller (identity administration, a service's run).
     """
 
-    kind: Annotated[Literal["local"], Field(description="Only a local stack.")]
+    kind: LocalTargetKind
     root: Annotated[str, Field(description="The knowledge base's clone, by its path.")]
 
 
@@ -5193,13 +5280,18 @@ class DispatcherConfig(WireModel, frozen=True, extra="forbid"):
     log_format: Annotated[LogFormat, Field(alias="logFormat")]
 
 
+type DispatcherHealthStatus = Literal["ok"]
+
+type DispatcherHealthQueue = Annotated[Literal["jetstream"], Field(description="The queue it holds.")]
+
+
 class DispatcherHealth(WireModel, frozen=True, extra="forbid"):
     """
     The dispatcher's liveness answer. It answers only once its queue has connected and its bus pumps are attached, so a 200 means it can take work.
     """
 
-    status: Literal["ok"]
-    queue: Annotated[Literal["jetstream"], Field(description="The queue it holds.")]
+    status: DispatcherHealthStatus
+    queue: DispatcherHealthQueue
 
 
 class DispatcherMessagesRefusalsItem(WireModel, frozen=True, extra="forbid"):
@@ -5793,13 +5885,25 @@ class GatewayConfig(WireModel, frozen=True, extra="forbid"):
     capacity: GatewayConfigCapacity
 
 
+type GatewayMediaTokenHeaderAlg = Literal["HS256"]
+
+type GatewayMediaTokenHeaderTyp = Literal["JWT"]
+
+
 class GatewayMediaTokenHeader(WireModel, frozen=True, extra="forbid"):
     """
     Its JOSE header, exactly.
     """
 
-    alg: Literal["HS256"]
-    typ: Literal["JWT"]
+    alg: GatewayMediaTokenHeaderAlg
+    typ: GatewayMediaTokenHeaderTyp
+
+
+type GatewayMediaTokenClaimsPurpose = Literal["media"]
+
+type GatewayMediaTokenClaimsIss = Literal["{domain}"]
+
+type GatewayMediaTokenClaimsSub = Literal["{resourceId}"]
 
 
 class GatewayMediaTokenClaims(WireModel, frozen=True, extra="forbid"):
@@ -5807,9 +5911,9 @@ class GatewayMediaTokenClaims(WireModel, frozen=True, extra="forbid"):
     Its claims beside `iat` and `exp`, each filled as the table says.
     """
 
-    purpose: Literal["media"]
-    iss: Literal["{domain}"]
-    sub: Literal["{resourceId}"]
+    purpose: GatewayMediaTokenClaimsPurpose
+    iss: GatewayMediaTokenClaimsIss
+    sub: GatewayMediaTokenClaimsSub
 
 
 class GatewayMediaToken(WireModel, frozen=True, extra="forbid"):
@@ -5926,6 +6030,9 @@ class GatewayResponseHeaders(WireModel, frozen=True, extra="forbid"):
     preflight: GatewayResponseHeadersPreflight
 
 
+type GatheredContextFocusAnnotationKind = Literal["annotation"]
+
+
 class GatheredContextFocusAnnotationSelected(WireModel, frozen=True):
     """
     Text context around the annotation target
@@ -5950,7 +6057,7 @@ class GatheredContextFocusAnnotation(WireModel, frozen=True):
     Annotation-anchored focus.
     """
 
-    kind: Literal["annotation"]
+    kind: GatheredContextFocusAnnotationKind
     annotation: Annotated[Annotation, Field(description="The annotation this context was gathered for")]
     source_resource: Annotated[ResourceDescriptor, Field(alias="sourceResource", description="The resource containing the annotation")]
     selected: GatheredContextFocusAnnotationSelected | None = None
@@ -5968,6 +6075,9 @@ class GatheredContextFocusAnnotation(WireModel, frozen=True):
     target_context: Annotated[GatheredContextFocusAnnotationTargetContext | None, Field(alias="targetContext")] = None
 
 
+type GatheredContextFocusResourceKind = Literal["resource"]
+
+
 class GatheredContextFocusResourceContent(WireModel, frozen=True):
     """
     Resource content (included when requested)
@@ -5982,7 +6092,7 @@ class GatheredContextFocusResource(WireModel, frozen=True):
     Whole-resource focus.
     """
 
-    kind: Literal["resource"]
+    kind: GatheredContextFocusResourceKind
     resource: Annotated[ResourceDescriptor, Field(description="The resource this context was gathered for")]
     summary: str | None = None
     suggested_references: Annotated[list[str] | None, Field(alias="suggestedReferences")] = None
@@ -6782,6 +6892,9 @@ class IdentityUsersListResult(WireModel, frozen=True, extra="forbid"):
     users: Annotated[list[IdentityUser], Field(description="Accounts, sorted by sign-in name.")]
 
 
+type InferenceKind = Literal["Inference"]
+
+
 class SecretRef(WireModel, frozen=True, extra="forbid"):
     """
     A secret the document names and does not hold. The launcher hands it to the service that needs it, from where the reference says it is.
@@ -6829,7 +6942,7 @@ class Inference(WireModel, frozen=True, extra="forbid"):
     """
 
     api_version: Annotated[StackApiVersion, Field(alias="apiVersion")]
-    kind: Literal["Inference"]
+    kind: InferenceKind
     metadata: Metadata
     spec: InferenceSpec
 
@@ -6859,6 +6972,9 @@ class IssuedTokens(WireModel, frozen=True, extra="forbid"):
 
     access: Annotated[str, Field(description="The access token: short-lived, sent as a Bearer token.")]
     refresh: Annotated[str, Field(description="The refresh token: what renews the access token without another sign-in.")]
+
+
+type IssuerKind = Literal["Issuer"]
 
 
 class Runner(WireModel, frozen=True):
@@ -6924,7 +7040,7 @@ class Issuer(WireModel, frozen=True, extra="forbid"):
     """
 
     api_version: Annotated[StackApiVersion, Field(alias="apiVersion")]
-    kind: Literal["Issuer"]
+    kind: IssuerKind
     metadata: Metadata
     spec: IssuerSpec
 
@@ -8472,6 +8588,9 @@ class KnowledgeBaseStatus(WireModel, frozen=True, extra="forbid"):
     ] = None
 
 
+type KnowledgeIndexKind = Literal["KnowledgeIndex"]
+
+
 class KnowledgeIndexSpecGraphExternal(WireModel, frozen=True, extra="forbid"):
     """
     A graph store somebody else runs.
@@ -8622,7 +8741,7 @@ class KnowledgeIndex(WireModel, frozen=True, extra="forbid"):
     """
 
     api_version: Annotated[StackApiVersion, Field(alias="apiVersion")]
-    kind: Literal["KnowledgeIndex"]
+    kind: KnowledgeIndexKind
     metadata: Metadata
     spec: KnowledgeIndexSpec
 
@@ -8737,6 +8856,8 @@ class LibrarianConfig(WireModel, frozen=True, extra="forbid"):
     log_format: Annotated[LogFormat, Field(alias="logFormat")]
 
 
+type LibrarianHealthStatus = Literal["ok"]
+
 type LibrarianHealthActorsItem = Literal["matcher", "gatherer"]
 
 
@@ -8745,7 +8866,7 @@ class LibrarianHealth(WireModel, frozen=True, extra="forbid"):
     The Librarian's health answer (LIBRARIAN.md § Health). Its port opens last, after it has begun to take requests from the bus, so a Librarian whose health answers is answering.
     """
 
-    status: Literal["ok"]
+    status: LibrarianHealthStatus
     kb: Annotated[
         KbDid,
         Field(
@@ -9476,6 +9597,9 @@ class ProjectConfig(WireModel, frozen=True, extra="forbid"):
     site: ProjectConfigSite
 
 
+type ProtectedResourceMetadataBearerMethodsSupportedItem = Literal["header"]
+
+
 class ProtectedResourceMetadata(WireModel, frozen=True, extra="forbid"):
     """
     OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization server this knowledge base trusts, served at /.well-known/oauth-protected-resource so a client — the Browser, an MCP client — learns where to send a user to sign in without configuration. A 401 from any protected route points here in its WWW-Authenticate challenge.
@@ -9491,7 +9615,8 @@ class ProtectedResourceMetadata(WireModel, frozen=True, extra="forbid"):
         list[str], Field(description="Issuer identifiers whose tokens this resource accepts — the configured identity issuer.")
     ]
     bearer_methods_supported: Annotated[
-        list[Literal["header"]], Field(description="How a bearer token reaches this resource: the Authorization header only.")
+        list[ProtectedResourceMetadataBearerMethodsSupportedItem],
+        Field(description="How a bearer token reaches this resource: the Authorization header only."),
     ]
     resource_name: Annotated[str | None, Field(description="The knowledge base's name, for a client's sign-in prompt.")] = None
 
@@ -11036,6 +11161,8 @@ class SmelterConfig(WireModel, frozen=True, extra="forbid"):
     log_format: Annotated[LogFormat, Field(alias="logFormat")]
 
 
+type SmelterHealthStatus = Literal["ok"]
+
 type SmelterHealthReconcilePhase = Literal["pending", "running", "done", "failed"]
 
 
@@ -11122,7 +11249,7 @@ class SmelterHealth(WireModel, frozen=True, extra="forbid"):
     The Smelter's health answer (SMELTER.md § Health): seven members, each from what the Smelter holds, for it asks nothing of the gateway, its embedding provider or its vector database to answer. `status` is `ok` whenever it answers, and says what else is so in the members beside it.
     """
 
-    status: Literal["ok"]
+    status: SmelterHealthStatus
     kb: Annotated[
         KbDid,
         Field(
@@ -11197,6 +11324,9 @@ class SmelterMessages(WireModel, frozen=True, extra="forbid"):
     logged: Annotated[
         list[SmelterMessagesLoggedItem], Field(description="Each message the Smelter logs that a reader of its output relies on.")
     ]
+
+
+type StackKnowledgeBaseKind = Literal["KnowledgeBase"]
 
 
 class StackKnowledgeBaseSpecGateway(WireModel, frozen=True, extra="forbid"):
@@ -11332,7 +11462,7 @@ class StackKnowledgeBase(WireModel, frozen=True, extra="forbid"):
     """
 
     api_version: Annotated[StackApiVersion, Field(alias="apiVersion")]
-    kind: Literal["KnowledgeBase"]
+    kind: StackKnowledgeBaseKind
     metadata: Metadata
     spec: StackKnowledgeBaseSpec
 
@@ -11896,6 +12026,9 @@ class UserResponse(WireModel, frozen=True):
     domain: Annotated[str, Field(description="The knowledge base's domain: the authority the principal is named under.")]
 
 
+type VectorStoreKind = Literal["VectorStore"]
+
+
 class VectorStoreSpec(WireModel, frozen=True, extra="forbid"):
     """
     The vector store, and where it is published.
@@ -11918,7 +12051,7 @@ class VectorStore(WireModel, frozen=True, extra="forbid"):
     """
 
     api_version: Annotated[StackApiVersion, Field(alias="apiVersion")]
-    kind: Literal["VectorStore"]
+    kind: VectorStoreKind
     metadata: Metadata
     spec: VectorStoreSpec
 
@@ -11968,6 +12101,8 @@ class WeaverConfig(WireModel, frozen=True, extra="forbid"):
     log_format: Annotated[LogFormat, Field(alias="logFormat")]
 
 
+type WeaverHealthStatus = Literal["ok"]
+
 type WeaverHealthReconcilePhase = Literal["pending", "running", "done", "failed"]
 
 
@@ -12006,7 +12141,7 @@ class WeaverHealth(WireModel, frozen=True, extra="forbid"):
     The Weaver's health answer (WEAVER.md § Health). `status` is `ok` whenever the Weaver answers: it says nothing of whether the Weaver can reach the gateway or the graph.
     """
 
-    status: Literal["ok"]
+    status: WeaverHealthStatus
     kb: Annotated[
         KbDid,
         Field(
@@ -12147,6 +12282,8 @@ class WorkerEngineHealth(WireModel, frozen=True, extra="forbid"):
     jobs_completed: Annotated[int, Field(alias="jobsCompleted", description="How many jobs it has completed since the service started.")]
 
 
+type WorkerHealthStatus = Literal["ok"]
+
 type WorkerKnowledgeBaseHealthState = Annotated[
     Literal["starting", "working", "refused"],
     Field(
@@ -12173,7 +12310,7 @@ class WorkerHealth(WireModel, frozen=True, extra="forbid"):
     The Worker service's health answer (WORKER-SERVICE H1). It answers only once a knowledge base of its document is confirmed, so a 200 means it is working somewhere.
     """
 
-    status: Literal["ok"]
+    status: WorkerHealthStatus
     knowledge_bases: Annotated[
         list[WorkerKnowledgeBaseHealth],
         Field(alias="knowledgeBases", description="One entry for each of the document's `knowledgeBases`, in its order."),
@@ -12280,6 +12417,9 @@ class WorkerMessages(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+type WorkerPoolKind = Literal["WorkerPool"]
+
+
 class WorkerPoolSpecWorker(WireModel, frozen=True, extra="forbid"):
     """
     The Worker.
@@ -12304,7 +12444,7 @@ class WorkerPool(WireModel, frozen=True, extra="forbid"):
     """
 
     api_version: Annotated[StackApiVersion, Field(alias="apiVersion")]
-    kind: Literal["WorkerPool"]
+    kind: WorkerPoolKind
     metadata: Metadata
     spec: WorkerPoolSpec
 

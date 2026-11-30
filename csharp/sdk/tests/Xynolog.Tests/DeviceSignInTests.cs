@@ -37,7 +37,7 @@ public sealed class DeviceSignInTests
         await signing.WaitAsync(TimeSpan.FromSeconds(10));
         var held = await kept.HeldAsync();
         Assert.NotNull(held);
-        Assert.Equal(token, held.Access);
+        Assert.Equal(token, held.Access.Value);
         Assert.Equal("refresh", held.Refresh);
         Assert.Equal("https://issuer.example/token", held.TokenEndpoint);
         Assert.Equal("https://issuer.example/revoke", held.RevocationEndpoint);
@@ -205,7 +205,7 @@ public sealed class DeviceSignInTests
         using var issuer = new SignIn.Issuer(new TransportTiming(), client);
         var kept = new MemorySignIn(new StoredSession
         {
-            Access = "token",
+            Access = new AccessToken("token"),
             Refresh = "refresh",
             ClientId = SignInPolicy.ScriptClientId,
             TokenEndpoint = "https://issuer.example/token",

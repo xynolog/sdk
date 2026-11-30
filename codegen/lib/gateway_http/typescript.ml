@@ -1,10 +1,10 @@
 (* The gateway's HTTP surface as the TypeScript SDK reads it
    (typescript/core/src/gateway-http.ts): each operation by its operationId,
    with its method, path and media types; each header by its name in camel
-   case; each credential the gateway takes as a key, where it goes and its
-   name there; and the client secret form as a type, which the form a service
-   account posts satisfies. An upload's members are ResourceUpload's, which
-   the generated types already name. *)
+   case; and each credential the gateway takes as a key, where it goes and
+   its name there. An upload's members are ResourceUpload's, and the client
+   secret form is ClientSecretForm, both of which the generated types already
+   name. *)
 
 module S = Typescript_syntax
 
@@ -45,10 +45,6 @@ let api_key (scheme, (k : Model.api_key)) =
            ];
        })
 
-let form_member = function
-  | Model.Fixed { name; value } -> S.member (Ident name) (T_str value)
-  | Filled name -> S.member (Ident name) (T_name "string")
-
 let file (m : Model.t) =
   {
     Output.path;
@@ -57,11 +53,7 @@ let file (m : Model.t) =
         {
           banner =
             Banner.typescript_lines
-              ~authority:
-                [
-                  "protocol/specs/src/openapi.json and its paths";
-                  "protocol/specs/src/session/ClientSecretForm.json";
-                ]
+              ~authority:[ "protocol/specs/src/openapi.json and its paths" ]
               __FILE__;
           body =
             [
@@ -97,13 +89,6 @@ let file (m : Model.t) =
                   ]
                 ~as_const:true "gatewayApiKeys"
                 (S.rows (List.map api_key m.api_keys));
-              S.type_alias
-                ~about:
-                  [
-                    Doc "The form a service account posts with a client secret.";
-                  ]
-                "ClientSecretForm"
-                (T_object (Rows, List.map form_member m.client_secret_form));
             ];
         };
   }

@@ -20,12 +20,14 @@
 import { clientAssertion } from './client-assertion';
 import { JWT_BEARER } from './client-assertion-facts';
 import { withinDeadline } from './deadline';
-import type { ClientSecretForm } from './gateway-http';
 import type { TransportTiming } from './client-timing';
 import { uuidV4 } from './id-generation';
 import { SignInError } from './sign-in-error';
 import { isObject, isString } from './type-guards';
+import type { components } from './types';
 import { UnansweredError, jsonOf } from './unanswered';
+
+type ClientSecretForm = components['schemas']['ClientSecretForm'];
 
 /** A service account at an issuer, which proves itself with its client secret. */
 export interface SecretCredential {

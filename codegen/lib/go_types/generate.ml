@@ -51,6 +51,8 @@ type state = {
       (** The property and value each member of a union told apart states. *)
   marshal : (string, G.decl list) Hashtbl.t;
       (** The methods that write and read a type, by its name. *)
+  holders : (string, unit) Hashtbl.t;
+      (** Each type of its own that holds a value of another type. *)
   mutable json : bool;  (** Whether a method calls encoding/json. *)
   mutable io : bool;  (** Whether a type is package io's. *)
   mutable os : bool;  (** Whether a type is package os's. *)
@@ -277,6 +279,15 @@ and in_place st what (i : T.inline) =
   | (T.Alias _ | T.Identifier _ | T.Json), None -> shape what
 
 and declaration st name ~parameters ~wire (form : T.form) doc =
+  (* A type of its own, not an alias, that holds a value of [held]: the
+     required table holds a value of it to whatever rules its schema
+     states. *)
+  let holding held =
+    if List.mem name (T.keys st.typing) then
+      refuse "%s holds a value of another type, and keys a map" name;
+    Hashtbl.replace st.holders name ();
+    [ G.Type { params = []; doc; name; def = G.Is held } ]
+  in
   match form with
   | T.Record { members; rest } ->
       structure st name ~parameters ~wire ~told:None members rest doc
@@ -289,15 +300,12 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
       several_vocabularies name vocabularies doc
   | T.Alias (T.Source { held }) -> source st name ~held doc
   | T.Alias ((T.Scalar _ | T.List _) as ty) when wire ->
-      (* A type of its own, not an alias: the required table holds a value
-         of it to whatever rules its schema states. *)
-      [ G.Type { params = []; doc; name; def = G.Is (type_of st name ty) } ]
+      holding (type_of st name ty)
   | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as ty) ->
       (* Never JSON, a read-once stream: nothing to hold it to. *)
       [ G.Aliases { doc; specs = [ (name, type_of st name ty) ] } ]
   | T.Empty { rest = T.Open | T.Of _; none = false } ->
-      (* A type of its own too. *)
-      [ G.Type { params = []; doc; name; def = G.Is (G.Map (string_, any)) } ]
+      holding (G.Map (string_, any))
   | T.Empty _ ->
       (* One that holds no member, or says nothing of the members it does
          not name, which are read past. *)
@@ -310,11 +318,7 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
             def = G.Struct { fields = []; spacing = Packed };
           };
       ]
-  | T.Map { key; value } ->
-      (* A type of its own too. *)
-      [
-        G.Type { params = []; doc; name; def = G.Is (map_of st name key value) };
-      ]
+  | T.Map { key; value } -> holding (map_of st name key value)
   | T.Alias _ | T.Identifier _ | T.Json -> shape name
 
 (* A source of bytes. Produced, a struct, since Go has no type expression of
@@ -990,6 +994,9 @@ type generated = {
   declared : (string * string option) list;
       (** Every type the file declares, and what it is an alias of, if it is
           one. *)
+  holders : string list;
+      (** Every type of its own that holds a value of another type, which the
+          required table must hold a value of to its schema. *)
 }
 
 (* Every type of [typing]'s generation, with every type written in place
@@ -1002,6 +1009,7 @@ let generate (typing : T.t) =
       markers = Hashtbl.create 256;
       told = Hashtbl.create 64;
       marshal = Hashtbl.create 64;
+      holders = Hashtbl.create 16;
       json = false;
       io = false;
       os = false;
@@ -1037,4 +1045,7 @@ let generate (typing : T.t) =
       @ (if st.io then [ "io" ] else [])
       @ if st.os then [ "os" ] else []);
     declared;
+    holders =
+      List.sort String.compare
+        (Hashtbl.fold (fun n () acc -> n :: acc) st.holders []);
   }

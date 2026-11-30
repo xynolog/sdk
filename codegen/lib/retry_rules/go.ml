@@ -17,7 +17,13 @@ let file ~table ~json =
              ^ " — DO NOT EDIT.\n\nRegenerate: make generate ("
              ^ Banner.writer __FILE__ ^ ")");
           package = "xynolog";
-          imports = [ [ "github.com/xynolog/sdk/go/api" ] ];
+          imports =
+            [
+              [
+                "github.com/xynolog/sdk/go/api";
+                "github.com/xynolog/sdk/go/internal/protocoltable";
+              ];
+            ];
           decls =
             [
               G.Var
@@ -31,7 +37,8 @@ let file ~table ~json =
                    "retryRules"
                    (G.Call
                       ( G.Instance
-                          (G.Name "readTable", [ G.Named ("api." ^ model) ]),
+                          ( G.Name "protocoltable.Read",
+                            [ G.Named ("api." ^ model) ] ),
                         [ G.Quoted json ] )));
             ];
         };

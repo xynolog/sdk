@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record StoredSession
 {
-    [global::Xynolog.Serialization.Wire("access")] public required string Access { get; init; }
+    [global::Xynolog.Serialization.Wire("access")] public required global::Xynolog.Types.AccessToken Access { get; init; }
     [global::Xynolog.Serialization.Wire("refresh")] public required string Refresh { get; init; }
     [global::Xynolog.Serialization.Wire("clientId")] public required string ClientId { get; init; }
     [global::Xynolog.Serialization.Wire("tokenEndpoint")] public required string TokenEndpoint { get; init; }

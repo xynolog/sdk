@@ -93,6 +93,7 @@ import {
   withTraceparent,
   withoutTrace,
 } from '@xynolog/observability';
+import { JOB_PARAMS_SCHEMAS } from './job-params';
 import {
   JOB_CLAIM_CHANNELS,
   type JobCommitChannelsOperation,
@@ -222,12 +223,6 @@ export type HeldYieldJob = Held<'yield', YieldJobResult>;
  */
 export type HeldJob = HeldMarkJob | HeldYieldJob;
 
-/** The schema a job's params are its job type's by (WORKER-CONTRACT R3). */
-const PARAMS_SCHEMA = {
-  mark: 'MarkJobParams',
-  yield: 'GenerationJobParams',
-} as const satisfies Record<JobType, keyof components['schemas']>;
-
 /** What the dispatcher adds to the params a job's caller sent: the members `JobParams` states. */
 const DISPATCHER_ADDS = membersOf('JobParams');
 
@@ -248,7 +243,7 @@ function anchorOf(
   const sent = Object.fromEntries(
     Object.entries(params).filter(([name]) => !DISPATCHER_ADDS.includes(name)),
   );
-  const schema = PARAMS_SCHEMA[jobType];
+  const schema = JOB_PARAMS_SCHEMAS[jobType];
   const fault = faultOf(schema, sent);
   if (fault !== undefined)
     return {

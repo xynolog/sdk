@@ -344,15 +344,51 @@ and argument ~depth = function
       "(" ^ expr ~depth e ^ ")"
   | e -> expr ~depth e
 
+(* A line of prose as Haddock reads it literally. Haddock takes these
+   characters as markup wherever they stand, and a backslash before one as
+   the character itself; [ opens a link, and a backslash before it opens
+   mathematics, so it is written as the character it refers to. *)
+let haddock_text line =
+  let b = Buffer.create (String.length line) in
+  String.iter
+    (function
+      | ('\\' | '/' | '\'' | '`' | '"' | '@' | '<' | '$' | '#' | '&' | '_') as c
+        ->
+          Buffer.add_char b '\\';
+          Buffer.add_char b c
+      | '[' -> Buffer.add_string b "&#91;"
+      | c -> Buffer.add_char b c)
+    line;
+  Buffer.contents b
+
+(* Haddock takes these as markup where a line starts with them: a list's item
+   ([*], [-], a number, or one in parentheses), code ([>]), a heading ([=]),
+   and another doc comment ([|], [^]). *)
+let haddock_line line =
+  let text = haddock_text line in
+  let n = String.length text in
+  let rec lead i = if i < n && text.[i] = ' ' then lead (i + 1) else i in
+  let i = lead 0 in
+  let escaped_at i = String.sub text 0 i ^ "\\" ^ String.sub text i (n - i) in
+  if i = n then text
+  else
+    match text.[i] with
+    | '*' | '-' | '>' | '=' | '|' | '^' | '0' .. '9' -> escaped_at i
+    | '(' when i + 1 < n && text.[i + 1] >= '0' && text.[i + 1] <= '9' ->
+        escaped_at (i + 1)
+    | _ -> text
+
+(* A doc comment of [about], prose each line of which, and each line within
+   one, is a line of the comment, written as Haddock reads it literally. *)
 let doc about =
   List.mapi
     (fun i line ->
-      if String.contains line '\n' then
-        invalid_arg
-          (Printf.sprintf "Haskell_syntax: a doc comment's line %S is two lines"
-             line);
-      (if i = 0 then "-- | " else "-- ") ^ line)
-    about
+      match (i, haddock_line line) with
+      | 0, "" -> "-- |"
+      | 0, text -> "-- | " ^ text
+      | _, "" -> "--"
+      | _, text -> "-- " ^ text)
+    (List.concat_map (String.split_on_char '\n') about)
 
 let item = function
   | Plain name -> checked name

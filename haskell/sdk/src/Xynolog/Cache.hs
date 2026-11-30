@@ -2,7 +2,6 @@
 module Xynolog.Cache
   ( Cache,
     Query,
-    CacheState (..),
     CacheOptions (..),
     CachePersister (..),
     newCache,

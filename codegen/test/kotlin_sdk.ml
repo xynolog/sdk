@@ -57,6 +57,32 @@ let cases =
                ("Things", {|{"type":"array","items":{"$ref":"Thing.json"}}|});
                ("Thing", {|{"type":"string"}|});
              ]));
+    case
+      "each type that holds a value of another is named, for the Required \
+       table to hold" (fun () ->
+        Alcotest.(check (list string))
+          "holders" [ "Blob"; "Token" ]
+          (T.generate
+             (spec
+                [
+                  ( "Holder",
+                    {|{"type":"object","required":["token"],"properties":{"token":{"$ref":"Token.json"}}}|}
+                  );
+                  ("Token", {|{"type":"string","minLength":1}|});
+                  ("Blob", {|{"type":"string","format":"binary"}|});
+                ]))
+            .holders);
+    case "a schema that holds a value of another type and keys a map is refused"
+      (fun () ->
+        Alcotest.(check string)
+          "refusal" "Key holds a value of another type, and keys a map"
+          (refused
+             [
+               ("Key", {|{"type":"string","minLength":1}|});
+               ( "Where",
+                 {|{"type":"object","propertyNames":{"$ref":"Key.json"},"additionalProperties":{"type":"integer"}}|}
+               );
+             ]));
     case "a member of a value class Java reads boxed" (fun () ->
         says ~what:"getter" "@get:JvmExposeBoxed\n    public val token: Token,"
           (generated

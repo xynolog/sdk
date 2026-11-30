@@ -5,7 +5,6 @@
 module Xynolog.Internal.Cache
   ( Cache,
     Query,
-    CacheState (..),
     CacheOptions (..),
     CachePersister (..),
     newCache,
@@ -61,10 +60,10 @@ import Streaming (Of, Stream)
 import Streaming.Prelude qualified as Stream
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..))
-import Xynolog.Internal.Generated.CacheState (CacheState (..))
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Timing (saveDebounceMs)
+import Xynolog.Types (CacheState (..))
 
 data CachePersister key value = CachePersister
   { load :: IO [(key, value)],
@@ -148,8 +147,8 @@ liftQuery2 combine values left right =
                   prior <- State.current state
                   let result = uncurry combine next
                   case (prior, result) of
-                    (Pending, Pending) -> pure ()
-                    (Ready old, Ready new) | old == new -> pure ()
+                    (CacheStatePending, CacheStatePending) -> pure ()
+                    (CacheStateReady old, CacheStateReady new) | old == new -> pure ()
                     _ -> State.update state result
                 finish isLeft = atomically $ do
                   (x, y) <- readTVar ended
@@ -186,7 +185,7 @@ newCache :: (ToJSON key, Eq value) => (key -> IO value) -> CacheOptions key valu
 newCache reader options = do
   initial <- maybe (pure []) load (cachePersister options)
   let render = decodeUtf8 . Lazy.toStrict . canonical . toJSON
-  restored <- atomically $ Map.fromList <$> traverse (\(key, value) -> (,) (render key) <$> newEntry key (Ready value) True) initial
+  restored <- atomically $ Map.fromList <$> traverse (\(key, value) -> (,) (render key) <$> newEntry key (CacheStateReady value) True) initial
   Cache
     <$> newTVarIO restored
     <*> pure options
@@ -216,7 +215,7 @@ attach cache persister = do
       forM_ kept $ \(key, value) -> do
         values <- readTVar (entries cache)
         unless (Map.member (encodeKey cache key) values) $ do
-          restored <- newEntry key (Ready value) True
+          restored <- newEntry key (CacheStateReady value) True
           writeTVar (entries cache) (Map.insert (encodeKey cache key) restored values)
 
 entry :: Cache key value -> key -> STM (Entry key value)
@@ -225,7 +224,7 @@ entry cache key = do
   case Map.lookup (encodeKey cache key) values of
     Just value -> pure value
     Nothing -> do
-      value@(Entry _ state _ _ _ _ _) <- newEntry key Pending False
+      value@(Entry _ state _ _ _ _ _) <- newEntry key CacheStatePending False
       over <- readTVar (disposed cache)
       if over then State.complete state else writeTVar (entries cache) (Map.insert (encodeKey cache key) value values)
       pure value
@@ -255,19 +254,19 @@ invalidateQuery :: Query value -> IO ()
 invalidateQuery (Query _ _ _ change) = change
 
 isReady :: CacheState value -> Bool
-isReady (Ready _) = True
+isReady (CacheStateReady _) = True
 isReady _ = False
 
 readyValue :: CacheState value -> Maybe value
-readyValue (Ready value) = Just value
+readyValue (CacheStateReady value) = Just value
 readyValue _ = Nothing
 
 publish :: Cache key value -> State.StateValue (CacheState value) -> CacheState value -> STM ()
 publish cache state next = do
   prior <- State.current state
   case (prior, next) of
-    (Pending, Pending) -> pure ()
-    (Ready old, Ready value) | equalValue cache old value -> pure ()
+    (CacheStatePending, CacheStatePending) -> pure ()
+    (CacheStateReady old, CacheStateReady value) | equalValue cache old value -> pure ()
     _ -> State.update state next
 
 -- Reservation, publication and persistence dirtiness share the same STM boundary.
@@ -290,7 +289,7 @@ reserve cache (Entry _ state active version restored _ patches) force = do
           result <- newEmptyTMVar
           let task = Task next result
           writeTVar active (Just task)
-          case prior of { Failed _ -> publish cache state Pending; _ -> pure () }
+          case prior of { CacheStateFailed _ -> publish cache state CacheStatePending; _ -> pure () }
           pure (Just (task, True))
 
 startOwned :: Cache key value -> IO () -> IO ()
@@ -326,7 +325,7 @@ launchFetch cache target@(Entry keyCell state active version _ driver patches) (
             drive <- readTVar driver
             case final of
               Right value -> do
-                publish cache state (Ready value)
+                publish cache state (CacheStateReady value)
                 saving <- markDirty cache
                 pure (saving, Nothing)
               Left failure
@@ -339,7 +338,7 @@ launchFetch cache target@(Entry keyCell state active version _ driver patches) (
                 | otherwise -> do
                     when (drive == Just (Asked epoch)) $ do
                       prior <- State.current state
-                      case prior of { Ready _ -> pure (); _ -> publish cache state (Failed failure) }
+                      case prior of { CacheStateReady _ -> pure (); _ -> publish cache state (CacheStateFailed failure) }
                     pure (Nothing, Nothing)
       mapM_ (saveLater cache) saving
       mapM_ (launchFetch cache target) retrying
@@ -396,7 +395,7 @@ knownEntry :: Entry key value -> STM Bool
 knownEntry (Entry _ state active _ _ _ _) = do
   value <- State.current state
   running <- readTVar active
-  pure (case value of Pending -> maybe False (const True) running; _ -> True)
+  pure (case value of CacheStatePending -> maybe False (const True) running; _ -> True)
 
 known :: Cache key value -> key -> STM Bool
 known cache key = readTVar (entries cache) >>= maybe (pure False) knownEntry . Map.lookup (encodeKey cache key)
@@ -458,18 +457,18 @@ patchSTM cache key change = do
       forM_ running (\_ -> modifyTVar' patches (++ [change]))
       value <- State.current state
       case value of
-        Ready prior -> do
-          publish cache state (Ready (change prior))
+        CacheStateReady prior -> do
+          publish cache state (CacheStateReady (change prior))
           saving <- markDirty cache
           pure (mapM_ (saveLater cache) saving)
         _ -> pure (pure ())
     _ -> pure (pure ())
 
 setSTM :: Cache key value -> key -> value -> STM (IO ())
-setSTM cache key = replaceSTM cache key . Ready
+setSTM cache key = replaceSTM cache key . CacheStateReady
 
 removeSTM :: Cache key value -> key -> SomeException -> STM (IO ())
-removeSTM cache key = replaceSTM cache key . Failed
+removeSTM cache key = replaceSTM cache key . CacheStateFailed
 
 set :: Cache key value -> key -> value -> IO ()
 set cache key value = mask $ \_ -> atomically (setSTM cache key value) >>= id

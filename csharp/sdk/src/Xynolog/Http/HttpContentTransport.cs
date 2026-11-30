@@ -115,7 +115,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGet, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
         using var response = await transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, PathOf(GatewayRoute.GetResourceRepresentation, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
-        return new ResourceRepresentation { Data = await response.Content.ReadAsByteArrayAsync(cancellation).ConfigureAwait(Spawning.Captures), ContentType = ContentType(response.Content) };
+        return new ResourceRepresentation { Data = new Binary(await response.Content.ReadAsByteArrayAsync(cancellation).ConfigureAwait(Spawning.Captures)), ContentType = ContentType(response.Content) };
     }
 
     /// <summary>Opens a resource's representation as a stream, which the caller disposes, closing the response it reads.</summary>

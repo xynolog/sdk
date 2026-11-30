@@ -155,10 +155,10 @@ engines namespace =
   where
     reports = [Cache.query (limitsCache namespace) (channelName request) | operation <- limitsOperations, let (request, _, _) = operationChannels operation]
     combine state limits = case state of
-      Cache.Pending -> Cache.Pending
-      Cache.Failed problem -> Cache.Failed problem
-      Cache.Ready entries -> Cache.Ready (joinLimits entries (fromMaybe [] (Cache.readyValue limits)))
-    combineReports left right = Cache.Ready (fromMaybe [] (Cache.readyValue left) ++ fromMaybe [] (Cache.readyValue right))
+      CacheStatePending -> CacheStatePending
+      CacheStateFailed problem -> CacheStateFailed problem
+      CacheStateReady entries -> CacheStateReady (joinLimits entries (fromMaybe [] (Cache.readyValue limits)))
+    combineReports left right = CacheStateReady (fromMaybe [] (Cache.readyValue left) ++ fromMaybe [] (Cache.readyValue right))
     joinLimits entries limits =
       [ EngineWithLimits
           (engineEntryEngine entry)

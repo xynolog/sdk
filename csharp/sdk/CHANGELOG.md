@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `RetryRules` and its rules' types (`RetryRulesBoot`, `RetryRulesJob`,
+  `RetryRulesTransport`, `RetryRulesRefresh`, `RetryRulesFollow`), Protocol's
+  `retry/rules.json` typed by its own schema, as the other SDKs carry it.
 - Each member of `DiscoveryAbsentReason` carries what it means as its XML doc,
   from Protocol's `client/discovery-absent.json`, as the other SDKs' do.
 - `JobEventKind`, Protocol's kinds of a delegation's event.
@@ -58,6 +61,25 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The retry rules are read from the table as the generated `RetryRules`,
+  where they were read member by member from its JSON, with a census of the
+  members they read.
+- A key credential's grant states its `grant_type` as the generated
+  `ClientSecretFormGrantType`, as the secret's form does, where it read the
+  word from `session/client-assertion-cases.json`.
+- **Breaking:** a component schema whose value is a text, a number, bytes,
+  a list or a map is a record of its own in `Xynolog.Types`, no longer the
+  `string`, `long`, `byte[]`, `IReadOnlyList` or `IReadOnlyDictionary` it
+  holds: `AccessToken`, `Binary`, `ContentFormat`, `CursorsPath`,
+  `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`,
+  `LastEventIds`, `PersistedEventId`, `ReplyEventId` and `RunInstance`. Each
+  holds its value as `Value` (`new AccessToken(text)`, `token.Value`), is
+  written and read as that value, and is validated against its schema as it
+  is read. A kept value of one is held to that schema, where a `string` or a
+  `long` is held only as its kind: an empty `AccessToken`, or an `HttpStatus`
+  below 100, is an entry the cache never kept. A model's member of one is of
+  its type: `StoredSession.Access` is an `AccessToken`,
+  `ResourceRepresentation.Data` a `Binary`, and so on.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails

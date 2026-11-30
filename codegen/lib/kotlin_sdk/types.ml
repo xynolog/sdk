@@ -84,6 +84,7 @@ type spec = {
   find : string -> T.declaration;
   wire : T.ty -> bool;
       (** Whether a value of a type is ever JSON ([Typing.has_wire_form]). *)
+  keys : string list;  (** The types a map's members are named by. *)
 }
 
 let spec typings =
@@ -115,6 +116,7 @@ let spec typings =
         | T.Named name, _ -> T.has_wire_form (typing name) ty
         | _, first :: _ -> T.has_wire_form first ty
         | _, [] -> refuse "no schemas to write");
+    keys = List.concat_map T.keys typings;
   }
 
 (* The kinds of id among them. *)
@@ -173,6 +175,9 @@ type state = {
   unions_of : (string, string list) Hashtbl.t;
   value_classes : (string, unit) Hashtbl.t;
       (** Each type that holds a value of another as a value class. *)
+  holders : (string, unit) Hashtbl.t;
+      (** Each type that holds a value of another, as a value class or as a
+          class of bytes. *)
 }
 
 let state spec =
@@ -182,6 +187,7 @@ let state spec =
     identifiers_written = Hashtbl.create 8;
     unions_of = Hashtbl.create 512;
     value_classes = Hashtbl.create 16;
+    holders = Hashtbl.create 16;
   }
 
 let t name = K.Type name
@@ -405,7 +411,9 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
      never JSON, a read-once stream, states nothing to hold it to, and is the
      type it names. *)
   let holding ?(bytes = false) type_ =
-    if wire then holder st name ~bytes type_ about
+    if wire && List.mem name st.spec.keys then
+      refuse "%s holds a value of another type, and keys a map" name
+    else if wire then holder st name ~bytes type_ about
     else Alias (K.Typealias { about; visibility = K.Public; name; type_ })
   in
   match form with
@@ -531,6 +539,7 @@ and holder st name ~bytes type_ about : written =
   let constructor =
     K.constructor [ K.param ~binding:public_val "value" type_ ]
   in
+  Hashtbl.replace st.holders name ();
   if bytes then
     Declared
       (fun unions ->
@@ -1359,6 +1368,9 @@ let sorted table =
 type generated = {
   types : (string * K.decl list) list;
   identifier_decls : K.decl list;
+  holders : string list;
+      (** Each type that holds a value of another, which the Required table must
+          hold a value of to its schema. *)
 }
 
 let generate spec =
@@ -1402,7 +1414,11 @@ let generate spec =
         | Pending -> refuse "%s: a declaration never finished" name)
       (sorted st.written)
   in
-  { types; identifier_decls = List.map snd (sorted st.identifiers_written) }
+  {
+    types;
+    identifier_decls = List.map snd (sorted st.identifiers_written);
+    holders = List.map fst (sorted st.holders);
+  }
 
 (* The properties of the data class declared of [name], each by its Kotlin
    name, with the type it is read as, what it is, and whether Java reads it

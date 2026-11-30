@@ -27,8 +27,14 @@ val claim :
   accepts:Yojson.Safe.t ->
   unit ->
   claim
+(** Claim a job, in [trace], a trace of the claim's own (WORKER-CONTRACT T1). A
+    claim that fails is refused with the bus code it failed with, or with none
+    when its failure has none (ClaimRefusal). *)
 
 val trace : held -> Records.Trace_carrier.t option
+(** The trace the job's [job:claimed] reply arrived in, which every message the
+    job sends carries (WORKER-CONTRACT T1). *)
+
 val id : held -> string
 val start : held -> unit
 
@@ -46,7 +52,11 @@ val commit :
   resource:Identifiers.Resource_id.t ->
   annotations:Yojson.Safe.t list ->
   unit ->
-  (unit, Error_codes.Bus_request.t) result
+  (unit, Request_failure.t) result
+(** Commit [annotations] to [resource], established by the record's
+    acknowledgement, or, when none arrives in time, by asking whether the last
+    is there. A commit that is not established fails with its request's own
+    failure. Raises [Invalid_argument] for a job that is settled. *)
 
 val cancel : ?reached:Records.Job_reached.t -> held -> unit
 (** Cancel the job, saying how far it got when [reached] says so. *)

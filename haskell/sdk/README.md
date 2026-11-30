@@ -283,11 +283,11 @@ the first, and releases what it opened when its callback returns.
 the source again, a retry and the resend after a renewed credential among
 them. Its idempotency key stays the same and
 progress never decreases across replay. A source that states no length is sent
-chunked, with no `Content-Length`. An upload reports `UploadStarted` with the
-body's size, none for a source that states no length, before any bytes are
-sent; `UploadProgress` as they are sent, with that size; and `UploadFinished`
-with the resource the gateway's answer names; an empty source reports a progress
-of 0. One that fails reports no resource. A source that cannot be opened, whose
+chunked, with no `Content-Length`. An upload reports `UploadProgressStarted`
+with the body's size, none for a source that states no length, before any bytes
+are sent; `UploadProgressProgress` as they are sent, with that size; and
+`UploadProgressFinished` with the resource the gateway's answer names; an empty
+source reports a progress of 0. One that fails reports no resource. A source that cannot be opened, whose
 read fails, or that gives other than the length it states, a held file that
 grows or shrinks as it is sent among them, ends the upload with
 a `TransportError` of code `error`, which is not retried and whose message
@@ -334,13 +334,13 @@ ends the follower with that `BusRequestError` or `TransportError`, and the job
 is not cancelled. `Delegation.delegationFailureOf` reads the code a follower
 ended with. Early frames wait behind creation, and a completion of
 another verb is refused. Following a job acquires no resource subscription.
-A malformed lifecycle frame produces a `Refused` report with its channel, fault
-path and reason. It neither completes the job nor resets silence or stall time.
+A malformed lifecycle frame produces a `JobEventRefused` report with its
+channel, fault path and reason. It neither completes the job nor resets silence or stall time.
 
 Yield's silence guard derives from the requested token budget and the protocol
 floor, or accepts an explicit per-call deadline. Each progress or retryable
 failure restarts it. On expiry it requests cancellation of the known job and
-raises `job.stalled`. `Yield.resource` returns `Running UploadEvent ResourceId`,
+raises `job.stalled`. `Yield.resource` returns `Running UploadProgress ResourceId`,
 reporting started, byte progress and finished; abandoning its reader cancels
 the upload.
 
@@ -352,8 +352,9 @@ and joins the producer, and a stream retained past that scope refuses reads.
 
 ## Live queries
 
-`Xynolog.Cache` provides lazy read-through queries with three outcomes:
-`Pending`, `Ready value`, and `Failed exception`. `Cache.query` is pure;
+`Xynolog.Cache` provides lazy read-through queries with three outcomes, a
+`CacheState` from `Xynolog.Types`: `CacheStatePending`, `CacheStateReady value`,
+and `CacheStateFailed exception`. `Cache.query` is pure;
 `Cache.watch` starts a scoped live observation, and `Cache.fresh` forces a
 one-shot read. Concurrent readers share a fetch. Invalidation keeps a stale
 value visible, retries a failed background read once, and prevents an obsolete

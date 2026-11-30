@@ -408,10 +408,83 @@ let mark_motivations =
                 ())));
   ]
 
+let command ?(params = {|{"$ref":"./MarkJobParams.json"}|})
+    ?(job_type = {|["mark"]|}) name =
+  schema
+    ("components/schemas/" ^ name ^ ".json")
+    (Printf.sprintf
+       {|{"type":"object","properties":{"jobType":{"type":"string","enum":%s},"params":%s},"required":["jobType","params"]}|}
+       job_type params)
+
+let create_schemas
+    ?(create =
+      {|{"oneOf":[{"$ref":"./MarkJobCreateCommand.json"},{"$ref":"./YieldJobCreateCommand.json"}],"discriminator":{"propertyName":"jobType","mapping":{"mark":"./MarkJobCreateCommand.json","yield":"./YieldJobCreateCommand.json"}}}|})
+    ?(mark = command "MarkJobCreateCommand") () =
+  [
+    schema "components/schemas/JobCreateCommand.json" create;
+    mark;
+    command ~job_type:{|["yield"]|}
+      ~params:{|{"$ref":"./GenerationJobParams.json"}|} "YieldJobCreateCommand";
+  ]
+
+let params_of ?(job_types = [ "mark"; "yield" ]) schemas =
+  Job_storage.params_schemas ids schemas ~job_types
+
+let params_schemas =
+  [
+    case "each job type's params, in the job types' order" (fun () ->
+        Alcotest.(check (list (pair string string)))
+          "params"
+          [ ("yield", "GenerationJobParams"); ("mark", "MarkJobParams") ]
+          (match
+             params_of ~job_types:[ "yield"; "mark" ] (create_schemas ())
+           with
+          | Ok params -> params
+          | Error errors ->
+              Alcotest.failf "refused: %s"
+                (String.concat "; " (List.map Decode.error_to_string errors))));
+    case "a job type no branch is for, and a branch for no job type" (fun () ->
+        refuses "/oneOf" "no branch for the job type assess"
+          (params_of
+             ~job_types:[ "mark"; "yield"; "assess" ]
+             (create_schemas ()));
+        refuses "/oneOf" "a branch for yield, no job type"
+          (params_of ~job_types:[ "mark" ] (create_schemas ())));
+    case "a branch whose params are stated in place" (fun () ->
+        refuses "/oneOf/0" "params are a component"
+          (params_of
+             (create_schemas
+                ~mark:
+                  (command ~params:{|{"type":"object"}|} "MarkJobCreateCommand")
+                ())));
+    case "a branch of more than one job type" (fun () ->
+        refuses "/oneOf/0" "one word"
+          (params_of
+             (create_schemas
+                ~mark:
+                  (command ~job_type:{|["mark","yield"]|} "MarkJobCreateCommand")
+                ())));
+    case "a mapping that names another branch for a word" (fun () ->
+        refuses "/oneOf/0" "mapped to it"
+          (params_of
+             (create_schemas
+                ~create:
+                  {|{"oneOf":[{"$ref":"./MarkJobCreateCommand.json"},{"$ref":"./YieldJobCreateCommand.json"}],"discriminator":{"propertyName":"jobType","mapping":{"mark":"./YieldJobCreateCommand.json","yield":"./YieldJobCreateCommand.json"}}}|}
+                ())));
+    case "branches told apart by another property" (fun () ->
+        refuses "" "told apart by a mapping of its jobType"
+          (params_of
+             (create_schemas
+                ~create:
+                  {|{"oneOf":[{"$ref":"./MarkJobCreateCommand.json"}],"discriminator":{"propertyName":"kind","mapping":{"mark":"./MarkJobCreateCommand.json"}}}|}
+                ())));
+  ]
+
 let () =
   Alcotest.run "registries"
     [
       ("mark motivations", mark_motivations);
+      ("job params", params_schemas);
       ("locales", locale_registry);
       ("media types", media_types);
       ("telemetry", telemetries);

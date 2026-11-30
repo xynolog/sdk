@@ -17,7 +17,7 @@ public sealed partial class TransportTests
         var stored = RegistryTokens();
         var kept = new MemorySignIn(stored);
         using var session = await TestSessions.CreateTestSessionAsync(new(Kept: kept));
-        Assert.Equal(stored.Access, session.Session.Token.Value);
+        Assert.Equal(stored.Access.Value, session.Session.Token.Value);
         Assert.Null(session.Session.User.Value);
         Assert.Empty(session.Transport.RequestLog);
         session.SetToken("another token");
@@ -54,8 +54,8 @@ public sealed partial class TransportTests
         try
         {
             Assert.Equal(user.Did, session.User.Value?.Did);
-            Assert.Equal("renewed access", await session.RefreshAsync(stored.Access, deadline.Token));
-            Assert.Equal("renewed access", RegistryStorage.StoredSession(storage, kb.Id)?.Access);
+            Assert.Equal("renewed access", await session.RefreshAsync(stored.Access.Value, deadline.Token));
+            Assert.Equal("renewed access", RegistryStorage.StoredSession(storage, kb.Id)?.Access.Value);
             Assert.Equal(1, factory.Renewed);
             var reply = await opened.Client.Transport.RequestAsync(BusOperations.BrowseKbRequested.Request.Name,
                 JsonSerializer.SerializeToElement(new { }), new ClientTiming().BusRequestTimeoutMs, deadline.Token);

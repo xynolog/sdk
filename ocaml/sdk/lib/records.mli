@@ -120,7 +120,7 @@ module Cache_state : sig
   type 'v t =
     | Pending
     | Ready of { value : 'v }
-    | Failed of { error : Error_codes.Request_failure_code.t }
+    | Failed of { error : Request_failure.t }
 end
 
 module Claim_options : sig

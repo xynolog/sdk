@@ -381,7 +381,8 @@ let service_key ~clock ~timing http
       | Ok signature ->
           grant ~clock ~timing http ~token_endpoint:issuer.token
             [
-              ("grant_type", Assertion_facts.grant_type);
+              ( "grant_type",
+                Records.Client_secret_form.Grant_type.(to_string Grant_type) );
               ("client_assertion_type", Assertion_facts.assertion_type);
               ("client_assertion", message ^ "." ^ encoded signature);
             ])
