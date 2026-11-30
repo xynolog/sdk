@@ -69,15 +69,15 @@ generate unit@(YieldStateUnit tasks client locale _ _ _ _ _) params deadline = d
     created <- newTVarIO Nothing
     let selected = params {generationJobParamsLanguage = case generationJobParamsLanguage params of Nothing -> Just locale; Just value | Text.null value -> Just locale; other -> other}
         report event = do
-          case event of { Delegation.Created _ -> acceptedJob; _ -> pure () }
+          case event of { JobEventCreated _ -> acceptedJob; _ -> pure () }
           atomically $ case event of
-            Delegation.Created value -> writeTVar created (Just (jobCreatedResultResponseJobId value)) >> State.update (jobId unit) (Just (jobCreatedResultResponseJobId value))
-            Delegation.Progress value -> State.update (progress unit) (Just value) >> State.update (isGenerating unit) True
-            Delegation.Complete value -> case yieldJobCompleteCommandResult value of
+            JobEventCreated value -> writeTVar created (Just (jobCreatedResultResponseJobId value)) >> State.update (jobId unit) (Just (jobCreatedResultResponseJobId value))
+            JobEventProgress value -> State.update (progress unit) (Just value) >> State.update (isGenerating unit) True
+            JobEventComplete value -> case yieldJobCompleteCommandResult value of
               Just (YieldJobResultYieldJobDone done) -> State.update (outcome unit) (Just done)
               _ -> pure ()
-            Delegation.Failed _ -> pure ()
-            Delegation.Refused _ -> pure ()
+            JobEventFailed _ -> pure ()
+            JobEventRefused _ -> pure ()
         work = Yield.delegate (Client.yield client) selected deadline >>= \run -> Running.withReports run (void . Stream.mapM_ (liftIO . report))
         failed problem cancelled = atomically $ do
           State.update (failure unit) (Just problem)

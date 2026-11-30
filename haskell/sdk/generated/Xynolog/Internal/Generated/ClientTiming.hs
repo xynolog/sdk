@@ -8,7 +8,7 @@ import Control.Monad (unless)
 import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, (.:), (.=))
 import Data.Aeson.KeyMap qualified as KM
 
--- | What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another.
+-- | What a caller may set of the timing a client keeps: each member is the entry of protocol\/specs\/src\/client\/timing.json that its name says, and has the table\'s value unless the caller states another.
 data ClientTiming = ClientTiming
   { busRequestTimeoutMs :: Integer,
     invalidationWindowMs :: Integer,

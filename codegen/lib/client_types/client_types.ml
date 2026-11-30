@@ -1,46 +1,81 @@
-(* The client types group: the shapes an SDK hands its callers that no wire
-   message carries (protocol/specs/src/client/types), and the form a service
-   account posts with a client secret (session/ClientSecretForm.json), for the
-   Haskell SDK. *)
+(* The client types group: the form a service account posts with a client
+   secret (session/ClientSecretForm.json), as the Haskell SDK's secret proof
+   (generated/.../ServiceProof.hs). The client types themselves are the
+   haskell-sdk group's models, as every other SDK's. *)
 
 module Model = Model
-module Haskell = Haskell
+module H = Haskell_syntax
+open Model
 
-(* The members a FrameRefusal always holds, as its schema requires them. *)
-let holds (spec : Spec.t) =
-  let file = Model.types ^ "FrameRefusal.json" in
-  match List.assoc_opt file spec.schemas with
-  | Some (Schema.Schema { required = Some members; _ }) -> Ok members
-  | _ ->
-      Error
-        [
+let generated = "haskell/sdk/generated/Xynolog/Internal/Generated/"
+let ( let* ) = Result.bind
+
+(* The client secret form, as the account's id and secret make it: its grant
+   the client assertion's, by the constant ClientAssertion states. *)
+let service_proof ~grant_type (form : member list) =
+  let refused message =
+    Error [ { Decode.file = Model.form; pointer = ""; message } ]
+  in
+  let* pairs =
+    Spec.all
+      (List.map
+         (fun (m : member) ->
+           match (m.name, m.held) with
+           | "grant_type", Word [ word ] when word = grant_type ->
+               Ok (H.Tuple [ Str m.name; Name "Policy.grantType" ])
+           | "grant_type", _ ->
+               refused "grant_type is not the client assertion's grant"
+           | "client_id", Scalar String ->
+               Ok (H.Tuple [ Str m.name; Name "identity" ])
+           | "client_secret", Scalar String ->
+               Ok (H.Tuple [ Str m.name; Name "secret" ])
+           | name, _ ->
+               refused (name ^ " is no member a secret proof is made of"))
+         form)
+  in
+  Ok
+    {
+      Output.path = generated ^ "ServiceProof.hs";
+      text =
+        H.text
           {
-            Decode.file;
-            pointer = "/required";
-            message = "states no members a refusal always holds";
+            banner =
+              Banner.lines ~from_:("protocol/specs/src/" ^ Model.form) __FILE__;
+            extensions = [ "OverloadedStrings" ];
+            name = "Xynolog.Internal.Generated.ServiceProof";
+            imports =
+              [
+                H.import "Data.Text" ~items:[ Plain "Text" ];
+                H.import "Xynolog.Internal.Generated.ClientAssertion"
+                  ~qualified:"Policy";
+              ];
+            body =
+              [
+                H.Value
+                  {
+                    about = [];
+                    name = "secretProof";
+                    type_ =
+                      T_fun
+                        ( T_name "Text",
+                          T_fun
+                            ( T_name "Text",
+                              T_list (T_tuple [ T_name "Text"; T_name "Text" ])
+                            ) );
+                    clauses =
+                      [
+                        {
+                          patterns = [ Var "identity"; Var "secret" ];
+                          body = List pairs;
+                        };
+                      ];
+                  };
+              ];
           };
-        ]
+    }
 
 let files ~root:_ (spec : Spec.t) =
   Result.bind (Model.derive spec) (fun t ->
-      let shape = Model.shape t in
-      let typing = Typing.of_spec spec ~tables:(Roots.service_tables spec) in
-      let wired name = Typing.has_wire_form typing (Typing.Named name) in
-      Result.map List.concat
-        (Spec.all
-           [
-             Result.map
-               (fun file -> [ file ])
-               (Haskell.pending_annotation ~shape);
-             Result.map
-               (fun file -> [ file ])
-               (Result.bind (holds spec) (fun holds ->
-                    Haskell.operation_reports ~shape ~holds ~wired));
-             Result.bind (holds spec) (fun holds ->
-                 Result.map
-                   (fun file -> [ file ])
-                   (Haskell.cache_state ~shape ~holds ~wired));
-             Result.map
-               (fun file -> [ file ])
-               (Haskell.service_proof ~grant_type:t.grant_type t.form);
-           ]))
+      Result.map
+        (fun file -> [ file ])
+        (service_proof ~grant_type:t.grant_type t.form))

@@ -91,8 +91,6 @@ library internal
     Xynolog.Internal.DelegatedVerbs
     Xynolog.Internal.Mark
     Xynolog.Internal.Yield
-    Xynolog.Internal.Generated.CacheState
-    Xynolog.Internal.Generated.OperationReports
     Xynolog.Internal.Browse
     Xynolog.Internal.Gather
     Xynolog.Internal.Match
@@ -125,8 +123,8 @@ library internal
     Xynolog.Testing.Sessions
     Xynolog.Testing.Liveness
     Xynolog.Internal.Generated.Testing
-    Xynolog.Internal.Generated.PendingAnnotation
     Xynolog.Internal.Generated.MarkMotivation
+    Xynolog.Internal.Generated.JobParamsSchema
     Xynolog.State.HoverDwell
     Xynolog.State.Search
     Xynolog.Internal.StateTasks
