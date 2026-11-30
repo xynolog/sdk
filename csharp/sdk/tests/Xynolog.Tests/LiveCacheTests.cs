@@ -473,7 +473,7 @@ public sealed partial class TransportTests
         storage.Start([storage.Keep("resource", cache, KeptKeys.ByResource<ResourceDescriptor>())], _ => { });
 
         Assert.Null(cache.Get(ResourceId.Parse("res-1")));
-        Assert.Equal("kept", cache.Get(ResourceId.Parse("res-2"))?.Value.Name);
+        Assert.Equal("kept", cache.Get(ResourceId.Parse("res-2"))?.Value.Value.Name);
     }
 
     [Theory]
