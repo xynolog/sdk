@@ -2559,8 +2559,11 @@ pub struct BrowseDirectoryResult {
 
 schema!(BrowseDirectoryResult);
 
+/// A listing of a directory of the working tree, as the Archivist answers `browse:directory-requested` with it (contract/ARCHIVIST.md).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct BrowseDirectoryResultResponse {
+    /// The directory path that was listed, relative to project root
     pub path: String,
     pub entries: Vec<DirectoryEntry>,
 }
@@ -2666,16 +2669,6 @@ impl BrowseExternalNavigateEvent {
 
 schema!(BrowseExternalNavigateEvent);
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct BrowseFilesResponse {
-    /// The directory path that was listed, relative to project root
-    pub path: String,
-    pub entries: Vec<DirectoryEntry>,
-}
-
-schema!(BrowseFilesResponse);
-
 /// Request for the knowledge base's description of itself
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct BrowseKbRequest {}
@@ -2711,7 +2704,7 @@ impl BrowseLinkClickedEvent {
 schema!(BrowseLinkClickedEvent);
 
 /// Emitted when a browse panel is opened
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct BrowsePanelOpenEvent {
     pub panel: String,
     #[serde(rename = "scrollToAnnotationId")]
@@ -2719,6 +2712,9 @@ pub struct BrowsePanelOpenEvent {
     pub scroll_to_annotation_id: Option<AnnotationId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub motivation: Option<Motivation>,
+    #[serde(rename = "anchorRect")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anchor_rect: Option<AnchorRect>,
 }
 
 impl BrowsePanelOpenEvent {
@@ -2728,6 +2724,7 @@ impl BrowsePanelOpenEvent {
             panel: panel.into(),
             scroll_to_annotation_id: None,
             motivation: None,
+            anchor_rect: None,
         }
     }
 }
@@ -7154,6 +7151,46 @@ schema!(CreateResourceResponse);
 
 /// The file a follower of the record keeps its cursors in: for each log of the record it follows, the sequence number of the last event of it taken (contract/TRANSPORT-CONTRACT.md § What repairs a passing frame). A file of the service's own disk, never of the knowledge base: a service that finds none starts each log as it starts one with no cursor, so losing it costs time and never correctness.
 pub type CursorsPath = String;
+
+/// Why a delegated job's follower ended without its result: how the job ended (`job`, contract/JOBS.md § Following a job), or why a request of the follower failed (`busRequest`, `transport`). Each SDK's errors of those vocabularies carry it, as each states them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(untagged)]
+pub enum DelegationFailureCode {
+    Job(crate::errors::JobErrorCode),
+    BusRequest(crate::errors::BusRequestErrorCode),
+    Transport(crate::errors::TransportErrorCode),
+}
+
+impl DelegationFailureCode {
+    /// The code as every SDK reports it.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            DelegationFailureCode::Job(code) => code.as_str(),
+            DelegationFailureCode::BusRequest(code) => code.as_str(),
+            DelegationFailureCode::Transport(code) => code.as_str(),
+        }
+    }
+}
+
+impl From<crate::errors::JobErrorCode> for DelegationFailureCode {
+    fn from(code: crate::errors::JobErrorCode) -> DelegationFailureCode {
+        DelegationFailureCode::Job(code)
+    }
+}
+
+impl From<crate::errors::BusRequestErrorCode> for DelegationFailureCode {
+    fn from(code: crate::errors::BusRequestErrorCode) -> DelegationFailureCode {
+        DelegationFailureCode::BusRequest(code)
+    }
+}
+
+impl From<crate::errors::TransportErrorCode> for DelegationFailureCode {
+    fn from(code: crate::errors::TransportErrorCode) -> DelegationFailureCode {
+        DelegationFailureCode::Transport(code)
+    }
+}
+
+schema!(DelegationFailureCode);
 
 /// A frame delivered on a channel, its payload a P, what the channel carries: with its envelope, who emitted it and the trace it was sent under, each absent when the frame carries none.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -17527,6 +17564,38 @@ pub struct RepresentationRemovedPayload {
 
 schema!(RepresentationRemovedPayload);
 
+/// Why a request of a client failed: a live query, a cache's load, or a read asked afresh. A request over the bus fails with a code of `busRequest`; one its transport could not carry, or one over HTTP, with a code of `transport`. Each SDK's errors of those two vocabularies carry it, as each states them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(untagged)]
+pub enum RequestFailureCode {
+    BusRequest(crate::errors::BusRequestErrorCode),
+    Transport(crate::errors::TransportErrorCode),
+}
+
+impl RequestFailureCode {
+    /// The code as every SDK reports it.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            RequestFailureCode::BusRequest(code) => code.as_str(),
+            RequestFailureCode::Transport(code) => code.as_str(),
+        }
+    }
+}
+
+impl From<crate::errors::BusRequestErrorCode> for RequestFailureCode {
+    fn from(code: crate::errors::BusRequestErrorCode) -> RequestFailureCode {
+        RequestFailureCode::BusRequest(code)
+    }
+}
+
+impl From<crate::errors::TransportErrorCode> for RequestFailureCode {
+    fn from(code: crate::errors::TransportErrorCode) -> RequestFailureCode {
+        RequestFailureCode::Transport(code)
+    }
+}
+
+schema!(RequestFailureCode);
+
 /// The request a notification is about: the JSON-RPC id its client gave it, as the client gave it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
@@ -18365,7 +18434,7 @@ pub struct RetryBudget {
 
 schema!(RetryBudget);
 
-/// retry/rules.json: what each of the four retry rules retries, as sets. retry/cases.json's rows are examples of them.
+/// retry/rules.json: what each of the five retry rules retries, as sets. retry/cases.json's rows are examples of them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RetryRules {
@@ -18380,6 +18449,8 @@ pub struct RetryRules {
     pub transport: RetryRulesTransport,
     /// Exchanging a refresh token at its issuer, asked about the issuer's answer.
     pub refresh: RetryRulesRefresh,
+    /// A job's follower's ask for the job's status (`job:status-requested`), asked about the code the ask failed with (contract/JOBS.md § Following a job).
+    pub follow: RetryRulesFollow,
 }
 
 schema!(RetryRules);
@@ -18390,6 +18461,14 @@ schema!(RetryRules);
 pub struct RetryRulesBoot {
     /// The statuses the rule retries, in ascending order.
     pub statuses: Vec<HttpStatus>,
+}
+
+/// A job's follower's ask for the job's status (`job:status-requested`), asked about the code the ask failed with (contract/JOBS.md § Following a job).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetryRulesFollow {
+    /// The codes an ask is asked again at, in the order errors/codes.json states them, its vocabularies in order. Any other ends the follower with that code.
+    pub codes: Vec<RequestFailureCode>,
 }
 
 /// A job's retry budget, asked about a response's status.

@@ -169,6 +169,8 @@ export type {
   HeldJobRecord,
   Fault,
   FrameRefusal,
+  RequestFailureCode,
+  DelegationFailureCode,
 } from './payload-types';
 
 // Event utilities
@@ -296,7 +298,11 @@ export {
 } from './bridging';
 
 // Request/reply over the bus — the transport-neutral primitive.
-export { replyChannelsFor, BusRequestError } from './bus-request';
+export {
+  replyChannelsFor,
+  BusRequestError,
+  requestFailureCode,
+} from './bus-request';
 export { Bus, Refused, asDeclared, type BusPrimitive, type Heard } from './bus';
 // The client's deadlines, retry budgets and stream cadence, generated from
 // protocol/specs/src/client/timing.json — the table every SDK generates from.

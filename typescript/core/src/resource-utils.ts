@@ -3,7 +3,7 @@
  */
 
 import type { components } from './types';
-import { XynologError } from './errors';
+import { TransportError } from './errors';
 import type { TransportErrorCode } from './error-codes';
 import type { ResourceDescriptor } from './graph';
 import type { ResourceId } from './identifiers';
@@ -49,7 +49,7 @@ export function getPrimaryRepresentation(
   const stated: unknown = resource.representations;
   if (isRepresentation(stated)) return stated;
   if (Array.isArray(stated) && stated.every(isRepresentation)) return stated[0];
-  throw new XynologError(
+  throw new TransportError(
     `The resource ${resource['@id']} is no ResourceDescriptor: its representations are ${stated === undefined ? 'not stated' : 'neither one representation nor a list of them'}`,
     'error' satisfies TransportErrorCode,
   );
@@ -135,7 +135,7 @@ export function isDraft(resource: ResourceDescriptor | undefined): boolean {
  * @param buffer - The raw representation data
  * @param mediaType - Media type with optional charset (e.g., "text/plain; charset=iso-8859-1")
  * @returns Decoded string
- * @throws A `XynologError` whose code is `error`: naming the media type, for one whose bytes are not its text, and naming the charset, for one that is not decoded
+ * @throws A `TransportError` whose code is `error`: naming the media type, for one whose bytes are not its text, and naming the charset, for one that is not decoded
  *
  * @example
  * ```typescript
@@ -157,7 +157,7 @@ export function decodeRepresentation(
   // this gate follows automatically.
   const source = textSourceOf(mediaType);
   if (derivesTextOf(mediaType) || source === 'none') {
-    throw new XynologError(
+    throw new TransportError(
       `decodeRepresentation refused ${mediaType}: its text source is '${source}' — ` +
         `derived text comes from the anchored-text read, never from decoding bytes`,
       'error' satisfies TransportErrorCode,

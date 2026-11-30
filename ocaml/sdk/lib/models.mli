@@ -93,7 +93,6 @@ val browse_entity_types_result : [ `BrowseEntityTypesResult ] descriptor
 val browse_events_request : [ `BrowseEventsRequest ] descriptor
 val browse_events_result : [ `BrowseEventsResult ] descriptor
 val browse_external_navigate_event : [ `BrowseExternalNavigateEvent ] descriptor
-val browse_files_response : [ `BrowseFilesResponse ] descriptor
 val browse_kb_request : [ `BrowseKbRequest ] descriptor
 val browse_kb_result : [ `BrowseKbResult ] descriptor
 val browse_link_clicked_event : [ `BrowseLinkClickedEvent ] descriptor
@@ -157,6 +156,7 @@ val create_annotation_request : [ `CreateAnnotationRequest ] descriptor
 val create_from_token_options : [ `CreateFromTokenOptions ] descriptor
 val create_resource_response : [ `CreateResourceResponse ] descriptor
 val cursors_path : [ `CursorsPath ] descriptor
+val delegation_failure_code : [ `DelegationFailureCode ] descriptor
 val delivered : [ `Delivered ] descriptor
 val device_code : [ `DeviceCode ] descriptor
 val dir_entry : [ `DirEntry ] descriptor
@@ -440,6 +440,7 @@ val representation_not_found : [ `RepresentationNotFound ] descriptor
 val representation_removed_payload :
   [ `RepresentationRemovedPayload ] descriptor
 
+val request_failure_code : [ `RequestFailureCode ] descriptor
 val request_id : [ `RequestId ] descriptor
 val resource_annotations : [ `ResourceAnnotations ] descriptor
 val resource_archived_payload : [ `ResourceArchivedPayload ] descriptor

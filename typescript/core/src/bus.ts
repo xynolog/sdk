@@ -38,7 +38,7 @@ import {
   classifyFailureCode,
   type BusResult,
 } from './bus-request';
-import { XynologError } from './errors';
+import { TransportError } from './errors';
 import { readOfShape, said, within, type Shape } from './required';
 import type { components } from './types';
 import { BUS_REQUEST_TIMEOUT_MS } from './client-timing';
@@ -358,7 +358,7 @@ export class Bus {
    * carries the request's `correlationId`; the request matches on the
    * envelope and resolves to the frame's payload, as its channel reads it.
    * A result or a failure that lacks a member its schema requires
-   * (`CHANNEL_PAYLOADS`) rejects, as a `XynologError` coded `error` naming
+   * (`CHANNEL_PAYLOADS`) rejects, as a `TransportError` coded `error` naming
    * the member; a failure's code that is none CommandError recognizes is
    * read as absent, and a failure read with no code is `bus.rejected`, in the
    * failure's words. So does a reply its transport refused that carries the
@@ -423,7 +423,7 @@ export class Bus {
       ),
       map((refused) => ({
         ok: false as const,
-        error: new XynologError(notTheFrames(refused), 'error', {
+        error: new TransportError(notTheFrames(refused), 'error', {
           channel: refused.refusal.channel,
           correlationId,
         }),
@@ -439,7 +439,7 @@ export class Bus {
           return 'fault' in read
             ? {
                 ok: false as const,
-                error: new XynologError(
+                error: new TransportError(
                   notTheChannels(resultChannel, read.fault),
                   'error',
                   {
@@ -459,7 +459,7 @@ export class Bus {
           if ('fault' in read) {
             return {
               ok: false as const,
-              error: new XynologError(
+              error: new TransportError(
                 notTheChannels(failureChannel, read.fault),
                 'error',
                 {

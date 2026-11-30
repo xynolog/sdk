@@ -55,6 +55,12 @@ export interface RetryFacts {
    * none, as a row of protocol/specs/src/retry/cases.json that omits it states.
    */
   keyed?: boolean;
+  /**
+   * The code the request failed with, as its error carries it: a
+   * `RequestFailureCode` (`requestFailureCode`). Only the follow rule has an
+   * answer for it.
+   */
+  code?: string;
 }
 
 export interface RetryRule {
@@ -122,11 +128,6 @@ const transport: RetryRule = {
   },
 };
 
-/**
- * Every rule, and the only way to reach one.
- *
- * Frozen and exhaustive on purpose — see the census-gate note above.
- */
 const refresh: RetryRule = {
   name: 'refresh',
   rationale:
@@ -152,4 +153,27 @@ const refresh: RetryRule = {
   },
 };
 
-export const RETRY_RULES = Object.freeze({ boot, job, refresh, transport });
+const follow: RetryRule = {
+  name: 'follow',
+  rationale:
+    "A job's follower's ask for the job's status, asked about the code the ask failed " +
+    'with. Asking again is how a follower that heard nothing learns how its job ended, so ' +
+    'a failure that may pass is asked again at the next poll: a reply that did not come in ' +
+    'time, an answering service not yet connected, a limit, a gateway that could not be ' +
+    'reached. Any other ends the follower with its code, never the job: asking again cannot ' +
+    'mend it, and a follower that asked forever would never say so.',
+  retryable: ({ code }) => SETS.follow.codes.some((asked) => asked === code),
+};
+
+/**
+ * Every rule, and the only way to reach one.
+ *
+ * Frozen and exhaustive on purpose — see the census-gate note above.
+ */
+export const RETRY_RULES = Object.freeze({
+  boot,
+  follow,
+  job,
+  refresh,
+  transport,
+});

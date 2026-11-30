@@ -12,9 +12,9 @@
  * are constructed by the caller from their own package.
  *
  * `APIError`, the HTTP transport's error class, is re-exported with the
- * adapters. Catch on `XynologError` (exported below) and route on
- * `err.code`; reach for the transport-specific class only when you're
- * already in HTTP-aware code.
+ * adapters. Catch on `XynologError` (exported below) and route on the code
+ * its class carries (`errorCodeOf`, or `err.code` once narrowed); reach for
+ * the transport-specific class only when you're already in HTTP-aware code.
  *
  * ```ts
  * import { XynologClient, HttpTransport, HttpContentTransport } from '@xynolog/sdk';
@@ -153,6 +153,8 @@ export type {
   // Transport-neutral error-code vocabulary (route on `error.code`).
   TransportErrorCode,
   BusRequestErrorCode,
+  RequestFailureCode,
+  DelegationFailureCode,
   XynologSessionErrorCode,
 } from '@xynolog/core';
 export {
@@ -165,11 +167,16 @@ export {
   jobId,
   resourceId,
   userId,
-  // Unified error base — every Xynolog-thrown error extends this.
+  // Unified error base — every Xynolog-thrown error extends this, and the
+  // code of one that carries a code.
   XynologError,
+  errorCodeOf,
+  // A transport's failure, which carries its `TransportErrorCode`.
+  TransportError,
   // Bus-mediated command error — re-exported for catch-convenience (defined in
-  // @xynolog/core next to `Bus`).
+  // @xynolog/core next to `Bus`), and the code a failed request carries.
   BusRequestError,
+  requestFailureCode,
   // What a read of a channel gives in place of a frame whose payload is not
   // the channel's (defined in @xynolog/core next to `Bus`): a reader of
   // `client.bus` tells one apart with `instanceof`.
@@ -281,7 +288,7 @@ export {
   createSessionSignals,
   type SessionSignals,
 } from './session/session-signals';
-export { XynologSessionError } from './session/errors';
+export { UnknownKbError, XynologSessionError } from './session/errors';
 export { getBrowser, type GetBrowserOptions } from './session/registry';
 export {
   type SessionStorage,

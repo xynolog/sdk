@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.Timings
@@ -23,6 +24,7 @@ import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
+import xynolog.errors.UnknownKbError
 import xynolog.http.tokenFor
 import xynolog.session.OpenedSession
 import xynolog.storage.MemoryStorage
@@ -126,6 +128,19 @@ class RegistryTest {
             browser.signIn(KB_A, tokens("r2"))
             assertEquals("r2" to null, checkNotNull(storedSession(storage, KB_A)).let { it.refresh to it.personKey })
             for (key in keptForJo) assertNull(storage.get(key), key)
+        }
+    }
+
+    @Test
+    fun signingInToAnIdTheRegistryHoldsNoEntryOfIsRefusedAndKeepsNothing() = runBlocking {
+        val world = World().with(kbOfA())
+        world.browser().use { browser ->
+            live(browser)
+            val refused = assertThrows(UnknownKbError::class.java) { runBlocking { browser.signIn("kb-gone", tokens("r2")) } }
+            assertEquals("kb-gone", refused.kbId)
+            assertNull(storedSession(world.storage, "kb-gone"))
+            assertEquals(listOf(kbOfA()), browser.kbs.value)
+            assertEquals(KB_A, browser.activeKbId.value)
         }
     }
 

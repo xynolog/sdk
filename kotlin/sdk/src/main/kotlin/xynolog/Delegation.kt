@@ -66,9 +66,10 @@ public data class JobCompleted<out C : JobCompleteCommand>(public val data: C) :
  * way, once: awaited, it gives the job's completion; collected, it gives every
  * event of the job, the completion's the last of them, and ends. A job that
  * does not complete is a failure, thrown where the completion would have been
- * given. Nothing is sent until it is first awaited or collected, and its
- * caller abandons it by cancelling what awaits or collects it: the job goes
- * on, and is followed no more.
+ * given: a `JobError`, a `BusRequestError` or a `TransportError`, whose
+ * `reason` is a `DelegationFailureCode`. Nothing is sent until it is first
+ * awaited or collected, and its caller abandons it by cancelling what awaits
+ * or collects it: the job goes on, and is followed no more.
  */
 public class Delegation<C : JobCompleteCommand> internal constructor(private val following: Running<JobEvent<C>>) : Flow<JobEvent<C>> {
     /** The job's completion. */

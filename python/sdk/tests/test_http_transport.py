@@ -17,6 +17,7 @@ import httpx
 import pytest
 from aio import run, soon
 from gateway_server import Answer, GatewayServer, Recording
+from told import transport_error
 
 from xynolog.bus import request
 from xynolog.channels import BRIDGED_CHANNELS, RESOURCE_SCOPED_CHANNELS
@@ -65,7 +66,7 @@ async def opened(transport: HttpTransport) -> None:
 
 
 def test_a_frame_is_delivered_with_what_is_beside_its_payload_and_what_is_not_a_frame_is_refused() -> None:
-    async def scenario() -> tuple[list[Frame | FrameRefusal], list[XynologError]]:
+    async def scenario() -> tuple[list[Frame | FrameRefusal], list[TransportError]]:
         async with (
             GatewayServer() as gateway,
             HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=CHANNELS, timing=QUICK) as transport,
@@ -97,7 +98,7 @@ def test_a_frame_is_delivered_with_what_is_beside_its_payload_and_what_is_not_a_
             gateway.send("e-7", {"channel": 7, "payload": {"resourceId": "res-1"}})
             gateway.send("e-8", {"channel": "beckon:focus", "payload": {"resourceId": "res-1", "annotationId": "a-3"}})
             delivered = [await soon(anext(frames)) for _ in range(4)]
-            told = [await soon(anext(failures)) for _ in range(4)]
+            told = [transport_error(await soon(anext(failures))) for _ in range(4)]
             assert transport.state.value == "open", "the stream goes on"
         assert [frame async for frame in frames] == []
         return delivered, told
@@ -293,7 +294,7 @@ def test_a_stream_that_cannot_open_is_tried_again_and_a_token_that_changes_reach
             async with HttpTransport(gateway.origin, token=token, channels=CHANNELS, timing=QUICK) as transport:
                 failures = transport.failures()
                 await soon(reached(transport.state, lambda state: state == "reconnecting"))
-                refused = await soon(anext(failures))
+                refused = transport_error(await soon(anext(failures)))
                 await opened(transport)
                 token.set("second")
                 await soon(transport.emit("beckon:focus", {"resourceId": "res-1"}))

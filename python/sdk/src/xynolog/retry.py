@@ -16,10 +16,11 @@ from typing import Final, final
 
 from xynolog._retry_rules import RULES
 from xynolog.errors import XynologError
-from xynolog.types import RetryBudget
+from xynolog.types import RequestFailureCode, RetryBudget
 
 __all__ = [
     "BOOT",
+    "FOLLOW",
     "JOB",
     "REFRESH",
     "RETRY_RULES",
@@ -35,12 +36,14 @@ __all__ = [
 @final
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RetryFacts:
-    """What is known of a failure when someone asks whether to try again. A status or method not stated is `None`."""
+    """What is known of a failure when someone asks whether to try again. A status, method or code not stated is `None`."""
 
     status: int | None = None
     method: str | None = None
     keyed: bool = False
     """Whether the request carries an `Idempotency-Key`. Not stated is no key, as the table reads a row that omits it."""
+    code: RequestFailureCode | None = None
+    """The code the request failed with, which only `FOLLOW` is asked about."""
 
 
 @final
@@ -107,7 +110,18 @@ retried job takes its units up where their cursors stand. A worker that
 classes a failure it was given a status for asks this rule whether it is
 `transient` (`FailureClass`)."""
 
-RETRY_RULES: Final[Mapping[str, RetryRule]] = MappingProxyType({rule.name: rule for rule in (BOOT, JOB, REFRESH, TRANSPORT)})
+
+def _follow(facts: RetryFacts) -> bool:
+    return facts.code is not None and facts.code in RULES.follow.codes
+
+
+FOLLOW: Final = RetryRule("follow", _follow)
+"""A job's follower's ask for the job's status (`job:status-requested`), asked
+about the code the ask failed with: one of the table's `follow.codes` is asked
+again at the follower's next poll, and any other ends the follower with it,
+never the job (`protocol/contract/JOBS.md` § Following a job)."""
+
+RETRY_RULES: Final[Mapping[str, RetryRule]] = MappingProxyType({rule.name: rule for rule in (BOOT, FOLLOW, JOB, REFRESH, TRANSPORT)})
 """Every rule this SDK keeps, by its name in the table."""
 
 _WHOLE_SECONDS: Final = re.compile(r"[0-9]+", re.ASCII)

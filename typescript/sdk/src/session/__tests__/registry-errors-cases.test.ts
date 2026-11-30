@@ -30,7 +30,7 @@ import {
   map,
   toArray,
 } from 'rxjs';
-import { BRIDGED_CHANNELS, XynologError, resourceId } from '@xynolog/core';
+import { BRIDGED_CHANNELS, TransportError, resourceId } from '@xynolog/core';
 import type {
   AccessToken,
   NewKnowledgeBase,
@@ -79,8 +79,8 @@ function sayAll(
   session: XynologSession,
   transport: FaultyTransport,
   entries: readonly SaidItem[],
-): XynologError[] {
-  return entries.map((entry): XynologError => {
+): (XynologSessionError | TransportError)[] {
+  return entries.map((entry): XynologSessionError | TransportError => {
     if ('own' in entry) {
       const own = new XynologSessionError(
         entry.own as XynologSessionErrorCode,
@@ -90,7 +90,7 @@ function sayAll(
       sayOn(session, own);
       return own;
     }
-    const failure = new XynologError(
+    const failure = new TransportError(
       entry.message,
       entry.transport as TransportErrorCode,
     );
@@ -108,11 +108,14 @@ function sayAll(
 function scripted(row: CasesItem): {
   factory: SessionFactory;
   transports: Map<XynologSession, FaultyTransport>;
-  sayings: Map<XynologSession, XynologError[]>;
+  sayings: Map<XynologSession, (XynologSessionError | TransportError)[]>;
   handed: (string | null)[];
 } {
   const transports = new Map<XynologSession, FaultyTransport>();
-  const sayings = new Map<XynologSession, XynologError[]>();
+  const sayings = new Map<
+    XynologSession,
+    (XynologSessionError | TransportError)[]
+  >();
   const handed: (string | null)[] = [];
   const factory: SessionFactory = ({ kb, storage }) => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });

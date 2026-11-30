@@ -10,14 +10,15 @@ import xynolog.identifiers.JobId
 import xynolog.types.CommandErrorCode
 import xynolog.types.FailureClass
 
-/** A failure of the SDK's, under a code of protocol/specs/src/errors/codes.json. */
+/**
+ * A failure of the SDK's. Each failure of protocol/specs/src/errors/codes.json
+ * carries its code, as `code` and as its vocabulary's `reason`; a caller's
+ * mistake, `UnknownKbError`, carries none.
+ */
 public sealed class XynologError(
     /** What failed, as it is said. */
     override val message: String,
 ) : Exception(message) {
-    /** The code, as every SDK spells it. */
-    public abstract val code: String
-
     /** How long the failure said to wait before trying again, when it said so. */
     public open val retryAfterMs: Long? get() = null
 }
@@ -31,7 +32,8 @@ public class TransportError(
     public val status: Int? = null,
     override val retryAfterMs: Long? = null,
 ) : XynologError(message) {
-    override val code: String get() = reason.code
+    /** The code, as every SDK spells it. */
+    public val code: String get() = reason.code
 
     internal companion object {
         /** A server's refusal, under the code its status fails with. */
@@ -51,7 +53,8 @@ public class BusRequestError(
     /** The payload of the failure frame the request was answered with, as its channel's reader reads it, when it was answered with one. */
     public val failure: JsonObject? = null,
 ) : XynologError(message) {
-    override val code: String get() = reason.code
+    /** The code, as every SDK spells it. */
+    public val code: String get() = reason.code
 
     internal companion object {
         /**
@@ -94,7 +97,8 @@ public class SignInError(
     /** The HTTP status the issuer answered, when it answered. */
     public val status: Int? = null,
 ) : XynologError(message) {
-    override val code: String get() = reason.code
+    /** The code, as every SDK spells it. */
+    public val code: String get() = reason.code
 }
 
 /** A failure that makes a session itself unusable. A request's own failure stays with its caller. */
@@ -105,7 +109,8 @@ public class SessionError(
     /** The knowledge base whose session it is. */
     public val kbId: String,
 ) : XynologError(message) {
-    override val code: String get() = reason.code
+    /** The code, as every SDK spells it. */
+    public val code: String get() = reason.code
 }
 
 /** A followed job that ended without its result: it failed, was cancelled, or stalled. */
@@ -119,7 +124,8 @@ public class JobError @JvmExposeBoxed constructor(
     /** What kind of failure its worker said it was, when it said: a provider that would not answer, or a job that broke. */
     public val failureClass: FailureClass?,
 ) : XynologError(message) {
-    override val code: String get() = reason.code
+    /** The code, as every SDK spells it. */
+    public val code: String get() = reason.code
 }
 
 /**
@@ -132,7 +138,8 @@ public class IdentityUnverifiableError(
     public val reason: IdentityUnverifiableReason,
     message: String,
 ) : XynologError(message) {
-    override val code: String get() = reason.code
+    /** The code, as every SDK spells it. */
+    public val code: String get() = reason.code
 }
 
 /** A span no annotation was built of: it is not the text's, or, for a PDF, is nowhere on its pages. */
@@ -141,5 +148,17 @@ public class SpanRefusedError(
     public val reason: SpanRefusal,
     message: String,
 ) : XynologError(message) {
-    override val code: String get() = reason.code
+    /** The code, as every SDK spells it. */
+    public val code: String get() = reason.code
 }
+
+/**
+ * A registry was asked to activate, or sign in to, a knowledge base it holds
+ * no entry of, `kbId`. An id is all it was given, and an entry is an address
+ * and a session, which only a sign-in brings: it refuses, and changes nothing
+ * it holds or keeps. A caller's mistake, so it carries no code.
+ */
+public class UnknownKbError(
+    /** The id the registry holds no entry of. */
+    public val kbId: String,
+) : XynologError("The registry holds no knowledge base $kbId: only a sign-in registers one")

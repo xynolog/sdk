@@ -61,6 +61,7 @@ impl AgentSignInError {
             },
             method: Some("GET"),
             keyed: false,
+            code: None,
         }
     }
 }

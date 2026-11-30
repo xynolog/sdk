@@ -304,6 +304,39 @@ the coming release's, and gathers its changes as they land.
   statuses and methods.
 - `client_assertion::JWT_BEARER` and `LIFETIME_SECONDS` are generated from
   `session/client-assertion-cases.json`. Their values are unchanged.
+- Protocol is pinned at protocol#134:
+  - `types::RequestFailureCode` (a `BusRequestErrorCode` or a
+    `TransportErrorCode`) is why a request failed, and
+    `types::DelegationFailureCode` (one of those, or a `JobErrorCode`) is why
+    a delegated job's follower ended without its result. Each has a variant
+    per vocabulary, reads and writes as the code's text, and is `From` each
+    vocabulary's code. `XynologError::request_failure_code` and
+    `delegation_failure_code` read them from an error.
+  - `retry::FOLLOW`, the table's `follow` rule, which `RETRY_RULES` holds, is
+    asked about `RetryFacts`'s new `code`. `RetryRules` requires `follow`.
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at its next `job_status_poll` only when `FOLLOW` names the code
+    (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`, `unavailable`).
+    Any other failure ends `mark.delegate` and `yield_.delegate` with that
+    bus or transport error, and the job is not cancelled. It used to ask
+    again after any failure.
+  - **Breaking:** `XynologBrowser::set_active_kb` and `sign_in` refuse an id
+    the registry holds no entry of with `XynologError::UnknownKb`, an
+    `errors::UnknownKbError` that names it (`kb_id`) and has no code, and
+    change nothing it holds or keeps. `set_active_kb` used to store the id
+    as the active one and build no session, and `sign_in` kept tokens for
+    it.
+  - **Breaking:** `XynologError` has the variant `UnknownKb`, so a match on
+    it names one more, and `XynologError::code()` is gone: each variant that
+    has a code carries it (`error.code`), and `request_failure_code()` and
+    `delegation_failure_code()` read a request's and a follower's.
+  - **Breaking:** `RetryFacts` has a `code` member, so a struct literal of it
+    states one, and `RETRY_RULES` is an array of five.
+  - **Breaking:** `types::BrowseFilesResponse` is gone, as it is from
+    Protocol. `browse.files` returns `BrowseDirectoryResultResponse`, which
+    now refuses a member its schema does not state.
+  - **Breaking:** `BrowsePanelOpenEvent` carries an optional `anchor_rect`,
+    and so no longer derives `Eq` and `Hash`.
 
 ## 0.8.1
 

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import xynolog.Spec
+import xynolog.codeOf
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
 import xynolog.errors.TransportError
@@ -115,7 +116,7 @@ private suspend fun waitedFor(last: XynologError, heard: List<SessionError>, sig
         eventually("a refusal for lack of permission is said through the signals") { signals.permissionDenied.value != null }
         heard.toList()
     }
-    else -> throw AssertionError("a case's last said is ${last.code}, whose effect no case says")
+    else -> throw AssertionError("a case's last said is ${codeOf(last)}, whose effect no case says")
 }
 
 /**

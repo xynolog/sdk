@@ -19,7 +19,7 @@
 
 import { BehaviorSubject, type Observable } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
-import type { XynologError } from './errors';
+import type { TransportError } from './errors';
 import { KeptForFirstReader } from './kept-for-first-reader';
 import type { BaseUrl } from './branded-types';
 import { baseUrl as makeBaseUrl } from './branded-types';
@@ -110,14 +110,14 @@ export function retryKeyOf(
 export class FaultyTransport implements ITransport {
   readonly baseUrl: BaseUrl = makeBaseUrl('faulty://simulator');
   readonly state$ = new BehaviorSubject<ConnectionState>('open');
-  private readonly failures = new KeptForFirstReader<XynologError>();
+  private readonly failures = new KeptForFirstReader<TransportError>();
   /**
    * The failures `fail` reports. Of those reported before its first reader,
    * the latest `ERRORS_KEPT_FOR_FIRST_READER_COUNT` are kept for it, in the
    * order reported; what is still kept when the transport is disposed is
    * dropped.
    */
-  readonly errors$: Observable<XynologError> = this.failures.said$;
+  readonly errors$: Observable<TransportError> = this.failures.said$;
 
   /** Every request-channel emit, in order — the L2 accounting surface. */
   readonly requestLog: RequestLogEntry[] = [];
@@ -167,7 +167,7 @@ export class FaultyTransport implements ITransport {
    * Report `error` on `errors$`, as a transport reports a request the
    * gateway refused. A disposed transport reports nothing.
    */
-  fail(error: XynologError): void {
+  fail(error: TransportError): void {
     this.failures.say(error);
   }
 

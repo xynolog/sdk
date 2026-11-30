@@ -16,12 +16,13 @@ let python_wrapped =
    stream closed peer peer an timer peer reply gateway an gateway closed the \
    wait request emit emit emit an emit reply the closed."
 
-let entry ?(docs = "Docs.") ?override name value =
-  Printf.sprintf {|{"name":%s,"value":%s,"docs":%s%s}|} (Text.quoted name) value
-    (Text.quoted docs)
-    (Option.fold ~none:""
-       ~some:(fun place -> {|,"override":|} ^ Text.quoted place)
-       override)
+let entry ?(docs = "Docs.") ?record ?member name value =
+  let stated key =
+    Option.fold ~none:"" ~some:(fun place ->
+        Printf.sprintf {|,%s:%s|} (Text.quoted key) (Text.quoted place))
+  in
+  Printf.sprintf {|{"name":%s,"value":%s,"docs":%s%s%s}|} (Text.quoted name)
+    value (Text.quoted docs) (stated "record" record) (stated "member" member)
 
 let budget attempts initial max =
   Printf.sprintf {|{"attempts":%d,"initialDelayMs":%d,"maxDelayMs":%d}|}
@@ -29,12 +30,12 @@ let budget attempts initial max =
 
 let entries =
   [
-    entry ~docs:go_wrapped ~override:"transport" "lingerMs" "1000";
-    entry ~docs:python_wrapped ~override:"transport" "emitRetry"
+    entry ~docs:go_wrapped ~record:"transport" "lingerMs" "1000";
+    entry ~docs:python_wrapped ~record:"transport" "emitRetry"
       (budget 4 1000 4000);
     entry ~docs:"Counted, */ even." "seenEventIdsCount" "512";
-    entry ~docs:"Silent." ~override:"client" "jobSilenceMs" "10000";
-    entry ~docs:"Hovered." ~override:"hoverDwell.delay" "hoverDelayMs" "150";
+    entry ~docs:"Silent." ~record:"client" "jobSilenceMs" "10000";
+    entry ~docs:"Hovered." ~member:"hoverDwell.delay" "hoverDelayMs" "150";
   ]
 
 let table entries =
@@ -98,8 +99,7 @@ let rules =
           (List.map
              (fun (e : Timing.Table.entry) -> (e.name, e.value))
              (derived (table entries))));
-    case "an entry is in the record its override names, and in no other"
-      (fun () ->
+    case "an entry is in the record it names, and in no other" (fun () ->
         let t = derived (table entries) in
         Alcotest.(check (list (pair string (list string))))
           "records"

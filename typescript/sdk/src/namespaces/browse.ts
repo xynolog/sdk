@@ -609,7 +609,7 @@ export class BrowseNamespace implements IBrowseNamespace {
   async files(
     dirPath?: string,
     sort?: components['schemas']['BrowseDirectoryRequest']['sort'],
-  ): Promise<components['schemas']['BrowseFilesResponse']> {
+  ): Promise<components['schemas']['BrowseDirectoryResultResponse']> {
     return (
       await this.wire.request(
         'browse:directory-requested',

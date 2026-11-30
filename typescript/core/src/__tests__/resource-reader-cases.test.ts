@@ -10,7 +10,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { XynologError } from '../errors';
+import { TransportError } from '../errors';
 import type { ResourceDescriptor } from '../graph';
 import { faultOf } from '../required';
 import {
@@ -43,8 +43,8 @@ function refusedNamingRepresentations(
   } catch (thrown) {
     refusal = thrown;
   }
-  expect(refusal, why).toBeInstanceOf(XynologError);
-  if (refusal instanceof XynologError) {
+  expect(refusal, why).toBeInstanceOf(TransportError);
+  if (refusal instanceof TransportError) {
     expect(refusal.code, why).toBe('error');
     expect(refusal.message, why).toContain('representations');
   }

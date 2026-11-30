@@ -1,7 +1,8 @@
 (* Go types from Protocol's schemas as [Typing] reads them, for the Go SDK's
    package api: a struct per object, a named string, integer or boolean per
    enumeration, with a constant per value, an alias per named string, list or
-   map, and a union per [oneOf] or [anyOf]. A field is a pointer where its
+   map, a named string per code of several vocabularies, made from a code of
+   each, and a union per [oneOf] or [anyOf]. A field is a pointer where its
    schema leaves it out or admits null, but one of any type, which holds nil
    itself. It spells what [Typing] decides, and refuses a form Go has no
    spelling for.
@@ -221,8 +222,8 @@ and type_of st what (ty : T.ty) =
       named (snd (Code_names.named vocabulary))
   | T.Scalar (T.Code vocabularies) ->
       refuse
-        "%s: a code of several vocabularies (%s), which this writer does not \
-         write"
+        "%s: a code of several vocabularies (%s) in place, which no schema \
+         names a type of"
         what
         (String.concat ", " vocabularies)
   | T.Scalar T.Boolean -> named "bool"
@@ -253,6 +254,8 @@ and declaration st name ~parameters (form : T.form) doc =
       refuse "%s: a generic schema other than a struct of members" name
   | T.Union u -> union_declaration st name u doc
   | T.Enum { base; values; docs } -> enumeration name base values docs doc
+  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
+      several_vocabularies name vocabularies doc
   | T.Alias ((T.Scalar _ | T.List _) as ty) ->
       [ G.Aliases { doc; specs = [ (name, type_of st name ty) ] } ]
   | T.Empty { rest = T.Open | T.Of _; none = false } ->
@@ -278,6 +281,28 @@ and declaration st name ~parameters (form : T.form) doc =
         G.Type { params = []; doc; name; def = G.Is (map_of st name key value) };
       ]
   | T.Alias _ | T.Identifier _ | T.Json -> shape name
+
+(* A code of several vocabularies, written as each vocabulary is
+   (go/api/errorcodes_gen.go): a named string, read and written as the
+   code's text. Its values are the vocabularies' codes, which share none: it
+   is made from a code of each by [<name>Of<Vocabulary>], and a reader holds
+   one it reads to them by the required table. *)
+and several_vocabularies name vocabularies doc =
+  G.Type { params = []; doc; name; def = G.Is string_ }
+  :: List.map
+       (fun vocabulary ->
+         let member = snd (Code_names.named vocabulary) in
+         G.func
+           ~doc:
+             (G.prose
+                (Printf.sprintf "%sOf%s is code, a code of %s, as a %s." name
+                   (Naming.variant vocabulary)
+                   vocabulary name))
+           ~params:[ ("code", named member) ]
+           ~results:(G.Unnamed [ named name ])
+           (name ^ "Of" ^ Naming.variant vocabulary)
+           (G.Block [ G.Return [ G.Convert (named name, G.Name "code") ] ]))
+       vocabularies
 
 (* A map whose keys are each a [key], where it says. *)
 and map_of st what key value =

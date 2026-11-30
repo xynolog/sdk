@@ -33,6 +33,7 @@ import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
+import xynolog.errors.UnknownKbError
 import xynolog.errors.XynologError
 import xynolog.http.waitFor
 import xynolog.identifiers.ResourceId
@@ -159,7 +160,10 @@ private class Live(val opened: OpenedSession, val signals: SessionSignals, val r
  * One session is live at a time, the active knowledge base's. Making another
  * active closes it first: its readers see no session, then the new one.
  * Activations take turns, and one that was overtaken while it waited does
- * nothing. `sessionActivating` is true while one is under way.
+ * nothing. `sessionActivating` is true while one is under way. It activates
+ * only a knowledge base it holds an entry of: any other id is refused with an
+ * `UnknownKbError`, and nothing it holds or keeps changes, since only a
+ * sign-in adds an entry.
  *
  * Look up by address, verify by did. A sign-in lands on the entry, among those
  * at the address, whose did is the one the knowledge base reported, or on a
@@ -323,11 +327,19 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
         return if (isTokenExpired(stored.access, System.currentTimeMillis() / 1000.0)) KbSessionStatus.Expired else KbSessionStatus.Authenticated
     }
 
-    /** Make a knowledge base the active one, or none. Returns once its session is up, or once it is known there will be none. */
-    public suspend fun setActiveKb(kbId: String?): Unit = setActive(kbId)
+    /**
+     * Make a knowledge base the active one, or none. Returns once its session
+     * is up, or once it is known there will be none. Throws `UnknownKbError`
+     * for an id the registry holds no entry of, and changes nothing: only a
+     * sign-in adds an entry.
+     */
+    public suspend fun setActiveKb(kbId: String?) {
+        if (kbId != null) held(kbId)
+        setActive(kbId)
+    }
 
     /** `setActiveKb`, for Java. */
-    public fun setActiveKbFuture(kbId: String?): CompletableFuture<Unit> = scope.futureOf { setActive(kbId) }
+    public fun setActiveKbFuture(kbId: String?): CompletableFuture<Unit> = scope.futureOf { setActiveKb(kbId) }
 
     /**
      * Keep new tokens for a registered knowledge base and bring its session up
@@ -335,10 +347,12 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
      * sign-in names nobody until its gateway names them, so, as forgetting a
      * saved sign-in does, what a client kept there for the person the replaced
      * one named is deleted: after the session it already had closed, so
-     * nothing it wrote as it closed is left.
+     * nothing it wrote as it closed is left. Throws `UnknownKbError` for an id
+     * the registry holds no entry of, and keeps nothing.
      */
     public suspend fun signIn(kbId: String, session: StoredSession) {
         if (closing) return
+        held(kbId)
         // A session it already has is on the old tokens: it is closed, and the one built next reads the new ones.
         replaceSignIn(storage, kbId, session) { if (activeKbIdHeld.value == kbId) takeSession()?.end() }
         setActive(kbId)
@@ -502,6 +516,11 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
                 synchronized(lock) { if (taskFailure == null) taskFailure = failure }
             }
         }
+    }
+
+    /** Refuse an id the registry holds no entry of: an id is all it is given, and an entry is an address and a session, which only a sign-in brings. */
+    private fun held(kbId: String) {
+        if (kbsHeld.value.none { it.id == kbId }) throw UnknownKbError(kbId)
     }
 
     private fun putKbs(kbs: List<KnowledgeBase>) {

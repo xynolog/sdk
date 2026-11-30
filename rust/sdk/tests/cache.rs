@@ -455,7 +455,9 @@ async fn b13a_the_answer_of_a_fetch_a_removal_let_go_of_is_not_written() {
         panic!("the removed key is failed");
     };
     assert_eq!(
-        gone.downcast_ref::<XynologError>().map(XynologError::code),
+        gone.downcast_ref::<XynologError>()
+            .and_then(XynologError::request_failure_code)
+            .map(|code| code.as_str()),
         Some("bus.not-found")
     );
     tokio::time::sleep(SAVE_DEBOUNCE * 2).await;
@@ -1011,7 +1013,8 @@ async fn b16_a_disposed_cache_asks_nothing_and_a_one_shot_read_of_it_fails_as_cl
     assert_eq!(
         refusal
             .downcast_ref::<XynologError>()
-            .map(XynologError::code),
+            .and_then(XynologError::request_failure_code)
+            .map(|code| code.as_str()),
         Some("bus.closed")
     );
     settle().await;

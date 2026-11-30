@@ -14,7 +14,7 @@ import {
   BRIDGED_CHANNELS,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
-  XynologError,
+  errorCodeOf,
   accessToken,
   annotationId,
   baseUrl,
@@ -86,12 +86,13 @@ const isTransportTiming = (name: string): name is keyof TransportTiming =>
 function failure(error: unknown): components['schemas']['ConformanceFailure'] {
   const detail =
     error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  if (!(error instanceof XynologError)) return { detail };
+  const code = errorCodeOf(error);
+  if (code === undefined) return { detail };
   const status = (error as { status?: unknown }).status;
   const failureClass =
     error instanceof JobFailedError ? error.failureClass : undefined;
   return {
-    code: error.code,
+    code,
     ...(typeof status === 'number' && status > 0 ? { status } : {}),
     ...(failureClass === undefined ? {} : { failureClass }),
     detail,

@@ -21,7 +21,7 @@ from spec import SPEC, JsonObject, objects, read, strings, text
 from xynolog import timing
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import XynologClient
-from xynolog.errors import XynologError
+from xynolog.errors import BusRequestError, JobError, TransportError, XynologError
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId
 from xynolog.model import WireModel, written
@@ -211,7 +211,7 @@ def wire(held: object) -> JsonValue:
     """What a state holds, as the wire writes it. An error is its code and its message."""
     if isinstance(held, WireModel):
         return written(held)
-    if isinstance(held, XynologError):
+    if isinstance(held, JobError | BusRequestError | TransportError):
         return {"code": held.code, "message": held.message}
     if held is None or isinstance(held, str | bool | int | float):
         return held

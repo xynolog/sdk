@@ -35,7 +35,7 @@ import type { EventMap } from './bus-protocol';
 import type { BusEnvelope, BusFrame } from './event-bus';
 import type { EventBus } from './event-bus';
 import type { Refused } from './bus';
-import type { XynologError } from './errors';
+import type { TransportError } from './errors';
 import type { AnchoredTextAnswer } from './pdf-anchoring';
 
 type GetResourceResponse = components['schemas']['GetResourceResponse'];
@@ -175,7 +175,7 @@ export interface ITransport {
    * Stream of transport-level errors surfaced from typed-wire methods or
    * other transport-mediated round-trips, just before they're thrown to
    * the caller, and of each line the stream carried that names no reader.
-   * Each emission is a `XynologError` (or subclass — HTTP emits `APIError`
+   * Each emission is a `TransportError` (or subclass — HTTP emits `APIError`
    * for a refusal, other transports emit whatever subclass is
    * appropriate). Consumers can subscribe for global error handling
    * (e.g. surfacing 401/403 as modals, logging) without wrapping every
@@ -185,7 +185,7 @@ export interface ITransport {
    * `ERRORS_KEPT_FOR_FIRST_READER_COUNT` are kept for it, in the order met
    * (protocol/contract/TRANSPORT-CONTRACT.md § Failures).
    */
-  readonly errors$: Observable<XynologError>;
+  readonly errors$: Observable<TransportError>;
 
   dispose(): void;
 }

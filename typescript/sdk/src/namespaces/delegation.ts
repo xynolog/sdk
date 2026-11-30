@@ -2,15 +2,15 @@ import { merge } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
 import type {
   ClientTiming,
+  DelegationFailureCode,
   EventBus,
   EventMap,
   ITransport,
   JobId,
   ResourceId,
-  TransportErrorCode,
   components,
 } from '@xynolog/core';
-import { Bus, XynologError } from '@xynolog/core';
+import { Bus, TransportError } from '@xynolog/core';
 import { DelegationObservable, type JobCompletion } from '../awaitable';
 import { GenerationStallError } from './generation-stall';
 import {
@@ -40,7 +40,9 @@ export interface DelegatedVerb<C extends JobCompletion> {
 
 /**
  * Creates a job and follows it to its end: the one driver behind
- * `mark.delegate` and `yield.delegate`.
+ * `mark.delegate` and `yield.delegate`. A follower that ends without its
+ * result errors with an error whose code is a `DelegationFailureCode`: how
+ * the job ended, or why a request of the follower failed.
  *
  * It sends `job:create` with the description given, gives the queue's answer
  * as the `created` event, then gives the job's `job:report-progress` /
@@ -89,9 +91,9 @@ export function delegated<C extends JobCompletion>(
     const completed = (completion: C | undefined, from: string) => {
       if (completion === undefined) {
         subscriber.error(
-          new XynologError(
+          new TransportError(
             `${from} is not a completed ${verb.jobType} job's`,
-            'error' satisfies TransportErrorCode,
+            'error' satisfies DelegationFailureCode,
           ),
         );
         return;

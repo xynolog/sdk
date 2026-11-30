@@ -52,7 +52,7 @@ import {
   REFRESH_RETRY,
   SignInError,
   type AccessToken,
-  type XynologError,
+  type TransportError,
 } from '@xynolog/core';
 import {
   SESSION_PREFIX_RE,
@@ -116,8 +116,10 @@ function newSession(overrides?: Partial<XynologSessionConfig>): XynologSession {
  * what went wrong, its own errors and its transport's alike. A session takes
  * no callback for them.
  */
-function saidBy(session: XynologSession): XynologError[] {
-  const said: XynologError[] = [];
+function saidBy(
+  session: XynologSession,
+): (XynologSessionError | TransportError)[] {
+  const said: (XynologSessionError | TransportError)[] = [];
   session.errors$.subscribe((error) => said.push(error));
   return said;
 }

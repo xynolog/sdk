@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.future.await
 import xynolog.Tables
+import xynolog.errors.RequestFailureCode
 import xynolog.errors.XynologError
 import xynolog.telemetry.futureOf
 import xynolog.types.RetryBudget
@@ -17,10 +18,16 @@ import kotlin.random.Random
 
 /**
  * What a retry rule is asked about a failure: the status its answer had, the
- * request's method, and whether the request carries an `Idempotency-Key`. A
- * status or method not stated is null.
+ * request's method, whether the request carries an `Idempotency-Key`, and the
+ * code it failed with, which only `FOLLOW` is asked about. A status, method or
+ * code not stated is null.
  */
-public data class RetryFacts(public val status: Int? = null, public val method: String? = null, public val keyed: Boolean)
+public data class RetryFacts(
+    public val status: Int? = null,
+    public val method: String? = null,
+    public val keyed: Boolean,
+    public val code: RequestFailureCode? = null,
+)
 
 /** Which failures one context tries again (protocol/specs/src/retry/cases.json). A 401 is in none: a refused credential is renewed, never retried. */
 public class RetryRule internal constructor(
@@ -62,8 +69,16 @@ public val REFRESH: RetryRule = RetryRule("refresh") {
     if (it.status == null) rule.noResponse else it.status.toLong() in rule.statuses || it.status >= rule.statusFrom
 }
 
+/**
+ * A job's follower's ask for the job's status (`job:status-requested`), asked
+ * about the code the ask failed with: one of the table's `follow.codes` is
+ * asked again at the follower's next poll, and any other ends the follower
+ * with it, never the job (protocol/contract/JOBS.md, Following a job).
+ */
+public val FOLLOW: RetryRule = RetryRule("follow") { it.code != null && it.code in Tables.RETRY_RULES.follow.codes }
+
 /** Every rule this SDK keeps, by its name in the table. */
-public val RETRY_RULES: Map<String, RetryRule> = listOf(BOOT, REFRESH, TRANSPORT).associateBy { it.name }
+public val RETRY_RULES: Map<String, RetryRule> = listOf(BOOT, FOLLOW, REFRESH, TRANSPORT).associateBy { it.name }
 
 private val wholeSeconds = Regex("[0-9]+")
 

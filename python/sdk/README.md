@@ -365,7 +365,7 @@ from typing import assert_never
 
 from xynolog.cache import Failed, Pending, Ready
 from xynolog.client import XynologClient
-from xynolog.errors import XynologError
+from xynolog.errors import BusRequestError, TransportError
 from xynolog.identifiers import ResourceId
 from xynolog.transport import Transport
 
@@ -378,7 +378,7 @@ async def watch(client: XynologClient[Transport], resource: ResourceId) -> None:
                     print("asking")
                 case Ready(value=annotations):
                     print(len(annotations), "annotations")
-                case Failed(error=XynologError() as error):  # a state, not a raise: the query lives on
+                case Failed(error=BusRequestError() | TransportError() as error):  # a state, not a raise: the query lives on
                     print("failed:", error.code)
                 case Failed(error=error):  # whatever else the request failed with
                     print("failed:", error)
@@ -980,8 +980,9 @@ async def read(origin: str, token: str, resource: ResourceId) -> None:
 - **The connection's state** (`transport.state`) is a value: what it is now,
   and each thing it becomes. A dropped stream is a state, never an error, and
   opens again by itself.
-- **Failures** are `XynologError`s under the codes of
-  [`protocol/specs/src/errors/codes.json`][codes]. What a server refused is also on
+- **Failures** are `XynologError`s, each class of a vocabulary of
+  [`protocol/specs/src/errors/codes.json`][codes] carrying its code; a caller's
+  mistake, such as `UnknownKbError`, carries none. What a server refused is also on
   `transport.failures()`, whose first reader is given the latest
   `ERRORS_KEPT_FOR_FIRST_READER_COUNT` met before it came, in the order met;
   what is still kept when the transport closes is dropped.

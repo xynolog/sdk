@@ -1850,7 +1850,11 @@ type BrowseDirectoryResult struct {
 	Response BrowseDirectoryResultResponse `json:"response"`
 }
 
+// BrowseDirectoryResultResponse A listing of a directory of the working tree,
+// as the Archivist answers `browse:directory-requested` with it
+// (contract/ARCHIVIST.md).
 type BrowseDirectoryResultResponse struct {
+	// Path The directory path that was listed, relative to project root
 	Path    string           `json:"path"`
 	Entries []DirectoryEntry `json:"entries"`
 }
@@ -1919,20 +1923,6 @@ type BrowseExternalNavigateEvent struct {
 	ResourceId *ResourceId `json:"resourceId,omitempty"`
 }
 
-type BrowseFilesResponse struct {
-	// Path The directory path that was listed, relative to project root
-	Path    string           `json:"path"`
-	Entries []DirectoryEntry `json:"entries"`
-}
-
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v BrowseFilesResponse) MarshalJSON() ([]byte, error) {
-	type written BrowseFilesResponse
-	v.Entries = listOf(v.Entries)
-	return json.Marshal(written(v))
-}
-
 // BrowseKbRequest Request for the knowledge base's description of itself
 type BrowseKbRequest struct{}
 
@@ -1952,6 +1942,7 @@ type BrowsePanelOpenEvent struct {
 	Panel                string        `json:"panel"`
 	ScrollToAnnotationId *AnnotationId `json:"scrollToAnnotationId,omitempty"`
 	Motivation           *Motivation   `json:"motivation,omitempty"`
+	AnchorRect           *AnchorRect   `json:"anchorRect,omitempty"`
 }
 
 // BrowsePanelToggleEvent Emitted when a browse panel is toggled
@@ -5025,6 +5016,30 @@ type CreateResourceResponse struct {
 type (
 	CursorsPath = string
 )
+
+// DelegationFailureCode Why a delegated job's follower ended without its
+// result: how the job ended (`job`, contract/JOBS.md § Following a job), or
+// why a request of the follower failed (`busRequest`, `transport`). Each
+// SDK's errors of those vocabularies carry it, as each states them.
+type DelegationFailureCode string
+
+// DelegationFailureCodeOfJob is code, a code of job, as a
+// DelegationFailureCode.
+func DelegationFailureCodeOfJob(code JobErrorCode) DelegationFailureCode {
+	return DelegationFailureCode(code)
+}
+
+// DelegationFailureCodeOfBusRequest is code, a code of busRequest, as a
+// DelegationFailureCode.
+func DelegationFailureCodeOfBusRequest(code BusRequestErrorCode) DelegationFailureCode {
+	return DelegationFailureCode(code)
+}
+
+// DelegationFailureCodeOfTransport is code, a code of transport, as a
+// DelegationFailureCode.
+func DelegationFailureCodeOfTransport(code TransportErrorCode) DelegationFailureCode {
+	return DelegationFailureCode(code)
+}
 
 // Delivered A frame delivered on a channel, its payload a P, what the channel
 // carries: with its envelope, who emitted it and the trace it was sent under,
@@ -12572,6 +12587,25 @@ type RepresentationRemovedPayload struct {
 	Checksum string `json:"checksum"`
 }
 
+// RequestFailureCode Why a request of a client failed: a live query, a
+// cache's load, or a read asked afresh. A request over the bus fails with a
+// code of `busRequest`; one its transport could not carry, or one over HTTP,
+// with a code of `transport`. Each SDK's errors of those two vocabularies
+// carry it, as each states them.
+type RequestFailureCode string
+
+// RequestFailureCodeOfBusRequest is code, a code of busRequest, as a
+// RequestFailureCode.
+func RequestFailureCodeOfBusRequest(code BusRequestErrorCode) RequestFailureCode {
+	return RequestFailureCode(code)
+}
+
+// RequestFailureCodeOfTransport is code, a code of transport, as a
+// RequestFailureCode.
+func RequestFailureCodeOfTransport(code TransportErrorCode) RequestFailureCode {
+	return RequestFailureCode(code)
+}
+
 // RequestId The request a notification is about: the JSON-RPC id its client
 // gave it, as the client gave it.
 type RequestId struct {
@@ -13123,7 +13157,7 @@ type RetryBudget struct {
 	MaxDelayMs int `json:"maxDelayMs"`
 }
 
-// RetryRules retry/rules.json: what each of the four retry rules retries, as
+// RetryRules retry/rules.json: what each of the five retry rules retries, as
 // sets. retry/cases.json's rows are examples of them.
 type RetryRules struct {
 	// Comment The rule the table states, in prose.
@@ -13140,6 +13174,10 @@ type RetryRules struct {
 	// Refresh Exchanging a refresh token at its issuer, asked about the issuer's
 	// answer.
 	Refresh RetryRulesRefresh `json:"refresh"`
+	// Follow A job's follower's ask for the job's status
+	// (`job:status-requested`), asked about the code the ask failed with
+	// (contract/JOBS.md § Following a job).
+	Follow RetryRulesFollow `json:"follow"`
 }
 
 // RetryRulesBoot A boot pass or a bus request, asked about a response's
@@ -13154,6 +13192,24 @@ type RetryRulesBoot struct {
 func (v RetryRulesBoot) MarshalJSON() ([]byte, error) {
 	type written RetryRulesBoot
 	v.Statuses = listOf(v.Statuses)
+	return json.Marshal(written(v))
+}
+
+// RetryRulesFollow A job's follower's ask for the job's status
+// (`job:status-requested`), asked about the code the ask failed with
+// (contract/JOBS.md § Following a job).
+type RetryRulesFollow struct {
+	// Codes The codes an ask is asked again at, in the order errors/codes.json
+	// states them, its vocabularies in order. Any other ends the follower with
+	// that code.
+	Codes []RequestFailureCode `json:"codes"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v RetryRulesFollow) MarshalJSON() ([]byte, error) {
+	type written RetryRulesFollow
+	v.Codes = listOf(v.Codes)
 	return json.Marshal(written(v))
 }
 

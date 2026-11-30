@@ -30,7 +30,11 @@ fn faulty(schedule: Vec<FaultAction>) -> FaultyTransport {
 }
 
 fn code(outcome: Result<Option<Value>, XynologError>) -> &'static str {
-    outcome.expect_err("the request fails").code()
+    outcome
+        .expect_err("the request fails")
+        .request_failure_code()
+        .expect("a failed request has a code")
+        .as_str()
 }
 
 #[tokio::test(start_paused = true)]
@@ -118,7 +122,10 @@ async fn a_failure_reply_fails_under_the_code_its_own_code_becomes() {
             stream_id: None,
         });
         let error = asked.await.expect("the request ran").expect_err("it fails");
-        assert_eq!(error.code(), expected);
+        assert_eq!(
+            error.request_failure_code().map(|code| code.as_str()),
+            Some(expected)
+        );
         let XynologError::Bus(error) = error else {
             panic!("a failure reply is the request's own failure");
         };

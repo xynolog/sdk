@@ -133,6 +133,14 @@ export type AnchorMethod = records['AnchorMethod'];
 export type MatchQuality = records['MatchQuality'];
 export type Fault = records['Fault'];
 export type FrameRefusal = records['FrameRefusal'];
+
+/**
+ * The codes a failure of several vocabularies carries: a request's
+ * (`RequestFailureCode`, a bus or a transport code) and a delegated job's
+ * follower's (`DelegationFailureCode`, a job's code or its request's).
+ */
+export type RequestFailureCode = records['RequestFailureCode'];
+export type DelegationFailureCode = records['DelegationFailureCode'];
 export type FrameRefusalReason = records['FrameRefusalReason'];
 export type DiscoveryAbsentReason =
   components['schemas']['DiscoveryAbsentReason'];

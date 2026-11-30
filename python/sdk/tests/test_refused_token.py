@@ -15,6 +15,7 @@ import pytest
 from aio import run, settle, soon
 from gateway_server import Answer, GatewayServer
 from spec import JsonObject
+from told import transport_error
 
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.errors import SignInError, TransportError, XynologError
@@ -104,7 +105,7 @@ def test_a_stream_refused_asks_its_refresher_and_opens_at_once_with_what_it_is_g
                 assert sent_with(gateway, "POST", "/bus/subscribe") == ["Bearer stale", "Bearer fresh"]
                 assert [f"Bearer {refused}" for refused in source.asked] == sent_with(gateway, "POST", "/bus/subscribe")[:1]
                 # A refused connect is a request the gateway refused, and is reported as one.
-                refusal = await soon(anext(failures))
+                refusal = transport_error(await soon(anext(failures)))
                 assert (refusal.code, refusal.status) == ("unauthorized", 401)
 
     run(scenario())

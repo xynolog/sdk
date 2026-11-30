@@ -1,15 +1,14 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 
 package xynolog.types
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
+/** A listing of a directory of the working tree, as the Archivist answers `browse:directory-requested` with it (contract/ARCHIVIST.md). */
 @Serializable
-@JsonIgnoreUnknownKeys
 public data class BrowseDirectoryResultResponse(
+    /** The directory path that was listed, relative to project root */
     public val path: String,
     public val entries: kotlin.collections.List<DirectoryEntry>,
 ) {

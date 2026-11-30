@@ -79,6 +79,27 @@ let cases =
           "func (e Color) Valid() bool {\n\
            \tswitch e {\n\
            \tcase ColorRed, ColorLightBlue:");
+    case
+      "a code of several vocabularies is a named string, made from a code of \
+       each" (fun () ->
+        let code =
+          generated
+            [
+              ( "Failure",
+                {|{"type": "string", "x-xynolog-codes": ["busRequest", "transport"]}|}
+              );
+            ]
+            "Failure"
+        in
+        has code "type Failure string";
+        has code
+          "func FailureOfBusRequest(code BusRequestErrorCode) Failure {\n\
+           \treturn Failure(code)\n\
+           }";
+        has code
+          "func FailureOfTransport(code TransportErrorCode) Failure {\n\
+           \treturn Failure(code)\n\
+           }");
     case "a union embeds union, and each member has its marker" (fun () ->
         let code = generated (shapes [ "Circle"; "Square" ]) "Shape" in
         has code "type Shape struct {\n\tunion[ShapeMember]\n}";

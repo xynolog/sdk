@@ -167,7 +167,7 @@ export interface BrowseNamespace {
   files(
     dirPath?: string,
     sort?: components['schemas']['BrowseDirectoryRequest']['sort'],
-  ): Promise<components['schemas']['BrowseFilesResponse']>;
+  ): Promise<components['schemas']['BrowseDirectoryResultResponse']>;
   /**
    * What the KB says of itself — its committed name and domain, and the
    * working tree's branch — asked on every call. Never cached: a branch

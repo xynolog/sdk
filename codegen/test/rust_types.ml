@@ -406,6 +406,44 @@ let cases =
           \        }\n\
           \    }\n";
         lacks code "pub const V");
+    case
+      "a code of several vocabularies is a variant per vocabulary, read as the \
+       code's text and made from a code of each" (fun () ->
+        let code =
+          generated
+            [
+              ( "Failure",
+                {|{"type": "string", "x-xynolog-codes": ["busRequest", "transport"]}|}
+              );
+            ]
+            "Failure"
+        in
+        has code
+          "#[serde(untagged)]\n\
+           pub enum Failure {\n\
+          \    BusRequest(crate::errors::BusRequestErrorCode),\n\
+          \    Transport(crate::errors::TransportErrorCode),\n\
+           }";
+        has code
+          "    pub const fn as_str(self) -> &'static str {\n\
+          \        match self {\n\
+          \            Failure::BusRequest(code) => code.as_str(),\n\
+          \            Failure::Transport(code) => code.as_str(),";
+        has code
+          "impl From<crate::errors::TransportErrorCode> for Failure {\n\
+          \    fn from(code: crate::errors::TransportErrorCode) -> Failure {\n\
+          \        Failure::Transport(code)";
+        has code "schema!(Failure);");
+    case "a code of several vocabularies written in place is refused"
+      (refused "a code of several vocabularies (busRequest, transport)"
+         (fun () ->
+           generated
+             [
+               ( "Holder",
+                 {|{"type": "object", "properties": {"code": {"type": "string", "x-xynolog-codes": ["busRequest", "transport"]}}}|}
+               );
+             ]
+             "Holder"));
     case "an enumeration of several integers is refused"
       (refused
          "EntryV: only an enumeration of strings, or one integer or boolean, \

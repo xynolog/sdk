@@ -14,7 +14,7 @@
  * parsing, the byte-order mark's deciding, and the refusal.
  */
 
-import { XynologError } from './errors';
+import { TransportError } from './errors';
 import { REFUSED_ENCODINGS } from './refused-encodings';
 import type { TransportErrorCode } from './error-codes';
 
@@ -170,8 +170,8 @@ export function extractCharset(mediaType: string): string {
 }
 
 /** The reader's own refusal of a charset, which names it. */
-function undecoded(label: string): XynologError {
-  return new XynologError(
+function undecoded(label: string): TransportError {
+  return new TransportError(
     `The resource's text is ${label}, which is no charset this reader decodes: read its bytes instead`,
     'error' satisfies TransportErrorCode,
   );
@@ -216,7 +216,7 @@ function encodingOfMark(
  *
  * @param buffer - The bytes
  * @param mediaType - The content type they came with (e.g. "text/plain; charset=iso-8859-1")
- * @throws A `XynologError` whose code is `error`, naming the charset, for one that is not decoded
+ * @throws A `TransportError` whose code is `error`, naming the charset, for one that is not decoded
  *
  * @example
  * const text = decodeWithCharset(bytes, "text/plain; charset=iso-8859-1");

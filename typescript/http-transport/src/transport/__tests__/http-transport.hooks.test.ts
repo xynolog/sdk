@@ -18,7 +18,7 @@ import {
   ERRORS_KEPT_FOR_FIRST_READER_COUNT,
   baseUrl,
   resourceId,
-  type XynologError,
+  type TransportError,
 } from '@xynolog/core';
 
 // Mock `ky` with a real `HTTPError` class — defined *inside* the factory to
@@ -100,7 +100,7 @@ describe('HttpTransport ky hooks', () => {
       { error: 'Resource missing' },
     );
 
-    const emitted: XynologError[] = [];
+    const emitted: TransportError[] = [];
     const sub = transport.errors$.subscribe((e) => emitted.push(e));
 
     const state = {
@@ -134,7 +134,7 @@ describe('HttpTransport ky hooks', () => {
       undefined,
     );
 
-    const emitted: XynologError[] = [];
+    const emitted: TransportError[] = [];
     const sub = transport.errors$.subscribe((e) => emitted.push(e));
 
     await expect(
@@ -172,7 +172,7 @@ describe('HttpTransport ky hooks', () => {
     async (_why, unanswered) => {
       const beforeError = hooks.beforeError![0]!;
       type State = Parameters<typeof beforeError>[0];
-      const emitted: XynologError[] = [];
+      const emitted: TransportError[] = [];
       const sub = transport.errors$.subscribe((e) => emitted.push(e));
 
       const thrown = await Promise.resolve(
@@ -205,7 +205,7 @@ describe('HttpTransport ky hooks', () => {
     type State = Parameters<typeof beforeError>[0];
 
     const plain = new Error('socket hang up');
-    const emitted: XynologError[] = [];
+    const emitted: TransportError[] = [];
     const sub = transport.errors$.subscribe((e) => emitted.push(e));
 
     const returned = await beforeError({
@@ -631,7 +631,7 @@ describe('HttpTransport errors$ bridge (SSE connect refusals)', () => {
         accessToken('real-but-refused-tok'),
       ),
     });
-    const seen: XynologError[] = [];
+    const seen: TransportError[] = [];
     transport.errors$.subscribe((e) => seen.push(e));
 
     // The transport was made with a token, and opened its stream then.
@@ -668,7 +668,7 @@ describe('HttpTransport errors$ bridge (SSE connect refusals)', () => {
     // The stream is refused its credential, and waits for another: the refusal has been met.
     await vi.waitFor(() => expect(states).toContain('unauthenticated'));
 
-    const seen: XynologError[] = [];
+    const seen: TransportError[] = [];
     transport.errors$.subscribe((e) => seen.push(e));
     expect(seen).toHaveLength(1);
     expect(seen[0]).toBeInstanceOf(APIError);
@@ -695,7 +695,7 @@ describe('HttpTransport errors$ bridge (refused emits)', () => {
       channels: BRIDGED_CHANNELS,
       timing: { httpRequestTimeoutMs: 10_000 },
     });
-    const seen: XynologError[] = [];
+    const seen: TransportError[] = [];
     transport.errors$.subscribe((e) => seen.push(e));
 
     const thrown = await transport

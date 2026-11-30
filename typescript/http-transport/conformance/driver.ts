@@ -15,7 +15,7 @@ import {
   Bus,
   DEFAULT_TRANSPORT_TIMING,
   Refused,
-  XynologError,
+  errorCodeOf,
   accessToken,
   annotationId,
   baseUrl,
@@ -89,10 +89,11 @@ function failure(error: unknown): {
 } {
   const detail =
     error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  if (!(error instanceof XynologError)) return { detail };
+  const code = errorCodeOf(error);
+  if (code === undefined) return { detail };
   const status = (error as { status?: unknown }).status;
   return {
-    code: error.code,
+    code,
     ...(typeof status === 'number' && status > 0 ? { status } : {}),
     detail,
   };

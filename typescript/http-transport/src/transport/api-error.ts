@@ -11,7 +11,7 @@
  */
 
 import {
-  XynologError,
+  TransportError,
   isObject,
   isRetryableRequestError,
   isString,
@@ -61,8 +61,7 @@ export function gatewayWords(body: unknown): string | undefined {
   return isObject(body) && isString(body['error']) ? body['error'] : undefined;
 }
 
-export class APIError extends XynologError {
-  declare code: TransportErrorCode;
+export class APIError extends TransportError {
   readonly status: number;
   readonly statusText: string;
 

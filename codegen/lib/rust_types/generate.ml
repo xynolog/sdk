@@ -453,6 +453,8 @@ and declaration st name ~parameters (form : T.form) doc =
          generated"
         name
   | T.Identifier { pattern } -> identifier name pattern doc
+  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
+      several_codes name vocabularies doc
   | T.Alias ((T.Scalar _ | T.List _) as held) -> alias (type_of st name held)
   | T.Map { key; value } -> alias (map_of st name key value)
   | T.Empty { rest; _ } -> structure st name ~parameters:[] [] rest doc
@@ -564,6 +566,76 @@ and enumeration name values docs doc =
                ]);
         ];
     ]
+
+(* A code of several vocabularies: a variant per vocabulary, named after it,
+   holding that vocabulary's code (crate::errors), and made from any of them.
+   It reads and writes as the code's text: the vocabularies share no code,
+   which Protocol's reader holds, so the text is one variant's alone. *)
+and several_codes name vocabularies doc =
+  let members =
+    List.map
+      (fun vocabulary ->
+        ( Text.pascal vocabulary,
+          R.named ("crate::errors::" ^ snd (Code_names.named vocabulary)) ))
+      vocabularies
+  in
+  blank_between
+    ([
+       R.Enum
+         {
+           doc;
+           attrs =
+             [
+               derive
+                 [
+                   "Debug";
+                   "Clone";
+                   "Copy";
+                   "PartialEq";
+                   "Eq";
+                   "Hash";
+                   "serde::Deserialize";
+                   "serde::Serialize";
+                 ];
+               serde [ R.Word [ "untagged" ] ];
+             ];
+           vis = Pub;
+           name;
+           variants =
+             List.map
+               (fun (variant, code) -> R.variant ~payload:code variant)
+               members;
+         };
+       impl (ty name)
+         [
+           R.I_fn
+             (R.fn_
+                ~doc:[ "The code as every SDK reports it." ]
+                ~vis:Pub ~const:true "as_str" ~params:[ R.Self_value ]
+                ~ret:R.static_str
+                [
+                  R.Tail
+                    (R.Match
+                       ( R.p "self",
+                         List.map
+                           (fun (variant, _) ->
+                             ( R.Call (path [ name; variant ], [ R.p "code" ]),
+                               R.Method (R.p "code", "as_str", []) ))
+                           members ));
+                ]);
+         ];
+     ]
+    @ List.map
+        (fun (variant, code) ->
+          impl ~trait_:(generic "From" [ code ]) (ty name)
+            [
+              R.I_fn
+                (R.fn_ "from"
+                   ~params:[ R.Param ("code", code) ]
+                   ~ret:(ty name)
+                   [ R.Tail (R.Call (path [ name; variant ], [ R.p "code" ])) ]);
+            ])
+        members)
 
 (* A kind of id: a string no code can make but through [new], which holds it
    to the schema's pattern. Decoding goes through [new] too, so an id a peer

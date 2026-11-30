@@ -288,6 +288,7 @@ impl Shared {
                             status: Some(503),
                             method: Some(method.as_str()),
                             keyed,
+                            code: None,
                         })
                     {
                         retried = true;
@@ -334,6 +335,7 @@ impl Shared {
                     status: Some(status),
                     method: Some(method.as_str()),
                     keyed,
+                    code: None,
                 })
             {
                 retried = true;
@@ -486,6 +488,7 @@ impl Shared {
                                 status: Some(status),
                                 method: Some("POST"),
                                 keyed: true,
+                                code: None,
                             }),
                             None => true,
                         }

@@ -476,6 +476,7 @@ pub async fn renew_kept(
                 status: error.status,
                 method: Some("POST"),
                 keyed: false,
+                code: None,
             })
         },
         |_| None,

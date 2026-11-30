@@ -29,6 +29,7 @@ from issuer import CONFIGURATION, ME, TOKEN, account, issuer_of, says, trusting
 from pydantic import JsonValue
 from shown import CARRIED, parts_of, printed
 from tokens import token
+from told import transport_error
 
 from xynolog._required_table import SCHEMAS
 from xynolog.bus import Bus
@@ -43,7 +44,7 @@ from xynolog.channels import (
     YIELD_CLONE_RESOURCE_REQUESTED,
     YIELD_CLONE_TOKEN_GENERATED,
 )
-from xynolog.errors import XynologError
+from xynolog.errors import TransportError, XynologError
 from xynolog.event_bus import EventBus
 from xynolog.http import AgentToken, HttpTransport, ServiceToken, TransportTiming
 from xynolog.http._withheld import why_unanswered
@@ -131,21 +132,21 @@ async def agent_naming(gateway: GatewayServer, said: Answer) -> XynologError:
     return await raised(signing_in(gateway))
 
 
-async def refused_by(origin: str, asking: Callable[[HttpTransport], Awaitable[object]], held: str = "t") -> XynologError:
+async def refused_by(origin: str, asking: Callable[[HttpTransport], Awaitable[object]], held: str = "t") -> TransportError:
     """The failure a request of the gateway at `origin` ends in. Its transport is never opened: only an emit needs the stream."""
     transport = HttpTransport(origin, token=Variable[str | None](held), channels=())
     try:
-        return await raised(asking(transport))
+        return transport_error(await raised(asking(transport)))
     finally:
         await transport.close()
 
 
-async def media_token(gateway: GatewayServer, said: Answer, held: str = "t") -> XynologError:
+async def media_token(gateway: GatewayServer, said: Answer, held: str = "t") -> TransportError:
     gateway.scripted[("POST", MEDIA)] = [said]
     return await refused_by(gateway.origin, lambda transport: transport.get_media_token(RESOURCE), held)
 
 
-async def resource_bytes(gateway: GatewayServer, said: Answer) -> XynologError:
+async def resource_bytes(gateway: GatewayServer, said: Answer) -> TransportError:
     gateway.scripted[("GET", BYTES)] = [said]
     return await refused_by(gateway.origin, lambda transport: transport.content.get_binary(RESOURCE))
 
@@ -366,7 +367,9 @@ def test_a_result_that_is_not_its_operation_s_is_refused_for_what_it_lacks_and_i
         transport = FaultyTransport(channels=BRIDGED_CHANNELS)
         # The token a resource is cloned by is a credential, whether or not the answer that carries it is the one declared.
         transport.queue_reply("yield:clone-token-requested", [{"token": CARRIED, "expiresAt": "2026-10-11T00:00:00.000Z"}])
-        refused = await raised(Bus(transport).request(YIELD_CLONE_TOKEN_REQUESTED, YieldCloneTokenRequest(resource_id=RESOURCE)))
+        refused = transport_error(
+            await raised(Bus(transport).request(YIELD_CLONE_TOKEN_REQUESTED, YieldCloneTokenRequest(resource_id=RESOURCE)))
+        )
         assert parts_of(CARRIED, printed(refused)) == []
         assert refused.message == "a payload on yield:clone-token-generated is not that channel's: it has no `response.resource`"
         assert (refused.code, refused.status) == ("error", None)

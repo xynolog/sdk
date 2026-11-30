@@ -158,6 +158,45 @@ let cases =
                );
                ("B", {|{"type":"string"}|});
              ]));
+    case
+      "a code of several vocabularies is the error codes' type, which the \
+       types do not declare" (fun () ->
+        let schemas =
+          [
+            ( "Rule",
+              {|{"type":"object","required":["codes"],"properties":{"codes":{"type":"array","items":{"$ref":"./Several.json"}}}}|}
+            );
+            ( "Several",
+              {|{"type":"string","x-xynolog-codes":["busRequest","transport"],"description":"Why it failed."}|}
+            );
+          ]
+        in
+        let code = generated schemas in
+        says ~what:"member"
+          "public val codes: kotlin.collections.List<xynolog.errors.Several>,"
+          code;
+        if contains code "Several(" || contains code "typealias Several" then
+          Alcotest.failf "declared: %s" code;
+        match T.several_vocabularies (spec schemas) with
+        | [
+         {
+           code = "Several";
+           vocabularies = [ "busRequest"; "transport" ];
+           about = Some (K.Doc "Why it failed.");
+         };
+        ] ->
+            ()
+        | _ ->
+            Alcotest.fail
+              "the code of several vocabularies is not listed as it is");
+    case "a code of several vocabularies in place is refused" (fun () ->
+        says ~what:"refusal" "in place, which no schema names a type of"
+          (refused
+             [
+               ( "Rule",
+                 {|{"type":"object","required":["code"],"properties":{"code":{"type":"string","x-xynolog-codes":["busRequest","transport"]}}}|}
+               );
+             ]));
   ]
 
 let () = Alcotest.run "kotlin_sdk" [ ("the types", cases) ]

@@ -39,6 +39,7 @@ fn message(error: XynologError) -> String {
         XynologError::Transport(error) => error.message,
         XynologError::Job(error) => error.message,
         XynologError::Session(error) => error.message,
+        XynologError::UnknownKb(error) => error.to_string(),
     }
 }
 

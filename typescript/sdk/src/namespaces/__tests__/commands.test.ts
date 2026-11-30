@@ -6,6 +6,7 @@ import {
 import { mockResource } from '../../__tests__/fixtures/resource';
 import {
   BUS_REQUEST_TIMEOUT_MS,
+  BusRequestError,
   EventBus,
   Refused,
   JOB_SILENCE_MS,
@@ -858,14 +859,17 @@ describe('MarkNamespace', () => {
     vi.useRealTimers();
   });
 
-  it('delegate() asks again at the next poll for a status that could not be had', async () => {
+  it('delegate() asks again at the next poll for a status the follow rule asks again for', async () => {
     vi.useFakeTimers();
     const bus = new EventBus();
     const mock = createMockTransport({
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
       'job:status-requested': (reply) =>
-        reply('job:status-failed', { message: 'the queue is not answering' }),
+        reply('job:status-failed', {
+          message: 'the queue is not answering',
+          code: 'peer-unavailable',
+        }),
     });
     const m = new MarkNamespace(mock.transport, bus);
 
@@ -881,13 +885,45 @@ describe('MarkNamespace', () => {
     await vi.advanceTimersByTimeAsync(100);
     await vi.advanceTimersByTimeAsync(16_000);
 
-    // A refused ask is a XynologError: the job is still followed, and asked about again.
+    // `bus.peer-unavailable` is a code of the follow rule: the job is still followed, and asked about again.
     expect(
       mock.emitSpy.mock.calls.filter(
         ([channel]) => channel === 'job:status-requested',
       ),
     ).toHaveLength(2);
     expect(ended).toBe(false);
+    bus.destroy();
+    vi.useRealTimers();
+  });
+
+  it('delegate() ends with what a status ask failed with when the follow rule does not ask again for its code, and cancels nothing', async () => {
+    vi.useFakeTimers();
+    const bus = new EventBus();
+    const mock = createMockTransport({
+      'job:create': (reply) =>
+        reply('job:created', { response: { jobId: JID } }),
+      // A refusal that states no code: a job's record deleted among them.
+      'job:status-requested': (reply) =>
+        reply('job:status-failed', { message: 'no such job' }),
+    });
+    const m = new MarkNamespace(mock.transport, bus);
+
+    let failure: unknown;
+    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
+      error: (e) => {
+        failure = e;
+      },
+    });
+    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(16_000);
+
+    expect(failure).toBeInstanceOf(BusRequestError);
+    expect((failure as BusRequestError).code).toBe('bus.rejected');
+    const asked = (name: string) =>
+      mock.emitSpy.mock.calls.filter(([channel]) => channel === name);
+    // Asked about once: the follower ended there, and the job was left alone.
+    expect(asked('job:status-requested')).toHaveLength(1);
+    expect(asked('job:cancel-requested')).toHaveLength(0);
     bus.destroy();
     vi.useRealTimers();
   });
@@ -921,7 +957,7 @@ describe('MarkNamespace', () => {
     vi.useRealTimers();
   });
 
-  it('delegate() ends with what a status ask failed with when that is no XynologError', async () => {
+  it('delegate() ends with what a status ask failed with when that is no failed request', async () => {
     vi.useFakeTimers();
     const bus = new EventBus();
     const broken = new TypeError('the transport broke');

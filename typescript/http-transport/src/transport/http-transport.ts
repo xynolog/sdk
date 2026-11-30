@@ -30,7 +30,7 @@ import type {
 } from '@xynolog/core';
 import {
   KeptForFirstReader,
-  XynologError,
+  TransportError,
   busLog,
   gatewayHeaders,
   gatewayRoutes,
@@ -316,7 +316,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
   private readonly http: KyInstance;
   private readonly token$: Watched<AccessToken | null>;
   private readonly logger?: Logger;
-  private readonly failures = new KeptForFirstReader<XynologError>();
+  private readonly failures = new KeptForFirstReader<TransportError>();
   /**
    * Stream of `APIError` instances surfaced from any HTTP request just
    * before the transport throws to the caller. Satisfies the `ITransport`
@@ -325,7 +325,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
    * `ERRORS_KEPT_FOR_FIRST_READER_COUNT` are kept for it, in the order met;
    * what is still kept when the transport is disposed is dropped.
    */
-  readonly errors$: Observable<XynologError> = this.failures.said$;
+  readonly errors$: Observable<TransportError> = this.failures.said$;
 
   private _actor: ActorStateUnit | null = null;
   private _actorStarted = false;
@@ -547,7 +547,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
           // A refused emit is a transport failure like any other, so it is
           // reported where the others are before its caller hears it. One
           // its caller gave up is not the transport's failure.
-          if (error instanceof XynologError && !signal?.aborted)
+          if (error instanceof TransportError && !signal?.aborted)
             this.pushError(error);
           throw error;
         }
@@ -669,7 +669,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
    * through the `ky` `beforeError` hook and need to surface failures on the
    * same stream the rest of the transport publishes to.
    */
-  pushError(error: XynologError): void {
+  pushError(error: TransportError): void {
     if (this.disposed) return;
     this.failures.say(error);
   }

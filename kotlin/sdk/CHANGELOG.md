@@ -277,6 +277,33 @@ the coming release's, and gathers its changes as they land.
   which `xynolog.Tables.RETRY_RULES` carries as the generated
   `xynolog.types.RetryRules`, where each restated the table's statuses and
   methods.
+- Protocol is pinned at protocol#134:
+  - `xynolog.errors.RequestFailureCode` (a `busRequest` or `transport` code)
+    and `DelegationFailureCode` (a `job`, `busRequest` or `transport` code)
+    are generated from Protocol's client types. Each is a sealed interface
+    that its vocabularies' enums implement, so a `BusRequestError`'s or a
+    `TransportError`'s `reason` is a `RequestFailureCode`, and those and a
+    `JobError`'s are a `DelegationFailureCode`. Each reads and writes as the
+    code's text.
+  - **Breaking:** a job's follower asks again for a status it could not get
+    only when the new `FOLLOW` rule names the ask's code (`bus.timeout`,
+    `bus.peer-unavailable`, `rate-limited`, `unavailable`). Any other failure
+    of the ask ends the follower with that error, and the job is not
+    cancelled. Before, it asked again after any failure. `RETRY_RULES` holds
+    `FOLLOW`, `RetryFacts` gains `code`, and `RetryRules` requires `follow`.
+  - **Breaking:** `XynologBrowser.setActiveKb` and `signIn` throw the new
+    `xynolog.errors.UnknownKbError`, naming the id (`kbId`), for a knowledge
+    base the registry holds no entry of, and change nothing it holds or keeps.
+    Before, `setActiveKb` kept the id as the active one and built no session,
+    and `signIn` kept the sign-in under it. It is a caller's mistake, and
+    carries no code.
+  - **Breaking:** `XynologError` no longer declares `code`. Each error of a
+    vocabulary of `errors/codes.json` carries its own, as before, beside its
+    `reason`; `UnknownKbError` carries none.
+  - **Breaking:** `xynolog.types.BrowseFilesResponse` is gone, as Protocol
+    removed it; `BrowseDirectoryResultResponse` refuses a member it does not
+    name.
+  - `BrowsePanelOpenEvent` carries an optional `anchorRect`.
 
 ### Removed
 

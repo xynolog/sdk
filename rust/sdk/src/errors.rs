@@ -4,10 +4,11 @@
 //! request's, which is the peer's own failure or a fact only this side knows;
 //! a followed job's, which failed for good or went silent; and the three
 //! together, as a caller meets them. Beside them, what makes a session
-//! unusable, what keeps a person from being signed in, and why no annotation
-//! is built of a span.
+//! unusable, a knowledge base a registry was asked for and does not hold,
+//! what keeps a person from being signed in, and why no annotation is built
+//! of a span.
 
-use crate::types::{FailureClass, JobId};
+use crate::types::{DelegationFailureCode, FailureClass, JobId, RequestFailureCode};
 use serde_json::{Map, Value};
 use std::fmt;
 use std::time::Duration;
@@ -212,32 +213,73 @@ impl fmt::Display for SpanRefusal {
 
 impl std::error::Error for SpanRefusal {}
 
+/// A knowledge base a registry was asked to activate or sign in to and holds
+/// no entry of: an id is all it was given, and an entry is an address and a
+/// session, which only a sign-in brings. Nothing it holds or keeps was
+/// changed. It is the caller's mistake, and has no code.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnknownKbError {
+    pub kb_id: String,
+}
+
+impl fmt::Display for UnknownKbError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "No knowledge base {} is registered: only a sign-in registers one",
+            self.kb_id
+        )
+    }
+}
+
+impl std::error::Error for UnknownKbError {}
+
 /// What a caller meets: a request's own failure, the transport's failure to
-/// send it, or the failure of a job it was following; and, on a session's
-/// errors stream, what the session says of its own.
+/// send it, or the failure of a job it was following; on a session's errors
+/// stream, what the session says of its own; and a registry's refusal of a
+/// knowledge base it does not hold. Each but the last carries its code, as
+/// protocol/specs/src/errors/codes.json lists it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum XynologError {
     Bus(BusRequestError),
     Transport(TransportError),
     Job(JobError),
     Session(SessionError),
+    UnknownKb(UnknownKbError),
 }
 
 impl XynologError {
-    /// The code, as protocol/specs/src/errors/codes.json lists it.
-    pub fn code(&self) -> &'static str {
+    /// The code a failed request's error carries: a bus request's own, or,
+    /// for one its transport could not carry or one over HTTP, the
+    /// transport's. None for a job's or a session's, which no request fails
+    /// with.
+    pub fn request_failure_code(&self) -> Option<RequestFailureCode> {
         match self {
-            XynologError::Bus(error) => error.code.as_str(),
-            XynologError::Transport(error) => error.code.as_str(),
-            XynologError::Job(error) => error.code.as_str(),
-            XynologError::Session(error) => error.code.as_str(),
+            XynologError::Bus(error) => Some(error.code.into()),
+            XynologError::Transport(error) => Some(error.code.into()),
+            XynologError::Job(_) | XynologError::Session(_) | XynologError::UnknownKb(_) => None,
+        }
+    }
+
+    /// The code a delegated job's follower that ended without its result
+    /// carries: how the job ended, or why a request of the follower failed.
+    /// None for a session's or a registry's, which no follower ends with.
+    pub fn delegation_failure_code(&self) -> Option<DelegationFailureCode> {
+        match self {
+            XynologError::Job(error) => Some(error.code.into()),
+            XynologError::Bus(error) => Some(error.code.into()),
+            XynologError::Transport(error) => Some(error.code.into()),
+            XynologError::Session(_) | XynologError::UnknownKb(_) => None,
         }
     }
 
     /// The HTTP status, when a server stated one.
     pub fn status(&self) -> Option<u16> {
         match self {
-            XynologError::Bus(_) | XynologError::Job(_) | XynologError::Session(_) => None,
+            XynologError::Bus(_)
+            | XynologError::Job(_)
+            | XynologError::Session(_)
+            | XynologError::UnknownKb(_) => None,
             XynologError::Transport(error) => error.status,
         }
     }
@@ -250,6 +292,7 @@ impl fmt::Display for XynologError {
             XynologError::Transport(error) => error.fmt(f),
             XynologError::Job(error) => error.fmt(f),
             XynologError::Session(error) => error.fmt(f),
+            XynologError::UnknownKb(error) => error.fmt(f),
         }
     }
 }
@@ -280,6 +323,12 @@ impl From<SessionError> for XynologError {
     }
 }
 
+impl From<UnknownKbError> for XynologError {
+    fn from(error: UnknownKbError) -> XynologError {
+        XynologError::UnknownKb(error)
+    }
+}
+
 /// The wire code a failed request's peer stated, for a service that answers
 /// its own caller with that failure: `peer-unavailable` from a read it
 /// depended on reaches the caller as `peer-unavailable`. A failure only this
@@ -288,6 +337,57 @@ impl From<SessionError> for XynologError {
 pub fn relayed_failure_code(error: &XynologError) -> Option<crate::types::CommandErrorCode> {
     match error {
         XynologError::Bus(error) => error.code.wire(),
-        XynologError::Transport(_) | XynologError::Job(_) | XynologError::Session(_) => None,
+        XynologError::Transport(_)
+        | XynologError::Job(_)
+        | XynologError::Session(_)
+        | XynologError::UnknownKb(_) => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// Each code of a vocabulary is its variant of a code of several, read
+    /// from its text and written as it.
+    fn round_trips<C, V>(codes: &[V], text: impl Fn(V) -> &'static str)
+    where
+        C: From<V> + serde::Serialize + serde::de::DeserializeOwned + PartialEq + fmt::Debug,
+        V: Copy,
+    {
+        for &code in codes {
+            let said = json!(text(code));
+            let read: C = serde_json::from_value(said.clone()).expect("a code reads");
+            assert_eq!(read, C::from(code));
+            assert_eq!(serde_json::to_value(&read).expect("a code writes"), said);
+        }
+    }
+
+    #[test]
+    fn a_code_of_several_vocabularies_reads_and_writes_as_its_text() {
+        round_trips::<RequestFailureCode, _>(
+            &BusRequestErrorCode::ALL,
+            BusRequestErrorCode::as_str,
+        );
+        round_trips::<RequestFailureCode, _>(&TransportErrorCode::ALL, TransportErrorCode::as_str);
+        round_trips::<DelegationFailureCode, _>(&JobErrorCode::ALL, JobErrorCode::as_str);
+        round_trips::<DelegationFailureCode, _>(
+            &BusRequestErrorCode::ALL,
+            BusRequestErrorCode::as_str,
+        );
+        round_trips::<DelegationFailureCode, _>(
+            &TransportErrorCode::ALL,
+            TransportErrorCode::as_str,
+        );
+    }
+
+    #[test]
+    fn a_code_of_no_vocabulary_it_holds_is_refused() {
+        assert!(serde_json::from_value::<RequestFailureCode>(json!("job.failed")).is_err());
+        assert!(
+            serde_json::from_value::<DelegationFailureCode>(json!("session.construct-failed"))
+                .is_err()
+        );
     }
 }

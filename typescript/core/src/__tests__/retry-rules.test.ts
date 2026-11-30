@@ -10,6 +10,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { RETRY_RULES } from '../retry-rules';
+import { RETRY_RULES as SETS } from '../retry-sets';
 
 describe('RETRY_RULES', () => {
   it('gives one 500 two answers, from one taxonomy', () => {
@@ -22,16 +23,17 @@ describe('RETRY_RULES', () => {
   });
 
   it('agrees with itself where the contexts agree', () => {
-    // A method is supplied because the transport rule needs one and the other two
+    // A method is supplied because the transport rule needs one and the others
     // ignore it — a method-free 429 is deliberately `false` for transport, since
-    // "not stated" reads as unsafe rather than as permission.
+    // "not stated" reads as unsafe rather than as permission. The code is the
+    // same failure as the follow rule is asked about it.
     for (const rule of Object.values(RETRY_RULES)) {
       expect(
-        rule.retryable({ status: 429, method: 'GET' }),
+        rule.retryable({ status: 429, method: 'GET', code: 'rate-limited' }),
         `${rule.name} on 429`,
       ).toBe(true);
       expect(
-        rule.retryable({ status: 403, method: 'GET' }),
+        rule.retryable({ status: 403, method: 'GET', code: 'forbidden' }),
         `${rule.name} on 403`,
       ).toBe(false);
     }
@@ -51,13 +53,13 @@ describe('RETRY_RULES', () => {
 
   it('is the only way to reach a rule, so a new one cannot be unreachable-but-forgotten', () => {
     // Reachability IS the census gate: rules are not exported individually, so a
-    // rule absent from this record cannot be consumed by anyone.
-    expect(Object.keys(RETRY_RULES).sort()).toEqual([
-      'boot',
-      'job',
-      'refresh',
-      'transport',
-    ]);
+    // rule absent from this record cannot be consumed by anyone. The rules are
+    // the ones protocol/specs/src/retry/rules.json states.
+    expect(Object.keys(RETRY_RULES).sort()).toEqual(
+      Object.keys(SETS)
+        .filter((name) => name !== '$comment')
+        .sort(),
+    );
     expect(Object.isFrozen(RETRY_RULES)).toBe(true);
   });
 

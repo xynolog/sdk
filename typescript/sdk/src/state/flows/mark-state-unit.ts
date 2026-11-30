@@ -32,7 +32,7 @@ export interface MarkStateUnit extends StateUnit {
   progressMotivation$: Watched<Motivation | null>;
   /**
    * Why the last delegated job ended without completing: it failed or was
-   * cancelled. A `XynologError`'s `code` says which. Null while a job is
+   * cancelled. Its `code` (`errorCodeOf`) says which. Null while a job is
    * under way, after one that completed, and once dismissed.
    */
   failure$: Watched<Error | null>;

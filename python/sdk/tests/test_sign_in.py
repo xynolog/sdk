@@ -41,6 +41,7 @@ from shown import CARRIED, parts_of, printed
 from spec import JsonObject, text
 from storages import Refusing
 from tokens import expired, token
+from told import session_said
 
 from xynolog.bus import reply_channels_for
 from xynolog.cache import Pending, Ready
@@ -1685,13 +1686,13 @@ def test_a_write_a_sessions_storage_refuses_is_still_owed_and_its_close_makes_it
                 assert not client.persistence_settled
                 # The refusal is said once, as it happened, in the storage's words.
                 said = await heard.so_far()
-                assert [error.code for error in said] == ["session.save-refused"]
+                assert [error.code for error in map(session_said, said)] == ["session.save-refused"]
                 assert refusals_said(said) == 1
 
             # The close's flush makes the write the storage refused, and the storage takes it: the close raised
             # nothing, and the session said nothing more.
             said = await heard.ended()
-            assert [error.code for error in said] == ["session.save-refused"]
+            assert [error.code for error in map(session_said, said)] == ["session.save-refused"]
             stored = storage.get(kept_types)
             assert stored is not None
             document = _JSON.validate_json(stored)
@@ -2047,7 +2048,7 @@ def test_a_sign_in_the_closing_flush_cannot_read_is_said_once_on_the_sessions_er
 
             # The flush could not read the sign-in: the one failure the session says, before its errors end.
             said = await heard.ended()
-            assert [error.code for error in said] == ["session.keep-failed"]
+            assert [error.code for error in map(session_said, said)] == ["session.keep-failed"]
             assert said_by_the_session(said) == [("session.keep-failed", "kb")]
             assert_nothing_kept(storage)
 
@@ -2082,7 +2083,7 @@ def test_a_write_the_storage_still_refuses_after_the_closing_flush_is_said_on_th
                 assert storage.refusals == 1
                 assert not client.persistence_settled
                 said = await heard.so_far()
-                assert [error.code for error in said] == ["session.save-refused"]
+                assert [error.code for error in map(session_said, said)] == ["session.save-refused"]
                 assert refusals_said(said) == 1
 
             # The client was closed first, and the session ended after its flush.
@@ -2092,7 +2093,7 @@ def test_a_write_the_storage_still_refuses_after_the_closing_flush_is_said_on_th
             assert storage.refusals > 1
             assert storage.get(kept_types) is None
             said = await heard.ended()
-            assert [error.code for error in said] == ["session.save-refused"] * storage.refusals
+            assert [error.code for error in map(session_said, said)] == ["session.save-refused"] * storage.refusals
             assert refusals_said(said) == storage.refusals
 
     run(scenario())
@@ -2126,7 +2127,7 @@ def test_a_save_still_waiting_as_its_session_closes_is_tried_once_by_the_close_a
             # The close tried the write once, and its refusal is said once before the errors end.
             assert storage.refusals == 1
             said = await heard.ended()
-            assert [error.code for error in said] == ["session.save-refused"]
+            assert [error.code for error in map(session_said, said)] == ["session.save-refused"]
             assert refusals_said(said) == 1
 
     run(scenario())

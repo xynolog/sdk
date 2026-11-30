@@ -405,8 +405,11 @@ it missed. The rules a query keeps are
 A stream of events never drops frames silently. A reader that falls behind
 is given `Lagged(n)` in place of what it missed, and reads on.
 
-A failure the client reports is a `XynologError`, and `.code()` is the code
-every Xynolog SDK shares for it.
+A failure the client reports is a `XynologError`. Each of its kinds that has a
+code carries it as `code`, the code every Xynolog SDK shares for it: a failed
+request's is `request_failure_code()`, and a delegated job's
+`delegation_failure_code()`. A registry's refusal of a knowledge base it does
+not hold (`UnknownKb`) names the id, and has no code.
 
 ## Ids
 

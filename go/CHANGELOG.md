@@ -60,6 +60,35 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The SDK takes protocol#134. `api.RequestFailureCode`, a bus or a transport
+  code, and `api.DelegationFailureCode`, a job's code or its request's, are
+  generated, each made from a code of each of its vocabularies
+  (`api.RequestFailureCodeOfBusRequest`, `api.DelegationFailureCodeOfJob`,
+  …). A failed request's `*BusRequestError` and `*TransportError` are each a
+  `RequestFailure`, whose `RequestFailureCode` is its code as one; they and
+  `*JobError` are each a `DelegationFailure`, whose `DelegationFailureCode` is
+  the code a delegated job's follower ends with. `RetryRuleFollow` is the
+  `follow` rule, and `RetryFacts` has a `Code`. `api.BrowsePanelOpenEvent`
+  states `AnchorRect`. Four changes are breaking:
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at the next poll only when the failure's code is one `RetryRuleFollow`
+    names (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`,
+    `unavailable`). Any other ends `Mark.Delegate`'s and `Yield.Delegate`'s
+    `Delegation` with that error, where every failure of the SDK's own was
+    asked again. The job is not cancelled.
+  - **Breaking:** `xynolog.Error` no longer declares `ErrorCode`: it moves to
+    `xynolog.CodedError`, which every failure under a code of
+    `errors/codes.json` is. A caller's mistake is an `Error` with no code.
+    Read a code with `errors.As(err, &coded)` into a `xynolog.CodedError`.
+  - **Breaking:** `registry.XynologBrowser.SetActiveKb` and `SignIn` refuse an
+    id the registry holds no knowledge base of with a
+    `*registry.UnknownKbError`, an `Error` with no code that names it
+    (`KbID`), and change nothing it holds or keeps, where `SetActiveKb` kept
+    the id as the active one and built no session, and `SignIn` kept the
+    sign-in under it.
+  - **Breaking:** `api.BrowseFilesResponse`, which stated what
+    `api.BrowseDirectoryResultResponse` states, is gone from Protocol and from
+    `api`. `Browse.Files` gives the latter, as it did.
 - **Breaking:** `NewStoragePersister[K, V]` panics when `V` is no shape of the
   protocol: a type of package `api` the Required table holds, a slice of one,
   or a text, a number or a boolean. Its values are held to the table as they

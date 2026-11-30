@@ -84,7 +84,10 @@ type annotation = {
   args : arg list option;
 }
 
-type binding = Plain | Bound of { visibility : visibility; mutable_ : bool }
+type binding =
+  | Plain
+  | Bound of { visibility : visibility; mutable_ : bool }
+  | Overriding  (** [override val] *)
 
 type param = {
   about : doc option;
@@ -613,7 +616,8 @@ let param_text ~depth { about; annotations; binding; name; type_ = t; default }
   ^ (match binding with
     | Plain -> ""
     | Bound { visibility = v; mutable_ } ->
-        visibility v ^ if mutable_ then "var " else "val ")
+        visibility v ^ if mutable_ then "var " else "val "
+    | Overriding -> "override val ")
   ^ simple name ^ ": " ^ type_ t
   ^ (match default with None -> "" | Some d -> " = " ^ expr ~depth d)
   ^ ",\n"

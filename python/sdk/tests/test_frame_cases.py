@@ -17,6 +17,7 @@ from aio import run, soon, turns
 from gateway_server import GatewayServer
 from pydantic import BaseModel, Field
 from spec import SPEC, JsonObject
+from told import transport_error
 
 from xynolog.bus import Bus, Heard, Typed
 from xynolog.channels import BECKON_FOCUS, GATHER_FAILED
@@ -234,6 +235,6 @@ def test_a_refused_frame_is_told_to_whom_the_table_states_for_its_first_fault_an
         assert told == []
     else:
         assert before == []
-        assert [(failure.code, failure.status, str(failure)) for failure in told] == [
+        assert [(failure.code, failure.status, str(failure)) for failure in map(transport_error, told)] == [
             ("error", None, f"the stream carried what is not a frame: {said(case.member, case.reason)}")
         ]

@@ -16,6 +16,7 @@ public data class BrowsePanelOpenEvent(
     @get:JvmExposeBoxed
     public val scrollToAnnotationId: AnnotationId? = null,
     public val motivation: Motivation? = null,
+    public val anchorRect: AnchorRect? = null,
 ) {
     /** How Java makes a `BrowsePanelOpenEvent`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -23,13 +24,15 @@ public data class BrowsePanelOpenEvent(
     ) {
         private var scrollToAnnotationId: AnnotationId? = null
         private var motivation: Motivation? = null
+        private var anchorRect: AnchorRect? = null
 
         @JvmExposeBoxed
         public fun scrollToAnnotationId(scrollToAnnotationId: AnnotationId?): Builder = apply { this.scrollToAnnotationId = scrollToAnnotationId }
 
         public fun motivation(motivation: Motivation?): Builder = apply { this.motivation = motivation }
+        public fun anchorRect(anchorRect: AnchorRect?): Builder = apply { this.anchorRect = anchorRect }
 
-        public fun build(): BrowsePanelOpenEvent = BrowsePanelOpenEvent(panel = panel, scrollToAnnotationId = scrollToAnnotationId, motivation = motivation)
+        public fun build(): BrowsePanelOpenEvent = BrowsePanelOpenEvent(panel = panel, scrollToAnnotationId = scrollToAnnotationId, motivation = motivation, anchorRect = anchorRect)
     }
 
     public companion object {

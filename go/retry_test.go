@@ -12,17 +12,20 @@ import (
 	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
+	"github.com/xynolog/sdk/go/api"
 )
 
 // retryRow is one of the table's rules rows. A row that omits `keyed` states a
-// request with no key, so Keyed is false for it.
+// request with no key, so Keyed is false for it; a follow row states the code
+// the request failed with.
 type retryRow struct {
-	Why     string  `json:"why"`
-	Rule    string  `json:"rule"`
-	Status  *int    `json:"status"`
-	Method  *string `json:"method"`
-	Keyed   bool    `json:"keyed"`
-	Retries bool    `json:"retries"`
+	Why     string                  `json:"why"`
+	Rule    string                  `json:"rule"`
+	Status  *int                    `json:"status"`
+	Method  *string                 `json:"method"`
+	Keyed   bool                    `json:"keyed"`
+	Code    *api.RequestFailureCode `json:"code"`
+	Retries bool                    `json:"retries"`
 }
 
 type statedWait struct {
@@ -87,7 +90,7 @@ func TestARuleAnswersAsTheTableDoes(t *testing.T) {
 	kept := keptRules()
 	for _, row := range rows {
 		rule := kept[row.Rule]
-		facts := xynolog.RetryFacts{Status: row.Status, Method: row.Method, Keyed: row.Keyed}
+		facts := xynolog.RetryFacts{Status: row.Status, Method: row.Method, Keyed: row.Keyed, Code: row.Code}
 		if got := rule.Retryable(facts); got != row.Retries {
 			t.Errorf("%s: %s retries %v; the table says %v", row.Rule, row.Why, got, row.Retries)
 		}

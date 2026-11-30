@@ -82,6 +82,35 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The SDK takes protocol#134. `@xynolog/core` and `@xynolog/sdk` export
+  `RequestFailureCode`, a bus or a transport code, which a failed request's
+  error carries (`requestFailureCode(error)` reads it), and
+  `DelegationFailureCode`, a job's code or its request's, which a delegated
+  job's follower ends with. `RETRY_RULES` has the `follow` rule, and
+  `RetryFacts` a `code`. `BrowsePanelOpenEvent` states `anchorRect`, which
+  the SDK no longer adds to `panel:open`. Four changes are breaking:
+  - **Breaking:** `XynologError` carries no `code`: it is made as
+    `new XynologError(message, details?)`, and each error that carries a code
+    declares it, typed by its vocabulary. `TransportError` is a transport's
+    failure, with its `TransportErrorCode`: `APIError` and `UnansweredError`
+    are one, and what was a `XynologError` coded `error` is one.
+    `ITransport.errors$` is an `Observable<TransportError>`, and
+    `XynologSession.errors$` says `XynologSessionError`s and
+    `TransportError`s. `errorCodeOf(error)` reads the code of any SDK error
+    that carries one.
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at the next poll only when the failure's code is one `follow` names
+    (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`, `unavailable`).
+    Any other ends `mark.delegate` and `yield.delegate` with that error,
+    where every `XynologError` was asked again. The job is not cancelled.
+  - **Breaking:** `XynologBrowser.setActiveKb` and `signIn` refuse an id the
+    registry holds no knowledge base of with `UnknownKbError`, a
+    `XynologError` that names it (`kbId`) and carries no code, and change
+    nothing it holds or keeps, where `setActiveKb` kept the id as the active
+    one and built no session, and `signIn` saved the sign-in first.
+  - **Breaking:** `browse.files` resolves to `BrowseDirectoryResultResponse`.
+    `BrowseFilesResponse`, which stated the same, is gone from Protocol and
+    from `components['schemas']`.
 - A key credential's grant holds its `grant_type` to the generated
   `ClientSecretForm`'s, as the secret's form does, where nothing checked the
   value it wrote by hand.

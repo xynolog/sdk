@@ -14,9 +14,6 @@ type Schemas = components['schemas'];
 
 /** Each channel whose payload this layer narrows, and the payload it is. */
 export type ChannelRefinements = {
-  'panel:open': Schemas['BrowsePanelOpenEvent'] & {
-    anchorRect?: Schemas['AnchorRect'];
-  };
   'nav:external': Schemas['BrowseExternalNavigateEvent'] & {
     cancelFallback: () => void;
   };

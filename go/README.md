@@ -782,7 +782,9 @@ made again over the same storage picks up where the last one was.
 
 - **One session is live at a time.** `SetActiveKb` closes the active one's
   session and brings up the next: its readers see no session, then the new
-  one. `SessionActivating` says a session is on its way. A session is built by
+  one. `SessionActivating` says a session is on its way. It activates only a
+  knowledge base it holds an entry of, and refuses any other id with an
+  `*UnknownKbError` naming it, changing nothing. A session is built by
   the `SessionFactory` the registry is given; `HttpSessionFactory` builds one
   over a knowledge base's gateway, renewing its token at the issuer its stored
   sign-in names, and keeping its caches in the registry's storage.
@@ -977,9 +979,10 @@ func Read(ctx context.Context, origin, token string, resource api.ResourceId) er
 - **The connection's state** (`transport.State()`) is a `Watched` value: what
   it is now, and each thing it becomes. A dropped stream is a state, never an
   error, and opens again by itself.
-- **Failures** are `xynolog.Error`s under the codes of
-  [`protocol/specs/src/errors/codes.json`][codes]: `*TransportError`,
-  `*BusRequestError`, `*SessionError`, `*SignInError` and `*JobError`. What a
+- **Failures** are `xynolog.Error`s. Each is a `xynolog.CodedError` under the
+  codes of [`protocol/specs/src/errors/codes.json`][codes]: `*TransportError`,
+  `*BusRequestError`, `*SessionError`, `*SignInError` and `*JobError`. A
+  caller's mistake, such as `*registry.UnknownKbError`, has no code. What a
   server refused is also told to each listener of `transport.Failures(told)`,
   before the call that met it returns; the `stop` it gives ends the telling.
   A session says once, on `session.Errors()`, its transport's failures and its

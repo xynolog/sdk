@@ -8,7 +8,11 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { XynologError, type TransportErrorCode } from '@xynolog/core';
+import {
+  TransportError,
+  XynologError,
+  type TransportErrorCode,
+} from '@xynolog/core';
 
 import { APIError, refusalBody } from '../api-error';
 
@@ -240,11 +244,11 @@ describe('APIError', () => {
       expect(err).toBeInstanceOf(Error);
     });
 
-    it('catches as XynologError', () => {
+    it('catches as TransportError, with its code', () => {
       try {
         throw APIError.fromStatus('m', 403, 'Forbidden', undefined, undefined);
       } catch (err) {
-        if (!(err instanceof XynologError)) throw err;
+        if (!(err instanceof TransportError)) throw err;
         expect(err.code).toBe('forbidden');
       }
     });

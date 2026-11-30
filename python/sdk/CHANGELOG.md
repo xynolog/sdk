@@ -273,6 +273,35 @@ the coming release's, and gathers its changes as they land.
 - Each rule of `xynolog.retry` reads Protocol's `retry/rules.json`, which
   the package carries as the generated `xynolog.types.RetryRules`, where it
   restated the table's statuses and methods.
+- Protocol is pinned at protocol#134:
+  - `xynolog.types.RequestFailureCode` (a `BusRequestErrorCode` or a
+    `TransportErrorCode`) is why a request failed, and
+    `DelegationFailureCode` (one of those, or a `JobErrorCode`) is why a
+    delegated job's follower ended without its result. The `code` of the
+    failure a `Delegation` raises is a `DelegationFailureCode`.
+  - `xynolog.retry.FOLLOW`, the table's `follow` rule, which
+    `RETRY_RULES` holds, is asked about a `RetryFacts`'s new `code`.
+    `RetryRules` requires `follow`.
+  - **Breaking:** a follower whose ask for its job's status fails asks
+    again at its next `job_status_poll_ms` only when `FOLLOW` names the
+    code (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`,
+    `unavailable`). Any other failure ends it with that `BusRequestError`
+    or `TransportError`, and the job is not cancelled. It used to ask again
+    after any failure.
+  - **Breaking:** `XynologBrowser.set_active_kb` and `sign_in` raise
+    `xynolog.errors.UnknownKbError`, which names the id (`kb_id`), for an
+    id the registry holds no entry of, and change nothing it holds or keeps.
+    `set_active_kb` used to store the id as the active one and build no
+    session, and `sign_in` kept tokens for it.
+  - **Breaking:** `XynologError` carries no `code`: each class of a
+    vocabulary carries its own (`TransportError`, `BusRequestError`,
+    `JobError`, `SignInError`, `SessionError`, `IdentityUnverifiableError`,
+    `SpanRefusedError`), and `UnknownKbError`, a caller's mistake, carries
+    none. Read `code` from the class that has it.
+  - **Breaking:** `xynolog.types.BrowseFilesResponse` is gone, as it is
+    from Protocol. `browse.files` returns `BrowseDirectoryResultResponse`,
+    which now refuses a member its schema does not state.
+  - `BrowsePanelOpenEvent` carries an optional `anchor_rect`.
 
 ## 0.8.1
 

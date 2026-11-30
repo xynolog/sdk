@@ -25,7 +25,7 @@ import type {
   BusFrame,
   ConnectionState,
   EventMap,
-  XynologError,
+  TransportError,
 } from '@xynolog/core';
 import { EventBus, Refused, baseUrl } from '@xynolog/core';
 import { type ITransport } from '@xynolog/core';
@@ -111,7 +111,7 @@ function inMemoryTransport(
     state$: new BehaviorSubject<ConnectionState>('open').asObservable(),
     isSubscribed: () => true,
     trackReply: () => () => {},
-    errors$: new Subject<XynologError>().asObservable(),
+    errors$: new Subject<TransportError>().asObservable(),
     dispose: () => {},
   };
 }

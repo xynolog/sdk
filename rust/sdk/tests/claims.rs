@@ -1565,7 +1565,10 @@ async fn any_other_failure_of_the_commits_request_is_returned_as_it_is_and_nothi
         .await
         .expect_err("the commit was not taken");
 
-    assert_eq!(failed.code(), "error");
+    assert_eq!(
+        failed.request_failure_code().map(|code| code.as_str()),
+        Some("error")
+    );
     assert!(
         failed.to_string().contains("mark:commit"),
         "the request's own failure: {failed}"
@@ -1591,7 +1594,10 @@ async fn a_worker_whose_stream_does_not_name_the_commit_channels_claims_as_any_o
         .await
         .expect_err("no reply could arrive");
 
-    assert_eq!(failed.code(), "bus.unsubscribed");
+    assert_eq!(
+        failed.request_failure_code().map(|code| code.as_str()),
+        Some("bus.unsubscribed")
+    );
     assert!(w.requested("mark:commit").is_empty());
     finish(job).await;
     assert_eq!(settle(&w, "job:complete").get("durability"), None);

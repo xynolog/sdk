@@ -424,7 +424,8 @@ class _Held(HeldJobRecordMembers):
             # answers on the same channel. So the job says what was observed,
             # and its reader judges. Anything else (`bus.timeout`,
             # `bus.closed`) means nobody answered.
-            return "probe-refused" if unconfirmed.code == "bus.rejected" else "probe-unreachable"
+            refused = isinstance(unconfirmed, BusRequestError) and unconfirmed.code == "bus.rejected"
+            return "probe-refused" if refused else "probe-unreachable"
         return "probe-confirmed"
 
     async def _answered[Q: WireModel, R: WireModel, F: WireModel](self, operation: Operation[Q, R, F], payload: Q) -> None:

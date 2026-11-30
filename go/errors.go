@@ -2,7 +2,7 @@ package xynolog
 
 // The failures the SDK reports, one type per vocabulary of
 // protocol/specs/src/errors/codes.json, as the other SDKs have them: each a Go error,
-// read with errors.As, and every one an Error.
+// read with errors.As, and every one a CodedError.
 
 import (
 	"encoding/json"
@@ -11,14 +11,43 @@ import (
 	"github.com/xynolog/sdk/go/api"
 )
 
-// Error is what every failure the SDK reports is: a code of one of the
-// tables' vocabularies, and the status a server answered when one did.
+// Error is what every failure the SDK reports is: the status a server
+// answered, when one did. Every one but a caller's mistake, such as a
+// registry asked of a knowledge base it holds no entry of, is a CodedError.
 type Error interface {
 	error
-	// ErrorCode is the failure's code, as its vocabulary spells it.
-	ErrorCode() string
 	// Status is the HTTP status a server answered; ok is false when none did.
 	Status() (status int, ok bool)
+}
+
+// CodedError is a failure under a code of one of the tables' vocabularies.
+type CodedError interface {
+	Error
+	// ErrorCode is the failure's code, as its vocabulary spells it.
+	ErrorCode() string
+}
+
+// RequestFailure is a request of a client that failed: a live query, a
+// cache's load, or a read asked afresh. A request over the bus fails with a
+// *BusRequestError; one its transport could not carry, or one over HTTP, with
+// a *TransportError. Each carries its code as an api.RequestFailureCode too.
+type RequestFailure interface {
+	CodedError
+	// RequestFailureCode is the failure's code, among the codes a request
+	// fails with.
+	RequestFailureCode() api.RequestFailureCode
+}
+
+// DelegationFailure is why a delegated job's follower ended without its
+// result: a *JobError, of how the job ended, or the *BusRequestError or
+// *TransportError of a request of the follower that failed
+// (protocol/contract/JOBS.md § Following a job). Each carries its code as an
+// api.DelegationFailureCode too.
+type DelegationFailure interface {
+	CodedError
+	// DelegationFailureCode is the failure's code, among the codes a
+	// follower ends with.
+	DelegationFailureCode() api.DelegationFailureCode
 }
 
 // TransportError is a request the gateway refused, or one it never answered.
@@ -32,10 +61,21 @@ type TransportError struct {
 	hasRetryAfter bool
 }
 
-var _ Error = (*TransportError)(nil)
+var (
+	_ RequestFailure    = (*TransportError)(nil)
+	_ DelegationFailure = (*TransportError)(nil)
+)
 
 func (e *TransportError) Error() string     { return e.Message }
 func (e *TransportError) ErrorCode() string { return string(e.Code) }
+
+func (e *TransportError) RequestFailureCode() api.RequestFailureCode {
+	return api.RequestFailureCodeOfTransport(e.Code)
+}
+
+func (e *TransportError) DelegationFailureCode() api.DelegationFailureCode {
+	return api.DelegationFailureCodeOfTransport(e.Code)
+}
 
 // Status is the status the gateway answered; ok is false when it answered
 // nothing.
@@ -68,10 +108,21 @@ type BusRequestError struct {
 	Failure json.RawMessage
 }
 
-var _ Error = (*BusRequestError)(nil)
+var (
+	_ RequestFailure    = (*BusRequestError)(nil)
+	_ DelegationFailure = (*BusRequestError)(nil)
+)
 
 func (e *BusRequestError) Error() string     { return e.Message }
 func (e *BusRequestError) ErrorCode() string { return string(e.Code) }
+
+func (e *BusRequestError) RequestFailureCode() api.RequestFailureCode {
+	return api.RequestFailureCodeOfBusRequest(e.Code)
+}
+
+func (e *BusRequestError) DelegationFailureCode() api.DelegationFailureCode {
+	return api.DelegationFailureCodeOfBusRequest(e.Code)
+}
 
 // Status is never stated: a bus request's failure is a peer's, or this side's.
 func (e *BusRequestError) Status() (int, bool) { return 0, false }
@@ -86,7 +137,7 @@ type SessionError struct {
 	KbID string
 }
 
-var _ Error = (*SessionError)(nil)
+var _ CodedError = (*SessionError)(nil)
 
 func (e *SessionError) Error() string     { return e.Message }
 func (e *SessionError) ErrorCode() string { return string(e.Code) }
@@ -106,7 +157,7 @@ type SignInError struct {
 	hasStatus bool
 }
 
-var _ Error = (*SignInError)(nil)
+var _ CodedError = (*SignInError)(nil)
 
 func (e *SignInError) Error() string     { return e.Message }
 func (e *SignInError) ErrorCode() string { return string(e.Code) }
@@ -134,7 +185,7 @@ type IdentityUnverifiableError struct {
 	Detail string
 }
 
-var _ Error = (*IdentityUnverifiableError)(nil)
+var _ CodedError = (*IdentityUnverifiableError)(nil)
 
 func (e *IdentityUnverifiableError) Error() string     { return e.Detail }
 func (e *IdentityUnverifiableError) ErrorCode() string { return string(e.Reason) }
@@ -158,10 +209,14 @@ type JobError struct {
 	FailureClass *api.FailureClass
 }
 
-var _ Error = (*JobError)(nil)
+var _ DelegationFailure = (*JobError)(nil)
 
 func (e *JobError) Error() string     { return e.Message }
 func (e *JobError) ErrorCode() string { return string(e.Code) }
+
+func (e *JobError) DelegationFailureCode() api.DelegationFailureCode {
+	return api.DelegationFailureCodeOfJob(e.Code)
+}
 
 // Status is never a server's: ok is false.
 func (e *JobError) Status() (int, bool) { return 0, false }

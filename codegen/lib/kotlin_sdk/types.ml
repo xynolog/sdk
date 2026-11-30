@@ -36,6 +36,7 @@ module T = Typing
 let refuse = Names.refuse
 let types_package = "xynolog.types"
 let identifiers_package = "xynolog.identifiers"
+let errors_package = "xynolog.errors"
 
 (* The generator's own declaration, written when a schema needs it, and the
    SDK's, written by hand beside the generated ones. *)
@@ -113,6 +114,21 @@ let is_identifier spec name =
   List.mem name spec.names
   && match (spec.find name).form with T.Identifier _ -> true | _ -> false
 
+(* A code of several vocabularies, by its name, its vocabularies and what it
+   is. The error codes declare it in [errors_package], beside its
+   vocabularies' types, which are each a member of it (error_codes/kotlin.ml). *)
+type several_vocabularies = {
+  code : string;
+  vocabularies : string list;
+  about : K.doc option;
+}
+
+let several_vocabularies_of (d : T.declaration) =
+  match d.form with
+  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
+      Some vocabularies
+  | _ -> None
+
 type form = Stated_nullable | Single of Schema.literal | Required | Optional
 
 (* One property of an object, as its class and its builder have it. *)
@@ -164,6 +180,18 @@ let doc = function
          else K.Doc text)
   | _ -> None
 
+(* The codes of several vocabularies among the schemas, in the order of their
+   names. *)
+let several_vocabularies spec =
+  List.filter_map
+    (fun code ->
+      let d = spec.find code in
+      Option.map
+        (fun vocabularies ->
+          { code; vocabularies; about = doc d.node_description })
+        (several_vocabularies_of d))
+    spec.names
+
 let public_val = K.Bound { visibility = K.Public; mutable_ = false }
 let serializable = K.annotation "Serializable"
 
@@ -199,9 +227,11 @@ let type_params = List.map (fun (p : T.parameter) -> p.name)
    schema refers to without its arguments. *)
 let rec named st name =
   declare_named st name;
-  if (st.spec.find name).parameters <> [] then
+  let d = st.spec.find name in
+  if d.parameters <> [] then
     refuse "%s is generic, and named with no type arguments" name;
-  name
+  if Option.is_some (several_vocabularies_of d) then errors_package ^ "." ^ name
+  else name
 
 (* The declaration of a schema of the generation: written once, here. *)
 and declare_named st name =
@@ -211,6 +241,7 @@ and declare_named st name =
       if not (Hashtbl.mem st.identifiers_written name) then
         Hashtbl.replace st.identifiers_written name
           (identifier name pattern d.node_description)
+  | _ when Option.is_some (several_vocabularies_of d) -> ()
   | form ->
       if not (Hashtbl.mem st.written name) then (
         Hashtbl.replace st.written name Pending;
@@ -245,8 +276,8 @@ and type_of st what (ty : T.ty) =
       t ("xynolog.errors." ^ snd (Code_names.named vocabulary))
   | T.Scalar (T.Code vocabularies) ->
       refuse
-        "%s: a code of several vocabularies (%s), which this writer does not \
-         write"
+        "%s: a code of several vocabularies (%s) in place, which no schema \
+         names a type of"
         what
         (String.concat ", " vocabularies)
   | T.Scalar T.Boolean -> t "Boolean"

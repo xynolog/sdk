@@ -26,7 +26,7 @@ type SpanRefusedError struct {
 	Message string
 }
 
-var _ xynolog.Error = (*SpanRefusedError)(nil)
+var _ xynolog.CodedError = (*SpanRefusedError)(nil)
 
 func (e *SpanRefusedError) Error() string     { return e.Message }
 func (e *SpanRefusedError) ErrorCode() string { return string(e.Code) }

@@ -53,7 +53,7 @@ func Say(member api.ConformanceDriverLineMember) {
 
 // Failure is a failure as the protocol carries it: the SDK's code, a
 // server's status, and a job failure's class, each where there is one.
-func Failure(err xynolog.Error) api.ConformanceFailure {
+func Failure(err xynolog.CodedError) api.ConformanceFailure {
 	code := err.ErrorCode()
 	failure := api.ConformanceFailure{Code: &code, Detail: err.Error()}
 	if status, ok := err.Status(); ok {
@@ -220,7 +220,7 @@ func Serve(makeDriver func(Abandoner) Driver) {
 // answer answers the operation id, once.
 func answer(id uint64, value any, err error, abandoned bool) {
 	var misuse *Misuse
-	var failed xynolog.Error
+	var failed xynolog.CodedError
 	switch {
 	case err == nil:
 		Say(api.ConformanceDriverLineOk{Id: int(id), Ok: value})

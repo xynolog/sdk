@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { XynologError } from '../errors';
+import { TransportError } from '../errors';
 import { textSourceOf } from '../media-types';
 import { decodeRepresentation } from '../resource-utils';
 import { decodeWithCharset } from '../text-encoding';
@@ -40,7 +40,7 @@ function refused(reading: () => string, named: string): void {
   } catch (error) {
     refusal = error;
   }
-  if (!(refusal instanceof XynologError))
+  if (!(refusal instanceof TransportError))
     throw new Error(
       `not refused as the reader's own failure: ${String(refusal)}`,
     );

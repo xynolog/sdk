@@ -30,9 +30,10 @@ describe('retry — core agrees with the shared table', () => {
       throw new Error(`the table names a rule core does not have: ${c.rule}`);
     expect(
       RETRY_RULES[c.rule].retryable({
-        status: c.status,
+        status: 'status' in c ? c.status : undefined,
         method: 'method' in c ? c.method : undefined,
         keyed: 'keyed' in c ? c.keyed : undefined,
+        code: 'code' in c ? c.code : undefined,
       }),
     ).toBe(c.retries);
   });

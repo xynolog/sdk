@@ -18,8 +18,10 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.Spec
+import xynolog.errors.RequestFailureCode
 import xynolog.errors.TransportError
 import xynolog.types.RetryBudget
+import xynolog.types.wireJson
 
 /** Trying again, held to the cases every SDK runs (protocol/specs/src/retry/cases.json). */
 class RetryCasesTest {
@@ -39,6 +41,7 @@ class RetryCasesTest {
                 method = row["method"]?.jsonPrimitive?.content,
                 // The table's `$comment`: a row that omits `keyed` states a request with no key.
                 keyed = "keyed" in row && row.getValue("keyed").jsonPrimitive.content.toBooleanStrict(),
+                code = row["code"]?.let { wireJson.decodeFromJsonElement(RequestFailureCode.serializer(), it) },
             )
             assertEquals(row.getValue("retries").jsonPrimitive.content.toBooleanStrict(), rule.retryable(facts))
         }

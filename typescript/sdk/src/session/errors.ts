@@ -14,16 +14,28 @@
 import { XynologError, type XynologSessionErrorCode } from '@xynolog/core';
 
 export class XynologSessionError extends XynologError {
-  declare code: XynologSessionErrorCode;
   readonly kbId: string | null;
 
   constructor(
-    code: XynologSessionErrorCode,
+    public readonly code: XynologSessionErrorCode,
     message: string,
     kbId: string | null = null,
   ) {
-    super(message, code, { kbId });
+    super(message, { kbId });
     this.name = 'XynologSessionError';
     this.kbId = kbId;
+  }
+}
+
+/**
+ * A registry was asked to activate a knowledge base it holds no entry of. An
+ * id is all it was given, and an entry is an address and a session, which
+ * only a sign-in brings: it refuses, and changes nothing it holds or keeps. A
+ * caller's mistake, so it carries no code.
+ */
+export class UnknownKbError extends XynologError {
+  constructor(readonly kbId: string) {
+    super(`The registry holds no knowledge base ${kbId}`, { kbId });
+    this.name = 'UnknownKbError';
   }
 }

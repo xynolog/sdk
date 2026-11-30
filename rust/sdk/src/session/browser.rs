@@ -6,7 +6,10 @@
 //! another active closes it first: its readers see no session, then the new
 //! one. Activations do not overlap, and one that was overtaken while it
 //! waited does nothing. `session_activating` is true while one is under way,
-//! which is what tells "a session is coming" from "there is none".
+//! which is what tells "a session is coming" from "there is none". It
+//! activates only a knowledge base it holds an entry of: any other id is
+//! refused (`XynologError::UnknownKb`), and nothing it holds or keeps
+//! changes, since only a sign-in adds an entry.
 //!
 //! **Look up by address, verify by did.** A sign-in lands on the entry, among
 //! those at the address, whose did is the one the knowledge base reported, or
@@ -51,7 +54,9 @@ use super::stored::{
 };
 use super::xynolog_session::XynologSession;
 use super::{ACTIVE_KEY, LAST_VIEWED_RESOURCE_BY_KB_KEY, OPEN_RESOURCES_BY_KB_KEY};
-use crate::errors::{BusRequestErrorCode, SessionError, TransportErrorCode, XynologError};
+use crate::errors::{
+    BusRequestErrorCode, SessionError, TransportErrorCode, UnknownKbError, XynologError,
+};
 use crate::event_bus::EventBus;
 use crate::kept_for_first_reader::KeptForFirstReader;
 use crate::locked;
@@ -344,7 +349,9 @@ impl XynologBrowser {
     }
 
     /// Make a knowledge base the active one, or none. Resolves when its
-    /// session is up, or when it is known there will be none.
+    /// session is up, or when it is known there will be none. An id the
+    /// registry holds no entry of is refused (`XynologError::UnknownKb`),
+    /// and nothing changes.
     pub async fn set_active_kb(
         &self,
         id: Option<&str>,
@@ -358,7 +365,9 @@ impl XynologBrowser {
     /// person it named goes, deleted once that client has closed, even when
     /// the new sign-in turns out to be theirs, as a new sign-in names nobody
     /// until its gateway names them
-    /// (protocol/specs/src/session/persisted-cases.json, `forget`).
+    /// (protocol/specs/src/session/persisted-cases.json, `forget`). An id
+    /// the registry holds no entry of is refused
+    /// (`XynologError::UnknownKb`), and nothing is kept.
     pub async fn sign_in(
         &self,
         id: &str,
@@ -763,12 +772,25 @@ impl Inner {
         if self.closed() {
             return Ok(());
         }
+        self.held(id)?;
         let replaced = replace_stored_session(self.storage.as_ref(), id, Some(session))?;
         // A session it already has is on the old tokens: it is closed, and
         // the one built next reads the new ones.
         self.close_if_active(id).await;
         forget_kept(self.storage.as_ref(), id, replaced.as_ref())?;
         self.set_active_kb(Some(id.to_owned())).await
+    }
+
+    /// Refuse an id the registry holds no entry of.
+    fn held(&self, id: &str) -> Result<(), XynologError> {
+        if self.kbs.now().iter().any(|kb| kb.id == id) {
+            Ok(())
+        } else {
+            Err(UnknownKbError {
+                kb_id: id.to_owned(),
+            }
+            .into())
+        }
     }
 
     /// Close the knowledge base's session, when it is the active one's.
@@ -821,6 +843,9 @@ impl Inner {
     ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         if self.closed() {
             return Ok(());
+        }
+        if let Some(id) = &id {
+            self.held(id)?;
         }
         let previous = self.active_kb_id.now();
         if id == previous && self.active_session.now().is_some() {
@@ -924,7 +949,7 @@ impl Inner {
                             signals.notify_permission_denied(Some(&failure.message));
                         }
                     }
-                    XynologError::Bus(_) | XynologError::Job(_) => {}
+                    XynologError::Bus(_) | XynologError::Job(_) | XynologError::UnknownKb(_) => {}
                 }
             }
         })
@@ -1531,12 +1556,109 @@ mod kept_for_first_reader {
 #[cfg(test)]
 mod registry_cases {
     use super::*;
+    use crate::identity::kb_did;
+    use crate::testing::{ScriptedSessions, SharedStorage};
+    use crate::types::{HttpEndpoint, HttpEndpointProtocol};
     use serde_json::Value;
+    use std::time::Duration;
 
     /// protocol/specs/src/session/registry-cases.json: when every SDK's
-    /// registry takes two endpoints for one place, and the order it shows the
-    /// resources open in a knowledge base in.
+    /// registry takes two endpoints for one place, the order it shows the
+    /// resources open in a knowledge base in, and what activating one does.
     const REGISTRY_CASES: &str = include_str!("../../specs/session/registry-cases.json");
+
+    #[tokio::test]
+    async fn an_activation_is_as_the_shared_table_states() {
+        let table: Value = serde_json::from_str(REGISTRY_CASES).expect("the table is JSON");
+        let cases = table["activations"]
+            .as_array()
+            .expect("the table has activations");
+        assert!(!cases.is_empty());
+        for case in cases {
+            let why = case["why"].as_str().expect("a case says why");
+            let registered: Vec<KnowledgeBase> = case["registered"]
+                .as_array()
+                .expect("a case says what is registered")
+                .iter()
+                .zip(4000..)
+                .map(|(id, port)| {
+                    let id = id.as_str().expect("an id");
+                    KnowledgeBase {
+                        id: id.to_owned(),
+                        label: id.to_owned(),
+                        did: kb_did(&format!("{id}.example.org")),
+                        endpoint: KbEndpoint::HttpEndpoint(HttpEndpoint::new(
+                            "localhost",
+                            port,
+                            HttpEndpointProtocol::Http,
+                        )),
+                        last_read: None,
+                    }
+                })
+                .collect();
+            let active = case["active"].as_str();
+            let activates = case["activates"]
+                .as_str()
+                .expect("a case says what it activates");
+            let refused = case["refused"]
+                .as_bool()
+                .expect("a case says whether it is refused");
+            let active_after = case["activeAfter"].as_str();
+
+            let storage = Arc::new(SharedStorage::new());
+            save_knowledge_bases(storage.as_ref(), &registered).expect("stored");
+            if let Some(active) = active {
+                storage.set(ACTIVE_KEY, active).expect("stored");
+            }
+            let browser = XynologBrowser::new(XynologBrowserConfig {
+                storage: storage.clone(),
+                session_factory: Arc::new(ScriptedSessions::new(None)),
+            })
+            .expect("a browser");
+            // The one it starts with is activated as it is built: that comes
+            // first, or it would overtake what the case asks for.
+            if !registered.is_empty() {
+                let mut live = browser.active_session();
+                tokio::time::timeout(Duration::from_secs(60), live.wait_for(Option::is_some))
+                    .await
+                    .expect("the first session comes up in time")
+                    .expect("the browser is open");
+            }
+            if active.is_none() {
+                browser
+                    .set_active_kb(None)
+                    .await
+                    .expect("none is made active");
+            }
+            assert_eq!(browser.active_kb_id().borrow().as_deref(), active, "{why}");
+
+            match browser.set_active_kb(Some(activates)).await {
+                Ok(()) => assert!(!refused, "{why}: it was not refused"),
+                Err(error) => {
+                    assert!(refused, "{why}: it was refused: {error}");
+                    let Some(XynologError::UnknownKb(unknown)) =
+                        error.downcast_ref::<XynologError>()
+                    else {
+                        panic!("{why}: refused with another error: {error}");
+                    };
+                    assert_eq!(unknown.kb_id, activates, "{why}");
+                    assert!(error.to_string().contains(activates), "{why}: {error}");
+                }
+            }
+            assert_eq!(
+                browser.active_kb_id().borrow().as_deref(),
+                active_after,
+                "{why}: what it holds active"
+            );
+            assert_eq!(
+                storage.get(ACTIVE_KEY).as_deref(),
+                active_after,
+                "{why}: what it keeps active"
+            );
+            assert_eq!(*browser.kbs().borrow(), registered, "{why}: what it holds");
+            browser.close().await.expect("the browser closes");
+        }
+    }
 
     #[test]
     fn one_place_is_as_the_shared_table_states() {

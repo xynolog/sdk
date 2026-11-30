@@ -7,7 +7,10 @@ package xynolog
 // frames: a stream that is down when one is published does not carry it
 // later. So a follower that has heard nothing of its job for the client's
 // JobSilence asks for the job's status, and asks again every JobStatusPoll
-// until the job says something or its status is an end.
+// until the job says something or its status is an end. An ask that fails is
+// asked again at the next poll when its code is one RetryRuleFollow names;
+// any other failure ends the follower with that failure, a DelegationFailure,
+// and the job is not cancelled.
 //
 // The follower listens before it creates the job: a frame of the job can be
 // read from the stream beside the reply that names it. Frames that arrive
@@ -137,10 +140,11 @@ func (e JobCompleted[C]) MarshalJSON() ([]byte, error) {
 // whose Result is a mark job's counts or a decline, or
 // api.YieldJobCompleteCommand, whose Result is the resource a yield job made
 // or a decline. A job that does not complete is a failure, given where the
-// completion would have been. Nothing is sent until it is first waited for or
-// ranged over; its caller abandons it by cancelling the context it gave Wait
-// or Events, or by stopping the loop: the job goes on, and is followed no
-// more.
+// completion would have been: a DelegationFailure, of how the job ended or of
+// a request of its follower that failed. Nothing is sent until it is first
+// waited for or ranged over; its caller abandons it by cancelling the context
+// it gave Wait or Events, or by stopping the loop: the job goes on, and is
+// followed no more.
 type Delegation[C any] struct {
 	following *Running[JobEvent]
 }
@@ -382,29 +386,35 @@ func followed[C any](ctx context.Context, l *links, create api.JobCreateCommand,
 			}
 		case status := <-asking:
 			asking = nil
-			var failure Error
-			if status.err != nil && !errors.As(status.err, &failure) {
-				return nil, status.err
-			}
-			// A status that could not be had is asked for again at the next poll.
-			if status.err == nil {
-				switch answer := status.value.Response; answer.Status {
-				case api.JobStatusResponseStatusComplete:
-					completion, err := learned[C](delegated, answer, resourceID)
-					if err != nil {
-						return nil, err
-					}
-					return JobCompleted[C]{Data: completion}, nil
-				case api.JobStatusResponseStatusFailed:
-					message := "Job failed"
-					if answer.Error != nil && *answer.Error != "" {
-						message = *answer.Error
-					}
-					return nil, &JobError{Code: api.JobErrorCodeFailed, Message: message, JobID: answer.JobId, FailureClass: answer.FailureClass}
-				case api.JobStatusResponseStatusCancelled:
-					// Nothing announces a cancellation: this is where its follower learns of one.
-					return nil, &JobError{Code: api.JobErrorCodeCancelled, Message: "The job was cancelled", JobID: answer.JobId}
+			if status.err != nil {
+				var failed RequestFailure
+				if !errors.As(status.err, &failed) {
+					return nil, status.err
 				}
+				code := failed.RequestFailureCode()
+				if !RetryRuleFollow.Retryable(RetryFacts{Code: &code}) {
+					// Asking again cannot mend it: the follower ends with its code, and the job goes on.
+					return nil, status.err
+				}
+				// One that may pass is asked again at the next poll.
+				break
+			}
+			switch answer := status.value.Response; answer.Status {
+			case api.JobStatusResponseStatusComplete:
+				completion, err := learned[C](delegated, answer, resourceID)
+				if err != nil {
+					return nil, err
+				}
+				return JobCompleted[C]{Data: completion}, nil
+			case api.JobStatusResponseStatusFailed:
+				message := "Job failed"
+				if answer.Error != nil && *answer.Error != "" {
+					message = *answer.Error
+				}
+				return nil, &JobError{Code: api.JobErrorCodeFailed, Message: message, JobID: answer.JobId, FailureClass: answer.FailureClass}
+			case api.JobStatusResponseStatusCancelled:
+				// Nothing announces a cancellation: this is where its follower learns of one.
+				return nil, &JobError{Code: api.JobErrorCodeCancelled, Message: "The job was cancelled", JobID: answer.JobId}
 			}
 		case <-wake:
 		}
