@@ -18,8 +18,7 @@
 //!   resource's scope carries, `Unscoped` for every other. A read of a scoped
 //!   channel names its resource, and one that names none does not compile.
 
-use crate::required::read_as;
-use crate::types::Schema;
+use crate::required::{Held, read_as};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -53,7 +52,7 @@ pub trait Request: Channel {
 /// A channel that carries events of the record: its payload is the stored
 /// event, and `Event` is the type of the event's own payload.
 pub trait Recorded: Channel {
-    type Event: DeserializeOwned + Schema;
+    type Event: DeserializeOwned + Held;
 
     /// The event's own payload, out of the stored event that carries it.
     /// Refused for a stored event of another type: two events can carry
@@ -65,7 +64,7 @@ pub trait Recorded: Channel {
 /// The own payload of a stored event, where the event is of the type
 /// `recorded`, which is its channel's name. `kind`, `id` and `payload` are
 /// the stored event's.
-fn own<E: DeserializeOwned + Schema>(
+fn own<E: DeserializeOwned + Held>(
     recorded: &str,
     kind: &str,
     id: &str,

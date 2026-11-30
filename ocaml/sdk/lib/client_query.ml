@@ -83,10 +83,7 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
     match asked query with
     | None -> invalid_arg (misused query)
     | Some (Annotations id) -> (
-        try
-          Ok
-            (J.member "annotations"
-               (Yojson.Safe.from_string (Http_wire.annotations http id)))
+        try Ok (Yojson.Safe.from_string (Http_wire.annotations http id))
         with Http_wire.Failed failure ->
           Error (Http_wire.Transport failure.code))
     | Some (Operation (B.Operation operation)) ->

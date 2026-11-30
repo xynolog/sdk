@@ -8,6 +8,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Kept_queries`, the queries a client keeps across a restart, as Protocol's
+  `client/refresh.json` marks them `persisted`: each with what its entries
+  are keyed by and the type of its value, generated with
+  `session/stored.json`.
+- `Models.read`: a parsed value held to its schema's shape and read as the
+  table reads it, a member whose code the table does not recognize left out.
+- `Storage_persister.person_key`, `cache_key` and `last_event_id_key`: the
+  keys `session/stored.json` gives what a client keeps for one person on one
+  knowledge base.
 - Each constructor of `Enums.Discovery_absent_reason` carries what it means as
   its doc, from Protocol's `client/discovery-absent.json`, as the other SDKs'
   do.
@@ -81,6 +90,31 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `Storage_persister` keeps one kept query, as the other SDKs'
+  persisters do: one `session/stored.json` `cacheDocument` under the query's
+  key, its entries keyed by a resource's id, an annotation's id or the whole
+  key. `Storage_persister.make` takes the witnesses of its key and its value
+  (`Resource_id`, `Annotation_id`, `Whole`; `Model`, `List`, `String`,
+  `Bool`, `Int`, `Float`), so a value type that is no shape of the protocol
+  does not compile. `load` holds each stored value to the Required table
+  before it is decoded, and skips an entry whose key does not read or whose
+  value has a fault, keeping the rest; `save` writes what the query holds in
+  place of what was there.
+- **Breaking:** `Client.connect` takes `?persistence`, a
+  `Storage_persister.persistence` (a storage, a knowledge base's id and a
+  person's key), in place of `?persister`. The client keeps only the queries
+  `Kept_queries` names, each under its own key, and where its stream was as
+  `lastEventIds` under the knowledge base's key: written after the queries'
+  documents, and only while no kept query has a fetch in flight and no
+  refetch is owed.
+- **Breaking:** a client's cache holds a resource's annotations as Protocol's
+  `GetAnnotationsResponse`, the annotations and their total, where it held
+  the list alone, as `client/refresh.json`'s `value` states and the other
+  SDKs hold it; what `?restore` gives and `?save` is handed is that
+  response. `Client.observe` and `Client.fresh` of the query still give the
+  annotations alone.
+- **Breaking:** `Live_query.quiet` says whether a place may be written, in
+  place of `Live_query.ready_for_replay`.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `Records.Search_state`, `'r t` with its `of_json` and `to_json` taking
   the result's reader and writer. `Search_pipeline`'s state is a
@@ -355,6 +389,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Removed
 
+- **Breaking:** `Storage_persister.restore`, `positions`, `save_batch` and
+  `save_covered`, and `make`'s `~version`: a document's version is
+  Protocol's.
 - `Subscription.timing`, `Subscription.default_timing`, `Http_wire.timing` and
   `Http_wire.default_timing`. `max_reconnect_ms`, `degraded_threshold_ms`,
   `reconnect_debounce_ms` and `emit_timeout_ms` cannot be set: each is

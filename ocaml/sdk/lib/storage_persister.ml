@@ -1,152 +1,245 @@
-type storage_persister = {
-  storage : Storage.t;
-  key : string;
-  version : int;
-  clock : Clock.t;
+type _ key =
+  | Resource_id : Identifiers.Resource_id.t key
+  | Annotation_id : Identifiers.Annotation_id.t key
+  | Whole : unit key
+
+type 'value value = {
+  read : Yojson.Raw.t -> ('value, Fault.t) result;
+  json : 'value -> Yojson.Raw.t;
 }
 
-type entry = { key : Live_query.key; value : Yojson.Safe.t; written : float }
-type document = { entries : entry list; positions : (string * string) list }
+let ( let* ) = Result.bind
+let text literal = `Stringlit (Yojson.Safe.to_string (`String literal))
 
-let empty = { entries = []; positions = [] }
-let make ~storage ~key ~version ~clock = { storage; key; version; clock }
+(* A number's literal read as a whole number an int holds, of at least 0 when
+   [natural]: 1.0 and 1e3 are whole numbers. *)
+let whole ?(natural = false) = function
+  | `Intlit literal -> (
+      match int_of_string_opt literal with
+      | Some n when n >= 0 || not natural -> Some n
+      | _ -> None)
+  | `Floatlit literal ->
+      let n = float_of_string literal in
+      if Float.is_integer n && Float.abs n < 0x1p62 && ((not natural) || n >= 0.)
+      then Some (Float.to_int n)
+      else None
+  | _ -> None
 
-let key_json (name, scope, argument) =
-  let text = function None -> `Null | Some value -> `String value in
-  `List [ `String name; text scope; text argument ]
+let read witness json = witness.read json
+let json witness value = witness.json value
 
-let key_of_json =
-  let optional = Yojson.Safe.Util.to_string_option in
-  function
-  | `List [ `String name; scope; argument ] ->
-      (name, optional scope, optional argument)
-  | _ -> invalid_arg "invalid cache key"
+(* What a scalar is: [kind], as the table reads it, then [taken] from it. *)
+let scalar kind taken json =
+  let* json =
+    Schema_codec.read { Schema_shape.any with kinds = Some [ kind ] } json
+  in
+  taken json
 
-let decode t = function
-  | None -> empty
-  | Some source -> (
-      let open Yojson.Safe.Util in
-      try
-        (match Strict_json.parse source with
-        | Error _ -> invalid_arg "invalid cache JSON"
-        | Ok _ -> ());
-        let value = Yojson.Safe.from_string source in
-        if to_int (member "version" value) <> t.version then empty
-        else if not (Float.is_finite (to_number (member "writtenAt" value)))
-        then empty
-        else
-          let entries =
-            to_list (member "entries" value)
-            |> List.map (function
-              | `List [ key; value; timestamp ] ->
-                  let written = to_number timestamp in
-                  if not (Float.is_finite written) then
-                    invalid_arg "invalid cache timestamp";
-                  { key = key_of_json key; value; written }
-              | _ -> invalid_arg "invalid cache entry")
-          in
-          let positions =
-            match member "positions" value with
-            | `Null -> []
-            | values ->
-                List.map
-                  (fun (key, value) -> (key, to_string value))
-                  (to_assoc values)
-          in
-          if
-            List.length entries
-            <> List.length
-                 (List.sort_uniq compare
-                    (List.map (fun entry -> entry.key) entries))
-          then empty
-          else { entries; positions }
-      with Yojson.Json_error _ | Type_error _ | Invalid_argument _ -> empty)
+let model descriptor = { read = Models.read descriptor; json = Models.json }
 
-let document t = decode t (Storage.get t.storage t.key)
+let list item =
+  {
+    read =
+      (function
+      | `List items ->
+          List.fold_right
+            (fun json rest ->
+              let* rest = rest in
+              let* value = item.read json in
+              Ok (value :: rest))
+            items (Ok [])
+      | _ -> Schema_codec.malformed "");
+    json = (fun values -> `List (List.map item.json values));
+  }
 
-let restore t key =
-  List.find_map
-    (fun entry -> if entry.key = key then Some entry.value else None)
-    (document t).entries
+let string =
+  {
+    read =
+      scalar Schema_shape.String (fun json -> Ok (Record_reader.string json));
+    json = text;
+  }
 
-let positions t = (document t).positions
+let bool =
+  {
+    read =
+      scalar Schema_shape.Boolean (fun json -> Ok (Record_reader.bool json));
+    json = (fun value -> `Bool value);
+  }
 
-let save_document t ~covered_only ?positions changes =
-  let now = Clock.wall_now t.clock *. 1000. in
-  Storage.update t.storage t.key (fun source ->
-      let prior = decode t source in
-      let update entries (key, value) =
-        let previous = List.find_opt (fun entry -> entry.key = key) entries in
-        let rest = List.filter (fun entry -> entry.key <> key) entries in
-        match value with
-        | None -> rest
-        | Some value ->
-            let written =
-              match previous with
-              | Some entry when entry.value = value -> entry.written
-              | _ -> now
-            in
-            { key; value; written } :: rest
+let int =
+  {
+    read =
+      scalar Schema_shape.Integer (fun json ->
+          match whole json with
+          | Some n -> Ok n
+          | None -> Schema_codec.malformed "");
+    json = (fun value -> `Intlit (string_of_int value));
+  }
+
+let float =
+  {
+    read =
+      scalar Schema_shape.Number (fun json -> Ok (Record_reader.float json));
+    json = (fun value -> `Floatlit (Printf.sprintf "%.17g" value));
+  }
+
+let key_json : type k. k key -> k -> Yojson.Raw.t =
+ fun witness key ->
+  match witness with
+  | Resource_id -> text (Identifiers.Resource_id.to_string key)
+  | Annotation_id -> text (Identifiers.Annotation_id.to_string key)
+  | Whole -> text Registry_facts.whole_key
+
+(* A key read alone: its value is no part of it. *)
+let key_of : type k. k key -> Yojson.Raw.t -> k option =
+ fun witness json ->
+  match json with
+  | `Stringlit _ -> (
+      let literal = Record_reader.string json in
+      match witness with
+      | Resource_id ->
+          Result.to_option (Identifiers.Resource_id.of_string literal)
+      | Annotation_id ->
+          Result.to_option (Identifiers.Annotation_id.of_string literal)
+      | Whole -> if literal = Registry_facts.whole_key then Some () else None)
+  | _ -> None
+
+type ('key, 'value) t = {
+  storage : Storage.t;
+  key : string;
+  clock : Clock.t;
+  keyed : 'key key;
+  valued : 'value value;
+  stamps : (string, string * int) Hashtbl.t;
+      (** Each key's value as last loaded or saved, as text, and its stamp. *)
+}
+
+let make ~storage ~key ~clock keyed valued =
+  { storage; key; clock; keyed; valued; stamps = Hashtbl.create 8 }
+
+(* The entries of a document, each its key, its value and its stamp; None when
+   its structure is not [cacheDocument]'s. *)
+let entries source =
+  match Strict_json.parse source with
+  | Ok (`Assoc members) -> (
+      let version =
+        Option.bind (List.assoc_opt "version" members) (function
+          | (`Intlit _ | `Floatlit _) as number -> whole number
+          | _ -> None)
       in
-      let entries = List.fold_left update prior.entries changes in
-      let positions =
-        match positions with
-        | None -> prior.positions
-        | Some positions when not covered_only -> positions
-        | Some positions ->
-            List.fold_left
-              (fun merged (scope, id) ->
-                let covered entry =
-                  let _, resource, _ = entry.key in
-                  resource <> Some scope || List.mem_assoc entry.key changes
-                in
-                if List.for_all covered prior.entries then
-                  (scope, id) :: List.remove_assoc scope merged
-                else merged)
-              prior.positions positions
-      in
-      let encode entries positions =
-        Yojson.Safe.to_string
-          (`Assoc
-             [
-               ("version", `Int t.version);
-               ("writtenAt", `Float now);
-               ( "entries",
-                 `List
-                   (List.map
-                      (fun entry ->
-                        `List
-                          [
-                            key_json entry.key;
-                            entry.value;
-                            `Float entry.written;
-                          ])
-                      entries) );
-               ( "positions",
-                 `Assoc
-                   (List.map
-                      (fun (key, value) -> (key, `String value))
-                      positions) );
-             ])
-      in
-      let rec fit entries positions =
-        let encoded = encode entries positions in
-        if String.length encoded <= Client_timing.max_stored_bytes_count then
-          encoded
-        else
-          fit (match entries with [] -> [] | _ :: remaining -> remaining) []
-      in
-      let ordered =
-        List.sort
-          (fun a b -> compare (a.written, a.key) (b.written, b.key))
-          entries
-      in
-      Some (fit ordered positions))
+      match (version, List.assoc_opt "entries" members) with
+      | Some version, Some (`List entries)
+        when version = Registry_facts.cache_document_version ->
+          List.fold_right
+            (fun entry rest ->
+              match (entry, rest) with
+              | `List [ key; value; stamp ], Some rest ->
+                  Option.map
+                    (fun stamp -> (key, value, stamp) :: rest)
+                    (whole ~natural:true stamp)
+              | _ -> None)
+            entries (Some [])
+      | _ -> None)
+  | Ok _ | Error _ -> None
 
-let save_batch t ?positions changes =
-  save_document t ~covered_only:false ?positions changes
+let load t =
+  let kept =
+    Option.bind (Storage.get t.storage t.key) entries
+    |> Option.value ~default:[]
+    |> List.filter_map (fun (key, value, stamp) ->
+        match (key_of t.keyed key, read t.valued value) with
+        | Some key, Ok value -> Some (key, value, stamp)
+        | _ -> None)
+    |> List.fold_left
+         (fun kept ((key, _, _) as entry) ->
+           entry :: List.filter (fun (other, _, _) -> other <> key) kept)
+         []
+    |> List.rev
+  in
+  Hashtbl.reset t.stamps;
+  List.iter
+    (fun (key, value, stamp) ->
+      Hashtbl.replace t.stamps
+        (Yojson.Raw.to_string (key_json t.keyed key))
+        (Yojson.Raw.to_string (json t.valued value), stamp))
+    kept;
+  List.map (fun (key, value, _) -> (key, value)) kept
 
-let save_covered t ~positions changes =
-  save_document t ~covered_only:true ~positions changes
+let document entries =
+  Yojson.Raw.to_string
+    (`Assoc
+       [
+         ( "version",
+           `Intlit (string_of_int Registry_facts.cache_document_version) );
+         ( "entries",
+           `List
+             (List.map
+                (fun (key, value, stamp) ->
+                  `List
+                    [
+                      Yojson.Raw.from_string key;
+                      Yojson.Raw.from_string value;
+                      `Intlit (string_of_int stamp);
+                    ])
+                entries) );
+       ])
 
-let save t key value = save_batch t [ (key, value) ]
+let save t values =
+  let now = Float.to_int (Float.round (Clock.wall_now t.clock *. 1000.)) in
+  let entries =
+    List.map
+      (fun (key, value) ->
+        let key = Yojson.Raw.to_string (key_json t.keyed key)
+        and value = Yojson.Raw.to_string (json t.valued value) in
+        let stamp =
+          match Hashtbl.find_opt t.stamps key with
+          | Some (prior, stamp) when prior = value -> stamp
+          | _ -> now
+        in
+        (key, value, stamp))
+      values
+  in
+  let fits entries =
+    String.length (document entries) <= Client_timing.max_stored_bytes_count
+  in
+  (* The entries that have gone longest without a new value are the first to
+     go. *)
+  let rec fit = function
+    | [] -> []
+    | entries when fits entries -> entries
+    | _ :: rest -> fit rest
+  in
+  let kept =
+    if fits entries then entries
+    else
+      fit
+        (List.stable_sort
+           (fun (_, _, left) (_, _, right) -> compare left right)
+           entries)
+  in
+  Storage.set t.storage t.key (document kept);
+  Hashtbl.reset t.stamps;
+  List.iter
+    (fun (key, value, stamp) -> Hashtbl.replace t.stamps key (value, stamp))
+    kept
+
+type persistence = { storage : Storage.t; kb_id : string; person_key : string }
+
+let person_key did =
+  Digestif.SHA256.(to_raw_string (digest_string did))
+  |> Base64.encode_exn ~pad:false ~alphabet:Base64.uri_safe_alphabet
+
+let cache_key persistence query =
+  String.concat ""
+    [
+      Registry_facts.cache_prefix;
+      persistence.kb_id;
+      ".";
+      persistence.person_key;
+      ".";
+      query;
+    ]
+
+let last_event_id_key persistence =
+  Registry_facts.last_event_id_prefix ^ persistence.kb_id ^ "."
+  ^ persistence.person_key

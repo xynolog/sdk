@@ -235,6 +235,8 @@ type state = {
   written : (string, R.item list) Hashtbl.t;
       (** Every type written, by name, so a schema reached twice is written
           once. *)
+  held : string list;
+      (** The schemas the Required table holds a value to, by their names. *)
 }
 
 (* A value a schema states, as types.rs's [Literal] holds it. *)
@@ -320,24 +322,58 @@ and declare_named st name =
         calls_before
         @
         match d.parameters with
-        | [] -> [ R.Macro_item ("schema", [ R.p name ]) ]
+        | [] ->
+            R.Macro_item ("schema", [ R.p name ])
+            ::
+            (if List.mem name st.held then
+               [ R.Macro_item ("held", [ R.p name ]) ]
+             else [])
         | parameters ->
-            [
-              impl ~generics:(type_params parameters)
-                ~trait_:(R.named "crate::types::Schema")
-                (of_parameters name parameters)
-                [
-                  R.I_const
-                    {
-                      doc = [];
-                      vis = Private;
-                      name = "NAME";
-                      ty = R.static_str;
-                      value = Some (R.Str name);
-                    };
-                ];
-              R.Blank;
-            ]
+            impl ~generics:(type_params parameters)
+              ~trait_:(R.named "crate::types::Schema")
+              (of_parameters name parameters)
+              [
+                R.I_const
+                  {
+                    doc = [];
+                    vis = Private;
+                    name = "NAME";
+                    ty = R.static_str;
+                    value = Some (R.Str name);
+                  };
+              ]
+            :: R.Blank
+            ::
+            (if List.mem name st.held then
+               [
+                 impl ~generics:(type_params parameters)
+                   ~trait_:(R.named "crate::required::Held")
+                   (of_parameters name parameters)
+                   [
+                     R.I_fn
+                       (R.fn_ "fault_in"
+                          ~params:
+                            [
+                              R.Param
+                                ( "value",
+                                  R.Mut_ref (R.named "serde_json::Value") );
+                            ]
+                          ~ret:(generic "Option" [ ty "Fault" ])
+                          [
+                            R.Tail
+                              (R.Call
+                                 ( path [ "crate"; "required"; "fault_of" ],
+                                   [
+                                     R.Call
+                                       ( path [ "crate"; "required"; "schema" ],
+                                         [ R.Str name ] );
+                                     R.p "value";
+                                   ] ));
+                          ]);
+                   ];
+                 R.Blank;
+               ]
+             else [])
     in
     Hashtbl.replace st.written name items)
 
@@ -1055,13 +1091,13 @@ and discriminator_accessor st name property tags variants =
     ]
 
 (* The items of a generation's types, every type in the order of its name. *)
-let run (typing : T.t) ~accessors =
+let run (typing : T.t) ~accessors ~held =
   List.iter
     (fun own ->
       if typing.defined own then
         refuse "%s is a schema's name, and the SDK's own" own)
     own_names;
-  let st = { typing; accessors; written = Hashtbl.create 512 } in
+  let st = { typing; accessors; written = Hashtbl.create 512; held } in
   List.iter (declare_named st) typing.names;
   let names =
     List.sort String.compare
@@ -1161,8 +1197,8 @@ let with_eq_hash attrs =
       | meta -> meta)
     attrs
 
-let items typing ~accessors =
-  let st, names = run typing ~accessors in
+let items typing ~accessors ~held =
+  let st, names = run typing ~accessors ~held in
   let hashable = hashable st names in
   List.iter
     (fun name ->

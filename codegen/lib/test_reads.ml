@@ -23,6 +23,7 @@ let reads : Coverage_sdk.t -> (read * string list) list = function
           [ "ocaml/sdk/test/client_types_census.ml" ] );
         ( Schema "client/types/CacheState.json",
           [ "ocaml/sdk/test/client_types_census.ml" ] );
+        (Table "session/stored.json", [ "ocaml/sdk/test/cache_cases.ml" ]);
         ( Schema "session/StoredSession.json",
           [ "ocaml/sdk/test/registry_behavior.ml" ] );
         ( Schema "session/OpenResource.json",

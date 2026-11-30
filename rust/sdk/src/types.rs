@@ -48,6 +48,19 @@ macro_rules! schema {
     };
 }
 
+/// `$name`, the type of a component schema the Required table states, is
+/// held to what the table states that schema requires.
+macro_rules! held {
+    ($name:ident) => {
+        impl crate::required::Held for $name {
+            fn fault_in(value: &mut serde_json::Value) -> Option<crate::types::Fault> {
+                crate::required::fault_of(crate::required::schema(stringify!($name)), value)
+            }
+        }
+    };
+}
+pub(crate) use held;
+
 /// `$member` is the union `$union` wherever the union is wanted: its
 /// variant `$variant`. Exported as `schema!` is.
 #[macro_export]

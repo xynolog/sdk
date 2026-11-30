@@ -2,13 +2,19 @@ open Eio.Std
 include Client_record
 
 let connect ?(client_timing = Client_timing.client_defaults) ?transport_timing
-    ?telemetry ?restore ?save ?persister ~sw ~clock ~session ~client_id ~key
+    ?telemetry ?restore ?save ?persistence ~sw ~clock ~session ~client_id ~key
     ~call ~global ~on_event () =
-  let restore, save =
-    match (persister, restore, save) with
-    | Some store, None, None -> (Some (Storage_persister.restore store), None)
-    | None, _, _ -> (restore, save)
-    | _ -> invalid_arg "choose either a cache persister or individual hooks"
+  let kept =
+    match (persistence, restore, save) with
+    | Some persistence, None, None ->
+        Some (persistence, Kept_cache.make persistence ~clock)
+    | None, _, _ -> None
+    | _ -> invalid_arg "choose either a cache persistence or individual hooks"
+  in
+  let restore =
+    match kept with
+    | Some (_, cache) -> Some (Kept_cache.restore cache)
+    | None -> restore
   in
   let said = Kept_for_first_reader.make () in
   let report failure =
@@ -56,7 +62,12 @@ let connect ?(client_timing = Client_timing.client_defaults) ?transport_timing
   in
   let bus =
     Subscription.start ?timing:transport_timing ?telemetry
-      ?positions:(Option.map Storage_persister.positions persister)
+      ?positions:
+        (Option.map
+           (fun (persistence, _) ->
+             Kept_places.load persistence.Storage_persister.storage
+               (Storage_persister.last_event_id_key persistence))
+           kept)
       ~sw ~clock ~client_id ~global ~scopes:[] ~connect ~on_event ()
   in
   let delegation =
@@ -65,58 +76,64 @@ let connect ?(client_timing = Client_timing.client_defaults) ?transport_timing
   in
   follower := Some delegation;
   let save, flush_cache =
-    match persister with
+    match kept with
     | None -> (save, ignore)
-    | Some store ->
+    | Some (persistence, cache) ->
         let task = State_task.make () in
-        let pending = ref [] in
-        let flush ~advance =
-          match !pending with
-          | [] -> ()
-          | changes -> (
-              pending := [];
-              let positions =
-                if not advance then []
-                else
-                  match !live with
-                  | None -> []
-                  | Some cache ->
-                      Subscription.positions bus
-                      |> List.filter (fun (scope, _) ->
-                          Live_query.ready_for_replay cache scope changes)
-              in
-              (* protocol/contract/CACHE-SEMANTICS.md, B17: a storage's write
-                 returns or throws, and a write it refuses stays owed. *)
-              try Storage_persister.save_covered store ~positions changes with
-              | Eio.Cancel.Cancelled _ as cancelled -> raise cancelled
-              | refusal ->
-                  pending :=
-                    !pending
-                    @ List.filter
-                        (fun (key, _) -> not (List.mem_assoc key !pending))
-                        changes;
-                  Kept_for_first_reader.say said
-                    (Own
-                       {
-                         code = Error_codes.Session.Save_refused;
-                         message =
-                           "The storage refused a write of what the client \
-                            keeps: " ^ Printexc.to_string refusal;
-                       }))
+        (* protocol/contract/CACHE-SEMANTICS.md, B17: a storage's write
+           returns or throws, and a write it refuses stays owed. *)
+        let refused refusal =
+          Kept_for_first_reader.say said
+            (Own
+               {
+                 code = Error_codes.Session.Save_refused;
+                 message =
+                   "The storage refused a write of what the client keeps: "
+                   ^ Printexc.to_string refusal;
+               })
         in
-        let schedule key value =
-          pending := (key, value) :: List.remove_assoc key !pending;
-          let due = State_task.deadline clock Client_timing.save_debounce_ms in
-          State_task.replace task ~sw (fun current ->
-              Clock.sleep_until clock due;
-              if current () then flush ~advance:true)
+        (* Where the stream was, while no kept query has a fetch in flight
+           and no refetch is owed (session/stored.json,
+           lastEventIdKeyPrefix): none otherwise. *)
+        let places () =
+          match !live with
+          | Some queries
+            when Live_query.quiet queries ~kept:(Kept_cache.keeps cache) ->
+              Subscription.positions bus
+          | _ -> []
+        in
+        (* Writes each kept query's document that owes a save, then, when
+           every one was written, the places noted with them: so the places
+           never lead what the queries keep. *)
+        let flush places =
+          if Kept_cache.owed cache then
+            match Kept_cache.write cache with
+            | [] -> (
+                try
+                  Kept_places.write persistence.Storage_persister.storage
+                    (Storage_persister.last_event_id_key persistence)
+                    places
+                with
+                | Eio.Cancel.Cancelled _ as cancelled -> raise cancelled
+                | refusal -> refused refusal)
+            | refusals -> List.iter refused refusals
+        in
+        let schedule ((name, _, _) as key) value =
+          if Kept_cache.keeps cache name then (
+            Kept_cache.note cache key value;
+            let due =
+              State_task.deadline clock Client_timing.save_debounce_ms
+            in
+            State_task.replace task ~sw (fun current ->
+                Clock.sleep_until clock due;
+                if current () then flush (places ())))
         in
         ( Some schedule,
           fun () ->
+            (* Read once, before the queries are disposed. *)
+            let places = places () in
             State_task.dispose task;
-            flush ~advance:false;
-            (* What the closing flush cannot write is lost. *)
-            pending := [] )
+            flush places )
   in
   let cache =
     Client_query.make ~timing:client_timing ?restore ?save ~sw ~clock ~bus ~http
@@ -249,17 +266,31 @@ let drive t ?scope channel payload =
 type query = {
   cache : (Live_query.key, Yojson.Safe.t) Live_query.t;
   query_key : Live_query.key;
+  shown : Yojson.Safe.t -> Yojson.Safe.t;
+      (** What a reader sees of the value the cache holds: a resource's
+          annotations, of the GetAnnotationsResponse kept; any other value as it
+          is. *)
 }
 
 let query (t : t) query_key =
   match Client_query.asked query_key with
   | None -> invalid_arg (Client_query.misused query_key)
-  | Some _ -> { cache = t.cache; query_key }
+  | Some (Annotations _) ->
+      {
+        cache = t.cache;
+        query_key;
+        shown = Yojson.Safe.Util.member "annotations";
+      }
+  | Some (Operation _) -> { cache = t.cache; query_key; shown = Fun.id }
 
 let observe query ~on_state ~on_close =
-  Live_query.observe query.cache query.query_key ~on_state ~on_close
+  Live_query.observe query.cache query.query_key ~on_close ~on_state:(function
+    | Live_query.Ready value -> on_state (Live_query.Ready (query.shown value))
+    | (Pending | Failed _) as state -> on_state state)
 
-let fresh query = Live_query.fresh query.cache query.query_key
+let fresh query =
+  Result.map query.shown (Live_query.fresh query.cache query.query_key)
+
 let invalidate query = Live_query.invalidate query.cache query.query_key
 
 type unsubscribe = unit -> unit

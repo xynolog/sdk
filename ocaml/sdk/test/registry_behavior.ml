@@ -1463,8 +1463,8 @@ let errors_browser ~clock factory =
 
 (* The knowledge base's session over the testing transport: the gateway names
    one person, and each renewal records the token it is handed. Its client
-   keeps in [persister] when given one. *)
-let scripted_session ~sw ~clock ~handed ?persister
+   keeps in [persistence] when given one. *)
+let scripted_session ~sw ~clock ~handed ?persistence
     (options : R.session_factory_options) =
   let transport =
     Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel:_ _ ->
@@ -1486,14 +1486,14 @@ let scripted_session ~sw ~clock ~handed ?persister
             {|{"did":"did:web:kb.example.org:users:jo","email":null,"name":"Jo","image":null,"domain":"kb.example.org"}|}
         )
     | "/resources/res-1/annotations" ->
-        (200, [], Eio.Flow.string_source {|{"annotations":[]}|})
+        (200, [], Eio.Flow.string_source {|{"annotations":[],"total":0}|})
     | _ -> Alcotest.fail ("fetches an unexpected path " ^ path)
   in
   let client =
     Client.connect ~sw ~clock ~session:credentials ~client_id:"kb-a"
       ~key:(fun () -> "key")
       ~call:(Testing.call ~content transport)
-      ?persister ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+      ?persistence ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
   State_units.Session.make ~id:"session-a" ~kb:(kb_target options.kb) client
 
@@ -1571,14 +1571,14 @@ let registry_closing (row : Errors_cases.closing_item) () =
       ~update:(fun _ _ -> failwith "the storage refuses every write")
       ()
   in
-  let persister =
-    Storage_persister.make ~storage:refusing ~key:"kept" ~version:1 ~clock
+  let persistence =
+    { Storage_persister.storage = refusing; kb_id = "kb-a"; person_key = "jo" }
   in
   let handed = ref [] in
   let built = ref None in
   let script = Testing.scripted_sessions () in
   Testing.queue_session script "kb-a" (fun options ->
-      let session = scripted_session ~sw ~clock ~handed ~persister options in
+      let session = scripted_session ~sw ~clock ~handed ~persistence options in
       built := Some session;
       Ok (session, errors_identity));
   let browser = errors_browser ~clock (Testing.factory script) in
