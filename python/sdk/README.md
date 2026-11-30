@@ -1134,7 +1134,7 @@ resource is cloned by, `password`, `apiKey` and the rest of the
 | `xynolog.discovery` | The knowledge bases a launcher manages, as it publishes them, and what changed since they were last read |
 | `xynolog.sign_in_store` | The sign-ins `xynolog login` keeps, and where each system keeps them |
 | `xynolog.identifiers`, `xynolog.types` | The kinds of id, and every request, response and event: a delegated job's (`JobEvent`) and a query's states (`CacheState`) among them |
-| `xynolog.required` | What each schema requires of a value, read as every SDK reads it: a value's first fault (`fault_of`), the value as read and decoded (`as_read`, `read_as`), and the sizes and bounds a member's schema states (`bounds_of`) |
+| `xynolog.required` | What each schema requires of a value, read as every SDK reads it: a value's first fault (`fault_of`), the value as read and decoded (`as_read`, `read_as`, and `reader_of` for what reads many), and the sizes and bounds a member's schema states (`bounds_of`) |
 | `xynolog.channels`, `xynolog.operations` | The bus's channels and its operations, each a constant that carries its payload's type |
 | `xynolog.control`, `xynolog.control_methods` | The launcher's control API: what a method and a notification are, and each one it has, with the models it is asked with and answers, as `control/methods.json` states them; `CONTROL_API_VERSION`, which every request states. Why one failed is `xynolog.error_codes.ControlErrorCode` |
 | `xynolog.bus`, `xynolog.event_bus` | The typed client of the bus over a transport, and a client's own in-process bus |

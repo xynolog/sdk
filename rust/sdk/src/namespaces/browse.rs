@@ -39,7 +39,7 @@ use crate::types::{
     BrowseResourceViewedEvent, BrowseResourcesRequest, BrowseTagSchemasRequest, CacheState,
     EngineEntry, EngineLimits, EngineWithLimits, EnginesWithLimits, Envelope,
     GetAnnotationHistoryResponse, GetAnnotationsResponse, GetResourceResponse,
-    InferenceLimitsResultResponse, KbDescription, ListResourcesResponse, ResourceDescriptor,
+    InferenceLimitsResult, KbDescription, ListResourcesResponse, ResourceDescriptor,
     ResourceRepresentationStream, TagSchema,
 };
 use crate::types::{AnnotationId, ResourceId, ResourceRepresentation};
@@ -123,11 +123,12 @@ async fn all<'a, T>(futures: Vec<BoxFuture<'a, T>>) -> Vec<T> {
     done.into_iter().flatten().collect()
 }
 
-/// The engines one key holder reports the limits of. A holder that is down,
-/// silent or mistaken reports none: its engines show no limits, and the
-/// engines are not held up by it for longer than a request waits.
+/// The engines one key holder reports the limits of, its result held to its
+/// channel (`bus::held_to`). A holder that is down, silent or mistaken
+/// reports none: its engines show no limits, and the engines are not held up
+/// by it for longer than a request waits.
 async fn limits_reported(links: &Links, operation: &Operation) -> Vec<EngineLimits> {
-    let Ok(Some(response)) = bus::request(
+    let Ok(result) = bus::result_of(
         &*links.transport,
         operation,
         Map::new(),
@@ -137,8 +138,10 @@ async fn limits_reported(links: &Links, operation: &Operation) -> Vec<EngineLimi
     else {
         return Vec::new();
     };
-    serde_json::from_value::<InferenceLimitsResultResponse>(response)
-        .map(|reported| reported.limits)
+    bus::held_to(operation.result, result.bus_frame.payload)
+        .ok()
+        .and_then(|read| serde_json::from_value::<InferenceLimitsResult>(read).ok())
+        .map(|reported| reported.response.limits)
         .unwrap_or_default()
 }
 

@@ -1,5 +1,8 @@
 package xynolog.storage
 
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -13,6 +16,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.assertThrows
 import xynolog.Timings
 import xynolog.identifiers.ResourceId
 import xynolog.registry.cacheKey
@@ -182,10 +186,28 @@ class StorageTest {
         val entries = listOf(
             """["not an id", {"@context": "https://schema.org", "@id": "res-9", "name": "n", "representations": []}, 5]""",
             """["res-3", {"name": "a description with no id"}, 5]""",
+            // The decoder reads the null as absent; the table allows a description only a text.
+            """["res-4", {"@context": "https://schema.org", "@id": "res-4", "name": "n", "description": null, "representations": []}, 5]""",
             """["res-1", ${descriptor(RESOURCE)}, 5]""",
         )
         storage.set(KEY, """{"version": 1, "entries": [${entries.joinToString(", ")}]}""")
         assertEquals(mapOf(RESOURCE to described(RESOURCE)), persister(storage).load())
+    }
+
+    @Test
+    fun aValueThatIsNoShapeOfTheProtocolIsRefusedAsThePersisterIsMade() {
+        assertThrows<IllegalArgumentException> {
+            StoragePersister(MemoryStorage(), KEY, ResourceId.serializer(), MapSerializer(String.serializer(), Int.serializer()), 1)
+        }
+    }
+
+    @Test
+    fun aListOfIdsIsHeldToEachIdsPattern() {
+        val storage = MemoryStorage()
+        val ids = ListSerializer(ResourceId.serializer())
+        // An id its pattern refuses makes a value the cache never kept.
+        storage.set(KEY, """{"version": 1, "entries": [["res-1", ["res 2"], 5], ["res-3", ["res-3"], 5]]}""")
+        assertEquals(mapOf(ResourceId("res-3") to listOf(ResourceId("res-3"))), StoragePersister(storage, KEY, ResourceId.serializer(), ids, 1).load())
     }
 
     @Test

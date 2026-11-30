@@ -1463,6 +1463,27 @@ async fn a_key_holder_that_does_not_answer_holds_up_nothing_but_its_own_engines_
     assert_eq!(limits_of(&read), [Some(1000.0), None]);
 }
 
+/// A report its result channel refuses is a mistaken key holder's, though
+/// serde would read it: a null where `InferenceLimits` allows only a boolean.
+#[tokio::test(start_paused = true)]
+async fn a_key_holder_whose_report_is_not_its_channels_reports_no_limits() {
+    let answered = answers(&[]);
+    let unclaimed = json!({ "limits": [
+        { "engine": { "provider": "anthropic", "model": "writer-1" },
+          "limits": { "contextTokens": 2000.0, "maxOutputTokens": 200.0, "acceptsTemperature": null } },
+    ] });
+    let transport =
+        FaultyTransport::answering(BRIDGED_CHANNELS, vec![], move |operation, payload| {
+            match operation {
+                "gather:limits-requested" | "match:limits-requested" => Ok(Some(unclaimed.clone())),
+                _ => answered(operation, payload),
+            }
+        });
+    let client = client_over(&transport, None);
+    let read = client.browse.engines().fresh().await.expect("the engines");
+    assert_eq!(limits_of(&read), [Some(1000.0), None]);
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_stream_that_reopens_asks_for_the_engines_and_the_key_holders_again() {
     let (client, transport, _) = world();

@@ -122,6 +122,12 @@ the coming release's, and gathers its changes as they land.
   Required table's `SignIn`, as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an
   `AccessToken` is at least one character), is no sign-in.
+- Two more reads are held to the Required table, as every SDK holds them.
+  A key holder's report of its engines' limits is held to its result
+  channel: one with a fault there, such as a null where `InferenceLimits`
+  allows only a boolean, is a mistaken holder's, and its engines show no
+  limits. The failure that tells the asker of a refused request why is held
+  to its failure channel: one with a fault there is not sent.
 - A map whose schema names its keys by a schema of their own is keyed by that
   schema's type: `InferenceSpec::providers` is a
   `BTreeMap<InferenceProvider, Provider>`, and
