@@ -261,17 +261,22 @@ jobs:
 
       # The Swift target keeps SwiftPM's build directory here
       # (scripts/make-target.sh). Each toolchain has caches of its own: one
-      # compiler's modules are no use to another. It is saved only after checks
-      # that pass, as Gradle's home is.
+      # compiler's modules are no use to another. Each state of the generated
+      # sources has caches of its own too: a build restored across a change
+      # of them once compiled the tests against a Xynolog module that lacked
+      # a type its new Models.swift declared. Each state of the package's
+      # sources has a build of its own, restored from the nearest earlier one
+      # with the same toolchain and generated sources, as Haskell's is. It is
+      # saved only after checks that pass, as Gradle's home is.
       - name: Restore SwiftPM's checkouts and built dependencies
         id: swift
         if: matrix.language == 'swift'
         uses: actions/cache/restore@v6.1.0
         with:
           path: ~/.cache/xynolog/swift-build
-          key: ${{ runner.os }}-${{ runner.arch }}-swift-${{ hashFiles('swift/sdk/.swift-version') }}-${{ hashFiles('swift/sdk/Package.resolved') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-swift-${{ hashFiles('swift/sdk/.swift-version') }}-${{ hashFiles('swift/sdk/**/Generated/**') }}-${{ hashFiles('swift/sdk/**') }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-swift-${{ hashFiles('swift/sdk/.swift-version') }}-
+            ${{ runner.os }}-${{ runner.arch }}-swift-${{ hashFiles('swift/sdk/.swift-version') }}-${{ hashFiles('swift/sdk/**/Generated/**') }}-
 
       # Restored, the bundles are copied rather than built. The codegen job
       # saves them.
