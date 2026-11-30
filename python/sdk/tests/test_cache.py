@@ -13,10 +13,11 @@ from typing import final, override
 import pytest
 from aio import pass_time, run, run_still, soon, turns
 
-from xynolog.cache import Cache, CachePersister, CacheState, Failed, Pending, Ready, Runs
+from xynolog.cache import Cache, CachePersister, Runs
 from xynolog.errors import BusRequestError, XynologError
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
 from xynolog.timing import SAVE_DEBOUNCE_MS
+from xynolog.types import CacheState, CacheStateFailed, CacheStatePending, CacheStateReady
 
 KEY = "k"
 
@@ -119,9 +120,9 @@ async def nothing_more(observing: AsyncIterator[CacheState[int]]) -> asyncio.Tas
 async def ready(cache: Cache[str, int], service: Service, value: int) -> AsyncIterator[CacheState[int]]:
     """An observer of `KEY`, which the first request of `service` has answered `value`."""
     observing = cache.observe(KEY)
-    assert await now(observing) == Pending()
+    assert await now(observing) == CacheStatePending(status="pending")
     service.answer(0, value)
-    assert await now(observing) == Ready(value)
+    assert await now(observing) == CacheStateReady(status="ready", value=value)
     return observing
 
 
@@ -131,12 +132,12 @@ def test_b1_the_first_observer_of_a_key_sees_it_pending_costs_one_request_and_se
         assert cache.get(KEY) is None
         assert not cache.known(KEY)
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         assert service.asked == [KEY]
         assert cache.known(KEY)
         assert cache.keys() == [KEY]
         service.answer(0, 7)
-        assert await now(observing) == Ready(7)
+        assert await now(observing) == CacheStateReady(status="ready", value=7)
         assert cache.get(KEY) == 7
         assert service.asked == [KEY]
         await tasks.close()
@@ -149,7 +150,7 @@ def test_b2_a_later_observer_is_given_the_value_and_costs_no_request() -> None:
         cache, service, tasks = world()
         await ready(cache, service, 7)
         later = cache.observe(KEY)
-        assert await now(later) == Ready(7)
+        assert await now(later) == CacheStateReady(status="ready", value=7)
         assert service.asked == [KEY]
         await tasks.close()
 
@@ -160,14 +161,18 @@ def test_b3_observers_that_arrive_before_the_value_share_one_request_and_see_the
     async def scenario() -> None:
         cache, service, tasks = world()
         one, other = cache.observe(KEY), cache.observe(KEY)
-        assert (await now(one), await now(other)) == (Pending(), Pending())
+        assert (await now(one), await now(other)) == (CacheStatePending(status="pending"), CacheStatePending(status="pending"))
         assert service.asked == [KEY]
         # A one-shot read while it is in flight joins it too.
         read = asyncio.ensure_future(cache.fetch(KEY))
         await turns()
         assert service.asked == [KEY]
         service.answer(0, 7)
-        assert (await now(one), await now(other), await soon(read)) == (Ready(7), Ready(7), 7)
+        assert (await now(one), await now(other), await soon(read)) == (
+            CacheStateReady(status="ready", value=7),
+            CacheStateReady(status="ready", value=7),
+            7,
+        )
         await tasks.close()
 
     run(scenario())
@@ -187,7 +192,7 @@ def test_b6_a_refetch_that_fails_and_fails_again_leaves_the_value_it_was_to_repl
         assert service.asked == [KEY, KEY, KEY]
         assert cache.get(KEY) == 1
         assert not waiting.done()
-        assert await now(cache.observe(KEY)) == Ready(1)
+        assert await now(cache.observe(KEY)) == CacheStateReady(status="ready", value=1)
         waiting.cancel()
         await tasks.close()
 
@@ -203,7 +208,7 @@ def test_b7_invalidating_asks_again_and_shows_the_value_until_the_new_one_arrive
         assert service.asked == [KEY, KEY]
         assert cache.get(KEY) == 1
         service.answer(1, 2)
-        assert await soon(waiting) == Ready(2)
+        assert await soon(waiting) == CacheStateReady(status="ready", value=2)
         await tasks.close()
 
     run(scenario())
@@ -221,15 +226,15 @@ def test_b8_invalidating_a_key_nobody_asked_for_asks_for_it() -> None:
         assert cache.get(KEY) == 4
         # And one whose only request failed twice is pending again when it is invalidated.
         other = cache.observe("other")
-        assert await now(other) == Pending()
+        assert await now(other) == CacheStatePending(status="pending")
         service.fail(1)
         await turns()
         failure = service.fail(2)
-        assert await now(other) == Failed(failure)
+        assert await now(other) == CacheStateFailed(status="failed", error=failure)
         cache.invalidate("other")
-        assert await now(other) == Pending()
+        assert await now(other) == CacheStatePending(status="pending")
         service.answer(3, 9)
-        assert await now(other) == Ready(9)
+        assert await now(other) == CacheStateReady(status="ready", value=9)
         await tasks.close()
 
     run(scenario())
@@ -240,7 +245,7 @@ def test_b9_invalidating_while_a_fetch_is_in_flight_starts_another_and_only_it_w
         persister = Kept()
         cache, service, tasks = world(persister)
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         older = asyncio.ensure_future(cache.fetch(KEY))
         await turns()
         cache.invalidate(KEY)
@@ -248,7 +253,7 @@ def test_b9_invalidating_while_a_fetch_is_in_flight_starts_another_and_only_it_w
         # Not joined: the one in flight may never be answered.
         assert service.asked == [KEY, KEY]
         service.answer(1, 5)
-        assert await now(observing) == Ready(5)
+        assert await now(observing) == CacheStateReady(status="ready", value=5)
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.01, step=0.01)
         assert persister.saves == [{KEY: 5}]
         # And when the one let go of is answered after all, its own reader is given its answer, and the key is not.
@@ -260,7 +265,7 @@ def test_b9_invalidating_while_a_fetch_is_in_flight_starts_another_and_only_it_w
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.01, step=0.01)
         assert persister.saves == [{KEY: 5}]
         # Nothing is in flight now: the next observer is given the value and asks nothing.
-        assert await now(cache.observe(KEY)) == Ready(5)
+        assert await now(cache.observe(KEY)) == CacheStateReady(status="ready", value=5)
         assert service.asked == [KEY, KEY]
         await tasks.close()
 
@@ -272,7 +277,7 @@ def test_b9_a_fetch_that_was_let_go_of_and_answers_first_answers_its_own_reader_
         persister = Kept()
         cache, service, tasks = world(persister)
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         older = asyncio.ensure_future(cache.fetch(KEY))
         await turns()
         cache.invalidate(KEY)
@@ -290,7 +295,7 @@ def test_b9_a_fetch_that_was_let_go_of_and_answers_first_answers_its_own_reader_
         assert service.asked == [KEY, KEY]
         service.answer(1, 5)
         assert await soon(read) == 5
-        assert await soon(waiting) == Ready(5)
+        assert await soon(waiting) == CacheStateReady(status="ready", value=5)
         await tasks.close()
 
     run(scenario())
@@ -300,13 +305,13 @@ def test_b17_only_the_keys_current_fetch_is_in_flight() -> None:
     async def scenario() -> None:
         cache, service, tasks = world(Kept())
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         cache.invalidate(KEY)
         await turns()
         assert service.asked == [KEY, KEY]
         assert fetching(cache)
         service.answer(1, 5)
-        assert await now(observing) == Ready(5)
+        assert await now(observing) == CacheStateReady(status="ready", value=5)
         assert not fetching(cache)
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.01, step=0.01)
         assert not owing(cache)
@@ -319,10 +324,10 @@ def test_b10_keys_are_independent() -> None:
     async def scenario() -> None:
         cache, service, tasks = world()
         one, other = cache.observe("a"), cache.observe("b")
-        assert (await now(one), await now(other)) == (Pending(), Pending())
+        assert (await now(one), await now(other)) == (CacheStatePending(status="pending"), CacheStatePending(status="pending"))
         assert service.asked == ["a", "b"]
         service.answer(1, 2)
-        assert await now(other) == Ready(2)
+        assert await now(other) == CacheStateReady(status="ready", value=2)
         waiting = await nothing_more(one)
         cache.invalidate("b")
         await turns()
@@ -341,12 +346,12 @@ def test_b14_a_fetch_for_an_observer_that_fails_is_made_once_more_and_no_more() 
     async def scenario() -> None:
         cache, service, tasks = world()
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         service.fail(0)
         waiting = await nothing_more(observing)
         assert service.asked == [KEY, KEY]
         service.answer(1, 7)
-        assert await soon(waiting) == Ready(7)
+        assert await soon(waiting) == CacheStateReady(status="ready", value=7)
         await turns()
         assert service.asked == [KEY, KEY]
         await tasks.close()
@@ -360,7 +365,7 @@ def test_b14_a_failed_first_ask_of_the_live_view_is_asked_again_in_the_step_it_f
     async def scenario() -> None:
         cache, service, tasks = world(Kept())
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         service.fail(0)
         while len(service.asked) < 2:
             assert fetching(cache), "the key was at rest between its first failure and its retry"
@@ -384,7 +389,7 @@ def test_b14_a_one_shot_read_is_never_retried_and_its_failure_is_its_callers_alo
         # A failure writes nothing: the key is as it was, and its first observer asks.
         assert cache.get(KEY) is None
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         assert service.asked == [KEY, KEY]
         await tasks.close()
 
@@ -408,7 +413,7 @@ def test_b14_the_retry_joins_a_fetch_another_caller_started_meanwhile() -> None:
         assert service.asked == [KEY, KEY]
         service.answer(1, 7)
         assert await soon(again) == 7
-        assert await now(observing) == Ready(7)
+        assert await now(observing) == CacheStateReady(status="ready", value=7)
         await tasks.close()
 
     run(scenario())
@@ -418,24 +423,28 @@ def test_b15_a_key_with_no_value_whose_retry_fails_too_is_failed_for_every_obser
     async def scenario() -> None:
         cache, service, tasks = world()
         one, other = cache.observe(KEY), cache.observe(KEY)
-        assert (await now(one), await now(other)) == (Pending(), Pending())
+        assert (await now(one), await now(other)) == (CacheStatePending(status="pending"), CacheStatePending(status="pending"))
         service.fail(0, "the first")
         await turns()
         failure = service.fail(1, "the retry")
         # The retry's failure, not the first's.
-        assert await now(one) == Failed(failure)
-        assert await now(other) == Failed(failure)
+        assert await now(one) == CacheStateFailed(status="failed", error=failure)
+        assert await now(other) == CacheStateFailed(status="failed", error=failure)
         assert cache.known(KEY)
         assert cache.get(KEY) is None
         assert service.asked == [KEY, KEY]
 
         # An observer arriving starts over, for everyone: all three are pending, and then ready.
         arriving = cache.observe(KEY)
-        assert await now(arriving) == Pending()
-        assert (await now(one), await now(other)) == (Pending(), Pending())
+        assert await now(arriving) == CacheStatePending(status="pending")
+        assert (await now(one), await now(other)) == (CacheStatePending(status="pending"), CacheStatePending(status="pending"))
         assert service.asked == [KEY, KEY, KEY]
         service.answer(2, 7)
-        assert (await now(one), await now(other), await now(arriving)) == (Ready(7), Ready(7), Ready(7))
+        assert (await now(one), await now(other), await now(arriving)) == (
+            CacheStateReady(status="ready", value=7),
+            CacheStateReady(status="ready", value=7),
+            CacheStateReady(status="ready", value=7),
+        )
         await tasks.close()
 
     run(scenario())
@@ -445,13 +454,13 @@ def test_b14_b15_a_fetch_that_fails_with_anything_is_made_once_more_and_then_the
     async def scenario() -> None:
         cache, service, tasks = world()
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         service.fail_with(0, ValueError("not an answer"))
         await turns()
         # Made once more, as any failure is.
         assert service.asked == [KEY, KEY]
         failure = service.fail_with(1, ValueError("not an answer either"))
-        assert await now(observing) == Failed(failure)
+        assert await now(observing) == CacheStateFailed(status="failed", error=failure)
         # And a one-shot read raises it.
         read = asyncio.ensure_future(cache.fetch(KEY))
         await turns()
@@ -469,17 +478,17 @@ def test_b15_a_failed_key_is_made_ready_by_a_value_however_it_comes_with_no_pend
         async def failed() -> tuple[Cache[str, int], Service, Tasks, AsyncIterator[CacheState[int]]]:
             cache, service, tasks = world()
             observing = cache.observe(KEY)
-            assert await now(observing) == Pending()
+            assert await now(observing) == CacheStatePending(status="pending")
             service.fail(0)
             await turns()
             failure = service.fail(1)
-            assert await now(observing) == Failed(failure)
+            assert await now(observing) == CacheStateFailed(status="failed", error=failure)
             return cache, service, tasks, observing
 
         # A value that is known.
         cache, service, tasks, observing = await failed()
         cache.set(KEY, 3)
-        assert await now(observing) == Ready(3)
+        assert await now(observing) == CacheStateReady(status="ready", value=3)
         assert service.asked == [KEY, KEY]
         await tasks.close()
 
@@ -489,7 +498,7 @@ def test_b15_a_failed_key_is_made_ready_by_a_value_however_it_comes_with_no_pend
         await turns()
         service.answer(2, 4)
         assert await soon(read) == 4
-        assert await now(observing) == Ready(4)
+        assert await now(observing) == CacheStateReady(status="ready", value=4)
         await tasks.close()
 
     run(scenario())
@@ -501,13 +510,13 @@ def test_b13a_a_removed_key_is_failed_as_it_was_told_at_once_and_nothing_is_aske
         observing = await ready(cache, service, 1)
         gone = BusRequestError("bus.not-found", "it was removed")
         cache.remove(KEY, gone)
-        assert await now(observing) == Failed(gone)
+        assert await now(observing) == CacheStateFailed(status="failed", error=gone)
         assert cache.get(KEY) is None
         assert cache.known(KEY)
         assert service.asked == [KEY]
         # An observer arriving asks the service, which is who knows.
         arriving = cache.observe(KEY)
-        assert await now(arriving) == Pending()
+        assert await now(arriving) == CacheStatePending(status="pending")
         assert service.asked == [KEY, KEY]
         # A fetch in flight when the key is removed is let go of: a read after it does not join it.
         cache.remove(KEY, gone)
@@ -525,12 +534,12 @@ def test_b13a_a_fetch_in_flight_when_its_key_is_removed_answers_its_own_reader_a
         persister = Kept()
         cache, service, tasks = world(persister)
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         older = asyncio.ensure_future(cache.fetch(KEY))
         await turns()
         gone = BusRequestError("bus.not-found", "it was removed")
         cache.remove(KEY, gone)
-        assert await now(observing) == Failed(gone)
+        assert await now(observing) == CacheStateFailed(status="failed", error=gone)
         assert not fetching(cache)
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.01, step=0.01)
         assert persister.saves == [{}]
@@ -561,11 +570,11 @@ def test_b13b_a_value_written_while_a_fetch_is_in_flight_lets_go_of_it() -> None
         persister = Kept()
         cache, service, tasks = world(persister)
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         older = asyncio.ensure_future(cache.fetch(KEY))
         await turns()
         cache.set(KEY, 7)
-        assert await now(observing) == Ready(7)
+        assert await now(observing) == CacheStateReady(status="ready", value=7)
         assert not fetching(cache)
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.01, step=0.01)
         assert persister.saves == [{KEY: 7}]
@@ -581,7 +590,7 @@ def test_b13b_a_value_written_while_a_fetch_is_in_flight_lets_go_of_it() -> None
         cache.invalidate(KEY)
         await turns()
         cache.set(KEY, 8)
-        assert await soon(waiting) == Ready(8)
+        assert await soon(waiting) == CacheStateReady(status="ready", value=8)
         service.fail(1)
         await turns()
         (await nothing_more(observing)).cancel()
@@ -596,7 +605,7 @@ def test_b13b_a_patch_made_while_the_first_fetch_is_in_flight_is_applied_to_its_
     async def scenario() -> None:
         cache, service, tasks = world(Kept())
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         read = asyncio.ensure_future(cache.fetch(KEY))
         await turns()
         cache.patch(KEY, lambda value: value * 10)
@@ -605,7 +614,7 @@ def test_b13b_a_patch_made_while_the_first_fetch_is_in_flight_is_applied_to_its_
         assert fetching(cache)
         service.answer(0, 3)
         assert await soon(read) == 30
-        assert await soon(waiting) == Ready(30)
+        assert await soon(waiting) == CacheStateReady(status="ready", value=30)
         assert cache.get(KEY) == 30
         assert service.asked == [KEY]
         await tasks.close()
@@ -624,10 +633,10 @@ def test_b13b_patches_are_applied_to_the_value_at_once_and_to_the_answer_of_the_
         cache.patch(KEY, lambda value: value + 1)
         cache.patch(KEY, lambda value: value * 10)
         assert cache.get(KEY) == 20
-        assert await now(observing) == Ready(20)
+        assert await now(observing) == CacheStateReady(status="ready", value=20)
         service.answer(1, 5)
         assert await soon(read) == 60
-        assert await now(observing) == Ready(60)
+        assert await now(observing) == CacheStateReady(status="ready", value=60)
         assert service.asked == [KEY, KEY]
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.01, step=0.01)
         assert persister.saves[-1] == {KEY: 60}
@@ -640,7 +649,7 @@ def test_b13b_the_patches_kept_with_a_fetch_that_was_replaced_go_with_it() -> No
     async def scenario() -> None:
         cache, service, tasks = world()
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         older = asyncio.ensure_future(cache.fetch(KEY))
         await turns()
         cache.patch(KEY, lambda value: value * 10)
@@ -649,7 +658,7 @@ def test_b13b_the_patches_kept_with_a_fetch_that_was_replaced_go_with_it() -> No
         assert service.asked == [KEY, KEY]
         # The newer fetch was asked after the patch's event arrived: its answer holds it.
         service.answer(1, 4)
-        assert await now(observing) == Ready(4)
+        assert await now(observing) == CacheStateReady(status="ready", value=4)
         service.answer(0, 5)
         assert await soon(older) == 5
         (await nothing_more(observing)).cancel()
@@ -669,11 +678,11 @@ def test_b13b_a_patch_to_a_key_with_neither_a_value_nor_a_fetch_in_flight_does_n
         assert not owing(cache)
         # One whose fetch failed twice holds no value, and has nothing in flight.
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         service.fail(0)
         await turns()
         failure = service.fail(1)
-        assert await now(observing) == Failed(failure)
+        assert await now(observing) == CacheStateFailed(status="failed", error=failure)
         cache.patch(KEY, lambda value: value + 1)
         (await nothing_more(observing)).cancel()
         assert cache.get(KEY) is None
@@ -690,9 +699,9 @@ def test_a_value_that_is_known_is_written_and_nothing_is_asked_for() -> None:
         cache.set(KEY, 3)
         assert cache.get(KEY) == 3
         observing = cache.observe(KEY)
-        assert await now(observing) == Ready(3)
+        assert await now(observing) == CacheStateReady(status="ready", value=3)
         cache.set(KEY, 4)
-        assert await now(observing) == Ready(4)
+        assert await now(observing) == CacheStateReady(status="ready", value=4)
         assert service.asked == []
         await tasks.close()
 
@@ -704,10 +713,10 @@ def test_an_observer_that_falls_behind_is_given_the_latest_state_not_each_it_mis
         cache, _, tasks = world()
         cache.set(KEY, 1)
         observing = cache.observe(KEY)
-        assert await now(observing) == Ready(1)
+        assert await now(observing) == CacheStateReady(status="ready", value=1)
         cache.set(KEY, 2)
         cache.set(KEY, 3)
-        assert await now(observing) == Ready(3)
+        assert await now(observing) == CacheStateReady(status="ready", value=3)
         (await nothing_more(observing)).cancel()
         await tasks.close()
 
@@ -719,7 +728,7 @@ def test_b16_disposing_ends_every_observer_and_nothing_is_asked_or_written_after
         cache, service, tasks = world()
         observing = await ready(cache, service, 1)
         waiting = cache.observe("waiting")
-        assert await now(waiting) == Pending()
+        assert await now(waiting) == CacheStatePending(status="pending")
         cache.dispose()
         cache.dispose()
         assert await soon(anext(observing, None)) is None
@@ -752,7 +761,7 @@ def test_b16_a_retry_that_straddles_the_disposal_is_never_made() -> None:
     async def scenario() -> None:
         cache, service, tasks = world()
         observing = cache.observe(KEY)
-        assert await now(observing) == Pending()
+        assert await now(observing) == CacheStatePending(status="pending")
         cache.dispose()
         service.fail(0)
         await turns()
@@ -792,13 +801,13 @@ def test_b17_a_cache_begins_with_what_was_kept_and_b18_asks_for_it_anew_the_firs
 
         # Shown at once, with no pending before it, and asked for again: nothing says it is still true.
         observing = cache.observe(KEY)
-        assert await now(observing) == Ready(1)
+        assert await now(observing) == CacheStateReady(status="ready", value=1)
         assert service.asked == [KEY]
         # Once: a second observer, while that is in flight and after, asks nothing.
-        assert await now(cache.observe(KEY)) == Ready(1)
+        assert await now(cache.observe(KEY)) == CacheStateReady(status="ready", value=1)
         service.answer(0, 5)
-        assert await now(observing) == Ready(5)
-        assert await now(cache.observe(KEY)) == Ready(5)
+        assert await now(observing) == CacheStateReady(status="ready", value=5)
+        assert await now(cache.observe(KEY)) == CacheStateReady(status="ready", value=5)
         assert service.asked == [KEY]
         # Only what is observed: the other kept key cost nothing.
         assert cache.get("unobserved") == 2
@@ -823,13 +832,13 @@ def test_b17_a_cache_given_what_was_kept_after_it_began_takes_only_the_keys_it_h
 
         # A kept value is shown at once, and asked for anew the first time it is observed.
         observing = cache.observe(KEY)
-        assert await now(observing) == Ready(2)
+        assert await now(observing) == CacheStateReady(status="ready", value=2)
         assert service.asked == [KEY]
         # What the cache held before is no kept value: observing it asks nothing.
-        assert await now(cache.observe("held")) == Ready(7)
+        assert await now(cache.observe("held")) == CacheStateReady(status="ready", value=7)
         assert service.asked == [KEY]
         service.answer(0, 5)
-        assert await now(observing) == Ready(5)
+        assert await now(observing) == CacheStateReady(status="ready", value=5)
 
         # From now on its values are saved where they are kept.
         await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.02, step=0.01)
@@ -846,10 +855,10 @@ def test_b18_a_kept_value_that_is_patched_is_still_one_and_is_asked_for_anew_the
         assert cache.get(KEY) == 2
         assert service.asked == []
         observing = cache.observe(KEY)
-        assert await now(observing) == Ready(2)
+        assert await now(observing) == CacheStateReady(status="ready", value=2)
         assert service.asked == [KEY]
         service.answer(0, 5)
-        assert await now(observing) == Ready(5)
+        assert await now(observing) == CacheStateReady(status="ready", value=5)
         await tasks.close()
 
     run(scenario())
@@ -859,13 +868,13 @@ def test_b18_a_kept_value_whose_revalidation_fails_twice_stays_and_is_not_asked_
     async def scenario() -> None:
         cache, service, tasks = world(Kept({KEY: 1}))
         observing = cache.observe(KEY)
-        assert await now(observing) == Ready(1)
+        assert await now(observing) == CacheStateReady(status="ready", value=1)
         service.fail(0)
         await turns()
         service.fail(1)
         await turns()
         assert cache.get(KEY) == 1
-        assert await now(cache.observe(KEY)) == Ready(1)
+        assert await now(cache.observe(KEY)) == CacheStateReady(status="ready", value=1)
         assert service.asked == [KEY, KEY]
         await tasks.close()
 
@@ -909,13 +918,13 @@ def test_b17_values_are_saved_once_they_have_stopped_changing_and_only_values() 
         cache, service, tasks = world(persister)
         assert not owing(cache)
         failing = cache.observe("failing")
-        assert await now(failing) == Pending()
+        assert await now(failing) == CacheStatePending(status="pending")
         # Fetching, it has not kept what it knows.
         assert owing(cache)
         service.fail(0)
         await turns()
         failure = service.fail(1)
-        assert await now(failing) == Failed(failure)
+        assert await now(failing) == CacheStateFailed(status="failed", error=failure)
         assert not owing(cache)
 
         cache.set("a", 1)
@@ -938,9 +947,9 @@ def test_b17_values_are_saved_once_they_have_stopped_changing_and_only_values() 
         assert persister.saves[1:] == [{"b": 2}]
         # And a fetched value is saved as a known one is.
         fetched = cache.observe("c")
-        assert await now(fetched) == Pending()
+        assert await now(fetched) == CacheStatePending(status="pending")
         service.answer(2, 3)
-        assert await now(fetched) == Ready(3)
+        assert await now(fetched) == CacheStateReady(status="ready", value=3)
         await pass_time(0.1, step=0.01)
         assert persister.saves[2:] == [{"b": 2, "c": 3}]
         await tasks.close()

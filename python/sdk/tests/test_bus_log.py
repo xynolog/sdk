@@ -10,6 +10,7 @@ credential is withheld under.
 
 import re
 from collections.abc import Generator, Iterator
+from contextlib import aclosing
 from typing import Final, TypeAliasType, get_args
 
 import pytest
@@ -409,8 +410,9 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
             )
             assert created.resource_id == "res-uploaded-1"
             assert (await transport.content.get_binary(RESOURCE)).data == b"what the resource says"
-            async with await transport.content.get_binary_stream(RESOURCE) as stream:
-                assert b"".join([piece async for piece in stream]) == b"what the resource says"
+            streamed = await transport.content.get_binary_stream(RESOURCE)
+            async with aclosing(streamed.stream) as pieces:
+                assert b"".join([piece async for piece in pieces]) == b"what the resource says"
             assert (await transport.content.get_anchored_text(RESOURCE)).kind == "not-yet"
             # A read that is refused was asked for all the same.
             with pytest.raises(XynologError):

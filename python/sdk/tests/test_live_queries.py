@@ -33,7 +33,6 @@ from kb import (
 from pydantic import JsonValue, TypeAdapter
 from spec import JsonObject
 
-from xynolog.cache import CacheState, Failed, Pending, Ready
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import CachePersistence, ClientTiming, XynologClient
 from xynolog.errors import BusRequestError
@@ -46,7 +45,7 @@ from xynolog.stored import KEPT_QUERIES, KeptQuery
 from xynolog.testing import DropReply, FaultyTransport, SharedStorage, StubGateway, create_test_client, refuse_unscripted_operation
 from xynolog.testing.liveness import LivenessScenario, LivenessSpec, assert_liveness_axioms
 from xynolog.timing import INVALIDATION_WINDOW_MS, SAVE_DEBOUNCE_MS
-from xynolog.types import EnginesWithLimits
+from xynolog.types import CacheState, CacheStateFailed, CacheStatePending, CacheStateReady, EnginesWithLimits
 
 type Client = XynologClient[FaultyTransport]
 
@@ -75,7 +74,7 @@ def test_watching_a_query_of_a_resource_holds_its_scope_from_before_it_asks_unti
             async with query as live:
                 # The scope is held before the request is made: the events that refresh the value are coming when it arrives.
                 assert (transport.holds(RESOURCE), transport.emitted) == (1, [])
-                assert await soon(anext(live)) == Pending()
+                assert await soon(anext(live)) == CacheStatePending(status="pending")
                 await turns()
                 assert len(transport.emitted) == 1
                 # A second watcher, of the same query or of another of the resource, is a second hold.
@@ -136,14 +135,14 @@ def test_a_read_gives_what_the_service_answers_now_and_every_watcher_is_given_it
             [{"resource": descriptor(RESOURCE, name), "lastSequence": 1} for name in ("first", "second")],
         )
         async with client, client.browse.resource(RESOURCE) as live:
-            assert await soon(anext(live)) == Pending()
+            assert await soon(anext(live)) == CacheStatePending(status="pending")
             first = await soon(anext(live))
-            assert isinstance(first, Ready)
+            assert isinstance(first, CacheStateReady)
             assert first.value.name == "first"
             # A read asks, whatever is held.
             assert (await soon(client.browse.resource(RESOURCE).fresh())).name == "second"
             second = await soon(anext(live))
-            assert isinstance(second, Ready)
+            assert isinstance(second, CacheStateReady)
             assert second.value.name == "second"
             # And raises the failure it meets, which no watcher is shown: the value stays.
             transport.refuse_when(refusing("browse:resource-requested"))
@@ -162,11 +161,11 @@ def test_invalidating_a_query_asks_again_and_shows_its_value_meanwhile() -> None
     async def scenario() -> None:
         client, transport = world()
         async with client, client.browse.entity_types() as live:
-            assert await soon(anext(live)) == Pending()
-            assert await soon(anext(live)) == Ready(["Person"])
+            assert await soon(anext(live)) == CacheStatePending(status="pending")
+            assert await soon(anext(live)) == CacheStateReady(status="ready", value=["Person"])
             transport.queue_reply("browse:entity-types-requested", [{"entityTypes": ["Person", "Place"]}])
             client.browse.entity_types().invalidate()
-            assert await soon(anext(live)) == Ready(["Person", "Place"])
+            assert await soon(anext(live)) == CacheStateReady(status="ready", value=["Person", "Place"])
             assert len(asked_for(transport, "browse:entity-types-requested")) == 2
 
     run(scenario())
@@ -217,7 +216,7 @@ def test_the_engines_are_shown_as_they_are_answered_and_each_holders_limits_as_i
             return [None if each.limits is None else each.limits.context_tokens for each in engines]
 
         async with client, client.browse.engines() as live:
-            assert await soon(anext(live)) == Pending()
+            assert await soon(anext(live)) == CacheStatePending(status="pending")
             await turns()
             # The engines are asked for first, and each key holder after them.
             assert [frame.channel for frame in transport.emitted] == ["browse:engines-requested", *LIMITS]
@@ -232,7 +231,7 @@ def test_the_engines_are_shown_as_they_are_answered_and_each_holders_limits_as_i
             # The engines are shown when they are answered, with what has been reported so far: they wait for no holder.
             answer(transport, engines, {"engines": [{"engine": gemma}, {"engine": claude}]})
             shown = await soon(reading)
-            assert isinstance(shown, Ready)
+            assert isinstance(shown, CacheStateReady)
             assert [(each.engine.provider, each.engine.model) for each in shown.value] == [
                 ("ollama", "gemma2:27b"),
                 ("anthropic", "claude-opus-5-5"),
@@ -242,7 +241,7 @@ def test_the_engines_are_shown_as_they_are_answered_and_each_holders_limits_as_i
             # A holder that reports later delays only its own engines' limits.
             answer(transport, gather, {"limits": [{"engine": claude, "limits": {"contextTokens": 9, "maxOutputTokens": 1}}]})
             shown = await soon(anext(live))
-            assert isinstance(shown, Ready)
+            assert isinstance(shown, CacheStateReady)
             assert limits_of(shown.value) == [8192, 9]
 
             # And one that fails reports none: nothing changes, and nothing is failed.
@@ -259,7 +258,7 @@ def test_the_engines_are_shown_as_they_are_answered_and_each_holders_limits_as_i
             assert not reading.done()
             answer(transport, transport.emitted[4], {"engines": [{"engine": claude}]})
             shown = await soon(reading)
-            assert isinstance(shown, Ready)
+            assert isinstance(shown, CacheStateReady)
             assert [(each.engine.provider, each.engine.model) for each in shown.value] == [("anthropic", "claude-opus-5-5")]
             assert limits_of(shown.value) == [9]
 
@@ -275,9 +274,9 @@ def test_engines_that_fail_are_a_failed_state_whatever_their_holders_report_and_
                 await soon(client.browse.engines().fresh())
             assert refused.value.code == "bus.rejected"
             async with client.browse.engines() as live:
-                assert await soon(anext(live)) == Pending()
+                assert await soon(anext(live)) == CacheStatePending(status="pending")
                 state = await soon(anext(live))
-                while not isinstance(state, Failed):
+                while not isinstance(state, CacheStateFailed):
                     state = await soon(anext(live))
                 assert isinstance(state.error, BusRequestError)
                 assert state.error.code == "bus.rejected"
@@ -355,14 +354,14 @@ def test_a_client_keeps_its_small_queries_and_the_next_client_shows_them_at_once
         async with again, again.browse.resource(RESOURCE) as live, again.browse.entity_types() as types:
             # Shown at once: no pending before it. And asked for anew, once.
             shown = await soon(anext(live))
-            assert isinstance(shown, Ready)
+            assert isinstance(shown, CacheStateReady)
             assert shown.value.name == "A resource"
-            assert await soon(anext(types)) == Ready(["Person"])
+            assert await soon(anext(types)) == CacheStateReady(status="ready", value=["Person"])
             await turns(20)
             assert [frame.channel for frame in asked.emitted] == ["browse:resource-requested", "browse:entity-types-requested"]
             # An annotation that was kept is asked for anew too, by a request that names its resource.
             async with again.browse.annotation(RESOURCE, ANNOTATION) as one:
-                assert isinstance(await soon(anext(one)), Ready)
+                assert isinstance(await soon(anext(one)), CacheStateReady)
                 await turns(20)
                 assert asked.emitted[-1].payload == {"resourceId": RESOURCE, "annotationId": ANNOTATION}
 
@@ -370,7 +369,7 @@ def test_a_client_keeps_its_small_queries_and_the_next_client_shows_them_at_once
         for kb_id, person in (("another", ALICE), ("kb", BOB)):
             other, _ = world(CachePersistence(storage=storage, kb_id=kb_id, person_key=person))
             async with other, other.browse.resource(RESOURCE) as live:
-                assert await soon(anext(live)) == Pending()
+                assert await soon(anext(live)) == CacheStatePending(status="pending")
 
     run(scenario())
 
@@ -429,7 +428,7 @@ def test_a_client_is_not_settled_while_its_refresher_owes_a_refetch() -> None:
             await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.02, step=0.01)
 
         async with client, client.browse.resource(RESOURCE) as live:
-            while not isinstance(await soon(anext(live)), Ready):
+            while not isinstance(await soon(anext(live)), CacheStateReady):
                 pass
             await saved()
             assert settled()
@@ -477,7 +476,7 @@ def test_a_close_keeps_the_place_only_when_nothing_was_in_flight_or_owed_as_it_b
         transport = FaultyTransport(channels=BRIDGED_CHANNELS, make_response=knowing)
         client, places = keeping(storage, transport)
         async with client, client.browse.resource(RESOURCE) as live:
-            while not isinstance(await soon(anext(live)), Ready):
+            while not isinstance(await soon(anext(live)), CacheStateReady):
                 pass
             # The first event asks again at once and opens the key's window, and what it asked is kept.
             transport.deliver(event("mark:archived"))
@@ -489,7 +488,7 @@ def test_a_close_keeps_the_place_only_when_nothing_was_in_flight_or_owed_as_it_b
             assert len(asked_for(transport, "browse:resource-requested")) == 2
             places.save(RESOURCE, "p-res-1-7")
             async with client.browse.annotations(RESOURCE) as listed:
-                while not isinstance(await soon(anext(listed)), Ready):
+                while not isinstance(await soon(anext(listed)), CacheStateReady):
                     pass
             assert kept(storage, cache_key("kb", ALICE, "annotations")) is None
         # The close disposes the refresher before the annotations' cache makes the save it owed,
@@ -503,7 +502,7 @@ def test_a_close_keeps_the_place_only_when_nothing_was_in_flight_or_owed_as_it_b
         transport = FaultyTransport([DropReply()], channels=BRIDGED_CHANNELS, make_response=knowing)
         client, places = keeping(storage, transport)
         async with client, client.browse.resource(RESOURCE), client.browse.annotations(RESOURCE) as listed:
-            while not isinstance(await soon(anext(listed)), Ready):
+            while not isinstance(await soon(anext(listed)), CacheStateReady):
                 pass
             places.save(RESOURCE, "p-res-1-7")
             assert kept(storage, cache_key("kb", ALICE, "annotations")) is None
@@ -517,7 +516,7 @@ def test_a_close_keeps_the_place_only_when_nothing_was_in_flight_or_owed_as_it_b
         transport = FaultyTransport(channels=BRIDGED_CHANNELS, make_response=knowing)
         client, places = keeping(storage, transport)
         async with client, client.browse.resource(RESOURCE) as live:
-            while not isinstance(await soon(anext(live)), Ready):
+            while not isinstance(await soon(anext(live)), CacheStateReady):
                 pass
             places.save(RESOURCE, "p-res-1-7")
             assert kept(storage, cache_key("kb", ALICE, "resource")) is None
@@ -546,9 +545,9 @@ def describing(operation: str, payload: Mapping[str, JsonValue]) -> JsonValue | 
 
 
 async def said[T](live: AsyncIterator[CacheState[T]]) -> None:
-    """Until the watcher is shown a value or a failure: `Pending` is nothing said."""
+    """Until the watcher is shown a value or a failure: `CacheStatePending` is nothing said."""
     async for state in live:
-        if not isinstance(state, Pending):
+        if not isinstance(state, CacheStatePending):
             return
 
 

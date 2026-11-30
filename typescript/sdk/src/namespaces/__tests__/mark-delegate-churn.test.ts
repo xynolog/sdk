@@ -27,7 +27,8 @@ import {
 import type { ResourceId } from '@xynolog/core';
 import { MarkNamespace } from '../mark';
 import { JobNamespace } from '../job';
-import type { JobEvent } from '../../awaitable';
+import type { JobEvent } from '@xynolog/core';
+import type { JobCompletion } from '../../awaitable';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
 
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -86,7 +87,7 @@ describe('mark.delegate — no SSE churn', () => {
     const { transport } = makeFakeTransport();
     const mark = new MarkNamespace(transport, bus);
 
-    const events: JobEvent[] = [];
+    const events: JobEvent<JobCompletion>[] = [];
     let completed = false;
     mark
       .delegate(rId, { motivation: 'linking', entityTypes: ['Person'] })
@@ -192,7 +193,7 @@ describe('job:complete delivered twice', () => {
     const { transport } = makeFakeTransport();
     const mark = new MarkNamespace(transport, bus);
 
-    const completes: JobEvent[] = [];
+    const completes: JobEvent<JobCompletion>[] = [];
     let completeCount = 0;
     mark
       .delegate(rId, { motivation: 'linking', entityTypes: ['Person'] })

@@ -29,7 +29,8 @@ let record_field (e : Table.entry) =
     (Text.snake e.name) (P.Name type_)
 
 let record (t : Table.t) record =
-  P.frozen_dataclass (Table.record_name record) (Table.record_docs record)
+  P.frozen_dataclass (Table.record_name record)
+    ~doc:(P.As_is (Table.record_docs record))
     (List.map record_field (Table.members record t))
 
 let text (t : Table.t) =

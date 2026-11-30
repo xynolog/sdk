@@ -2,33 +2,32 @@
 
 from typing import assert_never
 
-from xynolog.cache import CacheState, Failed, Pending, Ready
 from xynolog.client import XynologClient
 from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, ResourceId
-from xynolog.types import Annotation, ResourceDescriptor
+from xynolog.types import Annotation, CacheState, CacheStateFailed, CacheStatePending, CacheStateReady, ResourceDescriptor
 
 type Client = XynologClient[HttpTransport]
 
 
 def a_failure_left_unhandled(state: CacheState[list[Annotation]]) -> int:
     match state:
-        case Pending():
+        case CacheStatePending():
             return 0
-        case Ready(value=annotations):
+        case CacheStateReady(value=annotations):
             return len(annotations)
         case _:
             assert_never(state)  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]
 
 
-def a_failure_read_for_its_value(failed: Failed) -> object:
+def a_failure_read_for_its_value(failed: CacheStateFailed) -> object:
     return failed.value  # type: ignore[attr-defined]  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
 
 
 async def a_value_taken_for_another_query_s(client: Client, resource: ResourceId) -> ResourceDescriptor:
     async with client.browse.annotations(resource) as live:
         async for state in live:
-            if isinstance(state, Ready):
+            if isinstance(state, CacheStateReady):
                 return state.value  # type: ignore[return-value]  # pyright: ignore[reportReturnType]
     raise LookupError
 

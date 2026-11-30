@@ -82,6 +82,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `CacheState`, `JobEvent`, `ResourceRepresentationStream` and
+  `ByteStream` are generated from Protocol's `client/types` and exported by
+  `@xynolog/core`, where `cache.ts`, `awaitable.ts` and `transport.ts`
+  declared their own; `@xynolog/sdk` exports the same `CacheState` and
+  `JobEvent`. Each branch is a type of its own: `CacheStatePending`,
+  `CacheStateReady<V>` (which `isReady` narrows to), `CacheStateFailed`,
+  and `JobEventCreated` through `JobEventComplete<C>`, the refused frame's
+  data `JobEventRefusedData`. `JobEvent` takes its completion with no
+  default: `JobEvent<JobCompletion>` where it was `JobEvent`.
+  `ResourceRepresentationStream`'s `stream` is a `ByteStream`, a
+  `ReadableStream<Uint8Array>`. `CacheStateFailed`'s `error` is an `Error`,
+  as it was. Of the four, only `JobEvent`, the one that is JSON, is a member
+  of `records`. Their census is gone.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   and exported by `@xynolog/core`; `@xynolog/sdk`'s state units export the
   same type. Its own census is gone.

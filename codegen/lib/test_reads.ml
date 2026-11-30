@@ -59,12 +59,6 @@ let reads : Coverage_sdk.t -> (read * string list) list = function
           ] );
         ( Table "sign-in-store/owner-only.json",
           [ "typescript/sdk/src/session/__tests__/sign-in-store.test.ts" ] );
-        ( Schema "client/types/JobEvent.json",
-          [ "typescript/sdk/src/__tests__/client-types-census.test.ts" ] );
-        ( Schema "client/types/CacheState.json",
-          [ "typescript/sdk/src/__tests__/client-types-census.test.ts" ] );
-        ( Schema "client/types/ResourceRepresentationStream.json",
-          [ "typescript/sdk/src/__tests__/client-types-census.test.ts" ] );
         ( Schema "components/schemas/BrowseResourcesRequest.json",
           [ "typescript/core/src/__tests__/bus-invariants.test.ts" ] );
         ( Schema "components/schemas/BusEmitRequest.json",

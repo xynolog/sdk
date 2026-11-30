@@ -265,7 +265,7 @@ let python (t : T.t) =
                 (P.sub "Literal"
                    (List.map (fun w -> P.item (P.Str w)) t.text_source));
               P.frozen_dataclass "MediaType"
-                "One media type a knowledge base admits."
+                ~doc:(P.As_is "One media type a knowledge base admits.")
                 [
                   P.field "media_type" (P.Name "str");
                   P.field "extension" (P.Name "str")

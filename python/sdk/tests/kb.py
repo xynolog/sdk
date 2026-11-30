@@ -13,8 +13,15 @@ from xynolog.identifiers import AnnotationId, ResourceId
 from xynolog.operations import OPERATIONS
 from xynolog.refresh import CacheQuery, CacheRefreshChannel, CacheRefreshWhen
 from xynolog.testing import ContentCall, DropReply, FaultyTransport, GetAnnotations, InMemoryContent, Refuse, refuse_unscripted_operation
-from xynolog.transport import ContentStream, ContentTransport, Frame, Upload
-from xynolog.types import AnchoredTextAnswer, GetAnnotationsResponse, GetResourceResponse, PutBinaryRequest, ResourceRepresentation
+from xynolog.transport import ContentTransport, Frame, Upload
+from xynolog.types import (
+    AnchoredTextAnswer,
+    GetAnnotationsResponse,
+    GetResourceResponse,
+    PutBinaryRequest,
+    ResourceRepresentation,
+    ResourceRepresentationStream,
+)
 
 RESOURCE, OTHER = ResourceId("res-1"), ResourceId("res-2")
 ANNOTATION, ELSEWHERE = AnnotationId("ann-1"), AnnotationId("ann-2")
@@ -114,7 +121,7 @@ class SilentContent(ContentTransport):
         raise AssertionError("a live query reads no bytes")
 
     @override
-    async def get_binary_stream(self, resource_id: ResourceId) -> ContentStream:
+    async def get_binary_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
         raise AssertionError("a live query reads no bytes")
 
     @override

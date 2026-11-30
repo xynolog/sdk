@@ -14,12 +14,22 @@ from xynolog._reading import Reading
 from xynolog.client import XynologClient
 from xynolog.errors import XynologError
 from xynolog.identifiers import JobId
-from xynolog.namespaces.follow import Delegation, JobAttemptFailed, JobCompleted, JobCreated, JobProgressed, JobRefused
+from xynolog.namespaces.follow import Delegation
 from xynolog.state._jobs import cancelled
 from xynolog.state._tasks import Tasks
 from xynolog.state_unit import StateUnit
 from xynolog.transport import Transport
-from xynolog.types import GenerationJobParams, JobProgress, YieldJobCompleteCommand, YieldJobDone
+from xynolog.types import (
+    GenerationJobParams,
+    JobEventComplete,
+    JobEventCreated,
+    JobEventFailed,
+    JobEventProgress,
+    JobEventRefused,
+    JobProgress,
+    YieldJobCompleteCommand,
+    YieldJobDone,
+)
 from xynolog.watched import Variable, Watched
 
 __all__ = ["YieldStateUnit"]
@@ -96,16 +106,16 @@ class YieldStateUnit(StateUnit):
         try:
             async for event in run:
                 match event:
-                    case JobCreated(data=job):
+                    case JobEventCreated(data=job):
                         self._job_id.set(job.job_id)
                         created = job.job_id
-                    case JobProgressed(data=progress):
+                    case JobEventProgress(data=progress):
                         self._progress.set(progress)
                         self._generating.set(True)
-                    case JobCompleted(data=complete):
+                    case JobEventComplete(data=complete):
                         if isinstance(complete.result, YieldJobDone):
                             self._outcome.set(complete.result)
-                    case JobAttemptFailed() | JobRefused():
+                    case JobEventFailed() | JobEventRefused():
                         # An attempt that failed and will be tried again, or a frame refused: the run is not over.
                         pass
         except XynologError as failure:
