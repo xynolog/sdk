@@ -53,7 +53,7 @@ public func sessionFromKept(
   let transport = HttpTransport(
     baseUrl: base, httpClient: httpClient,
     token: found.flatMap {
-      isTokenExpired($0.access, now: Date().timeIntervalSince1970) ? nil : $0.access
+      isTokenExpired($0.access.value, now: Date().timeIntervalSince1970) ? nil : $0.access.value
     }, channels: bridgedChannels, timing: transportTiming, clock: clock, random: draws,
     refresher: { try await gate.refresh($0) })
   let writer = WritesWhileNamed(

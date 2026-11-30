@@ -96,7 +96,7 @@ private var registryEndpoint: KbEndpoint {
     XynologBrowserConfig(storage: storage.context(), sessionFactory: factory))
   let token = try jwt(.object(["exp": .number(Date().timeIntervalSince1970 + 3600)]))
   let session = StoredSession(
-    access: token, refresh: "refresh", clientId: "browser", tokenEndpoint: "issuer")
+    access: AccessToken(token), refresh: "refresh", clientId: "browser", tokenEndpoint: "issuer")
   do {
     let first = try await browser.signedIn(
       SignedIn(

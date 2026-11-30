@@ -1,7 +1,8 @@
 (* The Swift types of Protocol's schemas as [Typing] reads them, as
    swift/sdk/Sources/Xynolog/Generated/Models.swift declares them: a struct
    with its Codable conformance for an object, an enum for a string
-   enumeration or a union, a typealias for a schema that names another, and a
+   enumeration or a union, a struct that holds a value of another type for a
+   schema whose value is one (a text, a list, a map, another schema), and a
    checked struct for an identifier the identifier kinds name. A union
    states what each member admits ([Typing]'s signatures), and a value is
    decoded as the one member that admits it (UnionSignature.swift). A schema
@@ -130,6 +131,8 @@ type t = {
       (** A schema as the writer of tables reads it, by its name. *)
   written : (string, S.decl list option) Hashtbl.t;
       (** Each declaration by its name; [None] while it is being written. *)
+  wrapped : (string, unit) Hashtbl.t;
+      (** The schemas declared as a type that holds a value of another. *)
   keys : string list;  (** The types a map's members are named by. *)
 }
 
@@ -154,6 +157,7 @@ let create (typings : T.t list) ~schema =
         defined = first.defined;
         schema;
         written = Hashtbl.create 1024;
+        wrapped = Hashtbl.create 32;
         keys = List.concat_map T.keys typings;
       }
 
@@ -259,7 +263,10 @@ and inline t ~modifiers owner part raw =
   | _ -> refuse "%s%s is no type of its own" owner part
 
 and declaration t ~modifiers ~parameters n (form : T.form) composition =
-  let alias type_ = [ decl modifiers (S.Typealias { name = n; type_ }) ] in
+  let alias type_ =
+    Hashtbl.replace t.wrapped n ();
+    [ wrapper ~modifiers n type_ ]
+  in
   match (form, single_ref composition) with
   | T.Record { members; rest }, None when parameters <> [] ->
       object_ t ~modifiers ~parameters n members ~rest ~closed:(rest = T.Closed)
@@ -774,6 +781,75 @@ and union t ~modifiers n (u : T.union) =
 
 (* An identifier kind's checked struct: its pattern is a prefix, then one
    character set repeated. *)
+(* A schema whose value is a value of another type: a type of its own that
+   holds it, so a value of it is held to its own schema ([held(_:)] in
+   Bus/Required.swift finds it by its name), and coded as what it holds. *)
+and wrapper ~modifiers n type_ =
+  let c = name "c" in
+  decl modifiers
+    (S.Struct
+       {
+         name = n;
+         generics = [];
+         inherits = schema_value;
+         layout = S.Lines;
+         members =
+           [
+             decl [ "public" ]
+               (S.Property
+                  {
+                    var = true;
+                    name = "value";
+                    type_ = Some type_;
+                    value = None;
+                  });
+             decl [ "public" ]
+               (S.Init
+                  {
+                    params =
+                      [
+                        {
+                          S.label = Some "_";
+                          name = "value";
+                          type_;
+                          default = None;
+                        };
+                      ];
+                    throws = false;
+                    body =
+                      inline_block [ assign (self_ "value") (name "value") ];
+                  });
+             decoding_init
+               [
+                 S.Let
+                   {
+                     var = false;
+                     name = "c";
+                     type_ = None;
+                     value =
+                       try_
+                         (call
+                            (member (name "decoder") "singleValueContainer")
+                            []);
+                   };
+                 assign (self_ "value")
+                   (try_ (call (member c "decode") [ type_self type_ ]));
+               ];
+             encoding_func S.Lines
+               [
+                 S.Let
+                   {
+                     var = true;
+                     name = "c";
+                     type_ = None;
+                     value =
+                       call (member (name "encoder") "singleValueContainer") [];
+                   };
+                 S.Expr (try_ (call (member c "encode") [ name "value" ]));
+               ];
+           ];
+       })
+
 and identifier n pattern =
   let pattern =
     match pattern with
@@ -1152,3 +1228,8 @@ let declarations t =
   |> List.concat_map snd
 
 let generate t = List.iter (declare_named t) t.names
+
+(* The schemas [generate] declared as a type that holds a value of another,
+   each of which the table must hold to its own schema. *)
+let wrapped t =
+  List.sort String.compare (List.of_seq (Hashtbl.to_seq_keys t.wrapped))

@@ -93,8 +93,10 @@ func renewKept(
   grant: @escaping @Sendable (StoredSession) async throws -> IssuedTokens
 ) async throws -> String? {
   guard let held = try await kept.held() else { return nil }
-  if held.access != holding, !isTokenExpired(held.access, now: Date().timeIntervalSince1970) {
-    return held.access
+  if held.access.value != holding,
+    !isTokenExpired(held.access.value, now: Date().timeIntervalSince1970)
+  {
+    return held.access.value
   }
   let tokens = try await grant(held)
   return try await kept.renewed(read: held, access: tokens.access, refresh: tokens.refresh)
@@ -206,7 +208,7 @@ public func signInDevice(
       }
       try await kept.keep(
         StoredSession(
-          access: access, refresh: refresh, clientId: scriptClientID,
+          access: AccessToken(access), refresh: refresh, clientId: scriptClientID,
           tokenEndpoint: issuer.token, revocationEndpoint: issuer.revocation))
       return
     }

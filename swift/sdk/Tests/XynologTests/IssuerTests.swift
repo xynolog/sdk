@@ -234,7 +234,7 @@ private func form(_ data: Data) -> [String: String] {
         codes.withLock { $0.append(code.userCode) }
       }
       #expect(codes.withLock { $0 } == ["ABCD"])
-      #expect(await kept.held()?.access == access)
+      #expect(await kept.held()?.access == AccessToken(access))
       try await signOut(kept, httpClient: http)
       #expect(await kept.held() == nil)
     })
@@ -523,7 +523,7 @@ private func form(_ data: Data) -> [String: String] {
         endpoint: .httpEndpoint(HttpEndpoint(host: "127.0.0.1", port: port, protocol: .http)))
       let kept = MemorySignIn(
         StoredSession(
-          access: old, refresh: "refresh", clientId: scriptClientID,
+          access: AccessToken(old), refresh: "refresh", clientId: scriptClientID,
           tokenEndpoint: origin + "/token")
       )
       let opened = try await sessionFromKept(kb: target, kept: kept, httpClient: http)
@@ -569,7 +569,7 @@ private func form(_ data: Data) -> [String: String] {
           endpoint: .httpEndpoint(HttpEndpoint(host: "127.0.0.1", port: port, protocol: .http)))
         let kept = MemorySignIn(
           StoredSession(
-            access: access, refresh: "refresh", clientId: scriptClientID,
+            access: AccessToken(access), refresh: "refresh", clientId: scriptClientID,
             tokenEndpoint: origin + "/token"))
         let opened: OpenedSession
         if let validate {
@@ -657,7 +657,7 @@ private func form(_ data: Data) -> [String: String] {
             do {
               let (_, session) = try await completeAuthorization(
                 callback, storage: storage, httpClient: http)
-              #expect(session.access == "access")
+              #expect(session.access == AccessToken("access"))
               #expect(session.refresh == "refresh")
               return true
             } catch let error as SignInError where error.reason == .noPending {

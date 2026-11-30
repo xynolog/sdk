@@ -102,8 +102,14 @@ let () =
           holds "bytes as Data, and other text as a String"
             {|{"type":"object","required":["file","name"],"properties":{"file":{"type":"string","format":"binary"},"name":{"type":"string"}}}|}
             "public var file: Data\n  public var name: String";
-          holds "a named list as an alias of its array"
+          holds "a named list as a type of its own that holds its array"
             {|{"type":"array","items":{"type":"string"}}|}
-            "public typealias Fixture = [String]";
+            "public struct Fixture: Codable, Sendable, Hashable {\n\
+            \  public var value: [String]\n\
+            \  public init(_ value: [String]) { self.value = value }";
+          holds "a named text with a constraint as a type of its own"
+            {|{"type":"string","minLength":1}|}
+            "public struct Fixture: Codable, Sendable, Hashable {\n\
+            \  public var value: String";
         ] );
     ]

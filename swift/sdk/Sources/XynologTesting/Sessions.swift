@@ -99,10 +99,10 @@ public actor ScriptedSessions: SessionFactory {
         transport: transport, random: random,
         renew: { [weak self] holding in
           guard let self, let read = try await kept.held() else { return nil }
-          if read.access != holding,
-            !isTokenExpired(read.access, now: Date().timeIntervalSince1970)
+          if read.access.value != holding,
+            !isTokenExpired(read.access.value, now: Date().timeIntervalSince1970)
           {
-            return read.access
+            return read.access.value
           }
           guard let next = try await self.issue() else { return nil }
           return try await kept.renewed(read: read, access: next, refresh: read.refresh)

@@ -94,7 +94,8 @@ private struct Multipart: Sendable {
       String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
     }
     let form = ResourceUpload(
-      name: request.name, file: Data(), format: request.format, storageUri: request.storageUri,
+      name: request.name, file: Binary(Data()), format: request.format,
+      storageUri: request.storageUri,
       language: request.language,
       entityTypes: try request.entityTypes.flatMap { $0.isEmpty ? nil : try json($0) },
       sourceAnnotationId: request.sourceAnnotationId, sourceResourceId: request.sourceResourceId,
@@ -118,7 +119,7 @@ private struct Multipart: Sendable {
       Data(
         "--\(boundary)\r\nContent-Disposition: form-data; name=\"\(UploadField.file.rawValue)\"; filename=\"\(quoted(request.name))\"\r\nContent-Type: \(request.format)\r\n\r\n"
           .utf8))
-    data.append(request.file)
+    data.append(request.file.value)
     data.append(Data("\r\n--\(boundary)--\r\n".utf8))
     self.data = data
   }
@@ -185,7 +186,7 @@ extension HttpTransport: ContentTransport {
       .contentPut,
       attributes: [
         attributeContentFormat: .string(request.format),
-        attributeContentSizeBytes: .int(request.file.count),
+        attributeContentSizeBytes: .int(request.file.value.count),
       ])
     defer { upload.end() }
     let form = try Multipart(request)
@@ -207,7 +208,8 @@ extension HttpTransport: ContentTransport {
       "PUT", channel: "content",
       payload: [
         "name": .string(request.name), "format": .string(request.format),
-        "storageUri": .string(request.storageUri), "sizeBytes": .number(Double(request.file.count)),
+        "storageUri": .string(request.storageUri),
+        "sizeBytes": .number(Double(request.file.value.count)),
       ], scope: nil, correlationID: nil)
     let idempotencyKey = UUID().uuidString
     var credential = token
@@ -302,7 +304,7 @@ extension HttpTransport: ContentTransport {
         return try await within(exchange.remaining(), on: owner.clock) {
           var data = Data()
           for try await chunk in stream { data.append(chunk) }
-          return ResourceRepresentation(data: data, contentType: stream.contentType)
+          return ResourceRepresentation(data: Binary(data), contentType: stream.contentType)
         }
       } catch {
         if Task.isCancelled || owner.lifetime.ended { throw CancellationError() }

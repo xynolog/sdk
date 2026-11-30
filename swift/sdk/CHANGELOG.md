@@ -257,6 +257,19 @@ the coming release's, and gathers its changes as they land.
 - The client assertion's type and lifetime, which a service token's
   assertion carries, are generated from Protocol's
   `session/client-assertion-cases.json`. Their values are unchanged.
+- **Breaking:** a component schema whose value is a text, a number, bytes, a
+  list or a map is a type of its own, no longer a `typealias` of what it
+  holds: `AccessToken`, `Binary`, `ByteSource`, `ContentFormat`,
+  `CursorsPath`, `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`,
+  `Image`, `KbDid`, `LastEventIds`, `PersistedEventId`, `ReplyEventId` and
+  `RunInstance`. Each holds its value as `value`, is made with `init(_:)`, and
+  is coded as that value. A `StoragePersister` or `readAs` of one holds a
+  value to its own schema, as every SDK does, where it held it only to its
+  kind: an empty `AccessToken`, or an `HttpStatus` below 100, is no value of
+  it. `StoredSession.access` is an `AccessToken`,
+  `PutBinaryRequest.file` a `ByteSource`, `ResourceRepresentation.data` a
+  `Binary`, `browse.engines()` gives an `EnginesWithLimits`, and the stream
+  places a `LastEventIds` holds are `PersistedEventId`s.
 
 ### Fixed
 

@@ -234,7 +234,7 @@ public actor XynologSession: StateUnit {
   }
   private func begin() async throws {
     guard let found = try await kept.held() else { return }
-    var credential = found.access
+    var credential = found.access.value
     lastHeld = credential
     var justIssued = isTokenExpired(credential, now: Date().timeIntervalSince1970)
     if justIssued {

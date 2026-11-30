@@ -297,7 +297,7 @@ private actor Driver {
       let contentType: String
       if op == "get" {
         let read = try await client.getBinary(resource)
-        bytes = read.data
+        bytes = read.data.value
         contentType = read.contentType
       } else {
         let read = try await client.getBinaryStream(resource)
@@ -315,7 +315,7 @@ private actor Driver {
         throw Misuse(description: "bytes is not base64")
       }
       let request = PutBinaryRequest(
-        name: try args.text("name"), file: data, format: try args.text("format"),
+        name: try args.text("name"), file: ByteSource(data), format: try args.text("format"),
         storageUri: try args.text("storageUri"), language: try args.optionalText("language"),
         entityTypes: args["entityTypes"] == nil ? nil : try args.texts("entityTypes"),
         sourceAnnotationId: try args.optionalText("sourceAnnotationId").map(AnnotationId.init),

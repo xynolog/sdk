@@ -405,6 +405,6 @@ func annotationRemovalSurvivesAnEarlierInFlightRead(confirmedByReply: Bool) asyn
   defer { client.dispose() }
 
   let engines = try await client.browse.engines().fresh()
-  #expect(engines.map { $0.engine.provider } == [.openai, .ollama])
-  #expect(engines.map { $0.limits?.contextTokens } == [nil, 8192])
+  #expect(engines.value.map { $0.engine.provider } == [.openai, .ollama])
+  #expect(engines.value.map { $0.limits?.contextTokens } == [nil, 8192])
 }

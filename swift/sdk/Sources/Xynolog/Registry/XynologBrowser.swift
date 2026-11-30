@@ -223,7 +223,7 @@ public actor XynologBrowser {
 
   public func kbSessionStatus(_ id: String) throws -> KbSessionStatus {
     guard let session = try storedSession(storage, kbId: id) else { return .signedOut }
-    return isTokenExpired(session.access, now: Date().timeIntervalSince1970)
+    return isTokenExpired(session.access.value, now: Date().timeIntervalSince1970)
       ? .expired : .authenticated
   }
 
@@ -656,7 +656,7 @@ public func completeSignIn(
   let (pending, session) = try await completeAuthorization(
     callback, storage: browser.storage, httpClient: httpClient, clock: browser.clock)
   let identity = try await describeConnection(
-    pending.target, access: session.access, httpClient: httpClient, clock: browser.clock,
+    pending.target, access: session.access.value, httpClient: httpClient, clock: browser.clock,
     random: browser.random)
   return try await browser.signedIn(
     SignedIn(

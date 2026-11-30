@@ -80,7 +80,7 @@ import XynologTesting
   let jo = personKey(try UserId("did:web:kb.example.org:users:jo%40example.org"))
   let ann = personKey(try UserId("did:web:kb.example.org:users:ann%40example.org"))
   let signedIn = StoredSession(
-    access: first, refresh: "refresh", clientId: scriptClientID,
+    access: AccessToken(first), refresh: "refresh", clientId: scriptClientID,
     tokenEndpoint: "http://issuer.test/token")
   let storage = MemorySessionStorage()
   try storeSession(storage, kbId: "kb-a", session: signedIn)
@@ -92,7 +92,7 @@ import XynologTesting
     #expect(try await kept.held()?.personKey == nil, "\(which)")
     #expect(try await kept.recordPersonKey(holding: first, jo), "\(which): recorded")
     #expect(try await kept.held()?.personKey == jo, "\(which)")
-    #expect(try await kept.held()?.access == first, "\(which): the tokens stay")
+    #expect(try await kept.held()?.access == AccessToken(first), "\(which): the tokens stay")
     #expect(try await kept.recordPersonKey(holding: first, jo), "\(which): already recorded")
     #expect(try await kept.recordPersonKey(holding: first, ann) == false, "\(which): another")
     #expect(try await kept.held()?.personKey == jo, "\(which): never overwritten")
@@ -111,7 +111,7 @@ import XynologTesting
   let ann = personKey(try UserId("did:web:kb.example.org:users:ann%40example.org"))
   func signIn(_ tokens: String, personKey: String?) throws -> StoredSession {
     StoredSession(
-      access: try jwt(.object(["exp": .number(hour), "name": .string(tokens)])),
+      access: AccessToken(try jwt(.object(["exp": .number(hour), "name": .string(tokens)]))),
       refresh: tokens + "-refresh", clientId: scriptClientID,
       tokenEndpoint: "http://issuer.test/token", personKey: personKey)
   }
@@ -145,7 +145,7 @@ import XynologTesting
   for key in joOnA { storage.set(key, "kept") }
   let named = try signIn("old", personKey: jo)
   try storeSession(storage, kbId: "kb-a", session: named)
-  let renewed = try signIn("renewed", personKey: nil).access
+  let renewed = try signIn("renewed", personKey: nil).access.value
   #expect(
     try await keptIn(storage, kbId: "kb-a").renewed(
       read: named, access: renewed, refresh: "renewed-refresh") == renewed)
@@ -246,7 +246,7 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
   let jo = personKey(try UserId("did:web:kb.example.org:users:jo%40example.org"))
   let keeping = KeptQueries(
     CachePersistence(storage: storage, kbId: "kb-a", personKey: jo), clock: ContinuousClock())
-  #expect(keeping.attach(jo) == [:])
+  #expect(keeping.attach(jo) == LastEventIds([:]))
   let resource = try ResourceId("res-1")
   keeping.heard("p-res-1-7", in: resource)
   keeping.store(.resource, resource, try keptDescriptor("res-1"))
@@ -311,7 +311,8 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
         endpoint: .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)),
         description: KbDescription(name: "KB", domain: "example.org"),
         session: StoredSession(
-          access: token, refresh: "refresh", clientId: "browser", tokenEndpoint: "issuer")))
+          access: AccessToken(token), refresh: "refresh", clientId: "browser",
+          tokenEndpoint: "issuer")))
     let kbId = signedIn.kb.id
     try await withinTestDeadline {
       for await opened in browser.activeSession where opened?.session.kb.id == kbId { break }
@@ -364,7 +365,8 @@ private func openedBeforeActivation(
         endpoint: .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)),
         description: KbDescription(name: "KB", domain: "example.org"),
         session: StoredSession(
-          access: token, refresh: "refresh", clientId: "browser", tokenEndpoint: "issuer")))
+          access: AccessToken(token), refresh: "refresh", clientId: "browser",
+          tokenEndpoint: "issuer")))
     let kbId = signedIn.kb.id
     try await withinTestDeadline {
       for await opened in browser.activeSession where opened?.session.kb.id == kbId { break }

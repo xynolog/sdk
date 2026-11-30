@@ -94,7 +94,7 @@ public func completeAuthorization(
   return (
     record,
     StoredSession(
-      access: access, refresh: refresh, clientId: browserClientId,
+      access: AccessToken(access), refresh: refresh, clientId: browserClientId,
       tokenEndpoint: record.issuer.token, revocationEndpoint: record.issuer.revocation)
   )
 }

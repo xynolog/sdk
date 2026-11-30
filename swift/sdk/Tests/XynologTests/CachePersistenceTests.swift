@@ -62,7 +62,7 @@ private func saved(
   #expect(storage.get(lastEventIdKey("kb-a", jo)) == nil)
 
   let first = KeptQueries(persistence, clock: ContinuousClock())
-  #expect(first.attach(jo) == [:])
+  #expect(first.attach(jo) == placed([:]))
   #expect(first.attach(jo) == nil)
   first.heard("e-ignored", in: resource)
   first.heard("p-res-1-1", in: resource)
@@ -70,7 +70,7 @@ private func saved(
   first.close()
 
   let busy = KeptQueries(persistence, clock: ContinuousClock())
-  #expect(busy.attach(jo) == [resource: "p-res-1-1"])
+  #expect(busy.attach(jo) == placed([resource: "p-res-1-1"]))
   #expect(busy.load(.resource, resource, as: KeptResource.self)?.name == "one")
   busy.underway.begin()
   busy.heard("p-res-1-2", in: resource)
@@ -79,7 +79,7 @@ private func saved(
   busy.underway.end()
 
   let restored = KeptQueries(persistence, clock: ContinuousClock())
-  #expect(restored.attach(jo) == [resource: "p-res-1-1"])
+  #expect(restored.attach(jo) == placed([resource: "p-res-1-1"]))
   #expect(restored.keys(.resource, as: ResourceId.self) == [resource])
   #expect(restored.load(.resource, resource, as: KeptResource.self)?.name == "two")
   restored.close()
@@ -95,14 +95,14 @@ private func saved(
   let keeping = KeptQueries(
     CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: clock)
   defer { keeping.close() }
-  #expect(keeping.attach(jo) == [:])
+  #expect(keeping.attach(jo) == placed([:]))
 
   keeping.heard("e-res-1-6", in: resource)
   keeping.heard("p-res-1-7", in: resource)
   #expect(storage.get(placesKey) == nil, "A place heard is no reason to write")
   keeping.store(.resource, resource, try keptDescriptor("one"))
   try await saved(storage, documentKey, on: clock) { $0.contains(#""one""#) }
-  #expect(storedPlaces(storage.get(placesKey)) == [resource: "p-res-1-7"])
+  #expect(storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-7"]))
   #expect(try storedJSON(storage.get(placesKey)) == .object(["res-1": .string("p-res-1-7")]))
 
   keeping.underway.begin()
@@ -110,7 +110,7 @@ private func saved(
   keeping.store(.resource, resource, try keptDescriptor("two"))
   try await saved(storage, documentKey, on: clock) { $0.contains(#""two""#) }
   #expect(
-    storedPlaces(storage.get(placesKey)) == [resource: "p-res-1-7"],
+    storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-7"]),
     "A fetch under way holds the place back")
   keeping.underway.end()
 }
@@ -125,7 +125,7 @@ private func saved(
   let clock = TestClock()
 
   let owing = KeptQueries(persistence, clock: clock)
-  #expect(owing.attach(jo) == [:])
+  #expect(owing.attach(jo) == placed([:]))
   let window = Cache<String, Int>(
     lifetime: Lifetime(), ownsLifetime: true, owed: owing.underway, invalidationWindowMs: 1000,
     clock: clock
@@ -141,13 +141,13 @@ private func saved(
   #expect(storage.get(placesKey) == nil, "A refetch owed at disposal holds the places back")
 
   let quiet = KeptQueries(persistence, clock: clock)
-  #expect(quiet.attach(jo) == [:])
+  #expect(quiet.attach(jo) == placed([:]))
   quiet.heard("p-res-1-8", in: resource)
   quiet.store(.resource, resource, try keptDescriptor("quiet"))
   quiet.close()
   #expect(storage.get(documentKey)?.contains(#""quiet""#) == true)
   #expect(
-    storedPlaces(storage.get(placesKey)) == [resource: "p-res-1-8"],
+    storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-8"]),
     "A save owed at disposal is the flush, and holds nothing back")
 }
 
@@ -156,7 +156,7 @@ private func saved(
   let jo = try joKey()
   let kept = MemorySignIn(
     StoredSession(
-      access: "access", refresh: "refresh", clientId: scriptClientID,
+      access: AccessToken("access"), refresh: "refresh", clientId: scriptClientID,
       tokenEndpoint: "http://issuer.test/token", personKey: jo))
   let resource = try ResourceId("res-1")
   let other = try ResourceId("res-2")
@@ -166,7 +166,7 @@ private func saved(
       storage: storage, kbId: "kb", person: jo,
       writer: WritesWhileNamed(kept: kept, report: { _, _ in })),
     clock: TestClock())
-  #expect(keeping.attach(jo) == [:])
+  #expect(keeping.attach(jo) == placed([:]))
   keeping.heard("p-res-1-8", in: resource)
   keeping.store(.resource, resource, try keptDescriptor("res-1"))
   keeping.close()
@@ -174,7 +174,7 @@ private func saved(
   keeping.heard("p-res-2-1", in: other)
   await keeping.closed()
   #expect(storage.get(cacheKey("kb", jo, .resource))?.contains(#""res-1""#) == true)
-  #expect(storedPlaces(storage.get(lastEventIdKey("kb", jo))) == [resource: "p-res-1-8"])
+  #expect(storedPlaces(storage.get(lastEventIdKey("kb", jo))) == placed([resource: "p-res-1-8"]))
 }
 
 @Test func aDisposalThatOwesNoSaveWritesNoPlaces() async throws {
@@ -186,16 +186,16 @@ private func saved(
   let clock = TestClock()
   let keeping = KeptQueries(
     CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: clock)
-  #expect(keeping.attach(jo) == [:])
+  #expect(keeping.attach(jo) == placed([:]))
   keeping.heard("p-res-1-6", in: resource)
   keeping.store(.resource, resource, try keptDescriptor("one"))
   try await saved(storage, documentKey, on: clock) { $0.contains(#""one""#) }
-  #expect(storedPlaces(storage.get(placesKey)) == [resource: "p-res-1-6"])
+  #expect(storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-6"]))
   keeping.heard("p-res-1-7", in: resource)
   keeping.close()
   #expect(storage.get(documentKey)?.contains(#""one""#) == true)
   #expect(
-    storedPlaces(storage.get(placesKey)) == [resource: "p-res-1-6"],
+    storedPlaces(storage.get(placesKey)) == placed([resource: "p-res-1-6"]),
     "A place is written only in the same call as a write of a kept cache")
 }
 
@@ -206,7 +206,7 @@ private func saved(
   let documentKey = cacheKey("kb", jo, .resource)
   let earlier = KeptQueries(
     CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: ContinuousClock())
-  #expect(earlier.attach(jo) == [:])
+  #expect(earlier.attach(jo) == placed([:]))
   earlier.store(.resource, resource, try keptDescriptor("kept"))
   earlier.close()
   let kept = try #require(storage.get(documentKey))
@@ -238,7 +238,7 @@ private func saved(
   let documentKey = cacheKey("kb", jo, .resource)
   let earlier = KeptQueries(
     CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: ContinuousClock())
-  #expect(earlier.attach(jo) == [:])
+  #expect(earlier.attach(jo) == placed([:]))
   earlier.store(.resource, resource, try keptDescriptor("res-1"))
   earlier.close()
   let kept = try #require(storage.get(documentKey))
@@ -282,7 +282,7 @@ private func saved(
   let documentKey = cacheKey("kb", jo, .resource)
   let earlier = KeptQueries(
     CachePersistence(storage: storage, kbId: "kb", personKey: jo), clock: ContinuousClock())
-  #expect(earlier.attach(jo) == [:])
+  #expect(earlier.attach(jo) == placed([:]))
   for id in ids.prefix(3) { earlier.store(.resource, id, try keptDescriptor("kept")) }
   earlier.close()
 
@@ -338,6 +338,11 @@ private func saved(
     "An entry whose value is not the cache's is dropped, and written no more")
 }
 
+/// The stream places that are each of `pairs`, a resource and the id of its last persisted event.
+private func placed(_ pairs: [ResourceId: String]) -> LastEventIds {
+  LastEventIds(pairs.mapValues(PersistedEventId.init))
+}
+
 /// A stored resource named `id`, with `members` besides what every resource carries.
 private func storedDescriptor(_ id: String, _ members: [String: JSONValue] = [:]) -> JSONValue {
   .object(
@@ -384,6 +389,21 @@ private func storedDocument(_ entries: [(String, JSONValue)]) throws -> String {
   let persister = StoragePersister<String, [ResourceDescriptor]>(storage: storage, storageKey: key)
   #expect(persister.keys == ["good"], "An array is held to its item's shape, item by item")
   #expect(persister.load("good")?.map(\.name) == ["a", "b"])
+}
+
+@Test func aPersisterHoldsAKeptValueOfASchemaThatHoldsATextOrANumberToItsOwnSchema() throws {
+  _ = try decoded(AccessToken.self, .string(""))
+  _ = try decoded(HttpStatus.self, .number(99))
+  let storage = MemorySessionStorage()
+  storage.set(
+    "held-token", try storedDocument([("good", .string("token")), ("empty", .string(""))]))
+  storage.set("held-status", try storedDocument([("good", .number(404)), ("low", .number(99))]))
+  let tokens = StoragePersister<String, AccessToken>(storage: storage, storageKey: "held-token")
+  #expect(tokens.keys == ["good"], "An access token is at least one character")
+  #expect(tokens.load("good") == AccessToken("token"))
+  let statuses = StoragePersister<String, HttpStatus>(storage: storage, storageKey: "held-status")
+  #expect(statuses.keys == ["good"], "An HTTP status is at least 100")
+  #expect(statuses.load("good") == HttpStatus(404))
 }
 
 /// A `mark:archived` event of `resource` whose id is `id`, as the stream delivers it.
@@ -466,7 +486,7 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
   probe.deliver(.frame(try archived(unheld, id: "p-res-2-1")))
   try await drained(probe, client)
   try await saved(storage, cacheKey("kb", jo, .resource), on: clock) { _ in true }
-  #expect(storedPlaces(storage.get(placesKey)) == [unheld: "p-res-2-1"])
+  #expect(storedPlaces(storage.get(placesKey)) == placed([unheld: "p-res-2-1"]))
 
   // The refresher has taken this event: the refetch it started is in flight, and its id noted.
   probe.deliver(.frame(try archived(held, id: "p-res-1-7")))
@@ -478,7 +498,7 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
   await client.browse.live.entityTypes.replace(.ready(["Person"]))
   try await saved(storage, cacheKey("kb", jo, .entityTypes), on: clock) { _ in true }
   #expect(
-    storedPlaces(storage.get(placesKey)) == [unheld: "p-res-2-1"],
+    storedPlaces(storage.get(placesKey)) == placed([unheld: "p-res-2-1"]),
     "A fetch in flight holds back the place of the event that started it")
 
   // Answered, and seen through a read that waits on the refetch: the save its value owes, fired
@@ -497,9 +517,9 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
   #expect(try await read.value.name == "archived")
   clock.advance(by: .milliseconds(Timings.saveDebounceMs))
   try await withinTestDeadline {
-    while storedPlaces(storage.get(placesKey))[held] == nil { await Task.yield() }
+    while storedPlaces(storage.get(placesKey)).value[held] == nil { await Task.yield() }
   }
-  #expect(storedPlaces(storage.get(placesKey)) == [unheld: "p-res-2-1", held: "p-res-1-7"])
+  #expect(storedPlaces(storage.get(placesKey)) == placed([unheld: "p-res-2-1", held: "p-res-1-7"]))
   #expect(storage.get(cacheKey("kb", jo, .resource))?.contains("archived") == true)
 }
 

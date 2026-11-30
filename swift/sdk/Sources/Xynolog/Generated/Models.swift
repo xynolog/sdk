@@ -63,7 +63,18 @@ public struct AboutResult: Codable, Sendable, Hashable {
   }
 }
 
-public typealias AccessToken = String
+public struct AccessToken: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public indirect enum Agent: Codable, Sendable, Hashable {
   case agentPerson(AgentPerson)
@@ -2111,7 +2122,18 @@ public struct BeginAuthorizationOptions: Codable, Sendable, Hashable {
   }
 }
 
-public typealias Binary = Data
+public struct Binary: Codable, Sendable, Hashable {
+  public var value: Data
+  public init(_ value: Data) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(Data.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public struct BindBodyOperation: Codable, Sendable, Hashable {
   public var op: BindBodyOperationOp
@@ -3431,7 +3453,18 @@ public struct BusSubscribeRequestScopedItem: Codable, Sendable, Hashable {
   }
 }
 
-public typealias ByteSource = Data
+public struct ByteSource: Codable, Sendable, Hashable {
+  public var value: Data
+  public init(_ value: Data) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(Data.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public enum CacheStatus: String, Codable, Sendable, CaseIterable {
   case pending = "pending"
@@ -6897,7 +6930,18 @@ public enum ConnectionState: String, Codable, Sendable, CaseIterable {
   case closed = "closed"
 }
 
-public typealias ContentFormat = String
+public struct ContentFormat: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public struct ContextualSummaryResponse: Codable, Sendable, Hashable {
   public var summary: String
@@ -7322,7 +7366,18 @@ public struct CreateResourceResponse: Codable, Sendable, Hashable {
   }
 }
 
-public typealias CursorsPath = String
+public struct CursorsPath: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public struct Delivered<P: Sendable>: Sendable {
   public var payload: P
@@ -8213,7 +8268,18 @@ public struct EngineWithLimits: Codable, Sendable, Hashable {
   }
 }
 
-public typealias EnginesWithLimits = [EngineWithLimits]
+public struct EnginesWithLimits: Codable, Sendable, Hashable {
+  public var value: [EngineWithLimits]
+  public init(_ value: [EngineWithLimits]) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode([EngineWithLimits].self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public struct EnrichedResourceEvent: Codable, Sendable, Hashable {
   public var id: String
@@ -8332,7 +8398,18 @@ public struct Envelope: Codable, Sendable, Hashable {
   }
 }
 
-public typealias EphemeralEventId = String
+public struct EphemeralEventId: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public struct ErrorData: Codable, Sendable, Hashable {
   public var code: ControlErrorCode
@@ -11144,7 +11221,18 @@ public enum HttpEndpointProtocol: String, Codable, Sendable, CaseIterable {
   case https = "https"
 }
 
-public typealias HttpStatus = Int
+public struct HttpStatus: Codable, Sendable, Hashable {
+  public var value: Int
+  public init(_ value: Int) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(Int.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public struct IdentifiersKinds: Codable, Sendable, Hashable {
   public var comment: String
@@ -11370,7 +11458,18 @@ public struct IdentityUsersListResult: Codable, Sendable, Hashable {
   }
 }
 
-public typealias Image = String
+public struct Image: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public struct Inference: Codable, Sendable, Hashable {
   public var apiVersion: StackApiVersion
@@ -13821,7 +13920,18 @@ public struct KbDescription: Codable, Sendable, Hashable {
   }
 }
 
-public typealias KbDid = String
+public struct KbDid: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public indirect enum KbEndpoint: Codable, Sendable, Hashable {
   case httpEndpoint(HttpEndpoint)
@@ -14604,7 +14714,18 @@ public struct KnowledgeIndexSpecWeaver: Codable, Sendable, Hashable {
   }
 }
 
-public typealias LastEventIds = [ResourceId: PersistedEventId]
+public struct LastEventIds: Codable, Sendable, Hashable {
+  public var value: [ResourceId: PersistedEventId]
+  public init(_ value: [ResourceId: PersistedEventId]) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode([ResourceId: PersistedEventId].self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public struct LibrarianConfig: Codable, Sendable, Hashable {
   public var kb: KbIdentity
@@ -16655,7 +16776,18 @@ public struct PermissionDenied: Codable, Sendable, Hashable {
   }
 }
 
-public typealias PersistedEventId = String
+public struct PersistedEventId: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public struct PrincipalProfileCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
@@ -17375,7 +17507,18 @@ public enum ReconciledSpanUniqueMatchAnchorMethod: String, Codable, Sendable, Ca
   case uniqueMatch = "unique-match"
 }
 
-public typealias ReplyEventId = String
+public struct ReplyEventId: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public struct Representation: Codable, Sendable, Hashable {
   public var id: String?
@@ -18799,7 +18942,18 @@ public struct RootsListResult: Codable, Sendable, Hashable {
   }
 }
 
-public typealias RunInstance = String
+public struct RunInstance: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
 
 public enum RunService: String, Codable, Sendable, CaseIterable {
   case archivist = "archivist"
