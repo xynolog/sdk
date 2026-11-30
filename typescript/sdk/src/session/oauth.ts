@@ -20,12 +20,14 @@ import {
   SCRIPT_CLIENT_ID,
   SIGN_IN_SCOPE,
   SignInError,
+  base64url,
   baseUrl,
   faultOf,
   isObject,
   isString,
   jsonOf,
   retryWithBackoff,
+  sha256,
   whyUnanswered,
   withinDeadline,
 } from '@xynolog/core';
@@ -40,9 +42,8 @@ import type {
 } from '@xynolog/core';
 import { fetchOf } from '../fetch-of';
 import type { SessionStorage } from './session-storage';
-import { sha256 } from './sha256';
 import type { SignInKept } from './sign-in-kept';
-import { base64url, isJwtExpired, kbGatewayUrl } from './storage';
+import { isJwtExpired, kbGatewayUrl } from './storage';
 
 // All of `crypto` this module may use: what a browser gives every page.
 // `crypto.subtle` and `crypto.randomUUID` exist only in a secure context, and

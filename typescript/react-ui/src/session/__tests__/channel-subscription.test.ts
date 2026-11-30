@@ -9,10 +9,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createTestClient } from '@xynolog/sdk/testing';
 import { subscribeChannel } from '../channel-subscription';
+import { DEFAULT_CLIENT_TIMING } from '@xynolog/core';
 
 describe('a channel read by name', () => {
   it('reads a channel of no scope as it comes, and holds no scope for it', () => {
-    const { client, transport } = createTestClient();
+    const { client, transport } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
+    });
     const held = vi.spyOn(transport, 'subscribeToResource');
     const seen: string[] = [];
 
@@ -28,7 +31,9 @@ describe('a channel read by name', () => {
   });
 
   it('refuses a scoped channel: it is read on the wire, for its resource', () => {
-    const { client, transport } = createTestClient();
+    const { client, transport } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
+    });
     const held = vi.spyOn(transport, 'subscribeToResource');
 
     // @ts-expect-error — mark:archived is delivered on its resource's scope, so it is read on the wire for its resource

@@ -18,8 +18,9 @@
 import { describe, it, expect } from 'vitest';
 import { filter, firstValueFrom, map } from 'rxjs';
 import {
-  EventBus,
   annotationId,
+  DEFAULT_CLIENT_TIMING,
+  EventBus,
   resourceId as makeResourceId,
 } from '@xynolog/core';
 import type {
@@ -140,6 +141,7 @@ interface Harness {
 // REAL cache, the REAL Bus.request, and the client's own bus.
 function createHarness(): Harness {
   const { client } = createTestClient({
+    timing: DEFAULT_CLIENT_TIMING,
     transport: {
       makeResponse: (op) => {
         switch (op) {

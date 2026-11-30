@@ -11,16 +11,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Subject, type Observable } from 'rxjs';
 import {
-  errorCodeOf,
   annotationId,
-  faultOf,
-  resourceId,
   type AnnotationId,
-  type components,
   type BusOperationKey,
+  type components,
+  DEFAULT_CLIENT_TIMING,
+  errorCodeOf,
   type EventMap,
+  faultOf,
   type GenerationJobParams,
   type MarkJobParams,
+  resourceId,
   type StateUnit,
   type Watched,
 } from '@xynolog/core';
@@ -741,6 +742,7 @@ async function play(stated: CasesItem): Promise<void> {
   if (make === undefined)
     throw new Error(`this runner makes no ${stated.unit}`);
   const { client, transport } = createTestClient({
+    timing: DEFAULT_CLIENT_TIMING,
     transport: transportOf(stated.transport),
   });
   for (const [operation, responses] of Object.entries(

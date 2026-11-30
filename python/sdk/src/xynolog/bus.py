@@ -41,7 +41,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from types import TracebackType
 from typing import Final, Self, final, overload
 
-from pydantic import JsonValue, ValidationError
+from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from xynolog import telemetry
 from xynolog.channel import AnyChannel, AnyOperation, Channel, Operation, ScopedChannel
@@ -50,13 +50,15 @@ from xynolog.errors import BusRequestError, TransportError
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId, UserId
 from xynolog.model import WireModel, written
-from xynolog.required import UNDECODED, as_read, said, within
+from xynolog.required import decoded_as, said, within
 from xynolog.timing import ClientTiming
 from xynolog.transport import ConnectionState, Frame, ResourceHold, Transport
 from xynolog.types import CommandError, Delivered, Fault, FrameRefusal
 from xynolog.watched import NeverReached, reached
 
 __all__ = ["Bus", "Heard", "Typed", "decoded", "reply_channels_for", "request"]
+
+_FAILURE: Final = TypeAdapter[dict[str, JsonValue]](dict[str, JsonValue])
 
 
 def reply_channels_for(*operations: AnyOperation) -> tuple[str, ...]:
@@ -160,19 +162,15 @@ def _answered(channel: AnyChannel, failure: Mapping[str, JsonValue]) -> BusReque
     not recognize is read as absent. Every failure is a `CommandError`, and
     is read as one for its words and its code.
     """
-    read = as_read(channel.payload, _unstamped(channel, failure))
-    if isinstance(read, Fault):
-        fault = read
-    elif isinstance(read, dict):
-        try:
-            answered = CommandError.model_validate(read)
-        except ValidationError:
-            fault = UNDECODED
-        else:
-            return BusRequestError.answered(answered, read)
-    else:
-        fault = UNDECODED
-    return TransportError("error", f"a payload on {channel.name} is not that channel's: {said(fault)}")
+    answered = decoded_as(channel.payload, _unstamped(channel, failure), _answered_with)
+    if isinstance(answered, Fault):
+        return TransportError("error", f"a payload on {channel.name} is not that channel's: {said(answered)}")
+    return answered
+
+
+def _answered_with(failure: JsonValue) -> BusRequestError:
+    """A peer's `failure`, as read, in its own words. Raises `ValidationError` for one that is no `CommandError`."""
+    return BusRequestError.answered(CommandError.model_validate(failure), _FAILURE.validate_python(failure))
 
 
 # ── By type ─────────────────────────────────────────────────────────────
@@ -224,13 +222,7 @@ def _delivered[P: WireModel](channel: Channel[P] | ScopedChannel[P, WireModel], 
 
 def _read[P: WireModel](channel: Channel[P] | ScopedChannel[P, WireModel], frame: Frame) -> Delivered[P] | Fault:
     """`frame`, its payload as it is read and as `channel` types it; or the first fault of a payload that is not that channel's."""
-    read = as_read(channel.payload, _unstamped(channel, frame.payload))
-    if isinstance(read, Fault):
-        return read
-    try:
-        return _delivered(channel, frame, read)
-    except ValidationError:
-        return UNDECODED
+    return decoded_as(channel.payload, _unstamped(channel, frame.payload), lambda read: _delivered(channel, frame, read))
 
 
 def heard[P: WireModel](channel: Channel[P] | ScopedChannel[P, WireModel], carried: Frame | FrameRefusal) -> Heard[P]:

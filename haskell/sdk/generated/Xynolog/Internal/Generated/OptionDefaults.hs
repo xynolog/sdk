@@ -7,7 +7,7 @@ module Xynolog.Internal.Generated.OptionDefaults (browseFilesDirPath, browseFile
 import Data.Text (Text)
 import Xynolog.Types (BrowseDirectoryRequestSort (..), HttpEndpoint (..), HttpEndpointKind (..), HttpEndpointProtocol (..), KbEndpoint (..), KbTarget (..))
 
--- | The directory listed: the knowledge base\'s root.
+-- | The directory listed: the knowledge base's root.
 browseFilesDirPath :: Text
 browseFilesDirPath = "."
 
@@ -23,7 +23,7 @@ gatherResourceDepth = 2
 gatherResourceMaxResources :: Integer
 gatherResourceMaxResources = 10
 
--- | Whether the context carries the resources\' text.
+-- | Whether the context carries the resources' text.
 gatherResourceIncludeContent :: Bool
 gatherResourceIncludeContent = True
 

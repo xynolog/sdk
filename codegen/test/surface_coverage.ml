@@ -197,14 +197,6 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
         ( Ocaml,
           Absent "The OCaml builder takes its inputs as labeled arguments." );
       ] );
-    ( Module_member ("tokens", "renewalDelay"),
-      [
-        ( Typescript,
-          Absent
-            "TypeScript's session reads when to renew from the token itself \
-             (refreshDelayMs), and hands out no reckoning from a lifetime and \
-             what is left of it." );
-      ] );
     ( Module_member ("bus", "unsubscribed"),
       [
         ( Typescript,

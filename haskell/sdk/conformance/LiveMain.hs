@@ -32,6 +32,7 @@ import Xynolog.Gather qualified as Gather
 import Xynolog.Http qualified as Http
 import Xynolog.Mark qualified as Mark
 import Xynolog.Match qualified as Match
+import Xynolog.Registry qualified as Registry
 import Xynolog.Retry qualified as Retry
 import Xynolog.Running qualified as Running
 import Xynolog.SessionStorage qualified as Storage
@@ -116,6 +117,11 @@ launch driver action = mask $ \restore -> do
   atomically (modifyTVar' (workers driver) (worker :))
   pure worker
 
+-- | The person a client the suite opens keeps its caches for: the suite asks
+-- no gateway who its token is, so every driver keeps them for this one.
+conformancePerson :: Text
+conformancePerson = "did:web:conformance.example:users:driver"
+
 open :: Driver -> Object -> IO Value
 open driver args = do
   prior <- readTVarIO (current driver)
@@ -145,7 +151,7 @@ open driver args = do
           (Set.fromList Channels.globalChannels)
           (pure Map.empty)
           (\_ _ -> pure ())
-      persistence = if persisted then Just (Client.CachePersistence (storage driver) "conformance" "conformance" (realToFrac . (* 1000) <$> getPOSIXTime)) else Nothing
+      persistence = if persisted then Just (Client.CachePersistence (storage driver) "conformance" (Registry.personKey conformancePerson) (realToFrac . (* 1000) <$> getPOSIXTime)) else Nothing
   client <- Client.fromHttp options clientTiming persistence
   atomically $ do writeTVar (current driver) (Just client); writeTVar (closed driver) False; writeTVar (observers driver) Map.empty; writeTVar (reported driver) Nothing
   void

@@ -638,7 +638,7 @@ async function renewal(given: Given | undefined, held: Held): Promise<Subject> {
     clientId: 'xynolog-cli',
     tokenEndpoint: `${ISSUER}/token`,
   });
-  const { client } = createTestClient();
+  const { client } = createTestClient({ timing: DEFAULT_CLIENT_TIMING });
   const session = new XynologSession({
     kb: KB,
     kept: keptIn(storage, KB.id),
@@ -899,6 +899,7 @@ async function invalidationWindow(
   held: Held,
 ): Promise<Subject> {
   const { client, transport } = createTestClient({
+    timing: DEFAULT_CLIENT_TIMING,
     transport: {
       makeResponse: answering(held, {
         'browse:events-requested': (payload) => ({
@@ -977,6 +978,7 @@ async function jobFollower(
   held: Held,
 ): Promise<Subject> {
   const { client, transport } = createTestClient({
+    timing: DEFAULT_CLIENT_TIMING,
     transport: {
       makeResponse: answering(held, {
         'job:create': () => ({ jobId: 'job-1' }),
@@ -1004,6 +1006,7 @@ function polling(held: Held): {
   poll: Promise<unknown>;
 } {
   const { client, transport } = createTestClient({
+    timing: DEFAULT_CLIENT_TIMING,
     transport: {
       makeResponse: answering(held, {
         'job:status-requested': () => JOB_RUNNING,

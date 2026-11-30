@@ -27,14 +27,13 @@ import type {
   PutBinaryOptions,
   PutBinaryRequest,
   ResourceId,
+  TransportTiming,
   components,
 } from '@xynolog/core';
 import type { CachePersistence } from './cache-persister';
 import {
   BRIDGED_CHANNELS,
   lengthOf,
-  DEFAULT_CLIENT_TIMING,
-  DEFAULT_TRANSPORT_TIMING,
   resourceId as makeResourceId,
 } from '@xynolog/core';
 import {
@@ -165,11 +164,11 @@ export interface TestClientOptions {
    */
   gateway?: IGatewayOperations;
   /**
-   * The client's `timing`; left out, `DEFAULT_CLIENT_TIMING`. A test that
+   * The client's `timing`, as a real client's caller resolves it. A test that
    * drives B14/B15 through timeouts states a small `busRequestTimeoutMs`
    * (e.g. 40); `reject-emit` faults need none.
    */
-  timing?: ClientTiming;
+  timing: ClientTiming;
   /** Replace the in-memory content transport (e.g. to pre-seed bytes). */
   content?: IContentTransport;
   /** B17 persistence, for rehydration tests. Omitted = in-memory caches. */
@@ -204,7 +203,7 @@ export function stubGateway(): IGatewayOperations {
  * drive connection state via `transport.state$.next(...)`, and account
  * requests via `transport.requestLog`.
  */
-export function createTestClient(options: TestClientOptions = {}): {
+export function createTestClient(options: TestClientOptions): {
   client: XynologClient;
   transport: FaultyTransport;
 } {
@@ -217,7 +216,7 @@ export function createTestClient(options: TestClientOptions = {}): {
     options.content ?? inMemoryContent(),
     options.gateway,
     {
-      timing: options.timing ?? DEFAULT_CLIENT_TIMING,
+      timing: options.timing,
       ...(options.cachePersistence
         ? { cachePersistence: options.cachePersistence }
         : {}),
@@ -227,6 +226,8 @@ export function createTestClient(options: TestClientOptions = {}): {
 }
 
 export interface TestSessionOptions extends TestClientOptions {
+  /** The session's transport timing, as a real session's caller resolves it. */
+  transportTiming: TransportTiming;
   /** The knowledge base the session is with. Left out, `TESTING_CREATE_TEST_SESSION_KB`. */
   kb?: KbTarget;
 }
@@ -240,7 +241,7 @@ export interface TestSessionOptions extends TestClientOptions {
  * immediately; tests that need an authenticated shape push into `token$`.
  * The caller ends the client and then the session: the session only uses it.
  */
-export function createTestSession(options: TestSessionOptions = {}): {
+export function createTestSession(options: TestSessionOptions): {
   session: XynologSession;
   client: XynologClient;
   transport: FaultyTransport;
@@ -256,7 +257,7 @@ export function createTestSession(options: TestSessionOptions = {}): {
     kept: keptIn(storage, kb.id),
     client,
     token$,
-    transportTiming: DEFAULT_TRANSPORT_TIMING,
+    transportTiming: options.transportTiming,
   });
   return { session, client, transport, storage, token$ };
 }

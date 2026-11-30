@@ -18,6 +18,7 @@ import { personKey } from '../session/storage';
 import { TestStorage } from '../session/__tests__/test-storage-helpers';
 import { createTestClient, inMemoryContent } from '../testing';
 import {
+  DEFAULT_CLIENT_TIMING,
   faultOf,
   isObject,
   isString,
@@ -243,6 +244,7 @@ describe('coupledLastEventId (B17 — the bookmark rides the cache flush)', () =
     const coupled = coupledLastEventId(storage, ID_KEY);
     const refusals: Array<(reason: Error) => void> = [];
     const { client } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
       content: {
         ...inMemoryContent(),
         getAnnotations: () =>

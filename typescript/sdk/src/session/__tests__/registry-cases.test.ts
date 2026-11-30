@@ -59,7 +59,12 @@ describe('what activating a knowledge base does, as the shared table states it',
       if (active !== null) storage.set(ACTIVE_KEY, active);
       const browser = new XynologBrowser({
         storage,
-        sessionFactory: ({ kb }) => createTestSession({ kb }).session,
+        sessionFactory: ({ kb }) =>
+          createTestSession({
+            kb,
+            timing: DEFAULT_CLIENT_TIMING,
+            transportTiming: DEFAULT_TRANSPORT_TIMING,
+          }).session,
         clientTiming: DEFAULT_CLIENT_TIMING,
         transportTiming: DEFAULT_TRANSPORT_TIMING,
       });

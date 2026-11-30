@@ -252,11 +252,11 @@ controlRpcParseError = -32700
 controlRpcInvalidRequest :: Int
 controlRpcInvalidRequest = -32600
 
--- | The API has no method of the request\'s name (F4).
+-- | The API has no method of the request's name (F4).
 controlRpcMethodNotFound :: Int
 controlRpcMethodNotFound = -32601
 
--- | The request\'s params are not what its method\'s schema admits, or are written to a version of the API this launcher does not speak (V1, P1).
+-- | The request's params are not what its method's schema admits, or are written to a version of the API this launcher does not speak (V1, P1).
 controlRpcInvalidParams :: Int
 controlRpcInvalidParams = -32602
 
@@ -264,7 +264,7 @@ controlRpcInvalidParams = -32602
 controlRpcInternalError :: Int
 controlRpcInternalError = -32603
 
--- | The operation the request ran failed. The data\'s code says why, and whether the request is retryable (E2).
+-- | The operation the request ran failed. The data's code says why, and whether the request is retryable (E2).
 controlRpcOperationFailed :: Int
 controlRpcOperationFailed = -32000
 
@@ -295,7 +295,7 @@ controlRpc ControlSignInFailed = controlRpcOperationFailed
 controlRpc ControlCancelled = controlRpcOperationFailed
 controlRpc ControlFailed = controlRpcOperationFailed
 
--- | Whether the same request can succeed sent again unchanged, once something outside it changes: what ErrorData\'s retryable says of the code.
+-- | Whether the same request can succeed sent again unchanged, once something outside it changes: what ErrorData's retryable says of the code.
 controlRetryable :: ControlCode -> Bool
 controlRetryable ControlInvalidParams = False
 controlRetryable ControlUnsupportedApiVersion = False

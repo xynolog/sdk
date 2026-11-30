@@ -184,10 +184,6 @@ writes:
   moves to, from `client/connection-states.json`, over each SDK's generated
   `ConnectionState`, for the Go, Python, Rust, TypeScript, Kotlin and Swift
   SDKs; the `haskell-sdk` group writes Haskell's from the same table.
-- `client-types`: the form a service account posts with a client secret,
-  from `session/ClientSecretForm.json`, as the Haskell SDK's secret proof,
-  its grant the client assertion's. The types an SDK hands its callers from
-  `client/types` are the `haskell-sdk` group's models, as every other SDK's.
 - `testing`: the testing kit's facts, from `client/testing.json`, for the
   Haskell and OCaml SDKs: the faults, the bounds they and a schedule are
   drawn in, the slack, the delivery steps and, for Haskell, the kit's
@@ -239,9 +235,10 @@ writes:
   schema that states a keyword the SDK's validator does not read is refused,
   as is a model module no schema makes any more. The `error-codes`, `timing`,
   `option-defaults`, `cache-refresh`, `oauth-clients`, `sign-in`,
-  `media-types`, `stored`, `client-types`, `testing`, `required` and
+  `media-types`, `stored`, `testing`, `required` and
   `unicode-case` groups each write the Haskell SDK's module of their own
-  table.
+  table, and the `gateway-http` group its secret proof, the client secret
+  form of `session/ClientSecretForm.json`.
 - `csharp-sdk`: the C# SDK's models of the component schemas, of the
   schemas it reads beside them and of the records Protocol states in its
   tables (`Table_records`), each with its converter

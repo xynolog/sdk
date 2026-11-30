@@ -8,7 +8,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
-import { jobId } from '@xynolog/core';
+import {
+  jobId,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
+} from '@xynolog/core';
 import type { XynologSession } from '@xynolog/sdk';
 import { createTestSession } from '@xynolog/sdk/testing';
 import { DelegateShell } from '../DelegateShell';
@@ -122,7 +126,10 @@ describe('DelegateShell', () => {
   });
 
   it("starts a second job's display live, though the first job's cancel was never answered", async () => {
-    const { session, client } = createTestSession();
+    const { session, client } = createTestSession({
+      timing: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
     sessions.push(session);
     vi.spyOn(client.job, 'cancel').mockReturnValue(
       new Promise<boolean>(() => {}),

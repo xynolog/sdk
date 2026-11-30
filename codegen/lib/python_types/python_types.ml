@@ -296,7 +296,12 @@ and field st owner (m : T.member) =
 
 (* A dataclass's field: what it is, said under it. *)
 and plain_field st owner (m : T.member) =
-  let t = placed st ~what:(owner ^ "." ^ m.wire) m.ty in
+  let t =
+    placed st
+      ~what:(owner ^ "." ^ m.wire)
+      ~tag:(List.mem (owner, m.wire) st.tagged)
+      m.ty
+  in
   let optional = not m.required in
   let nullable = match m.ty with T.Nullable _ -> true | _ -> false in
   P.field (python_name m.wire)
@@ -388,7 +393,9 @@ and declaration st name ~parameters (form : T.form)
   let params = type_params parameters in
   let alias ?union ?doc t =
     if st.wire then typed_alias name ~params ~description ?union ?doc t
-    else P.alias name ~params ?doc:(docstring description) t
+    else
+      typed_alias name ~params ~description:None ?union
+        ?doc:(docstring description) t
   in
   let generic_form =
     match form with T.Union _ -> true | form -> is_class form

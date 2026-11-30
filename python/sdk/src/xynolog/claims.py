@@ -74,7 +74,7 @@ from datetime import UTC, datetime
 from types import TracebackType
 from typing import Final, Literal, Self, TypeAliasType, assert_never, final, override
 
-from pydantic import JsonValue, TypeAdapter, ValidationError
+from pydantic import JsonValue, TypeAdapter
 
 from xynolog import telemetry
 from xynolog._held_job import HeldJobRecordMembers
@@ -100,7 +100,7 @@ from xynolog.identifiers import AnnotationId, ResourceId
 from xynolog.job_filter import job_matches_filter
 from xynolog.model import WireModel, written
 from xynolog.operations import BROWSE_ANNOTATION_REQUESTED, JOB_CLAIM, MARK_COMMIT
-from xynolog.required import UNDECODED, as_read, said
+from xynolog.required import decoded_as, said
 from xynolog.timing import HELD_JOB_STALL_CHECK_MS, HELD_JOB_STALL_MS, JOB_CLAIM_TIMEOUT_MS, MARK_COMMIT_TIMEOUT_MS
 from xynolog.transport import Frame, Transport
 from xynolog.types import (
@@ -237,12 +237,9 @@ def _read_params[P](
     job_type: JobType, declared: TypeAliasType | type[WireModel], decode: Callable[[JsonValue], P], sent: JsonValue
 ) -> P | _NotItsParams:
     """What a job's caller sent, read as `declared` and decoded by `decode`; or what is said of its first fault."""
-    read = as_read(declared, sent)
+    read = decoded_as(declared, sent, decode)
     if not isinstance(read, Fault):
-        try:
-            return decode(read)
-        except ValidationError:
-            read = UNDECODED
+        return read
     return _NotItsParams(f"the params of a `{job_type}` job are not `{declared.__name__}`'s: {said(read)}")
 
 

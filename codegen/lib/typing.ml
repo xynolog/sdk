@@ -923,22 +923,32 @@ let leaves (d : declaration) =
 let references (d : declaration) =
   List.filter_map (function Named name -> Some name | _ -> None) (leaves d)
 
-(* Whether a value of [ty] is ever JSON: not where it holds the SDK's own
-   error, a stream or a source of bytes, in place or through a schema it names, neither of which
-   any SDK reads or writes as JSON. One that is not has no codec, schema or
-   round trip in any SDK. *)
-let has_wire_form (t : t) (ty : ty) =
-  let unwritten = function Sdk_error | Stream | Source -> true | _ -> false in
+(* Whether a value of [ty] holds a leaf [is] says of, in place or through a
+   schema it names. *)
+let holds (t : t) is (ty : ty) =
   let named = List.filter_map (function Named n -> Some n | _ -> None) in
   let rec reaches seen = function
     | [] -> false
     | name :: rest when List.mem name seen -> reaches seen rest
     | name :: rest ->
         let held = leaves (t.find name) in
-        List.exists unwritten held || reaches (name :: seen) (named held @ rest)
+        List.exists is held || reaches (name :: seen) (named held @ rest)
   in
   let held = leaves_of_ty ty in
-  not (List.exists unwritten held || reaches [] (named held))
+  List.exists is held || reaches [] (named held)
+
+(* Whether a value of [ty] is ever JSON: not where it holds the SDK's own
+   error, a stream or a source of bytes, in place or through a schema it names, neither of which
+   any SDK reads or writes as JSON. One that is not has no codec, schema or
+   round trip in any SDK. *)
+let has_wire_form (t : t) (ty : ty) =
+  not (holds t (function Sdk_error | Stream | Source -> true | _ -> false) ty)
+
+(* Whether a value of [ty] holds a stream or a source of bytes, in place or
+   through a schema it names: what no SDK can print, being read as it is
+   taken. *)
+let holds_bytes_to_read (t : t) (ty : ty) =
+  holds t (function Stream | Source -> true | _ -> false) ty
 
 (* What the keys of each map a type holds are, through what it holds in
    place. *)

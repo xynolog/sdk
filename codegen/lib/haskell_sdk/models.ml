@@ -73,6 +73,9 @@ type state = {
   keys : Names.t;  (** The types a map's members are named by. *)
   held : Names.t;
       (** The schemas the Required table holds a value to, by their names. *)
+  mutable holders : Names.t;
+      (** The wired types declared of their own to hold a value of another, but
+          the kinds of id. *)
   mutable enumerations : (string * Schema.literal list) list;
       (** Every enumeration declared, and its values. *)
   mutable union_members : Names.t;
@@ -117,14 +120,15 @@ let stream =
       [ T_apply ("Of", [ T_name "ByteString" ]); T_name "IO"; T_tuple [] ] )
 
 (* [decls] of a type of no wire form: no instance, and no derived class but
-   Functor, which asks nothing of what its members hold. *)
-let unwired =
-  let mapped = List.filter (( = ) "Functor") in
+   Functor, which asks nothing of what its members hold, and Show where
+   [shown], where every member can be shown. *)
+let unwired ~shown =
+  let kept = List.filter (fun c -> c = "Functor" || (shown && c = "Show")) in
   List.filter_map (function
     | H.Instance _ -> None
-    | H.Data d -> Some (H.Data { d with deriving = mapped d.deriving })
-    | H.Record r -> Some (H.Record { r with deriving = [] })
-    | H.Newtype n -> Some (H.Newtype { n with deriving = [] })
+    | H.Data d -> Some (H.Data { d with deriving = kept d.deriving })
+    | H.Record r -> Some (H.Record { r with deriving = kept r.deriving })
+    | H.Newtype n -> Some (H.Newtype { n with deriving = kept n.deriving })
     | decl -> Some decl)
 
 (* [name] of its type variables [params]. *)
@@ -814,6 +818,7 @@ and declare state name original ~parameters (form : T.form) =
       | Identifier _ -> newtype state name (H.T_name "Text")
       | Json -> newtype state name (H.T_name "Value")
       | Alias (Scalar (Text { binary = true; _ } as bytes)) ->
+          holds state name;
           newtype_decls name ~constructor:(constructed state name)
             ~read:"base64Bytes" ~write:"base64Value" (scalar_of bytes)
             (Names.mem name state.identifiers)
@@ -835,7 +840,16 @@ and declare state name original ~parameters (form : T.form) =
           | Stream -> Ok [ H.alias name value_type ]
           | _ -> newtype state name value_type)
     in
-    let decls = if wired state name then decls else unwired decls in
+    let decls =
+      if wired state name then decls
+      else
+        unwired
+          ~shown:
+            (not
+               (T.holds_bytes_to_read state.typing
+                  (T.Named (defining state name))))
+          decls
+    in
     let decls =
       decls
       @ held_as state name
@@ -1040,8 +1054,18 @@ and tagged state name original (u : T.union) (tag : T.tag) ~params =
 (* Whether [name], or the schema it is written in place within, has a wire
    form. *)
 and wired state name =
-  T.has_wire_form state.typing
-    (T.Named (if state.typing.defined name then name else state.owner))
+  T.has_wire_form state.typing (T.Named (defining state name))
+
+(* [name], where it is defined, or else the schema it is written in place
+   within. *)
+and defining state name =
+  if state.typing.defined name then name else state.owner
+
+(* [name] is a type of its own that holds a value of another: unless it is
+   a kind of id or never JSON, the Required table is to hold a value to it. *)
+and holds state name =
+  if wired state name && not (Names.mem name state.identifiers) then
+    state.holders <- Names.add name state.holders
 
 (* What constructs the record or newtype [name]:
    [Deviations.haskell_union_member]. *)
@@ -1049,6 +1073,7 @@ and constructed state name =
   if Names.mem name state.union_members then "Mk" ^ name else name
 
 and newtype state name value_type =
+  holds state name;
   newtype_decls name ~constructor:(constructed state name) ~read:"parseJSON"
     ~write:"toJSON" value_type
     (Names.mem name state.identifiers)
@@ -1159,6 +1184,9 @@ type t = {
       (** Every enumeration declared, and its values, by name. *)
   unions : (string * T.branch list) list;
       (** Every union declared, and its members, by name. *)
+  holders : string list;
+      (** The wired types declared of their own to hold a value of another, but
+          the kinds of id, by name. *)
 }
 
 let prefix = "Xynolog.Internal.Generated.Models."
@@ -1328,6 +1356,7 @@ let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs ~held
       identifiers = Names.of_list identifiers;
       keys = Names.of_list (T.keys typing);
       held = Names.of_list held;
+      holders = Names.empty;
       enumerations = [];
       union_members = Names.empty;
       unions = [];
@@ -1400,4 +1429,5 @@ let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs ~held
       enumerations =
         List.sort (fun (a, _) (b, _) -> String.compare a b) state.enumerations;
       unions = List.sort (fun (a, _) (b, _) -> String.compare a b) state.unions;
+      holders = Names.elements state.holders;
     }

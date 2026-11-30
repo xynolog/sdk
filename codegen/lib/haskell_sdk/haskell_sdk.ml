@@ -144,6 +144,22 @@ let files ~root (spec : Spec.t) =
              ~held:(List.map fst derivation.shapes)
              definitions))
   in
+  (* A required header's value is held by its route, to its schema
+     (Http.hs's [exchange]), not by the Required table. *)
+  let headers =
+    List.concat_map
+      (fun (r : Http.route) -> List.map snd r.headers)
+      (http.routes @ archivist.routes)
+  in
+  let* () =
+    match
+      Required.unheld ~file:"haskell/sdk/generated"
+        (List.filter (fun name -> not (List.mem name headers)) models.holders)
+        derivation.shapes
+    with
+    | [] -> Ok ()
+    | refusals -> Error refusals
+  in
   let* () =
     within "openapi.json"
       (stale ~root
