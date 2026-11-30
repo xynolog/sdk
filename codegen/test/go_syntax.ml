@@ -70,6 +70,7 @@ let cases =
           (text
              (G.Type
                 {
+                  params = [];
                   doc = [];
                   name = "E";
                   def = G.Struct { fields = []; spacing = G.Packed };
@@ -80,6 +81,7 @@ let cases =
           (text
              (G.Type
                 {
+                  params = [];
                   doc = [];
                   name = "T";
                   def =

@@ -28,13 +28,13 @@ import xynolog.http.HttpTransport;
 import xynolog.identifiers.AnnotationId;
 import xynolog.identifiers.JobId;
 import xynolog.identifiers.ResourceId;
-import xynolog.transport.Delivered;
 import xynolog.transport.Heard;
 import xynolog.transport.Upload;
 import xynolog.types.AgentSoftware;
 import xynolog.types.Annotation;
 import xynolog.types.BeckonHoverEvent;
 import xynolog.types.CreateFromTokenOptions;
+import xynolog.types.Delivered;
 import xynolog.types.GatherAnnotationComplete;
 import xynolog.types.HighlightingJobParams;
 import xynolog.types.JobCompleteCommand;
@@ -136,8 +136,8 @@ final class ClientTest {
 
     /** What a typed read heard, as the frame it is: a refusal fails the test. */
     private static <P> Delivered<P> delivered(Heard<P> heard) {
-        if (heard instanceof Delivered<P> frame) {
-            return frame;
+        if (heard instanceof Heard.Delivered<P> read) {
+            return read.getFrame();
         }
         throw new AssertionError("refused: " + heard);
     }

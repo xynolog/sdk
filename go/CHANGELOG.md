@@ -66,9 +66,17 @@ the coming release's, and gathers its changes as they land.
   `xynolog.RequestOf(ctx, transport, request, payload, within)`, over a
   transport, as Python's and Kotlin's untyped request is. Protocol's wire
   leaves these untyped members to the transport.
-- `Envelope` and `Delivered` are held to their schemas by a census. `Envelope`
-  stays written by hand, holding zero values where `api.Envelope` holds nil
-  pointers, as `Delivered`'s `UserID` does.
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`
+  as `api.SearchState[R]`. `state.SearchState` is gone; `SearchPipeline`
+  holds an `api.SearchState`. Its own census is gone.
+- `Envelope` is held to its schema by a census. It stays written by hand,
+  holding zero values where `api.Envelope` holds nil pointers.
+- **Breaking:** `Delivered` is generated from Protocol's
+  `client/types/Delivered.json` as `api.Delivered[P]`; `xynolog.Delivered` is
+  gone. It embeds no `Envelope`: `CorrelationId`, `Scope` and `UserId` are
+  pointers, nil when the frame carries none, where `CorrelationID` and
+  `Scope` were the embedded `Envelope`'s zero values and `UserID` the zero
+  `UserId`. Its own census is gone.
 - **Breaking:** `SessionFromKeptConfig` and `ResumeConfig` take `Validate
   *bool` in place of `SkipAskingWhoTokenIs bool`. Left nil, the session asks
   the gateway who its token is, as Protocol's `client/option-defaults.json`

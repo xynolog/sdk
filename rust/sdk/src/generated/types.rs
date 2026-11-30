@@ -7155,6 +7155,45 @@ schema!(CreateResourceResponse);
 /// The file a follower of the record keeps its cursors in: for each log of the record it follows, the sequence number of the last event of it taken (contract/TRANSPORT-CONTRACT.md § What repairs a passing frame). A file of the service's own disk, never of the knowledge base: a service that finds none starts each log as it starts one with no cursor, so losing it costs time and never correctness.
 pub type CursorsPath = String;
 
+/// A frame delivered on a channel, its payload a P, what the channel carries: with its envelope, who emitted it and the trace it was sent under, each absent when the frame carries none.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Delivered<P> {
+    /// The frame's payload, as its channel's typed read gives it.
+    pub payload: P,
+    /// The request this frame answers. Present on correlated replies; absent otherwise.
+    #[serde(rename = "correlationId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub correlation_id: Option<String>,
+    /// The resource scope it was published on; absent when it names none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<ResourceId>,
+    /// Who emitted it: the user the gateway stamped on its payload (bus/registry.json `stamps`).
+    #[serde(rename = "userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<UserId>,
+    /// The trace it was sent under (bus/registry.json `trace`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trace: Option<TraceCarrier>,
+}
+
+impl<P> Delivered<P> {
+    /// The `Delivered` that states these and nothing else.
+    pub fn new(payload: P) -> Self {
+        Self {
+            payload,
+            correlation_id: None,
+            scope: None,
+            user_id: None,
+            trace: None,
+        }
+    }
+}
+
+impl<P> crate::types::Schema for Delivered<P> {
+    const NAME: &'static str = "Delivered";
+}
+
 /// What a device-authorization grant (RFC 8628) shows the person signing in: the code they enter, and where.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -19139,6 +19178,21 @@ impl SdkTelemetryTelemetrySpansItemTransport {
             SdkTelemetryTelemetrySpansItemTransport::Content => "content",
         }
     }
+}
+
+/// A search pipeline's state: the results of the last query answered, and whether a query is still on its way. What a result is, R, is the search's source's.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SearchState<R> {
+    /// The last answered query's results, as its source gives them.
+    pub results: Vec<R>,
+    /// Whether a query is on its way.
+    #[serde(rename = "isSearching")]
+    pub is_searching: bool,
+}
+
+impl<R> crate::types::Schema for SearchState<R> {
+    const NAME: &'static str = "SearchState";
 }
 
 /// A secret the document names and does not hold. The launcher hands it to the service that needs it, from where the reference says it is.

@@ -56,11 +56,21 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`
+  as `Xynolog.Types.SearchState<R>`, a record of `required` `init`
+  properties read and written as its schema states. The positional record
+  `Xynolog.State.SearchState<T>` is gone. Its own census is gone.
 - `Delivered` holds Protocol's Delivered's members: its `Payload`,
   `CorrelationId`, `Scope`, `UserId` and `Trace`, each absent when the frame
   carries none. It held `Received`, the frame as it came, and its `Payload`. A
   reader of the frame as it came reads the transport's frames.
-- `Delivered` is held to its schema by a census.
+- **Breaking:** `Delivered` is generated from Protocol's
+  `client/types/Delivered.json` as `Xynolog.Types.Delivered<P>`, a record of
+  `init` properties. `Heard<T>.Delivered` holds it as its `Frame`, where it
+  held the five members itself: a reader matches `{ Frame.Payload: var p }`.
+  Its `Trace` is the `TraceCarrier` the frame was sent under, null when it
+  was sent under none, where it was an `ActivityContext`, the default one
+  when none. Its own census is gone.
 - The sign-in store reads each entry with `Required.TryRead<SignIn>`, held to
   the Required table's `SignIn`, as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an

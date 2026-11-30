@@ -115,6 +115,7 @@ let file (models : Models.t) (spec : Spec.t) =
                             modifiers = [ Public; Static ];
                             kind = Class;
                             name = "ControlMethods";
+                            generics = [];
                             params = None;
                             base = None;
                             body = Some (Spaced, methods @ notifications);

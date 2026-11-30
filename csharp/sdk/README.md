@@ -432,8 +432,8 @@ arrive, and `BusRegistry.PersistedEventTypes` the channels whose events the reco
 A typed request returns the channel's declared reply model; a reply whose payload is not
 its channel's fails it with a `TransportError` saying "a payload on `<channel>` is not that
 channel's: " and the payload's first fault. A typed read gives a `Heard<T>` for each frame:
-a `Heard<T>.Delivered`, the frame with its envelope and trace context and its payload
-decoded, or, in the place of a frame the transport refused or whose payload is not its
+a `Heard<T>.Delivered`, whose `Frame` is the `Delivered` Protocol states: the frame's
+payload decoded, its envelope, who emitted it and the trace it was sent under, or, in the place of a frame the transport refused or whose payload is not its
 channel's, a `Heard<T>.Refused` holding its `FrameRefusal`, the type Protocol states. The
 refusal names the channel, the `Member` the frame's first fault is at, its way from the
 frame (`payload.resourceId`, or `payload` for the payload itself), and the `Reason`, `FrameRefusalReason.Lacks` or

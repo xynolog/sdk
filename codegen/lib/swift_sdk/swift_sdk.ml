@@ -142,7 +142,7 @@ let swift_files ~root (spec : Spec.t) =
             import "Testing";
             { module_ = "Xynolog"; testable = true };
           ];
-        decls = Test_bridge.decls ~names:models.names ~identifiers;
+        decls = Test_bridge.decls ~models ~identifiers;
       }
     in
     let tables_file =

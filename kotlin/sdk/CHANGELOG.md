@@ -53,10 +53,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`
+  as `xynolog.types.SearchState`, `@Serializable`, with a `builder` for Java.
+  `xynolog.state.SearchState` is gone. Its own census is gone.
 - `JobEvent.kind` is a `JobEventKind`, where it was a `String`. Its `value`
   is the word it was.
-- `Delivered` is held to its schema by the client types census, beside
-  `SearchState`, `JobEvent` and `CacheState`.
+- **Breaking:** `Delivered` is generated from Protocol's
+  `client/types/Delivered.json` as `xynolog.types.Delivered`, `@Serializable`,
+  with a `builder` for Java; `xynolog.transport.Delivered` is gone. A typed
+  read gives a `Heard.Delivered` in its place, whose `frame` is the
+  `Delivered`: Kotlin matches `is Heard.Delivered`, and Java
+  `instanceof Heard.Delivered` and `getFrame()`. `Heard.status` is unchanged.
 - The sign-in store holds each entry to the Required table's `SignIn`, as
   every SDK does: an entry with a fault as Protocol's `SignIn` states it, such
   as an empty access token (an `AccessToken` is at least one character), is no

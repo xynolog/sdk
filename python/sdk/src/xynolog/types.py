@@ -287,6 +287,7 @@ __all__ = [
     "CreateFromTokenOptions",
     "CreateResourceResponse",
     "CursorsPath",
+    "Delivered",
     "DeviceCode",
     "DirEntry",
     "DirectoryEntry",
@@ -707,6 +708,7 @@ __all__ = [
     "SdkTelemetryTelemetrySpansItemAttributesItem",
     "SdkTelemetryTelemetrySpansItemAttributesItemValuesItem",
     "SdkTelemetryTelemetrySpansItemTransport",
+    "SearchState",
     "SecretRef",
     "Selector",
     "SemanticMatch",
@@ -4849,6 +4851,33 @@ type CursorsPath = Annotated[
         description="The file a follower of the record keeps its cursors in: for each log of the record it follows, the sequence number of the last event of it taken (contract/TRANSPORT-CONTRACT.md § What repairs a passing frame). A file of the service's own disk, never of the knowledge base: a service that finds none starts each log as it starts one with no cursor, so losing it costs time and never correctness."
     ),
 ]
+
+
+class TraceCarrier(WireModel, frozen=True, extra="forbid"):
+    """
+    A W3C trace context, as a relayed frame's trace field carries it (bus/registry.json `trace`) and a held job states it as its `trace`: the trace a frame was sent under, so its reader's work is recorded in the same trace.
+    """
+
+    traceparent: Annotated[str, Field(description="W3C `traceparent` (`00-<traceId>-<spanId>-<flags>`).")]
+    tracestate: Annotated[str | None, Field(description="W3C `tracestate`, when the trace has one.")] = None
+
+
+class Delivered[P](WireModel, frozen=True, extra="forbid"):
+    """
+    A frame delivered on a channel, its payload a P, what the channel carries: with its envelope, who emitted it and the trace it was sent under, each absent when the frame carries none.
+    """
+
+    payload: Annotated[P, Field(description="The frame's payload, as its channel's typed read gives it.")]
+    correlation_id: Annotated[
+        str | None,
+        Field(alias="correlationId", description="The request this frame answers. Present on correlated replies; absent otherwise."),
+    ] = None
+    scope: Annotated[ResourceId | None, Field(description="The resource scope it was published on; absent when it names none.")] = None
+    user_id: Annotated[
+        UserId | None,
+        Field(alias="userId", description="Who emitted it: the user the gateway stamped on its payload (bus/registry.json `stamps`)."),
+    ] = None
+    trace: Annotated[TraceCarrier | None, Field(description="The trace it was sent under (bus/registry.json `trace`).")] = None
 
 
 class DeviceCode(WireModel, frozen=True, extra="forbid"):
@@ -10048,6 +10077,15 @@ class SdkTelemetryTelemetry(WireModel, frozen=True, extra="forbid"):
     metrics: list[SdkTelemetryTelemetryMetricsItem]
 
 
+class SearchState[R](WireModel, frozen=True, extra="forbid"):
+    """
+    A search pipeline's state: the results of the last query answered, and whether a query is still on its way. What a result is, R, is the search's source's.
+    """
+
+    results: Annotated[list[R], Field(description="The last answered query's results, as its source gives them.")]
+    is_searching: Annotated[bool, Field(alias="isSearching", description="Whether a query is on its way.")]
+
+
 type ServiceTelemetryTelemetrySpansItemServicesItem = Annotated[
     Literal["archivist", "dispatcher", "gateway", "librarian", "smelter", "weaver", "worker"],
     Field(description="A Xynolog service, by its name."),
@@ -11415,15 +11453,6 @@ class TextSpan(WireModel, frozen=True, extra="forbid"):
     exact: Annotated[str, Field(description="The words quoted.")]
     prefix: Annotated[str | None, Field(description="The text just before them.")] = None
     suffix: Annotated[str | None, Field(description="The text just after them.")] = None
-
-
-class TraceCarrier(WireModel, frozen=True, extra="forbid"):
-    """
-    A W3C trace context, as a relayed frame's trace field carries it (bus/registry.json `trace`) and a held job states it as its `trace`: the trace a frame was sent under, so its reader's work is recorded in the same trace.
-    """
-
-    traceparent: Annotated[str, Field(description="W3C `traceparent` (`00-<traceId>-<spanId>-<flags>`).")]
-    tracestate: Annotated[str | None, Field(description="W3C `tracestate`, when the trace has one.")] = None
 
 
 type UnscopedChannelName = Annotated[

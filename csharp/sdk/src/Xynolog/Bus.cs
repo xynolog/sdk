@@ -91,13 +91,8 @@ public sealed record RefusedBusFrame(FrameRefusal Refusal) : Carried
 public closed record Heard<T> where T : class
 {
     /// <summary>A frame, its payload decoded: with its envelope, who emitted it and the trace it was sent under.</summary>
-    /// <param name="Payload">Its payload, decoded as its channel's.</param>
-    /// <param name="CorrelationId">What pairs a reply with its request; null when the frame carries none.</param>
-    /// <param name="Scope">The resource whose scope it was delivered on; null when it names none.</param>
-    /// <param name="UserId">Who emitted it, as the gateway stamped it on its payload; null when no stamp names one.</param>
-    /// <param name="Trace">The trace it was sent under; the default context when it was sent under none.</param>
-    public sealed record Delivered(T Payload, string? CorrelationId, ResourceId? Scope, UserId? UserId,
-        ActivityContext Trace) : Heard<T>;
+    /// <param name="Frame">The frame, as Protocol's Delivered states it.</param>
+    public sealed record Delivered(Types.Delivered<T> Frame) : Heard<T>;
     /// <summary>The refusal of a frame, in its place.</summary>
     /// <param name="Refusal">Why the frame was refused.</param>
     public sealed record Refused(FrameRefusal Refusal) : Heard<T>;
@@ -160,14 +155,30 @@ public sealed class Bus
         }
     }
 
+    /// <summary>The W3C trace context <paramref name="trace"/> is, as a frame carries it; null for the default
+    /// context, a frame sent under none.</summary>
+    private static TraceCarrier? Carrier(ActivityContext trace) => trace == default
+        ? null
+        : new TraceCarrier
+        {
+            Traceparent = $"00-{trace.TraceId}-{trace.SpanId}-{(byte)trace.TraceFlags:x2}",
+            Tracestate = trace.TraceState,
+        };
+
     /// <summary>What a typed read gives for <paramref name="carried"/>: a frame, its payload decoded, or the refusal of
     /// one whose payload is not its channel's; and a frame the transport refused, its refusal as it came.</summary>
     internal static Heard<T> HeardOf<T>(Carried carried) where T : class => carried switch
     {
         RefusedBusFrame refused => new Heard<T>.Refused(refused.Refusal),
         ReceivedBusFrame received => TryDecode<T>(received.Frame.Payload, out var payload, out var fault)
-            ? new Heard<T>.Delivered(payload, received.CorrelationId, received.Frame.Scope, received.UserId,
-                received.Trace)
+            ? new Heard<T>.Delivered(new Types.Delivered<T>
+            {
+                Payload = payload,
+                CorrelationId = received.CorrelationId,
+                Scope = received.Frame.Scope,
+                UserId = received.UserId,
+                Trace = Carrier(received.Trace),
+            })
             : new Heard<T>.Refused(new FrameRefusal
             {
                 Channel = received.Channel,

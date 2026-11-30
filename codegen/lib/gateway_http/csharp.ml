@@ -31,6 +31,7 @@ let static_class name members =
       modifiers = [ Internal; Static ];
       kind = Class;
       name;
+      generics = [];
       params = None;
       base = None;
       body = Some (C.Packed, members);
@@ -65,6 +66,7 @@ let routes (m : Model.t) =
       modifiers = [ Internal; Sealed ];
       kind = Record;
       name = "GatewayRoute";
+      generics = [];
       params =
         Some
           [

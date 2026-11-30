@@ -47,6 +47,7 @@ let text ~version ~notice ~cased ~case_ignorable =
               modifiers = [ Internal; Static; Partial ];
               kind = Class;
               name = "UnicodeCase";
+              generics = [];
               params = None;
               base = None;
               body = Some (Spaced, tables);

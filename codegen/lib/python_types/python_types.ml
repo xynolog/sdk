@@ -158,12 +158,23 @@ let declare_in_place st name decl =
   | Some _ -> refuse "two schemas written in place would both be named %s" name
   | None -> declare st name decl
 
+(* [name] of [parameters], each passed as itself. *)
+let of_parameters name_ (parameters : T.parameter list) =
+  match parameters with
+  | [] -> name name_
+  | ps -> sub name_ (List.map (fun (p : T.parameter) -> name p.name) ps)
+
 (* The Python type of a value of [ty], [what] holding it: [tag] when it is
    the property its class's union tells its members apart by. *)
 let rec placed st ~what ?(tag = false) (ty : T.ty) : P.expr =
   match ty with
   | T.Nullable inner -> union [ placed st ~what ~tag inner; none ]
   | T.Named n -> name n
+  | T.Parameter p -> name p.name
+  | T.Sdk_error | T.Stream ->
+      refuse "%s holds %s" what
+        "a type parameter, the SDK's own error or a read-once stream, which \
+         this writer does not write"
   | T.Null -> none
   | T.Any -> json
   | T.Nothing -> refuse "%s: a schema that admits nothing" what
@@ -182,8 +193,9 @@ let rec placed st ~what ?(tag = false) (ty : T.ty) : P.expr =
 and in_place st ~what ~tag (i : T.inline) =
   let declared composition description =
     declare_in_place st i.name
-      (declaration st i.name i.form composition description);
-    P.Name i.name
+      (declaration st i.name ~parameters:i.parameters i.form composition
+         description);
+    of_parameters i.name i.parameters
   in
   match i.form with
   | form when is_class form -> declared i.composition i.description
@@ -245,8 +257,9 @@ and member st ~what (b : T.branch) =
   match b.ty with
   | T.Inline ({ form; _ } as i) when is_class form ->
       declare_in_place st i.name
-        (declaration st i.name form i.composition i.description);
-      P.Name i.name
+        (declaration st i.name ~parameters:i.parameters form i.composition
+           i.description);
+      of_parameters i.name i.parameters
   | T.List items -> sub "list" [ item st ~what items ]
   | ty -> placed st ~what ty
 
@@ -293,11 +306,16 @@ and fields st owner (members : T.member list) =
     members;
   List.map (field st owner) members
 
-and class_ name ~bases ~extra ~doc body =
+and class_ name ~parameters ~bases ~extra ~doc body =
   P.Class
     {
       decorators = [];
       name;
+      params =
+        List.map
+          (fun (p : T.parameter) ->
+            (p.name, Option.map (fun b -> P.Name b) p.bound))
+          parameters;
       bases =
         (List.map (fun b -> P.item (P.Name b)) bases
         @ [ P.keyword "frozen" (Name "True") ]
@@ -310,25 +328,28 @@ and class_ name ~bases ~extra ~doc body =
       body = (if body = [] && doc = None then [ P.Pass ] else body);
     }
 
-and object_class st name (form : T.form) ~doc =
+and object_class st name ~parameters (form : T.form) ~doc =
   let members =
     match form with T.Record { members; _ } -> members | _ -> []
   in
-  class_ name ~bases:[ "WireModel" ] ~extra:(extra form) ~doc
+  class_ name ~parameters ~bases:[ "WireModel" ] ~extra:(extra form) ~doc
     (fields st name members)
 
 (* A schema declared by [name]. *)
-and declaration st name (form : T.form) (composition : T.composition option)
-    description : P.stmt =
+and declaration st name ~parameters (form : T.form)
+    (composition : T.composition option) description : P.stmt =
   let doc = docstring description in
   let alias ?union ?doc t = typed_alias name ~description ?union ?doc t in
   match (form, composition) with
+  | _, _ when parameters <> [] && not (is_class form && composition = None) ->
+      refuse "%s: a generic schema other than a class of members" name
   | form, Some c -> inherited st name form c ~doc
   | T.Union u, None ->
       alias ~union:u (union (List.map (member st ~what:name) u.branches))
   | (T.Record _ | T.Empty { rest = T.Unstated; _ }), None ->
-      object_class st name form ~doc
-  | T.Empty _, None when T.holds_none form -> object_class st name form ~doc
+      object_class st name ~parameters form ~doc
+  | T.Empty _, None when T.holds_none form ->
+      object_class st name ~parameters form ~doc
   | T.Alias (T.List items), None ->
       alias (sub "list" [ item st ~what:name items ])
   | T.Enum { values; docs }, None ->
@@ -371,7 +392,7 @@ and inherited st name (form : T.form) (c : T.composition) ~doc =
         List.exists (fun w -> List.mem w inherited_properties) (wires o))
       own
   in
-  if restated || bases = [] then object_class st name form ~doc
+  if restated || bases = [] then object_class st name ~parameters:[] form ~doc
   else
     let members =
       match form with
@@ -380,7 +401,7 @@ and inherited st name (form : T.form) (c : T.composition) ~doc =
       | _ -> []
     in
     let extras = List.filter_map extra own in
-    class_ name ~bases
+    class_ name ~parameters:[] ~bases
       ~extra:(match extras with [] -> None | e :: _ -> Some e)
       ~doc (fields st name members)
 
@@ -450,7 +471,10 @@ let tagged (typing : T.t) =
     match ty with
     | T.Inline i -> of_form i.form @ of_composition i.composition
     | T.Nullable ty | T.List (Some ty) -> of_ty ty
-    | T.Named _ | T.Scalar _ | T.Null | T.List None | T.Any | T.Nothing -> []
+    | T.Named _ | T.Parameter _ | T.Sdk_error | T.Stream | T.Scalar _ | T.Null
+    | T.List None
+    | T.Any | T.Nothing ->
+        []
   and of_form (form : T.form) =
     match form with
     | T.Union { branches; tag } ->
@@ -497,7 +521,8 @@ let module_ (typing : T.t) =
           let before = st.declared in
           let d = typing.find component in
           let decl =
-            declaration st component d.form d.composition d.description
+            declaration st component ~parameters:d.parameters d.form
+              d.composition d.description
           in
           let placed =
             List.rev

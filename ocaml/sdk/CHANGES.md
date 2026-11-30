@@ -73,6 +73,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`
+  as `Records.Search_state`, `'r t` with its `of_json` and `to_json` taking
+  the result's reader and writer. `Search_pipeline`'s state is a
+  `Yojson.Safe.t Records.Search_state.t`, and its own record is gone, as is
+  its census.
+- `Records.Delivered` is generated from Protocol's
+  `client/types/Delivered.json`: `'p t`, with its `of_json` and `to_json`
+  taking the payload's reader and writer.
 - ocamlformat is a test dependency (`with-test`) again, where 0.8.1 made it
   a development tool (`with-dev-setup`): the package's lock holds it and what
   it is built from, each fetched from where the lock names, in place of a

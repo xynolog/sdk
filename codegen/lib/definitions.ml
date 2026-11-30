@@ -51,6 +51,18 @@ and node = {
   codes : string option;
       (** The vocabulary of errors/codes.json its text is a code of
           ([x-xynolog-codes]). *)
+  type_parameters : string list option;
+      (** The types its caller decides, by their names
+          ([x-xynolog-typeParameters]). *)
+  type_parameter : string option;
+      (** The type parameter of the schema it is within that it holds a value of
+          ([x-xynolog-typeParameter]). *)
+  bound : string option;
+      (** What a value of its type parameter always is, a schema by its name:
+          the [$ref] it states beside it. *)
+  sdk_error : bool;  (** Whether it is the SDK's own error. *)
+  stream : bool;
+      (** Whether it is bytes read once, as they arrive ([x-xynolog-stream]). *)
 }
 
 (* A place a [$ref] names, by its key ([Schema_names.place_key]): where it is
@@ -82,6 +94,11 @@ let node keys =
     discriminator = None;
     pattern = None;
     codes = None;
+    type_parameters = None;
+    type_parameter = None;
+    bound = None;
+    sdk_error = false;
+    stream = false;
   }
 
 (* A schema as what it means: one that states an [allOf], what its parts
@@ -210,24 +227,15 @@ let typed (spec : Spec.t) =
   let whole = whole spec in
   fun s -> Result.map Normalize.shape_only (whole s)
 
-(* The client types each SDK writes by hand: SearchState, CacheState,
-   JobEvent and Delivered, each held to its schema by a census in each SDK
-   that writes it, CacheState because its failure is the SDK's own error,
-   which no schema states, Delivered because its payload is the channel's,
-   which its type parameter stands for;
+(* The client types each SDK writes by hand: CacheState and JobEvent, each
+   held to its schema by a census in each SDK that writes it, CacheState
+   because its failure is the SDK's own error, which no schema states;
    ResourceRepresentationStream, which the content methods return, which
    waits on each SDK's methods returning what client/surface.json says they
    return; ByteStream, bytes read once as they arrive, which only
    ResourceRepresentationStream holds, as each SDK's own read-once stream. *)
 let hand_written_client_types =
-  [
-    "SearchState";
-    "CacheState";
-    "JobEvent";
-    "Delivered";
-    "ResourceRepresentationStream";
-    "ByteStream";
-  ]
+  [ "CacheState"; "JobEvent"; "ResourceRepresentationStream"; "ByteStream" ]
 
 (* The client types every SDK generates, by name: each file of
    protocol/specs/src/client/types but the hand-written ones, each of which
@@ -322,8 +330,21 @@ let view ~ids ~named ~schemas ~referred =
     let s = Schema.map snd l in
     if Option.is_some s.unevaluated_properties then closed l context
     else
-      match s.ref_ with
-      | Some r -> (
+      match (s.ref_, s.type_parameter) with
+      | Some r, Some parameter -> (
+          match referent ~ids ~named ~schemas r with
+          | Some (Named bound) ->
+              Node
+                {
+                  (node (Schema.keywords s)) with
+                  description = s.description;
+                  type_parameter = Some parameter;
+                  bound = Some bound;
+                }
+          | _ ->
+              refuse "the type parameter %s is bound by %s, which is no schema"
+                parameter r.target)
+      | Some r, None -> (
           let description =
             match Schema_names.said_of_reference s r with
             | Ok d -> d
@@ -340,10 +361,10 @@ let view ~ids ~named ~schemas ~referred =
                   within_ref = true;
                 }
           | None -> refuse "$ref %s names no schema" r.target)
-      | None
+      | None, _
         when Schema.keywords s = [ "type" ] && s.type_ = Some [ Schema.Null ] ->
           Null
-      | None ->
+      | None, _ ->
           let sub segments f =
             f { context with at = below context.at segments }
           in
@@ -412,6 +433,11 @@ let view ~ids ~named ~schemas ~referred =
                   s.discriminator;
               pattern = s.pattern;
               codes = s.codes;
+              type_parameters = s.type_parameters;
+              type_parameter = s.type_parameter;
+              bound = None;
+              sdk_error = Option.is_some s.sdk_error;
+              stream = Option.is_some s.stream;
             }
           in
           Node own

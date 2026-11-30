@@ -28,7 +28,6 @@ import xynolog.http.HttpContentTransport;
 import xynolog.http.HttpTransport;
 import xynolog.identifiers.ResourceId;
 import xynolog.transport.ContentStream;
-import xynolog.transport.Delivered;
 import xynolog.transport.Heard;
 import xynolog.transport.Refused;
 import xynolog.transport.Upload;
@@ -90,10 +89,10 @@ final class WireTest {
                 assertEquals("beckon:focus", refused.getChannel());
                 assertEquals("payload.resourceId", refused.getMember());
                 assertEquals(FrameRefusalReason.Lacks, refused.getReason());
-                if (!(read.get(1) instanceof Delivered<BeckonFocusEvent> delivered)) {
+                if (!(read.get(1) instanceof Heard.Delivered<BeckonFocusEvent> delivered)) {
                     throw new AssertionError("refused: " + read.get(1));
                 }
-                assertEquals(new ResourceId("res-1"), delivered.getPayload().getResourceId());
+                assertEquals(new ResourceId("res-1"), delivered.getFrame().getPayload().getResourceId());
             }
         }
     }

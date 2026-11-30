@@ -125,7 +125,7 @@ public sealed partial class TransportTests
         Carry(server, "e-2", NamesNoChannel);
         Carry(server, "e-3", FrameAfter);
 
-        var read = await typed.BeforeAsync(heard => heard is Heard<BeckonFocusEvent>.Delivered { Payload.ResourceId.Value: "after" });
+        var read = await typed.BeforeAsync(heard => heard is Heard<BeckonFocusEvent>.Delivered { Frame.Payload.ResourceId.Value: "after" });
         // A reply's channel carries nothing but the case's line, and the frame after it is on another.
         List<Carried> came = replied ? [await carried.NextAsync()] : await carried.BeforeAsync(IsTheFrameAfter);
         switch (Text(stated, "told"))
@@ -184,7 +184,7 @@ public sealed partial class TransportTests
         [EnumeratorCancellation] CancellationToken cancellation = default) where T : class
     {
         await foreach (var one in heard.WithCancellation(cancellation))
-            yield return JsonSerializer.SerializeToElement(Assert.IsType<Heard<T>.Delivered>(one).Payload);
+            yield return JsonSerializer.SerializeToElement(Assert.IsType<Heard<T>.Delivered>(one).Frame.Payload);
     }
 
     private static bool IsTheFrameAfter(Carried carried) =>

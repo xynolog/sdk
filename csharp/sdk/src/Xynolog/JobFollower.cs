@@ -58,7 +58,7 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
                         report?.Invoke(new JobEvent<T>.Refused(refusal.Channel, refusal.Member, refusal.Reason));
                         continue;
                     }
-                    if (heard is Heard<Lifecycle>.Delivered(var update, _, _, _, _) && update.Id == job)
+                    if (heard is Heard<Lifecycle>.Delivered { Frame.Payload: var update } && update.Id == job)
                     {
                         StopPoll();
                         var now = Now();
@@ -199,8 +199,14 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
     private static Heard<Lifecycle> Said<TPayload>(Carried carried, Func<TPayload, Lifecycle> said) where TPayload : class =>
         Bus.HeardOf<TPayload>(carried) switch
         {
-            Heard<TPayload>.Delivered delivered => new Heard<Lifecycle>.Delivered(said(delivered.Payload),
-                delivered.CorrelationId, delivered.Scope, delivered.UserId, delivered.Trace),
+            Heard<TPayload>.Delivered { Frame: var delivered } => new Heard<Lifecycle>.Delivered(new Types.Delivered<Lifecycle>
+            {
+                Payload = said(delivered.Payload),
+                CorrelationId = delivered.CorrelationId,
+                Scope = delivered.Scope,
+                UserId = delivered.UserId,
+                Trace = delivered.Trace,
+            }),
             Heard<TPayload>.Refused refused => new Heard<Lifecycle>.Refused(refused.Refusal),
         };
 

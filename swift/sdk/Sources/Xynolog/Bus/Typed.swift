@@ -1,14 +1,5 @@
 import Foundation
 
-/// A frame delivered on a channel, its payload decoded: with its envelope, who emitted it and the
-/// trace it was sent under, each absent when the frame carries none.
-public struct Delivered<Payload: Sendable>: Sendable {
-  public let payload: Payload
-  public let correlationId: String?
-  public let scope: ResourceId?
-  public let userId: UserId?
-  public let trace: TraceCarrier?
-}
 /// Who emitted `frame`, as the gateway stamped it on its payload.
 private func emitter(_ frame: ReceivedFrame) -> UserId? {
   guard case .string(let value) = frame.payload[userField] else { return nil }

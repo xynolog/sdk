@@ -11,7 +11,7 @@ from kb import recorded, refusing, silent
 from pydantic import JsonValue, ValidationError
 
 from xynolog import telemetry
-from xynolog.bus import Bus, Delivered, decoded, reply_channels_for
+from xynolog.bus import Bus, decoded, reply_channels_for
 from xynolog.channels import BECKON_FOCUS, BECKON_HOVER, JOB_CREATE, JOB_QUEUED, MARK_ARCHIVED, MARK_DELETE, PANEL_CLOSE
 from xynolog.errors import BusRequestError, TransportError
 from xynolog.identifiers import AnnotationId, JobId, ResourceId
@@ -32,6 +32,7 @@ from xynolog.types import (
     BrowseKbRequest,
     CommandError,
     CreateAnnotationRequest,
+    Delivered,
     FrameAddEntityTypeCommand,
     FrameRefusal,
     GatheredContext,
@@ -199,7 +200,7 @@ def test_frames_by_type_carry_their_payload_decoded_and_who_emitted_them(caplog:
             )
             last = await soon(anext(frames))
             assert isinstance(last, Delivered)
-            assert (last.status, last.payload.resource_id, last.user_id) == ("delivered", RESOURCE, None)
+            assert (last.payload.resource_id, last.user_id) == (RESOURCE, None)
         # A reader that has left is given no more.
         assert [frame async for frame in frames] == []
 

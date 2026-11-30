@@ -26,6 +26,7 @@
 import {
   SEARCH_DEBOUNCE_MS,
   watched,
+  type SearchState,
   type StateUnit,
   type Watched,
 } from '@xynolog/core';
@@ -37,11 +38,6 @@ import {
   startWith,
   map,
 } from 'rxjs/operators';
-
-export interface SearchState<T> {
-  results: T[];
-  isSearching: boolean;
-}
 
 export interface SearchPipeline<T> extends StateUnit {
   /** The query as it was last set. Bind to a controlled input. */

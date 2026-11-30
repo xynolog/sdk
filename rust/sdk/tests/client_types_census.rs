@@ -1,4 +1,4 @@
-//! SearchState, JobEvent, CacheState and Delivered are generic, so they are written by
+//! JobEvent and CacheState are generic, so they are written by
 //! hand; this census holds each to its schema in
 //! protocol/specs/src/client/types. The
 //! compiler holds each list below to the type, through a pattern that names
@@ -7,36 +7,8 @@
 
 use serde_json::Value;
 use std::collections::BTreeSet;
-use xynolog::bus::Delivered;
 use xynolog::cache::CacheState;
-use xynolog::channels::Channel;
 use xynolog::namespaces::JobEvent;
-use xynolog::state::SearchState;
-
-const SEARCH_STATE: [&str; 2] = ["results", "isSearching"];
-
-#[allow(dead_code)]
-fn search_state_members<T>(state: SearchState<T>) -> [&'static str; 2] {
-    let SearchState {
-        results: _,
-        is_searching: _,
-    } = state;
-    SEARCH_STATE
-}
-
-const DELIVERED: [&str; 5] = ["payload", "correlationId", "scope", "userId", "trace"];
-
-#[allow(dead_code)]
-fn delivered_members<C: Channel>(delivered: Delivered<C>) -> [&'static str; 5] {
-    let Delivered {
-        payload: _,
-        correlation_id: _,
-        scope: _,
-        user_id: _,
-        trace: _,
-    } = delivered;
-    DELIVERED
-}
 
 const JOB_EVENT: [&str; 5] = ["created", "progress", "failed", "refused", "complete"];
 const REFUSED: [&str; 3] = ["channel", "member", "reason"];
@@ -90,16 +62,6 @@ fn names(object: &Value) -> BTreeSet<String> {
 
 fn set(names: &[&str]) -> BTreeSet<String> {
     names.iter().map(|name| (*name).to_owned()).collect()
-}
-
-#[test]
-fn search_state_has_the_schemas_members() {
-    assert_eq!(names(&schema("SearchState")), set(&SEARCH_STATE));
-}
-
-#[test]
-fn delivered_has_the_schemas_members() {
-    assert_eq!(names(&schema("Delivered")), set(&DELIVERED));
 }
 
 #[test]

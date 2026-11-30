@@ -5026,6 +5026,24 @@ type (
 	CursorsPath = string
 )
 
+// Delivered A frame delivered on a channel, its payload a P, what the channel
+// carries: with its envelope, who emitted it and the trace it was sent under,
+// each absent when the frame carries none.
+type Delivered[P any] struct {
+	// Payload The frame's payload, as its channel's typed read gives it.
+	Payload P `json:"payload"`
+	// CorrelationId The request this frame answers. Present on correlated
+	// replies; absent otherwise.
+	CorrelationId *string `json:"correlationId,omitempty"`
+	// Scope The resource scope it was published on; absent when it names none.
+	Scope *ResourceId `json:"scope,omitempty"`
+	// UserId Who emitted it: the user the gateway stamped on its payload
+	// (bus/registry.json `stamps`).
+	UserId *UserId `json:"userId,omitempty"`
+	// Trace The trace it was sent under (bus/registry.json `trace`).
+	Trace *TraceCarrier `json:"trace,omitempty"`
+}
+
 // DeviceCode What a device-authorization grant (RFC 8628) shows the person
 // signing in: the code they enter, and where.
 type DeviceCode struct {
@@ -13743,6 +13761,24 @@ func (e SdkTelemetryTelemetrySpansItemTransport) Valid() bool {
 		return true
 	}
 	return false
+}
+
+// SearchState A search pipeline's state: the results of the last query
+// answered, and whether a query is still on its way. What a result is, R, is
+// the search's source's.
+type SearchState[R any] struct {
+	// Results The last answered query's results, as its source gives them.
+	Results []R `json:"results"`
+	// IsSearching Whether a query is on its way.
+	IsSearching bool `json:"isSearching"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v SearchState[R]) MarshalJSON() ([]byte, error) {
+	type written SearchState[R]
+	v.Results = listOf(v.Results)
+	return json.Marshal(written(v))
 }
 
 // SecretRef A secret the document names and does not hold. The launcher hands

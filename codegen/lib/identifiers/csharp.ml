@@ -68,6 +68,7 @@ let value_type (kind : Table.kind) =
       modifiers = [ Public; Readonly ];
       kind = Record_struct;
       name;
+      generics = [];
       params = None;
       base = None;
       body =

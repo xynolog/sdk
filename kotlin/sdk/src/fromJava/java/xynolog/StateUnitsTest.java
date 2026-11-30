@@ -38,7 +38,6 @@ import xynolog.state.HoverDwell;
 import xynolog.state.MarkStateUnit;
 import xynolog.state.MatchStateUnit;
 import xynolog.state.SearchPipeline;
-import xynolog.state.SearchState;
 import xynolog.state.YieldStateUnit;
 import xynolog.testing.FaultyTransport;
 import xynolog.testing.TestClient;
@@ -51,6 +50,7 @@ import xynolog.types.GenerationJobParams;
 import xynolog.types.HighlightingJobParams;
 import xynolog.types.KbIdentityConflict;
 import xynolog.types.PermissionDenied;
+import xynolog.types.SearchState;
 import xynolog.types.SessionEndReason;
 import xynolog.types.SessionEnded;
 

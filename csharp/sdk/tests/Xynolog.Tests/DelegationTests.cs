@@ -374,7 +374,7 @@ public sealed partial class TransportTests
         await clock.WaitForAsync(TimeSpan.FromMilliseconds(1));
         clock.Advance(TimeSpan.FromMilliseconds(1));
         Assert.True(await timedOut);
-        var timeout = Assert.IsType<Heard<MarkDelegateTimeoutEvent>.Delivered>(timeouts.Current).Payload;
+        var timeout = Assert.IsType<Heard<MarkDelegateTimeoutEvent>.Delivered>(timeouts.Current).Frame.Payload;
         Assert.Equal((DelegatedResource, Motivation.Highlighting), (timeout.ResourceId, timeout.Motivation));
         Assert.Equal(0, unit.Progress.Value?.Percentage);
     }

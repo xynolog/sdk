@@ -51,6 +51,7 @@ let file spec (records : Table.t list) =
     ( t.record :: List.concat_map (fun (_, type_, _) -> names type_) fields,
       P.Class
         {
+          params = [];
           decorators = [];
           name;
           bases = [];

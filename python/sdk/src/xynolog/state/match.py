@@ -10,14 +10,14 @@ said.
 from types import TracebackType
 from typing import Final, Self, final, override
 
-from xynolog.bus import Delivered, Typed
+from xynolog.bus import Typed
 from xynolog.channels import MATCH_SEARCH_FAILED, MATCH_SEARCH_REQUESTED, MATCH_SEARCH_RESULTS
 from xynolog.client import XynologClient
 from xynolog.errors import XynologError
 from xynolog.state._tasks import Tasks
 from xynolog.state_unit import StateUnit
 from xynolog.transport import Transport
-from xynolog.types import FrameRefusal, MatchSearchFailed, MatchSearchRequest
+from xynolog.types import Delivered, FrameRefusal, MatchSearchFailed, MatchSearchRequest
 
 __all__ = ["MatchStateUnit"]
 

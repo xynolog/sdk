@@ -19,9 +19,9 @@ from xynolog.state.gather import GatherStateUnit
 from xynolog.state.hover import HoverDwell
 from xynolog.state.mark import MarkStateUnit
 from xynolog.state.match import MatchStateUnit
-from xynolog.state.search import SearchPipeline, SearchState
+from xynolog.state.search import SearchPipeline
 from xynolog.state.yield_ import YieldStateUnit
-from xynolog.types import PendingAnnotation
+from xynolog.types import PendingAnnotation, SearchState
 
 __all__ = [
     "BeckonStateUnit",

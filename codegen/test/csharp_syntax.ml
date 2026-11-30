@@ -27,6 +27,7 @@ let record ?(modifiers = [ C.Public; Sealed ]) ?(spacing = C.Packed) name
       modifiers;
       kind = Record;
       name;
+      generics = [];
       params = None;
       base = None;
       body = Some (spacing, members);
@@ -152,6 +153,7 @@ let cases =
                  modifiers = [ Public; Sealed ];
                  kind = Record;
                  name = "ACase";
+                 generics = [];
                  params =
                    Some [ { by = `Value; type_ = T "long"; name = "Value" } ];
                  base = Some (T "U");

@@ -7418,6 +7418,12 @@ export interface records {
     archiveOriginal?: boolean;
   };
   /**
+   * A frame delivered on a channel, its payload a P, what the channel carries:
+   * with its envelope, who emitted it and the trace it was sent under, each
+   * absent when the frame carries none.
+   */
+  Delivered: Delivered<unknown>;
+  /**
    * What a device-authorization grant (RFC 8628) shows the person signing in:
    * the code they enter, and where.
    */
@@ -8018,6 +8024,12 @@ export interface records {
     | 'job:assigned'
     | 'job:completed'
     | 'job:failed';
+  /**
+   * A search pipeline's state: the results of the last query answered, and
+   * whether a query is still on its way. What a result is, R, is the search's
+   * source's.
+   */
+  SearchState: SearchState<unknown>;
   /**
    * Why a session ended: `expired`, the issuer refused to renew its token;
    * `refused`, the gateway refused a token its issuer had just issued.
@@ -8740,6 +8752,42 @@ export interface tables {
     logged: SmelterMessagesLoggedItem[];
   };
 }
+
+/**
+ * A frame delivered on a channel, its payload a P, what the channel carries:
+ * with its envelope, who emitted it and the trace it was sent under, each
+ * absent when the frame carries none.
+ */
+export type Delivered<P> = {
+  /** The frame's payload, as its channel's typed read gives it. */
+  payload: P;
+  /**
+   * The request this frame answers. Present on correlated replies; absent
+   * otherwise.
+   */
+  correlationId?: string;
+  /** The resource scope it was published on; absent when it names none. */
+  scope?: components['schemas']['ResourceId'];
+  /**
+   * Who emitted it: the user the gateway stamped on its payload
+   * (bus/registry.json `stamps`).
+   */
+  userId?: components['schemas']['UserId'];
+  /** The trace it was sent under (bus/registry.json `trace`). */
+  trace?: records['TraceCarrier'];
+};
+
+/**
+ * A search pipeline's state: the results of the last query answered, and
+ * whether a query is still on its way. What a result is, R, is the search's
+ * source's.
+ */
+export type SearchState<R> = {
+  /** The last answered query's results, as its source gives them. */
+  results: R[];
+  /** Whether a query is on its way. */
+  isSearching: boolean;
+};
 
 /** A resource's event stream: a directory of event files. */
 export type ArchivistLayoutEventStream = {

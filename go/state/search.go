@@ -23,19 +23,13 @@ import (
 	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
+	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/internal/timing"
 )
 
 // SearchDebounce is how long a query stays the same before it is searched
 // for, unless a caller says otherwise (searchDebounceMs of protocol/specs/src/client/timing.json).
 const SearchDebounce = timing.SearchDebounce
-
-// SearchState is what a search shows: its results, and whether more are on
-// their way.
-type SearchState[T any] struct {
-	Results     []T  `json:"results"`
-	IsSearching bool `json:"isSearching"`
-}
 
 // SearchPipeline is a search as it is typed: see the file's documentation.
 // Each state it shows is a new SearchState, read and not changed.
@@ -44,7 +38,7 @@ type SearchPipeline[T any] struct {
 	debounce time.Duration
 
 	query *xynolog.Variable[string]
-	state *xynolog.Variable[*SearchState[T]]
+	state *xynolog.Variable[*api.SearchState[T]]
 
 	life
 	// waiting is the debounce under way, and settling counts them, so one
@@ -69,7 +63,7 @@ func NewSearchPipeline[T any](search func(ctx context.Context, query string) ite
 		search:   search,
 		debounce: debounce,
 		query:    xynolog.NewVariable(initialQuery),
-		state:    xynolog.NewVariable(&SearchState[T]{Results: []T{}}),
+		state:    xynolog.NewVariable(&api.SearchState[T]{Results: []T{}}),
 		life:     newLife(),
 	}
 	p.mu.Lock()
@@ -84,7 +78,7 @@ func (p *SearchPipeline[T]) Query() xynolog.Watched[string] { return p.query.Rea
 
 // State is the results of the query it last settled on, and whether more are
 // on their way.
-func (p *SearchPipeline[T]) State() xynolog.Watched[*SearchState[T]] { return p.state.Reading() }
+func (p *SearchPipeline[T]) State() xynolog.Watched[*api.SearchState[T]] { return p.state.Reading() }
 
 // SetQuery sets the query. The same query again is no change, and waits no
 // longer.
@@ -128,10 +122,10 @@ func (p *SearchPipeline[T]) settled(settling int) {
 	}
 	wanted := strings.TrimSpace(query)
 	if wanted == "" {
-		p.state.Set(&SearchState[T]{Results: []T{}})
+		p.state.Set(&api.SearchState[T]{Results: []T{}})
 		return
 	}
-	p.state.Set(&SearchState[T]{Results: []T{}, IsSearching: true})
+	p.state.Set(&api.SearchState[T]{Results: []T{}, IsSearching: true})
 	following, abandon := context.WithCancel(p.alive)
 	p.abandon = abandon
 	go p.follow(following, p.search(following, wanted))
@@ -146,9 +140,9 @@ func (p *SearchPipeline[T]) follow(following context.Context, answers iter.Seq2[
 			return
 		}
 		if known {
-			p.state.Set(&SearchState[T]{Results: append([]T{}, found...)})
+			p.state.Set(&api.SearchState[T]{Results: append([]T{}, found...)})
 		} else {
-			p.state.Set(&SearchState[T]{Results: []T{}, IsSearching: true})
+			p.state.Set(&api.SearchState[T]{Results: []T{}, IsSearching: true})
 		}
 		p.mu.Unlock()
 	}

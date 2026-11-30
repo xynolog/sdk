@@ -1,9 +1,10 @@
 import { useEffect, useRef, useMemo } from 'react';
-import type {
-  EventMap,
-  ResourceId,
-  ResourceScopedChannel,
-  UnscopedChannel,
+import {
+  Refused,
+  type EventMap,
+  type ResourceId,
+  type ResourceScopedChannel,
+  type UnscopedChannel,
 } from '@xynolog/core';
 import { useXynolog } from '../session/XynologProvider';
 import { useObservable } from '../hooks/useObservable';
@@ -165,7 +166,7 @@ export function useResourceEventSubscriptions(
         .subscribe((heard) => {
           // A handler is given the channel's events; a refusal of one that is
           // not the channel's has nothing in it for the handler to act on.
-          if (heard.status === 'refused') return;
+          if (heard instanceof Refused) return;
           const current = handlersRef.current[channel];
           if (current)
             (current as (p: EventMap[ResourceScopedChannel]) => void)(

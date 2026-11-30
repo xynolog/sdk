@@ -71,6 +71,8 @@ type stmt =
   | Class of {
       decorators : expr list;
       name : string;
+      params : (string * expr option) list;
+          (** Its type parameters, each with the type it is bound by, if any. *)
       bases : element list;
       doc : docstring option;
       spacing : spacing;
@@ -135,6 +137,7 @@ let field ?doc ?default name type_ =
 let frozen_dataclass name doc fields =
   Class
     {
+      params = [];
       decorators =
         [
           Name "final";
@@ -413,10 +416,24 @@ let rec stmt ~indent s =
              (spaces inner ^ "case " ^ flat pattern ^ ":")
              :: List.concat_map (stmt ~indent:(inner + 4)) body)
            cases
-  | Class { decorators; name; bases; doc = d; spacing; body } ->
+  | Class { decorators; name; params; bases; doc = d; spacing; body } ->
       List.map (fun e -> at ^ "@" ^ flat e) decorators
       @ [
           at ^ "class " ^ checked name
+          ^ (match params with
+            | [] -> ""
+            | params ->
+                "["
+                ^ String.concat ", "
+                    (List.map
+                       (fun (param, bound) ->
+                         checked param
+                         ^
+                         match bound with
+                         | None -> ""
+                         | Some b -> ": " ^ flat b)
+                       params)
+                ^ "]")
           ^ (match bases with
             | [] -> ""
             | bases -> L.flat [ bracket "(" ")" (items bases) ~sole:`Bare ])

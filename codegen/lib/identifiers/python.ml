@@ -11,6 +11,7 @@ let class_var type_ = P.sub "ClassVar" [ P.item type_ ]
 let kind (k : Table.kind) =
   P.Class
     {
+      params = [];
       decorators = [ P.Name "final" ];
       name = k.name;
       bases = [ P.item (P.Name "Identifier") ];

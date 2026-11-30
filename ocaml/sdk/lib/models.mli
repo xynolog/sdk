@@ -158,6 +158,7 @@ val create_annotation_request : [ `CreateAnnotationRequest ] descriptor
 val create_from_token_options : [ `CreateFromTokenOptions ] descriptor
 val create_resource_response : [ `CreateResourceResponse ] descriptor
 val cursors_path : [ `CursorsPath ] descriptor
+val delivered : [ `Delivered ] descriptor
 val device_code : [ `DeviceCode ] descriptor
 val dir_entry : [ `DirEntry ] descriptor
 val directory_entry : [ `DirectoryEntry ] descriptor
@@ -472,6 +473,7 @@ val runtime_state : [ `RuntimeState ] descriptor
 val scoped_channel_name : [ `ScopedChannelName ] descriptor
 val scored_resource : [ `ScoredResource ] descriptor
 val sdk_telemetry_telemetry : [ `SdkTelemetryTelemetry ] descriptor
+val search_state : [ `SearchState ] descriptor
 val secret_ref : [ `SecretRef ] descriptor
 val selector : [ `Selector ] descriptor
 val semantic_match : [ `SemanticMatch ] descriptor

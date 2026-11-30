@@ -32,6 +32,7 @@ let kind (k : Table.kind) =
   [
     G.Type
       {
+        params = [];
         doc =
           G.prose k.description
           @ G.verbatim

@@ -248,7 +248,13 @@ let files ~root (spec : Spec.t) =
       (Companions.round_trip_module
          ~banner:(banner "protocol/specs/src")
          ~enumerations:models.enumerations ~unions:models.unions
-         (List.map fst models.definitions))
+         (List.map
+            (fun (n, _) ->
+              ( n,
+                if List.mem n models.typing.names then
+                  List.length (models.typing.find n).parameters
+                else 0 ))
+            models.definitions))
   in
   let unrecognized =
     Error_codes.Haskell.bus_constructor

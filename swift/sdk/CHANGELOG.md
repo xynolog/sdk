@@ -68,11 +68,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`:
+  its members are `var`s, it has a public `init(results:isSearching:)`, it is
+  `Codable` where its result is (it was only `Encodable`), and `Equatable` and
+  `Hashable` where its result is, and it refuses a member the schema does not
+  state. Its own census is gone.
 - `Delivered` holds Protocol's Delivered's members: its payload,
   `correlationId`, `scope`, `userId` and `trace`, each absent when the frame
   carries none. It held `frame`, the frame as it came, and a computed
   `userId`. A reader of the frame as it came reads the transport's frames.
-- `Delivered` is held to its schema by a census.
+- `Delivered` is generated from Protocol's `client/types/Delivered.json`: its
+  members are `var`s, it has a public `init`, it is `Codable`, `Equatable`
+  and `Hashable` where its payload is, and it refuses a member the schema
+  does not state. Its own census is gone.
 - `TestSessionOptions`' `kb` may be left out: a test session given none is
   with `OptionDefaults.testingCreateTestSessionKb`, test-kb at
   `http://localhost:4000`.

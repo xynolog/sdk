@@ -32,6 +32,7 @@ let text (t : T.t) =
         [
           G.Type
             {
+              params = [];
               doc =
                 G.prose
                   (Service_environment.group

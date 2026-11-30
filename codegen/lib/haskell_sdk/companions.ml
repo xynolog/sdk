@@ -377,7 +377,7 @@ let round_trip_module ~banner ~enumerations ~unions names =
                       Case
                         ( Name "name",
                           List.map
-                            (fun n ->
+                            (fun (n, arity) ->
                               ( H.Literal n,
                                 H.Infix
                                   ( Name "toJSON",
@@ -391,8 +391,17 @@ let round_trip_module ~banner ~enumerations ~unions names =
                                                 ] ),
                                             T_apply
                                               ( "Either",
-                                                [ T_name "String"; T_name n ] )
-                                          ) );
+                                                [
+                                                  T_name "String";
+                                                  (if arity = 0 then T_name n
+                                                   else
+                                                     T_apply
+                                                       ( n,
+                                                         List.init arity
+                                                           (fun _ ->
+                                                             H.T_name "Value")
+                                                       ));
+                                                ] ) ) );
                                     ] ) ))
                             names
                           @ [

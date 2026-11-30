@@ -71,10 +71,21 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `SearchState` is generated from Protocol's `client/types/SearchState.json`
+  as `xynolog.types.SearchState`, which `xynolog.state` exports;
+  `xynolog.state.search` no longer does. Its `results` is a list, as the
+  schema's array is everywhere else, not a tuple, and it refuses a member the
+  schema does not state. Its own census is gone.
 - Each `JobEvent`'s `kind` is typed `JobEventKind`, where each was its own
   `Literal`, as `CacheState`'s `status` is typed `CacheStatus`.
 - `ChannelName` is Protocol's, generated in `xynolog.types`, where
-  `xynolog.bus` stated it; `Delivered` is held to its schema by a census.
+  `xynolog.bus` stated it.
+- **Breaking:** `Delivered` is generated from Protocol's
+  `client/types/Delivered.json` as `xynolog.types.Delivered`, a frozen
+  `WireModel` that refuses a member the schema does not state, where
+  `xynolog.bus` declared a dataclass of its own; import it from
+  `xynolog.types`. It carries no `status`: a reader tells it from a
+  `FrameRefusal` by its class, as a `match` does. Its own census is gone.
 - The sign-in store holds each entry to the Required table's `SignIn`
   (`as_read(SignIn, …)`), as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an

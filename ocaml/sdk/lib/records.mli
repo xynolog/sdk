@@ -405,6 +405,17 @@ module Resource_search_filters : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Search_state : sig
+  type 'r t = { results : 'r list; is_searching : bool }
+
+  val of_json :
+    (Yojson.Safe.t -> ('r, Models.fault) result) ->
+    Yojson.Safe.t ->
+    ('r t, Models.fault) result
+
+  val to_json : ('r -> Yojson.Safe.t) -> 'r t -> Yojson.Safe.t
+end
+
 module Session_ended : sig
   type t = { reason : Enums.Session_end_reason.t }
 
@@ -491,6 +502,23 @@ module Pending_authorization : sig
 
   val of_json : Yojson.Safe.t -> (t, Models.fault) result
   val to_json : t -> Yojson.Safe.t
+end
+
+module Delivered : sig
+  type 'p t = {
+    payload : 'p;
+    correlation_id : string option;
+    scope : Identifiers.Resource_id.t option;
+    user_id : Identifiers.User_id.t option;
+    trace : Trace_carrier.t option;
+  }
+
+  val of_json :
+    (Yojson.Safe.t -> ('p, Models.fault) result) ->
+    Yojson.Safe.t ->
+    ('p t, Models.fault) result
+
+  val to_json : ('p -> Yojson.Safe.t) -> 'p t -> Yojson.Safe.t
 end
 
 module Discovery_read : sig

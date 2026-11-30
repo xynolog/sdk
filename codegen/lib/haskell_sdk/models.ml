@@ -102,12 +102,22 @@ let normalize state schema =
 
 let checked name = H.Apply (Name "checked", [ Str name ])
 
-let instance_from name body =
-  H.instance "FromJSON" (T_name name)
+(* [name] of its type variables [params]. *)
+let applied name = function
+  | [] -> H.T_name name
+  | params -> H.T_apply (name, List.map (fun p -> H.T_name p) params)
+
+let instance_from ?(params = []) name body =
+  H.instance
+    ~context:(List.map (fun p -> ("FromJSON", p)) params)
+    "FromJSON" (applied name params)
     [ H.method_ "parseJSON" (Dollar (checked name, body)) ]
 
-let to_json clauses name =
-  H.instance "ToJSON" (T_name name) (List.map (fun c -> ("toJSON", c)) clauses)
+let to_json ?(params = []) clauses name =
+  H.instance
+    ~context:(List.map (fun p -> ("ToJSON", p)) params)
+    "ToJSON" (applied name params)
+    (List.map (fun c -> ("toJSON", c)) clauses)
 
 (* A record's member of type [t] under [key]: the type the record holds it
    as, how its parser reads it from the object it names [row], and how its
@@ -396,7 +406,7 @@ let newtype_decls name ~constructor ~read ~write value_type opaque ~key =
 
 (* A record of [members], each its field, type, parser and encoder, and the
    members of an open object beside them. *)
-let object_decls name ~constructor ~open_ ~names ~extra_type members =
+let object_decls name ~params ~constructor ~open_ ~names ~extra_type members =
   let extras = lower name ^ "AdditionalProperties" in
   let without held = H.Apply (Name "withoutFields", [ names; held ]) in
   let fields =
@@ -416,7 +426,8 @@ let object_decls name ~constructor ~open_ ~names ~extra_type members =
   let declaration =
     match fields with
     | [] -> H.data name ~deriving:[ "Eq"; "Show" ] [ H.constructor constructor ]
-    | fields -> H.record name ~constructor ~deriving:[ "Eq"; "Show" ] fields
+    | fields ->
+        H.record name ~params ~constructor ~deriving:[ "Eq"; "Show" ] fields
   in
   let reader =
     match parsers with
@@ -457,8 +468,9 @@ let object_decls name ~constructor ~open_ ~names ~extra_type members =
   Ok
     [
       declaration;
-      instance_from name (Apply (Name "withObject", [ Str name; reader ]));
-      to_json
+      instance_from ~params name
+        (Apply (Name "withObject", [ Str name; reader ]));
+      to_json ~params
         [
           {
             H.patterns = [ argument ];
@@ -542,9 +554,16 @@ let rec type_of state at original (ty : T.ty) : (H.type_, string) result =
 
 and stated state at original (ty : T.ty) =
   match ty with
+  | Named target when (state.typing.find target).parameters <> [] ->
+      Error (at ^ " names the generic " ^ target ^ " with no type arguments")
   | Named target ->
       depend state target;
       Ok (H.T_name target)
+  | Parameter { name; bound = None } -> Ok (H.T_name (lower name))
+  | Parameter { bound = Some bound; _ } ->
+      Error
+        (at ^ " holds a type parameter bounded by " ^ bound
+       ^ ", which Haskell does not bound")
   | Scalar (Text { binary = true; _ }) ->
       Error
         (at
@@ -562,6 +581,11 @@ and stated state at original (ty : T.ty) =
   | Inline i -> inline state original i
   | List None | Null | Nothing | Nullable _ ->
       Error (at ^ ": unsupported type shape")
+  | Sdk_error | Stream ->
+      Error
+        (at
+       ^ " holds the SDK's own error or a read-once stream, which this writer \
+          does not write")
 
 (* The map [original] states, its members named by [key] and each of
    [value]: a [Map] by a named key's type, else a [KM.KeyMap]. *)
@@ -592,9 +616,11 @@ and inline state schema (i : T.inline) =
         Error ("two schemas written in place would both be " ^ i.name)
     | None ->
         state.definitions <- Named.add i.name schema state.definitions;
-        declare state i.name schema i.form
+        declare state i.name schema ~parameters:i.parameters i.form
   in
-  Ok (H.T_name i.name)
+  Ok
+    (applied i.name
+       (List.map (fun (p : T.parameter) -> lower p.name) i.parameters))
 
 (* [component] declared as its own module's, before a schema that inherits
    its properties refers to the types written in place for them. *)
@@ -603,18 +629,29 @@ and declare_parent state component =
   let* schema = find state component in
   state.owner <- component;
   let declared =
-    declare state component schema (state.typing.find component).form
+    let d = state.typing.find component in
+    declare state component schema ~parameters:d.parameters d.form
   in
   state.owner <- holder;
   declared
 
-and declare state name original (form : T.form) =
+and declare state name original ~parameters (form : T.form) =
   if Named.mem name state.declarations then Ok ()
   else (
     state.declarations <- Named.add name None state.declarations;
     let owner = state.owner in
     let* decls =
       match form with
+      | Record { members; rest } ->
+          object_ state name original members rest
+            ~params:
+              (List.map (fun (p : T.parameter) -> lower p.name) parameters)
+            ~open_:
+              (match rest with
+              | Open | Of _ -> true
+              | Closed | Unstated -> false)
+      | _ when parameters <> [] ->
+          Error (name ^ ": a generic schema other than a record of members")
       | Alias (Nullable _) ->
           Error
             (name ^ ": nullable named schemas need an explicit representation")
@@ -625,22 +662,16 @@ and declare state name original (form : T.form) =
           state.enumerations <- (name, values) :: state.enumerations;
           enumeration name values ~key:(Names.mem name state.keys)
       | Union u -> union state name original u
-      | Record { members; rest } ->
-          object_ state name original members rest
-            ~open_:
-              (match rest with
-              | Open | Of _ -> true
-              | Closed | Unstated -> false)
       (* Deviations: an object that names no member and says nothing of
          others holds whatever members it is given. *)
       | Empty { rest; _ } ->
-          object_ state name original [] rest ~open_:(rest <> Closed)
+          object_ state name original [] rest ~params:[] ~open_:(rest <> Closed)
       | Map { key; value } ->
           let* only = holds_only state original (map_keywords key) in
           if only then
             let* held = map_of state name original key value in
             Ok [ H.alias name held ]
-          else object_ state name original [] (Of value) ~open_:true
+          else object_ state name original [] (Of value) ~params:[] ~open_:true
       | Enum { base; _ } -> (
           match base with
           | Some s -> newtype state name (scalar_of s)
@@ -698,8 +729,8 @@ and newtype state name value_type =
     (Names.mem name state.identifiers)
     ~key:(Names.mem name state.keys)
 
-and object_ state name original (members : T.member list) (rest : T.rest) ~open_
-    =
+and object_ state name original (members : T.member list) (rest : T.rest)
+    ~params ~open_ =
   let names = H.List (List.map (fun (m : T.member) -> H.Str m.wire) members) in
   let* fields =
     Result.map List.rev
@@ -742,7 +773,7 @@ and object_ state name original (members : T.member list) (rest : T.rest) ~open_
         type_of state name additional value
     | Closed | Unstated | Open -> Ok (H.T_name "Value")
   in
-  object_decls name ~constructor:(constructed state name) ~open_ ~names
+  object_decls name ~params ~constructor:(constructed state name) ~open_ ~names
     ~extra_type fields
 
 (* The type [typing] writes in place for member [key] of record [record]. *)
@@ -964,7 +995,8 @@ let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs
       (fun ok (name, schema) ->
         let* () = ok in
         state.owner <- name;
-        declare state name schema (typing.find name).form)
+        let d = typing.find name in
+        declare state name schema ~parameters:d.parameters d.form)
       (Ok ())
       (Named.bindings state.definitions)
   in

@@ -53,7 +53,7 @@ use crate::required::fault_of;
 use crate::transport::{Frame, Frames, Lagged, ResourceHold, Transport};
 use crate::types::Fault;
 use crate::types::FrameRefusal;
-use crate::types::{CommandError, ResourceId, TraceCarrier};
+use crate::types::{CommandError, Delivered, ResourceId};
 use crate::types::{ConnectionState, Envelope};
 use futures_core::Stream;
 use serde::Serialize;
@@ -280,16 +280,6 @@ fn answered(channel: &str, failure: Map<String, Value>) -> XynologError {
 
 // ── By type ─────────────────────────────────────────────────────────────
 
-/// A frame of the channel `C`, its payload decoded.
-pub struct Delivered<C: Channel> {
-    pub payload: C::Payload,
-    pub correlation_id: Option<String>,
-    pub scope: Option<ResourceId>,
-    /// The DID of whoever emitted it, as the gateway stamped it.
-    pub user_id: Option<String>,
-    pub trace: Option<TraceCarrier>,
-}
-
 /// Why a typed stream could not give its next frame.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StreamError {
@@ -339,7 +329,7 @@ pub(crate) fn decoded<C: Channel>(payload: Map<String, Value>) -> Result<C::Payl
 fn delivered<C: Channel, E>(
     frame: Frame,
     refused: impl FnOnce(Fault, Frame) -> E,
-) -> Result<Delivered<C>, E> {
+) -> Result<Delivered<C::Payload>, E> {
     let payload = match decoded::<C>(frame.bus_frame.payload.clone()) {
         Ok(payload) => payload,
         Err(fault) => return Err(refused(fault, frame)),
@@ -349,7 +339,7 @@ fn delivered<C: Channel, E>(
         .payload
         .get(USER_FIELD)
         .and_then(Value::as_str)
-        .map(str::to_owned);
+        .and_then(|user| user.parse().ok());
     Ok(Delivered {
         payload,
         correlation_id: frame.bus_frame.correlation_id,
@@ -395,7 +385,7 @@ impl<C: Channel, F: Stream<Item = Result<Result<Frame, FrameRefusal>, Lagged>> +
     Typed<C, F>
 {
     /// The next frame; `None` when the stream has ended.
-    pub async fn next(&mut self) -> Option<Result<Delivered<C>, StreamError>> {
+    pub async fn next(&mut self) -> Option<Result<Delivered<C::Payload>, StreamError>> {
         std::future::poll_fn(|cx| Pin::new(&mut *self).poll_next(cx)).await
     }
 }
@@ -403,7 +393,7 @@ impl<C: Channel, F: Stream<Item = Result<Result<Frame, FrameRefusal>, Lagged>> +
 impl<C: Channel, F: Stream<Item = Result<Result<Frame, FrameRefusal>, Lagged>> + Unpin> Stream
     for Typed<C, F>
 {
-    type Item = Result<Delivered<C>, StreamError>;
+    type Item = Result<Delivered<C::Payload>, StreamError>;
 
     fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         Pin::new(&mut self.frames).poll_next(cx).map(|item| {
@@ -530,7 +520,7 @@ impl Bus {
         &self,
         payload: &R::Payload,
         within: Duration,
-    ) -> Result<Delivered<R::Result>, XynologError> {
+    ) -> Result<Delivered<<R::Result as Channel>::Payload>, XynologError> {
         let result = result_of(
             &*self.transport,
             &Operation::of::<R>(),
@@ -557,7 +547,7 @@ impl Bus {
 /// by whom, and in which trace. It is answered once, on `R`'s result or
 /// failure channel, under the asker's correlation id.
 pub struct Question<R: Request> {
-    pub asked: Delivered<R>,
+    pub asked: Delivered<<R as Channel>::Payload>,
     bus: Bus,
 }
 

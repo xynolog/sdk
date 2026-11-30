@@ -54,6 +54,7 @@ let converter type_name ~read ~write ~read_key ~write_key =
       modifiers = [ Internal; Sealed ];
       kind = Class;
       name = name type_name;
+      generics = [];
       params = None;
       base = Some (C.Generic (json "Serialization.JsonConverter", [ t ]));
       body =

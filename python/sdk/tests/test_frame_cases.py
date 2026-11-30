@@ -18,7 +18,7 @@ from gateway_server import GatewayServer
 from pydantic import BaseModel, Field
 from spec import SPEC, JsonObject
 
-from xynolog.bus import Bus, Delivered, Heard, Typed
+from xynolog.bus import Bus, Heard, Typed
 from xynolog.channels import BECKON_FOCUS, GATHER_FAILED
 from xynolog.errors import XynologError
 from xynolog.http import HttpTransport, TransportTiming
@@ -26,7 +26,7 @@ from xynolog.identifiers import ResourceId
 from xynolog.model import written
 from xynolog.operations import BROWSE_RESOURCE_REQUESTED
 from xynolog.transport import Frame
-from xynolog.types import BeckonFocusEvent, BrowseResourceResult, CommandError, FrameRefusal, GatherFailed, RetryBudget
+from xynolog.types import BeckonFocusEvent, BrowseResourceResult, CommandError, Delivered, FrameRefusal, GatherFailed, RetryBudget
 from xynolog.watched import Variable, reached
 
 type Told = Literal["readers", "failure-report"]

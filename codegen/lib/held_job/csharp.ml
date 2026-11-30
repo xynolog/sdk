@@ -42,6 +42,7 @@ let file spec (records : Table.t list) =
           modifiers = modifiers @ [ C.Partial ];
           kind;
           name;
+          generics = [];
           params = None;
           base = None;
           body = Some (C.Packed, members);

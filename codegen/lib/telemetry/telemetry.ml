@@ -460,6 +460,7 @@ let csharp (t : t) =
                   modifiers = [ Internal; Static ];
                   kind = Class;
                   name = "TelemetryKeys";
+                  generics = [];
                   params = None;
                   base = None;
                   body =
@@ -498,6 +499,7 @@ let csharp_names (t : t) =
         modifiers = [ Internal; Static ];
         kind = Class;
         name;
+        generics = [];
         params = None;
         base = None;
         body = Some (Packed, fields);

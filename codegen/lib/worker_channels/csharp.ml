@@ -29,6 +29,7 @@ let file (constants : Table.t list) =
                   modifiers = [ C.Public; Static; Partial ];
                   kind = Class;
                   name = "WorkerRules";
+                  generics = [];
                   params = None;
                   base = None;
                   body =

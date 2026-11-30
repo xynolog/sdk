@@ -1167,18 +1167,18 @@ func (c *Claims) claimNext() (HeldJob, *api.ClaimRefusal) {
 
 // claimed is a claim of what accepts describes, as far as the frame that
 // answers it on its result channel: its payload, and the trace it arrived in.
-func claimed(ctx context.Context, l *links, accepts []api.JobFilter, timeout time.Duration) (Delivered[api.JobClaimedResult], error) {
+func claimed(ctx context.Context, l *links, accepts []api.JobFilter, timeout time.Duration) (api.Delivered[api.JobClaimedResult], error) {
 	object, err := payloadOf(api.JobClaimCommand{Accepts: accepts})
 	if err != nil {
-		return Delivered[api.JobClaimedResult]{}, err
+		return api.Delivered[api.JobClaimedResult]{}, err
 	}
 	reply, err := result(ctx, l.transport, bus.JobClaim.Request().Channel(), object, timeout, nil)
 	if err != nil {
-		return Delivered[api.JobClaimedResult]{}, err
+		return api.Delivered[api.JobClaimedResult]{}, err
 	}
 	answer, refusal := delivered[api.JobClaimedResult](reply)
 	if refusal != nil {
-		return Delivered[api.JobClaimedResult]{}, refusal
+		return api.Delivered[api.JobClaimedResult]{}, refusal
 	}
 	return answer, nil
 }

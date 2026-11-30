@@ -130,7 +130,7 @@ public sealed partial class TransportTests
                 server.Stream.Push("event: bus-event\ndata: " + JsonSerializer.Serialize(new { channel, payload }) + "\n\n");
                 Assert.True(await next);
                 var delivered = Assert.IsType<Heard<T>.Delivered>(frames.Current);
-                Assert.True(JsonElement.DeepEquals(payload, JsonSerializer.SerializeToElement(delivered.Payload)));
+                Assert.True(JsonElement.DeepEquals(payload, JsonSerializer.SerializeToElement(delivered.Frame.Payload)));
             }
         }
 

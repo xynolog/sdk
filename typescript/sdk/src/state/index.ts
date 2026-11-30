@@ -20,8 +20,8 @@ export {
   createSearchPipeline,
   type SearchPipeline,
   type SearchPipelineOptions,
-  type SearchState,
 } from './lib/search-pipeline';
+export type { SearchState } from '@xynolog/core';
 
 // ── Flow state units ────────────────────────────────────────────────────
 

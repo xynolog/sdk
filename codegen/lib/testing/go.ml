@@ -114,6 +114,7 @@ let record records name =
   let (r : T.records_item), typed = Table.record name records in
   G.Type
     {
+      params = [];
       doc = G.prose (r.name ^ " is " ^ sentence r.docs);
       name = r.name;
       def =
@@ -133,6 +134,7 @@ let fault (f : T.fault_actions_item) =
   [
     G.Type
       {
+        params = [];
         doc = G.prose (f.name ^ " is a fault. " ^ f.docs);
         name = f.name;
         def =
@@ -205,6 +207,7 @@ let text (s : T.t) records =
         [
           G.Type
             {
+              params = [];
               doc =
                 G.prose
                   ("FaultAction is what the wire does to one request: "
@@ -242,6 +245,7 @@ let text (s : T.t) records =
               "slack" s.slack.times;
             G.Type
               {
+                params = [];
                 doc = G.prose ("DeliveryOp is " ^ sentence s.delivery_ops.docs);
                 name = "DeliveryOp";
                 def = Is (G.Named "string");

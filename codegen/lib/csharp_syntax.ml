@@ -139,6 +139,7 @@ and decl =
       modifiers : modifier list;
       kind : kind;
       name : string;
+      generics : string list;
       params : param list option;  (** A record's primary constructor. *)
       base : type_ option;
       body : (spacing * member list) option;  (** None is [;]. *)
@@ -626,9 +627,13 @@ let rec member ~depth = function
   | Inherited m -> (indent depth ^ "/// <inheritdoc/>") :: member ~depth m
 
 and decl ~depth = function
-  | Type { attributes; modifiers; kind; name; params; base; body } -> (
+  | Type { attributes; modifiers; kind; name; generics; params; base; body }
+    -> (
       let head =
         modifiers_text modifiers ^ kind_text kind ^ " " ^ checked name
+        ^ (match generics with
+          | [] -> ""
+          | gs -> "<" ^ String.concat ", " (List.map checked gs) ^ ">")
         ^ Option.fold ~none:"" ~some:params_text params
         ^ Option.fold ~none:"" ~some:(fun t -> " : " ^ type_text t) base
       in

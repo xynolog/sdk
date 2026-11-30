@@ -54,6 +54,7 @@ let file spec (records : Table.t list) =
     [
       G.Type
         {
+          params = [];
           doc =
             G.prose
               (interface ^ " is the members of a held job that are its "

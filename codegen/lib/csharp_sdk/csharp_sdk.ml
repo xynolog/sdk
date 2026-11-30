@@ -42,6 +42,7 @@ let static_class ?(modifiers = [ C.Internal; Static ]) name members =
       modifiers;
       kind = Class;
       name;
+      generics = [];
       params = None;
       base = None;
       body = Some (Packed, members);
@@ -577,6 +578,7 @@ let timing_records (entries : Timing.Table.t) =
         modifiers = [ Public; Sealed ];
         kind = Record;
         name = Timing.Table.record_name record;
+        generics = [];
         params = None;
         base = None;
         body =

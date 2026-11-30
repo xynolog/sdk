@@ -127,7 +127,7 @@ func isAfterFailure(t *testing.T, frame Frame) bool {
 // typedRead is what a typed read gives until the frame it stops at: each
 // payload it reads, written again as JSON, and each error, which must be a
 // *api.FrameRefusal.
-func typedRead[P any](t *testing.T, why string, next func() (Delivered[P], error, bool), stop func(Delivered[P]) bool) ([]string, []*api.FrameRefusal) {
+func typedRead[P any](t *testing.T, why string, next func() (api.Delivered[P], error, bool), stop func(api.Delivered[P]) bool) ([]string, []*api.FrameRefusal) {
 	t.Helper()
 	var reads []string
 	var refusals []*api.FrameRefusal
@@ -157,7 +157,7 @@ func typedRead[P any](t *testing.T, why string, next func() (Delivered[P], error
 
 // pulledByType is the frames a typed read of c gives, one at a time, until
 // stop stops the read.
-func pulledByType[P any](t *testing.T, ctx context.Context, w *Wire, c bus.Global[P]) (next func() (Delivered[P], error, bool), stop func()) {
+func pulledByType[P any](t *testing.T, ctx context.Context, w *Wire, c bus.Global[P]) (next func() (api.Delivered[P], error, bool), stop func()) {
 	t.Helper()
 	frames, err := Frames(ctx, w, c)
 	if err != nil {
@@ -257,16 +257,16 @@ func TestEachFrameOfTheTableIsDeliveredAsItStatesOrRefusedAndToldToWhomItStates(
 		readBy := map[bus.Channel][]*api.FrameRefusal{}
 		// readAs is what each failure channel's typed reader reads, written again as JSON.
 		readAs := map[bus.Channel][]string{}
-		_, readBy[bus.BeckonFocus.Channel()] = typedRead(t, c.Why, nextFocus, func(focus Delivered[api.BeckonFocusEvent]) bool {
+		_, readBy[bus.BeckonFocus.Channel()] = typedRead(t, c.Why, nextFocus, func(focus api.Delivered[api.BeckonFocusEvent]) bool {
 			return focus.Payload.ResourceId.String() == "after"
 		})
-		_, readBy[bus.BrowseResourceResult.Channel()] = typedRead(t, c.Why, nextResult, func(result Delivered[api.BrowseResourceResult]) bool {
+		_, readBy[bus.BrowseResourceResult.Channel()] = typedRead(t, c.Why, nextResult, func(result api.Delivered[api.BrowseResourceResult]) bool {
 			return result.Payload.Response.Resource.Name == "after"
 		})
-		readAs[bus.BrowseResourceFailed.Channel()], readBy[bus.BrowseResourceFailed.Channel()] = typedRead(t, c.Why, nextResourceFailure, func(failure Delivered[api.CommandError]) bool {
+		readAs[bus.BrowseResourceFailed.Channel()], readBy[bus.BrowseResourceFailed.Channel()] = typedRead(t, c.Why, nextResourceFailure, func(failure api.Delivered[api.CommandError]) bool {
 			return failure.Payload.Message == "after"
 		})
-		readAs[bus.GatherFailed.Channel()], readBy[bus.GatherFailed.Channel()] = typedRead(t, c.Why, nextGatherFailure, func(failure Delivered[api.GatherFailed]) bool {
+		readAs[bus.GatherFailed.Channel()], readBy[bus.GatherFailed.Channel()] = typedRead(t, c.Why, nextGatherFailure, func(failure api.Delivered[api.GatherFailed]) bool {
 			return failure.Payload.Message == "after"
 		})
 		// readOnlyOn holds every failure channel's typed reader to read nothing, but the reader of on.

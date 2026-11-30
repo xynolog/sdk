@@ -28,7 +28,6 @@ import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 import xynolog.telemetry.futureOf
 import xynolog.transport.Carried
-import xynolog.transport.Delivered
 import xynolog.transport.Events
 import xynolog.transport.Frame
 import xynolog.transport.Heard
@@ -38,6 +37,7 @@ import xynolog.transport.Transport
 import xynolog.transport.scope
 import xynolog.types.CommandError
 import xynolog.types.ConnectionState
+import xynolog.types.Delivered
 import xynolog.types.Fault
 import xynolog.types.FrameRefusal
 import xynolog.types.wireJson
@@ -194,13 +194,15 @@ private fun answered(channel: Channel<*>, failure: JsonObject): XynologError {
     return TransportError(TransportErrorCode.Error, notTheChannels(channel.name, fault))
 }
 
-private fun <P> delivered(frame: Frame, payload: P): Delivered<P> =
-    Delivered(
-        payload = payload,
-        correlationId = frame.correlationId,
-        scope = frame.scope,
-        userId = ((frame.payload[USER_FIELD] as? JsonPrimitive)?.takeIf { it.isString })?.content?.let { UserId.parse(it) },
-        trace = frame.trace,
+private fun <P> delivered(frame: Frame, payload: P): Heard.Delivered<P> =
+    Heard.Delivered(
+        Delivered(
+            payload = payload,
+            correlationId = frame.correlationId,
+            scope = frame.scope,
+            userId = ((frame.payload[USER_FIELD] as? JsonPrimitive)?.takeIf { it.isString })?.content?.let { UserId.parse(it) },
+            trace = frame.trace,
+        ),
     )
 
 /** The way from a frame to the member of its payload whose way from the payload is `member`. */

@@ -38,9 +38,19 @@ type place = { owner : string; part : string }
    it means one. *)
 type rest = Closed | Unstated | Open | Of of ty
 
+(* A type its declaration's caller decides, by its name, and what a value of
+   it always is, where its schema says: another schema, by its name. *)
+and parameter = { name : string; bound : string option }
+
 (* What a value holds where it is stated. *)
 and ty =
   | Named of string  (** A schema of the generation, by its name. *)
+  | Parameter of parameter
+      (** A value of a type parameter of the declaration it is within. *)
+  | Sdk_error  (** The SDK's own error, which each SDK states. *)
+  | Stream
+      (** Bytes read once, in order, as they arrive: each SDK's own read-once
+          stream. *)
   | Inline of inline  (** An object, enumeration, union or [allOf] in place. *)
   | Scalar of scalar
   | Null
@@ -55,6 +65,9 @@ and inline = {
           it is a type of its own: an object of members, an enumeration, a union
           or an [allOf], no two of which in place share a name. *)
   place : place;
+  parameters : parameter list;
+      (** The type parameters of the declaration it is within that it holds, in
+          the order the declaration states them. *)
   description : string option;  (** As [member.description]. *)
   node_description : string option;  (** As [member.node_description]. *)
   form : form;
@@ -147,6 +160,8 @@ and beside = {
 
 type declaration = {
   name : string;
+  parameters : parameter list;
+      (** The types its caller decides, in the order its schema states them. *)
   description : string option;  (** As [member.description]. *)
   node_description : string option;  (** As [member.node_description]. *)
   form : form;
@@ -212,14 +227,10 @@ let keywords =
     ("discriminator", Shape);
     ("$defs", Said);
     ("x-xynolog-codes", Shape);
-    (* A client type's type parameters, and a member that holds one: a type
-       its caller decides; the SDK's own error; and bytes read once as they
-       arrive, each SDK's own read-once stream. Only the client types each SDK
-       writes by hand state them ([Definitions.hand_written_client_types]). *)
-    ("x-xynolog-typeParameters", Said);
-    ("x-xynolog-typeParameter", Said);
-    ("x-xynolog-sdkError", Said);
-    ("x-xynolog-stream", Said);
+    ("x-xynolog-typeParameters", Shape);
+    ("x-xynolog-typeParameter", Shape);
+    ("x-xynolog-sdkError", Shape);
+    ("x-xynolog-stream", Shape);
   ]
 
 (* A keyword that constrains nothing, so a schema of these alone, as
@@ -318,6 +329,8 @@ type state = {
           stated, and its schema there, as a first reading found them. *)
   found : (string, place * D.t) Hashtbl.t;
       (** Each such place this reading finds where it is stated. *)
+  parameters : (string, string list) Hashtbl.t;
+      (** The type parameters each declaration read states, by its name. *)
 }
 
 let defined st name = List.mem name st.definitions.names
@@ -336,6 +349,64 @@ let docs_of st ~name values =
                 (Yojson.Safe.to_string (Schema.literal_json value)))
         values)
     (List.assoc_opt name st.value_docs)
+
+(* The type parameters a type holds a value of, through what it holds in
+   place, each time it holds one. *)
+let rec ty_parameters (ty : ty) =
+  match ty with
+  | Parameter p -> [ p ]
+  | Inline i -> i.parameters
+  | List (Some ty) | Nullable ty -> ty_parameters ty
+  | Named _ | Sdk_error | Stream | Scalar _ | Null | List None | Any | Nothing
+    ->
+      []
+
+and form_parameters (form : form) =
+  let of_rest = function Of ty -> ty_parameters ty | _ -> [] in
+  match form with
+  | Record { members; rest } ->
+      List.concat_map (fun (m : member) -> ty_parameters m.ty) members
+      @ of_rest rest
+  | Empty _ | Enum _ | Identifier _ | Json -> []
+  | Map { key; value } ->
+      List.concat_map ty_parameters (Option.to_list key) @ ty_parameters value
+  | Alias ty -> ty_parameters ty
+  | Union { branches; _ } ->
+      List.concat_map (fun (b : branch) -> ty_parameters b.ty) branches
+
+and composition_parameters = function
+  | Some c ->
+      List.concat_map ty_parameters c.parts
+      @ List.concat_map
+          (fun (m : member) -> ty_parameters m.ty)
+          c.beside.members
+  | None -> []
+
+(* The type parameters of [owner] that [held] holds, each once, in the order
+   [owner] states them: each one [owner] states, and bound alike wherever it
+   is held. *)
+let held_parameters st owner = function
+  | [] -> []
+  | (held : parameter list) ->
+      let stated =
+        match Hashtbl.find_opt st.parameters owner with
+        | Some stated -> stated
+        | None -> refuse "%s holds a type parameter outside a declaration" owner
+      in
+      List.iter
+        (fun (p : parameter) ->
+          if not (List.mem p.name stated) then
+            refuse "%s holds the type parameter %s, which it does not state"
+              owner p.name;
+          List.iter
+            (fun (q : parameter) ->
+              if q.name = p.name && q.bound <> p.bound then
+                refuse "%s's type parameter %s is bound two ways" owner p.name)
+            held)
+        held;
+      List.filter_map
+        (fun name -> List.find_opt (fun (p : parameter) -> p.name = name) held)
+        stated
 
 (* An [inline] at [place], each one a writer declares held to be the one
    schema its name names. A schema written in the place of a [$ref] to a
@@ -358,6 +429,9 @@ and stated_inline st ~register (place : place) (s : D.t) =
     {
       name;
       place;
+      parameters =
+        held_parameters st place.owner
+          (form_parameters form @ composition_parameters composition);
       description = description s;
       node_description = node_description s;
       form;
@@ -380,6 +454,9 @@ and stated_inline st ~register (place : place) (s : D.t) =
 and classify st ~register (place : place) (s : D.t) : ty =
   match s with
   | D.Ref { name; _ } -> Named name
+  | D.Node { type_parameter = Some name; bound; _ } -> Parameter { name; bound }
+  | D.Node { sdk_error = true; _ } -> Sdk_error
+  | D.Node { stream = true; _ } -> Stream
   | D.Null -> Null
   | D.Bool true -> Any
   | D.Bool false -> Nothing
@@ -460,6 +537,7 @@ and merged st ~register ~name ~owners (s : D.t) : form =
           match n.type_ with
           | Some (D.One String) -> Identifier { pattern = n.pattern }
           | _ -> refuse "%s: a kind of id whose schema is not a string" name)
+      | None, _ when n.stream -> Alias Stream
       | None, Some (D.One t) -> (
           match (scalar n t, t) with
           | Some sc, _ -> Alias (Scalar sc)
@@ -633,6 +711,9 @@ and signatures st seen (ty : ty) : signature list =
     when List.mem name seen || Hashtbl.find_opt st.declared name = Some None ->
       one Any_kind
   | Named name -> form_signatures st (name :: seen) (declaration st name).form
+  | Parameter { bound = Some bound; _ } -> signatures st seen (Named bound)
+  | Parameter { bound = None; _ } | Sdk_error -> one Any_kind
+  | Stream -> one Text_kind
   | Inline i -> form_signatures st seen i.form
   | Scalar (Text { pattern; _ }) -> one ?pattern Text_kind
   | Scalar (Code _) -> one Text_kind
@@ -701,10 +782,26 @@ and declaration st name =
   | None ->
       Hashtbl.replace st.declared name None;
       let s = st.definitions.schema name in
+      Hashtbl.replace st.parameters name
+        (match s with D.Node { type_parameters = Some p; _ } -> p | _ -> []);
       let form, composition = form_of st ~register:true ~name s in
+      let parameters =
+        held_parameters st name
+          (form_parameters form @ composition_parameters composition)
+      in
+      List.iter
+        (fun stated ->
+          if
+            not
+              (List.exists (fun (p : parameter) -> p.name = stated) parameters)
+          then
+            refuse "%s states the type parameter %s, which nothing it holds is"
+              name stated)
+        (Hashtbl.find st.parameters name);
       let d =
         {
           name;
+          parameters;
           description = description s;
           node_description = node_description s;
           form;
@@ -779,9 +876,14 @@ let apart_by_pattern_only (u : union) =
 let rec leaves_of_ty (ty : ty) =
   match ty with
   | Named _ | Scalar _ -> [ ty ]
+  | Parameter { bound = Some bound; _ } -> [ Named bound ]
   | Inline i -> leaves_of_inline i
   | List (Some ty) | Nullable ty -> leaves_of_ty ty
-  | Null | List None | Any | Nothing -> []
+  | Parameter { bound = None; _ }
+  | Sdk_error | Stream | Null
+  | List None
+  | Any | Nothing ->
+      []
 
 and leaves_of_inline (i : inline) =
   leaves_of_form i.form
@@ -822,7 +924,10 @@ let rec keys_of_ty (ty : ty) =
   match ty with
   | Inline i -> keys_of_inline i
   | List (Some ty) | Nullable ty -> keys_of_ty ty
-  | Named _ | Scalar _ | Null | List None | Any | Nothing -> []
+  | Named _ | Parameter _ | Sdk_error | Stream | Scalar _ | Null
+  | List None
+  | Any | Nothing ->
+      []
 
 and keys_of_inline (i : inline) =
   keys_of_form i.form @ keys_of_composition i.composition
@@ -878,6 +983,7 @@ let make (definitions : D.definitions) ~roots ~identifiers ~value_docs =
       inlines = Hashtbl.create 512;
       stated;
       found = Hashtbl.create 64;
+      parameters = Hashtbl.create 1024;
     }
   in
   let first = reading (Hashtbl.create 0) in

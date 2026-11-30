@@ -2,7 +2,7 @@
 
 from typing import assert_never
 
-from xynolog.bus import Delivered, Heard
+from xynolog.bus import Heard
 from xynolog.channels import BECKON_FOCUS, MARK_ADDED
 from xynolog.client import XynologClient
 from xynolog.http import HttpTransport
@@ -13,6 +13,7 @@ from xynolog.types import (
     Annotation,
     BeckonFocusEvent,
     BeckonHoverEvent,
+    Delivered,
     GenerationJobParams,
     HighlightingJobParams,
     JobDeclined,

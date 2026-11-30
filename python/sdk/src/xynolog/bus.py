@@ -38,9 +38,8 @@ reaches nobody. Cancelled while it waits for the stream, it sends nothing.
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass, field
 from types import TracebackType
-from typing import Final, Literal, Self, final, overload
+from typing import Final, Self, final, overload
 
 from pydantic import JsonValue, ValidationError
 
@@ -54,10 +53,10 @@ from xynolog.model import WireModel, written
 from xynolog.required import UNDECODED, as_read, said, within
 from xynolog.timing import BUS_REQUEST_TIMEOUT_MS
 from xynolog.transport import ConnectionState, Frame, ResourceHold, Transport
-from xynolog.types import CommandError, Fault, FrameRefusal, TraceCarrier
+from xynolog.types import CommandError, Delivered, Fault, FrameRefusal
 from xynolog.watched import NeverReached, reached
 
-__all__ = ["Bus", "Delivered", "Heard", "Typed", "decoded", "reply_channels_for", "request"]
+__all__ = ["Bus", "Heard", "Typed", "decoded", "reply_channels_for", "request"]
 
 
 def reply_channels_for(*operations: AnyOperation) -> tuple[str, ...]:
@@ -205,20 +204,6 @@ def decoded(channel: AnyChannel, payload: Mapping[str, JsonValue]) -> WireModel:
     channel's.
     """
     return channel.decode(_unstamped(channel, payload))
-
-
-@final
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Delivered[P: WireModel]:
-    """A frame of one channel, its payload decoded."""
-
-    payload: P
-    correlation_id: str | None = None
-    scope: ResourceId | None = None
-    user_id: UserId | None = None
-    """Who emitted it, as the gateway stamped it."""
-    trace: TraceCarrier | None = None
-    status: Literal["delivered"] = field(default="delivered", init=False)
 
 
 type Heard[P: WireModel] = Delivered[P] | FrameRefusal

@@ -1324,6 +1324,33 @@ module Resource_search_filters = struct
         ]
 end
 
+module Search_state = struct
+  type 'r t = { results : 'r list; is_searching : bool }
+
+  let of_json :
+      (Yojson.Safe.t -> ('r, Models.fault) result) ->
+      Yojson.Safe.t ->
+      ('r t, Models.fault) result =
+   fun read_r ->
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* results = required (list (record read_r)) "results" members in
+        let* is_searching = required bool "isSearching" members in
+        Ok { results; is_searching }
+    | _ -> malformed ""
+
+  let to_json : ('r -> Yojson.Safe.t) -> 'r t -> Yojson.Safe.t =
+   fun write_r ->
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("results", Some ((json_list write_r) value.results));
+          ("isSearching", Some (json_bool value.is_searching));
+        ]
+end
+
 module Session_ended = struct
   type t = { reason : Enums.Session_end_reason.t }
 
@@ -1638,6 +1665,54 @@ module Pending_authorization = struct
           ("kbId", Option.map json_string value.kb_id);
           ("expectedDid", Option.map json_string value.expected_did);
           ("expectedName", Option.map json_string value.expected_name);
+        ]
+end
+
+module Delivered = struct
+  type 'p t = {
+    payload : 'p;
+    correlation_id : string option;
+    scope : Identifiers.Resource_id.t option;
+    user_id : Identifiers.User_id.t option;
+    trace : Trace_carrier.t option;
+  }
+
+  let of_json :
+      (Yojson.Safe.t -> ('p, Models.fault) result) ->
+      Yojson.Safe.t ->
+      ('p t, Models.fault) result =
+   fun read_p ->
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* payload = required (record read_p) "payload" members in
+        let* correlation_id = optional string "correlationId" members in
+        let* scope =
+          optional
+            (identifier Identifiers.Resource_id.of_string)
+            "scope" members
+        in
+        let* user_id =
+          optional (identifier Identifiers.User_id.of_string) "userId" members
+        in
+        let* trace = optional (record Trace_carrier.of_json) "trace" members in
+        Ok { payload; correlation_id; scope; user_id; trace }
+    | _ -> malformed ""
+
+  let to_json : ('p -> Yojson.Safe.t) -> 'p t -> Yojson.Safe.t =
+   fun write_p ->
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("payload", Some (write_p value.payload));
+          ("correlationId", Option.map json_string value.correlation_id);
+          ( "scope",
+            Option.map (json_id Identifiers.Resource_id.to_string) value.scope
+          );
+          ( "userId",
+            Option.map (json_id Identifiers.User_id.to_string) value.user_id );
+          ("trace", Option.map Trace_carrier.to_json value.trace);
         ]
 end
 

@@ -14,31 +14,14 @@
 use super::{Held, Tasks};
 use crate::state_unit::StateUnit;
 use crate::timing::SEARCH_DEBOUNCE;
+use crate::types::SearchState;
 use futures_core::Stream;
-use serde::Serialize;
 use std::future::{pending, poll_fn};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::watch;
 use tokio::time::Instant;
-
-/// What a search shows: its results, and whether more are on their way.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SearchState<T> {
-    pub results: Vec<T>,
-    pub is_searching: bool,
-}
-
-impl<T> SearchState<T> {
-    fn of(results: Vec<T>, is_searching: bool) -> SearchState<T> {
-        SearchState {
-            results,
-            is_searching,
-        }
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchPipelineOptions {
@@ -78,7 +61,10 @@ impl<T: Clone + PartialEq + Send + Sync + 'static> SearchPipeline<T> {
     {
         let shared = Arc::new(Shared {
             query: Held::new(options.initial_query),
-            state: Held::new(SearchState::of(Vec::new(), false)),
+            state: Held::new(SearchState {
+                results: Vec::new(),
+                is_searching: false,
+            }),
             tasks: Tasks::new(),
         });
         shared.tasks.spawn(run(
@@ -139,9 +125,9 @@ async fn run<T: Clone + PartialEq + Send + Sync + 'static>(
                 searched = Some(settled);
                 if wanted.is_empty() {
                     answers = None;
-                    shared.state.set(SearchState::of(Vec::new(), false));
+                    shared.state.set(SearchState { results: Vec::new(), is_searching: false });
                 } else {
-                    shared.state.set(SearchState::of(Vec::new(), true));
+                    shared.state.set(SearchState { results: Vec::new(), is_searching: true });
                     answers = Some(search(&wanted));
                 }
             }
@@ -155,7 +141,7 @@ async fn run<T: Clone + PartialEq + Send + Sync + 'static>(
                     let is_searching = results.is_none();
                     shared
                         .state
-                        .set(SearchState::of(results.unwrap_or_default(), is_searching));
+                        .set(SearchState { results: results.unwrap_or_default(), is_searching });
                 }
                 None => answers = None,
             },

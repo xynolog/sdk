@@ -242,6 +242,7 @@ let static_class name members =
       modifiers = [ Public; Static ];
       kind = Class;
       name;
+      generics = [];
       params = None;
       base = None;
       body = Some (Packed, members);

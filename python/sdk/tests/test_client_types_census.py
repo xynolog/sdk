@@ -1,4 +1,4 @@
-"""SearchState, JobEvent, CacheState and Delivered, generic and written by hand, held to their schemas.
+"""JobEvent and CacheState, generic and written by hand, held to their schemas.
 
 The schemas are in `protocol/specs/src/client/types`. Each type's members and branches are read off the type itself, so a member or
 a branch either side gains or loses fails.
@@ -10,10 +10,8 @@ from typing import get_args, get_origin
 from pydantic import JsonValue
 from spec import SPEC, JsonObject, read
 
-from xynolog.bus import Delivered
 from xynolog.cache import CacheState
 from xynolog.namespaces.follow import JobEvent, RefusedFrame
-from xynolog.state.search import SearchState
 
 
 def _properties(schema: JsonValue) -> set[str]:
@@ -32,11 +30,6 @@ def _member(schema: JsonValue, name: str) -> JsonValue:
 
 def _schema(name: str) -> JsonObject:
     return read(SPEC / "client/types" / f"{name}.json")
-
-
-def test_search_state_has_the_schemas_members() -> None:
-    written = {info.alias or name for name, info in SearchState.model_fields.items()}
-    assert written == _properties(_schema("SearchState"))
 
 
 def _branches(name: str, tag: str) -> dict[str, JsonValue]:
@@ -78,14 +71,3 @@ def test_cache_state_has_the_schemas_branches_each_of_its_members() -> None:
     assert set(written) == set(branches)
     for told, members in written.items():
         assert members == _properties(branches[told]), told
-
-
-def _camel(name: str) -> str:
-    head, *rest = name.split("_")
-    return head + "".join(word.capitalize() for word in rest)
-
-
-def test_delivered_has_the_schemas_members() -> None:
-    """Every field but `status`, which tells a delivered frame from a refused one."""
-    written = {_camel(field.name) for field in fields(Delivered) if field.name != "status"}
-    assert written == _properties(_schema("Delivered"))

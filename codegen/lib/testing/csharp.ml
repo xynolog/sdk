@@ -89,6 +89,7 @@ let record records name =
          else [ Public; Sealed; Partial ]);
       kind = Record;
       name = r.name;
+      generics = [];
       params = Some positional;
       base = None;
       body = (match initialized with [] -> None | p -> Some (Packed, p));
@@ -104,6 +105,7 @@ let faults (s : T.t) =
       modifiers = [ Public; Closed ];
       kind = Record;
       name = "FaultAction";
+      generics = [];
       params = None;
       base = None;
       body =
@@ -118,6 +120,7 @@ let faults (s : T.t) =
                        modifiers = [ Public; Sealed ];
                        kind = Record;
                        name = f.name;
+                       generics = [];
                        params =
                          (match f.holds with
                          | [] -> None
@@ -152,6 +155,7 @@ let kit (s : T.t) =
       modifiers = [ Internal; Static ];
       kind = Class;
       name = "TestingKit";
+      generics = [];
       params = None;
       base = None;
       body =

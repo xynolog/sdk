@@ -1,13 +1,6 @@
 import Foundation
 import Synchronization
 
-public struct SearchState<Result: Sendable>: Sendable {
-  public let results: [Result]
-  public let isSearching: Bool
-}
-
-extension SearchState: Encodable where Result: Encodable {}
-
 /// Debounces a query and follows successive answers until the next search starts.
 public final class SearchPipeline<Result: Sendable>: StateUnit {
   private struct Work: Sendable {

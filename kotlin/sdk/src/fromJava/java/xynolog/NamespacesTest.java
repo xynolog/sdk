@@ -37,7 +37,6 @@ import xynolog.testing.RequestLogEntry;
 import xynolog.testing.StubGateway;
 import xynolog.testing.TestClient;
 import xynolog.transport.Carried;
-import xynolog.transport.Delivered;
 import xynolog.transport.Events;
 import xynolog.transport.Frame;
 import xynolog.transport.Heard;
@@ -46,6 +45,7 @@ import xynolog.types.BeckonSparkleEvent;
 import xynolog.types.BindInitiateCommand;
 import xynolog.types.BrowseDirectoryRequestSort;
 import xynolog.types.CreateAnnotationRequest;
+import xynolog.types.Delivered;
 import xynolog.types.GatherResourceOptions;
 import xynolog.types.GatheredContext;
 import xynolog.types.JobFailCommand;
@@ -118,8 +118,8 @@ final class NamespacesTest {
 
     /** What a typed read heard, as the frame it is: a refusal fails the test. */
     private static <P> Delivered<P> delivered(Heard<P> heard) {
-        if (heard instanceof Delivered<P> frame) {
-            return frame;
+        if (heard instanceof Heard.Delivered<P> read) {
+            return read.getFrame();
         }
         throw new AssertionError("refused: " + heard);
     }

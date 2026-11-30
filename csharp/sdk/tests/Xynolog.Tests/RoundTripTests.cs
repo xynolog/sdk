@@ -107,6 +107,8 @@ public sealed class RoundTripTests
     {
         var models = typeof(ConformanceCase).Assembly.GetTypes()
             .Where(type => type.Namespace == "Xynolog.Types" && type.GetCustomAttribute<WireObjectAttribute>() is not null)
+            // A generic model holds JSON where its parameters stand.
+            .Select(type => type.IsGenericTypeDefinition ? type.MakeGenericType([.. type.GetGenericArguments().Select(_ => typeof(JsonElement))]) : type)
             .ToArray();
         var written = 0;
         var refused = 0;
