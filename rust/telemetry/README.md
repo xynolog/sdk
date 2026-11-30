@@ -100,8 +100,9 @@ Xynolog's terms, and names no span, kind or attribute of its own:
 let created = content_put("image/png", 256, upload).await;
 ```
 
-`active_trace()` is the trace context of the span that is running, as the
-SDK's `TraceCarrier`: what a transport puts on what it sends. `bus_recv`
+The SDK's `xynolog::trace::active_trace()` is the trace context of the span
+that is running, as a `TraceCarrier`: what a transport puts on what it
+sends. `bus_recv`
 answers the trace that the work done for a frame continues.
 
 A transport depends on this crate and on no OpenTelemetry crate.
@@ -111,14 +112,16 @@ A transport depends on this crate and on no OpenTelemetry crate.
 Xynolog's own services state spans of their own, the rows of the service
 telemetry table
 ([telemetry.json](https://github.com/xynolog/protocol/blob/main/specs/src/service-telemetry/telemetry.json)), over
-four more functions:
+two more functions:
 
 | Function | |
 |---|---|
 | `in_span`, `in_span_now` | Run work in a span |
-| `continued` | A caller's trace, as the parent of what is done for it |
-| `continuing` | Run work in the trace a frame arrived in |
 | `on_the_bus` | The attributes a span or a count of the bus carries |
+
+A caller's trace, as the parent of what is done for it, is the SDK's
+`xynolog::trace::continued`; running work in the trace a frame arrived in is
+`xynolog::trace::continuing`.
 
 ## The other crates
 

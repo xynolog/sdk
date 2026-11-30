@@ -76,13 +76,23 @@ the coming release's, and gathers its changes as they land.
 ### Changed
 
 - **Breaking:** A claimed job whose params are not its job type's is
-  refused: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
+  never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
   it at once with `job:fail`, as `Deterministic`, with "the params of a
   `<jobType>` job are not `<schema>`'s: " and the first fault as its error.
   It sends no `job:start`, hands the job to no one, and claims again
   (Protocol's WORKER-CONTRACT R3). A `yield` job's `annotation_id` is read
   from its `GenerationJobParams`, not from a `context` member by name.
+- **Breaking:** `continued`, `continuing` and `active_trace` are the SDK's
+  own, in `xynolog::trace`, as Go's, Kotlin's and Python's are;
+  `xynolog_telemetry` no longer has them. The `xynolog` crate depends on the
+  OpenTelemetry API (`opentelemetry`, its traces only) for them.
+  `FaultyTransport` emits each frame in the trace of the span it was sent
+  from, as a wire transport does. The `job:fail` that `Claims` sends
+  itself, for a job whose params are not its job type's, a job held when
+  its worker stops, or one dropped unsettled, is sent in the trace the
+  job's reply arrived in, as every message a job sends is (Protocol's
+  WORKER-CONTRACT T1). It was sent in no trace.
 - **Breaking:** `Bus` is typed alone. `Bus::emit_on` and `Bus::frames_on`
   are gone: a channel named at run time is emitted on and read with the
   transport's own `emit` and `frames`. `Bus::request_of` is

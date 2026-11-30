@@ -358,8 +358,11 @@ builders to the same answers.
   claim's: a `TraceCarrier` (`traceparent`, and `tracestate` when there is
   one), or `None` for a reply that arrived in none. A worker that exports
   telemetry runs the job in it with one call,
-  `xynolog_telemetry::continuing(job.trace(), work).await`, and the spans
+  `xynolog::trace::continuing(job.trace(), work).await`, and the spans
   `work` opens, and what the job sends from inside it, continue that trace.
+  The failures `Claims` sends for the job itself, when its params are not
+  its job type's, when the worker stops while holding it, or when it is
+  dropped unsettled, are in that trace too, whoever stopped or dropped it.
   The carrier is a value: it can be handed to whatever else the worker
   starts for the job.
 - **`claims.vitals()`** is what the worker can say of itself: when it last

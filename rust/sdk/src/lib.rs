@@ -74,6 +74,7 @@ pub mod storage;
 pub mod testing;
 mod text_offsets;
 pub mod timing;
+pub mod trace;
 pub mod transport;
 pub mod types;
 

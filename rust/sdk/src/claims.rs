@@ -65,6 +65,7 @@ use crate::locked;
 use crate::required::read_as;
 use crate::rfc3339::to_the_millisecond;
 use crate::timing::{HELD_JOB_STALL, HELD_JOB_STALL_CHECK, JOB_CLAIM_TIMEOUT, MARK_COMMIT_TIMEOUT};
+use crate::trace::continuing;
 use crate::transport::{Events, Transport};
 use crate::types::{
     Annotation, AnnotationId, BrowseAnnotationRequest, ClaimOptions, ClaimRefusal,
@@ -362,10 +363,9 @@ impl Inner {
             return;
         }
         let failed = holding.fail(error, JobFailure::default());
-        let _ = self
-            .wire
-            .emit::<JobFail>(&failed, Envelope::default())
-            .await;
+        // In the job's trace, whoever stopped or dropped it (T1).
+        let sending = self.wire.emit::<JobFail>(&failed, Envelope::default());
+        let _ = continuing(holding.trace.as_ref(), sending).await;
         self.released(holding, false);
     }
 
@@ -1013,10 +1013,9 @@ async fn claim_next(inner: Arc<Inner>) -> ClaimOutcome {
                             error,
                         )
                     };
-                    let _ = inner
-                        .wire
-                        .emit::<JobFail>(&failed, Envelope::default())
-                        .await;
+                    // In the job's trace, as every message the job sends is (T1).
+                    let sending = inner.wire.emit::<JobFail>(&failed, Envelope::default());
+                    let _ = continuing(claimed.trace.as_ref(), sending).await;
                     ClaimOutcome::Failed
                 }
             }

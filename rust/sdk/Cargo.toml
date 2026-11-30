@@ -35,6 +35,8 @@ futures-core.workspace = true
 getrandom = { workspace = true, features = ["sys_rng"] }
 # A cache's failed save, said as a warning to whichever logger the application installs.
 log.workspace = true
+# The trace a held job's reply arrived in, which what the job sends continues.
+opentelemetry = { workspace = true, features = ["trace"] }
 percent-encoding.workspace = true
 proptest = { workspace = true, optional = true }
 # The random source a caller gives, which every jitter draws from.
@@ -53,8 +55,8 @@ windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Securit
 
 [dev-dependencies]
 base64.workspace = true
-# The claims tests read the trace a claim is made in, as a transport would.
-opentelemetry = { workspace = true, features = ["trace"] }
+# The claims tests read a reply's trace as a process that installed the W3C propagator does.
+opentelemetry_sdk = { workspace = true, features = ["trace"] }
 # This crate's own tests use its testing surface, and read text in every charset a reader decodes.
 xynolog = { path = ".", features = ["testing", "charsets"] }
 # The multi-threaded runtime is for the tests that hold a unit to the order it hears things in.

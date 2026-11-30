@@ -99,7 +99,7 @@ fn optional<T: DeserializeOwned>(args: &Arguments, name: &str) -> Result<Option<
 /// the context in which it is the current span.
 fn span_of(job: &HeldJob) -> Context {
     let trace = job.trace();
-    let within = xynolog_telemetry::continued(
+    let within = xynolog::trace::continued(
         trace.map(|trace| trace.traceparent.as_str()),
         trace.and_then(|trace| trace.tracestate.as_deref()),
     );

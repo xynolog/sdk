@@ -8,12 +8,13 @@
 //! nothing pending, and the stand-in record answers each commit and each
 //! question a commit asks.
 
-use opentelemetry::Context;
 use opentelemetry::context::FutureExt;
 use opentelemetry::trace::{SpanContext, SpanId, TraceContextExt, TraceFlags, TraceId, TraceState};
+use opentelemetry::{Context, global};
+use opentelemetry_sdk::propagation::TraceContextPropagator;
 use serde_json::{Map, Value, json};
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Once};
 use std::time::Duration;
 use xynolog::bus::reply_channels_for;
 use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
@@ -50,9 +51,6 @@ struct Queue {
     commit_refused: Mutex<Option<Value>>,
     /// The failure the record answers a question with.
     question_failed: Mutex<Option<Value>>,
-    /// Each request that reached the gateway, in order: its operation, and
-    /// the trace it was made in, which is none for one made in none.
-    made_in: Mutex<Vec<(String, Option<String>)>>,
 }
 
 /// The context of code inside a span of the trace `digit` names, as a
@@ -68,13 +66,22 @@ fn in_span(digit: char) -> Context {
     ))
 }
 
-/// The trace of the span that is current where this is called: what a
-/// transport puts on what it sends.
-fn current_trace() -> Option<String> {
-    let context = Context::current();
-    let span = context.span();
-    let within = span.span_context();
-    within.is_valid().then(|| within.trace_id().to_string())
+/// Read the W3C trace context a reply carries, and write the one a frame is
+/// sent in, as a process that installed the propagator does. Process-wide,
+/// as what a process installed is.
+fn propagating() {
+    static INSTALLED: Once = Once::new();
+    INSTALLED.call_once(|| global::set_text_map_propagator(TraceContextPropagator::new()));
+}
+
+/// The trace a reply arrives in, and its id.
+const REPLY_TRACE: &str = "0af7651916cd43dd8448eb211c80319c";
+
+fn reply_trace() -> TraceCarrier {
+    TraceCarrier {
+        traceparent: format!("00-{REPLY_TRACE}-b7ad6b7169203331-01"),
+        tracestate: None,
+    }
 }
 
 struct World {
@@ -151,6 +158,7 @@ fn world_meeting(schedule: Vec<FaultAction>) -> World {
 
 /// The same, over a transport whose stream names `channels`.
 fn world_naming(channels: &[&str], schedule: Vec<FaultAction>) -> World {
+    propagating();
     let queue = Arc::new(Queue::default());
     let offered = queue.clone();
     let transport = FaultyTransport::answering(channels, schedule, move |operation, payload| {
@@ -188,32 +196,23 @@ fn world_naming(channels: &[&str], schedule: Vec<FaultAction>) -> World {
         }
     });
     let deciding = queue.clone();
-    transport.refuse_when(move |operation, _| {
-        // Asked as the request is sent, so where the request is made is
-        // where this runs.
-        deciding
-            .made_in
-            .lock()
-            .expect("the queue")
-            .push((operation.to_owned(), current_trace()));
-        match operation {
-            "job:claim" => {
-                if let Some(refusal) = deciding.refusals.lock().expect("the queue").pop_front() {
-                    return Some(refusal);
-                }
-                deciding
-                    .offered
-                    .lock()
-                    .expect("the queue")
-                    .is_empty()
-                    .then(|| json!({ "message": "No pending job matches", "code": "none-pending" }))
+    transport.refuse_when(move |operation, _| match operation {
+        "job:claim" => {
+            if let Some(refusal) = deciding.refusals.lock().expect("the queue").pop_front() {
+                return Some(refusal);
             }
-            "mark:commit" => deciding.commit_refused.lock().expect("the record").clone(),
-            "browse:annotation-requested" => {
-                deciding.question_failed.lock().expect("the record").clone()
-            }
-            _ => None,
+            deciding
+                .offered
+                .lock()
+                .expect("the queue")
+                .is_empty()
+                .then(|| json!({ "message": "No pending job matches", "code": "none-pending" }))
         }
+        "mark:commit" => deciding.commit_refused.lock().expect("the record").clone(),
+        "browse:annotation-requested" => {
+            deciding.question_failed.lock().expect("the record").clone()
+        }
+        _ => None,
     });
     let client = create_test_client(TestClientOptions {
         transport: Some(transport.clone()),
@@ -327,16 +326,15 @@ impl World {
         self.sent("job:claim")
     }
 
-    /// The trace each request of `operation` was made in, in order: none
-    /// for one made in none.
-    fn made_in(&self, operation: &str) -> Vec<Option<String>> {
-        self.queue
-            .made_in
-            .lock()
-            .expect("the queue")
-            .iter()
-            .filter(|(made, _)| made == operation)
-            .map(|(_, trace)| trace.clone())
+    /// The trace id each frame sent on `channel` was sent in, in order: none
+    /// for one sent in none.
+    fn made_in(&self, channel: &str) -> Vec<Option<String>> {
+        self.requested(channel)
+            .into_iter()
+            .map(|frame| {
+                let traceparent = frame.trace?.traceparent;
+                traceparent.split('-').nth(1).map(str::to_owned)
+            })
             .collect()
     }
 
@@ -356,6 +354,22 @@ impl World {
             .into_iter()
             .filter(|frame| frame.bus_frame.channel == channel)
             .collect()
+    }
+
+    /// Answer the first `job:claim` by hand with `job`, in the trace
+    /// `arrived_in`: the schedule dropped the dispatcher's own answer.
+    fn answer_first_claim(&self, job: Value, arrived_in: TraceCarrier) {
+        let claim = self.requested("job:claim").remove(0);
+        self.transport.deliver(Frame {
+            bus_frame: BusFrame {
+                channel: "job:claimed".to_owned(),
+                payload: object(json!({ "response": job })),
+                correlation_id: claim.bus_frame.correlation_id,
+                scope: None,
+            },
+            trace: Some(arrived_in),
+            stream_id: None,
+        });
     }
 
     /// The record refuses every commit with `failure`.
@@ -2122,23 +2136,14 @@ async fn a_held_job_states_the_trace_its_reply_arrived_in_and_none_when_it_arriv
         async move { held(&claims).await }
     });
     turn().await;
-    let claim = w.requested("job:claim").remove(0);
     let arrived_in = TraceCarrier {
-        traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01".to_owned(),
         tracestate: Some("vendor=value".to_owned()),
+        ..reply_trace()
     };
-    w.transport.deliver(Frame {
-        bus_frame: BusFrame {
-            channel: "job:claimed".to_owned(),
-            payload: object(
-                json!({ "response": running("job-1", "mark", json!({}), highlighting()) }),
-            ),
-            correlation_id: claim.bus_frame.correlation_id,
-            scope: None,
-        },
-        trace: Some(arrived_in.clone()),
-        stream_id: None,
-    });
+    w.answer_first_claim(
+        running("job-1", "mark", json!({}), highlighting()),
+        arrived_in.clone(),
+    );
     let first = reading.await.expect("the reader");
     assert_eq!(first.trace(), Some(&arrived_in));
 
@@ -2151,4 +2156,76 @@ async fn a_held_job_states_the_trace_its_reply_arrived_in_and_none_when_it_arriv
         "its reply arrived in no trace: it is not in that of the job settled before it"
     );
     finish(second).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_job_whose_params_are_not_its_job_types_is_failed_in_the_trace_its_reply_arrived_in() {
+    let w = world_meeting(vec![FaultAction::DropReply, FaultAction::Deliver]);
+    let claims = Arc::new(w.claims(everything()));
+    let reading = tokio::spawn({
+        let claims = claims.clone();
+        async move { held(&claims).await }
+    });
+    turn().await;
+    w.offer(running("job-2", "mark", json!({}), highlighting()));
+    w.answer_first_claim(
+        running(
+            "job-1",
+            "mark",
+            json!({}),
+            json!({ "motivation": "highlighting", "density": "many" }),
+        ),
+        reply_trace(),
+    );
+
+    let job = reading.await.expect("the reader");
+    assert_eq!(job.record().job_id.as_str(), "job-2");
+    assert_eq!(w.made_in("job:fail"), [Some(REPLY_TRACE.to_owned())]);
+    assert_eq!(
+        w.made_in("job:claim"),
+        [None, None],
+        "the claim after the failure is in no trace"
+    );
+    finish(job).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_job_its_worker_stops_holding_is_failed_in_its_own_trace_not_the_stoppers() {
+    let w = world_meeting(vec![FaultAction::DropReply]);
+    let claims = Arc::new(w.claims(everything()));
+    let reading = tokio::spawn({
+        let claims = claims.clone();
+        async move { held(&claims).await }
+    });
+    turn().await;
+    w.answer_first_claim(
+        running("job-1", "mark", json!({}), highlighting()),
+        reply_trace(),
+    );
+    let _job = reading.await.expect("the reader");
+
+    claims.stop().with_context(in_span('9')).await;
+
+    assert_eq!(w.made_in("job:fail"), [Some(REPLY_TRACE.to_owned())]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_job_dropped_unsettled_is_failed_in_its_own_trace() {
+    let w = world_meeting(vec![FaultAction::DropReply]);
+    let claims = Arc::new(w.claims(everything()));
+    let reading = tokio::spawn({
+        let claims = claims.clone();
+        async move { held(&claims).await }
+    });
+    turn().await;
+    w.answer_first_claim(
+        running("job-1", "mark", json!({}), highlighting()),
+        reply_trace(),
+    );
+    let job = reading.await.expect("the reader");
+
+    async move { drop(job) }.with_context(in_span('9')).await;
+    turn().await;
+
+    assert_eq!(w.made_in("job:fail"), [Some(REPLY_TRACE.to_owned())]);
 }
