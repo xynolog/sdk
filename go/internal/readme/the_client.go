@@ -30,13 +30,13 @@ func Annotate(ctx context.Context, client *xynolog.Client, resource api.Resource
 			return err
 		}
 		switch event := event.(type) {
-		case xynolog.JobCreated:
+		case api.JobEventCreated[api.MarkJobCompleteCommand]:
 			fmt.Println("to cancel it:", event.Data.JobId) // what client.Job.Cancel names
-		case xynolog.JobProgressed:
+		case api.JobEventProgress[api.MarkJobCompleteCommand]:
 			fmt.Println(event.Data.Percentage)
-		case xynolog.JobAttemptFailed:
+		case api.JobEventFailed[api.MarkJobCompleteCommand]:
 			fmt.Println("trying again after:", event.Data.Error)
-		case xynolog.JobCompleted[api.MarkJobCompleteCommand]:
+		case api.JobEventComplete[api.MarkJobCompleteCommand]:
 			fmt.Println(event.Data.Result)
 		}
 	}

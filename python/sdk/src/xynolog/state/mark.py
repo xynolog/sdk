@@ -41,7 +41,7 @@ from xynolog.client import XynologClient
 from xynolog.errors import XynologError
 from xynolog.events import Events
 from xynolog.identifiers import JobId, ResourceId
-from xynolog.namespaces.follow import Delegation, JobAttemptFailed, JobCompleted, JobCreated, JobProgressed, JobRefused
+from xynolog.namespaces.follow import Delegation
 from xynolog.state._jobs import cancelled
 from xynolog.state._tasks import Tasks
 from xynolog.state_unit import StateUnit
@@ -51,6 +51,11 @@ from xynolog.types import (
     AnnotationTarget,
     CreateAnnotationRequest,
     FrameRefusal,
+    JobEventComplete,
+    JobEventCreated,
+    JobEventFailed,
+    JobEventProgress,
+    JobEventRefused,
     JobProgress,
     MarkDelegateTimeoutEvent,
     MarkJobCompleteCommand,
@@ -209,15 +214,15 @@ class MarkStateUnit(StateUnit):
                     break
                 coming = asyncio.ensure_future(anext(events))
                 # A frame refused names no job: it is no word of this one, and the silence goes on being counted.
-                if not isinstance(event, JobRefused):
+                if not isinstance(event, JobEventRefused):
                     quiet_at = loop.time() + silence
                 match event:
-                    case JobCreated(data=job):
+                    case JobEventCreated(data=job):
                         self._job_id.set(job.job_id)
                         created = job.job_id
-                    case JobProgressed(data=progress):
+                    case JobEventProgress(data=progress):
                         self._progress.set(progress)
-                    case JobAttemptFailed() | JobRefused() | JobCompleted():
+                    case JobEventFailed() | JobEventRefused() | JobEventComplete():
                         # An attempt that will be tried again, a frame refused, or the completion, which the end follows.
                         pass
         except XynologError as error:

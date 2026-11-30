@@ -303,6 +303,7 @@ let timings (entries : Timing.Table.t) =
       (S.Enum
          {
            name = "Timings";
+           generics = [];
            inherits = [];
            layout = S.Lines;
            members =
@@ -375,6 +376,7 @@ let control_answers (codes : Error_codes.Table.t) =
       (S.Enum
          {
            name = "ControlRpcCode";
+           generics = [];
            inherits = [];
            layout = S.Lines;
            members =
@@ -1015,7 +1017,8 @@ let channels models ~shapes (registry : Tables.Bus_registry.t) =
   then refuse "channel delivered both scoped and everywhere";
   let enum n members =
     decl [ "public" ]
-      (S.Enum { name = n; inherits = []; layout = S.Lines; members })
+      (S.Enum
+         { name = n; generics = []; inherits = []; layout = S.Lines; members })
   in
   let limits_decl =
     decl [ "public"; "static" ]
@@ -1478,6 +1481,7 @@ let control models (spec : Spec.t) =
       (S.Enum
          {
            name = "Control";
+           generics = [];
            inherits = [];
            layout = S.Lines;
            members = methods @ notifications;

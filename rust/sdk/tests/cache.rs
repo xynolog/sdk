@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::oneshot;
 use tokio_stream::wrappers::WatchStream;
-use xynolog::cache::{Cache, CachePersister, CacheState, StoragePersister};
+use xynolog::cache::{Cache, CachePersister, StoragePersister};
 use xynolog::errors::{BusRequestError, BusRequestErrorCode, XynologError};
 use xynolog::state_unit::StateUnit;
 use xynolog::storage::{InMemorySessionStorage, SessionStorage};
@@ -24,7 +24,7 @@ use xynolog::testing::axioms::{
 };
 use xynolog::timing::{MAX_STORED_BYTES_COUNT, SAVE_DEBOUNCE};
 use xynolog::transport::BoxFuture;
-use xynolog::types::{ResourceDescriptor, ResourceId};
+use xynolog::types::{CacheState, ResourceDescriptor, ResourceId};
 
 type Answer = Result<String, XynologError>;
 
@@ -116,7 +116,9 @@ fn key(name: &str) -> String {
 }
 
 fn ready(value: &str) -> CacheState<String> {
-    CacheState::Ready(value.to_owned())
+    CacheState::Ready {
+        value: value.to_owned(),
+    }
 }
 
 /// A patch that appends `+<part>` to a value.
@@ -137,8 +139,8 @@ fn read(
 /// What a failed state says failed; none for a state that has not failed.
 fn failure<T>(state: &CacheState<T>) -> Option<String> {
     match state {
-        CacheState::Failed(failure) => Some(failure.to_string()),
-        CacheState::Pending | CacheState::Ready(_) => None,
+        CacheState::Failed { error: failure } => Some(failure.to_string()),
+        CacheState::Pending | CacheState::Ready { .. } => None,
     }
 }
 
@@ -451,7 +453,7 @@ async fn b13a_the_answer_of_a_fetch_a_removal_let_go_of_is_not_written() {
         &key("a"),
         XynologError::from(BusRequestError::new(BusRequestErrorCode::NotFound, "gone")).into(),
     );
-    let CacheState::Failed(gone) = holds(&mut observer).await else {
+    let CacheState::Failed { error: gone } = holds(&mut observer).await else {
         panic!("the removed key is failed");
     };
     assert_eq!(
@@ -684,7 +686,10 @@ async fn b13b_b20_a_patch_to_a_key_with_neither_a_value_nor_a_fetch_does_nothing
     assert!(!cache.known(&key("unheld")));
 
     let mut failed = cache.observe(&key("failed"));
-    assert!(matches!(holds(&mut failed).await, CacheState::Failed(_)));
+    assert!(matches!(
+        holds(&mut failed).await,
+        CacheState::Failed { .. }
+    ));
     cache.patch(&key("failed"), change);
     assert!(
         tokio::time::timeout(Duration::from_millis(1), next(&mut failed))
@@ -728,7 +733,10 @@ async fn invalidate_all_asks_again_for_each_key_it_knows_a_failed_one_included()
     service.then(Err(refused("down")));
     service.then(Err(refused("down")));
     let mut failed = cache.observe(&key("b"));
-    assert!(matches!(holds(&mut failed).await, CacheState::Failed(_)));
+    assert!(matches!(
+        holds(&mut failed).await,
+        CacheState::Failed { .. }
+    ));
     let before = service.asked();
 
     cache.invalidate_all();
@@ -871,7 +879,9 @@ async fn b14_b15_any_failure_of_a_fetch_is_the_keys_after_one_retry() {
     let mut observer = cache.observe(&key("a"));
 
     match holds(&mut observer).await {
-        CacheState::Failed(failure) => assert!(failure.downcast_ref::<Unreadable>().is_some()),
+        CacheState::Failed { error: failure } => {
+            assert!(failure.downcast_ref::<Unreadable>().is_some())
+        }
         other => panic!("the key was to fail, not be {other:?}"),
     }
     assert_eq!(*asked.lock().expect("asked"), 2);
@@ -891,7 +901,10 @@ async fn b15_an_observer_arriving_at_a_failed_key_starts_over_and_the_one_presen
     service.then(Err(refused("down")));
     let cache = service.cache();
     let mut present = cache.observe(&key("a"));
-    assert!(matches!(holds(&mut present).await, CacheState::Failed(_)));
+    assert!(matches!(
+        holds(&mut present).await,
+        CacheState::Failed { .. }
+    ));
 
     let answer = service.hold();
     let mut arriving = cache.observe(&key("a"));
@@ -935,7 +948,10 @@ async fn b15_invalidate_returns_a_failed_key_to_pending_and_a_value_moves_it_str
     service.then(Err(refused("down")));
     let cache = service.cache();
     let mut observer = cache.observe(&key("a"));
-    assert!(matches!(holds(&mut observer).await, CacheState::Failed(_)));
+    assert!(matches!(
+        holds(&mut observer).await,
+        CacheState::Failed { .. }
+    ));
 
     let answer = service.hold();
     cache.invalidate(&key("a"));
@@ -944,7 +960,10 @@ async fn b15_invalidate_returns_a_failed_key_to_pending_and_a_value_moves_it_str
         .send(Err(refused("down")))
         .expect("the fetch is waiting");
     service.then(Err(refused("down")));
-    assert!(matches!(holds(&mut observer).await, CacheState::Failed(_)));
+    assert!(matches!(
+        holds(&mut observer).await,
+        CacheState::Failed { .. }
+    ));
 
     // A value written to a failed key: ready, with no pending between.
     cache.set(&key("a"), key("written"));
@@ -958,7 +977,10 @@ async fn b15_a_one_shot_read_that_succeeds_ends_the_failure_for_everyone() {
     service.then(Err(refused("down")));
     let cache = service.cache();
     let mut observer = cache.observe(&key("a"));
-    assert!(matches!(holds(&mut observer).await, CacheState::Failed(_)));
+    assert!(matches!(
+        holds(&mut observer).await,
+        CacheState::Failed { .. }
+    ));
 
     assert_eq!(read(cache.fetch(&key("a")).await), Ok(key("a-v3")));
     assert_eq!(next(&mut observer).await, Some(ready("a-v3")));

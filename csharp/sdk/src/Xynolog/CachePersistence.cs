@@ -604,7 +604,7 @@ internal sealed class KeptQuery<TKey, T> : IKeptQuery where TKey : notnull
         foreach (var (id, query) in cache.Snapshot())
         {
             if (query.CurrentValue is not { } ready) continue;
-            var text = JsonSerializer.Serialize(ready.Value);
+            var text = JsonSerializer.Serialize(ready.Value.Value);
             held.Add((id, stamps.TryGetValue(id, out var prior) && prior.Text == text ? prior : new Stamp(text, now)));
         }
         var oldestFirst = held.OrderBy(entry => entry.Stamp.At).ToArray();

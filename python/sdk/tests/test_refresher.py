@@ -30,7 +30,6 @@ from kb import (
 )
 from pydantic import JsonValue
 
-from xynolog.cache import CacheState, Failed, Pending, Ready
 from xynolog.cached import Cached
 from xynolog.channels import BRIDGED_CHANNELS, CHANNELS, RESOURCE_SCOPED_CHANNELS
 from xynolog.client import ClientTiming, XynologClient
@@ -48,7 +47,7 @@ from xynolog.refresh import (
 )
 from xynolog.testing import ContentCall, FaultyTransport, GetAnnotations, InMemoryContent, StubGateway
 from xynolog.transport import Frame
-from xynolog.types import Annotation, FrameRefusal
+from xynolog.types import Annotation, CacheState, CacheStateFailed, CacheStatePending, CacheStateReady, FrameRefusal
 
 type Client = XynologClient[FaultyTransport]
 
@@ -67,7 +66,7 @@ def world(window_ms: int = WINDOW_MS, *, answered: bool = True) -> tuple[Client,
 async def watched[T](held: AsyncExitStack, query: Cached[T]) -> AsyncIterator[CacheState[T]]:
     """A watcher of `query`, which has its value."""
     live = await held.enter_async_context(query)
-    while not isinstance(await soon(anext(live)), Ready):
+    while not isinstance(await soon(anext(live)), CacheStateReady):
         pass
     return live
 
@@ -162,12 +161,12 @@ def test_each_row_of_the_refresh_table_does_what_it_states_to_what_is_held(trigg
             written = Annotation.model_validate(annotation(ANNOTATION, RESOURCE, modified="2026-10-06T01:00:00.000Z"))
             if "annotation" in row.writes:
                 # The event carried the annotation: it is the value, and nobody was asked.
-                assert await soon(anext(one)) == Ready(written)
+                assert await soon(anext(one)) == CacheStateReady(status="ready", value=written)
             if "annotations" in row.writes:
-                assert await soon(anext(listed)) == Ready([written])
+                assert await soon(anext(listed)) == CacheStateReady(status="ready", value=[written])
             if "annotation" in row.removes:
                 state = await soon(anext(one))
-                assert isinstance(state, Failed)
+                assert isinstance(state, CacheStateFailed)
                 assert isinstance(state.error, BusRequestError)
                 assert state.error.code == "bus.not-found"
             assert set(row.writes) <= {"annotation", "annotations"}
@@ -285,11 +284,11 @@ def test_b20_a_key_that_is_failed_or_being_fetched_is_held() -> None:
         transport.refuse_when(refusing("browse:events-requested"))
         async with client, AsyncExitStack() as held:
             failing = await held.enter_async_context(client.browse.events(RESOURCE))
-            assert await soon(anext(failing)) == Pending()
-            assert isinstance(await soon(anext(failing)), Failed)
+            assert await soon(anext(failing)) == CacheStatePending(status="pending")
+            assert isinstance(await soon(anext(failing)), CacheStateFailed)
             assert len(asked_for(transport, "browse:events-requested")) == 2
             transport.deliver(event("mark:added"))
-            assert await soon(anext(failing)) == Pending()
+            assert await soon(anext(failing)) == CacheStatePending(status="pending")
             await turns(20)
             # Asked again, and once more when that failed.
             assert len(asked_for(transport, "browse:events-requested")) == 4
@@ -350,8 +349,8 @@ def test_an_event_that_leaves_out_a_member_its_row_names_names_none_there() -> N
             assert await asked_after(transport, content, unnamed) == expected(row.refetches, row.reach)
             # The next it is told is the annotation an event carries, and not that it is gone.
             transport.deliver(event("mark:body-updated", "enriched"))
-            assert await soon(anext(one)) == Ready(
-                Annotation.model_validate(annotation(ANNOTATION, RESOURCE, modified="2026-10-06T01:00:00.000Z"))
+            assert await soon(anext(one)) == CacheStateReady(
+                status="ready", value=Annotation.model_validate(annotation(ANNOTATION, RESOURCE, modified="2026-10-06T01:00:00.000Z"))
             )
 
     run(scenario())
@@ -368,12 +367,12 @@ def test_b13_only_a_stream_that_left_open_and_returned_has_reopened() -> None:
         async with client, AsyncExitStack() as held:
             # Its first opening is no reopening: nothing was missed. What was watched before it waits for it, and asks once.
             live = await held.enter_async_context(client.browse.entity_types())
-            assert await soon(anext(live)) == Pending()
+            assert await soon(anext(live)) == CacheStatePending(status="pending")
             transport.set_state("connecting")
             await turns()
             assert asked() == 0
             transport.set_state("open")
-            assert await soon(anext(live)) == Ready(["Person"])
+            assert await soon(anext(live)) == CacheStateReady(status="ready", value=["Person"])
             await turns()
             assert asked() == 1
 
@@ -407,12 +406,12 @@ def test_b13b_an_event_that_carries_an_annotation_writes_it_where_it_was_or_at_t
             added["annotation"] = annotation("ann-new", RESOURCE, modified="2026-10-06T02:00:00.000Z")
             transport.deliver(Frame(channel="mark:body-updated", payload=added, scope=RESOURCE))
             state = await soon(anext(listed))
-            assert isinstance(state, Ready)
+            assert isinstance(state, CacheStateReady)
             assert [(each.id, each.modified) for each in state.value] == [(ANNOTATION, None), ("ann-new", "2026-10-06T02:00:00.000Z")]
             # One it holds is replaced where it was.
             transport.deliver(event("mark:body-updated", "enriched"))
             state = await soon(anext(listed))
-            assert isinstance(state, Ready)
+            assert isinstance(state, CacheStateReady)
             assert [(each.id, each.modified) for each in state.value] == [
                 (ANNOTATION, "2026-10-06T01:00:00.000Z"),
                 ("ann-new", "2026-10-06T02:00:00.000Z"),
@@ -423,7 +422,7 @@ def test_b13b_an_event_that_carries_an_annotation_writes_it_where_it_was_or_at_t
             # The annotation it carried is the value of that annotation's own query, though nobody had asked for it.
             one = await held.enter_async_context(client.browse.annotation(RESOURCE, ANNOTATION))
             state_of_one = await soon(anext(one))
-            assert isinstance(state_of_one, Ready)
+            assert isinstance(state_of_one, CacheStateReady)
             assert state_of_one.value.modified == "2026-10-06T01:00:00.000Z"
             await turns(20)
             assert len(transport.emitted) == before
@@ -444,7 +443,7 @@ def test_b13b_an_event_that_carries_an_annotation_writes_it_where_it_was_or_at_t
             await turns(20)
             assert len(transport.emitted) == before
             unheld = await held.enter_async_context(client.browse.annotations(OTHER))
-            assert await soon(anext(unheld)) == Pending()
+            assert await soon(anext(unheld)) == CacheStatePending(status="pending")
 
     run(scenario())
 
@@ -459,7 +458,7 @@ def test_b13a_an_annotation_that_is_gone_ends_as_not_found_and_its_next_watcher_
             transport.deliver(event("mark:delete-ok", of=ELSEWHERE))
             transport.deliver(event("mark:delete-ok"))
             state = await soon(anext(one))
-            assert isinstance(state, Failed)
+            assert isinstance(state, CacheStateFailed)
             assert isinstance(state.error, BusRequestError)
             assert (state.error.code, str(state.error)) == ("bus.not-found", f"Annotation {ANNOTATION} was removed")
             await turns(20)
@@ -467,7 +466,7 @@ def test_b13a_an_annotation_that_is_gone_ends_as_not_found_and_its_next_watcher_
 
             # Which resource it was of is kept, so the request an arriving watcher makes can name it.
             await held.enter_async_context(client.browse.annotation(RESOURCE, ANNOTATION))
-            assert await soon(anext(one)) == Pending()
+            assert await soon(anext(one)) == CacheStatePending(status="pending")
             await turns()
             assert asked_for(transport, "browse:annotation-requested")[-1].payload == {"resourceId": RESOURCE, "annotationId": ANNOTATION}
 
@@ -556,7 +555,7 @@ def test_closing_a_client_ends_every_querys_watcher_and_fails_every_read_still_w
             async with client:
                 watching = [await held.enter_async_context(query) for query in everything(client)]
                 for live in watching:
-                    assert await soon(anext(live)) == Pending()
+                    assert await soon(anext(live)) == CacheStatePending(status="pending")
                 reads = [asyncio.ensure_future(query.fresh()) for query in everything(client)]
                 await turns()
             for live in watching:

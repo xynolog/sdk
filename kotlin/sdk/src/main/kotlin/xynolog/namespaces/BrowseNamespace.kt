@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.runningFold
 import xynolog.OptionDefaults
 import xynolog.bus.Operations
 import xynolog.cache.Cache
-import xynolog.cache.CacheState
 import xynolog.cache.Cached
 import xynolog.cache.Keyed
 import xynolog.cache.Source
@@ -24,7 +23,6 @@ import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
 import xynolog.registry.WHOLE_KEY
 import xynolog.resources.decodeRepresentation
-import xynolog.transport.ContentStream
 import xynolog.transport.ContentTransport
 import xynolog.transport.ResourceHold
 import xynolog.types.AnchorRect
@@ -41,6 +39,7 @@ import xynolog.types.BrowseKbRequest
 import xynolog.types.BrowseResourceOpenEvent
 import xynolog.types.BrowseResourceViewedEvent
 import xynolog.types.BrowseResourcesRequest
+import xynolog.types.CacheState
 import xynolog.types.EngineEntry
 import xynolog.types.EngineLimits
 import xynolog.types.EngineWithLimits
@@ -51,6 +50,7 @@ import xynolog.types.KbDescription
 import xynolog.types.ListResourcesResponse
 import xynolog.types.ResourceDescriptor
 import xynolog.types.ResourceRepresentation
+import xynolog.types.ResourceRepresentationStream
 import xynolog.types.TagSchema
 import java.util.concurrent.CompletableFuture
 
@@ -170,11 +170,11 @@ public class BrowseNamespace internal constructor(private val links: Links, priv
     public fun resourceRepresentationFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = links.future { resourceRepresentation(resourceId) }
 
     /** The same, as they arrive. */
-    public suspend fun resourceRepresentationStream(resourceId: ResourceId): ContentStream = content.getBinaryStream(resourceId)
+    public suspend fun resourceRepresentationStream(resourceId: ResourceId): ResourceRepresentationStream = content.getBinaryStream(resourceId)
 
     /** `resourceRepresentationStream`, for Java. */
     @JvmExposeBoxed
-    public fun resourceRepresentationStreamFuture(resourceId: ResourceId): CompletableFuture<ContentStream> = links.future { resourceRepresentationStream(resourceId) }
+    public fun resourceRepresentationStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = links.future { resourceRepresentationStream(resourceId) }
 
     /** A resource's events, each with who it is attributed to, asked for now. */
     public suspend fun resourceEvents(resourceId: ResourceId): List<AttributedEvent> =

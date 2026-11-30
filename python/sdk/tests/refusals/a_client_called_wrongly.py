@@ -7,7 +7,7 @@ from xynolog.channels import BECKON_FOCUS, MARK_ADDED
 from xynolog.client import XynologClient
 from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, ResourceId
-from xynolog.namespaces.follow import Delegation, JobCompleted, JobEvent, JobProgressed
+from xynolog.namespaces.follow import Delegation
 from xynolog.operations import MARK_DELETE
 from xynolog.types import (
     Annotation,
@@ -17,6 +17,9 @@ from xynolog.types import (
     GenerationJobParams,
     HighlightingJobParams,
     JobDeclined,
+    JobEvent,
+    JobEventComplete,
+    JobEventProgress,
     MarkDeleteCommand,
     MarkJobCompleteCommand,
     MarkSubmitEvent,
@@ -123,9 +126,9 @@ def a_refused_frame_left_unhandled(heard: Heard[BeckonFocusEvent]) -> str:
 
 def a_job_s_event_left_unhandled(event: JobEvent[MarkJobCompleteCommand]) -> str:
     match event:
-        case JobCompleted():
+        case JobEventComplete():
             return "complete"
-        case JobProgressed():
+        case JobEventProgress():
             return "progress"
         case _:
             assert_never(event)  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]

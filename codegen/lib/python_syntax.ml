@@ -60,6 +60,8 @@ type stmt =
   | Alias of {
       about : comment;
       name : string;
+      params : (string * expr option) list;
+          (** Its type parameters, each with the type it is bound by, if any. *)
       value : expr;
       doc : docstring option;
     }
@@ -123,7 +125,8 @@ let strings ?magic texts =
 let assign ?(about = []) ?annotation ?value ?doc target =
   Assign { about; target; annotation; value; doc }
 
-let alias ?(about = []) ?doc name value = Alias { about; name; value; doc }
+let alias ?(about = []) ?(params = []) ?doc name value =
+  Alias { about; name; params; value; doc }
 
 (* A class's field: its name and type, a default when it has one, and what
    it is, as a docstring under it. *)
@@ -134,10 +137,10 @@ let field ?doc ?default name type_ =
 
 (* A frozen dataclass of [fields], as the SDK's rows are: built by keyword,
    never changed, and closed to subclasses. *)
-let frozen_dataclass name doc fields =
+let frozen_dataclass ?(params = []) ?doc name fields =
   Class
     {
-      params = [];
+      params;
       decorators =
         [
           Name "final";
@@ -150,9 +153,9 @@ let frozen_dataclass name doc fields =
         ];
       name;
       bases = [];
-      doc = Some (As_is doc);
+      doc;
       spacing = Packed;
-      body = fields;
+      body = (if fields = [] && doc = None then [ Pass ] else fields);
     }
 
 let is_word = function
@@ -352,6 +355,19 @@ let statement ~indent prefix value =
 
 let is_definition = function Class _ | Def _ | Property _ -> true | _ -> false
 
+(* A class's or an alias's type parameters, each with its bound. *)
+let type_params = function
+  | [] -> ""
+  | params ->
+      "["
+      ^ String.concat ", "
+          (List.map
+             (fun (param, bound) ->
+               checked param
+               ^ match bound with None -> "" | Some b -> ": " ^ flat b)
+             params)
+      ^ "]"
+
 (* An import too long for its line is one name a line, as ruff leaves it. *)
 let import ~indent = function
   | Import name -> spaces indent ^ "import " ^ checked name
@@ -399,9 +415,13 @@ let rec stmt ~indent s =
             ];
         ]
       @ Option.fold ~none:[] ~some:(docstring ~indent) d
-  | Alias { about; name; value; doc = d } ->
+  | Alias { about; name; params; value; doc = d } ->
       comment ~indent about
-      @ [ statement ~indent ("type " ^ checked name ^ " = ") value ]
+      @ [
+          statement ~indent
+            ("type " ^ checked name ^ type_params params ^ " = ")
+            value;
+        ]
       @ Option.fold ~none:[] ~some:(docstring ~indent) d
   | Return e -> [ statement ~indent "return " e ]
   | Do e -> [ statement ~indent "" e ]
@@ -419,21 +439,7 @@ let rec stmt ~indent s =
   | Class { decorators; name; params; bases; doc = d; spacing; body } ->
       List.map (fun e -> at ^ "@" ^ flat e) decorators
       @ [
-          at ^ "class " ^ checked name
-          ^ (match params with
-            | [] -> ""
-            | params ->
-                "["
-                ^ String.concat ", "
-                    (List.map
-                       (fun (param, bound) ->
-                         checked param
-                         ^
-                         match bound with
-                         | None -> ""
-                         | Some b -> ": " ^ flat b)
-                       params)
-                ^ "]")
+          at ^ "class " ^ checked name ^ type_params params
           ^ (match bases with
             | [] -> ""
             | bases -> L.flat [ bracket "(" ")" (items bases) ~sole:`Bare ])

@@ -66,6 +66,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `CacheState` is generated from Protocol's `client/types/CacheState.json`
+  (`Xynolog.Internal.Generated.CacheState`), its `Pending`, `Ready` and
+  `Failed` and its `Functor` as they were; `Xynolog.Cache` still exports it.
+  It has no JSON form, and derives `Show` and `Functor`: the `SomeException`
+  it fails with has no `Eq`.
+- `JobEvent` derives `Functor`, as every report of one type parameter does.
+- **Breaking:** `Xynolog.Content.getBinaryStream` and
+  `Xynolog.Browse.resourceRepresentationStream` hand their callback the
+  generated `ResourceRepresentationStream`, its
+  `resourceRepresentationStreamStream` and
+  `resourceRepresentationStreamContentType`, in place of the content type and
+  the stream as two arguments. `Xynolog.Types` exports it and `ByteStream`,
+  the read-once stream (`Stream (Of ByteString) IO ()`) it holds. Neither has
+  a JSON form.
 - `SearchState` is written by the models' writer, and `Xynolog.Types`
   exports it beside every other model; it reads as well as writes (`FromJSON`
   where its result is) and refuses a member the schema does not state.

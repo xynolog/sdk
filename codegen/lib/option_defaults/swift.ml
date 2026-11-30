@@ -83,6 +83,7 @@ let file (t : Table.t) =
                     S.Enum
                       {
                         name = "OptionDefaults";
+                        generics = [];
                         inherits = [];
                         layout = S.Lines;
                         members = List.map constant t;

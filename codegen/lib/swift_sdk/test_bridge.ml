@@ -1,5 +1,6 @@
 (* The Swift SDK's test bridge (swift/sdk/Tests/XynologTests/Generated/
-   TestBridge.swift): a round trip through each model by its schema's name,
+   TestBridge.swift): a round trip through each model that is ever JSON by
+   its schema's name,
    each identifier kind's checked and unchecked parse by its name, and a
    model of every way a property can be stated or absent, which the fidelity
    tests read. It is test dispatch only, and never ships in Xynolog. *)
@@ -43,11 +44,20 @@ let fixture_declaration () =
   M.generate models;
   M.declarations models
 
-(* A generic model's round trip holds JSON where its parameters stand. *)
+(* A generic model's round trip holds, where each of its parameters stands,
+   what bounds it, or JSON where nothing does. *)
 let instance (models : M.t) n =
   match (models.find n).parameters with
   | [] -> S.Named n
-  | parameters -> S.Generic (n, List.map (fun _ -> json_value) parameters)
+  | parameters ->
+      S.Generic
+        ( n,
+          List.map
+            (fun (p : Typing.parameter) ->
+              match p.bound with
+              | Some bound -> S.Named bound
+              | None -> json_value)
+            parameters )
 
 let decls ~(models : M.t) ~identifiers =
   let encoder = call (name "JSONEncoder") []
@@ -159,7 +169,9 @@ let decls ~(models : M.t) ~identifiers =
                                             ])));
                                ];
                            })
-                         models.names
+                         (List.filter
+                            (fun n -> models.wire (Typing.Named n))
+                            models.names)
                        @ [
                            {
                              S.patterns = [];
@@ -182,6 +194,7 @@ let decls ~(models : M.t) ~identifiers =
       (S.Enum
          {
            name = "BridgeFailure";
+           generics = [];
            inherits = [ S.Named "Error" ];
            layout = S.Inline;
            members =
@@ -190,7 +203,7 @@ let decls ~(models : M.t) ~identifiers =
                  (S.Case
                     {
                       name = "unknownSchema";
-                      value = S.Associated [ string_type ];
+                      value = S.Associated [ (None, string_type) ];
                     });
              ];
          })

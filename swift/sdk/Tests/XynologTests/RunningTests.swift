@@ -16,7 +16,7 @@ private struct OperationRefused: Error, Equatable {}
 @Test func delegationRejectsAMissingCompletionAndDisposesItsWork() async throws {
   let invalid = Delegation<Int>(
     Running(lifetime: Lifetime()) { _ in
-      .created(JobCreatedResultResponse(jobId: try JobId("job-1")))
+      .created(data: JobCreatedResultResponse(jobId: try JobId("job-1")))
     })
   do {
     _ = try await invalid.completed()
@@ -29,7 +29,7 @@ private struct OperationRefused: Error, Equatable {}
   let waiting = Delegation<Int>(
     Running(lifetime: Lifetime()) { _ in
       started.set(true)
-      return .complete(7)
+      return .complete(data: 7)
     })
   waiting.dispose()
   await #expect(throws: CancellationError.self) { try await waiting.completed() }

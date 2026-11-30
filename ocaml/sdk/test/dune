@@ -14,11 +14,6 @@
  (libraries xynolog alcotest))
 
 (test
- (name client_types_census)
- (modules client_types_census)
- (libraries protocol_cases xynolog yojson alcotest))
-
-(test
  (name enums_cases)
  (modules enums_cases)
  (libraries xynolog alcotest))

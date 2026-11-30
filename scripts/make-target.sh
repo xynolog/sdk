@@ -233,8 +233,8 @@ case "${1:-}" in
       swift format lint --strict --recursive .
       Scripts/census.sh
       Scripts/refusals.sh
-      find /swift-build -mindepth 1 -exec chmod a+rX {} +' --memory 4g --volume "$swift_build:/swift-build" \
-      --volume "$COVERAGE:/coverage"
+      find /swift-build -mindepth 1 -exec chmod a+rX {} +' --memory "$(sh "$ROOT/swift/scripts/container-memory.sh")" \
+      --volume "$swift_build:/swift-build" --volume "$COVERAGE:/coverage"
     coverage_reports swift lcov swift
     ;;
   test-haskell|haskell-dependencies)

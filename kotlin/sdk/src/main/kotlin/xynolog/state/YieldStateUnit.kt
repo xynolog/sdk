@@ -1,11 +1,6 @@
 package xynolog.state
 
 import xynolog.Delegation
-import xynolog.JobAttemptFailed
-import xynolog.JobCompleted
-import xynolog.JobCreated
-import xynolog.JobProgressed
-import xynolog.JobRefused
 import xynolog.StateUnit
 import xynolog.XynologClient
 import xynolog.errors.XynologError
@@ -13,6 +8,7 @@ import xynolog.identifiers.JobId
 import xynolog.transport.Variable
 import xynolog.transport.Watched
 import xynolog.types.GenerationJobParams
+import xynolog.types.JobEvent
 import xynolog.types.JobProgress
 import xynolog.types.YieldJobCompleteCommand
 import xynolog.types.YieldJobDone
@@ -80,18 +76,18 @@ public class YieldStateUnit(private val client: XynologClient, private val local
         try {
             run.collect { event ->
                 when (event) {
-                    is JobCreated -> {
+                    is JobEvent.Created -> {
                         job.set(event.data.jobId)
                         created = event.data.jobId
                     }
-                    is JobProgressed -> {
+                    is JobEvent.Progress -> {
                         progressing.set(event.data)
                         generating.set(true)
                     }
-                    is JobCompleted -> (event.data.result as? YieldJobDone)?.let(produced::set)
+                    is JobEvent.Complete -> (event.data.result as? YieldJobDone)?.let(produced::set)
                     // An attempt that failed and will be tried again, or a refused frame, which is no word of the job:
                     // the run is not over.
-                    is JobAttemptFailed, is JobRefused -> Unit
+                    is JobEvent.Failed, is JobEvent.Refused -> Unit
                 }
             }
         } catch (failure: XynologError) {

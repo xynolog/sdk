@@ -13,7 +13,7 @@ import asyncio
 import base64
 import binascii
 import sys
-from contextlib import AsyncExitStack
+from contextlib import AsyncExitStack, aclosing
 from typing import final
 
 from protocol import (
@@ -226,9 +226,10 @@ class Wire:
         return {"contentType": content.content_type, "bytes": base64.b64encode(content.data).decode()}
 
     async def get_stream(self, _: int, args: Arguments) -> JsonValue:
-        async with await self._opened().content.get_binary_stream(_resource(args, "resource")) as stream:
-            data = b"".join([piece async for piece in stream])
-        return {"contentType": stream.content_type, "bytes": base64.b64encode(data).decode()}
+        streamed = await self._opened().content.get_binary_stream(_resource(args, "resource"))
+        async with aclosing(streamed.stream) as pieces:
+            data = b"".join([piece async for piece in pieces])
+        return {"contentType": streamed.content_type, "bytes": base64.b64encode(data).decode()}
 
     async def graph(self, _: int, args: Arguments) -> JsonValue:
         return _answered(await self._opened().content.get_resource_graph(_resource(args, "resource")))
