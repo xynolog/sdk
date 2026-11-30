@@ -50,24 +50,28 @@ fi
 
 RUNTIME="$(detect_container_runtime)"
 require_protocol_pin "$ROOT" >/dev/null
+PYTHON_IMAGE=python:3.12-bookworm
 
 # Run a language's checks in its toolchain's container, on a copy of the
-# checkout laid out as the checkout is, with the Protocol bundles built.
+# checkout laid out as the checkout is, with the Protocol bundles built. The
+# repository's git directory is mounted where the host has it: a git
+# worktree's .git is a file naming its own git directory, which lies there.
 COPY=/tmp/sdk
+GIT_DIRECTORY="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)"
 in_container() {
   local image="$1" script="$2"
   shift 2
-  "$RUNTIME" run --rm --volume "$ROOT:/source:ro" --workdir /tmp "$@" "$image" \
+  "$RUNTIME" run --rm --volume "$ROOT:/source:ro" --volume "$GIT_DIRECTORY:$GIT_DIRECTORY:ro" --workdir /tmp "$@" "$image" \
     bash -euc "cp -a /source $COPY
 $script"
 }
 
 # A language's tests measure their coverage, and its container writes each
 # report into /coverage, the directory COVERAGE mounts, as its tool names the
-# sources. coverage_reports writes them into coverage/<language>/ by the
-# checkout's paths (coverage-report.py), where CI uploads them to Codecov
-# (codecov.py). A container writes its reports there flat: a directory it
-# made would be root's, and the trap could not empty it.
+# sources. coverage_reports writes them, in a container of its own, into
+# coverage/<language>/ by the checkout's paths (coverage-report.py), where CI
+# uploads them to Codecov (codecov.py). A container writes its reports there
+# flat: a directory it made would be root's, and the trap could not empty it.
 measure_coverage() {
   COVERAGE="$(mktemp -d "${TMPDIR:-/tmp}/xynolog-sdk-coverage.XXXXXX")"
   trap 'rm -rf "$COVERAGE"' EXIT
@@ -77,7 +81,9 @@ coverage_reports() {
   shift
   rm -rf "$ROOT/coverage/$language"
   mkdir -p "$ROOT/coverage/$language"
-  python3 "$ROOT/scripts/coverage-report.py" "$1" "$COVERAGE" "$ROOT/coverage/$language" "$COPY" "${@:2}"
+  "$RUNTIME" run --rm --volume "$ROOT:/source:ro" --volume "$COVERAGE:/reports:ro" \
+    --volume "$ROOT/coverage/$language:/out" "$PYTHON_IMAGE" \
+    python3 /source/scripts/coverage-report.py "$1" /reports /out "$COPY" "${@:2}"
 }
 
 # The OCaml toolchain's image, which the SDK and the generator build on, each
@@ -129,7 +135,7 @@ case "${1:-}" in
       npx tsc -p tsconfig.scripts.json
       npx tsc -p tsconfig.configs.json
       node scripts/tsconfig-census.mjs' --memory 4g
-    in_container python:3.12-bookworm '
+    in_container "$PYTHON_IMAGE" '
       # pyright is a Node program, and its Python wrapper runs the node it
       # finds on PATH.
       apt-get update -qq
@@ -141,7 +147,7 @@ case "${1:-}" in
     ;;
   test-python)
     measure_coverage
-    in_container python:3.12-bookworm '
+    in_container "$PYTHON_IMAGE" '
       # pyright is a Node program, and its Python wrapper runs the node it
       # finds on PATH.
       apt-get update -qq
@@ -171,7 +177,8 @@ case "${1:-}" in
       rustup component add llvm-tools
       cargo install --locked cargo-llvm-cov@0.9.1
       cargo llvm-cov --workspace --all-features --locked --lcov --output-path /coverage/rust.lcov
-      cargo test --doc --workspace --all-features --locked' --memory 4g --volume "$COVERAGE:/coverage"
+      cargo test --doc --workspace --all-features --locked' --memory "$(sh "$ROOT/rust/scripts/container-memory.sh")" \
+      --volume "$COVERAGE:/coverage"
     coverage_reports rust lcov rust
     ;;
   test-go)
@@ -181,7 +188,9 @@ case "${1:-}" in
       unformatted="$(gofmt -l .)"
       if [ -n "$unformatted" ]; then echo "not as gofmt writes them:"; echo "$unformatted"; exit 1; fi
       go vet ./...
-      go test -race -coverprofile=/coverage/coverage.txt -covermode=atomic ./...' \
+      # The conformance drivers are a module of their own, which ./... stops at.
+      (cd conformance && go vet ./...)
+      go test -race -coverprofile=/coverage/coverage.txt -covermode=atomic ./...' --memory 4g \
       --volume "$COVERAGE:/coverage"
     coverage_reports go go go
     ;;
