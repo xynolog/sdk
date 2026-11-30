@@ -10,6 +10,7 @@ pub struct AboutParams {
 }
 
 schema!(AboutParams);
+held!(AboutParams);
 
 /// What the launcher is. A client asks this first, to learn whether it speaks to the launcher it found.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -57,6 +58,7 @@ impl AboutResult {
 }
 
 schema!(AboutResult);
+held!(AboutResult);
 
 /// An access token, as its issuer issued it: short-lived, and what a session's transport sends as a Bearer token. Opaque to a client, which reads nothing in it but its expiry.
 pub type AccessToken = String;
@@ -102,6 +104,7 @@ member!(Agent::AgentPerson(AgentPerson));
 member!(Agent::AgentOrganization(AgentOrganization));
 member!(Agent::AgentSoftware(AgentSoftware));
 schema!(Agent);
+held!(Agent);
 
 /// An organization — the Organization branch of Agent.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -133,6 +136,7 @@ impl AgentOrganization {
 }
 
 schema!(AgentOrganization);
+held!(AgentOrganization);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -199,6 +203,7 @@ impl AgentPerson {
 }
 
 schema!(AgentPerson);
+held!(AgentPerson);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -265,6 +270,7 @@ impl AgentSoftware {
 }
 
 schema!(AgentSoftware);
+held!(AgentSoftware);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -311,6 +317,7 @@ impl AnchorMethod {
 }
 
 schema!(AnchorMethod);
+held!(AnchorMethod);
 
 /// Where a clicked annotation's element is on the viewer's screen: its rectangle in viewport pixels, as a DOM rectangle states it. A viewer's own geometry: it rides a viewer's local frames, and a frame another participant's screen receives carries none.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -334,6 +341,7 @@ pub struct AnchorRect {
 }
 
 schema!(AnchorRect);
+held!(AnchorRect);
 
 /// Text paired with the geometry that indexes it — the minimum needed to turn a range of the text, two offsets counted in Unicode code points, into a selection, or a rectangle into a quote. Whole-resource: a producer iterates page by page, but every consumer wants one map.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -345,6 +353,7 @@ pub struct AnchoredText {
 }
 
 schema!(AnchoredText);
+held!(AnchoredText);
 
 /// There is no coordinate map to serve, and WHY — the distinction a bare null could not carry.
 ///
@@ -362,6 +371,7 @@ pub struct AnchoredTextAbsent {
 }
 
 schema!(AnchoredTextAbsent);
+held!(AnchoredTextAbsent);
 
 /// Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.
 ///
@@ -485,6 +495,7 @@ member!(AnchoredTextAnswer::ExtractedText(ExtractedText));
 member!(AnchoredTextAnswer::ExtractionDeclined(ExtractionDeclined));
 member!(AnchoredTextAnswer::AnchoredTextAbsent(AnchoredTextAbsent));
 schema!(AnchoredTextAnswer);
+held!(AnchoredTextAnswer);
 
 /// The bytes were declined: no text is extracted from them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -510,6 +521,7 @@ impl AnchoredTextDeclinedEntry {
 }
 
 schema!(AnchoredTextDeclinedEntry);
+held!(AnchoredTextDeclinedEntry);
 
 /// The entry format.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -525,6 +537,7 @@ pub struct AnchoredTextEntries {
 }
 
 schema!(AnchoredTextEntries);
+held!(AnchoredTextEntries);
 
 /// One entry of the anchored-text store: the file `<ab>/<cd>/<key>.json` under the store's directory, where the key is the SHA-256 of the bytes the text was extracted from, in hex. The Smelter derives it and stores it over the Archivist's HTTP surface (`AnchoredTextWrite`); the Archivist writes it, as compact JSON with `v` and `stamp` first, to a sibling temporary file renamed onto the path. The stamp the Smelter states (`AnchoredTextStamp`) is kept, followed by a newline, in the file `STAMP` at the store's root.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -610,6 +623,7 @@ member!(AnchoredTextEntry::AnchoredTextDeclinedEntry(
     AnchoredTextDeclinedEntry,
 ));
 schema!(AnchoredTextEntry);
+held!(AnchoredTextEntry);
 
 /// The text extracted from the bytes, where each word is on the page, and how it was extracted.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -661,6 +675,7 @@ impl AnchoredTextExtractedEntry {
 }
 
 schema!(AnchoredTextExtractedEntry);
+held!(AnchoredTextExtractedEntry);
 
 /// One line of text: the words that share a page, a baseline and a height.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -691,6 +706,7 @@ pub struct AnchoredTextStamp {
 }
 
 schema!(AnchoredTextStamp);
+held!(AnchoredTextStamp);
 
 /// A write of an anchored-text entry for the bytes of one resource: what the Smelter derived from them, and their checksum. The Archivist files the entry under the checksum, so every resource whose bytes those are has it, and refuses the write when the resource's first representation has other bytes.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -703,6 +719,7 @@ pub struct AnchoredTextWrite {
 }
 
 schema!(AnchoredTextWrite);
+held!(AnchoredTextWrite);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct Annotation {
@@ -759,6 +776,7 @@ impl Annotation {
 }
 
 schema!(Annotation);
+held!(Annotation);
 
 /// Payload for mark:added domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -781,6 +799,7 @@ impl AnnotationAddedPayload {
 }
 
 schema!(AnnotationAddedPayload);
+held!(AnnotationAddedPayload);
 
 /// What an annotation's `body` holds: one body, or a non-empty list of them. There is no empty list: an annotation with nothing to say has no `body`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -862,6 +881,7 @@ impl AnnotationBodies {
 union!(AnnotationBodies, AnnotationBody, List);
 member!(AnnotationBodies::AnnotationBody(AnnotationBody));
 schema!(AnnotationBodies);
+held!(AnnotationBodies);
 
 /// An annotation's body: a TextualBody carries text the annotation states (entity tags, descriptions, comments), a SpecificResource points at what it links to. Tell them apart by `type`, which is required on both and single-valued — a consumer never has to probe for which fields happen to be present.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -935,6 +955,7 @@ union!(AnnotationBody, TextualBody, SpecificResource);
 member!(AnnotationBody::TextualBody(TextualBody));
 member!(AnnotationBody::SpecificResource(SpecificResource));
 schema!(AnnotationBody);
+held!(AnnotationBody);
 
 /// Payload for mark:body-updated domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -945,6 +966,7 @@ pub struct AnnotationBodyUpdatedPayload {
 }
 
 schema!(AnnotationBodyUpdatedPayload);
+held!(AnnotationBodyUpdatedPayload);
 
 /// W3C Web Annotation JSON-LD context
 #[derive(
@@ -1057,6 +1079,7 @@ impl PartialEq<&str> for AnnotationId {
 }
 
 schema!(AnnotationId);
+held!(AnnotationId);
 
 /// Payload for mark:removed domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1066,6 +1089,7 @@ pub struct AnnotationRemovedPayload {
 }
 
 schema!(AnnotationRemovedPayload);
+held!(AnnotationRemovedPayload);
 
 /// What a target's `selector` holds: one W3C selector, or several of the same segment.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -1121,6 +1145,7 @@ impl AnnotationSelector {
 union!(AnnotationSelector, Selector, List);
 member!(AnnotationSelector::Selector(Selector));
 schema!(AnnotationSelector);
+held!(AnnotationSelector);
 
 /// W3C Web Annotation target object - source is required, selector is optional
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1147,6 +1172,7 @@ impl AnnotationTarget {
 }
 
 schema!(AnnotationTarget);
+held!(AnnotationTarget);
 
 /// Stated by the annotation of a span: the target is a part of its source, which the selector picks out. An annotation of a resource as a whole states none.
 #[derive(
@@ -1234,6 +1260,7 @@ impl ApiVersion {
 }
 
 schema!(ApiVersion);
+held!(ApiVersion);
 
 /// Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables specs/src/service-environment/variables.json lists for it. A document that does not validate is refused at boot, naming each failing field.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1267,6 +1294,7 @@ pub struct ArchivistConfig {
 }
 
 schema!(ArchivistConfig);
+held!(ArchivistConfig);
 
 /// The bounds on how far the staging driver may run behind the working tree, in milliseconds. A knowledge base that does not sync git stages nothing, and reads neither.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1305,6 +1333,7 @@ pub struct ArchivistEngines {
 }
 
 schema!(ArchivistEngines);
+held!(ArchivistEngines);
 
 /// The engine each Librarian actor that calls a model asks.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -1353,6 +1382,7 @@ pub struct ArchivistEventsResponse {
 }
 
 schema!(ArchivistEventsResponse);
+held!(ArchivistEventsResponse);
 
 /// The Archivist's liveness answer: it serves, and the actors it hosts.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1373,6 +1403,7 @@ impl ArchivistHealth {
 }
 
 schema!(ArchivistHealth);
+held!(ArchivistHealth);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -1760,6 +1791,7 @@ pub struct ArchivistStream {
 }
 
 schema!(ArchivistStream);
+held!(ArchivistStream);
 
 /// Every stream of the event log, `__system__` among them, each with the sequence number of its last event, in no order: the Archivist's answer to `GET /events`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1769,6 +1801,7 @@ pub struct ArchivistStreamsResponse {
 }
 
 schema!(ArchivistStreamsResponse);
+held!(ArchivistStreamsResponse);
 
 /// What an assessing job takes: passages of the resource are marked, each with an assessment the model writes.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -1814,6 +1847,7 @@ impl AssessingJobParams {
 }
 
 schema!(AssessingJobParams);
+held!(AssessingJobParams);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -1912,6 +1946,7 @@ impl AttributedEvent {
 }
 
 schema!(AttributedEvent);
+held!(AttributedEvent);
 
 /// auth.login's params.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1940,6 +1975,7 @@ impl AuthLoginParams {
 }
 
 schema!(AuthLoginParams);
+held!(AuthLoginParams);
 
 /// A completed sign-in, kept in the launcher's sign-in store. No token is in it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1954,6 +1990,7 @@ pub struct AuthLoginResult {
 }
 
 schema!(AuthLoginResult);
+held!(AuthLoginResult);
 
 /// auth.logout's params.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -1982,6 +2019,7 @@ impl AuthLogoutParams {
 }
 
 schema!(AuthLogoutParams);
+held!(AuthLogoutParams);
 
 /// The launcher's session for a stack, ended. Desktop's own session is not touched.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2009,6 +2047,7 @@ impl AuthLogoutResult {
 }
 
 schema!(AuthLogoutResult);
+held!(AuthLogoutResult);
 
 /// Emitted to draw attention to a resource: to one of its annotations, or, with no annotation, to the resource as a whole. The resource is always named. A focus on an annotation scrolls a viewer showing that resource to it, and a viewer showing a different resource ignores it — a deliberate ignore rather than a silent no-op. A focus on the resource as a whole brings that resource forward, opened if it is not open, at its top.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2032,6 +2071,7 @@ impl BeckonFocusEvent {
 }
 
 schema!(BeckonFocusEvent);
+held!(BeckonFocusEvent);
 
 /// Emitted when an annotation is hovered over for beckoning
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2041,6 +2081,7 @@ pub struct BeckonHoverEvent {
 }
 
 schema!(BeckonHoverEvent);
+held!(BeckonHoverEvent);
 
 /// Emitted when a sparkle effect is triggered on an annotation
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2050,6 +2091,7 @@ pub struct BeckonSparkleEvent {
 }
 
 schema!(BeckonSparkleEvent);
+held!(BeckonSparkleEvent);
 
 /// What starting an authorization-code grant is told: the knowledge base to sign in to, where the issuer sends the person back, and, re-authenticating, which registered knowledge base it is and what the person believed they chose.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2087,6 +2129,7 @@ impl BeginAuthorizationOptions {
 }
 
 schema!(BeginAuthorizationOptions);
+held!(BeginAuthorizationOptions);
 
 /// Bytes held whole: all of them at once, read as often as wanted.
 pub type Binary = bytes::Bytes;
@@ -2122,6 +2165,7 @@ impl BindBodyOperation {
 }
 
 schema!(BindBodyOperation);
+held!(BindBodyOperation);
 
 /// The type of body operation
 #[derive(
@@ -2152,6 +2196,7 @@ impl BindBodyOperationOp {
 pub struct BindBodyUpdated {}
 
 schema!(BindBodyUpdated);
+held!(BindBodyUpdated);
 
 /// Command payload sent on the bind:initiate bus channel to start a bind flow.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2171,6 +2216,7 @@ pub struct BindInitiateCommand {
 }
 
 schema!(BindInitiateCommand);
+held!(BindInitiateCommand);
 
 /// Command payload sent on the bind:update-body bus channel to modify annotation bodies.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2206,6 +2252,7 @@ impl BindUpdateBodyCommand {
 }
 
 schema!(BindUpdateBodyCommand);
+held!(BindUpdateBodyCommand);
 
 /// One change to an annotation's bodies: a body added, a body removed, or one body replaced by another.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -2253,6 +2300,7 @@ member!(BodyOperation::BodyOperationAdd(BodyOperationAdd));
 member!(BodyOperation::BodyOperationRemove(BodyOperationRemove));
 member!(BodyOperation::BodyOperationReplace(BodyOperationReplace));
 schema!(BodyOperation);
+held!(BodyOperation);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BodyOperationAdd {
@@ -2271,6 +2319,7 @@ impl BodyOperationAdd {
 }
 
 schema!(BodyOperationAdd);
+held!(BodyOperationAdd);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -2306,6 +2355,7 @@ impl BodyOperationRemove {
 }
 
 schema!(BodyOperationRemove);
+held!(BodyOperationRemove);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -2345,6 +2395,7 @@ impl BodyOperationReplace {
 }
 
 schema!(BodyOperationReplace);
+held!(BodyOperationReplace);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -2418,6 +2469,7 @@ impl BodyPurpose {
 }
 
 schema!(BodyPurpose);
+held!(BodyPurpose);
 
 /// Request to browse the history of an annotation
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2429,6 +2481,7 @@ pub struct BrowseAnnotationHistoryRequest {
 }
 
 schema!(BrowseAnnotationHistoryRequest);
+held!(BrowseAnnotationHistoryRequest);
 
 /// Result of browsing annotation history
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -2437,6 +2490,7 @@ pub struct BrowseAnnotationHistoryResult {
 }
 
 schema!(BrowseAnnotationHistoryResult);
+held!(BrowseAnnotationHistoryResult);
 
 /// Request to browse a single annotation
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2448,6 +2502,7 @@ pub struct BrowseAnnotationRequest {
 }
 
 schema!(BrowseAnnotationRequest);
+held!(BrowseAnnotationRequest);
 
 /// Result of browsing a single annotation
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -2456,6 +2511,7 @@ pub struct BrowseAnnotationResult {
 }
 
 schema!(BrowseAnnotationResult);
+held!(BrowseAnnotationResult);
 
 /// An annotation was clicked — open it: the viewer selects its entry in the annotations panel and relays a focus signal to scroll to it. The annotation id is the whole address; it identifies exactly one annotation on exactly one resource, so no resource field is carried and none is needed to scope the event. Motivation is NOT on the wire either: the viewer derives it from the annotation the id names, so the wire states the fact once. A viewer that has not loaded that annotation finds nothing and does nothing. Emitted locally by every clickable annotation surface, and over the wire by a driver opening an annotation on another participant's screen.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -2478,6 +2534,7 @@ impl BrowseClickEvent {
 }
 
 schema!(BrowseClickEvent);
+held!(BrowseClickEvent);
 
 /// The payload of `browse:directory-failed`: a CommandError that names the directory that could not be read.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2507,6 +2564,7 @@ impl BrowseDirectoryFailed {
 }
 
 schema!(BrowseDirectoryFailed);
+held!(BrowseDirectoryFailed);
 
 /// Request to browse a directory listing
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2527,6 +2585,7 @@ impl BrowseDirectoryRequest {
 }
 
 schema!(BrowseDirectoryRequest);
+held!(BrowseDirectoryRequest);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -2558,6 +2617,7 @@ pub struct BrowseDirectoryResult {
 }
 
 schema!(BrowseDirectoryResult);
+held!(BrowseDirectoryResult);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BrowseDirectoryResultResponse {
@@ -2566,12 +2626,14 @@ pub struct BrowseDirectoryResultResponse {
 }
 
 schema!(BrowseDirectoryResultResponse);
+held!(BrowseDirectoryResultResponse);
 
 /// Request for the knowledge base's engines: those its Inference document names
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct BrowseEnginesRequest {}
 
 schema!(BrowseEnginesRequest);
+held!(BrowseEnginesRequest);
 
 /// The knowledge base's engines: those its Inference document names, and the jobs it has each used for
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2580,6 +2642,7 @@ pub struct BrowseEnginesResult {
 }
 
 schema!(BrowseEnginesResult);
+held!(BrowseEnginesResult);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BrowseEnginesResultResponse {
@@ -2594,12 +2657,14 @@ pub struct BrowseEntityTypeClickedEvent {
 }
 
 schema!(BrowseEntityTypeClickedEvent);
+held!(BrowseEntityTypeClickedEvent);
 
 /// Request to browse available entity types
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct BrowseEntityTypesRequest {}
 
 schema!(BrowseEntityTypesRequest);
+held!(BrowseEntityTypesRequest);
 
 /// Result of browsing entity types
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2608,6 +2673,7 @@ pub struct BrowseEntityTypesResult {
 }
 
 schema!(BrowseEntityTypesResult);
+held!(BrowseEntityTypesResult);
 
 /// Request to browse events for a resource
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2636,6 +2702,7 @@ impl BrowseEventsRequest {
 }
 
 schema!(BrowseEventsRequest);
+held!(BrowseEventsRequest);
 
 /// Result of browsing events for a resource
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -2644,6 +2711,7 @@ pub struct BrowseEventsResult {
 }
 
 schema!(BrowseEventsResult);
+held!(BrowseEventsResult);
 
 /// Emitted when navigation to an external URL is requested
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2665,6 +2733,7 @@ impl BrowseExternalNavigateEvent {
 }
 
 schema!(BrowseExternalNavigateEvent);
+held!(BrowseExternalNavigateEvent);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -2675,12 +2744,14 @@ pub struct BrowseFilesResponse {
 }
 
 schema!(BrowseFilesResponse);
+held!(BrowseFilesResponse);
 
 /// Request for the knowledge base's description of itself
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct BrowseKbRequest {}
 
 schema!(BrowseKbRequest);
+held!(BrowseKbRequest);
 
 /// Result of browse:kb-requested
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2689,6 +2760,7 @@ pub struct BrowseKbResult {
 }
 
 schema!(BrowseKbResult);
+held!(BrowseKbResult);
 
 /// Emitted when a link is clicked in the browse panel
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2709,6 +2781,7 @@ impl BrowseLinkClickedEvent {
 }
 
 schema!(BrowseLinkClickedEvent);
+held!(BrowseLinkClickedEvent);
 
 /// Emitted when a browse panel is opened
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2733,6 +2806,7 @@ impl BrowsePanelOpenEvent {
 }
 
 schema!(BrowsePanelOpenEvent);
+held!(BrowsePanelOpenEvent);
 
 /// Emitted when a browse panel is toggled
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2741,6 +2815,7 @@ pub struct BrowsePanelToggleEvent {
 }
 
 schema!(BrowsePanelToggleEvent);
+held!(BrowsePanelToggleEvent);
 
 /// Request for the profiles of some principals: the DIDs a reply mentions. Bounded by the question: a reader that has more asks in parts.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2751,6 +2826,7 @@ pub struct BrowseProfilesRequest {
 }
 
 schema!(BrowseProfilesRequest);
+held!(BrowseProfilesRequest);
 
 /// The profiles of the principals asked after: each that has one, keyed by DID. A DID with no profile is absent, and is named by no one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2759,6 +2835,7 @@ pub struct BrowseProfilesResult {
 }
 
 schema!(BrowseProfilesResult);
+held!(BrowseProfilesResult);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -2775,6 +2852,7 @@ pub struct BrowseResourceCloseEvent {
 }
 
 schema!(BrowseResourceCloseEvent);
+held!(BrowseResourceCloseEvent);
 
 /// Domain intent to open a resource in the viewer: emitted locally by in-app link handlers and remotely by the launcher's tour verbs; the viewer translates it to host routing (nav:push), which never crosses the wire. Deliberately not named 'navigate' — that word and the nav:* prefix belong to the host-local framework layer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2784,6 +2862,7 @@ pub struct BrowseResourceOpenEvent {
 }
 
 schema!(BrowseResourceOpenEvent);
+held!(BrowseResourceOpenEvent);
 
 /// Emitted when resources are reordered in the browse panel
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2795,6 +2874,7 @@ pub struct BrowseResourceReorderEvent {
 }
 
 schema!(BrowseResourceReorderEvent);
+held!(BrowseResourceReorderEvent);
 
 /// Request to browse a single resource
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2804,6 +2884,7 @@ pub struct BrowseResourceRequest {
 }
 
 schema!(BrowseResourceRequest);
+held!(BrowseResourceRequest);
 
 /// A resource's descriptor, and the sequence number of the last of its events the descriptor reflects. Its annotations are not here: their number follows the document's, so they are read over HTTP (`GET /resources/{id}/annotations`).
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -2812,6 +2893,7 @@ pub struct BrowseResourceResult {
 }
 
 schema!(BrowseResourceResult);
+held!(BrowseResourceResult);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -2830,6 +2912,7 @@ pub struct BrowseResourceViewedEvent {
 }
 
 schema!(BrowseResourceViewedEvent);
+held!(BrowseResourceViewedEvent);
 
 /// Request to browse resources with optional filtering and pagination
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -2848,6 +2931,7 @@ pub struct BrowseResourcesRequest {
 }
 
 schema!(BrowseResourcesRequest);
+held!(BrowseResourcesRequest);
 
 /// Result of browsing resources
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -2856,6 +2940,7 @@ pub struct BrowseResourcesResult {
 }
 
 schema!(BrowseResourcesResult);
+held!(BrowseResourcesResult);
 
 /// Emitted when the browse panel requests a router navigation
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2876,12 +2961,14 @@ impl BrowseRouterPushEvent {
 }
 
 schema!(BrowseRouterPushEvent);
+held!(BrowseRouterPushEvent);
 
 /// Request to browse registered tag schemas
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct BrowseTagSchemasRequest {}
 
 schema!(BrowseTagSchemasRequest);
+held!(BrowseTagSchemasRequest);
 
 /// Result of browsing tag schemas
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2890,6 +2977,7 @@ pub struct BrowseTagSchemasResult {
 }
 
 schema!(BrowseTagSchemasResult);
+held!(BrowseTagSchemasResult);
 
 /// The shared Browser: one viewer for every knowledge base the machine reaches. It belongs to no knowledge base, so its document is kept in the launcher's state home, in `stack/browser.yaml`, not in a knowledge base's repository.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2916,6 +3004,7 @@ impl Browser {
 }
 
 schema!(Browser);
+held!(Browser);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -2953,6 +3042,7 @@ pub struct BusEmitAccepted {
 }
 
 schema!(BusEmitAccepted);
+held!(BusEmitAccepted);
 
 /// One event for the bus. `channel` names a channel of the bus registry (specs/src/bus/registry.json) and `payload` must match the schema the registry's `validate` names for it. `scope` publishes a resource-bound broadcast to that resource's subscribers only; everything else is unscoped. `clientId` and `correlationId` are routing facts beside the payload, never inside it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -2991,6 +3081,7 @@ impl BusEmitRequest {
 }
 
 schema!(BusEmitRequest);
+held!(BusEmitRequest);
 
 /// A bus frame on the stream: `event: bus-event`, an `id:` line, and one `data:` line holding the JSON-serialised BusFrame. This schema describes the message with `data` already parsed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -3013,6 +3104,7 @@ impl BusEventMessage {
 }
 
 schema!(BusEventMessage);
+held!(BusEventMessage);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -3064,6 +3156,7 @@ impl BusFrame {
 }
 
 schema!(BusFrame);
+held!(BusFrame);
 
 /// The heartbeat: `event: ping` with an empty `data:` line. The first is written once the stream has caught up (after any replay), then one every `x-xynolog-limits.heartbeatSeconds`. It carries no id, so it never disturbs a client's last-seen ids.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -3084,6 +3177,7 @@ impl BusPingMessage {
 }
 
 schema!(BusPingMessage);
+held!(BusPingMessage);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -3177,6 +3271,7 @@ pub struct BusResumeGap {
 }
 
 schema!(BusResumeGap);
+held!(BusResumeGap);
 
 /// `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read.
 #[derive(
@@ -3237,6 +3332,7 @@ union!(BusStreamMessage, BusEventMessage, BusPingMessage);
 member!(BusStreamMessage::BusEventMessage(BusEventMessage));
 member!(BusStreamMessage::BusPingMessage(BusPingMessage));
 schema!(BusStreamMessage);
+held!(BusStreamMessage);
 
 /// Subscription matrix for the bus stream. `global` channels are delivered unscoped; each `scoped` entry subscribes the connection to one resource scope's channels, optionally resuming from that scope's last-seen persisted event id. At least one global channel or one scoped entry is required, and no scope may appear in two entries.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -3270,6 +3366,7 @@ impl BusSubscribeRequest {
 }
 
 schema!(BusSubscribeRequest);
+held!(BusSubscribeRequest);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -3323,6 +3420,7 @@ impl CacheStatus {
 }
 
 schema!(CacheStatus);
+held!(CacheStatus);
 
 /// The client gives up on one of its requests. The launcher answers that request with control.cancelled, unless it has answered it already; a cancellation of a request it does not know is ignored.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -3346,6 +3444,7 @@ impl Cancelled {
 }
 
 schema!(Cancelled);
+held!(Cancelled);
 
 /// A channel of the bus, by its name: each of bus/registry.json's channels, in its order. Which a channel is decides what it carries.
 #[derive(
@@ -3924,6 +4023,7 @@ impl ChannelName {
 }
 
 schema!(ChannelName);
+held!(ChannelName);
 
 /// What a worker's claiming of jobs is told: the jobs it takes, and how long it waits for what it waits on. A wait left out is client/timing.json's of the same name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -3963,6 +4063,7 @@ impl ClaimOptions {
 }
 
 schema!(ClaimOptions);
+held!(ClaimOptions);
 
 /// A claim refused for a reason other than that nothing is pending, which is no fault: what a worker's claims say on `refused` (contract/WORKER-CONTRACT.md § Claiming). `bus.unauthorized` means the credential cannot claim, and will not be able to later.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -3975,6 +4076,7 @@ pub struct ClaimRefusal {
 }
 
 schema!(ClaimRefusal);
+held!(ClaimRefusal);
 
 /// client/connection-states.json: where a client's stream can be, and where it can move from each.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -3988,6 +4090,7 @@ pub struct ClientConnectionStates {
 }
 
 schema!(ClientConnectionStates);
+held!(ClientConnectionStates);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -4011,6 +4114,7 @@ pub struct ClientDiscoveryAbsent {
 }
 
 schema!(ClientDiscoveryAbsent);
+held!(ClientDiscoveryAbsent);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -4032,6 +4136,7 @@ pub struct ClientOptionDefaults {
 }
 
 schema!(ClientOptionDefaults);
+held!(ClientOptionDefaults);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -4484,6 +4589,7 @@ pub struct ClientRefresh {
 }
 
 schema!(ClientRefresh);
+held!(ClientRefresh);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
@@ -4915,6 +5021,7 @@ impl ClientSecretForm {
 }
 
 schema!(ClientSecretForm);
+held!(ClientSecretForm);
 
 /// The grant, client-assertion-cases.json's grantType.
 #[derive(
@@ -4956,6 +5063,7 @@ pub struct ClientTesting {
 }
 
 schema!(ClientTesting);
+held!(ClientTesting);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -5032,6 +5140,7 @@ pub struct CloneResourceWithTokenResponse {
 }
 
 schema!(CloneResourceWithTokenResponse);
+held!(CloneResourceWithTokenResponse);
 
 /// Error response for failed bus commands. Replaces native Error objects on the EventBus so payloads are serializable and OpenAPI-typed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -5058,6 +5167,7 @@ impl CommandError {
 }
 
 schema!(CommandError);
+held!(CommandError);
 
 /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — the resource this command addressed does not exist in this knowledge base. A verdict, not a symptom: it is emitted only where the answer comes from the event store, which is the system of record, and never from a projection that may merely be lagging. Deterministic, so unlike `peer-unavailable` retrying is pointless — and consumers may act destructively on it (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
 #[derive(
@@ -5130,6 +5240,7 @@ impl CommentingJobParams {
 }
 
 schema!(CommentingJobParams);
+held!(CommentingJobParams);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -5199,6 +5310,7 @@ impl ConformanceBusFetch {
 }
 
 schema!(ConformanceBusFetch);
+held!(ConformanceBusFetch);
 
 /// One case of the conformance corpus: a scenario every SDK's driver is put through, a JSON file of conformance/sdk/wire, conformance/sdk/live or conformance/worker/cases named by the case. What the client is asked to do, what the backend does around it, and the transcript a conforming client produces. conformance/sdk/README.md explains each step; the reader reads every file of the corpus through this schema.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -5240,6 +5352,7 @@ impl ConformanceCase {
 }
 
 schema!(ConformanceCase);
+held!(ConformanceCase);
 
 /// Run the client exporting to an OTLP receiver, and once it has exited hold what it exported to specs/src/sdk-telemetry/telemetry.json. A worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -5428,6 +5541,7 @@ union!(
     Stalled,
 );
 schema!(ConformanceDriverLine);
+held!(ConformanceDriverLine);
 
 /// The suite abandoned the operation, and the SDK reported nothing else.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -5871,6 +5985,7 @@ impl ConformanceFailure {
 }
 
 schema!(ConformanceFailure);
+held!(ConformanceFailure);
 
 /// A read over HTTP a live case expects the client to make: an operation of the gateway's API by its method and path, with the values its path carries. The stand-in Archivist answers it from what the case seeded.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -5893,6 +6008,7 @@ impl ConformanceHttpFetch {
 }
 
 schema!(ConformanceHttpFetch);
+held!(ConformanceHttpFetch);
 
 /// The implementations manifest: the file a run of the conformance harness is given with --implementations, naming what the run holds to Protocol. Every service is run by the xynolog launcher, from the image the knowledge base's stack documents name (contract/LAUNCHER-CONTROL.md, service.run): an implementation is a knowledge base whose documents name its images, and another implementation is another manifest. Each SDK's drivers are programs the harness starts itself, since none is a service. There is no default manifest. The reader reads this schema in the table dialect and derives its model (Tables.Conformance_implementations), for the harness to decode a manifest by.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -5927,6 +6043,7 @@ impl ConformanceImplementations {
 }
 
 schema!(ConformanceImplementations);
+held!(ConformanceImplementations);
 
 /// One SDK's drivers.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -6281,6 +6398,7 @@ union!(
 member!(ConformanceStep::ConformanceBusFetch(ConformanceBusFetch));
 member!(ConformanceStep::ConformanceHttpFetch(ConformanceHttpFetch));
 schema!(ConformanceStep);
+held!(ConformanceStep);
 
 /// Abandon an operation started with `as`, as its caller would.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -6774,6 +6892,7 @@ pub struct ConnectionIdentity {
 }
 
 schema!(ConnectionIdentity);
+held!(ConnectionIdentity);
 
 /// Where a client's stream is: one of the states of client/connection-states.json, which says what each means and where it moves.
 #[derive(
@@ -6812,6 +6931,7 @@ impl ConnectionState {
 }
 
 schema!(ConnectionState);
+held!(ConnectionState);
 
 /// Content format as a MIME type, optionally with parameters. The base type (everything before the first ';') MUST be a SupportedMediaType; parameters such as charset are preserved as metadata. Semantic validation happens in code at the create/yield boundary — there is deliberately no pattern here, the vocabulary lives in SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, text/markdown; charset=windows-1252, image/png, application/pdf
 pub type ContentFormat = String;
@@ -6826,6 +6946,7 @@ pub struct ContextualSummaryResponse {
 }
 
 schema!(ContextualSummaryResponse);
+held!(ContextualSummaryResponse);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct ContextualSummaryResponseContext {
@@ -6871,6 +6992,7 @@ pub struct ControlCli {
 }
 
 schema!(ControlCli);
+held!(ControlCli);
 
 /// A command.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -7039,6 +7161,7 @@ pub struct ControlRpcCodes {
 }
 
 schema!(ControlRpcCodes);
+held!(ControlRpcCodes);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -7088,6 +7211,7 @@ impl ControlSender {
 }
 
 schema!(ControlSender);
+held!(ControlSender);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct CreateAnnotationRequest {
@@ -7110,6 +7234,7 @@ impl CreateAnnotationRequest {
 }
 
 schema!(CreateAnnotationRequest);
+held!(CreateAnnotationRequest);
 
 /// What creating a resource from a clone token is told: the token, the clone's name and text, and whether the source is archived once the clone exists.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -7141,6 +7266,7 @@ impl CreateFromTokenOptions {
 }
 
 schema!(CreateFromTokenOptions);
+held!(CreateFromTokenOptions);
 
 /// The id of the resource an upload created. The Archivist answers it (200) once it has stored the bytes and recorded the resource, and the gateway forwards it (202), so the id is the one the record minted and its creation event is persisted. What remains asynchronous is downstream projection: graph, views and vectors settle afterwards.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -7151,6 +7277,7 @@ pub struct CreateResourceResponse {
 }
 
 schema!(CreateResourceResponse);
+held!(CreateResourceResponse);
 
 /// The file a follower of the record keeps its cursors in: for each log of the record it follows, the sequence number of the last event of it taken (contract/TRANSPORT-CONTRACT.md § What repairs a passing frame). A file of the service's own disk, never of the knowledge base: a service that finds none starts each log as it starts one with no cursor, so losing it costs time and never correctness.
 pub type CursorsPath = String;
@@ -7194,6 +7321,12 @@ impl<P> crate::types::Schema for Delivered<P> {
     const NAME: &'static str = "Delivered";
 }
 
+impl<P> crate::required::Held for Delivered<P> {
+    fn fault_in(value: &mut serde_json::Value) -> Option<Fault> {
+        crate::required::fault_of(crate::required::schema("Delivered"), value)
+    }
+}
+
 /// What a device-authorization grant (RFC 8628) shows the person signing in: the code they enter, and where.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -7230,6 +7363,7 @@ impl DeviceCode {
 }
 
 schema!(DeviceCode);
+held!(DeviceCode);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -7256,6 +7390,7 @@ impl DirEntry {
 }
 
 schema!(DirEntry);
+held!(DirEntry);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -7317,6 +7452,7 @@ union!(DirectoryEntry, FileEntry, DirEntry);
 member!(DirectoryEntry::FileEntry(FileEntry));
 member!(DirectoryEntry::DirEntry(DirEntry));
 schema!(DirectoryEntry);
+held!(DirectoryEntry);
 
 /// One knowledge base the Xynolog launcher manages on this machine, as published in the discovery document (see DiscoveryDocument). Endpoints and identity only — never credentials; login remains the consumer's per-KB business.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -7363,6 +7499,7 @@ impl DiscoveredKB {
 }
 
 schema!(DiscoveredKB);
+held!(DiscoveredKB);
 
 /// No launcher was found, and why.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -7388,6 +7525,7 @@ impl DiscoveryAbsent {
 }
 
 schema!(DiscoveryAbsent);
+held!(DiscoveryAbsent);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -7442,6 +7580,7 @@ impl DiscoveryAbsentReason {
 }
 
 schema!(DiscoveryAbsentReason);
+held!(DiscoveryAbsentReason);
 
 /// How one poll's knowledge bases changed since the last state it gave.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -7460,6 +7599,7 @@ pub struct DiscoveryDiff {
 }
 
 schema!(DiscoveryDiff);
+held!(DiscoveryDiff);
 
 /// The launcher's KB discovery document — the schema authority for <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -7481,6 +7621,7 @@ impl DiscoveryDocument {
 }
 
 schema!(DiscoveryDocument);
+held!(DiscoveryDocument);
 
 /// Document schema version. Consumers MUST check it and ignore documents they do not understand.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -7508,6 +7649,7 @@ impl DiscoveryManaged {
 }
 
 schema!(DiscoveryManaged);
+held!(DiscoveryManaged);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -7584,6 +7726,7 @@ member!(DiscoveryRead::DiscoveryAbsent(DiscoveryAbsent));
 member!(DiscoveryRead::DiscoveryManaged(DiscoveryManaged));
 member!(DiscoveryRead::DiscoveryUnchanged(DiscoveryUnchanged));
 schema!(DiscoveryRead);
+held!(DiscoveryRead);
 
 /// What a launcher's discovery document says, told apart by `kind`: no launcher was found, or the knowledge bases one manages. A launcher that manages none is not an absent one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -7629,6 +7772,7 @@ union!(DiscoveryState, DiscoveryAbsent, DiscoveryManaged);
 member!(DiscoveryState::DiscoveryAbsent(DiscoveryAbsent));
 member!(DiscoveryState::DiscoveryManaged(DiscoveryManaged));
 schema!(DiscoveryState);
+held!(DiscoveryState);
 
 /// Nothing changed since the last read of a launcher's discovery document.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -7653,6 +7797,7 @@ impl DiscoveryUnchanged {
 }
 
 schema!(DiscoveryUnchanged);
+held!(DiscoveryUnchanged);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -7694,6 +7839,7 @@ pub struct DispatcherConfig {
 }
 
 schema!(DispatcherConfig);
+held!(DispatcherConfig);
 
 /// The JetStream broker holding the job queue, whose layout is specs/src/jobs/storage.json.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -7775,6 +7921,7 @@ impl DispatcherHealth {
 }
 
 schema!(DispatcherHealth);
+held!(DispatcherHealth);
 
 /// The queue it holds.
 #[derive(
@@ -7901,6 +8048,7 @@ impl DurabilityEvidence {
 }
 
 schema!(DurabilityEvidence);
+held!(DurabilityEvidence);
 
 /// The embedding provider a service asks for vectors, and what that kind of provider needs to be asked: one of the providers `xynolog-vectors` has, told apart by `type`. Two services that share an index name the same provider and the same model: a vector is compared only with vectors of the model that made it. A secret is never a value here: a provider's key is named by the environment variable that holds it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -7942,6 +8090,7 @@ member!(EmbeddingConfig::VoyageEmbeddingConfig(
     VoyageEmbeddingConfig,
 ));
 schema!(EmbeddingConfig);
+held!(EmbeddingConfig);
 
 /// embedding/requests.json: how a service asks its embedding provider for the vectors of many texts.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8003,6 +8152,7 @@ pub struct Engine {
 }
 
 schema!(Engine);
+held!(Engine);
 
 /// One of the knowledge base's engines: a provider and a model its Inference document names, and the jobs the document has it used for. An engine is not a principal: whichever worker claims a job does it, under its own account, and names on each write the engine it used, if any. Carries no inference limits: the services that hold the inference credentials report those (InferenceLimitsResult).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8022,6 +8172,7 @@ impl EngineEntry {
 }
 
 schema!(EngineEntry);
+held!(EngineEntry);
 
 /// The discovered limits of one engine.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -8032,6 +8183,7 @@ pub struct EngineLimits {
 }
 
 schema!(EngineLimits);
+held!(EngineLimits);
 
 /// One of the knowledge base's engines as a client joins it: the entry `browse:engines-result` names, with the inference limits the service holding its credentials reported. A client asks each such service for its limits; an engine no service reported has no `limits`.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -8057,6 +8209,7 @@ impl EngineWithLimits {
 }
 
 schema!(EngineWithLimits);
+held!(EngineWithLimits);
 
 /// The knowledge base's engines, in the order `browse:engines-result` names them, each with the limits reported for it.
 pub type EnginesWithLimits = Vec<EngineWithLimits>;
@@ -8113,6 +8266,7 @@ impl EnrichedResourceEvent {
 }
 
 schema!(EnrichedResourceEvent);
+held!(EnrichedResourceEvent);
 
 /// Payload for mark:entity-tag-added and mark:entity-tag-removed domain events
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8122,6 +8276,7 @@ pub struct EntityTagChangedPayload {
 }
 
 schema!(EntityTagChangedPayload);
+held!(EntityTagChangedPayload);
 
 /// Payload for frame:entity-type-added domain event (system-level, no resourceId — fan-out is global)
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8131,6 +8286,7 @@ pub struct EntityTypeAddedPayload {
 }
 
 schema!(EntityTypeAddedPayload);
+held!(EntityTypeAddedPayload);
 
 /// The knowledge base's entity-type vocabulary: the file `projections/__system__/entitytypes.json` under the state directory, the sum of the `frame:entity-type-added` events. Written as JSON indented by two spaces.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8142,6 +8298,7 @@ pub struct EntityTypesProjection {
 }
 
 schema!(EntityTypesProjection);
+held!(EntityTypesProjection);
 
 /// What a frame carries beside its channel and its payload, as an emitter gives it: BusFrame's correlation id, and the scope it is published on, each absent when the frame carries none.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -8157,6 +8314,7 @@ pub struct Envelope {
 }
 
 schema!(Envelope);
+held!(Envelope);
 
 /// `e-<publishId>` — the id of any other frame, given once when the frame is published: the same on every connection that carries it, through every replica, so a copy arriving on two connections (a reconnect overlap) dedups. Never a resumption watermark.
 pub type EphemeralEventId = String;
@@ -8199,6 +8357,7 @@ impl ErrorData {
 }
 
 schema!(ErrorData);
+held!(ErrorData);
 
 /// The body of every error the gateway answers, whatever the status and whatever the route — including a path it does not serve.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8228,6 +8387,7 @@ impl ErrorResponse {
 }
 
 schema!(ErrorResponse);
+held!(ErrorResponse);
 
 /// errors/codes.json: the error codes a Xynolog client reports, in one vocabulary for each kind of failure.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8259,6 +8419,7 @@ pub struct ErrorsCodes {
 }
 
 schema!(ErrorsCodes);
+held!(ErrorsCodes);
 
 /// Why a bus request did not resolve.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8451,6 +8612,7 @@ pub struct EventMetadata {
 }
 
 schema!(EventMetadata);
+held!(EventMetadata);
 
 /// What a person believed they were signing in to: the did and the name of the row they clicked, or of the entry they signed in to again.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8474,6 +8636,7 @@ impl Expected {
 }
 
 schema!(Expected);
+held!(Expected);
 
 /// A successful extraction: the anchored text plus its provenance. The 'extracted' member of ExtractionOutcome, the record the anchored-text store holds.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -8516,6 +8679,7 @@ impl ExtractedText {
 }
 
 schema!(ExtractedText);
+held!(ExtractedText);
 
 /// Discriminant — both ExtractionOutcome members carry `kind`, single-valued: the category here, the detail in `method`.
 #[derive(
@@ -8555,6 +8719,7 @@ impl ExtractionDeclined {
 }
 
 schema!(ExtractionDeclined);
+held!(ExtractionDeclined);
 
 /// Discriminant — both ExtractionOutcome members carry `kind`, single-valued: the category here, the detail in `declined`.
 #[derive(
@@ -8602,6 +8767,7 @@ impl ExtractionDeclinedReason {
 }
 
 schema!(ExtractionDeclinedReason);
+held!(ExtractionDeclinedReason);
 
 /// How a text was extracted: a plain text taken as it is, a PDF's text layer read, a grid written as rows, a filled form's values read, or pixels read by OCR.
 #[derive(
@@ -8634,6 +8800,7 @@ impl ExtractionMethod {
 }
 
 schema!(ExtractionMethod);
+held!(ExtractionMethod);
 
 /// The full outcome of text extraction for one representation — the record the anchored-text store holds and the wire serves. Discriminated on `kind`: 'extracted' — the anchored text with its provenance; 'declined' — a named decline. ocrConfidence is extraction quality for operators, deliberately not anchor confidence.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -8702,6 +8869,7 @@ union!(ExtractionOutcome, ExtractedText, ExtractionDeclined);
 member!(ExtractionOutcome::ExtractedText(ExtractedText));
 member!(ExtractionOutcome::ExtractionDeclined(ExtractionDeclined));
 schema!(ExtractionOutcome);
+held!(ExtractionOutcome);
 
 /// The class of a job's failure, stated by the worker, where the failure is still typed: at the gateway it is already text, and classing a failure by its text is what this exists to avoid. A job no worker concluded, because its worker stopped reporting, is classed by the dispatcher, as 'transient'. Each value is a claim. 'transient': nothing about the request was judged (the worker's own bound ran out, the provider said not now), so another attempt may succeed. 'deterministic': the same request cannot succeed on a second attempt. 'withheld': the model's provider had the request and withheld its answer, by a refusal or a content filter, and the same request is withheld again; nothing broke. A 'deterministic' or a 'withheld' failure is not retried, whatever retry budget is left. ABSENT means the failure was not classified, which is not the claim 'transient' makes; it is retried as a transient one is. Only a failure known to be deterministic or withheld is called so: calling a transient failure either one halves reliability, where the reverse costs one wasted attempt.
 #[derive(
@@ -8728,6 +8896,7 @@ impl FailureClass {
 }
 
 schema!(FailureClass);
+held!(FailureClass);
 
 /// The first fault a value has as its schema allows: where it is, and why (contract/TRANSPORT-CONTRACT.md § Identity). What a refusal of a frame, a payload or an answer names.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8740,6 +8909,7 @@ pub struct Fault {
 }
 
 schema!(Fault);
+held!(Fault);
 
 /// One fault in a request's params, named where it is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8752,6 +8922,7 @@ pub struct FieldFault {
 }
 
 schema!(FieldFault);
+held!(FieldFault);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -8809,6 +8980,7 @@ impl FileEntry {
 }
 
 schema!(FileEntry);
+held!(FileEntry);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -8843,6 +9015,7 @@ pub struct FollowerFollowing {
 }
 
 schema!(FollowerFollowing);
+held!(FollowerFollowing);
 
 /// The latest sweep's phase: `pending` before its stream first opens, `running`, `done`, or `due` where the record could not be listed and the sweep is tried again.
 #[derive(
@@ -8895,6 +9068,7 @@ impl FragmentSelector {
 }
 
 schema!(FragmentSelector);
+held!(FragmentSelector);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -8934,6 +9108,7 @@ impl FrameAddEntityTypeCommand {
 }
 
 schema!(FrameAddEntityTypeCommand);
+held!(FrameAddEntityTypeCommand);
 
 /// Bus command to register a tag schema with the KB's runtime registry. Carried on the `frame:add-tag-schema` channel — Frame is the schema-layer flow that owns vocabulary writes. Most-recent registration of a given `schema.id` wins; the projection reflects the latest content. Identical re-registrations are silent; differing content overwrites and logs a warning.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8956,6 +9131,7 @@ impl FrameAddTagSchemaCommand {
 }
 
 schema!(FrameAddTagSchemaCommand);
+held!(FrameAddTagSchemaCommand);
 
 /// A frame refused, given to its readers in its place: by its transport, for its first fault as BusFrame, or by its channel's typed read, for its payload's first fault as its channel's (contract/TRANSPORT-CONTRACT.md § Frames). A transport's own, never on the wire.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -8997,6 +9173,7 @@ impl FrameRefusal {
 }
 
 schema!(FrameRefusal);
+held!(FrameRefusal);
 
 /// Why a reader refused a frame, for its first fault: `lacks`, a member it lacks; `malformed`, a member that is not of its shape. A reader's rule (specs/src/bus/frame-cases.json).
 #[derive(
@@ -9020,6 +9197,7 @@ impl FrameRefusalReason {
 }
 
 schema!(FrameRefusalReason);
+held!(FrameRefusalReason);
 
 /// Everything the gateway reads at boot: nothing in it is defaulted by the gateway. The launcher writes it for the gateway it starts — from the knowledge base's committed identity and its stack documents — and a gateway started any other way is given the same document at the path its `--config` flag names (the image passes `/etc/xynolog/gateway.json`). Started without `--config`, or with a path that names no file, the gateway refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The gateway's other inputs are the environment variables specs/src/service-environment/variables.json lists for it, and the ones this document names. A document that does not validate is refused at boot — the gateway exits without serving — and the refusal names each failing field by its JSON pointer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -9046,6 +9224,7 @@ pub struct GatewayConfig {
 }
 
 schema!(GatewayConfig);
+held!(GatewayConfig);
 
 /// What this gateway process can hold, from the memory its deployment gives it. `queuedBytes`: the bytes queued for all its streams together; at it, a new stream is refused with 503 (`AtCapacity`, code `capacity`) until the queues drain — each stream's own bound is `x-xynolog-limits.pendingWriteBytes`. `connections`: the connections it holds open at once; one past it is closed unanswered. The launcher derives both from the memory it gives the gateway's container.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -9419,6 +9598,7 @@ pub struct GatherAnnotationComplete {
 }
 
 schema!(GatherAnnotationComplete);
+held!(GatherAnnotationComplete);
 
 /// Optional configuration for an annotation-focus gather, which windows text around a mark. Distinct from the resource-focus options (depth / maxResources / includeContent / includeSummary), which traverse the resource graph.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -9438,6 +9618,7 @@ pub struct GatherAnnotationOptions {
 }
 
 schema!(GatherAnnotationOptions);
+held!(GatherAnnotationOptions);
 
 /// Request payload sent on the gather:requested bus channel to gather context for an annotation.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -9464,6 +9645,7 @@ impl GatherAnnotationRequest {
 }
 
 schema!(GatherAnnotationRequest);
+held!(GatherAnnotationRequest);
 
 /// The payload of `gather:failed`: a CommandError that names the annotation whose context could not be gathered.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -9494,6 +9676,7 @@ impl GatherFailed {
 }
 
 schema!(GatherFailed);
+held!(GatherFailed);
 
 /// Request for the annotations elsewhere that refer to a resource. The Librarian answers from the graph.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -9516,6 +9699,7 @@ impl GatherReferencedByRequest {
 }
 
 schema!(GatherReferencedByRequest);
+held!(GatherReferencedByRequest);
 
 /// The annotations elsewhere that refer to a resource
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -9524,6 +9708,7 @@ pub struct GatherReferencedByResult {
 }
 
 schema!(GatherReferencedByResult);
+held!(GatherReferencedByResult);
 
 /// Completion payload emitted on the gather:resource-complete bus channel when resource context gathering finishes.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -9536,6 +9721,7 @@ pub struct GatherResourceComplete {
 }
 
 schema!(GatherResourceComplete);
+held!(GatherResourceComplete);
 
 /// The payload of `gather:resource-failed`: a CommandError that names the resource whose context could not be gathered.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -9566,6 +9752,7 @@ impl GatherResourceFailed {
 }
 
 schema!(GatherResourceFailed);
+held!(GatherResourceFailed);
 
 /// What gathering the context of a resource is told beside the resource: GatherResourceRequestOptions, each member of which a caller may leave out. client/surface.json's `gather.resource` cases state what is sent for one left out.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -9593,6 +9780,7 @@ pub struct GatherResourceOptions {
 }
 
 schema!(GatherResourceOptions);
+held!(GatherResourceOptions);
 
 /// Request payload sent on the gather:resource-requested bus channel to gather context for a resource.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -9604,6 +9792,7 @@ pub struct GatherResourceRequest {
 }
 
 schema!(GatherResourceRequest);
+held!(GatherResourceRequest);
 
 /// Gathering configuration
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -9644,6 +9833,7 @@ impl GatherResourceRequestOptions {
 }
 
 schema!(GatherResourceRequestOptions);
+held!(GatherResourceRequestOptions);
 
 /// Request to generate an AI summary of an annotation
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -9655,6 +9845,7 @@ pub struct GatherSummaryRequest {
 }
 
 schema!(GatherSummaryRequest);
+held!(GatherSummaryRequest);
 
 /// Context gathered for a gather.* call — consumed by yield.* (generation) and the matcher. A shared base (graph, semanticContext, metadata, inferredRelationshipSummary) plus a discriminated `focus` that names the anchor: an annotation or a whole resource.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -9693,6 +9884,7 @@ impl GatheredContext {
 }
 
 schema!(GatheredContext);
+held!(GatheredContext);
 
 /// The gather anchor. Discriminated on `kind`.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -9994,6 +10186,7 @@ impl GenerationJobParams {
 }
 
 schema!(GenerationJobParams);
+held!(GenerationJobParams);
 
 /// What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what an announcement of the job carries.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -10060,6 +10253,7 @@ impl GenerationJobRequest {
 }
 
 schema!(GenerationJobRequest);
+held!(GenerationJobRequest);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetAnnotationHistoryResponse {
@@ -10072,6 +10266,7 @@ pub struct GetAnnotationHistoryResponse {
 }
 
 schema!(GetAnnotationHistoryResponse);
+held!(GetAnnotationHistoryResponse);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetAnnotationResponse {
@@ -10082,6 +10277,7 @@ pub struct GetAnnotationResponse {
 }
 
 schema!(GetAnnotationResponse);
+held!(GetAnnotationResponse);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetAnnotationsResponse {
@@ -10105,6 +10301,7 @@ impl GetAnnotationsResponse {
 }
 
 schema!(GetAnnotationsResponse);
+held!(GetAnnotationsResponse);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GetEntityTypesResponse {
@@ -10113,6 +10310,7 @@ pub struct GetEntityTypesResponse {
 }
 
 schema!(GetEntityTypesResponse);
+held!(GetEntityTypesResponse);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetEventsResponse {
@@ -10123,6 +10321,7 @@ pub struct GetEventsResponse {
 }
 
 schema!(GetEventsResponse);
+held!(GetEventsResponse);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GetReferencedByResponse {
@@ -10131,6 +10330,7 @@ pub struct GetReferencedByResponse {
 }
 
 schema!(GetReferencedByResponse);
+held!(GetReferencedByResponse);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GetReferencedByResponseReferencedByItem {
@@ -10155,6 +10355,7 @@ impl GetReferencedByResponseReferencedByItem {
 }
 
 schema!(GetReferencedByResponseReferencedByItem);
+held!(GetReferencedByResponseReferencedByItem);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GetReferencedByResponseReferencedByItemTarget {
@@ -10179,6 +10380,7 @@ pub struct GetResourceByTokenResponse {
 }
 
 schema!(GetResourceByTokenResponse);
+held!(GetResourceByTokenResponse);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetResourceResponse {
@@ -10188,6 +10390,7 @@ pub struct GetResourceResponse {
 }
 
 schema!(GetResourceResponse);
+held!(GetResourceResponse);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GetTagSchemasResponse {
@@ -10196,6 +10399,7 @@ pub struct GetTagSchemasResponse {
 }
 
 schema!(GetTagSchemasResponse);
+held!(GetTagSchemasResponse);
 
 /// An annotation's graph presence. The node IS the annotation, so the full W3C object is required — selectors and body included, which is what lets a client place context annotations without a second fetch. Citations ride here too: an inbound reference is its linking annotation, anchored by an `annotation-of` edge to the resource it lives on and a `cites` edge to the focal resource.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10229,6 +10433,7 @@ impl GraphAnnotationNode {
 }
 
 schema!(GraphAnnotationNode);
+held!(GraphAnnotationNode);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -10303,6 +10508,7 @@ member!(GraphConfig::JanusGraphConfig(JanusGraphConfig));
 member!(GraphConfig::NeptuneGraphConfig(NeptuneGraphConfig));
 member!(GraphConfig::MemoryGraphConfig(MemoryGraphConfig));
 schema!(GraphConfig);
+held!(GraphConfig);
 
 /// A resource's presence in the gathered knowledge graph.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10334,6 +10540,7 @@ impl GraphResourceNode {
 }
 
 schema!(GraphResourceNode);
+held!(GraphResourceNode);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -10457,6 +10664,7 @@ pub struct HealthResponse {
 }
 
 schema!(HealthResponse);
+held!(HealthResponse);
 
 /// The job a worker holds, as its claim hands it: read from the `JobRunning` that `job:claimed` carries, its metadata's id, type, units, cursors and retries, and its params with the resource they name. A unit the job has not reached is no member of `completedUnits` and no key of `unitCursors`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10483,6 +10691,7 @@ pub struct HeldJobRecord {
 }
 
 schema!(HeldJobRecord);
+held!(HeldJobRecord);
 
 /// A held job that showed no activity for `heldJobStallMs` (contract/WORKER-CONTRACT.md V2): what a worker's claims say on `stalled`. What its host does then is the host's.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10507,6 +10716,7 @@ pub struct HeldJobStall {
 }
 
 schema!(HeldJobStall);
+held!(HeldJobStall);
 
 /// What a highlighting job takes: passages of the resource worth a reader's attention are marked, with no text of the job's own.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -10544,6 +10754,7 @@ impl HighlightingJobParams {
 }
 
 schema!(HighlightingJobParams);
+held!(HighlightingJobParams);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -10573,6 +10784,7 @@ pub struct HostPort {
 }
 
 schema!(HostPort);
+held!(HostPort);
 
 /// A knowledge base reached through its gateway, over HTTP. The gateway's origin is the protocol, the host in lowercase and the port; a host that is not a host's name is refused before it is put into a URL (specs/src/session/gateway-url-cases.json).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10600,6 +10812,7 @@ impl HttpEndpoint {
 }
 
 schema!(HttpEndpoint);
+held!(HttpEndpoint);
 
 /// Discriminant: the endpoint is a gateway reached over HTTP.
 #[derive(
@@ -10655,6 +10868,7 @@ pub struct IdentifiersKinds {
 }
 
 schema!(IdentifiersKinds);
+held!(IdentifiersKinds);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -10700,6 +10914,7 @@ pub struct IdentityUser {
 }
 
 schema!(IdentityUser);
+held!(IdentityUser);
 
 /// Create one account in the launcher-managed Keycloak realm for a specific local knowledge base.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10737,6 +10952,7 @@ impl IdentityUseraddParams {
 }
 
 schema!(IdentityUseraddParams);
+held!(IdentityUseraddParams);
 
 /// The created account's sign-in identity. A generated password is present only in this one answer and is not stored by the launcher.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10767,6 +10983,7 @@ impl IdentityUseraddResult {
 }
 
 schema!(IdentityUseraddResult);
+held!(IdentityUseraddResult);
 
 /// List accounts in one local knowledge base's launcher-managed Keycloak realm.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10778,6 +10995,7 @@ pub struct IdentityUsersListParams {
 }
 
 schema!(IdentityUsersListParams);
+held!(IdentityUsersListParams);
 
 /// Accounts in the selected knowledge base's launcher-managed identity realm.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10788,6 +11006,7 @@ pub struct IdentityUsersListResult {
 }
 
 schema!(IdentityUsersListResult);
+held!(IdentityUsersListResult);
 
 /// The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:latest`.
 pub type Image = String;
@@ -10817,6 +11036,7 @@ impl Inference {
 }
 
 schema!(Inference);
+held!(Inference);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -10862,12 +11082,14 @@ impl InferenceLimits {
 }
 
 schema!(InferenceLimits);
+held!(InferenceLimits);
 
 /// Request for the inference limits of the engines one service holds a client for. Answered on job:limits-requested by the worker, and on gather:limits-requested and match:limits-requested by the librarian: each service that holds an inference credential reports for its own engines, so no other service needs one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct InferenceLimitsRequest {}
 
 schema!(InferenceLimitsRequest);
+held!(InferenceLimitsRequest);
 
 /// The inference limits one service discovered for the engines it holds a client for. An engine whose discovery is currently unavailable is absent.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -10876,6 +11098,7 @@ pub struct InferenceLimitsResult {
 }
 
 schema!(InferenceLimitsResult);
+held!(InferenceLimitsResult);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct InferenceLimitsResultResponse {
@@ -10919,6 +11142,7 @@ impl InferenceProvider {
 }
 
 schema!(InferenceProvider);
+held!(InferenceProvider);
 
 /// The providers, and the engine for each job and each Librarian actor.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10941,6 +11165,7 @@ pub struct IssuedTokens {
 }
 
 schema!(IssuedTokens);
+held!(IssuedTokens);
 
 /// The issuer the launcher runs for the knowledge bases on a machine, with a realm for each, and the database it keeps their realms in. It belongs to no knowledge base, so its document is kept in the launcher's state home, in `stack/issuer.yaml`, not in a knowledge base's repository. A knowledge base trusts it by naming `shared`; one trusting somebody else's issuer names it at `external`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -10967,6 +11192,7 @@ impl Issuer {
 }
 
 schema!(Issuer);
+held!(Issuer);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -11074,6 +11300,7 @@ impl JanusGraphConfig {
 }
 
 schema!(JanusGraphConfig);
+held!(JanusGraphConfig);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -11190,6 +11417,7 @@ member!(Job::JobComplete(JobComplete));
 member!(Job::JobFailed(JobFailed));
 member!(Job::JobCancelled(JobCancelled));
 schema!(Job);
+held!(Job);
 
 /// Bus command the dispatcher emits, under its own service identity, immediately after it accepts a job:claim — the correlated job:claimed reply is unchanged. The Stower persists it as job:assigned. It is the one fact only the dispatcher can vouch for: which holder took which job, and who requested it. A later write citing `jobId` is checked against the holder and its `creator` derived from the requester by reading the resource's own log, with nothing outside the record.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11232,6 +11460,7 @@ impl JobAssignCommand {
 }
 
 schema!(JobAssignCommand);
+held!(JobAssignCommand);
 
 /// Payload for job:assigned — the dispatcher's own record that it accepted a claim. Emitted by the dispatcher under its service identity after a successful job:claim (the correlated job:claimed reply is unchanged). This is the one fact only the dispatcher can vouch for: which holder took which job, and who requested it. The Stower persists it beside job:started so that a write citing `jobId` can be checked against the holder and its `creator` derived from the requester with no read outside the event log.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11250,6 +11479,7 @@ pub struct JobAssignedPayload {
 }
 
 schema!(JobAssignedPayload);
+held!(JobAssignedPayload);
 
 /// A worker's settling of a running job it holds whose work it has stopped for a cancellation — the queue moves the job to cancelled/. Distinct from JobCancelRequest (the client→worker REQUEST to stop): this is the worker announcing it did, so the running job is never yanked to cancelled/ out from under a live worker (the roach-motel race).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11294,6 +11524,7 @@ impl JobCancelCommand {
 }
 
 schema!(JobCancelCommand);
+held!(JobCancelCommand);
 
 /// Request to cancel one job, named by its id. A pending job is cancelled immediately by the dispatcher. A running job is cancelled only by the worker that holds it: the worker stops its work and settles the job with `job:cancel` (JobCancelCommand). The queue is never made to yank a running job out from under a live worker.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11303,6 +11534,7 @@ pub struct JobCancelRequest {
 }
 
 schema!(JobCancelRequest);
+held!(JobCancelRequest);
 
 /// What a cancel did, in the `response` of `job:cancel-ok`: whether the queue acted on the job it named. A pending job is cancelled outright; a running one is left to its worker, so for it true means accepted, not stopped.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11312,6 +11544,7 @@ pub struct JobCancelResult {
 }
 
 schema!(JobCancelResult);
+held!(JobCancelResult);
 
 /// A job cancelled before it concluded.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11343,6 +11576,7 @@ impl JobCancelled {
 }
 
 schema!(JobCancelled);
+held!(JobCancelled);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -11385,6 +11619,7 @@ impl JobCheckpoint {
 }
 
 schema!(JobCheckpoint);
+held!(JobCheckpoint);
 
 /// Command to persist a running job's completed-unit checkpoint AT unit completion. Distinct from JobFailCommand's checkpoint, which lands only on a clean failure: a worker that dies (crash/OOM/kill) never emits job:fail, so this durable, unthrottled write is what lets the janitor's stale-running recovery resume a dead worker's job rather than redo its finished units.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11417,6 +11652,7 @@ impl JobCheckpointCommand {
 }
 
 schema!(JobCheckpointCommand);
+held!(JobCheckpointCommand);
 
 /// Claim the NEXT pending job that matches one of `accepts` (atomic: pending → running). A job:queued announcement is a WAKE-UP, not a reservation: the claimed job may differ from the announced one, and two claims after one announcement both succeed on different jobs instead of racing for one. job:claimed carries the claimed job; job:claim-failed reports that nothing matching is pending.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11444,6 +11680,7 @@ impl JobClaimCommand {
 }
 
 schema!(JobClaimCommand);
+held!(JobClaimCommand);
 
 /// The reply to a successful `job:claim`: the claimed job, now running under the claimant.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -11453,6 +11690,7 @@ pub struct JobClaimedResult {
 }
 
 schema!(JobClaimedResult);
+held!(JobClaimedResult);
 
 /// A job its worker completed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11491,6 +11729,7 @@ impl JobComplete {
 }
 
 schema!(JobComplete);
+held!(JobComplete);
 
 /// A job's worker says the job is complete. The result it carries is its verb's: a `mark` job's counts or the resource a `yield` job made, or a decline from either. A completion whose result is the other verb's is refused where the command is admitted.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -11554,6 +11793,7 @@ member!(JobCompleteCommand::YieldJobCompleteCommand(
     YieldJobCompleteCommand,
 ));
 schema!(JobCompleteCommand);
+held!(JobCompleteCommand);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -11627,6 +11867,7 @@ impl JobCompletedPayload {
 }
 
 schema!(JobCompletedPayload);
+held!(JobCompletedPayload);
 
 /// Create a job. A job description is its `jobType` and enough parameters to be well formed: a `mark` job names its resource and, in its parameters, its motivation; a `yield` job names its context.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -11666,6 +11907,7 @@ member!(JobCreateCommand::YieldJobCreateCommand(
     YieldJobCreateCommand,
 ));
 schema!(JobCreateCommand);
+held!(JobCreateCommand);
 
 /// Result of a job:create command
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11674,6 +11916,7 @@ pub struct JobCreatedResult {
 }
 
 schema!(JobCreatedResult);
+held!(JobCreatedResult);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobCreatedResultResponse {
@@ -11682,6 +11925,7 @@ pub struct JobCreatedResultResponse {
 }
 
 schema!(JobCreatedResultResponse);
+held!(JobCreatedResultResponse);
 
 /// Result of a job that completed without doing its work because the resource could not be read. Distinct from a failure: nothing went wrong, there was simply no text to work with — an encrypted or damaged PDF, a scan whose text could not be recognized, or a document that yielded nothing. The reasons are the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS `no-extractor`: a media type that can never yield text (a zip, an image) is a bad request rather than a decline, so a worker asked to detect over one throws and the job reports `job:fail`. Everything here is a resource-specific outcome — the same media type would have succeeded on a different document.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11704,6 +11948,7 @@ impl JobDeclined {
 }
 
 schema!(JobDeclined);
+held!(JobDeclined);
 
 /// Always true. It is what tells a decline from the result of a job that did its work, which never carries it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -11772,6 +12017,7 @@ impl JobEventKind {
 }
 
 schema!(JobEventKind);
+held!(JobEventKind);
 
 /// Command to mark a job as failed
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11839,6 +12085,7 @@ impl JobFailCommand {
 }
 
 schema!(JobFailCommand);
+held!(JobFailCommand);
 
 /// A job that failed and will not be retried.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11882,6 +12129,7 @@ impl JobFailed {
 }
 
 schema!(JobFailed);
+held!(JobFailed);
 
 /// Payload for the job:failed domain event — a permanent fact of the resource, not operational state. It carries the judgments the worker COMPUTED, not just its message: at the log they are otherwise unrecoverable, the only remaining witness being a flattened English string.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -11926,6 +12174,7 @@ impl JobFailedPayload {
 }
 
 schema!(JobFailedPayload);
+held!(JobFailedPayload);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -11962,6 +12211,7 @@ pub struct JobFailure {
 }
 
 schema!(JobFailure);
+held!(JobFailure);
 
 /// Some jobs, named by fields of the job description: a partial description, at the description's own paths. A job matches when every field stated here equals the job's. A `mark` filter always states its motivation.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -11995,6 +12245,7 @@ union!(JobFilter, MarkJobFilter, YieldJobFilter);
 member!(JobFilter::MarkJobFilter(MarkJobFilter));
 member!(JobFilter::YieldJobFilter(YieldJobFilter));
 schema!(JobFilter);
+held!(JobFilter);
 
 /// A job's id. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule.
 #[derive(
@@ -12089,6 +12340,7 @@ impl PartialEq<&str> for JobId {
 }
 
 schema!(JobId);
+held!(JobId);
 
 /// What the dispatcher records about a job beside its parameters. `completedUnits` and `unitCursors` appear once a worker has checkpointed. `retryCount` counts the times the queue has put the job back to pending after a failure it classes as transient.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -12141,6 +12393,7 @@ impl JobMetadata {
 }
 
 schema!(JobMetadata);
+held!(JobMetadata);
 
 /// A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: a `mark` job's own, and for a `yield` job the one its context focuses on. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -12167,6 +12420,7 @@ impl JobParams {
 }
 
 schema!(JobParams);
+held!(JobParams);
 
 /// A job waiting for a worker to claim it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -12189,6 +12443,7 @@ impl JobPending {
 }
 
 schema!(JobPending);
+held!(JobPending);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12222,6 +12477,7 @@ pub struct JobPollOptions {
 }
 
 schema!(JobPollOptions);
+held!(JobPollOptions);
 
 /// Progress report from a running job. The required field is `percentage`; `message` carries the coded phase and the rest are optional job-shape fields. This is the single progress shape for every job type — annotation workers and generation alike. Terminality is signalled on `job:complete` / `job:fail`, not here. A flow that iterates a user-chosen list (entity types for references, categories for tags) reports its position as one `current`/`processed`/`total` triple, the same shape for both, so a client never needs to know which flow it is drawing.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -12286,6 +12542,7 @@ impl JobProgress {
 }
 
 schema!(JobProgress);
+held!(JobProgress);
 
 /// Analyzing the content.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -12309,6 +12566,7 @@ impl JobProgressAnalyzing {
 }
 
 schema!(JobProgressAnalyzing);
+held!(JobProgressAnalyzing);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12349,6 +12607,7 @@ impl JobProgressAnalyzingTags {
 }
 
 schema!(JobProgressAnalyzingTags);
+held!(JobProgressAnalyzingTags);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12389,6 +12648,7 @@ impl JobProgressCompleteCreated {
 }
 
 schema!(JobProgressCompleteCreated);
+held!(JobProgressCompleteCreated);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12426,6 +12686,7 @@ impl JobProgressCompleteGenerated {
 }
 
 schema!(JobProgressCompleteGenerated);
+held!(JobProgressCompleteGenerated);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12503,6 +12764,7 @@ impl JobProgressCreatingAnnotations {
 }
 
 schema!(JobProgressCreatingAnnotations);
+held!(JobProgressCreatingAnnotations);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12543,6 +12805,7 @@ impl JobProgressCreatingResource {
 }
 
 schema!(JobProgressCreatingResource);
+held!(JobProgressCreatingResource);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12580,6 +12843,7 @@ impl JobProgressCreatingTagAnnotations {
 }
 
 schema!(JobProgressCreatingTagAnnotations);
+held!(JobProgressCreatingTagAnnotations);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12650,6 +12914,7 @@ impl JobProgressDetectingEntities {
 }
 
 schema!(JobProgressDetectingEntities);
+held!(JobProgressDetectingEntities);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12690,6 +12955,7 @@ impl JobProgressGeneratingResource {
 }
 
 schema!(JobProgressGeneratingResource);
+held!(JobProgressGeneratingResource);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12730,6 +12996,7 @@ impl JobProgressLoading {
 }
 
 schema!(JobProgressLoading);
+held!(JobProgressLoading);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12894,6 +13161,7 @@ member!(JobProgressMessage::JobProgressCompleteCreated(
     JobProgressCompleteCreated,
 ));
 schema!(JobProgressMessage);
+held!(JobProgressMessage);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobProgressRequestParamsItem {
@@ -12962,6 +13230,7 @@ union!(JobQueuedEvent, MarkJobQueuedEvent, YieldJobQueuedEvent);
 member!(JobQueuedEvent::MarkJobQueuedEvent(MarkJobQueuedEvent));
 member!(JobQueuedEvent::YieldJobQueuedEvent(YieldJobQueuedEvent));
 schema!(JobQueuedEvent);
+held!(JobQueuedEvent);
 
 /// What a held job that stops on a cancellation states it had reached (`job:cancel`): the units finished, and the furthest each unit begun got.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -12978,6 +13247,7 @@ pub struct JobReached {
 }
 
 schema!(JobReached);
+held!(JobReached);
 
 /// One job as the queue stores it: the job, and when it last showed life. The dead-worker sweep reads `lastProgressAt`: a running job whose worker has reported nothing for the configured interval is presumed dead. Where the queue keeps these records is the job storage layout, specs/src/jobs/storage.json.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -12990,6 +13260,7 @@ pub struct JobRecord {
 }
 
 schema!(JobRecord);
+held!(JobRecord);
 
 /// Command to report progress on a job
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -13033,6 +13304,7 @@ impl JobReportProgressCommand {
 }
 
 schema!(JobReportProgressCommand);
+held!(JobReportProgressCommand);
 
 /// What a job reports when it concludes without failing: a `mark` job's counts, the resource a `yield` job made, or a decline from either. A result has no discriminant of its own: the job description beside it says which job it answers, and the three share no member, so each is told from the others by what it alone carries.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -13094,6 +13366,7 @@ member!(JobResult::MarkJobDone(MarkJobDone));
 member!(JobResult::YieldJobDone(YieldJobDone));
 member!(JobResult::JobDeclined(JobDeclined));
 schema!(JobResult);
+held!(JobResult);
 
 /// A job a worker has claimed and not yet concluded.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -13127,6 +13400,7 @@ impl JobRunning {
 }
 
 schema!(JobRunning);
+held!(JobRunning);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -13182,6 +13456,7 @@ impl JobStartCommand {
 }
 
 schema!(JobStartCommand);
+held!(JobStartCommand);
 
 /// Payload for job:started domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -13212,6 +13487,7 @@ impl JobStartedPayload {
 }
 
 schema!(JobStartedPayload);
+held!(JobStartedPayload);
 
 /// Request to check the status of a job
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -13221,6 +13497,7 @@ pub struct JobStatusRequest {
 }
 
 schema!(JobStatusRequest);
+held!(JobStatusRequest);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct JobStatusResponse {
@@ -13274,6 +13551,7 @@ impl JobStatusResponse {
 }
 
 schema!(JobStatusResponse);
+held!(JobStatusResponse);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -13311,6 +13589,7 @@ pub struct JobStatusResult {
 }
 
 schema!(JobStatusResult);
+held!(JobStatusResult);
 
 /// A running job's progress as the dispatcher stores it: the last JobProgress its worker reported with `job:report-progress`, or an empty object before the first report.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -13343,6 +13622,7 @@ impl JobStoredProgress {
 union!(JobStoredProgress, JobProgress, Empty);
 member!(JobStoredProgress::JobProgress(JobProgress));
 schema!(JobStoredProgress);
+held!(JobStoredProgress);
 
 /// A completed job's result as the dispatcher stores it: the result its worker reported with `job:complete`, or an empty object when it reported none.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -13410,6 +13690,7 @@ impl JobStoredResult {
 union!(JobStoredResult, JobResult, Empty);
 member!(JobStoredResult::JobResult(JobResult));
 schema!(JobStoredResult);
+held!(JobStoredResult);
 
 /// What a job does, as the verb that asks for it: `mark` annotates a resource, `yield` makes one. A job description is its `jobType` and the parameters that verb takes; a `mark` job's parameters state its motivation.
 #[derive(
@@ -13433,6 +13714,7 @@ impl JobType {
 }
 
 schema!(JobType);
+held!(JobType);
 
 /// jobs/budgets.json: the retry budget of each job type.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -13526,6 +13808,7 @@ impl KbDescription {
 }
 
 schema!(KbDescription);
+held!(KbDescription);
 
 /// A knowledge base's DID: `did:web:` and its domain. No API states one as such, so it is no component.
 pub type KbDid = String;
@@ -13565,6 +13848,7 @@ union!(KbEndpoint, HttpEndpoint, LocalEndpoint);
 member!(KbEndpoint::HttpEndpoint(HttpEndpoint));
 member!(KbEndpoint::LocalEndpoint(LocalEndpoint));
 schema!(KbEndpoint);
+held!(KbEndpoint);
 
 /// A knowledge base's committed identity (`project.name` and `site.domain` in its .xynolog/config.yaml), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, specs/src/service-telemetry/telemetry.json).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -13577,6 +13861,7 @@ pub struct KbIdentity {
 }
 
 schema!(KbIdentity);
+held!(KbIdentity);
 
 /// A different knowledge base answers at a registered address. Both dids, because neither alone says what to do: a person has to recognise which knowledge base they registered and which one answers. What the session's signals raise (client/surface.json's `sessionSignals`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -13591,6 +13876,7 @@ pub struct KbIdentityConflict {
 }
 
 schema!(KbIdentityConflict);
+held!(KbIdentityConflict);
 
 /// Where a knowledge base's stack runs: on this machine (local), or in a GitHub codespace whose knowledge base is forwarded here (codespace).
 #[derive(
@@ -13614,6 +13900,7 @@ impl KbPlacement {
 }
 
 schema!(KbPlacement);
+held!(KbPlacement);
 
 /// When a knowledge base last described itself, and what it said beyond its name. A client shows it as current only while a session to the knowledge base is live, and as of `at` otherwise.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -13637,6 +13924,7 @@ impl KbRead {
 }
 
 schema!(KbRead);
+held!(KbRead);
 
 /// What reading the active knowledge base against its entry concluded.
 #[derive(
@@ -13663,6 +13951,7 @@ impl KbReadKind {
 }
 
 schema!(KbReadKind);
+held!(KbReadKind);
 
 /// What a knowledge base said when it was asked to describe itself, read against the entry it was asked as.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -13702,6 +13991,7 @@ impl KbReadVerdict {
 
 union!(KbReadVerdict, Recorded, Conflict, NoVerdict);
 schema!(KbReadVerdict);
+held!(KbReadVerdict);
 
 /// A different knowledge base answered. Its did and the name it gave itself are here and nowhere else: the entry is as it was.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -13853,6 +14143,7 @@ impl KbSessionStatus {
 }
 
 schema!(KbSessionStatus);
+held!(KbSessionStatus);
 
 /// Where to connect to a knowledge base: an endpoint, and the labels a client keeps of it. It carries no identity: which knowledge base answers at an address is known only once it has been reached with a token and asked, so a target is what every caller can build before then, and a session's whole input. A client keeps it locally; it is never sent.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -13865,6 +14156,7 @@ pub struct KbTarget {
 }
 
 schema!(KbTarget);
+held!(KbTarget);
 
 /// A registered knowledge base: a target, and what registering it took, the identity the knowledge base reported of itself when it was reached (`did`) among it. What a client's list of knowledge bases holds. A did says which knowledge base, not which running copy: a clone and a codespace of one repository are one knowledge base at two addresses and report one did. So an entry is looked up by its endpoint, and its did is what an answer is verified against; nothing selects by did. Its `label` and `lastRead` are written only from an answer that carried its did.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -13901,6 +14193,7 @@ impl KnowledgeBase {
 }
 
 schema!(KnowledgeBase);
+held!(KnowledgeBase);
 
 /// One knowledge base's stack as xynolog status reads it: what it is, where it runs, and each of its own services. The services every knowledge base shares are reported once, in the snapshot's shared list.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -13995,6 +14288,7 @@ impl KnowledgeBaseStatus {
 }
 
 schema!(KnowledgeBaseStatus);
+held!(KnowledgeBaseStatus);
 
 /// Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. Flattened views the matcher/generation read (connections, citedBy, siblings) are derived from these nodes/edges.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14018,6 +14312,7 @@ impl KnowledgeGraph {
 }
 
 schema!(KnowledgeGraph);
+held!(KnowledgeGraph);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct KnowledgeGraphEdgesItem {
@@ -14113,6 +14408,7 @@ impl KnowledgeIndex {
 }
 
 schema!(KnowledgeIndex);
+held!(KnowledgeIndex);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -14374,6 +14670,7 @@ pub struct LibrarianConfig {
 }
 
 schema!(LibrarianConfig);
+held!(LibrarianConfig);
 
 /// The bound on a gather.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14419,6 +14716,7 @@ impl LibrarianEngineConfig {
 }
 
 schema!(LibrarianEngineConfig);
+held!(LibrarianEngineConfig);
 
 /// The Librarian's health answer (LIBRARIAN.md § Health). Its port opens last, after it has begun to take requests from the bus, so a Librarian whose health answers is answering.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14443,6 +14741,7 @@ impl LibrarianHealth {
 }
 
 schema!(LibrarianHealth);
+held!(LibrarianHealth);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -14489,6 +14788,7 @@ pub struct LibrarianPromptScore {
 }
 
 schema!(LibrarianPromptScore);
+held!(LibrarianPromptScore);
 
 /// An ErrorResponse that names, in `code`, the limit the request met.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14517,6 +14817,7 @@ impl LimitRefusal {
 }
 
 schema!(LimitRefusal);
+held!(LimitRefusal);
 
 /// `streams`: the principal already holds as many streams as its coefficient of `x-xynolog-limits.streamsPerPrincipal` allows. `emit-rate`: the principal's emits have used its bucket, whose rate and burst are its coefficient of `x-xynolog-limits.emitsPerPrincipal`, per gateway process. `unanswered-requests`: the client already awaits as many replies as `BusSubscribeRequest.pendingReplies` may name. `capacity`: the gateway holds as many queued bytes as it can. `refusal-rate`: the request's credential was refused, and the requests its holder has had refused have used their allowance; it answers only a request whose token has already failed verification, so it says what a 401 says, and a client that can renew its token renews it and sends the request again rather than waiting (contract/TRANSPORT-CONTRACT.md § A refused credential).
 #[derive(
@@ -14613,6 +14914,7 @@ impl LinkingJobParams {
 }
 
 schema!(LinkingJobParams);
+held!(LinkingJobParams);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -14640,6 +14942,7 @@ pub struct ListResourcesResponse {
 }
 
 schema!(ListResourcesResponse);
+held!(ListResourcesResponse);
 
 /// A knowledge base the host process has loaded and reaches through a transport with no wire.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14662,6 +14965,7 @@ impl LocalEndpoint {
 }
 
 schema!(LocalEndpoint);
+held!(LocalEndpoint);
 
 /// Discriminant: the endpoint is in the host process.
 #[derive(
@@ -14702,6 +15006,7 @@ impl LocalTarget {
 }
 
 schema!(LocalTarget);
+held!(LocalTarget);
 
 /// Only a local stack.
 #[derive(
@@ -14743,6 +15048,7 @@ impl LogFormat {
 }
 
 schema!(LogFormat);
+held!(LogFormat);
 
 /// How much a service logs: the least severe level it writes, from error, the most severe, to debug.
 #[derive(
@@ -14775,6 +15081,7 @@ impl LogLevel {
 }
 
 schema!(LogLevel);
+held!(LogLevel);
 
 /// One line one of a stack's services wrote. The launcher removes from it each secret value the launcher generated or read; anything else the service wrote is the client's to handle. The launcher keeps no copy.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14794,6 +15101,7 @@ pub struct LogRecord {
 }
 
 schema!(LogRecord);
+held!(LogRecord);
 
 /// logs.follow's params.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14826,6 +15134,7 @@ impl LogsFollowParams {
 }
 
 schema!(LogsFollowParams);
+held!(LogsFollowParams);
 
 /// A follow whose every source ended on its own. A follow the client cancels is answered with control.cancelled.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14836,6 +15145,7 @@ pub struct LogsFollowResult {
 }
 
 schema!(LogsFollowResult);
+held!(LogsFollowResult);
 
 /// Bus command to archive a resource and optionally remove its file.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14868,6 +15178,7 @@ impl MarkArchiveCommand {
 }
 
 schema!(MarkArchiveCommand);
+held!(MarkArchiveCommand);
 
 /// Bus command to persist a detection unit's annotations as one acknowledged batch. It is answered only after every annotation is in the event log, so a worker can gate unit completion on durability rather than on emission. The batch is the unit: a partial commit is reported as a failure, and the worker retries the whole unit, which is safe because annotation ids are deterministic: content-addressed, so re-emitting one is a no-op.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14904,6 +15215,7 @@ impl MarkCommitCommand {
 }
 
 schema!(MarkCommitCommand);
+held!(MarkCommitCommand);
 
 /// Durability acknowledgement for a mark:commit batch: every annotation named by the command is in the event log at the moment this is emitted.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14913,6 +15225,7 @@ pub struct MarkCommitOk {
 }
 
 schema!(MarkCommitOk);
+held!(MarkCommitOk);
 
 /// What the commit persisted.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14931,6 +15244,7 @@ pub struct MarkCreateOk {
 }
 
 schema!(MarkCreateOk);
+held!(MarkCreateOk);
 
 /// The created annotation's identity.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14940,6 +15254,7 @@ pub struct MarkCreateOkResponse {
 }
 
 schema!(MarkCreateOkResponse);
+held!(MarkCreateOkResponse);
 
 /// Raw annotation creation intent — bus handler assembles the W3C annotation
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14950,6 +15265,7 @@ pub struct MarkCreateRequest {
 }
 
 schema!(MarkCreateRequest);
+held!(MarkCreateRequest);
 
 /// The payload of `mark:delegate-timeout`, a client-local signal: a delegated job went silent past its deadline, with no progress, no completion and no `job:fail`. A real job failure arrives as `job:fail` and never produces this.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14961,6 +15277,7 @@ pub struct MarkDelegateTimeoutEvent {
 }
 
 schema!(MarkDelegateTimeoutEvent);
+held!(MarkDelegateTimeoutEvent);
 
 /// Bus command to delete an annotation.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14988,6 +15305,7 @@ impl MarkDeleteCommand {
 }
 
 schema!(MarkDeleteCommand);
+held!(MarkDeleteCommand);
 
 /// Success reply after deleting an annotation, matched to the originating command by correlationId.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -14997,6 +15315,7 @@ pub struct MarkDeleteOk {
 }
 
 schema!(MarkDeleteOk);
+held!(MarkDeleteOk);
 
 /// The deleted annotation's identity.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15043,6 +15362,7 @@ impl MarkJobCompleteCommand {
 }
 
 schema!(MarkJobCompleteCommand);
+held!(MarkJobCompleteCommand);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -15094,6 +15414,7 @@ impl MarkJobCreateCommand {
 }
 
 schema!(MarkJobCreateCommand);
+held!(MarkJobCreateCommand);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -15152,6 +15473,7 @@ impl MarkJobDone {
 }
 
 schema!(MarkJobDone);
+held!(MarkJobDone);
 
 /// `mark` jobs of one motivation.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15173,6 +15495,7 @@ impl MarkJobFilter {
 }
 
 schema!(MarkJobFilter);
+held!(MarkJobFilter);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -15325,6 +15648,7 @@ member!(MarkJobParams::AssessingJobParams(AssessingJobParams));
 member!(MarkJobParams::LinkingJobParams(LinkingJobParams));
 member!(MarkJobParams::TaggingJobParams(TaggingJobParams));
 schema!(MarkJobParams);
+held!(MarkJobParams);
 
 /// A pending `mark` job, announced with its parameters as it was created.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -15361,6 +15685,7 @@ impl MarkJobQueuedEvent {
 }
 
 schema!(MarkJobQueuedEvent);
+held!(MarkJobQueuedEvent);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -15430,6 +15755,7 @@ union!(MarkJobResult, MarkJobDone, JobDeclined);
 member!(MarkJobResult::MarkJobDone(MarkJobDone));
 member!(MarkJobResult::JobDeclined(JobDeclined));
 schema!(MarkJobResult);
+held!(MarkJobResult);
 
 /// Emitted when the user requests a new mark (annotation) on a resource
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15442,6 +15768,7 @@ pub struct MarkRequestedEvent {
 }
 
 schema!(MarkRequestedEvent);
+held!(MarkRequestedEvent);
 
 /// Emitted when a mark is submitted with its annotation body
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15469,6 +15796,7 @@ impl MarkSubmitEvent {
 }
 
 schema!(MarkSubmitEvent);
+held!(MarkSubmitEvent);
 
 /// Bus command to unarchive a previously archived resource.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15497,6 +15825,7 @@ impl MarkUnarchiveCommand {
 }
 
 schema!(MarkUnarchiveCommand);
+held!(MarkUnarchiveCommand);
 
 /// Bus command to update an annotation's body with patch operations.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15529,6 +15858,7 @@ impl MarkUpdateBodyCommand {
 }
 
 schema!(MarkUpdateBodyCommand);
+held!(MarkUpdateBodyCommand);
 
 /// Bus command to replace the entity types on a resource.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15562,6 +15892,7 @@ impl MarkUpdateEntityTypesCommand {
 }
 
 schema!(MarkUpdateEntityTypesCommand);
+held!(MarkUpdateEntityTypesCommand);
 
 /// Which looser search found a quoted selection, stated of a span whose `anchorMethod` is `fuzzy-match` and only then. Which search finds it is reconcile's rule (specs/src/annotations/reconcile-cases.json).
 #[derive(
@@ -15588,6 +15919,7 @@ impl MatchQuality {
 }
 
 schema!(MatchQuality);
+held!(MatchQuality);
 
 /// Request to search the knowledge base's resources by text. The Librarian answers: it matches the text lexically, and when nothing matches, by meaning.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15621,6 +15953,7 @@ impl MatchResourcesRequest {
 }
 
 schema!(MatchResourcesRequest);
+held!(MatchResourcesRequest);
 
 /// One page of the resources a text search found, and which kind of answer it is.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -15638,6 +15971,7 @@ pub struct MatchResourcesResponse {
 }
 
 schema!(MatchResourcesResponse);
+held!(MatchResourcesResponse);
 
 /// What kind of answer this is: 'lexical' — the resources matched the query text; 'semantic' — no lexical match existed, and these resources discuss the query per the vector index. Required so every producer labels its answer; a UI can render semantic results as a different kind of page ('no title matches, but these documents discuss it').
 #[derive(
@@ -15667,6 +16001,7 @@ pub struct MatchResourcesResult {
 }
 
 schema!(MatchResourcesResult);
+held!(MatchResourcesResult);
 
 /// The payload of `match:search-failed`: a CommandError that names the reference whose candidates could not be searched for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15697,6 +16032,7 @@ impl MatchSearchFailed {
 }
 
 schema!(MatchSearchFailed);
+held!(MatchSearchFailed);
 
 /// What a search for what a reference could refer to is told beside the reference and its context: MatchSearchRequest's other members. client/surface.json's `match.search` cases state what is sent for one left out.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -15712,6 +16048,7 @@ pub struct MatchSearchOptions {
 }
 
 schema!(MatchSearchOptions);
+held!(MatchSearchOptions);
 
 /// Request payload sent on the match:search-request bus channel to find candidate matches.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -15751,6 +16088,7 @@ impl MatchSearchRequest {
 }
 
 schema!(MatchSearchRequest);
+held!(MatchSearchRequest);
 
 /// Search results payload emitted on match:search-results SSE channel.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -15762,6 +16100,7 @@ pub struct MatchSearchResult {
 }
 
 schema!(MatchSearchResult);
+held!(MatchSearchResult);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct MediaTokenRequest {
@@ -15771,6 +16110,7 @@ pub struct MediaTokenRequest {
 }
 
 schema!(MediaTokenRequest);
+held!(MediaTokenRequest);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct MediaTokenResponse {
@@ -15779,6 +16119,7 @@ pub struct MediaTokenResponse {
 }
 
 schema!(MediaTokenResponse);
+held!(MediaTokenResponse);
 
 /// media-types/registry.json: the media types a knowledge base admits, and what the system can do with each.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15803,6 +16144,7 @@ pub struct MediaTypesRegistry {
 }
 
 schema!(MediaTypesRegistry);
+held!(MediaTypesRegistry);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -15848,6 +16190,7 @@ impl MemoryGraphConfig {
 }
 
 schema!(MemoryGraphConfig);
+held!(MemoryGraphConfig);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -15889,6 +16232,7 @@ impl MemoryVectorsConfig {
 }
 
 schema!(MemoryVectorsConfig);
+held!(MemoryVectorsConfig);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -15937,6 +16281,7 @@ impl Metadata {
 }
 
 schema!(Metadata);
+held!(Metadata);
 
 /// Xynolog-supported W3C Web Annotation motivations - https://www.w3.org/TR/annotation-vocab/#motivation
 #[derive(
@@ -15969,6 +16314,7 @@ impl Motivation {
 }
 
 schema!(Motivation);
+held!(Motivation);
 
 /// A graph kept in a Neo4j database.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16005,6 +16351,7 @@ impl Neo4jGraphConfig {
 }
 
 schema!(Neo4jGraphConfig);
+held!(Neo4jGraphConfig);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -16046,6 +16393,7 @@ impl NeptuneGraphConfig {
 }
 
 schema!(NeptuneGraphConfig);
+held!(NeptuneGraphConfig);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -16091,6 +16439,7 @@ impl NewKnowledgeBase {
 }
 
 schema!(NewKnowledgeBase);
+held!(NewKnowledgeBase);
 
 /// How well an OCR engine read the pixels.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -16105,6 +16454,7 @@ pub struct OcrConfidence {
 }
 
 schema!(OcrConfidence);
+held!(OcrConfidence);
 
 /// An embedding model served by an Ollama.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16130,6 +16480,7 @@ impl OllamaEmbeddingConfig {
 }
 
 schema!(OllamaEmbeddingConfig);
+held!(OllamaEmbeddingConfig);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -16195,6 +16546,7 @@ impl OneOrMoreAgents {
 union!(OneOrMoreAgents, Agent, List);
 member!(OneOrMoreAgents::Agent(Agent));
 schema!(OneOrMoreAgents);
+held!(OneOrMoreAgents);
 
 /// One string, or a non-empty list of them: a JSON-LD term that may take one value or several.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -16226,6 +16578,7 @@ impl OneOrMoreStrings {
 
 union!(OneOrMoreStrings, Text, List);
 schema!(OneOrMoreStrings);
+held!(OneOrMoreStrings);
 
 /// One URI, or a non-empty list of them: a JSON-LD term that may name one resource or several.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -16257,6 +16610,7 @@ impl OneOrMoreUris {
 
 union!(OneOrMoreUris, Text, List);
 schema!(OneOrMoreUris);
+held!(OneOrMoreUris);
 
 /// A resource open in a knowledge base: which resource, the name it is shown by, when it was opened and its place among the others open there. A registry shows them by their places, and two in one place by when each was opened, first first.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16295,6 +16649,7 @@ impl OpenResource {
 }
 
 schema!(OpenResource);
+held!(OpenResource);
 
 /// A request/reply operation of the bus, by its request channel: each of bus/registry.json's operations, in its order. Which an operation is decides what its request, its result and its failure carry.
 #[derive(
@@ -16437,6 +16792,7 @@ impl OperationName {
 }
 
 schema!(OperationName);
+held!(OperationName);
 
 /// Which of a container's streams a line was on.
 #[derive(
@@ -16460,6 +16816,7 @@ impl OutputStream {
 }
 
 schema!(OutputStream);
+held!(OutputStream);
 
 /// The class a PDF is sorted into, which decides how its text is read. smelter/extraction-cases.json states what each class is.
 #[derive(
@@ -16498,6 +16855,7 @@ impl PdfClass {
 }
 
 schema!(PdfClass);
+held!(PdfClass);
 
 /// A rectangle on a page of a PDF, in PDF points, from the page's bottom-left corner with y increasing upward: what an RFC 3778 fragment selector names.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -16516,6 +16874,7 @@ pub struct PdfCoordinate {
 }
 
 schema!(PdfCoordinate);
+held!(PdfCoordinate);
 
 /// One positioned text run. Coordinates are PDF points with the origin at the bottom-left of the page, Y increasing upward; the flip to canvas pixels happens in the browser.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -16533,6 +16892,7 @@ pub struct PdfTextItem {
 }
 
 schema!(PdfTextItem);
+held!(PdfTextItem);
 
 /// The annotation a mark state unit is composing, from the selection a request asked for, until it is submitted or cancelled.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16543,6 +16903,7 @@ pub struct PendingAnnotation {
 }
 
 schema!(PendingAnnotation);
+held!(PendingAnnotation);
 
 /// What a sign-in by a page redirect remembers across the trip to the issuer and back: the verifier and the state the issuer's response must match, where the person was connecting, what they believed they were connecting to, and the issuer's endpoints, so its completion asks nothing twice.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16595,6 +16956,7 @@ impl PendingAuthorization {
 }
 
 schema!(PendingAuthorization);
+held!(PendingAuthorization);
 
 /// The issuer the knowledge base trusts, and the endpoints of it a client uses.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16639,6 +17001,7 @@ pub struct PermissionDenied {
 }
 
 schema!(PermissionDenied);
+held!(PermissionDenied);
 
 /// `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it.
 pub type PersistedEventId = String;
@@ -16665,6 +17028,7 @@ impl PrincipalProfileCommand {
 }
 
 schema!(PrincipalProfileCommand);
+held!(PrincipalProfileCommand);
 
 /// Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said or as the principal said of itself, recorded once per change (system-level, no resourceId). The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16674,6 +17038,7 @@ pub struct PrincipalProfiledPayload {
 }
 
 schema!(PrincipalProfiledPayload);
+held!(PrincipalProfiledPayload);
 
 /// principals/roles.json: the claims a token carries for the gateway to read its holder's roles and kind by, and each role.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16696,6 +17061,7 @@ pub struct PrincipalsRoles {
 }
 
 schema!(PrincipalsRoles);
+held!(PrincipalsRoles);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -16717,6 +17083,7 @@ pub struct Profile {
 }
 
 schema!(Profile);
+held!(Profile);
 
 /// What the principals of a knowledge base are called: the file `projections/__system__/profiles.json` under the state directory, the sum of the `principal:profiled` events. The Archivist writes it; the Archivist and the Librarian read it to name the principals a reply mentions. Written as JSON indented by two spaces.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16727,6 +17094,7 @@ pub struct ProfilesProjection {
 }
 
 schema!(ProfilesProjection);
+held!(ProfilesProjection);
 
 /// One line of what an operation is doing, as the command line would tell a person, without colour. A secret value the launcher generated or read never appears in one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16741,6 +17109,7 @@ pub struct Progress {
 }
 
 schema!(Progress);
+held!(Progress);
 
 /// What the line is: narration (log, note), an outcome (ok, warn, fail), a heading (banner, section), a timestamp (stamp), a runtime command about to run (command), or text the operation printed (output).
 #[derive(
@@ -16800,6 +17169,7 @@ pub struct ProjectConfig {
 }
 
 schema!(ProjectConfig);
+held!(ProjectConfig);
 
 /// How the knowledge base's changes reach git.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16873,6 +17243,7 @@ impl ProtectedResourceMetadata {
 }
 
 schema!(ProtectedResourceMetadata);
+held!(ProtectedResourceMetadata);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -16905,6 +17276,7 @@ pub struct Provider {
 }
 
 schema!(Provider);
+held!(Provider);
 
 /// What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -16981,6 +17353,7 @@ impl PutBinaryRequest {
 }
 
 schema!(PutBinaryRequest);
+held!(PutBinaryRequest);
 
 /// A vector index kept in a Qdrant server, asked over its REST API with a token.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -17009,6 +17382,7 @@ impl QdrantVectorsConfig {
 }
 
 schema!(QdrantVectorsConfig);
+held!(QdrantVectorsConfig);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -17053,6 +17427,7 @@ impl QuotedText {
 }
 
 schema!(QuotedText);
+held!(QuotedText);
 
 /// Where a quoted selection was found in a text, and how it was found, told apart by `anchorMethod`, one of AnchorMethod's words: a fuzzy match also names its search, `matchQuality`, and no other states one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -17124,6 +17499,7 @@ union!(
     FuzzyMatch,
 );
 schema!(ReconciledSpan);
+held!(ReconciledSpan);
 
 /// The text has the words in more than one place, and the span is the first that fits every hint the quote gave.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -17427,6 +17803,7 @@ impl Representation {
 }
 
 schema!(Representation);
+held!(Representation);
 
 /// Payload for yield:representation-added domain event
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -17435,6 +17812,7 @@ pub struct RepresentationAddedPayload {
 }
 
 schema!(RepresentationAddedPayload);
+held!(RepresentationAddedPayload);
 
 /// The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says which half of the lookup failed — `resource` when the record holds no such resource, `representation` when it holds the resource but not its bytes. Each reader answers the two differently.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -17463,6 +17841,7 @@ impl RepresentationNotFound {
 }
 
 schema!(RepresentationNotFound);
+held!(RepresentationNotFound);
 
 /// A machine-readable class, when the route defines one.
 #[derive(
@@ -17526,6 +17905,7 @@ pub struct RepresentationRemovedPayload {
 }
 
 schema!(RepresentationRemovedPayload);
+held!(RepresentationRemovedPayload);
 
 /// The request a notification is about: the JSON-RPC id its client gave it, as the client gave it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -17557,6 +17937,7 @@ impl RequestId {
 
 union!(RequestId, Text, Integer);
 schema!(RequestId);
+held!(RequestId);
 
 /// The annotations on one resource, as its materialized view holds them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -17574,6 +17955,7 @@ pub struct ResourceAnnotations {
 }
 
 schema!(ResourceAnnotations);
+held!(ResourceAnnotations);
 
 /// Payload for mark:archived domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -17583,6 +17965,7 @@ pub struct ResourceArchivedPayload {
 }
 
 schema!(ResourceArchivedPayload);
+held!(ResourceArchivedPayload);
 
 /// Payload for yield:cloned domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -17638,6 +18021,7 @@ impl ResourceClonedPayload {
 }
 
 schema!(ResourceClonedPayload);
+held!(ResourceClonedPayload);
 
 /// Payload for yield:created domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -17711,6 +18095,7 @@ impl ResourceCreatedPayload {
 }
 
 schema!(ResourceCreatedPayload);
+held!(ResourceCreatedPayload);
 
 /// What this resource was generated from: the resource, and the annotation on it when the generation was for one. The resource's descriptor names the resource as `wasDerivedFrom`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -17864,6 +18249,7 @@ impl ResourceDescriptor {
 }
 
 schema!(ResourceDescriptor);
+held!(ResourceDescriptor);
 
 /// JSON-LD context; URI, object, or array of these.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -18068,6 +18454,7 @@ pub struct ResourceErrorEvent {
 }
 
 schema!(ResourceErrorEvent);
+held!(ResourceErrorEvent);
 
 /// A resource's id: a name, never the resource's URI or a path. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule. `__system__` is the one that names no resource: the scope events about the knowledge base itself are logged under.
 #[derive(
@@ -18162,6 +18549,7 @@ impl PartialEq<&str> for ResourceId {
 }
 
 schema!(ResourceId);
+held!(ResourceId);
 
 /// Payload for yield:moved domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18175,6 +18563,7 @@ pub struct ResourceMovedPayload {
 }
 
 schema!(ResourceMovedPayload);
+held!(ResourceMovedPayload);
 
 /// A resource's bytes as the content transport answers them, whole, with the media type it answered with.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18188,6 +18577,7 @@ pub struct ResourceRepresentation {
 }
 
 schema!(ResourceRepresentation);
+held!(ResourceRepresentation);
 
 /// What a text search for resources is told beside its text: MatchResourcesRequest's other members. client/surface.json's `match.resources` cases state what is sent for one left out.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -18207,12 +18597,14 @@ pub struct ResourceSearchFilters {
 }
 
 schema!(ResourceSearchFilters);
+held!(ResourceSearchFilters);
 
 /// Payload for mark:unarchived domain event (empty payload)
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct ResourceUnarchivedPayload {}
 
 schema!(ResourceUnarchivedPayload);
+held!(ResourceUnarchivedPayload);
 
 /// Payload for yield:updated domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18236,6 +18628,7 @@ impl ResourceUpdatedPayload {
 }
 
 schema!(ResourceUpdatedPayload);
+held!(ResourceUpdatedPayload);
 
 /// The multipart upload that creates a resource. A client sends it to the gateway's `POST /resources`; the gateway forwards it untouched to the Archivist's `POST /resources`, which stores the bytes and records the resource. One body, two hops.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18317,6 +18710,7 @@ impl ResourceUpload {
 }
 
 schema!(ResourceUpload);
+held!(ResourceUpload);
 
 /// A resource's materialized view: the file the Archivist writes at `resources/<ab>/<cd>/<resourceId>.json` under the knowledge base's state directory, and every reader of that file reads. It is what the resource's events add up to, and is rebuilt from the event log whenever it is missing. Written as JSON indented by two spaces, by writing a sibling temporary file and renaming it onto the path, so a reader sees a whole document or none.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -18330,6 +18724,7 @@ pub struct ResourceView {
 }
 
 schema!(ResourceView);
+held!(ResourceView);
 
 /// What a container is given, in Kubernetes' spelling.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18340,6 +18735,7 @@ pub struct Resources {
 }
 
 schema!(Resources);
+held!(Resources);
 
 /// The most a container may use.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18364,6 +18760,7 @@ pub struct RetryBudget {
 }
 
 schema!(RetryBudget);
+held!(RetryBudget);
 
 /// retry/rules.json: what each of the four retry rules retries, as sets. retry/cases.json's rows are examples of them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18516,6 +18913,7 @@ impl Root {
 }
 
 schema!(Root);
+held!(Root);
 
 /// For a local root: how the control server's own directory selects it, when it does — standing in it (cwd), or XYNOLOG_ROOT.
 #[derive(
@@ -18550,6 +18948,7 @@ pub struct RootsForgetParams {
 }
 
 schema!(RootsForgetParams);
+held!(RootsForgetParams);
 
 /// A forgotten registry row. Only the row is removed: no file of the clone, and none of its persistent stack state.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18578,6 +18977,7 @@ impl RootsForgetResult {
 }
 
 schema!(RootsForgetResult);
+held!(RootsForgetResult);
 
 /// roots.init's params: the local directory, permanent identity, and optional configuration inputs xynolog init takes.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18653,6 +19053,7 @@ impl RootsInitParams {
 }
 
 schema!(RootsInitParams);
+held!(RootsInitParams);
 
 /// Inference provider for the generated local stack documents.
 #[derive(
@@ -18683,6 +19084,7 @@ pub struct RootsInitResult {
 }
 
 schema!(RootsInitResult);
+held!(RootsInitResult);
 
 /// roots.list's params.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18694,6 +19096,7 @@ pub struct RootsListParams {
 }
 
 schema!(RootsListParams);
+held!(RootsListParams);
 
 /// Every knowledge base this machine knows, as xynolog roots lists them: the local roots first, then the codespace stacks.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18717,6 +19120,7 @@ impl RootsListResult {
 }
 
 schema!(RootsListResult);
+held!(RootsListResult);
 
 /// A run's instance, by the name its caller gave it: unique among the target's instances that run on this machine. A second dispatcher beside the first is another instance. The launcher names the instance's container from the target's key and this name.
 pub type RunInstance = String;
@@ -18758,12 +19162,14 @@ impl RunService {
 }
 
 schema!(RunService);
+held!(RunService);
 
 /// Who runs a daemon: the launcher, from `image` with `resources`, or somebody else, reached at `external`. Exactly one of the two.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct Runner {}
 
 schema!(Runner);
+held!(Runner);
 
 /// A container runtime the launcher drives, as --runtime names it: Apple container, Docker or Podman.
 #[derive(
@@ -18790,6 +19196,7 @@ impl Runtime {
 }
 
 schema!(Runtime);
+held!(Runtime);
 
 /// One container runtime the launcher drives, and whether this machine has it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18801,6 +19208,7 @@ pub struct RuntimeState {
 }
 
 schema!(RuntimeState);
+held!(RuntimeState);
 
 /// A channel a resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` lists, in the registry's order. One is read for a resource.
 #[derive(
@@ -18857,6 +19265,7 @@ impl ScopedChannelName {
 }
 
 schema!(ScopedChannelName);
+held!(ScopedChannelName);
 
 /// A resource returned by a search, carrying its relevance score and the reason it matched.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -18999,6 +19408,7 @@ impl ScoredResource {
 }
 
 schema!(ScoredResource);
+held!(ScoredResource);
 
 /// sdk-telemetry/telemetry.json: the telemetry a Xynolog SDK's transports export over OTLP: its spans and metrics, the transport each comes from, and the attributes each carries.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19012,6 +19422,7 @@ pub struct SdkTelemetryTelemetry {
 }
 
 schema!(SdkTelemetryTelemetry);
+held!(SdkTelemetryTelemetry);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -19195,6 +19606,12 @@ impl<R> crate::types::Schema for SearchState<R> {
     const NAME: &'static str = "SearchState";
 }
 
+impl<R> crate::required::Held for SearchState<R> {
+    fn fault_in(value: &mut serde_json::Value) -> Option<Fault> {
+        crate::required::fault_of(crate::required::schema("SearchState"), value)
+    }
+}
+
 /// A secret the document names and does not hold. The launcher hands it to the service that needs it, from where the reference says it is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -19205,6 +19622,7 @@ pub struct SecretRef {
 }
 
 schema!(SecretRef);
+held!(SecretRef);
 
 /// One W3C selector: a way of finding a segment of a resource. Tell them apart by `type`, which is required on each and single-valued.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -19262,6 +19680,7 @@ member!(Selector::TextQuoteSelector(TextQuoteSelector));
 member!(Selector::SvgSelector(SvgSelector));
 member!(Selector::FragmentSelector(FragmentSelector));
 schema!(Selector);
+held!(Selector);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct SemanticMatch {
@@ -19310,6 +19729,7 @@ impl SemanticMatch {
 }
 
 schema!(SemanticMatch);
+held!(SemanticMatch);
 
 /// The host and port a service listens at.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19320,6 +19740,7 @@ pub struct ServiceAddress {
 }
 
 schema!(ServiceAddress);
+held!(ServiceAddress);
 
 /// service-environment/boot-refusals.json: what a service writes when it refuses to start on its configuration document or its environment.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19475,6 +19896,7 @@ impl ServiceGroup {
 }
 
 schema!(ServiceGroup);
+held!(ServiceGroup);
 
 /// service.host's params.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19499,6 +19921,7 @@ impl ServiceHostParams {
 }
 
 schema!(ServiceHostParams);
+held!(ServiceHostParams);
 
 /// Where this machine and a run's instance meet, under a runtime: the address the launcher publishes an instance's ports on, and the address the instance reaches this machine's listeners at. A caller writes it into a document before the run.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19510,6 +19933,7 @@ pub struct ServiceHostResult {
 }
 
 schema!(ServiceHostResult);
+held!(ServiceHostResult);
 
 /// The identity provider a service's account signs in at, by its issuer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19520,6 +19944,7 @@ pub struct ServiceIdentity {
 }
 
 schema!(ServiceIdentity);
+held!(ServiceIdentity);
 
 /// notifications/serviceOutput: one line a run's instance wrote, from its start, every line, in the order of its stream, as the instance wrote it. The launcher gives an instance none of its own secrets (R2), and keeps no copy.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19534,6 +19959,7 @@ pub struct ServiceOutput {
 }
 
 schema!(ServiceOutput);
+held!(ServiceOutput);
 
 /// service.run's params: one instance of one of a knowledge base's own services, run once from the image the target's stack documents name, unsupervised, on the caller's document, arguments and environment. contract/LAUNCHER-CONTROL.md, R1-R8.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19597,6 +20023,7 @@ impl ServiceRunParams {
 }
 
 schema!(ServiceRunParams);
+held!(ServiceRunParams);
 
 /// A run that ended: its instance exited. Sent once the instance's container has exited, after all of its output.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19612,6 +20039,7 @@ pub struct ServiceRunResult {
 }
 
 schema!(ServiceRunResult);
+held!(ServiceRunResult);
 
 /// service.signal's params: a signal for a run's instance.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19649,6 +20077,7 @@ impl ServiceSignalParams {
 }
 
 schema!(ServiceSignalParams);
+held!(ServiceSignalParams);
 
 /// term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
 #[derive(
@@ -19680,6 +20109,7 @@ pub struct ServiceSignalResult {
 }
 
 schema!(ServiceSignalResult);
+held!(ServiceSignalResult);
 
 /// notifications/serviceStarted: a run's instance is running. Sent once, before any of its output.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19717,6 +20147,7 @@ impl ServiceStarted {
 }
 
 schema!(ServiceStarted);
+held!(ServiceStarted);
 
 /// One service, as xynolog status reads it: where it runs, its state, and whether it answers. Nothing is reported that the launcher did not observe: an endpoint is named only when the stack's record or the descriptor names one, and a page to open only when the service answers.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -19784,6 +20215,7 @@ impl ServiceStatus {
 }
 
 schema!(ServiceStatus);
+held!(ServiceStatus);
 
 /// running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none.
 #[derive(
@@ -20292,6 +20724,7 @@ impl Session {
 }
 
 schema!(Session);
+held!(Session);
 
 /// Why a session ended: `expired`, the issuer refused to renew its token; `refused`, the gateway refused a token its issuer had just issued.
 #[derive(
@@ -20315,6 +20748,7 @@ impl SessionEndReason {
 }
 
 schema!(SessionEndReason);
+held!(SessionEndReason);
 
 /// A session ended, and why. What the session's signals raise (client/surface.json's `sessionSignals`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20325,6 +20759,7 @@ pub struct SessionEnded {
 }
 
 schema!(SessionEnded);
+held!(SessionEnded);
 
 /// A participant opened a live connection to this KB — an SSE stream on /bus/subscribe. Presence is CONNECTION lifecycle, not login: a token can be minted and sit unused, so what this reports is that someone is WATCHING. One person with two tabs produces two of these, which is why connectionId is required — the DID alone cannot tell two connections apart, and a consumer that counts DIDs will undercount viewers.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20337,6 +20772,7 @@ pub struct SessionJoinedEvent {
 }
 
 schema!(SessionJoinedEvent);
+held!(SessionJoinedEvent);
 
 /// A participant's live connection to this KB ended — the SSE stream aborted. Carries the same connectionId as the session:joined that opened it, so a consumer tracking who is present can retire the right connection rather than assuming one per participant.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20349,6 +20785,7 @@ pub struct SessionLeftEvent {
 }
 
 schema!(SessionLeftEvent);
+held!(SessionLeftEvent);
 
 /// session/oauth.json: the clients a Xynolog client signs in to the issuer as, and the scope every sign-in asks for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20364,6 +20801,7 @@ pub struct SessionOauth {
 }
 
 schema!(SessionOauth);
+held!(SessionOauth);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -20455,6 +20893,7 @@ impl Setting {
 }
 
 schema!(Setting);
+held!(Setting);
 
 /// What it applies to: every knowledge base on this machine, or one.
 #[derive(
@@ -20488,6 +20927,7 @@ pub struct SettingLine {
 }
 
 schema!(SettingLine);
+held!(SettingLine);
 
 /// settings.get's params.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20519,6 +20959,7 @@ impl SettingsGetParams {
 }
 
 schema!(SettingsGetParams);
+held!(SettingsGetParams);
 
 /// Emitted when the hover delay setting changes
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20528,6 +20969,7 @@ pub struct SettingsHoverDelayChangedEvent {
 }
 
 schema!(SettingsHoverDelayChangedEvent);
+held!(SettingsHoverDelayChangedEvent);
 
 /// settings.list's params.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20552,6 +20994,7 @@ impl SettingsListParams {
 }
 
 schema!(SettingsListParams);
+held!(SettingsListParams);
 
 /// Every setting the launcher keeps: the machine's, then the knowledge base's.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20579,6 +21022,7 @@ impl SettingsListResult {
 }
 
 schema!(SettingsListResult);
+held!(SettingsListResult);
 
 /// Emitted when the UI locale setting changes
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20587,6 +21031,7 @@ pub struct SettingsLocaleChangedEvent {
 }
 
 schema!(SettingsLocaleChangedEvent);
+held!(SettingsLocaleChangedEvent);
 
 /// settings.path's params.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20600,6 +21045,7 @@ pub struct SettingsPathParams {
 }
 
 schema!(SettingsPathParams);
+held!(SettingsPathParams);
 
 /// Whose document: the Browser's, the worker's, the issuer's or the vector store's.
 #[derive(
@@ -20637,6 +21083,7 @@ pub struct SettingsPathResult {
 }
 
 schema!(SettingsPathResult);
+held!(SettingsPathResult);
 
 /// settings.set's params.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20671,6 +21118,7 @@ impl SettingsSetParams {
 }
 
 schema!(SettingsSetParams);
+held!(SettingsSetParams);
 
 /// Emitted when the UI theme setting changes
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20679,6 +21127,7 @@ pub struct SettingsThemeChangedEvent {
 }
 
 schema!(SettingsThemeChangedEvent);
+held!(SettingsThemeChangedEvent);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -20733,6 +21182,7 @@ impl SettingsUnsetParams {
 }
 
 schema!(SettingsUnsetParams);
+held!(SettingsUnsetParams);
 
 /// The entry a sign-in landed on, and what the person believed, so a host can set the two against each other and say when they differ. The sign-in stands either way: the knowledge base that answered is the one reached.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20753,6 +21203,7 @@ impl SignInOutcome {
 }
 
 schema!(SignInOutcome);
+held!(SignInOutcome);
 
 /// sign-in-store/owner-only.json: how a writer keeps a directory and a file to its owner.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20776,6 +21227,7 @@ pub struct SignInStoreOwnerOnly {
 }
 
 schema!(SignInStoreOwnerOnly);
+held!(SignInStoreOwnerOnly);
 
 /// An access list, on Windows.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20834,6 +21286,7 @@ impl SignedIn {
 }
 
 schema!(SignedIn);
+held!(SignedIn);
 
 /// Bus command to rebuild anchored-text artifacts by re-running extraction — every geometry-capable resource when resourceId is absent, one resource when present. Served by the Smelter, serialized (each unit can be a multi-second OCR pass), and never destructive: nothing is deleted first, stale entries are simply overwritten. Re-anchoring makes zero embedding calls — the vectors are already correct; only the derived map is re-made. Partial completion replies failed, with counts: a rebuild that quietly skipped resources would present exactly like a document with no text.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -20849,6 +21302,7 @@ pub struct SmeltRebuildAnchorsCommand {
 }
 
 schema!(SmeltRebuildAnchorsCommand);
+held!(SmeltRebuildAnchorsCommand);
 
 /// The payload of `smelt:settled`: the Smelter's decision for one resource's content, keyed by the checksum of the bytes it inspected. `indexed`: the content is in the vector index. `skipped`: it declined, and `reason` says why.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20882,6 +21336,7 @@ impl SmeltSettled {
 }
 
 schema!(SmeltSettled);
+held!(SmeltSettled);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -20948,6 +21403,7 @@ pub struct SmelterChunking {
 }
 
 schema!(SmelterChunking);
+held!(SmelterChunking);
 
 /// Everything a Smelter reads at boot: nothing in it is defaulted by the Smelter. Whoever starts a Smelter writes it, from the knowledge base's stack documents, and the Smelter reads it from the path its `--config` flag names. This schema is the contract, and a Smelter needs no launcher. Started without `--config`, or with a path that names no file, the Smelter refuses to start and says which. No secret is a value here: an embedding provider's key is named by the environment variable that holds it, and the Smelter's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not validate is refused at boot, naming each failing field.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -20978,6 +21434,7 @@ pub struct SmelterConfig {
 }
 
 schema!(SmelterConfig);
+held!(SmelterConfig);
 
 /// The Smelter's health answer (SMELTER.md § Health): seven members, each from what the Smelter holds, for it asks nothing of the gateway, its embedding provider or its vector database to answer. `status` is `ok` whenever it answers, and says what else is so in the members beside it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -21022,6 +21479,7 @@ impl SmelterHealth {
 }
 
 schema!(SmelterHealth);
+held!(SmelterHealth);
 
 /// What the Smelter holds its index to, and what this start did for that.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -21205,6 +21663,7 @@ pub struct SmelterReconcileSummary {
 }
 
 schema!(SmelterReconcileSummary);
+held!(SmelterReconcileSummary);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct SpecificResource {
@@ -21228,6 +21687,7 @@ impl SpecificResource {
 }
 
 schema!(SpecificResource);
+held!(SpecificResource);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -21265,6 +21725,7 @@ impl StackApiVersion {
 }
 
 schema!(StackApiVersion);
+held!(StackApiVersion);
 
 /// A knowledge base's record and the services that keep it: the Gateway, the Dispatcher, the Archivist, and the broker between them. They live and die with the knowledge base.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -21295,6 +21756,7 @@ impl StackKnowledgeBase {
 }
 
 schema!(StackKnowledgeBase);
+held!(StackKnowledgeBase);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -21550,6 +22012,7 @@ impl StackStartParams {
 }
 
 schema!(StackStartParams);
+held!(StackStartParams);
 
 /// Where a started Ollama keeps its models, as --ollama-cache names it. Absent: the host's ~/.ollama when there is one, else the named volume — what the command line's prompt does when nobody answers it.
 #[derive(
@@ -21600,6 +22063,7 @@ impl StackStartResult {
 }
 
 schema!(StackStartResult);
+held!(StackStartResult);
 
 /// stack.stop's params: what xynolog stop takes, but its help.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -21650,6 +22114,7 @@ impl StackStopParams {
 }
 
 schema!(StackStopParams);
+held!(StackStopParams);
 
 /// A stop that ran to its end: what status reads afterwards. A stop that failed is an error.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -21679,6 +22144,7 @@ impl StackStopResult {
 }
 
 schema!(StackStopResult);
+held!(StackStopResult);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct StatusResponse {
@@ -21710,6 +22176,7 @@ impl StatusResponse {
 }
 
 schema!(StatusResponse);
+held!(StatusResponse);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct StatusResponseFeatures {
@@ -21745,6 +22212,7 @@ impl StatusSnapshotParams {
 }
 
 schema!(StatusSnapshotParams);
+held!(StatusSnapshotParams);
 
 /// What xynolog status reports: each knowledge base with its own services, and each service the knowledge bases share, once, with the knowledge bases it serves.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -21758,6 +22226,7 @@ pub struct StatusSnapshotResult {
 }
 
 schema!(StatusSnapshotResult);
+held!(StatusSnapshotResult);
 
 /// One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the state directory. It answers which resource's content is at a place in the working tree. Written as JSON indented by two spaces, `uri` first.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -21770,6 +22239,7 @@ pub struct StorageUriEntry {
 }
 
 schema!(StorageUriEntry);
+held!(StorageUriEntry);
 
 /// A persisted domain event with metadata. Flat shape — event fields and metadata are peers.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -21819,6 +22289,7 @@ impl StoredEventResponse {
 }
 
 schema!(StoredEventResponse);
+held!(StoredEventResponse);
 
 /// What is kept of a sign-in: the tokens an issuer issued, the client they were issued to, and the issuer's endpoints a renewal and a sign-out need, learned once at sign-in so no session asks again. TOKENS, never a password. A stored value that lacks a member it requires is no session.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -21863,6 +22334,7 @@ impl StoredSession {
 }
 
 schema!(StoredSession);
+held!(StoredSession);
 
 /// Base MIME types (no parameters) admitted by Xynolog. Membership is the create/yield gate — every member is storable, nameable, and uploadable. What more the system can do with a type (render, annotate, extract text, author) is curated per type in @xynolog/core's media-type registry, which is keyed by this enum.
 #[derive(
@@ -22069,6 +22541,7 @@ impl SupportedMediaType {
 }
 
 schema!(SupportedMediaType);
+held!(SupportedMediaType);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct SvgSelector {
@@ -22088,6 +22561,7 @@ impl SvgSelector {
 }
 
 schema!(SvgSelector);
+held!(SvgSelector);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -22131,6 +22605,7 @@ impl System {
 }
 
 schema!(System);
+held!(System);
 
 /// What checking one open resource against its knowledge base concluded. `gone` is the only verdict that closes it, and it means the knowledge base said the resource does not exist, not that the check failed: a failed transport, a timeout and a peer that is down are each `unknown`, and an unknown resource stays open.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -22170,6 +22645,7 @@ impl TabCheck {
 
 union!(TabCheck, Gone, Ready, Unknown);
 schema!(TabCheck);
+held!(TabCheck);
 
 /// The knowledge base said the resource does not exist.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -22321,6 +22797,7 @@ impl TabVerdict {
 }
 
 schema!(TabVerdict);
+held!(TabVerdict);
 
 /// A single category within a tag schema (e.g. 'Issue' in IRAC, 'distinguished' in legal-citation-treatment). Each category carries methodology-bound semantics: a name, a description, and examples used in the LLM prompt.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -22331,6 +22808,7 @@ pub struct TagCategory {
 }
 
 schema!(TagCategory);
+held!(TagCategory);
 
 /// A structural-analysis schema (e.g. legal-irac, scientific-imrad, argument-toulmin). Defines a methodology framework as an id, name, description, domain hint, and an ordered list of categories. KBs and their skills register schemas with the runtime registry via `frame.addTagSchema(...)` at session start.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -22344,6 +22822,7 @@ pub struct TagSchema {
 }
 
 schema!(TagSchema);
+held!(TagSchema);
 
 /// Payload for frame:tag-schema-added domain event (system-level, no resourceId — fan-out is global to the KB).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -22352,6 +22831,7 @@ pub struct TagSchemaAddedPayload {
 }
 
 schema!(TagSchemaAddedPayload);
+held!(TagSchemaAddedPayload);
 
 /// The knowledge base's tag schemas: the file `projections/__system__/tagschemas.json` under the state directory, the sum of the `frame:tag-schema-added` events. Written as JSON indented by two spaces.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -22363,6 +22843,7 @@ pub struct TagSchemasProjection {
 }
 
 schema!(TagSchemasProjection);
+held!(TagSchemasProjection);
 
 /// What a tagging job takes: passages of the resource are marked with categories of one tag schema.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -22397,6 +22878,7 @@ impl TaggingJobParams {
 }
 
 schema!(TaggingJobParams);
+held!(TaggingJobParams);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -22441,6 +22923,7 @@ impl Target {
 }
 
 schema!(Target);
+held!(Target);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct TextPositionSelector {
@@ -22463,6 +22946,7 @@ impl TextPositionSelector {
 }
 
 schema!(TextPositionSelector);
+held!(TextPositionSelector);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -22504,6 +22988,7 @@ impl TextQuoteSelector {
 }
 
 schema!(TextQuoteSelector);
+held!(TextQuoteSelector);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -22554,6 +23039,7 @@ impl TextSpan {
 }
 
 schema!(TextSpan);
+held!(TextSpan);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct TextualBody {
@@ -22585,6 +23071,7 @@ impl TextualBody {
 }
 
 schema!(TextualBody);
+held!(TextualBody);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -22625,6 +23112,7 @@ impl TraceCarrier {
 }
 
 schema!(TraceCarrier);
+held!(TraceCarrier);
 
 /// The furthest a single unit got, and what it had counted when it got there. A unit left partway is resumed from its cursor rather than redone. A finished unit keeps its cursor: `next` at the length of the text, `size` the size its last piece was cut at, and its final `found`, `emitted` and `errors`, so that an attempt that skips the unit still counts it. A cursor never says a unit is finished, wherever it stands: `completedUnits` does. A unit is an entity type for a linking job, a category for a tagging job, and the job's own motivation for every other — which is why a unit-grain checkpoint alone is too coarse: those three have exactly one unit, so nothing could be recorded until the whole document was done.
 ///
@@ -22646,6 +23134,7 @@ pub struct UnitCursor {
 }
 
 schema!(UnitCursor);
+held!(UnitCursor);
 
 /// A channel no resource's scope carries, by its name: each of bus/registry.json's channels that its `audience.scoped` does not list, in the registry's order. One is read for no resource.
 #[derive(
@@ -23191,6 +23680,7 @@ impl UnscopedChannelName {
 }
 
 schema!(UnscopedChannelName);
+held!(UnscopedChannelName);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct UpdateAnnotationBodyRequest {
@@ -23202,6 +23692,7 @@ pub struct UpdateAnnotationBodyRequest {
 }
 
 schema!(UpdateAnnotationBodyRequest);
+held!(UpdateAnnotationBodyRequest);
 
 /// What an upload reports as it goes, told apart by `phase`: that it began, with its size when its ByteSource states one, then the bytes sent so far, then the resource made. An upload whose source states no length reports none: a size it made up would be a size the caller could not tell from a true one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
@@ -23241,6 +23732,7 @@ impl UploadProgress {
 
 union!(UploadProgress, Started, Progress, Finished);
 schema!(UploadProgress);
+held!(UploadProgress);
 
 /// The upload ended, and the resource is made.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -23404,6 +23896,7 @@ impl UserAction {
 }
 
 schema!(UserAction);
+held!(UserAction);
 
 /// The identity of whoever did something, a person or a software agent alike: a DID (`did:web:<domain>:users:<subject>`, `did:web:<domain>:agents:<subject>`), with no whitespace in it. Never a name, an address, or a row in a table. What follows `did:` is not constrained further: a subject is the issuer's, percent-encoded, and that encoding leaves some punctuation as it is.
 #[derive(
@@ -23498,6 +23991,7 @@ impl PartialEq<&str> for UserId {
 }
 
 schema!(UserId);
+held!(UserId);
 
 /// The authenticated principal, as this knowledge base names it.
 ///
@@ -23517,6 +24011,7 @@ pub struct UserResponse {
 }
 
 schema!(UserResponse);
+held!(UserResponse);
 
 /// The vector store the launcher runs for the knowledge bases on a machine, each knowledge base's index in collections of its own. It belongs to no knowledge base, so its document is kept in the launcher's state home, in `stack/vectors.yaml`, not in a knowledge base's repository. A knowledge base keeps its index in it by naming `shared` at `spec.vectors`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -23543,6 +24038,7 @@ impl VectorStore {
 }
 
 schema!(VectorStore);
+held!(VectorStore);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -23605,6 +24101,7 @@ union!(VectorsConfig, QdrantVectorsConfig, MemoryVectorsConfig);
 member!(VectorsConfig::QdrantVectorsConfig(QdrantVectorsConfig));
 member!(VectorsConfig::MemoryVectorsConfig(MemoryVectorsConfig));
 schema!(VectorsConfig);
+held!(VectorsConfig);
 
 /// An embedding model served by Voyage AI. No service has been run against Voyage itself.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -23637,6 +24134,7 @@ impl VoyageEmbeddingConfig {
 }
 
 schema!(VoyageEmbeddingConfig);
+held!(VoyageEmbeddingConfig);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -23667,6 +24165,7 @@ pub struct WeaveApplied {
 }
 
 schema!(WeaveApplied);
+held!(WeaveApplied);
 
 /// Bus command to rebuild the graph projection from the event log — the whole graph when resourceId is absent, one resource when present. Served by the Weaver; replaces direct rebuild access, which does not survive the Weaver's container split.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -23682,6 +24181,7 @@ pub struct WeaveRebuildCommand {
 }
 
 schema!(WeaveRebuildCommand);
+held!(WeaveRebuildCommand);
 
 /// Everything a Weaver reads at boot: nothing in it is defaulted by the Weaver. The launcher writes it for the Weaver it starts, from the knowledge base's stack documents, and the Weaver reads it from the path its `--config` flag names (its image passes `/etc/xynolog/weaver.json`). Whoever starts a Weaver another way writes the same document: this schema is the contract, and a Weaver needs no launcher. Started without `--config`, or with a path that names no file, the Weaver refuses to start and says which. No secret is a value here: the graph database's password is named by the environment variable that holds it, and the Weaver's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not validate is refused at boot, naming each failing field.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -23707,6 +24207,7 @@ pub struct WeaverConfig {
 }
 
 schema!(WeaverConfig);
+held!(WeaverConfig);
 
 /// The Weaver's health answer (WEAVER.md § Health). `status` is `ok` whenever the Weaver answers: it says nothing of whether the Weaver can reach the gateway or the graph.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -23733,6 +24234,7 @@ impl WeaverHealth {
 }
 
 schema!(WeaverHealth);
+held!(WeaverHealth);
 
 /// How far the reconcile its first sweep is followed by has got (WEAVER.md § Reconcile): the pass's `summary` when it is done, or its `error` when it failed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -23831,6 +24333,7 @@ pub struct WorkerActiveJob {
 }
 
 schema!(WorkerActiveJob);
+held!(WorkerActiveJob);
 
 /// worker/answer-formats.json: the element of the array each kind of detection asks a model for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -23874,6 +24377,7 @@ pub struct WorkerConfig {
 }
 
 schema!(WorkerConfig);
+held!(WorkerConfig);
 
 /// One engine a worker runs: which it is, the jobs the worker claims to do with it, and where its provider is reached.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -23904,6 +24408,7 @@ impl WorkerEngineConfig {
 }
 
 schema!(WorkerEngineConfig);
+held!(WorkerEngineConfig);
 
 /// One engine at one knowledge base: which it is, the jobs it claims, and what its claims can say of themselves (WORKER-CONTRACT V1).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -23932,6 +24437,7 @@ pub struct WorkerEngineHealth {
 }
 
 schema!(WorkerEngineHealth);
+held!(WorkerEngineHealth);
 
 /// The Worker service's health answer (WORKER-SERVICE H1). It answers only once a knowledge base of its document is confirmed, so a 200 means it is working somewhere.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -23954,6 +24460,7 @@ impl WorkerHealth {
 }
 
 schema!(WorkerHealth);
+held!(WorkerHealth);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -23988,6 +24495,7 @@ pub struct WorkerKnowledgeBaseConfig {
 }
 
 schema!(WorkerKnowledgeBaseConfig);
+held!(WorkerKnowledgeBaseConfig);
 
 /// Where the worker signs in for this knowledge base, and as which client.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24029,6 +24537,7 @@ impl WorkerKnowledgeBaseHealth {
 }
 
 schema!(WorkerKnowledgeBaseHealth);
+held!(WorkerKnowledgeBaseHealth);
 
 /// `starting`: signing in, opening its stream, confirming it, or waiting to start again. `working`: confirmed, its engines claiming. `refused`: refused, until the service is started again.
 #[derive(
@@ -24208,6 +24717,7 @@ impl WorkerPool {
 }
 
 schema!(WorkerPool);
+held!(WorkerPool);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -24268,6 +24778,7 @@ pub struct WorkerVitals {
 }
 
 schema!(WorkerVitals);
+held!(WorkerVitals);
 
 /// A knowledge base's operational readings from Collector metrics. Request-tracking occupancy and queue depth are current gauges; completed and failed are worker counters since that worker process started. Missing readings are unknown, never zero.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
@@ -24282,6 +24793,7 @@ pub struct WorkloadStatus {
 }
 
 schema!(WorkloadStatus);
+held!(WorkloadStatus);
 
 /// The Gateway's request tracking: correlation IDs it currently holds so replies can be routed to the app client that sent each request, and the tracking capacity.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24367,6 +24879,7 @@ impl YieldCloneCreateCommand {
 }
 
 schema!(YieldCloneCreateCommand);
+held!(YieldCloneCreateCommand);
 
 /// Success response after creating a cloned resource.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24375,6 +24888,7 @@ pub struct YieldCloneCreated {
 }
 
 schema!(YieldCloneCreated);
+held!(YieldCloneCreated);
 
 /// Command: stow an already-uploaded clone's bytes and append `yield:cloned`.
 ///
@@ -24434,6 +24948,7 @@ impl YieldClonePersistCommand {
 }
 
 schema!(YieldClonePersistCommand);
+held!(YieldClonePersistCommand);
 
 /// Success reply after cloning a resource, matched to the originating command by correlationId.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24443,6 +24958,7 @@ pub struct YieldClonePersistOk {
 }
 
 schema!(YieldClonePersistOk);
+held!(YieldClonePersistOk);
 
 /// Bus command to request cloning a resource using a clone token.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24451,6 +24967,7 @@ pub struct YieldCloneResourceRequest {
 }
 
 schema!(YieldCloneResourceRequest);
+held!(YieldCloneResourceRequest);
 
 /// Bus command to request a clone token for a resource.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24460,6 +24977,7 @@ pub struct YieldCloneTokenRequest {
 }
 
 schema!(YieldCloneTokenRequest);
+held!(YieldCloneTokenRequest);
 
 /// Bus command to create a yielded resource in the knowledge base.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24532,6 +25050,7 @@ impl YieldCreateCommand {
 }
 
 schema!(YieldCreateCommand);
+held!(YieldCreateCommand);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct YieldCreateCommandGeneratedFrom {
@@ -24551,6 +25070,7 @@ pub struct YieldCreateOk {
 }
 
 schema!(YieldCreateOk);
+held!(YieldCreateOk);
 
 /// A `yield` job's worker says the job is complete, with what a `yield` job reports.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24595,6 +25115,7 @@ impl YieldJobCompleteCommand {
 }
 
 schema!(YieldJobCompleteCommand);
+held!(YieldJobCompleteCommand);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -24642,6 +25163,7 @@ impl YieldJobCreateCommand {
 }
 
 schema!(YieldJobCreateCommand);
+held!(YieldJobCreateCommand);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -24675,6 +25197,7 @@ pub struct YieldJobDone {
 }
 
 schema!(YieldJobDone);
+held!(YieldJobDone);
 
 /// `yield` jobs.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24700,6 +25223,7 @@ impl YieldJobFilter {
 }
 
 schema!(YieldJobFilter);
+held!(YieldJobFilter);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -24753,6 +25277,7 @@ impl YieldJobQueuedEvent {
 }
 
 schema!(YieldJobQueuedEvent);
+held!(YieldJobQueuedEvent);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -24815,6 +25340,7 @@ union!(YieldJobResult, YieldJobDone, JobDeclined);
 member!(YieldJobResult::YieldJobDone(YieldJobDone));
 member!(YieldJobResult::JobDeclined(JobDeclined));
 schema!(YieldJobResult);
+held!(YieldJobResult);
 
 /// Bus command to update a yielded resource's storage content.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24853,6 +25379,7 @@ impl YieldUpdateCommand {
 }
 
 schema!(YieldUpdateCommand);
+held!(YieldUpdateCommand);
 
 /// Success reply after updating a yielded resource, matched to the originating command by correlationId.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24862,6 +25389,7 @@ pub struct YieldUpdateOk {
 }
 
 schema!(YieldUpdateOk);
+held!(YieldUpdateOk);
 
 /// The resource a yield command wrote, by its id.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24871,3 +25399,4 @@ pub struct YieldedResource {
 }
 
 schema!(YieldedResource);
+held!(YieldedResource);
