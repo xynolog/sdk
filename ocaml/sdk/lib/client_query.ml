@@ -22,11 +22,10 @@ let request ?(on_sent = ignore) ~timeout_ms bus http ~client_id ~key operation
   in
   try
     Subscription.request bus ~timeout_ms ~correlation_id operation ~send
-    |> Request_failure.of_reply
+    |> Request_outcome.of_reply
     |> Result.map (fun response ->
         J.member "response" (Yojson.Safe.from_string (B.encode response)))
-    |> Result.map_error (fun (failure : Request_failure.t) -> failure.code)
-  with Http_wire.Failed failure -> Error (`Transport failure.code)
+  with Http_wire.Failed failure -> Error (Request_outcome.of_http failure)
 
 let join_limits engines limits =
   let list = function `List values -> values | _ -> [] in
@@ -75,7 +74,8 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
     | None -> invalid_arg (misused query)
     | Some (Annotations id) -> (
         try Ok (Yojson.Safe.from_string (Http_wire.annotations http id))
-        with Http_wire.Failed failure -> Error (`Transport failure.code))
+        with Http_wire.Failed failure ->
+          Error (Request_outcome.of_http failure))
     | Some (Operation (B.Operation operation)) ->
         let field name = Option.map (fun value -> (name, `String value)) in
         let payload =
@@ -93,9 +93,7 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
             payload
         in
         if name = Live_facts.Query.engines then (
-          let answer =
-            ref (Error (`Bus_request Error_codes.Bus_request.Closed))
-          in
+          let answer = ref (Error Live_query.closed) in
           let limits = ref [] in
           let sent, mark_sent = Promise.create () in
           let ready () =

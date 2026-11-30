@@ -149,7 +149,8 @@ let commit job subscription ~correlation_id
     | _ -> job.durability <- Some (rank, evidence)
   in
   locked job (fun () ->
-      if job.phase = Settled then Error Error_codes.Bus_request.Closed
+      if job.phase = Settled then
+        invalid_arg ("Job " ^ id job ^ " is already settled: it cannot commit")
       else
         match List.rev annotations with
         | [] -> Ok ()
@@ -165,12 +166,14 @@ let commit job subscription ~correlation_id
                   ("annotations", `List annotations);
                 ]
             with
+            | exception Http_wire.Failed failure ->
+                Error (Request_outcome.of_http failure)
             | Ok (Subscription.Result _) ->
                 record 0 Enums.Durability_evidence.Acknowledged;
                 Ok ()
             | Ok (Subscription.Failure payload) ->
-                Error (fst (Request_failure.read_failure payload))
-            | Error Subscription.Timeout ->
+                Error (Request_outcome.of_failure payload)
+            | Error (Subscription.Timeout as unanswered) ->
                 let evidence =
                   try
                     match
@@ -188,8 +191,8 @@ let commit job subscription ~correlation_id
                 let rank, label = evidence in
                 record rank label;
                 if rank = 0 then Ok ()
-                else Error Error_codes.Bus_request.Timeout
-            | Error _ -> Error Error_codes.Bus_request.Closed))
+                else Error (Request_outcome.of_error unanswered)
+            | Error error -> Error (Request_outcome.of_error error)))
 
 let durability job = Option.map snd job.durability
 
@@ -269,19 +272,19 @@ let anchor_of (record : Records.Held_job_record.t) =
     Yojson.Raw.to_string
       (`Assoc (Records.Job_params.of_model record.params).extra)
   in
-  let not_its schema error =
-    "the params of a `"
-    ^ Enums.Job_type.to_string record.job_type
-    ^ "` job are not `" ^ schema ^ "`'s: "
-    ^ Refusals.said (Refusals.of_error error)
+  let read schema =
+    Models.decode schema sent
+    |> Result.map_error (fun error ->
+        "the params of a `"
+        ^ Enums.Job_type.to_string record.job_type
+        ^ "` job are not `" ^ Models.name schema ^ "`'s: "
+        ^ Refusals.said (Refusals.of_error error))
   in
   match record.job_type with
   | Enums.Job_type.Mark ->
-      Models.decode Models.mark_job_params sent
-      |> Result.map (fun _ -> None)
-      |> Result.map_error (not_its "MarkJobParams")
+      read Models.mark_job_params |> Result.map (fun _ -> None)
   | Yield ->
-      Models.decode Models.generation_job_params sent
+      read Models.generation_job_params
       |> Result.map (fun generation ->
           match
             (Records.Generation_job_params.of_model generation).context.focus
@@ -292,7 +295,6 @@ let anchor_of (record : Records.Held_job_record.t) =
               | Error _ ->
                   invalid_arg "a read annotation's id is an AnnotationId")
           | Resource _ -> None)
-      |> Result.map_error (not_its "GenerationJobParams")
 
 let claim subscription http ~client_id ~correlation_id ?trace
     ?(on_activity = ignore) ?(on_settled = ignore)
@@ -304,23 +306,25 @@ let claim subscription http ~client_id ~correlation_id ?trace
          (B.request operation)
          (Yojson.Safe.to_string (`Assoc [ ("accepts", accepts) ])))
   in
+  (* A claim that failed is refused with the bus code it failed with, or none
+     when its failure has none; nothing pending is no refusal. *)
+  let unanswered (failure : Request_failure.t) =
+    match failure.code with
+    | `Bus_request Error_codes.Bus_request.None_pending -> Empty
+    | `Bus_request code ->
+        Refused { code = Some code; message = failure.message }
+    | `Transport _ -> Refused { code = None; message = failure.message }
+  in
   match
     Subscription.request subscription ~timeout_ms ~correlation_id operation
       ~send
   with
-  | Error Subscription.Timeout ->
-      Refused
-        {
-          code = Some Error_codes.Bus_request.Timeout;
-          message = "The claim had no answer within its timeout.";
-        }
-  | Error _ ->
-      Refused { code = None; message = "The claim ended with no answer." }
-  | Ok (Subscription.Failure payload) -> (
-      match Request_failure.read_failure payload with
-      | Error_codes.Bus_request.None_pending, _ -> Empty
-      | code, message -> Refused { code = Some code; message })
-  | Ok (Subscription.Result payload) -> (
+  | exception Http_wire.Failed failure ->
+      unanswered (Request_outcome.of_http failure)
+  | Error error -> unanswered (Request_outcome.of_error error)
+  | Ok (Subscription.Failure payload) ->
+      unanswered (Request_outcome.of_failure payload)
+  | Ok (Subscription.Result { value = payload; trace = arrived }) -> (
       let refused () =
         Refused
           { code = None; message = "The claim's answer is not a held job." }
@@ -358,7 +362,7 @@ let claim subscription http ~client_id ~correlation_id ?trace
                 {
                   http;
                   client_id;
-                  trace;
+                  trace = arrived;
                   record;
                   anchor;
                   lock = Eio.Mutex.create ();
