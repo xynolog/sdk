@@ -123,38 +123,49 @@ jobs:
         with:
           workspace: codegen
 
-      # The Haskell artifact's container keeps Cabal's home here
-      # (scripts/publish-other-local.sh): its index and the dependencies it
-      # builds, never the source distribution it writes. Only an exact key
-      # restores: the script updates the index only when it has none, and an
-      # older home's index may lack what a newer freeze file names. It is
-      # saved only after an artifact that verifies.
-      - name: Restore the Haskell artifact's Cabal home
-        id: cabal
-        if: matrix.language == 'haskell'
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: ~/.cache/xynolog-sdk/local/cabal-cache
-          key: ${{ runner.os }}-${{ runner.arch }}-haskell-artifact-${{ hashFiles('haskell/sdk/cabal.project', 'haskell/sdk/cabal.project.freeze') }}
-
       - name: Build and verify the language's bundle
         id: bundle
         run: |
           make "$LANGUAGE"
           SDK_ARTIFACTS="$(python3 scripts/create-artifact-bundle.py --path "$LANGUAGE")" make verify-artifacts
 
+      # A pull request's Haskell clean room starts from the store of the last
+      # one a push to main ran, which started empty. A push to main and the
+      # merge queue start empty, so a release's commit and every merge are
+      # proven with every dependency built.
+      - name: Restore the Haskell clean room's store
+        if: matrix.language == 'haskell' && github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.cache/xynolog-sdk/clean-room/haskell-store
+          key: ${{ runner.os }}-${{ runner.arch }}-haskell-clean-room-store-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-haskell-clean-room-store-
+
       # The bundle's packages install as a consumer installs them from the
       # registry, on each runtime they admit at their edges, and a program
       # builds on them.
       - name: The language's packages install in a clean room
-        run: bash scripts/clean-room.sh "$LANGUAGE" "$(python3 scripts/create-artifact-bundle.py --path "$LANGUAGE")"
+        id: clean-room
+        run: |
+          bundle="$(python3 scripts/create-artifact-bundle.py --path "$LANGUAGE")"
+          if [ "$LANGUAGE" = haskell ]; then
+            store=~/.cache/xynolog-sdk/clean-room/haskell-store
+            mkdir -p "$store"
+            bash scripts/clean-room.sh "$LANGUAGE" "$bundle" "$store"
+            echo "units=$(ls "$store"/ghc-*/ | sort | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          else
+            bash scripts/clean-room.sh "$LANGUAGE" "$bundle"
+          fi
 
-      - name: Save the Haskell artifact's Cabal home
-        if: github.event_name == 'push' && matrix.language == 'haskell' && steps.bundle.outcome == 'success' && steps.cabal.outputs.cache-hit != 'true'
+      # Keyed by the units it holds, so a push whose dependencies an earlier
+      # push saved saves nothing.
+      - name: Save the Haskell clean room's store
+        if: github.event_name == 'push' && matrix.language == 'haskell' && steps.clean-room.outcome == 'success'
         uses: actions/cache/save@v6.1.0
         with:
-          path: ~/.cache/xynolog-sdk/local/cabal-cache
-          key: ${{ steps.cabal.outputs.cache-primary-key }}
+          path: ~/.cache/xynolog-sdk/clean-room/haskell-store
+          key: ${{ runner.os }}-${{ runner.arch }}-haskell-clean-room-store-${{ steps.clean-room.outputs.units }}
 
   tests:
     name: ${{ matrix.language }} SDK tests and checks

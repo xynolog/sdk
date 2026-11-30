@@ -13,7 +13,7 @@ case "$LANGUAGE" in
   *) echo "Unsupported language for this artifact script: $LANGUAGE" >&2; exit 2 ;;
 esac
 PROTOCOL_REVISION="$(require_protocol_pin "$ROOT")"
-mkdir -p "$STATE_ROOT"/{go-proxy,nuget,nuget-cache,haskell,cabal-cache,haskell-build,kotlin-maven,gradle-cache,opam-repo,swift,swift-cache,go-mod-cache,go-build-cache}
+mkdir -p "$STATE_ROOT"/{go-proxy,nuget,nuget-cache,haskell,kotlin-maven,gradle-cache,opam-repo,swift,swift-cache,go-mod-cache,go-build-cache}
 OPAM_VOLUME=xynolog-sdk-opam-5-5
 # The version this build gives a language's packages: the release's, or a
 # development version. Each container is handed its own.
@@ -82,12 +82,14 @@ fi
 if [[ "$LANGUAGE" == all || "$LANGUAGE" == haskell ]]; then
 echo 'Creating the Haskell source distribution in a GHC container…'
 haskell_package_version="$(version_of haskell)"
-run_container_quietly "$RUNTIME" run --rm --memory 4g --volume "$ROOT/haskell/sdk:/source:ro" \
+# The source distribution is written, not built: scripts/clean-room.sh builds
+# it on the newest GHC tested-with names, and the tests job builds the
+# package on cabal.project's.
+run_container_quietly "$RUNTIME" run --rm --volume "$ROOT/haskell/sdk:/source:ro" \
   --volume "$ROOT/haskell/scripts/cabal-version.sh:/cabal-version.sh:ro" \
-  --volume "$STATE_ROOT/haskell:/out" --volume "$STATE_ROOT/cabal-cache:/root/.cabal" \
-  --volume "$STATE_ROOT/haskell-build:/tmp/sdk/dist-newstyle" --workdir /tmp \
+  --volume "$STATE_ROOT/haskell:/out" --workdir /tmp \
   --env "XYNOLOG_SDK_VERSION=$haskell_package_version" \
-  "haskell:$(bash "$ROOT/haskell/toolchain/toolchain.sh" --ghc)" bash -euc 'mkdir -p /tmp/sdk && cp -a /source/. /tmp/sdk/ && bash /cabal-version.sh "$XYNOLOG_SDK_VERSION" /tmp/sdk/xynolog.cabal && cd /tmp/sdk && printf "packages: .\\n" > cabal.project && test -f /root/.cabal/packages/hackage.haskell.org/01-index.cache || cabal update; cabal build lib:xynolog && cabal sdist --output-directory=/out'
+  "haskell:$(bash "$ROOT/haskell/toolchain/toolchain.sh" --ghc)" bash -euc 'mkdir -p /tmp/sdk && cp -a /source/. /tmp/sdk/ && bash /cabal-version.sh "$XYNOLOG_SDK_VERSION" /tmp/sdk/xynolog.cabal && cd /tmp/sdk && printf "packages: .\\n" > cabal.project && cabal sdist --output-directory=/out'
 fi
 
 if [[ "$LANGUAGE" == all || "$LANGUAGE" == kotlin ]]; then
