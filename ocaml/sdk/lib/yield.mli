@@ -23,4 +23,4 @@ val create_from_token :
   content:string ->
   ?archive_original:bool ->
   unit ->
-  (string, Client_core.error) result
+  (string, Request_failure.t) result

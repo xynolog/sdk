@@ -3,28 +3,28 @@ include module type of Namespace_methods.Browse
 val resource_content :
   Client_core.t ->
   Identifiers.Resource_id.t ->
-  (string * string, Client_core.error) result
+  (string * string, Request_failure.t) result
 
 val resource_representation :
   Client_core.t ->
   Identifiers.Resource_id.t ->
-  (Records.Resource_representation.t, Client_core.error) result
+  (Records.Resource_representation.t, Request_failure.t) result
 
 val resource_representation_stream :
   Client_core.t ->
   Identifiers.Resource_id.t ->
   (Records.Resource_representation_stream.t -> 'a) ->
-  ('a, Client_core.error) result
+  ('a, Request_failure.t) result
 
 val resource_graph :
   Client_core.t ->
   Identifiers.Resource_id.t ->
-  (string, Client_core.error) result
+  (string, Request_failure.t) result
 
 val resource_anchored_text :
   Client_core.t ->
   Identifiers.Resource_id.t ->
-  (string, Client_core.error) result
+  (string, Request_failure.t) result
 
 val resource : Client_core.t -> Identifiers.Resource_id.t -> Client_core.query
 

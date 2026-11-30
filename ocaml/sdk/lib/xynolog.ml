@@ -13,6 +13,7 @@ module Subscription = Subscription
 module Session = Session
 module Http_wire = Http_wire
 module Request_code = Request_code
+module Request_failure = Request_failure
 module Error_codes = Error_codes
 module Telemetry = Telemetry
 module Live_query = Live_query

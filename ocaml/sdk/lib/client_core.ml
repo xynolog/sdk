@@ -169,14 +169,13 @@ let emit t ?scope ?correlation_id channel payload =
   Http_wire.emit t.http ~client_id:t.client_id ?scope ?correlation_id channel
     (Bus_registry.encode payload)
 
-let request t ?(timeout_ms = t.timing.bus_request_timeout_ms)
-    ?normalize_refusals operation payload =
+let request t ?(timeout_ms = t.timing.bus_request_timeout_ms) operation payload
+    =
   let correlation_id = t.key () in
   let send () =
     ignore (emit t ~correlation_id (Bus_registry.request operation) payload)
   in
-  Subscription.request t.bus ~timeout_ms ?normalize_refusals ~correlation_id
-    operation ~send
+  Subscription.request t.bus ~timeout_ms ~correlation_id operation ~send
 
 let errors t = Kept_for_first_reader.read t.said
 
@@ -195,19 +194,9 @@ let close t =
 
 let await_closed t = Subscription.await_closed t.bus
 
-type error =
-  | Transport of Subscription.request_error
-  | Refused of Request_code.t
-  | Http of Http_wire.failure
-
 let ask t operation payload =
-  try
-    match request t operation payload with
-    | Ok (Subscription.Result reply) -> Ok reply
-    | Ok (Subscription.Failure failure) ->
-        Error (Refused (Request_code.Bus (Http_wire.bus_failure failure)))
-    | Error error -> Error (Transport error)
-  with Http_wire.Failed failure -> Error (Http failure)
+  try Request_failure.of_reply (request t operation payload)
+  with Http_wire.Failed failure -> Error (Request_failure.of_http failure)
 
 let publish t ?correlation_id channel payload =
   if Subscription.state t.bus <> Enums.Connection_state.Closed then
@@ -243,7 +232,7 @@ let drive t ?scope channel payload =
     in
     Ok value
   with
-  | Http_wire.Failed failure -> Error (Http failure)
+  | Http_wire.Failed failure -> Error (Request_failure.of_http failure)
   | Yojson.Json_error _ -> Ok None
 
 type query = {
@@ -283,4 +272,5 @@ let on_channel t channel receive =
     | _ -> ())
 
 let content run =
-  try Ok (run ()) with Http_wire.Failed failure -> Error (Http failure)
+  try Ok (run ())
+  with Http_wire.Failed failure -> Error (Request_failure.of_http failure)

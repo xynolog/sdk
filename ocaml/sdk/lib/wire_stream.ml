@@ -163,30 +163,34 @@ let encode_emit ?scope ?client_id ?correlation_id channel source =
 
 type refused = Refused of Records.Frame_refusal.t | Not_a_frame of Fault.t
 
-let refused (route : route) payload member reason =
-  Refused
-    {
-      channel = route.channel;
-      member;
-      reason;
-      payload;
-      scope = route.scope;
-      correlation_id = route.correlation_id;
-    }
+let refusal (route : route) payload member reason : Records.Frame_refusal.t =
+  {
+    channel = route.channel;
+    member;
+    reason;
+    payload;
+    scope = route.scope;
+    correlation_id = route.correlation_id;
+  }
+
+let refused route payload member reason =
+  Refused (refusal route payload member reason)
+
+let payload_refused route source fault =
+  let member, reason =
+    match fault with
+    | Bus_registry.Invalid_json _ ->
+        (Gateway_http.Bus_frame.payload, Enums.Frame_refusal_reason.Malformed)
+    | Invalid_payload { member = ""; reason } ->
+        (Gateway_http.Bus_frame.payload, reason)
+    | Invalid_payload { member; reason } ->
+        (Gateway_http.Bus_frame.payload ^ "." ^ member, reason)
+  in
+  refusal route (Some source) member reason
 
 let normalized = function
   | Ok (Frame { route; source; payload = Error fault; _ }) ->
-      let member, reason =
-        match fault with
-        | Bus_registry.Invalid_json _ ->
-            ( Gateway_http.Bus_frame.payload,
-              Enums.Frame_refusal_reason.Malformed )
-        | Invalid_payload { member = ""; reason } ->
-            (Gateway_http.Bus_frame.payload, reason)
-        | Invalid_payload { member; reason } ->
-            (Gateway_http.Bus_frame.payload ^ "." ^ member, reason)
-      in
-      Error (refused route (Some source) member reason)
+      Error (Refused (payload_refused route source fault))
   | Ok frame -> Ok frame
   | Error (Invalid_frame { route; payload; fault }) -> (
       let fault = Refusals.of_error fault in

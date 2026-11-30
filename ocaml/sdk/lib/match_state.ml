@@ -48,12 +48,8 @@ let make client =
                       | Ok (Subscription.Failure payload) ->
                           Client.publish client ?correlation_id
                             B.Channels.match_search_failed payload
-                      | Error Subscription.Timeout ->
-                          rejected
-                            (Request_code.Bus Error_codes.Bus_request.Timeout)
-                      | Error _ ->
-                          rejected
-                            (Request_code.Bus Error_codes.Bus_request.Closed)
+                      | Error error ->
+                          rejected (Request_failure.of_error error).code
                     with Http_wire.Failed failure ->
                       rejected (Request_code.Transport failure.code))
                   (fun () -> Promise.await closed);

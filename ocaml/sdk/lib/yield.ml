@@ -34,8 +34,12 @@ let create_from_token client ~token ~name ~content ?archive_original () =
   match B.decode B.Channels.yield_clone_resource_requested request with
   | Error _ ->
       Error
-        (Client_core.Refused
-           (Request_code.Transport Error_codes.Transport.Bad_request))
+        {
+          Request_failure.code =
+            Request_code.Transport Error_codes.Transport.Bad_request;
+          message = "The clone token does not read as a clone request.";
+          status = None;
+        }
   | Ok payload ->
       Result.bind (from_token client payload) (fun reply ->
           let open Yojson.Safe.Util in

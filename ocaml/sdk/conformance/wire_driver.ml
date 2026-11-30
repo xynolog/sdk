@@ -28,6 +28,11 @@ let record of_json input =
   | Error (fault : Xynolog.Fault.t) ->
       raise (Misuse ("invalid argument " ^ fault.member))
 
+let model descriptor value =
+  match Xynolog.Models.decode descriptor (Yojson.Safe.to_string value) with
+  | Ok value -> value
+  | Error _ -> raise (Misuse "invalid argument")
+
 let write stdout line =
   Eio.Flow.copy_string (Yojson.Raw.to_string (Line.to_json line) ^ "\n") stdout
 
@@ -56,6 +61,15 @@ let state = Xynolog.Enums.Connection_state.to_string
 
 let error ?status code : Xynolog.Records.Conformance_failure.t =
   { code = Some code; status; failure_class = None; detail = code }
+
+let request_failed (failure : Xynolog.Request_failure.t) :
+    Xynolog.Records.Conformance_failure.t =
+  {
+    code = Some (Xynolog.Request_code.code failure.code);
+    status = failure.status;
+    failure_class = None;
+    detail = failure.message;
+  }
 
 let uuid env =
   let bytes = Cstruct.create 16 in
@@ -667,8 +681,12 @@ let run mode env =
         done_
     | "progress" when mode = Worker ->
         W.progress (job ())
-          ~percentage:(J.to_int (field "percentage" input))
-          ~message:(optional Fun.id "message" input);
+          (Xynolog.Records.Job_progress.of_model
+             (model Xynolog.Models.job_progress
+                (`Assoc
+                   (List.filter
+                      (fun (name, _) -> name = "percentage" || name = "message")
+                      (J.to_assoc input)))));
         done_
     | "checkpoint" when mode = Worker ->
         W.checkpoint (job ())
@@ -687,7 +705,15 @@ let run mode env =
         | Ok () -> done_
         | Error code -> failed (error (C.Bus_request.code code)))
     | "complete" when mode = Worker ->
-        settle (fun job -> W.complete job (field "result" input));
+        let result = field "result" input in
+        settle (fun job ->
+            match W.job_type job with
+            | Mark ->
+                W.Mark.complete job
+                  (model Xynolog.Models.mark_job_result result)
+            | Yield ->
+                W.Yield.complete job
+                  (model Xynolog.Models.yield_job_result result));
         done_
     | "cancel" when mode = Worker ->
         let reached = record Xynolog.Records.Job_reached.of_json input in
@@ -709,13 +735,7 @@ let run mode env =
         in
         match Xynolog.Client.Mark.delete (facade ()) payload with
         | Ok _ -> done_
-        | Error (Xynolog.Client.Refused code) ->
-            failed (error (Request_code.code code))
-        | Error (Xynolog.Client.Http failure) ->
-            failed
-              (error ?status:failure.status (C.Transport.code failure.code))
-        | Error (Xynolog.Client.Transport _) ->
-            failed (error C.Bus_request.(code Closed)))
+        | Error failure -> failed (request_failed failure))
     | "markDelegate" when mode = Live ->
         delegate ~verb:"mark" input;
         done_
@@ -813,22 +833,15 @@ let run mode env =
                  (optional J.to_int "timeoutMs" input)
                  ~default:client.request_timeout_ms)
             ~correlation_id operation ~send
+          |> Xynolog.Request_failure.of_reply
         with
-        | Ok (S.Result payload) ->
+        | Ok payload ->
             let fields =
               Yojson.Safe.from_string (B.encode payload) |> J.to_assoc
             in
             ok
               (`Assoc (List.filter (fun (name, _) -> name = "response") fields))
-        | Ok (S.Failure payload) ->
-            failed (error (C.Bus_request.code (H.bus_failure payload)))
-        | Error S.Timeout -> failed (error C.Bus_request.(code Timeout))
-        | Error S.Transport_closed -> failed (error C.Bus_request.(code Closed))
-        | Error S.Unsubscribed ->
-            failed (error C.Bus_request.(code Unsubscribed))
-        | Error S.Unrecognized_failure ->
-            failed (error C.Bus_request.(code Rejected))
-        | Error _ -> failed (error C.Transport.(code Error)))
+        | Error failure -> failed (request_failed failure))
     | "health" -> ok (Yojson.Safe.from_string (H.health (get_client ()).http))
     | "status" -> ok (Yojson.Safe.from_string (H.status (get_client ()).http))
     | "current-user" ->

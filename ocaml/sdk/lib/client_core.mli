@@ -62,7 +62,6 @@ val emit :
 val request :
   t ->
   ?timeout_ms:int ->
-  ?normalize_refusals:bool ->
   ('request, 'reply, 'failure) Bus_registry.operation ->
   'request Bus_registry.decoded ->
   (('reply, 'failure) Subscription.reply, Subscription.request_error) result
@@ -80,16 +79,11 @@ val errors :
 val close : t -> unit
 val await_closed : t -> unit
 
-type error =
-  | Transport of Subscription.request_error
-  | Refused of Request_code.t
-  | Http of Http_wire.failure
-
 val ask :
   t ->
   ('request, 'reply, 'failure) Bus_registry.operation ->
   'request Bus_registry.decoded ->
-  ('reply Bus_registry.decoded, error) result
+  ('reply Bus_registry.decoded, Request_failure.t) result
 
 val publish :
   t ->
@@ -110,7 +104,7 @@ val drive :
   ?scope:Identifiers.Resource_id.t ->
   'a Bus_registry.channel ->
   'a Bus_registry.decoded ->
-  (int option, error) result
+  (int option, Request_failure.t) result
 
 type query
 
@@ -138,7 +132,7 @@ val on_channel :
 (** Registers a listener for decoded frames. The returned function releases it.
 *)
 
-val content : (unit -> 'a) -> ('a, error) result
+val content : (unit -> 'a) -> ('a, Request_failure.t) result
 
 val on_frame :
   t -> ((Wire_stream.frame, Wire_stream.refusal) result -> unit) -> unsubscribe
