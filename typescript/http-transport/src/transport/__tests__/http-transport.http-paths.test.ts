@@ -444,7 +444,7 @@ describe('HttpTransport — HTTP wire shape', () => {
       transport = new HttpTransport({
         baseUrl: testBaseUrl,
         channels: BRIDGED_CHANNELS,
-        timing: { httpRequestTimeoutMs: 10000 },
+        timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10000 },
         fetch: async (input) => {
           const request = input as Request;
           posted.push({ request, form: await request.formData() });

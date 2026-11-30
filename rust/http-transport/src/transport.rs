@@ -283,12 +283,12 @@ impl Shared {
             };
             let response = match sent {
                 Ok(response) => response,
-                // What the body failed with is its source's, never the
-                // network's, and a source that failed fails again.
-                Err(error) if let Some(failed) = body_failure(&error) => {
-                    return Err(self.failed(failed));
-                }
                 Err(error) => {
+                    // What the body failed with is its source's, never the
+                    // network's, and a source that failed fails again.
+                    if let Some(failed) = body_failure(&error) {
+                        return Err(self.failed(failed));
+                    }
                     if !retried
                         && retry::TRANSPORT.retryable(&RetryFacts {
                             status: Some(503),
