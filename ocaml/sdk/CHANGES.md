@@ -95,6 +95,21 @@ the coming release's, and gathers its changes as they land.
   the other SDKs derive it.
 - `Live_query.closed`, what a fetch of a cache that is closed fails with.
 
+- `Registry.remove`: forgets a knowledge base, its entry, its stored sign-in,
+  what was open in it and the resource last viewed there, and closes its
+  session when it is active, as the other SDKs' registries do.
+- `Registry.http_session_factory` keeps for the person the gateway names, as
+  Protocol's `session/persisted-cases.json` states and the other SDKs do: the
+  stored sign-in records their `personKey` once the gateway names them, the
+  client keeps the persisted queries and the stream's places under their key
+  from then on (from the start when the stored sign-in names them), and each
+  write is made only while the stored sign-in names that person, checked and
+  made as one step. `ocaml/sdk/test/persisted_cases.ml` runs the table.
+- `State_units.Session.make`'s `?named`, told who the gateway says each token
+  it was asked about is, before the session is ready.
+- `Subscription.take_up_places`: a scope the stream holds no place in begins
+  from a kept place.
+
 ### Changed
 
 - Protocol is pinned at protocol#136:
@@ -601,9 +616,45 @@ the coming release's, and gathers its changes as they land.
   failure with no reply was `bus.closed`. A commit of a job that is settled
   raises `Invalid_argument`, where it failed as `bus.closed`.
 
+- A storage that refuses a write the registry makes no longer leaves every
+  later call of the registry failing: the refusal reaches the caller once the
+  registry's lock is released, and the next call writes.
+- **Breaking:** forgetting a stored sign-in deletes every key of the person
+  it named, the stream's places and every persisted query's: signing out,
+  removing the knowledge base, a new sign-in in its place
+  (`Registry.record_sign_in`, `store_session`, `kept_sign_in.keep`), and a
+  session whose sign-in expires or is refused. The registry closes the
+  client before it deletes, so nothing its closing writes is left.
+- **Breaking:** the registry keeps everything in one `Storage.t`:
+  `xynolog_browser_config.storage` and `session_factory_options.storage` are
+  one, `new_xynolog_browser` takes no `?storage`, and `stored_session`,
+  `store_session`, `clear_stored_session`, `load_knowledge_bases`,
+  `save_knowledge_bases` and `kept_in` take a `Storage.t`.
+- **Breaking:** `Registry.http_session_factory` builds the whole session, its
+  credentials, client and state, from `~sw ~clock ~client_timing
+  ~transport_timing ~http ~call ~fresh_id`, where it took a function that
+  built one; `call` is handed the gateway's URL.
+- **Breaking:** `Registry.kept_sign_in` has `renewed` and `record_person_key`,
+  and its `forget` takes the access token it forgets (`~holding`).
+  `Registry.renew_kept` and `start_kept_session` take a `kept_sign_in` and
+  the clock and timing they use, where they took the registry and an id.
+- **Breaking:** only a PersistedEventId is a scope's place: an ephemeral id,
+  or one with the persisted prefix that its pattern refuses, leaves the place
+  before it.
+
 ### Removed
 
 - `Refusals.fault_of`, which nothing called.
+- **Breaking:** `Client.connect`'s `?restore` and `?save`, which saw every
+  live query's value as raw JSON. A client keeps only through `?persistence`,
+  which holds each kept query's value to the Required table, as the other
+  SDKs' clients do; the conformance driver keeps through it too.
+- **Breaking:** `Registry.storage`, the record of three functions: the
+  registry takes a `Storage.t`.
+- **Breaking:** `Registry.forget_rejected`: a kept sign-in's `forget
+  ~holding` forgets it while it holds the rejected token.
+- **Breaking:** `Subscription.start`'s `?positions`: a client takes up its
+  kept places with `Subscription.take_up_places`.
 - **Breaking:** `Storage_persister.restore`, `positions`, `save_batch` and
   `save_covered`, and `make`'s `~version`: a document's version is
   Protocol's.

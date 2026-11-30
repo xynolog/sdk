@@ -42,7 +42,6 @@ val encode_subscription : snapshot -> (string, Models.decode_error) result
 val start :
   timing:Client_timing.transport ->
   ?telemetry:Telemetry.t ->
-  ?positions:(string * string) list ->
   sw:Eio.Switch.t ->
   clock:Clock.t ->
   client_id:string ->
@@ -94,3 +93,10 @@ val request :
     pending id and propagates to the caller. *)
 
 val positions : t -> (string * string) list
+(** Each scope's place: the PersistedEventId of the last event read in it. An id
+    that is no PersistedEventId is no place, and leaves the place before it. *)
+
+val take_up_places : t -> (string * string) list -> unit
+(** Begins each scope the stream holds no place in from its place among
+    [places], a resource's id and a PersistedEventId: the next subscribe resumes
+    it from there. *)

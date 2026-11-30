@@ -225,18 +225,19 @@ let route = function
   | Error (Wire_stream.Invalid_frame { route; _ }) -> route
   | Error (Wire_stream.Unknown_channel _) -> None
 
+(* A PersistedEventId's sequence number: none for any other id, which is no
+   place (protocol/specs/src/components/schemas/PersistedEventId.json). *)
 let position id =
-  match String.rindex_opt id '-' with
-  | Some separator ->
-      let digits =
-        String.sub id (separator + 1) (String.length id - separator - 1)
-      in
-      if
-        digits <> ""
-        && String.for_all (function '0' .. '9' -> true | _ -> false) digits
-      then Some (Z.of_string digits)
-      else None
-  | None -> None
+  match
+    Models.read Models.persisted_event_id
+      (`Stringlit (Yojson.Safe.to_string (`String id)))
+  with
+  | Error _ -> None
+  | Ok _ ->
+      let separator = String.rindex id '-' in
+      Some
+        (Z.of_string
+           (String.sub id (separator + 1) (String.length id - separator - 1)))
 
 let advance_position t scope id =
   let key = scope_key scope in
@@ -501,8 +502,8 @@ let run t =
   set_state t Enums.Connection_state.Connecting;
   connect t.timing.reconnect_ms
 
-let start ~timing ?telemetry ?(positions = []) ~sw ~clock ~client_id ~global
-    ~scopes ~connect ~on_event () =
+let start ~timing ?telemetry ~sw ~clock ~client_id ~global ~scopes ~connect
+    ~on_event () =
   let closing, close_now = Promise.create () in
   let closed, mark_closed = Promise.create () in
   let t =
@@ -517,7 +518,7 @@ let start ~timing ?telemetry ?(positions = []) ~sw ~clock ~client_id ~global
       scopes_changed = Promise.create ();
       connect;
       on_event;
-      positions = Hashtbl.of_seq (List.to_seq positions);
+      positions = Hashtbl.create 8;
       seen = Hashtbl.create timing.seen_event_ids_count;
       recent = Queue.create ();
       pending = Hashtbl.create 8;
@@ -635,3 +636,10 @@ let request t ~timeout_ms ~correlation_id operation ~send =
         Error Transport_closed)
 
 let positions t = Hashtbl.to_seq t.positions |> List.of_seq
+
+let take_up_places t places =
+  List.iter
+    (fun (scope, id) ->
+      if Option.is_some (position id) && not (Hashtbl.mem t.positions scope)
+      then Hashtbl.add t.positions scope id)
+    places

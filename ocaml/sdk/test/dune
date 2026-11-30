@@ -3,6 +3,11 @@
  (modules served_body)
  (libraries eio cstruct))
 
+(library
+ (name table_storage)
+ (modules table_storage)
+ (libraries xynolog))
+
 (test
  (name substrate)
  (modules substrate)
@@ -39,7 +44,7 @@
 (test
  (name session_renewal)
  (modules session_renewal)
- (libraries protocol_cases xynolog eio.mock mtime base64 yojson alcotest))
+ (libraries table_storage protocol_cases xynolog eio.mock mtime base64 yojson alcotest))
 
 (test
  (name worker_filters)
@@ -69,9 +74,14 @@
  (libraries protocol_cases xynolog served_body eio.mock yojson alcotest))
 
 (test
+ (name persisted_cases)
+ (modules persisted_cases)
+ (libraries table_storage protocol_cases xynolog eio.mock mtime yojson base64 alcotest))
+
+(test
  (name registry_behavior)
  (modules registry_behavior)
- (libraries protocol_cases xynolog served_body eio.mock mtime yojson base64 alcotest))
+ (libraries table_storage protocol_cases xynolog served_body eio.mock mtime yojson base64 alcotest))
 
 (test
  (name state_behavior)
@@ -91,7 +101,7 @@
 (test
  (name completion_behavior)
  (modules completion_behavior)
- (libraries protocol_cases xynolog eio.mock yojson alcotest mtime uri))
+ (libraries table_storage protocol_cases xynolog eio.mock yojson alcotest mtime uri))
 
 (test
  (name closure_behavior)

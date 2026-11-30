@@ -138,10 +138,10 @@
     "lib/claims.mli": "4996e729b6dc400b97b4854e7f00e3b07e8a5a956d67441d2bd6f54d0250cf2d",
     "lib/client.ml": "bd8b8934d2931bd1037c34763287324828ae26e726ecaa832e3e11cbc91340ad",
     "lib/client.mli": "6e08b6b7851820acced98ca320e6ec093455f2d0340828149b2f43e255d30e39",
-    "lib/client_core.ml": "96d073873befbcd8b0a3a2adf9793e5eede4217abc1d9051440112118fe4dd63",
-    "lib/client_core.mli": "a50a70e5db324d5a7321b49da82fc662f95b5b5288508a22d61d691fe9f9fb4a",
+    "lib/client_core.ml": "037c45eab8acf8ae40624c08da797a7cebb1c9729ec3ef7c745bc8d51166aa23",
+    "lib/client_core.mli": "f17af1af248ee173d5bffb2801d5c912c7169dcbb2335721aae3e83d54b6f0bc",
     "lib/client_query.ml": "216831ee256742612ba598497fda50798baa6f925529cde6abf5aac84c551b3d",
-    "lib/client_record.ml": "d09a4ac6b0d5158b9250a03ae798ff8237d2f2ef5c1482990ffb1f3f9b207f77",
+    "lib/client_record.ml": "35fade505a0020f728ebe972f9297f753056dabedca2421f316864f79cfcbdcd",
     "lib/client_timing.ml": "4864cea0fc85d7cf29ebec45f3f70ce5e2c73d5fec7d17c185fd0a08699be03e",
     "lib/client_timing.mli": "5e25767afc9b5f688c9a99d98606e622e27da952497185a7c3e7abd1b5f3e770",
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
@@ -219,8 +219,8 @@
     "lib/records.mli": "069b290a5d077e239f483d9e8eb7e503c6f8b80a67d5378083979f89656ba8b6",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "ff036b40da6d39862eaee1c8e0d2c1e6fcab52df71f4b987331c15bbc85f52c1",
-    "lib/registry.ml": "ab6d05e97a425d5da58ca7919562e11115ba5831328b054885c6a7afd5dfd137",
-    "lib/registry.mli": "d1bf4e6c97c3bf036b2292525412bea265f2c12dad9d87873acb8c420c2587fc",
+    "lib/registry.ml": "117230577b679cc3852da1162001ce716ecc42ccbbe522cf21e3ba4ee76fb507",
+    "lib/registry.mli": "751fd27d59c1743e665b0f794eefbf20967394ecbdcf53d2e1498946c3c165c2",
     "lib/registry_facts.ml": "c50d0adbf3eed8e39d53eeb455bc8ce522ca077a891f1a707b05be459c3d66e3",
     "lib/request_failure.ml": "c36adbb738a447df869eadc4498aa8f65015b948b82a71c806847243c0f4f44a",
     "lib/request_failure.mli": "eb31027842be1e89beff3c69e9d5cae587b032ffd7fe6f73ffd8eabef8bd3a7d",
@@ -254,8 +254,8 @@
     "lib/session_notices.ml": "cccea843423b06e5802f1675a614063b9533b8a5ea8038fa19d76db1f8eeec59",
     "lib/session_signals.ml": "7241256a68a2a0b4703d06a95d7867cc4f739268c32612fe1401c924608acef4",
     "lib/session_signals.mli": "75d9e803669a38f99e84aa96938790d283100139f1dc35ae9a28d642fe21db5b",
-    "lib/session_state.ml": "add0eaea2303c6f2a607925241ce9d1b2ea01ba9424450d688279056d60c6178",
-    "lib/session_state.mli": "dfe35bb3858d6a9ab6d038b6ea05cb11dde71fe225a9a00b9c35707d9874d2fe",
+    "lib/session_state.ml": "c5c22b95971645b5b2871bfd9ccc96eb2ef2ecc4269a68ec7a987faec672e1c5",
+    "lib/session_state.mli": "2d80dfb662af09086f4a238c824d85b6b61abb4072d52c84e2f62f8dee63e822",
     "lib/sign_in_store.ml": "56cec4fa119b6d070906c57ed4314117215c24427c4c5dfa2b398b3dedada5ea",
     "lib/sign_in_store.mli": "a9abf44adfb8a248e426795bd1f4a2ed09b36886760ea39e9178be077f6b174b",
     "lib/sign_in_store_names.ml": "3339dba3b41d74a767840d9afeb9e41390c025c28a5e98659e518cd9b25ae514",
@@ -273,8 +273,8 @@
     "lib/store_policy.ml": "7bfd8187be45e4f0c13ed8ccfd0fb3de109e7437ad66d00f4e1de1cd4cbf68a6",
     "lib/strict_json.ml": "19a2f3c4c5a828e0fe55cd36eb25b685e965f0b79c21cd57cc4a17c53d0112d6",
     "lib/strict_json.mli": "818f38488855a5ce525bbf7fa483feb6aad993670115a63065029201999b50a7",
-    "lib/subscription.ml": "b108993324f7be7b77809902c208b0696901c1aae7506cd605d4f101910828b9",
-    "lib/subscription.mli": "4c059f7a313a78b7c697e7fa7351856a1e7809285f908f2fcf2b101ed4971bf6",
+    "lib/subscription.ml": "acfd3bb8544edcbf3dcd00ea638e62ab1126a8e60c202662538633f71507f617",
+    "lib/subscription.mli": "752a4940fae13fae947035d574e8621f5e63368d8c3bfda9922621bb87d49b35",
     "lib/system.ml": "2b48cd685aa8882505bcdb8b75ba376730082ff377aeb67caeaabde6b4070459",
     "lib/table_codec.ml": "962a3698c5b6a87649f40349ca5483f219ac30ce4abd0bf2b88099016b7ed900",
     "lib/telemetry.ml": "34a37e065b0e01d85e631334204d4f6df3432544a3909227ee3e9722841c6e61",
@@ -35342,7 +35342,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Subscription.start",
-      "declaration": "val start :\n  timing:Xynolog__.Client_timing.transport ->\n  ?telemetry:Xynolog__.Telemetry.t ->\n  ?positions:(string * string) list ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  client_id:string ->\n  global:Xynolog__.Bus_registry.packed_channel list ->\n  scopes:scope list ->\n  connect:(sw:Eio.Switch.t -> snapshot -> (Eio.Buf_read.t, open_error) result) ->\n  on_event:((Xynolog__.Wire_stream.frame, Xynolog__.Wire_stream.refusal)\n            result -> unit) ->\n  unit -> t"
+      "declaration": "val start :\n  timing:Xynolog__.Client_timing.transport ->\n  ?telemetry:Xynolog__.Telemetry.t ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  client_id:string ->\n  global:Xynolog__.Bus_registry.packed_channel list ->\n  scopes:scope list ->\n  connect:(sw:Eio.Switch.t -> snapshot -> (Eio.Buf_read.t, open_error) result) ->\n  on_event:((Xynolog__.Wire_stream.frame, Xynolog__.Wire_stream.refusal)\n            result -> unit) ->\n  unit -> t"
     },
     {
       "kind": "value",
@@ -35443,6 +35443,11 @@
       "kind": "value",
       "path": "Xynolog.Subscription.positions",
       "declaration": "val positions : t -> (string * string) list"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Subscription.take_up_places",
+      "declaration": "val take_up_places : t -> (string * string) list -> unit"
     },
     {
       "kind": "module",
@@ -37001,7 +37006,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.connect",
-      "declaration": "val connect :\n  client_timing:Xynolog__.Client_timing.client ->\n  transport_timing:Xynolog__.Client_timing.transport ->\n  ?telemetry:Xynolog__.Telemetry.t ->\n  ?restore:(Xynolog__.Live_query.key -> Yojson.Safe.t option) ->\n  ?save:(Xynolog__.Live_query.key -> Yojson.Safe.t option -> unit) ->\n  ?persistence:Xynolog__.Storage_persister.persistence ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  session:Xynolog__.Session.t ->\n  client_id:string ->\n  key:(unit -> string) ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        headers:(string * string) list ->\n        body:Eio.Flow.source_ty Eio.Resource.t ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  global:Xynolog__.Bus_registry.packed_channel list ->\n  on_event:((Xynolog__.Wire_stream.frame, Xynolog__.Wire_stream.refusal)\n            result -> unit) ->\n  unit -> t"
+      "declaration": "val connect :\n  client_timing:Xynolog__.Client_timing.client ->\n  transport_timing:Xynolog__.Client_timing.transport ->\n  ?telemetry:Xynolog__.Telemetry.t ->\n  ?persistence:Xynolog__.Storage_persister.persistence ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  session:Xynolog__.Session.t ->\n  client_id:string ->\n  key:(unit -> string) ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        headers:(string * string) list ->\n        body:Eio.Flow.source_ty Eio.Resource.t ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  global:Xynolog__.Bus_registry.packed_channel list ->\n  on_event:((Xynolog__.Wire_stream.frame, Xynolog__.Wire_stream.refusal)\n            result -> unit) ->\n  unit -> t"
     },
     {
       "kind": "value",
@@ -41318,19 +41323,8 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Registry.storage",
-      "declaration": "type storage = {\n  read : string -> string option;\n  write : string -> string -> unit;\n  remove : string -> unit;\n}",
-      "representation": "record",
-      "fields": [
-        "read",
-        "write",
-        "remove"
-      ]
-    },
-    {
-      "kind": "type",
       "path": "Xynolog.Registry.session_factory_options",
-      "declaration": "type session_factory_options = {\n  kb : knowledge_base;\n  storage : storage;\n  signals : Xynolog__.State_units.Session_signals.t;\n}",
+      "declaration": "type session_factory_options = {\n  kb : knowledge_base;\n  storage : Xynolog__.Storage.t;\n  signals : Xynolog__.State_units.Session_signals.t;\n}",
       "representation": "record",
       "fields": [
         "kb",
@@ -41347,7 +41341,7 @@
     {
       "kind": "type",
       "path": "Xynolog.Registry.xynolog_browser_config",
-      "declaration": "type xynolog_browser_config = {\n  storage : storage;\n  clock : Xynolog__.Clock.t;\n  transport_timing : Xynolog__.Client_timing.transport;\n  fresh_id : unit -> string;\n  factory : session_factory;\n}",
+      "declaration": "type xynolog_browser_config = {\n  storage : Xynolog__.Storage.t;\n  clock : Xynolog__.Clock.t;\n  transport_timing : Xynolog__.Client_timing.transport;\n  fresh_id : unit -> string;\n  factory : session_factory;\n}",
       "representation": "record",
       "fields": [
         "storage",
@@ -41424,7 +41418,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Registry.new_xynolog_browser",
-      "declaration": "val new_xynolog_browser :\n  ?storage:Xynolog__.Storage.t -> xynolog_browser_config -> xynolog_browser"
+      "declaration": "val new_xynolog_browser : xynolog_browser_config -> xynolog_browser"
     },
     {
       "kind": "value",
@@ -41478,13 +41472,13 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Registry.session_status",
-      "declaration": "val session_status :\n  xynolog_browser -> string -> Xynolog__.Enums.Kb_session_status.t"
+      "path": "Xynolog.Registry.remove",
+      "declaration": "val remove : xynolog_browser -> string -> unit"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Registry.http_session_factory",
-      "declaration": "val http_session_factory :\n  (session_factory_options ->\n   (Xynolog__.State_units.Session.t, Xynolog__.Client.session_error) result) ->\n  session_factory"
+      "path": "Xynolog.Registry.session_status",
+      "declaration": "val session_status :\n  xynolog_browser -> string -> Xynolog__.Enums.Kb_session_status.t"
     },
     {
       "kind": "value",
@@ -41529,27 +41523,27 @@
     {
       "kind": "value",
       "path": "Xynolog.Registry.stored_session",
-      "declaration": "val stored_session :\n  storage -> string -> Xynolog__.Records.Stored_session.t option"
+      "declaration": "val stored_session :\n  Xynolog__.Storage.t -> string -> Xynolog__.Records.Stored_session.t option"
     },
     {
       "kind": "value",
       "path": "Xynolog.Registry.store_session",
-      "declaration": "val store_session :\n  storage -> string -> Xynolog__.Records.Stored_session.t -> unit"
+      "declaration": "val store_session :\n  Xynolog__.Storage.t -> string -> Xynolog__.Records.Stored_session.t -> unit"
     },
     {
       "kind": "value",
       "path": "Xynolog.Registry.clear_stored_session",
-      "declaration": "val clear_stored_session : storage -> string -> unit"
+      "declaration": "val clear_stored_session : Xynolog__.Storage.t -> string -> unit"
     },
     {
       "kind": "value",
       "path": "Xynolog.Registry.load_knowledge_bases",
-      "declaration": "val load_knowledge_bases : storage -> knowledge_base list"
+      "declaration": "val load_knowledge_bases : Xynolog__.Storage.t -> knowledge_base list"
     },
     {
       "kind": "value",
       "path": "Xynolog.Registry.save_knowledge_bases",
-      "declaration": "val save_knowledge_bases : storage -> knowledge_base list -> unit"
+      "declaration": "val save_knowledge_bases : Xynolog__.Storage.t -> knowledge_base list -> unit"
     },
     {
       "kind": "value",
@@ -41579,33 +41573,35 @@
     {
       "kind": "type",
       "path": "Xynolog.Registry.kept_sign_in",
-      "declaration": "type kept_sign_in = {\n  held : unit -> Xynolog__.Records.Stored_session.t option;\n  keep : Xynolog__.Records.Stored_session.t -> unit;\n  forget : unit -> unit;\n}",
+      "declaration": "type kept_sign_in = {\n  held : unit -> Xynolog__.Records.Stored_session.t option;\n  keep : Xynolog__.Records.Stored_session.t -> unit;\n  renewed :\n    Xynolog__.Records.Stored_session.t ->\n    access:string -> refresh:string -> string option;\n  record_person_key : access:string -> person_key:string -> bool;\n  forget : holding:string -> unit;\n}",
       "representation": "record",
       "fields": [
         "held",
         "keep",
+        "renewed",
+        "record_person_key",
         "forget"
       ]
     },
     {
       "kind": "value",
       "path": "Xynolog.Registry.kept_in",
-      "declaration": "val kept_in : storage -> string -> kept_sign_in"
+      "declaration": "val kept_in : Xynolog__.Storage.t -> string -> kept_sign_in"
     },
     {
       "kind": "value",
       "path": "Xynolog.Registry.renew_kept",
-      "declaration": "val renew_kept :\n  xynolog_browser ->\n  http:Xynolog__.Oauth.http ->\n  string -> holding:string option -> Xynolog__.Session.renewal"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Registry.forget_rejected",
-      "declaration": "val forget_rejected : xynolog_browser -> string -> string -> unit"
+      "declaration": "val renew_kept :\n  kept_sign_in ->\n  clock:Xynolog__.Clock.t ->\n  timing:Xynolog__.Client_timing.transport ->\n  http:Xynolog__.Oauth.http ->\n  holding:string option -> Xynolog__.Session.renewal"
     },
     {
       "kind": "value",
       "path": "Xynolog.Registry.start_kept_session",
-      "declaration": "val start_kept_session :\n  xynolog_browser ->\n  sw:Eio.Switch.t ->\n  http:Xynolog__.Oauth.http -> string -> Xynolog__.Session.t"
+      "declaration": "val start_kept_session :\n  kept_sign_in ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  timing:Xynolog__.Client_timing.transport ->\n  http:Xynolog__.Oauth.http -> Xynolog__.Session.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Registry.http_session_factory",
+      "declaration": "val http_session_factory :\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  client_timing:Xynolog__.Client_timing.client ->\n  transport_timing:Xynolog__.Client_timing.transport ->\n  http:Xynolog__.Oauth.http ->\n  call:(gateway:string ->\n        sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        headers:(string * string) list ->\n        body:Eio.Flow.source_ty Eio.Resource.t ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  fresh_id:(unit -> string) -> session_factory"
     },
     {
       "kind": "value",
@@ -42145,7 +42141,7 @@
     {
       "kind": "value",
       "path": "Xynolog.State_units.Session.make",
-      "declaration": "val make :\n  ?on_auth_failed:(Xynolog__.Enums.Session_end_reason.t -> unit) ->\n  ?validate:bool ->\n  id:string -> kb:Xynolog__.Records.Kb_target.t -> Xynolog__.Client.t -> t"
+      "declaration": "val make :\n  ?on_auth_failed:(Xynolog__.Enums.Session_end_reason.t -> unit) ->\n  ?named:(token:string -> [ `UserResponse ] Xynolog__.Models.t -> unit) ->\n  ?validate:bool ->\n  id:string -> kb:Xynolog__.Records.Kb_target.t -> Xynolog__.Client.t -> t"
     },
     {
       "kind": "value",
