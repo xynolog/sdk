@@ -152,7 +152,7 @@ type ty =
   | Array_of of ty * int
   | Tuple_of of ty list
   | Impl_of of ty
-  | Dyn of ty
+  | Dyn of ty list  (** A trait object of its bounds: [dyn A + B]. *)
   | Assoc of string list  (** [Self::Payload], [D::Error] *)
 
 type expr =
@@ -202,11 +202,13 @@ type field = {
   ty : ty;
 }
 
+type struct_body = Fields of field list | Tuple_fields of ty list
+
 type variant = {
   v_doc : string list;
   v_attrs : meta list;
   v_name : string;
-  payload : ty option;
+  body : struct_body option;  (** What it holds; none of a unit variant. *)
 }
 
 type generic = Lifetime_param of string | Type_param of string * ty list
@@ -235,8 +237,6 @@ type impl_item =
   | I_type of string * ty
   | I_fn of fn_
   | I_blank
-
-type struct_body = Fields of field list | Tuple_fields of ty list
 
 type item =
   | Line_comment of string
@@ -267,6 +267,7 @@ type item =
       attrs : meta list;
       vis : vis;
       name : string;
+      generics : generic list;
       variants : variant list;
     }
   | Impl of {
@@ -294,8 +295,8 @@ let static_str = Ref (Some "'static", named "str")
 let field ?(doc = []) ?(attrs = []) ?(vis = Pub) name ty =
   { doc; attrs; vis; name; ty }
 
-let variant ?(doc = []) ?(attrs = []) ?payload name =
-  { v_doc = doc; v_attrs = attrs; v_name = name; payload }
+let variant ?(doc = []) ?(attrs = []) ?body name =
+  { v_doc = doc; v_attrs = attrs; v_name = name; body }
 
 let fn_ ?(doc = []) ?(attrs = []) ?(vis = Private) ?(const = false)
     ?(generics = []) ?(params = []) ?ret name body =
@@ -333,7 +334,7 @@ let rec type_text = function
   | Array_of (t, n) -> Printf.sprintf "[%s; %d]" (type_text t) n
   | Tuple_of ts -> "(" ^ String.concat ", " (List.map type_text ts) ^ ")"
   | Impl_of t -> "impl " ^ type_text t
-  | Dyn t -> "dyn " ^ type_text t
+  | Dyn bounds -> "dyn " ^ String.concat " + " (List.map type_text bounds)
   | Assoc segments -> path segments
 
 let vis_text = function
@@ -1363,13 +1364,11 @@ let rec type_lines ~indent ~head ~tail ty =
 
 (* A field's type, as rustfmt's rewrite_assign_rhs lays it: beside the name
    where it fits, else on the line below when that is better. *)
-let field_type_lines ~indent ~head ty =
-  match type_lines ~indent ~head:(head ^ " ") ~tail:"," ty with
+let field_type_lines ?(tail = ",") ~indent ~head ty =
+  match type_lines ~indent ~head:(head ^ " ") ~tail ty with
   | [ _ ] as beside -> beside
   | beside ->
-      let below =
-        type_lines ~indent:(indent + tab_spaces) ~head:"" ~tail:"," ty
-      in
+      let below = type_lines ~indent:(indent + tab_spaces) ~head:"" ~tail ty in
       if prefer_next_line (String.concat "\n" beside) (String.concat "\n" below)
       then (spaces indent ^ head) :: below
       else beside
@@ -1379,14 +1378,36 @@ let field_text ~indent (f : field) =
   @ attrs_lines ~indent f.attrs
   @ field_type_lines ~indent ~head:(vis_text f.vis ^ ident f.name ^ ":") f.ty
 
+(* rustfmt's [struct_variant_width]: the widest a struct variant's fields
+   are written on its name's line. *)
+let struct_variant_width = 35
+
+(* A variant: a struct variant's fields on its name's line where none has a
+   comment or an attribute and they fit, else one to a line below it. *)
 let variant_text ~indent v =
+  let head = spaces indent ^ ident v.v_name in
   doc_lines ~indent v.v_doc
   @ attrs_lines ~indent v.v_attrs
-  @ [
-      spaces indent ^ ident v.v_name
-      ^ (match v.payload with None -> "" | Some t -> "(" ^ type_text t ^ ")")
-      ^ ",";
-    ]
+  @
+  match v.body with
+  | None -> [ head ^ "," ]
+  | Some (Tuple_fields tys) ->
+      [ head ^ "(" ^ String.concat ", " (List.map type_text tys) ^ ")," ]
+  | Some (Fields []) -> [ head ^ " {}," ]
+  | Some (Fields fields) ->
+      let one =
+        String.concat ", "
+          (List.map (fun f -> ident f.name ^ ": " ^ type_text f.ty) fields)
+      in
+      if
+        List.for_all (fun f -> f.doc = [] && f.attrs = []) fields
+        && String.length one <= struct_variant_width
+        && String.length head + String.length one + 6 <= max_width
+      then [ head ^ " { " ^ one ^ " }," ]
+      else
+        [ head ^ " {" ]
+        @ List.concat_map (field_text ~indent:(indent + tab_spaces)) fields
+        @ [ spaces indent ^ "}," ]
 
 let line_comment text =
   if contains_newline text then
@@ -1427,11 +1448,11 @@ let item_text = function
         (doc_lines ~indent:0 doc
         @ attrs_lines ~indent:0 attrs
         @ [ vis_text vis ^ "struct " ^ ident name ^ ";" ])
-  | Enum { doc; attrs; vis; name; variants } ->
+  | Enum { doc; attrs; vis; name; generics; variants } ->
       String.concat "\n"
         (doc_lines ~indent:0 doc
         @ attrs_lines ~indent:0 attrs
-        @ opening (vis_text vis ^ "enum " ^ ident name)
+        @ opening (vis_text vis ^ "enum " ^ ident name ^ generics_text generics)
         @ List.concat_map (variant_text ~indent:4) variants
         @ [ "}" ])
   | Impl { generics; trait_; for_; items } ->
@@ -1450,7 +1471,9 @@ let item_text = function
   | Type_alias { doc; vis; name; ty } ->
       String.concat "\n"
         (doc_lines ~indent:0 doc
-        @ [ vis_text vis ^ "type " ^ ident name ^ " = " ^ type_text ty ^ ";" ])
+        @ field_type_lines ~indent:0 ~tail:";"
+            ~head:(vis_text vis ^ "type " ^ ident name ^ " =")
+            ty)
   | Macro_item (name, args) -> (
       match
         let* s = sub_width (indented 0) 1 in

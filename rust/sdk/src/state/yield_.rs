@@ -11,8 +11,8 @@
 use super::{Held, Tasks, cancelled};
 use crate::client::XynologClient;
 use crate::errors::XynologError;
-use crate::namespaces::JobEvent;
 use crate::state_unit::StateUnit;
+use crate::types::JobEvent;
 use crate::types::{GenerationJobParams, JobId, JobProgress, YieldJobDone, YieldJobResult};
 use std::sync::Arc;
 use std::time::Duration;
@@ -101,15 +101,15 @@ impl YieldStateUnit {
             let mut created: Option<JobId> = None;
             while let Some(event) = run.next().await {
                 match event {
-                    Ok(JobEvent::Created(job)) => {
+                    Ok(JobEvent::Created { data: job }) => {
                         shared.job_id.set(Some(job.job_id.clone()));
                         created = Some(job.job_id);
                     }
-                    Ok(JobEvent::Progress(progress)) => {
+                    Ok(JobEvent::Progress { data: progress }) => {
                         shared.progress.set(Some(progress));
                         shared.generating.set(true);
                     }
-                    Ok(JobEvent::Complete(complete)) => {
+                    Ok(JobEvent::Complete { data: complete }) => {
                         if let Some(YieldJobResult::YieldJobDone(result)) = complete.result {
                             shared.outcome.set(Some(result));
                         }
@@ -117,7 +117,7 @@ impl YieldStateUnit {
                     // An attempt that failed and will be tried again, or a
                     // frame refused, which names no job: the run is not
                     // over.
-                    Ok(JobEvent::Failed(_) | JobEvent::Refused { .. }) => {}
+                    Ok(JobEvent::Failed { .. } | JobEvent::Refused { .. }) => {}
                     Err(failure) => {
                         // Why it ended is said before the end itself.
                         let kept = cancelled(&failure);

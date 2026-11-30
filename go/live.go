@@ -297,8 +297,8 @@ func (v *live) enginesWithLimits() *Cached[api.EnginesWithLimits] {
 // engineStates is the engines' state, joined with what each key holder has
 // reported: a holder that has not answered delays only its own engines'
 // limits. A state is given when it differs from the one before.
-func (v *live) engineStates(ctx context.Context) iter.Seq[CacheState[api.EnginesWithLimits]] {
-	return func(yield func(CacheState[api.EnginesWithLimits]) bool) {
+func (v *live) engineStates(ctx context.Context) iter.Seq[api.CacheState[api.EnginesWithLimits]] {
+	return func(yield func(api.CacheState[api.EnginesWithLimits]) bool) {
 		ctx, stop := context.WithCancel(ctx)
 		defer stop()
 		var mu sync.Mutex
@@ -309,7 +309,7 @@ func (v *live) engineStates(ctx context.Context) iter.Seq[CacheState[api.Engines
 			default:
 			}
 		}
-		var engines CacheState[[]api.EngineEntry]
+		var engines api.CacheState[[]api.EngineEntry]
 		keyHolders := holders()
 		reported := make([][]api.EngineLimits, len(keyHolders))
 		ended := false
@@ -329,7 +329,7 @@ func (v *live) engineStates(ctx context.Context) iter.Seq[CacheState[api.Engines
 				engines = state
 				mu.Unlock()
 				// Engines already held are asked for no more: their holders need not wait for an ask.
-				if _, ready := state.(Ready[[]api.EngineEntry]); ready && first {
+				if _, ready := state.(api.CacheStateReady[[]api.EngineEntry]); ready && first {
 					close(held)
 					first = false
 				}
@@ -348,7 +348,7 @@ func (v *live) engineStates(ctx context.Context) iter.Seq[CacheState[api.Engines
 				go func() {
 					defer end()
 					for state := range v.limits.Observe(ctx, holder) {
-						if ready, ok := state.(Ready[[]api.EngineLimits]); ok {
+						if ready, ok := state.(api.CacheStateReady[[]api.EngineLimits]); ok {
 							mu.Lock()
 							reported[i] = ready.Value
 							mu.Unlock()
@@ -358,7 +358,7 @@ func (v *live) engineStates(ctx context.Context) iter.Seq[CacheState[api.Engines
 				}()
 			}
 		}()
-		var last CacheState[api.EnginesWithLimits]
+		var last api.CacheState[api.EnginesWithLimits]
 		for {
 			select {
 			case <-changed:

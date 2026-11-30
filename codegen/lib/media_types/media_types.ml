@@ -617,6 +617,7 @@ let rust (t : T.t) =
             ];
           vis = Pub;
           name;
+          generics = [];
           variants = List.map (fun w -> R.variant (Text.pascal w)) words;
         };
       R.Blank;
