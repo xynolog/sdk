@@ -2,9 +2,9 @@
    component schemas, each carried table's own ([Carried_tables]), and the
    schemas the SDK derives beside them. A component is named by its file.
    Beside them are the form a resource's upload states its metadata in
-   (ResourceUpload without its file), the records of the client registry and
-   of how a session ends, the stored sign-in, session and resources, what an
-   HTTP operation states in place, and each bus envelope. None may take a
+   (ResourceUpload without its file), the client types, the records of the
+   client registry and of how a session ends, the stored sign-in, session and
+   resources, what an HTTP operation states in place, and each bus envelope. None may take a
    component's name. *)
 
 let ( let* ) = Result.bind
@@ -115,7 +115,7 @@ let titled ids records (r : Decode.reference) =
     | None ->
         raise (Unresolved ("reference into a table not read: " ^ r.target))
 
-let derive (spec : Spec.t) ~adapters ~http ~envelopes =
+let derive (spec : Spec.t) ~client_types ~http ~envelopes =
   let* roots = components spec in
   let components = List.map (fun (name, (typed, _)) -> (name, typed)) roots in
   (* What is derived from a root's shape is validated as that shape: a root
@@ -163,12 +163,12 @@ let derive (spec : Spec.t) ~adapters ~http ~envelopes =
     | records -> Ok records
     | exception Unresolved message -> Error message
   in
-  let adapter_names = List.map fst adapters @ List.map fst records in
+  let stored_names = List.map fst client_types @ List.map fst records in
   let* () =
     if
-      List.length (List.sort_uniq String.compare adapter_names)
-      <> List.length adapter_names
-    then Error "an SDK-owned adapter and a record of the spec share a name"
+      List.length (List.sort_uniq String.compare stored_names)
+      <> List.length stored_names
+    then Error "a client type and a record of the spec share a name"
     else Ok ()
   in
   let* sign_in =
@@ -176,7 +176,7 @@ let derive (spec : Spec.t) ~adapters ~http ~envelopes =
       (List.assoc_opt Roots.sign_in_entry spec.schemas)
   in
   let stored =
-    List.sort (fun (a, _) (b, _) -> String.compare a b) (adapters @ records)
+    List.sort (fun (a, _) (b, _) -> String.compare a b) (client_types @ records)
     @ [ ("SignIn", sign_in) ]
   in
   let derived =
@@ -184,7 +184,7 @@ let derive (spec : Spec.t) ~adapters ~http ~envelopes =
   in
   let* () =
     match List.find_opt (fun (n, _) -> List.mem_assoc n components) derived with
-    | Some (n, _) -> Error ("adapter schema name is owned by OpenAPI: " ^ n)
+    | Some (n, _) -> Error ("a derived schema's name is owned by OpenAPI: " ^ n)
     | None -> Ok ()
   in
   let all = components @ derived in

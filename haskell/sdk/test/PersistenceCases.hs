@@ -245,14 +245,14 @@ clientCases fixtures = do
   bracket (connection "second" blocked calls) Client.dispose $ \client -> do
     let query = Browse.resource (Client.browse client) resource
     initial <- atomically (Cache.current query)
-    require "rehydrated query did not synchronously paint its durable value" (case initial of Cache.Ready value -> resourceDescriptorName value == "first"; _ -> False)
+    require "rehydrated query did not synchronously paint its durable value" (case initial of CacheStateReady value -> resourceDescriptorName value == "first"; _ -> False)
     watcher <- async (Cache.watch query (Stream.mapM_ (const (pure ()))))
     Time.settle
     require "first restored observation did not issue exactly one resource revalidation" . (== [Channel.channelName Channel.BrowseResourceRequested]) =<< readTVarIO calls
     inFlight <- atomically (Cache.current query)
-    require "restored query flashed pending during revalidation" (case inFlight of Cache.Ready value -> resourceDescriptorName value == "first"; _ -> False)
+    require "restored query flashed pending during revalidation" (case inFlight of CacheStateReady value -> resourceDescriptorName value == "first"; _ -> False)
     atomically (putTMVar blocked ())
     Time.settle
     updated <- atomically (Cache.current query)
-    require "restored query did not accept revalidated data" (case updated of Cache.Ready value -> resourceDescriptorName value == "second"; _ -> False)
+    require "restored query did not accept revalidated data" (case updated of CacheStateReady value -> resourceDescriptorName value == "second"; _ -> False)
     cancel watcher

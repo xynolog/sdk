@@ -45,7 +45,6 @@ import Xynolog.Bus qualified as Bus
 import Xynolog.Channels (Channel (BrowseKbRequested, FrameEntityTypeAddOk), channelName, globalChannels)
 import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
-import Xynolog.Delegation (UploadEvent (..))
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Frame qualified as Frame
@@ -99,6 +98,17 @@ withBusLogs work = do
         require "HTTP bus-log line has no complete JSON payload" (case eitherDecodeStrict' (Bytes.drop 1 payload) :: Either String Value of Right (Object _) -> True; _ -> False)
       require "HTTP bus log did not exercise credential withholding" ("[withheld]" `Bytes.isInfixOf` bytes)
       require "HTTP bus log printed a credential" (not ("credential-not-for-bus-log" `Bytes.isInfixOf` bytes) && not ("proof-credential-not-for-log" `Bytes.isInfixOf` bytes))
+
+-- What an upload reports: that it began, of its size if its source states
+-- one; the bytes sent so far; and the resource made.
+uploadStarted :: Maybe Integer -> UploadProgress
+uploadStarted = UploadProgressStarted . MkUploadProgressStarted UploadProgressStartedPhaseStarted
+
+uploadSent :: Integer -> Maybe Integer -> UploadProgress
+uploadSent sent = UploadProgressProgress . MkUploadProgressProgress UploadProgressProgressPhaseProgress sent
+
+uploadFinished :: ResourceId -> UploadProgress
+uploadFinished = UploadProgressFinished . MkUploadProgressFinished UploadProgressFinishedPhaseFinished
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
@@ -297,11 +307,11 @@ httpCases root fixtures = do
           readIORef renewals >>= require "renewal did not receive the refused token exactly once" . (== ["renew-upload"])
           notices <- readIORef progress
           let total = fromIntegral (Bytes.length bytes)
-              sending reports = [report | report@(UploadProgress _ _) <- reports]
-              sent reports = [done | UploadProgress done _ <- reports]
-          require "upload reports are not its size, its progress and its resource" (notices == [UploadStarted (Just total)] ++ sending notices ++ [UploadFinished (createResourceResponseResourceId uploaded)])
+              sending reports = [report | report@(UploadProgressProgress _) <- reports]
+              sent reports = [uploadProgressProgressBytesUploaded done | UploadProgressProgress done <- reports]
+          require "upload reports are not its size, its progress and its resource" (notices == [uploadStarted (Just total)] ++ sending notices ++ [uploadFinished (createResourceResponseResourceId uploaded)])
           require "upload progress decreased across replay" (and (zipWith (<=) (sent notices) (drop 1 (sent notices))))
-          require "upload progress lost its total" (drop (length (sending notices) - 1) (sending notices) == [UploadProgress total (Just total)])
+          require "upload progress lost its total" (drop (length (sending notices) - 1) (sending notices) == [uploadSent total (Just total)])
           state <- readState peer
           let uploads = values "uploads" state
           case uploads of
@@ -348,11 +358,11 @@ httpCases root fixtures = do
               whole value = case field "parts" value of Just (Object fields) -> KM.lookup "file" fields == Just (String "no length stated, every byte sent"); _ -> False
           Content.putBinary contents Nothing metadata unsized (\value -> modifyIORef' unsizedProgress (++ [value])) >>= require "unsized upload returned another resource" . (== uploaded)
           unsizedNotices <- readIORef unsizedProgress
-          let unsizedSent = [done | UploadProgress done _ <- unsizedNotices]
-          require "an unsized upload stated a total" (all (\notice -> case notice of UploadStarted stated -> stated == Nothing; UploadProgress _ stated -> stated == Nothing; UploadFinished _ -> True) unsizedNotices)
+          let unsizedSent = [uploadProgressProgressBytesUploaded done | UploadProgressProgress done <- unsizedNotices]
+          require "an unsized upload stated a total" (all (\notice -> case notice of UploadProgressStarted opened -> uploadProgressStartedTotalBytes opened == Nothing; UploadProgressProgress done -> uploadProgressProgressTotalBytes done == Nothing; UploadProgressFinished _ -> True) unsizedNotices)
           require "an unsized upload's progress decreased" (and (zipWith (<=) unsizedSent (drop 1 unsizedSent)))
           require "an unsized upload's progress did not reach all of it" (drop (length unsizedSent - 1) unsizedSent == [fromIntegral (Bytes.length unsizedBytes)])
-          require "an unsized upload did not end with its resource" (drop (length unsizedNotices - 1) unsizedNotices == [UploadFinished (createResourceResponseResourceId uploaded)])
+          require "an unsized upload did not end with its resource" (drop (length unsizedNotices - 1) unsizedNotices == [uploadFinished (createResourceResponseResourceId uploaded)])
           readIORef unsizedOpens >>= require "an unsized upload was not opened once" . (== 1)
           sentUnsized <- unsizedUploads <$> readState peer
           require "an unsized upload stated a length or lost bytes" (length sentUnsized == 1 && all whole sentUnsized)
@@ -392,8 +402,8 @@ httpCases root fixtures = do
           ambient <- Trace.getGlobalTracerProvider
           recorder <- Trace.createTracerProvider [recording] Trace.emptyTracerProviderOptions
           bracket_ (Trace.setGlobalTracerProvider recorder) (Trace.setGlobalTracerProvider ambient) $ do
-            emptyUpload "an empty sized upload" (Content.bytesSource Bytes.empty) [UploadStarted (Just 0), UploadProgress 0 (Just 0), UploadFinished (createResourceResponseResourceId uploaded)]
-            emptyUpload "an empty unsized upload" (ByteSource Nothing (byteSourceOpen (Content.bytesSource Bytes.empty))) [UploadStarted Nothing, UploadProgress 0 Nothing, UploadFinished (createResourceResponseResourceId uploaded)]
+            emptyUpload "an empty sized upload" (Content.bytesSource Bytes.empty) [uploadStarted (Just 0), uploadSent 0 (Just 0), uploadFinished (createResourceResponseResourceId uploaded)]
+            emptyUpload "an empty unsized upload" (ByteSource Nothing (byteSourceOpen (Content.bytesSource Bytes.empty))) [uploadStarted Nothing, uploadSent 0 Nothing, uploadFinished (createResourceResponseResourceId uploaded)]
           puts <- filter ((== spanContentPut) . hotName) <$> readIORef spans
           require "an upload's span stated a size its source does not state" (map (\hot -> lookupAttribute (hotAttributes hot) attributeContentSizeBytes) puts == [Just (toAttribute (0 :: Int64)), Nothing])
           -- A source that fails ends its upload as error, in its own words, and is not retried.

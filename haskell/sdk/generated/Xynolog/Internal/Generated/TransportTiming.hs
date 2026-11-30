@@ -9,7 +9,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, (.:), (.=))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Types (RetryBudget (..))
 
--- | What a caller may set of the timing a transport keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another.
+-- | What a caller may set of the timing a transport keeps: each member is the entry of protocol\/specs\/src\/client\/timing.json that its name says, and has the table\'s value unless the caller states another.
 data TransportTiming = TransportTiming
   { emitRetry :: RetryBudget,
     httpRequestTimeoutMs :: Integer,
