@@ -10,7 +10,6 @@ use serde_json::{Map, Value, json};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
-use xynolog::cache::CacheState;
 use xynolog::cached::Observed;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
@@ -30,6 +29,7 @@ use xynolog::testing::{
 };
 use xynolog::timing::SAVE_DEBOUNCE;
 use xynolog::transport::{Frame, STREAM_BACKLOG};
+use xynolog::types::CacheState;
 use xynolog::types::ConnectionState;
 use xynolog::types::{BrowseResourcesRequest, MatchResourcesResponse, ResourceSearchFilters};
 use xynolog::types::{BusFrame, Envelope};
@@ -567,7 +567,7 @@ async fn b13a_an_annotation_that_is_gone_fails_its_watchers_as_not_found_and_ask
 
         heard(&client, channel, event);
         match holds(&mut watcher).await {
-            CacheState::Failed(gone) => assert_eq!(
+            CacheState::Failed { error: gone } => assert_eq!(
                 gone.downcast_ref::<XynologError>().map(XynologError::code),
                 Some("bus.not-found"),
                 "{channel}"
@@ -1250,9 +1250,14 @@ async fn a_search_is_kept_per_text_and_set_of_filters_and_every_search_held_is_a
         .expect("an answer");
     assert_eq!(
         holds(&mut watching[0]).await,
-        CacheState::Ready(first.clone())
+        CacheState::Ready {
+            value: first.clone()
+        }
     );
-    assert_eq!(holds(&mut watching[3]).await, CacheState::Ready(first));
+    assert_eq!(
+        holds(&mut watching[3]).await,
+        CacheState::Ready { value: first }
+    );
     let before = asked(&transport, ["match:resources-requested"])[0];
 
     // Three resources created inside one window: each search is asked for
@@ -1504,10 +1509,10 @@ async fn b17_b18_a_returning_client_is_shown_what_the_last_one_had_and_asks_once
     // At once, and what was had; then what it is now.
     assert_eq!(
         given(&mut watcher).await,
-        Some(CacheState::Ready(had.clone()))
+        Some(CacheState::Ready { value: had.clone() })
     );
     let now = holds(&mut watcher).await;
-    assert_ne!(now, CacheState::Ready(had));
+    assert_ne!(now, CacheState::Ready { value: had });
     assert_eq!(asked(&transport, ["browse:resource-requested"]), [1]);
 
     // A history is not kept: its first watcher waits for it.

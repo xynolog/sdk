@@ -28,13 +28,14 @@ use xynolog::gateway_http::{
     GET_RESOURCE_ANCHORED_TEXT, GET_RESOURCE_ANNOTATIONS, GET_RESOURCE_JSON_LD,
     GET_RESOURCE_REPRESENTATION, IDEMPOTENCY_KEY, UPLOAD_RESOURCE, UploadField,
 };
-use xynolog::transport::{BoxFuture, ContentStream, ContentTransport, Upload};
+use xynolog::transport::{BoxFuture, ContentTransport, Upload};
 use xynolog::types::AnchoredTextAnswer;
 use xynolog::types::GetAnnotationsResponse;
 use xynolog::types::GetResourceResponse;
 use xynolog::types::PutBinaryRequest;
 use xynolog::types::ResourceId;
 use xynolog::types::ResourceRepresentation;
+use xynolog::types::ResourceRepresentationStream;
 use xynolog::types::{AnnotationId, JobId};
 use xynolog::types::{UploadProgress, UploadProgressProgress, UploadProgressStarted};
 
@@ -268,7 +269,7 @@ impl ContentTransport for HttpContentTransport {
     fn get_binary_stream<'a>(
         &'a self,
         resource_id: &'a ResourceId,
-    ) -> BoxFuture<'a, Result<ContentStream, TransportError>> {
+    ) -> BoxFuture<'a, Result<ResourceRepresentationStream, TransportError>> {
         Box::pin(async move {
             bus_log(
                 "GET",
@@ -285,8 +286,8 @@ impl ContentTransport for HttpContentTransport {
                 let bytes = response.bytes_stream().map(move |read| {
                     read.map_err(|error| shared.failed(interrupted(&resource, &error)))
                 });
-                Ok(ContentStream {
-                    bytes: Box::pin(bytes),
+                Ok(ResourceRepresentationStream {
+                    stream: Box::pin(bytes),
                     content_type,
                 })
             })

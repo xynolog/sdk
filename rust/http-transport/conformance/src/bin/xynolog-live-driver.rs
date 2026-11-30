@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::watch;
 use tokio::task::{AbortHandle, JoinSet};
-use xynolog::cache::CacheState;
+use xynolog::types::CacheState;
 use xynolog::cached::Observed;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
@@ -154,8 +154,8 @@ fn emission<T: Serialize>(name: &str, state: CacheState<T>) -> ConformanceDriver
             CacheState::Pending => {
                 ConformanceDriverLineEmissionEmissionState::Pending(Default::default())
             }
-            CacheState::Ready(value) => ready(&value),
-            CacheState::Failed(error) => failed_state(error.as_ref()),
+            CacheState::Ready { value } => ready(&value),
+            CacheState::Failed { error } => failed_state(error.as_ref()),
         },
     )
 }

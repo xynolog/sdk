@@ -8,11 +8,11 @@
 
 use crate::errors::TransportError;
 use crate::locked;
-use crate::transport::{BoxFuture, ContentStream, ContentTransport, Upload};
+use crate::transport::{BoxFuture, ContentTransport, Upload};
 use crate::types::{
     AnchoredTextAnswer, CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse,
-    PutBinaryRequest, ResourceId, ResourceRepresentation, UploadProgress, UploadProgressProgress,
-    UploadProgressStarted,
+    PutBinaryRequest, ResourceId, ResourceRepresentation, ResourceRepresentationStream,
+    UploadProgress, UploadProgressProgress, UploadProgressStarted,
 };
 use std::collections::HashMap;
 use std::pin::Pin;
@@ -152,12 +152,12 @@ impl ContentTransport for InMemoryContent {
     fn get_binary_stream<'a>(
         &'a self,
         resource_id: &'a ResourceId,
-    ) -> BoxFuture<'a, Result<ContentStream, TransportError>> {
+    ) -> BoxFuture<'a, Result<ResourceRepresentationStream, TransportError>> {
         Box::pin(async move {
             locked(&self.inner.calls).push(ContentCall::GetBinaryStream(resource_id.clone()));
             let content = self.read(resource_id)?;
-            Ok(ContentStream {
-                bytes: Box::pin(Once(Some(content.data))),
+            Ok(ResourceRepresentationStream {
+                stream: Box::pin(Once(Some(content.data))),
                 content_type: content.content_type,
             })
         })

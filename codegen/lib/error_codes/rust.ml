@@ -43,6 +43,7 @@ let vocabulary ~name (v : Table.vocabulary) =
           ];
         vis = Pub;
         name;
+        generics = [];
         variants =
           List.map
             (fun (c : Table.code) ->
