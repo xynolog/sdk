@@ -25,12 +25,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.ClientTiming
 import xynolog.Delegation
-import xynolog.JobAttemptFailed
-import xynolog.JobCompleted
-import xynolog.JobCreated
-import xynolog.JobEvent
-import xynolog.JobProgressed
-import xynolog.JobRefused
 import xynolog.Recording
 import xynolog.Running
 import xynolog.Timings
@@ -41,6 +35,7 @@ import xynolog.errors.TransportError
 import xynolog.errors.XynologError
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.kind
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
 import xynolog.transport.Events
@@ -60,6 +55,7 @@ import xynolog.types.GenerationJobParams
 import xynolog.types.HighlightingJobParams
 import xynolog.types.JobCompleteCommand
 import xynolog.types.JobDeclined
+import xynolog.types.JobEvent
 import xynolog.types.JobEventKind
 import xynolog.types.JobProgress
 import xynolog.types.MarkJobCompleteCommand
@@ -183,11 +179,11 @@ private fun status(of: String, vararg more: Pair<String, JsonElement>): JsonObje
 )
 
 private fun <C : JobCompleteCommand> kind(event: JobEvent<C>): String = when (event) {
-    is JobCreated -> "created ${event.data.jobId.value}"
-    is JobProgressed -> "progress ${event.data.percentage.toInt()}"
-    is JobAttemptFailed -> "failed"
-    is JobRefused -> "refused ${event.data.channel} ${event.data.member} ${event.data.reason.value}"
-    is JobCompleted -> "complete"
+    is JobEvent.Created -> "created ${event.data.jobId.value}"
+    is JobEvent.Progress -> "progress ${event.data.percentage.toInt()}"
+    is JobEvent.Failed -> "failed"
+    is JobEvent.Refused -> "refused ${event.data.channel} ${event.data.member} ${event.data.reason.value}"
+    is JobEvent.Complete -> "complete"
 }
 
 /** Everything a follower gives, as words: each event's kind, and the code of the failure that ended it. */
@@ -247,7 +243,7 @@ class FollowTest {
         client.say("job:complete", "job-1", "mark", "result" to json("""{"found":3,"persisted":2,"errors":1}"""))
         assertEquals(listOf("created job-1", "progress 10", "progress 60", "complete"), soon(read.words))
         // Its completion is the last of its events.
-        val last = assertInstanceOf(JobCompleted::class.java, read.seen.last())
+        val last = assertInstanceOf(JobEvent.Complete::class.java, read.seen.last())
         val done = assertInstanceOf(MarkJobCompleteCommand::class.java, last.data)
         assertEquals(Triple(JobEventKind.Complete, JobId("job-1"), RESOURCE), Triple(last.kind, done.jobId, done.resourceId))
         assertEquals(MarkJobDone(found = 3, persisted = 2, errors = 1), done.result)
@@ -262,7 +258,7 @@ class FollowTest {
         queue.until("job:create")
         client.say("job:complete", "job-1")
         assertEquals("created job-1", soon(read.words).first())
-        val first = assertInstanceOf(JobCreated::class.java, read.seen.first())
+        val first = assertInstanceOf(JobEvent.Created::class.java, read.seen.first())
         assertEquals(JobEventKind.Created, first.kind)
         assertEquals(json("""{"jobId":"job-1"}"""), wireJson.encodeToJsonElement(xynolog.types.JobCreatedResultResponse.serializer(), first.data))
         client.close()
@@ -332,7 +328,7 @@ class FollowTest {
 
     @Test
     fun aFollowerThatEndsOnAnythingButACompletionIsNoCompletion() = runBlocking {
-        val ended = Delegation<MarkJobCompleteCommand>(Running(scope) { JobProgressed(JobProgress(percentage = 50.0)) })
+        val ended = Delegation<MarkJobCompleteCommand>(Running(scope) { JobEvent.Progress(JobProgress(percentage = 50.0)) })
         val failure = assertThrows(IllegalStateException::class.java) { runBlocking { ended.await() } }
         assertEquals("a delegated job ended on a progress event, not on its completion", failure.message)
         Unit
@@ -415,7 +411,7 @@ class FollowTest {
         assertTrue(asks[1].atMs - asks[0].atMs >= POLL - SLACK, "asked again ${asks[1].atMs - asks[0].atMs}ms after")
 
         // What the stream did not carry, from the status: which says what the job was, and the follower knows what it was about.
-        val done = assertInstanceOf(MarkJobCompleteCommand::class.java, assertInstanceOf(JobCompleted::class.java, read.seen[1]).data)
+        val done = assertInstanceOf(MarkJobCompleteCommand::class.java, assertInstanceOf(JobEvent.Complete::class.java, read.seen[1]).data)
         assertEquals(listOf(JobId("job-1"), RESOURCE, "mark", null), listOf(done.jobId, done.resourceId, done.jobType.value, done.result))
         client.close()
     }
@@ -524,7 +520,7 @@ class FollowTest {
         client.say("job:report-progress", "job-1", "mark", *progress(60))
         client.say("job:complete", "job-1")
         assertEquals(listOf("created job-1", "failed", "progress 60", "complete"), soon(read.words))
-        val setback = assertInstanceOf(JobAttemptFailed::class.java, read.seen[1])
+        val setback = assertInstanceOf(JobEvent.Failed::class.java, read.seen[1])
         assertEquals(JobEventKind.Failed to "a blip", setback.kind to setback.data.error)
         client.close()
     }

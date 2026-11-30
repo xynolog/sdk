@@ -22,14 +22,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.longOrNull
-import xynolog.JobAttemptFailed
-import xynolog.JobCompleted
-import xynolog.JobCreated
-import xynolog.JobEvent
-import xynolog.JobProgressed
-import xynolog.JobRefused
 import xynolog.XynologClient
-import xynolog.cache.CacheState
 import xynolog.cache.Cached
 import xynolog.channels.BRIDGED_CHANNELS
 import xynolog.errors.XynologError
@@ -37,18 +30,21 @@ import xynolog.http.HttpContentTransport
 import xynolog.http.HttpTransport
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
+import xynolog.kind
 import xynolog.registry.personKey
 import xynolog.storage.CachePersistence
 import xynolog.storage.MemoryStorage
 import xynolog.types.Annotation
 import xynolog.types.AttributedEvent
 import xynolog.types.BrowseResourcesRequest
+import xynolog.types.CacheState
 import xynolog.types.ConnectionState
 import xynolog.types.EngineWithLimits
 import xynolog.types.GenerationJobParams
 import xynolog.types.GetReferencedByResponseReferencedByItem
 import xynolog.types.JobCompleteCommand
 import xynolog.types.JobCreatedResultResponse
+import xynolog.types.JobEvent
 import xynolog.types.JobFailCommand
 import xynolog.types.JobProgress
 import xynolog.types.ListResourcesResponse
@@ -87,15 +83,15 @@ private fun <T> state(state: CacheState<T>, written: (T) -> JsonElement): JsonOb
 private fun event(event: JobEvent<JobCompleteCommand>): JsonObject = Say.of(
     "kind" to JsonPrimitive(event.kind.value),
     "data" to when (event) {
-        is JobCreated -> wire.encodeToJsonElement(JobCreatedResultResponse.serializer(), event.data)
-        is JobProgressed -> wire.encodeToJsonElement(JobProgress.serializer(), event.data)
-        is JobAttemptFailed -> wire.encodeToJsonElement(JobFailCommand.serializer(), event.data)
-        is JobRefused -> Say.of(
+        is JobEvent.Created -> wire.encodeToJsonElement(JobCreatedResultResponse.serializer(), event.data)
+        is JobEvent.Progress -> wire.encodeToJsonElement(JobProgress.serializer(), event.data)
+        is JobEvent.Failed -> wire.encodeToJsonElement(JobFailCommand.serializer(), event.data)
+        is JobEvent.Refused -> Say.of(
             "channel" to JsonPrimitive(event.data.channel),
             "member" to JsonPrimitive(event.data.member),
             "reason" to JsonPrimitive(event.data.reason.value),
         )
-        is JobCompleted -> wire.encodeToJsonElement(JobCompleteCommand.serializer(), event.data)
+        is JobEvent.Complete -> wire.encodeToJsonElement(JobCompleteCommand.serializer(), event.data)
     },
 )
 

@@ -22,7 +22,6 @@ import xynolog.cache.CacheQuery
 import xynolog.cache.CacheRefreshReach
 import xynolog.cache.CacheRefreshTrigger
 import xynolog.cache.CacheRefreshWhen
-import xynolog.cache.CacheState
 import xynolog.cache.Cached
 import xynolog.channels.BRIDGED_CHANNELS
 import xynolog.channels.RESOURCE_SCOPED_CHANNELS
@@ -31,6 +30,7 @@ import xynolog.identifiers.AnnotationId
 import xynolog.namespaces.Windows
 import xynolog.transport.Frame
 import xynolog.types.Annotation
+import xynolog.types.CacheState
 import xynolog.types.ConnectionState
 import xynolog.types.wireJson
 

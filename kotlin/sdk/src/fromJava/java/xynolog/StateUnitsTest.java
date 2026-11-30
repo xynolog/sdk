@@ -1,12 +1,5 @@
 package xynolog;
 
-import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
@@ -20,18 +13,23 @@ import kotlinx.coroutines.flow.StateFlowKt;
 import kotlinx.serialization.json.Json;
 import kotlinx.serialization.json.JsonElementKt;
 import org.junit.jupiter.api.Test;
+import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import xynolog.cache.Cache;
-import xynolog.cache.CacheState;
 import xynolog.channels.ChannelsKt;
 import xynolog.errors.BusRequestError;
 import xynolog.errors.BusRequestErrorCode;
+import xynolog.errors.XynologError;
 import xynolog.http.HttpContentTransport;
 import xynolog.http.HttpTransport;
 import xynolog.identifiers.AnnotationId;
 import xynolog.identifiers.ResourceId;
-import xynolog.errors.XynologError;
-import xynolog.session.XynologSession;
 import xynolog.session.SessionSignals;
+import xynolog.session.XynologSession;
 import xynolog.state.BeckonStateUnit;
 import xynolog.state.GatherStateUnit;
 import xynolog.state.HoverDwell;
@@ -45,6 +43,7 @@ import xynolog.testing.TestSession;
 import xynolog.testing.TestSessionKt;
 import xynolog.testing.TestSessionOptions;
 import xynolog.transport.Events;
+import xynolog.types.CacheState;
 import xynolog.types.GatheredContext;
 import xynolog.types.GenerationJobParams;
 import xynolog.types.HighlightingJobParams;
@@ -53,6 +52,7 @@ import xynolog.types.PermissionDenied;
 import xynolog.types.SearchState;
 import xynolog.types.SessionEndReason;
 import xynolog.types.SessionEnded;
+
 
 /**
  * The state units as a Java program uses them: each made and moved from Java,

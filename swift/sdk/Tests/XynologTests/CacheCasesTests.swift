@@ -144,10 +144,10 @@ private func hold(
       value: annotation)
   case .entityTypes:
     #expect(try key.text == keys.whole)
-    await live.entityTypes.replace(.ready(try decoded(KeptEntityTypes.self, value)))
+    await live.entityTypes.replace(.ready(value: try decoded(KeptEntityTypes.self, value)))
   case .tagSchemas:
     #expect(try key.text == keys.whole)
-    await live.tagSchemas.replace(.ready(try decoded(KeptTagSchemas.self, value)))
+    await live.tagSchemas.replace(.ready(value: try decoded(KeptTagSchemas.self, value)))
   }
 }
 

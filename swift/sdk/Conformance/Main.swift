@@ -301,9 +301,9 @@ private actor Driver {
         contentType = read.contentType
       } else {
         let read = try await client.getBinaryStream(resource)
-        defer { read.dispose() }
+        defer { read.stream.dispose() }
         var data = Data()
-        for try await chunk in read { data.append(chunk) }
+        for try await chunk in read.stream { data.append(chunk) }
         bytes = data
         contentType = read.contentType
       }
