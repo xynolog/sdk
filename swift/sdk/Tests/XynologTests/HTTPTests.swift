@@ -531,7 +531,9 @@ private func openings(of url: URL) throws -> Int {
     return try FileManager.default.contentsOfDirectory(atPath: "/dev/fd").filter { name in
       guard let fd = Int32(name) else { return false }
       var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
-      return fcntl(fd, F_GETPATH, &buffer) != -1 && String(cString: buffer) == path
+      guard fcntl(fd, F_GETPATH, &buffer) != -1 else { return false }
+      let named = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+      return String(decoding: named, as: UTF8.self) == path
     }.count
   #endif
 }
