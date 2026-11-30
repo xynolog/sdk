@@ -83,8 +83,8 @@ let derive (spec : Spec.t) =
                  (fun k -> List.mem k [ "$ref"; "x-xynolog-typeParameter" ])
                  (described l) ->
             Some (Parameter parameter)
-        | { sdk_error = Some (); _ }
-          when described l = [ "x-xynolog-sdkError" ] ->
+        | { sdk_error = Some (); _ } when described l = [ "x-xynolog-sdkError" ]
+          ->
             Some Sdk_error
         | { ref_ = Some ref_; _ } when described l = [ "$ref" ] -> (
             match Decode.resolve spec.Spec.ids ref_ with

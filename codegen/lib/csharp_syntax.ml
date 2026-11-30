@@ -16,8 +16,8 @@ type type_ =
   | T of string  (** A keyword type, or a name, [global::] qualified or not. *)
   | Generic of string * type_ list
   | Unbound of string * int
-      (** A generic type of so many type parameters, none given: what
-          [typeof] names a generic type's every construction by. *)
+      (** A generic type of so many type parameters, none given: what [typeof]
+          names a generic type's every construction by. *)
   | Nullable of type_
   | Array of type_
   | Member_type of type_ * string  (** A type declared within another. *)

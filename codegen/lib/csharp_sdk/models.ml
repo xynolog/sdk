@@ -273,8 +273,8 @@ and in_place state owner property (i : T.inline) validated =
 (* A model as the record, union or enumeration it is, named to the
    hand-written converter that reads and writes it where it is [wired],
    validated as [validated], or what its allOf's validated parts merge to. *)
-and declare state name ~wired ~parameters (form : T.form) composition
-    validated =
+and declare state name ~wired ~parameters (form : T.form) composition validated
+    =
   let read_as attribute : C.attribute list =
     if wired then
       [ { name = "global::Xynolog.Serialization." ^ attribute; args = [] } ]
@@ -287,8 +287,8 @@ and declare state name ~wired ~parameters (form : T.form) composition
   in
   match form with
   | T.Record { members; rest } ->
-      object_ state name ~wired ~parameters
-        ~attributes:(read_as "WireObject") members rest validated
+      object_ state name ~wired ~parameters ~attributes:(read_as "WireObject")
+        members rest validated
   | T.Union u -> union state name ~wired ~parameters u validated
   | _ when parameters <> [] ->
       refuse "%s: a generic schema other than a record or a union." name
@@ -391,8 +391,8 @@ and enum name ~wired ~attributes values =
       };
   ]
 
-and object_ state name ~wired ~parameters ~attributes
-    (members : T.member list) (rest : T.rest) validated =
+and object_ state name ~wired ~parameters ~attributes (members : T.member list)
+    (rest : T.rest) validated =
   (* An object whose other members are anything keeps them as JSON; one whose
      other members are of a schema keeps them as that schema's type. *)
   let rest =
@@ -623,22 +623,21 @@ and union state name ~wired ~parameters (u : T.union) validated =
             ( Packed,
               (if wired then [ members ] else [])
               @ List.map
-                   (fun (case, t) ->
-                     C.Nested
-                       (Type
-                          {
-                            attributes = [];
-                            modifiers = [ Public; Sealed ];
-                            kind = Record;
-                            name = case;
-                            generics = [];
-                            params =
-                              Some
-                                [ { by = `Value; type_ = t; name = "Value" } ];
-                            base = Some (of_parameters name parameters);
-                            body = None;
-                          }))
-                   cases );
+                  (fun (case, t) ->
+                    C.Nested
+                      (Type
+                         {
+                           attributes = [];
+                           modifiers = [ Public; Sealed ];
+                           kind = Record;
+                           name = case;
+                           generics = [];
+                           params =
+                             Some [ { by = `Value; type_ = t; name = "Value" } ];
+                           base = Some (of_parameters name parameters);
+                           body = None;
+                         }))
+                  cases );
       };
   ]
 
