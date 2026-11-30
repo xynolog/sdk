@@ -92,6 +92,7 @@ internal class Holder(
  */
 public class Claims internal constructor(
     private val transport: Transport,
+    wire: Bus,
     options: ClaimOptions,
     parent: CoroutineScope,
     private val clock: TimeSource,
@@ -107,7 +108,7 @@ public class Claims internal constructor(
     private val client = parent
     private val holder = Holder(
         transport,
-        Bus(transport, parent.coroutineContext, clock),
+        wire,
         clock,
         parent,
         options.markCommitTimeoutMs ?: Timings.MARK_COMMIT_TIMEOUT_MS,

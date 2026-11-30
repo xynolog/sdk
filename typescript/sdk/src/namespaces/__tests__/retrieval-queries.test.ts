@@ -14,7 +14,12 @@ import {
   map,
   type Observable,
 } from 'rxjs';
-import { EventBus, resourceId } from '@xynolog/core';
+import {
+  EventBus,
+  resourceId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
+} from '@xynolog/core';
 import type {
   ConnectionState,
   EventMap,
@@ -136,7 +141,12 @@ describe('match.resources()', () => {
 
   it('asks the search with its filters, and no page when none is given', async () => {
     const h = harness();
-    const match = new MatchNamespace(h.transport, h.bus);
+    const match = new MatchNamespace(
+      h.transport,
+      new Bus(h.transport, DEFAULT_CLIENT_TIMING),
+      h.bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     await ready(match.resources('cat'));
     await ready(
@@ -159,7 +169,12 @@ describe('match.resources()', () => {
 
   it('keeps one answer per search and set of filters', async () => {
     const h = harness();
-    const match = new MatchNamespace(h.transport, h.bus);
+    const match = new MatchNamespace(
+      h.transport,
+      new Bus(h.transport, DEFAULT_CLIENT_TIMING),
+      h.bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     await ready(match.resources('foo'));
     await ready(match.resources('foo'));
@@ -174,7 +189,12 @@ describe('match.resources()', () => {
 
   it('the label and the resources it describes arrive as one value', async () => {
     const h = harness('semantic');
-    const match = new MatchNamespace(h.transport, h.bus);
+    const match = new MatchNamespace(
+      h.transport,
+      new Bus(h.transport, DEFAULT_CLIENT_TIMING),
+      h.bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     // The one ready emission carries the label AND the page it labels —
     // there is no second observable to (mis)pair them from.
@@ -187,9 +207,15 @@ describe('match.resources()', () => {
 
   it('a resource created elsewhere asks every held search again, once per window', async () => {
     const h = harness();
-    const match = new MatchNamespace(h.transport, h.bus, {
-      timing: { invalidationWindowMs: 50 },
-    });
+    const match = new MatchNamespace(
+      h.transport,
+      new Bus(h.transport, {
+        ...DEFAULT_CLIENT_TIMING,
+        invalidationWindowMs: 50,
+      }),
+      h.bus,
+      { ...DEFAULT_CLIENT_TIMING, invalidationWindowMs: 50 },
+    );
     await ready(match.resources('foo'));
     await ready(match.resources('bar'));
 
@@ -206,9 +232,15 @@ describe('match.resources()', () => {
 
   it('the stream open again after a drop asks every held search again', async () => {
     const h = harness();
-    const match = new MatchNamespace(h.transport, h.bus, {
-      timing: { invalidationWindowMs: 50 },
-    });
+    const match = new MatchNamespace(
+      h.transport,
+      new Bus(h.transport, {
+        ...DEFAULT_CLIENT_TIMING,
+        invalidationWindowMs: 50,
+      }),
+      h.bus,
+      { ...DEFAULT_CLIENT_TIMING, invalidationWindowMs: 50 },
+    );
     await ready(match.resources('foo'));
 
     h.state$.next('reconnecting');
@@ -221,9 +253,15 @@ describe('match.resources()', () => {
 
   it('a disposed namespace asks nothing more', async () => {
     const h = harness();
-    const match = new MatchNamespace(h.transport, h.bus, {
-      timing: { invalidationWindowMs: 50 },
-    });
+    const match = new MatchNamespace(
+      h.transport,
+      new Bus(h.transport, {
+        ...DEFAULT_CLIENT_TIMING,
+        invalidationWindowMs: 50,
+      }),
+      h.bus,
+      { ...DEFAULT_CLIENT_TIMING, invalidationWindowMs: 50 },
+    );
     await ready(match.resources('foo'));
 
     match.dispose();
@@ -240,7 +278,12 @@ describe('gather.referencedBy()', () => {
 
   it('asks the Librarian, once per resource, and gives the same observable per key', async () => {
     const h = harness();
-    const gather = new GatherNamespace(h.transport, h.bus);
+    const gather = new GatherNamespace(
+      h.transport,
+      new Bus(h.transport, DEFAULT_CLIENT_TIMING),
+      h.bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     expect(await ready(gather.referencedBy(RID))).toEqual([]);
     await ready(gather.referencedBy(RID));
@@ -260,7 +303,12 @@ describe('gather.referencedBy()', () => {
 
   it('subscribing acquires the resource scope and unsubscribing releases it; a one-shot read acquires none', async () => {
     const h = harness();
-    const gather = new GatherNamespace(h.transport, h.bus);
+    const gather = new GatherNamespace(
+      h.transport,
+      new Bus(h.transport, DEFAULT_CLIENT_TIMING),
+      h.bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     await gather.referencedBy(RID);
     expect(h.subscribeToResource).not.toHaveBeenCalled();
@@ -274,9 +322,15 @@ describe('gather.referencedBy()', () => {
 
   it('a gap in what the scope replayed asks again for the resource it names, and no other', async () => {
     const h = harness();
-    const gather = new GatherNamespace(h.transport, h.bus, {
-      timing: { invalidationWindowMs: 50 },
-    });
+    const gather = new GatherNamespace(
+      h.transport,
+      new Bus(h.transport, {
+        ...DEFAULT_CLIENT_TIMING,
+        invalidationWindowMs: 50,
+      }),
+      h.bus,
+      { ...DEFAULT_CLIENT_TIMING, invalidationWindowMs: 50 },
+    );
     const other = resourceId('res-2');
     const held = gather.referencedBy(RID);
     await ready(held);

@@ -40,7 +40,7 @@ val authenticated :
 val encode_subscription : snapshot -> (string, Models.decode_error) result
 
 val start :
-  ?timing:Client_timing.transport ->
+  timing:Client_timing.transport ->
   ?telemetry:Telemetry.t ->
   ?positions:(string * string) list ->
   sw:Eio.Switch.t ->

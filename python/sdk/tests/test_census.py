@@ -18,6 +18,11 @@ module's draws, which a test patches. It reads no monotonic clock and sleeps no
 thread (`time`), starts no thread's timer, makes no generator of its own, and
 builds no httpx client with a timeout of its own. A reading of the wall clock,
 `time.time()`, is no wait, and is allowed.
+
+Nothing in `src` but the testing kit builds a `ClientTiming` or a
+`TransportTiming`: every request waits the record its caller resolved, and a
+record the package built for itself would be the table's, whatever the caller
+set.
 """
 
 import ast
@@ -338,3 +343,66 @@ def test_every_state_the_package_hands_out_is_read_only() -> None:
         for name in raw_states(path.read_text(encoding="utf-8"))
     ]
     assert found == [], f"a state handed out as the Variable that holds it, which a reader could write: {found}"
+
+
+TIMING_RECORDS = frozenset({"ClientTiming", "TransportTiming"})
+
+
+def timing_records_built(source: str) -> list[str]:
+    """Each line of `source` that builds a `ClientTiming` or a `TransportTiming`, from whichever module it was imported."""
+    tree = ast.parse(source)
+    # `import a.b` binds `a`, and `import a.b as c` binds `c` to `a.b`.
+    bound = {
+        alias.asname or alias.name.split(".")[0]: alias.name if alias.asname else alias.name.split(".")[0]
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import)
+        for alias in node.names
+    }
+    bound |= {
+        alias.asname or alias.name: f"{node.module or ''}.{alias.name}".lstrip(".")
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+    }
+
+    def named(expression: ast.expr) -> str | None:
+        """What `expression` names: `xynolog.timing.ClientTiming` for `timing.ClientTiming` after `from xynolog import timing`."""
+        if isinstance(expression, ast.Name):
+            return bound.get(expression.id)
+        if isinstance(expression, ast.Attribute):
+            owner = named(expression.value)
+            return None if owner is None else f"{owner}.{expression.attr}"
+        return None
+
+    return [
+        f"{node.lineno}: {name}"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and (name := named(node.func)) is not None and name.rpartition(".")[2] in TIMING_RECORDS
+    ]
+
+
+def test_the_timing_gate_reads_what_it_is_shown() -> None:
+    sample = (
+        "import xynolog.timing\nfrom xynolog import timing\nfrom xynolog.timing import ClientTiming, TransportTiming as Wire\n"
+        "ClientTiming()\nWire(reconnect_ms=1)\ntiming.TransportTiming()\nxynolog.timing.ClientTiming()\n"
+        "replace(given, linger_ms=1)\nClientTiming\nother.ClientTiming()\n"
+        "from xynolog.client import ClientTiming as Kept\nfrom xynolog import http\nfrom .timing import TransportTiming as Near\n"
+        "Kept()\nhttp.TransportTiming()\nNear()\n"
+    )
+    assert timing_records_built(sample) == [
+        "4: xynolog.timing.ClientTiming",
+        "5: xynolog.timing.TransportTiming",
+        "6: xynolog.timing.TransportTiming",
+        "7: xynolog.timing.ClientTiming",
+        "14: xynolog.client.ClientTiming",
+        "15: xynolog.http.TransportTiming",
+        "16: timing.TransportTiming",
+    ]
+
+
+def test_nothing_in_the_package_but_the_testing_kit_builds_a_timing_record() -> None:
+    testing = PACKAGE / "src/xynolog/testing"
+    library = [path for path in SOURCES if path.is_relative_to(PACKAGE / "src") and not path.is_relative_to(testing)]
+    assert any(path.name == "transport.py" for path in library), "the walk found no library source: this gate reads nothing"
+    found = [f"{path.relative_to(PACKAGE)}:{built}" for path in library for built in timing_records_built(path.read_text(encoding="utf-8"))]
+    assert found == [], f"a timing record the library built for itself, where its caller's is to be waited: {found}"

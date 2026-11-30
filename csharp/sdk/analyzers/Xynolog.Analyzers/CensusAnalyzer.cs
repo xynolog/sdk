@@ -20,9 +20,10 @@ public sealed class CensusAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor SkippedTest = Rule("SEM006", "Tests must run instead of being skipped");
     private static readonly DiagnosticDescriptor ClockEscape = Rule("SEM007", "Wait, measure and draw on the TimeProvider and Random the caller gives");
     private static readonly DiagnosticDescriptor SpawningEscape = Rule("SEM008", "Start, resume and wait on work through Spawning");
+    private static readonly DiagnosticDescriptor DefaultTiming = Rule("SEM009", "Keep the ClientTiming and TransportTiming the caller gives instead of building one");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(NullForgiveness, Blocking, Dynamic, Suppression, EnvironmentRead, SkippedTest, ClockEscape, SpawningEscape);
+        ImmutableArray.Create(NullForgiveness, Blocking, Dynamic, Suppression, EnvironmentRead, SkippedTest, ClockEscape, SpawningEscape, DefaultTiming);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -36,6 +37,7 @@ public sealed class CensusAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxTreeAction(CheckDirectives);
         context.RegisterCompilationStartAction(CheckClock);
         context.RegisterCompilationStartAction(CheckSpawning);
+        context.RegisterCompilationStartAction(CheckTiming);
     }
 
     private static DiagnosticDescriptor Rule(string id, string message) =>
@@ -245,6 +247,32 @@ public sealed class CensusAnalyzer : DiagnosticAnalyzer
         {
             ReportClock(context);
         }
+    }
+
+    /// <summary>
+    /// A compilation that declares Xynolog.ClientTiming or Xynolog.TransportTiming, the SDK's, builds neither outside its
+    /// testing kit (Xynolog.Testing): every request keeps the record its caller resolved, so the default record is built
+    /// only by a caller. A compilation without them, a test's, a tool's or a conformance driver's, is not held to it.
+    /// </summary>
+    private static void CheckTiming(CompilationStartAnalysisContext context)
+    {
+        var records = new[] { "Xynolog.ClientTiming", "Xynolog.TransportTiming" }
+            .Select(name => context.Compilation.GetTypeByMetadataName(name))
+            .Where(record => record is not null && SymbolEqualityComparer.Default.Equals(record.ContainingAssembly, context.Compilation.Assembly))
+            .ToImmutableArray();
+        if (records.IsEmpty)
+        {
+            return;
+        }
+        context.RegisterOperationAction(operation =>
+        {
+            var made = ((IObjectCreationOperation)operation.Operation).Type;
+            if (records.Any(record => SymbolEqualityComparer.Default.Equals(record, made)) &&
+                operation.ContainingSymbol.ContainingNamespace?.ToDisplayString() != "Xynolog.Testing")
+            {
+                operation.ReportDiagnostic(Diagnostic.Create(DefaultTiming, operation.Operation.Syntax.GetLocation()));
+            }
+        }, OperationKind.ObjectCreation);
     }
 
     /// <summary>

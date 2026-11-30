@@ -5,7 +5,11 @@ import { assertStateUnitAxioms } from '@xynolog/core/testing/axioms';
 import { XynologBrowser } from '@xynolog/sdk';
 import { createHttpSessionFactory } from '@xynolog/sdk';
 import { InMemorySessionStorage } from '@xynolog/sdk';
-import { annotationId } from '@xynolog/core';
+import {
+  annotationId,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
+} from '@xynolog/core';
 
 /**
  * Tests for ShellStateUnit — the app-scoped state unit that owns toolbar panel state.
@@ -18,7 +22,12 @@ describe('createShellStateUnit', () => {
   beforeEach(() => {
     browser = new XynologBrowser({
       storage: new InMemorySessionStorage(),
-      sessionFactory: createHttpSessionFactory(),
+      sessionFactory: createHttpSessionFactory({
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
+      }),
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
   });
   afterEach(async () => {
@@ -237,7 +246,12 @@ describe('ShellStateUnit — StateUnit axioms', () => {
       setup: () => {
         const b = new XynologBrowser({
           storage: new InMemorySessionStorage(),
-          sessionFactory: createHttpSessionFactory(),
+          sessionFactory: createHttpSessionFactory({
+            clientTiming: DEFAULT_CLIENT_TIMING,
+            transportTiming: DEFAULT_TRANSPORT_TIMING,
+          }),
+          clientTiming: DEFAULT_CLIENT_TIMING,
+          transportTiming: DEFAULT_TRANSPORT_TIMING,
         });
         return {
           unit: createShellStateUnit(b),

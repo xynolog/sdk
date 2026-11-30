@@ -1,8 +1,12 @@
 """Where the spec is, for the tests that hold this package to it."""
 
+import re
 from pathlib import Path
 
 from pydantic import JsonValue, TypeAdapter
+
+from xynolog import timing
+from xynolog.timing import ClientTiming, TransportTiming
 
 PACKAGE = Path(__file__).resolve().parents[1]
 ROOT = PACKAGE.parents[1]
@@ -41,3 +45,15 @@ def text(value: JsonValue, what: str) -> str:
     """`value`, which is text."""
     assert isinstance(value, str), f"{what} is not text"
     return value
+
+
+def timing_row(name: str) -> object:
+    """What this SDK keeps of the row `name` of `client/timing.json`.
+
+    A row a caller may set is a member of its home's default record, and every other row a constant.
+    """
+    member = re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+    for record in (ClientTiming(), TransportTiming()):
+        if hasattr(record, member):
+            return getattr(record, member)
+    return getattr(timing, member.upper())

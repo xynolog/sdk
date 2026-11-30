@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.StateUnit
+import xynolog.TransportTiming
 import xynolog.cache.Cache
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
@@ -149,7 +150,7 @@ private object Caches : AxiomSubject<Cache<String, Int>>() {
 private object Sessions : AxiomSubject<XynologSession>() {
     override fun setup(bench: Bench): Fresh<XynologSession> {
         val client = bench.client()
-        return Fresh(XynologSession(TARGET, client, MutableStateFlow(null), MemorySignIn(), null, null, null, Random(0))).given(client)
+        return Fresh(XynologSession(TARGET, client, MutableStateFlow(null), MemorySignIn(), null, null, null, Random(0), TransportTiming())).given(client)
     }
 
     // Its stream state is its client's, and ends with it. Its errors end with it once its client's closing flush has been

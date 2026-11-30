@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import xynolog.TransportTiming
 import xynolog.channels.BRIDGED_CHANNELS
 import xynolog.http.HttpTransport
 import xynolog.identifiers.ResourceId
@@ -136,7 +137,7 @@ class TelemetryTest {
         }
         gateway.start()
         try {
-            HttpTransport("http://127.0.0.1:${gateway.address.port}", MutableStateFlow<String?>(null), BRIDGED_CHANNELS).use { transport ->
+            HttpTransport("http://127.0.0.1:${gateway.address.port}", MutableStateFlow<String?>(null), BRIDGED_CHANNELS, TransportTiming()).use { transport ->
                 runBlocking { transport.emit("beckon:sparkle", JsonObject(emptyMap())) }
             }
             val span = kept.spans.single { it.name == "bus.emit:beckon:sparkle" }

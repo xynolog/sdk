@@ -14,7 +14,7 @@ public sealed partial class TransportTests
         using var cases = ReadSpec("text/decode-cases.json");
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var resource = ResourceId.Parse("res-1");
         foreach (var row in cases.RootElement.GetProperty("cases").EnumerateArray())

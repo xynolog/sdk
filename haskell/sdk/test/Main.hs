@@ -18,11 +18,12 @@ import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseEither)
 import Data.ByteString qualified as Bytes
+import Data.ByteString.Char8 qualified as Char8
 import Data.Char (isDigit, isSpace)
 import Data.Either (isLeft)
 import Data.Foldable (toList)
 import Data.IORef (modifyIORef', newIORef, readIORef)
-import Data.List (isSuffixOf, sortOn)
+import Data.List (isPrefixOf, isSuffixOf, sortOn)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -364,6 +365,35 @@ filesUnder directory = do
       )
       names
 
+sourcesUnder :: FilePath -> IO [FilePath]
+sourcesUnder directory = do
+  names <- listDirectory directory
+  fmap concat $
+    mapM
+      ( \name -> do
+          let path = directory </> name
+          nested <- doesDirectoryExist path
+          if nested then sourcesUnder path else pure [path | ".hs" `isSuffixOf` name]
+      )
+      names
+
+-- Only a caller builds a default timing record; the library holds the
+-- records its caller passed. "Xynolog.Timing.Settings" publishes them to
+-- callers, and the testing kit is one.
+defaultTimingCensus :: FilePath -> IO ()
+defaultTimingCensus root = do
+  let sdk = root </> "haskell/sdk"
+      callers = [sdk </> "src/Xynolog/Timing/Settings.hs", sdk </> "src/Xynolog/Testing.hs"]
+      testingKit = sdk </> "src/Xynolog/Testing/"
+  library <- (++) <$> sourcesUnder (sdk </> "src") <*> sourcesUnder (sdk </> "internal")
+  let held = [path | path <- library, path `notElem` callers, not (testingKit `isPrefixOf` path)]
+  require "the library census read no source" (not (null held))
+  forM_ held $ \path -> do
+    source <- Bytes.readFile path
+    forM_ ["protocolClientTiming", "protocolTransportTiming"] $ \maker ->
+      require (path ++ " builds the default record " ++ maker ++ ", which only a caller builds") (not (Char8.pack maker `Bytes.isInfixOf` source))
+  putStrLn "PASS the library builds no default timing record"
+
 corpusCases :: FilePath -> IO ()
 corpusCases root = do
   registry <- readJSON (root </> "protocol/specs/src/bus/registry.json")
@@ -632,6 +662,7 @@ main = do
 
 runCases :: FilePath -> IO ()
 runCases root = do
+  defaultTimingCensus root
   busLogCases root
   identityCases root
   annotationCases root

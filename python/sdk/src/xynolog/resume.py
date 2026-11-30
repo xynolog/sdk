@@ -21,9 +21,9 @@ The places are kept as `xynolog.types.LastEventIds`. A pair it does not hold
 no JSON object is no places.
 
     places = CoupledBookmarks(storage, last_event_id_key(kb_id, person))
-    transport = HttpTransport(origin, token=token, channels=BRIDGED_CHANNELS, bookmarks=places)
+    transport = HttpTransport(origin, token=token, channels=BRIDGED_CHANNELS, timing=transport_timing, bookmarks=places)
     persistence = CachePersistence(storage=places.storage, kb_id=kb_id, person_key=person)
-    client = XynologClient(transport, transport.content, transport, persistence=persistence)
+    client = XynologClient(transport, transport.content, transport, timing=client_timing, persistence=persistence)
     places.couple_to(client)
 """
 

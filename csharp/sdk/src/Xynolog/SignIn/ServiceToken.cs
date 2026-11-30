@@ -25,23 +25,25 @@ public sealed class ServiceToken : IDisposable
     private Task<string>? asking;
     private bool disposed;
 
-    /// <summary>Proves the service to the issuer with a client secret.</summary>
-    public ServiceToken(string authority, string clientId, string clientSecret, HttpClient? httpClient = null,
+    /// <summary>Proves the service to the issuer with a client secret, each request to it keeping
+    /// <paramref name="timing"/>.</summary>
+    public ServiceToken(string authority, string clientId, string clientSecret, TransportTiming timing, HttpClient? httpClient = null,
         TimeProvider? timeProvider = null, Random? random = null)
     {
         this.authority = authority;
         clock = timeProvider ?? TimeProvider.System;
-        issuer = new Issuer(httpClient, clock, random);
+        issuer = new Issuer(timing, httpClient, clock, random);
         proof = _ => GatewayForms.ClientSecret(clientId, clientSecret);
     }
 
-    /// <summary>The caller owns the RSA key and keeps it usable for this token's lifetime.</summary>
-    public ServiceToken(string authority, string clientId, RSA privateKey, HttpClient? httpClient = null,
+    /// <summary>Proves the service to the issuer with a signed assertion, each request to it keeping
+    /// <paramref name="timing"/>. The caller owns the RSA key and keeps it usable for this token's lifetime.</summary>
+    public ServiceToken(string authority, string clientId, RSA privateKey, TransportTiming timing, HttpClient? httpClient = null,
         TimeProvider? timeProvider = null, Random? random = null)
     {
         this.authority = authority;
         clock = timeProvider ?? TimeProvider.System;
-        issuer = new Issuer(httpClient, clock, random);
+        issuer = new Issuer(timing, httpClient, clock, random);
         proof = address => ClientAssertion.Form(privateKey, clientId, address, clock.GetUtcNow().ToUnixTimeSeconds(), Guid.NewGuid().ToString("N"));
     }
 

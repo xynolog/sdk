@@ -4,10 +4,10 @@ import Testing
 @testable import Xynolog
 @testable import XynologTesting
 
-// A request's deadline is its bus's, whatever the transport, measured on the client's clock: a
-// request over a transport its caller wrote, which never answers, fails at its deadline and not a
-// millisecond before, in every SDK's words. A worker's claim waits its own deadline, through the
-// same place.
+// A request's deadline is its bus's, the client's `busRequestTimeoutMs` unless the request states
+// one, whatever the transport, measured on the client's clock: a request over a transport its
+// caller wrote, which never answers, fails at its deadline and not a millisecond before, in every
+// SDK's words. A worker's claim waits its own deadline, through the same place.
 
 /// A transport its caller wrote, which never answers a request until the request is abandoned.
 private func unanswering() -> ProbeTransport {
@@ -42,9 +42,10 @@ private func failure(
 @Test(arguments: [nil, 7000] as [Int?])
 func aRequestNobodyAnswersFailsAtItsDeadlineOnTheClientsClock(timeoutMs: Int?) async throws {
   let clock = TestClock()
-  let client = try await XynologClient(transport: unanswering(), clock: clock)
+  let client = try await XynologClient(
+    transport: unanswering(), timing: ClientTiming(busRequestTimeoutMs: 4000), clock: clock)
   defer { client.dispose() }
-  let waited = timeoutMs ?? Timings.busRequestTimeoutMs
+  let waited = timeoutMs ?? 4000
   let deadline = clock.now.advanced(by: .milliseconds(waited))
   let settled = Watched(false)
   let request = Task {
@@ -63,7 +64,8 @@ func aRequestNobodyAnswersFailsAtItsDeadlineOnTheClientsClock(timeoutMs: Int?) a
 
 @Test func aClaimNobodyAnswersIsRefusedAtTheClaimsOwnDeadlineOnTheClientsClock() async throws {
   let clock = TestClock()
-  let client = try await XynologClient(transport: unanswering(), clock: clock)
+  let client = try await XynologClient(
+    transport: unanswering(), timing: ClientTiming(), clock: clock)
   defer { client.dispose() }
   let claimTimeoutMs = 7000
   let claims = client.job.claim(

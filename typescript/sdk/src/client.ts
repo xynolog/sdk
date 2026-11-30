@@ -3,9 +3,10 @@
  *
  * Thin coordinator over an injected transport pair. Owns a local
  * `EventBus` (`bus`) for UI-signal channels and bridges wire events into
- * it via `transport.bridgeInto(bus)`. Namespaces receive `(transport,
- * bus)` (and `content` for binary-I/O namespaces) and choose internally
- * whether each method goes over the wire or stays local.
+ * it via `transport.bridgeInto(bus)`, and one typed bus over the transport
+ * (`wire`). Namespaces receive `wire` and `bus` (the transport too where
+ * they hold its scopes, and `content` for binary-I/O namespaces) and choose
+ * internally whether each method goes over the wire or stays local.
  *
  * No public `emit`/`on`/`stream` shortcuts: consumers call typed
  * namespace methods. A channel read by name, where no namespace names it,
@@ -22,7 +23,6 @@ import type {
 import {
   BRIDGED_CHANNELS,
   Bus,
-  DEFAULT_CLIENT_TIMING,
   EventBus,
   accessToken,
   baseUrl,
@@ -102,7 +102,8 @@ export class XynologClient {
   /**
    * The client's typed bus over its transport, as Rust's `client.wire()` and
    * Python's `client.wire` are: what it emits goes over the wire, and what it
-   * reads is what the wire delivers. A channel of no scope is read with
+   * reads is what the wire delivers. Every namespace asks through it, and a
+   * request that states no deadline has the client's `busRequestTimeoutMs`. A channel of no scope is read with
    * `wire.frames(channel)`; a resource's channel with
    * `wire.frames(channel, resourceId)`, which holds that resource's scope
    * while it is read. The client's own in-process signals are on `bus`, not
@@ -145,17 +146,17 @@ export class XynologClient {
    * (e.g. for tests or to subscribe to arbitrary channels), they read it
    * back via `client.bus`.
    *
-   * `gateway` is optional. When provided, the `auth` and `system`
-   * namespaces are constructed against it; when omitted, they're
-   * `undefined`. For HTTP setups this is conventionally the same
-   * `HttpTransport` instance that's also passed as `transport` (HTTP
-   * implements both `ITransport` and `IGatewayOperations`).
+   * `gateway`, when given, is what the `auth` and `system` namespaces are
+   * constructed against; `undefined`, they're `undefined`. For HTTP setups
+   * this is conventionally the same `HttpTransport` instance that's also
+   * passed as `transport` (HTTP implements both `ITransport` and
+   * `IGatewayOperations`).
    */
   constructor(
     transport: ITransport,
     content: IContentTransport,
-    gateway?: IGatewayOperations,
-    options?: {
+    gateway: IGatewayOperations | undefined,
+    options: {
       /**
        * B17 — keep the persisted queries' values, for one knowledge base and
        * one person, from construction on. Omitted = in-memory-only caches,
@@ -163,12 +164,11 @@ export class XynologClient {
        */
       cachePersistence?: CachePersistence;
       /**
-       * What of the client's timing differs from `DEFAULT_CLIENT_TIMING`.
-       * Its `busRequestTimeoutMs` is the deadline of `browse`'s requests and
-       * of the `gather` and `match` live queries'; every other request has
-       * the table's.
+       * The client's timing. Its `busRequestTimeoutMs` is the deadline of
+       * every request its namespaces and its `wire` make that states none of
+       * its own.
        */
-      timing?: Partial<ClientTiming>;
+      timing: ClientTiming;
     },
   ) {
     this.transport = transport;
@@ -177,29 +177,39 @@ export class XynologClient {
 
     this.bus = new EventBus();
     this.transport.bridgeInto(this.bus);
-    this.wire = new Bus(this.transport);
+    const { timing } = options;
+    this.wire = new Bus(this.transport, timing);
 
-    const timing = { ...DEFAULT_CLIENT_TIMING, ...options?.timing };
-
-    this.frame = new FrameNamespace(this.transport);
-    this.browse = new BrowseNamespace(this.transport, this.bus, this.content, {
-      ...(options?.cachePersistence
-        ? { cachePersistence: options.cachePersistence }
-        : {}),
-      timing,
-    });
-    this.mark = new MarkNamespace(this.transport, this.bus, timing);
-    this.bind = new BindNamespace(this.transport, this.bus);
-    this.gather = new GatherNamespace(this.transport, this.bus, { timing });
-    this.match = new MatchNamespace(this.transport, this.bus, { timing });
-    this.yield = new YieldNamespace(
+    this.frame = new FrameNamespace(this.wire);
+    this.browse = new BrowseNamespace(
       this.transport,
+      this.wire,
       this.bus,
       this.content,
+      {
+        ...(options.cachePersistence
+          ? { cachePersistence: options.cachePersistence }
+          : {}),
+        timing,
+      },
+    );
+    this.mark = new MarkNamespace(this.wire, this.bus, timing);
+    this.bind = new BindNamespace(this.wire, this.bus);
+    this.gather = new GatherNamespace(
+      this.transport,
+      this.wire,
+      this.bus,
       timing,
     );
-    this.beckon = new BeckonNamespace(this.transport, this.bus);
-    this.job = new JobNamespace(this.transport, this.bus);
+    this.match = new MatchNamespace(
+      this.transport,
+      this.wire,
+      this.bus,
+      timing,
+    );
+    this.yield = new YieldNamespace(this.wire, this.bus, this.content, timing);
+    this.beckon = new BeckonNamespace(this.wire, this.bus);
+    this.job = new JobNamespace(this.transport, this.wire, this.bus, timing);
     this.auth = gateway ? new AuthNamespace(gateway) : undefined;
     this.system = gateway ? new SystemNamespace(gateway) : undefined;
   }
@@ -264,8 +274,8 @@ export class XynologClient {
     baseUrl: BaseUrl | string;
     token?: AccessToken | string | null;
     fetch?: typeof fetch;
-    clientTiming?: Partial<ClientTiming>;
-    transportTiming?: Partial<TransportTiming>;
+    clientTiming: ClientTiming;
+    transportTiming: TransportTiming;
   }): XynologClient {
     const url =
       typeof opts.baseUrl === 'string' ? baseUrl(opts.baseUrl) : opts.baseUrl;
@@ -281,16 +291,13 @@ export class XynologClient {
       token$,
       channels: BRIDGED_CHANNELS,
       ...(opts.fetch ? { fetch: opts.fetch } : {}),
-      ...(opts.transportTiming ? { timing: opts.transportTiming } : {}),
+      timing: opts.transportTiming,
     });
     const content = new HttpContentTransport(transport);
     // HttpTransport implements both ITransport and IGatewayOperations;
     // pass it twice so `client.auth` / `client.system` are wired.
-    return new XynologClient(
-      transport,
-      content,
-      transport,
-      opts.clientTiming ? { timing: opts.clientTiming } : {},
-    );
+    return new XynologClient(transport, content, transport, {
+      timing: opts.clientTiming,
+    });
   }
 }

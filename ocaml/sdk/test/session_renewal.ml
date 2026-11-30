@@ -61,7 +61,8 @@ let proactive () =
   let release, finish = Promise.create () in
   let calls = ref 0 in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some initial)
+    Session.start ~timing:Xynolog.Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some initial)
       ~renew:(fun ~holding ->
         incr calls;
         Alcotest.(check (option string))
@@ -108,7 +109,8 @@ let backoff () =
   let handed = ref [] in
   let answers = ref [ Session.Unavailable; Session.Renewed "replacement" ] in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some refused)
+    Session.start ~timing:Xynolog.Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some refused)
       ~renew:(fun ~holding ->
         handed := holding :: !handed;
         match !answers with
@@ -153,7 +155,8 @@ let replaced_before_due () =
   let release, finish = Promise.create () in
   let handed = ref [] in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some initial)
+    Session.start ~timing:Xynolog.Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some initial)
       ~renew:(fun ~holding ->
         handed := holding :: !handed;
         Promise.await release;
@@ -197,8 +200,8 @@ let replaced_before_backoff () =
   let release, finish = Promise.create () in
   let handed = ref [] in
   let session =
-    Session.start ~keep_on_unavailable:true ~sw ~clock
-      ~initial_token:(Some initial)
+    Session.start ~timing:Xynolog.Client_timing.transport_defaults
+      ~keep_on_unavailable:true ~sw ~clock ~initial_token:(Some initial)
       ~renew:(fun ~holding ->
         handed := holding :: !handed;
         match !handed with
@@ -244,7 +247,8 @@ let closed_before_answer_taken () =
   let asked = ref 0 in
   let judged = ref 0 in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some initial)
+    Session.start ~timing:Xynolog.Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some initial)
       ~renew:(fun ~holding:_ ->
         incr asked;
         Promise.await release;
@@ -311,6 +315,7 @@ let kept_renewal_runs_to_its_end () =
       {
         storage;
         clock;
+        transport_timing = Xynolog.Client_timing.transport_defaults;
         fresh_id = (fun () -> "kb");
         factory = (fun _ -> assert false);
       }
@@ -345,7 +350,8 @@ let kept_renewal_runs_to_its_end () =
     (200, {|{"access_token":"renewed","refresh_token":"rotated"}|})
   in
   let session =
-    Session.start ~keep_on_unavailable:true
+    Session.start ~timing:Xynolog.Client_timing.transport_defaults
+      ~keep_on_unavailable:true
       ~on_rejected:(Registry.forget_rejected browser "kb")
       ~sw ~clock ~initial_token:(Some "original")
       ~renew:(Registry.renew_kept browser ~http:issuer "kb")
@@ -420,6 +426,7 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
       {
         storage;
         clock;
+        transport_timing = Xynolog.Client_timing.transport_defaults;
         fresh_id = (fun () -> "kb");
         factory = (fun _ -> assert false);
       }
@@ -476,7 +483,8 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
   let started_on = if absent then None else Some original in
   let handed = ref [] in
   let credentials =
-    Session.start ~keep_on_unavailable:true
+    Session.start ~timing:Xynolog.Client_timing.transport_defaults
+      ~keep_on_unavailable:true
       ~on_rejected:(Registry.forget_rejected browser "kb")
       ~sw ~clock
       ~initial_token:
@@ -508,7 +516,9 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
     | _ -> assert false
   in
   let client =
-    Client.connect ~sw ~clock ~session:credentials ~client_id:"test"
+    Client.connect ~client_timing:Xynolog.Client_timing.client_defaults
+      ~transport_timing:Xynolog.Client_timing.transport_defaults ~sw ~clock
+      ~session:credentials ~client_id:"test"
       ~key:(fun () -> "test")
       ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in

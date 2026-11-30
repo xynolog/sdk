@@ -22,6 +22,7 @@ import {
   type Refused,
   annotationId,
   resourceId,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { HttpContentTransport } from '../http-content-transport';
 import { HttpTransport, currentUserOf } from '../http-transport';
@@ -50,6 +51,7 @@ describe('HttpTransport ITransport delegation', () => {
     const transport = new HttpTransport({
       baseUrl: BASE,
       channels: BRIDGED_CHANNELS,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await expect(
@@ -74,6 +76,7 @@ describe('HttpTransport ITransport delegation', () => {
     const transport = new HttpTransport({
       baseUrl: BASE,
       channels: BRIDGED_CHANNELS,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await transport.emit(
@@ -101,6 +104,7 @@ describe('HttpTransport ITransport delegation', () => {
       baseUrl: BASE,
       channels: BRIDGED_CHANNELS,
       token$: token(),
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const seen: (EventMap['beckon:focus'] | Refused)[] = [];
@@ -169,6 +173,7 @@ describe('HttpTransport ITransport delegation', () => {
       baseUrl: BASE,
       channels: BRIDGED_CHANNELS,
       token$: token(),
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const seen: (EventMap['beckon:focus'] | Refused)[] = [];
@@ -197,6 +202,7 @@ describe('HttpTransport ITransport delegation', () => {
     const transport = new HttpTransport({
       baseUrl: BASE,
       channels: BRIDGED_CHANNELS,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const states: string[] = [];
@@ -263,6 +269,7 @@ describe("HttpTransport given its caller's fetch", () => {
       channels: BRIDGED_CHANNELS,
       token$: new BehaviorSubject<AccessToken | null>(accessToken('tok')),
       fetch: given.fetch,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await vi.waitFor(() =>
@@ -283,7 +290,12 @@ describe("HttpTransport given its caller's fetch", () => {
   it('currentUserOf asks through the fetch it is given', async () => {
     const given = recordingFetch();
 
-    await currentUserOf(BASE, accessToken('tok'), given.fetch);
+    await currentUserOf(
+      BASE,
+      accessToken('tok'),
+      DEFAULT_TRANSPORT_TIMING,
+      given.fetch,
+    );
 
     expect(given.asked).toEqual(['GET /api/users/me']);
     expect(mockFetch).not.toHaveBeenCalled();

@@ -13,13 +13,15 @@ val start :
   ?on_rejected:(string -> unit) ->
   sw:Eio.Switch.t ->
   clock:Clock.t ->
+  timing:Client_timing.transport ->
   initial_token:string option ->
   renew:(holding:string option -> renewal) ->
   unit ->
   t
 (** Own a proactive timer and a single renewal worker on the caller's switch.
     Every renewal is handed the token it renews: the last token the session
-    held, expired or not, and none only when it has held none. *)
+    held, expired or not, and none only when it has held none. The backoff after
+    a renewal that got no answer steps from [timing]'s [reconnect_ms]. *)
 
 val credential : t -> string option
 val replace : t -> string option -> unit

@@ -229,7 +229,7 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 
 	creating := make(chan outcome[api.JobCreatedResult], 1)
 	go func() {
-		created, err := ask(asked, l, bus.JobCreate, create)
+		created, err := Request(asked, l.wire, bus.JobCreate, create)
 		creating <- outcome[api.JobCreatedResult]{created, err}
 	}()
 	var asking chan outcome[api.JobStatusResult]
@@ -252,7 +252,7 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 			if !jobID.IsZero() {
 				stalled := jobID
 				l.run(func(ctx context.Context) {
-					_, _ = ask(ctx, l, bus.JobCancelRequested, api.JobCancelRequest{JobId: stalled})
+					_, _ = Request(ctx, l.wire, bus.JobCancelRequested, api.JobCancelRequest{JobId: stalled})
 				})
 			}
 			return nil, &JobError{Code: api.JobErrorCodeStalled, Message: fmt.Sprintf("The job stalled: nothing was heard of it within %dms", stall.Milliseconds()), JobID: jobID}
@@ -336,7 +336,7 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 			if asking == nil && !jobID.IsZero() {
 				asking = make(chan outcome[api.JobStatusResult], 1)
 				go func(answers chan<- outcome[api.JobStatusResult], of api.JobId) {
-					status, err := ask(asked, l, bus.JobStatusRequested, api.JobStatusRequest{JobId: of})
+					status, err := Request(asked, l.wire, bus.JobStatusRequested, api.JobStatusRequest{JobId: of})
 					answers <- outcome[api.JobStatusResult]{status, err}
 				}(asking, jobID)
 			}

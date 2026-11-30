@@ -12,17 +12,22 @@ public sealed partial class Issuer : IDisposable
 
     private readonly HttpClient? client;
     private readonly HttpMessageInvoker? owned;
+    private readonly TransportTiming timing;
     private readonly TimeProvider clock;
     private readonly Random random;
     private readonly CancellationTokenSource lifetime = new();
 
     /// <summary>Talks to issuers through <paramref name="httpClient"/>, or through a client of its own when none is
     /// given.</summary>
+    /// <param name="timing">The timing each request to an issuer keeps: its httpRequestTimeoutMs is each one's
+    /// deadline.</param>
     /// <param name="httpClient">The client issuers are asked with, if not one of its own.</param>
     /// <param name="timeProvider">The clock deadlines and retries keep to, if not the system's.</param>
     /// <param name="random">The source of retry jitter, if not the shared one.</param>
-    public Issuer(HttpClient? httpClient = null, TimeProvider? timeProvider = null, Random? random = null)
+    public Issuer(TransportTiming timing, HttpClient? httpClient = null, TimeProvider? timeProvider = null, Random? random = null)
     {
+        ArgumentNullException.ThrowIfNull(timing);
+        this.timing = timing;
         client = httpClient;
         if (client is null) owned = new HttpMessageInvoker(new SocketsHttpHandler { UseProxy = false });
         clock = timeProvider ?? TimeProvider.System;
@@ -88,7 +93,7 @@ public sealed partial class Issuer : IDisposable
         using var request = new HttpRequestMessage(form is null ? HttpMethod.Get : HttpMethod.Post, url);
         request.Headers.Accept.ParseAdd("application/json");
         if (form is not null) request.Content = new FormUrlEncodedContent(form);
-        using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(Timings.HttpRequestTimeoutMs), clock);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(timing.HttpRequestTimeoutMs), clock);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, lifetime.Token, deadline.Token);
         int? status = null;
         try
@@ -108,7 +113,7 @@ public sealed partial class Issuer : IDisposable
             catch (JsonException) when (!response.IsSuccessStatusCode) { return new IssuerAnswer(status.Value, null); }
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested && !lifetime.IsCancellationRequested)
-        { throw new SignInError(errorCode, "The issuer did not answer before the deadline"); }
+        { throw new SignInError(errorCode, $"The issuer did not answer within {timing.HttpRequestTimeoutMs} ms"); }
         catch (Exception error) when (error is HttpRequestException or IOException)
         { throw new SignInError(errorCode, "The issuer did not answer", inner: error); }
         catch (JsonException error)

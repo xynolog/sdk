@@ -12,6 +12,7 @@ internal sealed record SessionState(string? Token, UserResponse? User);
 internal sealed class KeptSession : IDisposable, IAsyncDisposable
 {
     private readonly ISignInKept kept;
+    private readonly TransportTiming timing;
     private readonly TimeProvider clock;
     private readonly Random random;
     private readonly Func<string?, CancellationToken, Task<string?>> renew;
@@ -47,10 +48,11 @@ internal sealed class KeptSession : IDisposable, IAsyncDisposable
     /// what went wrong on; a session that <paramref name="validates"/> asks the gateway who its token is, and
     /// <paramref name="answered"/> is given each token the gateway names a person for, and that person, before the
     /// session holds the answer. <paramref name="onAuthFailed"/> is told why the session ended as it signs out: once its
-    /// sign-in is forgotten, before the error that says so.
+    /// sign-in is forgotten, before the error that says so. Its requests to the issuer and the gateway keep
+    /// <paramref name="timing"/>, and a renewal that got no answer is retried on its reconnectMs backoff.
     /// </summary>
-    internal KeptSession(HttpEndpoint endpoint, ISignInKept kept, HttpClient? httpClient, TimeProvider? timeProvider, Random? random,
-        Broadcast<XynologError> errors, bool validates, Func<string, UserResponse, CancellationToken, Task> answered,
+    internal KeptSession(HttpEndpoint endpoint, ISignInKept kept, TransportTiming timing, HttpClient? httpClient, TimeProvider? timeProvider,
+        Random? random, Broadcast<XynologError> errors, bool validates, Func<string, UserResponse, CancellationToken, Task> answered,
         Action<SessionEndReason>? onAuthFailed)
     {
         string origin;
@@ -58,17 +60,18 @@ internal sealed class KeptSession : IDisposable, IAsyncDisposable
         catch (Exception error) when (error is SignInError or System.Text.Json.JsonException)
         { throw new SessionError(SessionErrorCode.ConstructFailed, "The knowledge-base endpoint is invalid", error); }
         this.kept = kept;
+        this.timing = timing;
         this.errors = errors;
         this.onAuthFailed = onAuthFailed;
         clock = timeProvider ?? TimeProvider.System;
         this.random = random ?? Random.Shared;
-        issuer = new SignIn.Issuer(httpClient, clock, this.random);
+        issuer = new SignIn.Issuer(timing, httpClient, clock, this.random);
         renew = (holding, cancellation) => issuer.RenewAsync(kept, holding, cancellation);
         if (validates)
         {
             validate = async (token, cancellation) =>
             {
-                var user = await Gateway.GetCurrentUserAsync(origin, token, httpClient, clock, cancellation).ConfigureAwait(Spawning.Captures);
+                var user = await Gateway.GetCurrentUserAsync(origin, token, timing, httpClient, clock, cancellation).ConfigureAwait(Spawning.Captures);
                 await answered(token, user, cancellation).ConfigureAwait(Spawning.Captures);
                 return user;
             };
@@ -77,11 +80,12 @@ internal sealed class KeptSession : IDisposable, IAsyncDisposable
         ready = Spawning.Run(StartAsync);
     }
 
-    internal KeptSession(ISignInKept kept, Func<string?, CancellationToken, Task<string?>> renew,
+    internal KeptSession(ISignInKept kept, TransportTiming timing, Func<string?, CancellationToken, Task<string?>> renew,
         Func<string, CancellationToken, Task<UserResponse>> validate, TimeProvider clock, Random random,
         Action<SessionEndReason>? onAuthFailed, bool offline = false)
     {
         this.kept = kept;
+        this.timing = timing;
         errors = new(keptForFirst: XynologError.KeptForFirstReader);
         this.onAuthFailed = onAuthFailed;
         this.offline = offline;
@@ -297,7 +301,7 @@ internal sealed class KeptSession : IDisposable, IAsyncDisposable
 
     private async Task ScheduleAsync()
     {
-        var step = Timings.ReconnectMs;
+        var step = timing.ReconnectMs;
         try
         {
             while (!ended)
@@ -335,7 +339,7 @@ internal sealed class KeptSession : IDisposable, IAsyncDisposable
                 finally { operations.Release(); }
                 // Only a renewal on the backoff that got no answer doubles the step: the first after any other waits the
                 // jitter of reconnectMs.
-                step = retrying && unanswered ? Math.Min(step * 2, Timings.MaxReconnectMs) : Timings.ReconnectMs;
+                step = retrying && unanswered ? Math.Min(step * 2, Timings.MaxReconnectMs) : timing.ReconnectMs;
             }
         }
         catch (OperationCanceledException) when (disposal.Task.IsCompleted)

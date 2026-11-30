@@ -1,26 +1,11 @@
 (* Generated from protocol/specs/src/client/timing.json. Do not edit.
    Regenerate: make generate (codegen/lib/timing/ocaml.ml) *)
 
-let bus_request_timeout_ms = 30000
 let emit_timeout_ms = 30000
-
-let emit_retry =
-  {
-    Records.Retry_budget.attempts = 4;
-    initial_delay_ms = 1000;
-    max_delay_ms = 4000;
-  }
-
-let http_request_timeout_ms = 30000
 let request_retry_pause_ms = 300
-let stream_open_timeout_ms = 30000
-let reconnect_ms = 5000
 let max_reconnect_ms = 60000
 let degraded_threshold_ms = 3000
-let linger_ms = 1000
-let seen_event_ids_count = 512
 let reconnect_debounce_ms = 100
-let lazy_remove_ms = 5000
 
 let refresh_retry =
   {
@@ -34,12 +19,9 @@ let min_refresh_delay_ms = 10000
 let device_poll_ms = 5000
 let device_slow_down_ms = 5000
 let device_poll_floor_ms = 1000
-let invalidation_window_ms = 1000
 let save_debounce_ms = 50
 let max_stored_bytes_count = 2097152
 let errors_kept_for_first_reader_count = 100
-let job_silence_ms = 10000
-let job_status_poll_ms = 5000
 let job_poll_ms = 1000
 let job_poll_timeout_ms = 60000
 let generation_stall_floor_ms = 120000
@@ -66,10 +48,10 @@ type client = {
 
 let client_defaults : client =
   {
-    bus_request_timeout_ms;
-    invalidation_window_ms;
-    job_silence_ms;
-    job_status_poll_ms;
+    bus_request_timeout_ms = 30000;
+    invalidation_window_ms = 1000;
+    job_silence_ms = 10000;
+    job_status_poll_ms = 5000;
   }
 
 type transport = {
@@ -84,11 +66,16 @@ type transport = {
 
 let transport_defaults : transport =
   {
-    emit_retry;
-    http_request_timeout_ms;
-    stream_open_timeout_ms;
-    reconnect_ms;
-    linger_ms;
-    seen_event_ids_count;
-    lazy_remove_ms;
+    emit_retry =
+      {
+        Records.Retry_budget.attempts = 4;
+        initial_delay_ms = 1000;
+        max_delay_ms = 4000;
+      };
+    http_request_timeout_ms = 30000;
+    stream_open_timeout_ms = 30000;
+    reconnect_ms = 5000;
+    linger_ms = 1000;
+    seen_event_ids_count = 512;
+    lazy_remove_ms = 5000;
   }

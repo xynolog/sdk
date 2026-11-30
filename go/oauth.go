@@ -39,7 +39,10 @@ const deviceGrant = "urn:ietf:params:oauth:grant-type:device_code"
 // Issuer is how a client reaches the issuer a knowledge base trusts. The
 // SDK reads no environment: the HTTP client is the caller's.
 type Issuer struct {
-	HTTP   *http.Client
+	HTTP *http.Client
+	// Timing is the timing of the requests of the issuer, each within its
+	// HttpRequestTimeout. A zero Timing is refused before anything is asked
+	// of the issuer.
 	Timing TransportTiming
 	// Random is what the jitter of a renewal tried again is drawn from, as
 	// EqualJitter draws it.
@@ -148,6 +151,9 @@ func (i Issuer) do(request *http.Request) (int, issuerAnswer, error) {
 // Discover asks the knowledge base at baseURL which issuer it trusts, and the
 // issuer where its endpoints are.
 func (i Issuer) Discover(ctx context.Context, baseURL string) (api.PendingAuthorizationIssuer, error) {
+	if err := i.Timing.Refused(); err != nil {
+		return api.PendingAuthorizationIssuer{}, err
+	}
 	// Its resource metadata is public: asked with no token, by a transport
 	// that opens no stream without one.
 	asking := NewHTTPTransport(HTTPTransportConfig{BaseURL: baseURL, Token: NewVariable(""), HTTP: i.HTTP, Timing: i.Timing, Random: i.Random})
@@ -189,6 +195,9 @@ func (i Issuer) Discover(ctx context.Context, baseURL string) (api.PendingAuthor
 // Refresh is the refresh grant. An issuer that does not rotate refresh tokens
 // returns none, and the one held stays current.
 func (i Issuer) Refresh(ctx context.Context, tokenEndpoint, clientID, refreshToken string) (api.IssuedTokens, error) {
+	if err := i.Timing.Refused(); err != nil {
+		return api.IssuedTokens{}, err
+	}
 	status, answered, err := i.postForm(ctx, tokenEndpoint, url.Values{
 		"grant_type": {"refresh_token"}, "refresh_token": {refreshToken}, "client_id": {clientID},
 	})
@@ -209,6 +218,9 @@ func (i Issuer) Refresh(ctx context.Context, tokenEndpoint, clientID, refreshTok
 // Revoke is RFC 7009. The issuer answers 200 for a token it has already
 // forgotten, so revoking twice is revoking once.
 func (i Issuer) Revoke(ctx context.Context, revocationEndpoint, clientID, refreshToken string) error {
+	if err := i.Timing.Refused(); err != nil {
+		return err
+	}
 	status, _, err := i.postForm(ctx, revocationEndpoint, url.Values{
 		"token": {refreshToken}, "token_type_hint": {"refresh_token"}, "client_id": {clientID},
 	})
@@ -275,6 +287,9 @@ func codeExpired() *SignInError {
 // where to approve it, and the token endpoint is asked at the issuer's
 // interval until the tokens arrive. Cancelling ctx abandons the sign-in.
 func (i Issuer) SignInWithDeviceGrant(ctx context.Context, issuer api.PendingAuthorizationIssuer, onCode func(api.DeviceCode)) (api.IssuedTokens, error) {
+	if err := i.Timing.Refused(); err != nil {
+		return api.IssuedTokens{}, err
+	}
 	if issuer.Device == nil {
 		return api.IssuedTokens{}, signInUnanswered(api.SignInErrorCodeDiscovery, fmt.Sprintf(
 			"Issuer %s offers no device authorization endpoint: the device grant needs one enabled for client %s", issuer.Issuer, ScriptClientID))

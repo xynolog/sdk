@@ -20,7 +20,6 @@ import kotlinx.coroutines.withContext
 import xynolog.ClientTiming
 import xynolog.KeptWrites
 import xynolog.OptionDefaults
-import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.XynologClient
 import xynolog.channels.BRIDGED_CHANNELS
@@ -63,10 +62,12 @@ import kotlin.time.TimeSource
  * A kept sign-in's renewals at its issuer, one at a time: a renewal asked for
  * while one is under way is that one, and neither whoever stops waiting nor
  * the close stops it, so what the issuer rotated is always kept. A renewal
- * runs on `context`, and each retry's jitter is drawn from `random`.
+ * asks the issuer with `http` within `timing`'s request deadline, runs on
+ * `context`, and each retry's jitter is drawn from `random`.
  */
 private class Renewing(
     private val kept: SignInKept,
+    private val timing: TransportTiming,
     private val http: HttpClient,
     context: CoroutineContext,
     private val random: Random,
@@ -86,7 +87,7 @@ private class Renewing(
             if (closed.isCompleted) return null
             underWay ?: scope.async {
                 try {
-                    renewKept(kept, holding, http, random)
+                    renewKept(kept, holding, timing, http, random)
                 } finally {
                     synchronized(this@Renewing) { underWay = null }
                 }
@@ -109,9 +110,9 @@ private class Renewing(
     }
 }
 
-/** Ask the gateway who a token is: one request, by a caller that holds nothing else. No stream is opened for it, and nothing renews the token: a refusal is the answer. */
-private fun asking(baseUrl: String, http: HttpClient): suspend (String) -> UserResponse = { token ->
-    Exchange(baseUrl.trimEnd('/'), http, MutableStateFlow(token), null, Broadcast(), Timings.HTTP_REQUEST_TIMEOUT_MS) { false }
+/** Ask the gateway who a token is: one request within `timing`'s request deadline, by a caller that holds nothing else. No stream is opened for it, and nothing renews the token: a refusal is the answer. */
+private fun asking(baseUrl: String, timing: TransportTiming, http: HttpClient): suspend (String) -> UserResponse = { token ->
+    Exchange(baseUrl.trimEnd('/'), http, MutableStateFlow(token), null, Broadcast(), timing.httpRequestTimeoutMs) { false }
         .answer(UserResponse.serializer(), GET_CURRENT_USER.method, GET_CURRENT_USER.path)
 }
 
@@ -279,8 +280,8 @@ private fun gatewayOf(kb: KbTarget): String {
  * the session says so once (`session.keep-failed`); it goes on, its token held
  * and its person signed in. The gateway and the issuer are asked with `http`.
  * What it builds runs on `context`, keeps `clock`, and draws its jitter from
- * `random`. Its client keeps `clientTiming`, and its transport
- * `transportTiming`.
+ * `random`. Its client keeps `clientTiming`, and its transport, its renewals,
+ * its asking who a token is and its renewal's backoff `transportTiming`.
  */
 internal suspend fun sessionStarted(
     kb: KbTarget,
@@ -297,7 +298,7 @@ internal suspend fun sessionStarted(
 ): OpenedSession {
     val baseUrl = gatewayOf(kb)
     val token = MutableStateFlow<String?>(null)
-    val renewing = Renewing(kept, http, context, random)
+    val renewing = Renewing(kept, transportTiming, http, context, random)
     // The transport's refresher is made before the session that answers it: it waits for that session,
     // and closing the transport ends the wait (SDK-FOLLOW-UPS item 16).
     val made = CompletableDeferred<XynologSession>()
@@ -330,7 +331,7 @@ internal suspend fun sessionStarted(
     val attached = AtomicBoolean(atStart != null)
     // Holds once the sign-in could not record who the gateway named: nothing more is kept, and that is said once.
     val unrecorded = AtomicBoolean(false)
-    val ask = asking(baseUrl, http)
+    val ask = asking(baseUrl, transportTiming, http)
     // Who the gateway says a token is: by a session that keeps, recorded on the sign-in that holds that token, and only
     // then is anything kept for them.
     val whoIs: suspend (String) -> UserResponse = { asked ->
@@ -357,7 +358,7 @@ internal suspend fun sessionStarted(
         }
         user
     }
-    val session = XynologSession(kb, client, token, named.forgetting, { holding -> renewing(holding) }, if (validate) whoIs else null, onAuthFailed, random)
+    val session = XynologSession(kb, client, token, named.forgetting, { holding -> renewing(holding) }, if (validate) whoIs else null, onAuthFailed, random, transportTiming)
     made.complete(session)
     // Closed after the client and the session.
     val built = AutoCloseable {
@@ -407,7 +408,8 @@ internal suspend fun sessionStarted(
  * said before the errors end. The gateway and the issuer are asked with
  * `http`. The session, its client, its renewals and its writes of what it
  * keeps run on `context`, keep `clock`, and draw their jitter from `random`.
- * Its client keeps `clientTiming`, and its transport `transportTiming`.
+ * Its client keeps `clientTiming`, and its transport, its renewals, its
+ * asking who a token is and its renewal's backoff `transportTiming`.
  * Throws what reading `kept` threw, when it cannot be read as the session
  * starts, and `SessionError` (`session.construct-failed`), before anything is
  * asked, for a knowledge base that is not reached over HTTP or whose host is
@@ -416,6 +418,8 @@ internal suspend fun sessionStarted(
 public suspend fun sessionFromKept(
     kb: KbTarget,
     kept: SignInKept,
+    clientTiming: ClientTiming,
+    transportTiming: TransportTiming,
     validate: Boolean = OptionDefaults.KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE,
     storage: SessionStorage? = null,
     onAuthFailed: ((SessionEndReason) -> Unit)? = null,
@@ -423,8 +427,6 @@ public suspend fun sessionFromKept(
     context: CoroutineContext = Dispatchers.Default,
     clock: TimeSource = TimeSource.Monotonic,
     random: Random = Random.Default,
-    clientTiming: ClientTiming = ClientTiming(),
-    transportTiming: TransportTiming = TransportTiming(),
 ): OpenedSession {
     val opened = sessionStarted(kb, kept, validate, storage, onAuthFailed, http, context, clock, random, clientTiming, transportTiming)
     try {
@@ -444,14 +446,14 @@ public fun sessionFromKeptFuture(
     validate: Boolean,
     storage: SessionStorage?,
     onAuthFailed: Consumer<SessionEndReason>?,
+    clientTiming: ClientTiming,
+    transportTiming: TransportTiming,
     http: HttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
     clock: TimeSource = TimeSource.Monotonic,
     random: Random = Random.Default,
-    clientTiming: ClientTiming = ClientTiming(),
-    transportTiming: TransportTiming = TransportTiming(),
 ): CompletableFuture<OpenedSession> = CoroutineScope(context).futureOf {
-    sessionFromKept(kb, kept, validate, storage, onAuthFailed?.let { told -> { told.accept(it) } }, http, context, clock, random, clientTiming, transportTiming)
+    sessionFromKept(kb, kept, clientTiming, transportTiming, validate, storage, onAuthFailed?.let { told -> { told.accept(it) } }, http, context, clock, random)
 }
 
 // ── A registry's sessions, over HTTP ───────────────────────────────────
@@ -465,16 +467,17 @@ public fun sessionFromKeptFuture(
  * base's old session and its new one, during a sign-in, are closed in turn.
  * Every gateway and issuer is asked with `http`. Its sessions run on
  * `context`, keep `clock`, and draw their jitter from `random`, and so do its
- * futures. Each session's client keeps `clientTiming`, and its transport
- * `transportTiming`.
+ * futures. Each session's client keeps `clientTiming`, and its transport,
+ * its renewals and its asking who a token is `transportTiming`, which a
+ * revocation keeps too.
  */
 public class HttpSessionFactory @JvmOverloads constructor(
+    private val clientTiming: ClientTiming,
+    private val transportTiming: TransportTiming,
     private val http: HttpClient = ownHttp,
     private val context: CoroutineContext = Dispatchers.Default,
     private val clock: TimeSource = TimeSource.Monotonic,
     private val random: Random = Random.Default,
-    private val clientTiming: ClientTiming = ClientTiming(),
-    private val transportTiming: TransportTiming = TransportTiming(),
 ) : SessionFactory {
     override suspend fun session(options: SessionFactoryOptions): OpenedSession {
         val kb = options.kb
@@ -500,7 +503,7 @@ public class HttpSessionFactory @JvmOverloads constructor(
     override suspend fun revoke(stored: StoredSession) {
         val endpoint = stored.revocationEndpoint ?: return
         try {
-            revokeAtIssuer(endpoint, stored.clientId, stored.refresh, http)
+            revokeAtIssuer(endpoint, stored.clientId, stored.refresh, transportTiming, http)
         } catch (_: SignInError) {
             // Best effort: an issuer that could not be told forgets the token when it expires.
         }
@@ -512,16 +515,16 @@ public class HttpSessionFactory @JvmOverloads constructor(
 /**
  * Begin a sign-in for a registry: find the issuer the target trusts, remember
  * the pending sign-in in the registry's storage, and give the address to send
- * the person to. The target and its issuer are asked with `http`, on the
- * browser's context.
+ * the person to. The target and its issuer are asked with `http`, within
+ * `timing`'s request deadline, on the browser's context.
  */
-public suspend fun beginSignIn(browser: XynologBrowser, options: BeginAuthorizationOptions, http: HttpClient = ownHttp): String =
-    withContext(browser.context) { beginAuthorization(options, browser.storage, http) }
+public suspend fun beginSignIn(browser: XynologBrowser, options: BeginAuthorizationOptions, timing: TransportTiming, http: HttpClient = ownHttp): String =
+    withContext(browser.context) { beginAuthorization(options, browser.storage, timing, http) }
 
 /** `beginSignIn`, for Java, on the browser's context. */
 @JvmOverloads
-public fun beginSignInFuture(browser: XynologBrowser, options: BeginAuthorizationOptions, http: HttpClient = ownHttp): CompletableFuture<String> =
-    browser.future { beginSignIn(browser, options, http) }
+public fun beginSignInFuture(browser: XynologBrowser, options: BeginAuthorizationOptions, timing: TransportTiming, http: HttpClient = ownHttp): CompletableFuture<String> =
+    browser.future { beginSignIn(browser, options, timing, http) }
 
 /**
  * Finish a sign-in from the address the issuer sent the person back to:
@@ -531,11 +534,19 @@ public fun beginSignInFuture(browser: XynologBrowser, options: BeginAuthorizatio
  * `IdentityUnverifiableError` when it succeeded and the knowledge base could
  * not say who it is: then nothing is registered, and nothing is stored. The
  * issuer and the knowledge base are asked with `http`, on the browser's
- * context, by its clock and random source.
+ * context, by its clock and random source: the issuer within
+ * `transportTiming`'s request deadline, and the knowledge base by a client
+ * that keeps `clientTiming` over a transport that keeps `transportTiming`.
  */
-public suspend fun completeSignIn(browser: XynologBrowser, callbackUrl: String, http: HttpClient = ownHttp): SignInOutcome = withContext(browser.context) {
-    val (pending, tokens) = completeAuthorization(callbackUrl, browser.storage, http)
-    val identity = describeConnection(pending.target, tokens.access, http, browser.clock, browser.random)
+public suspend fun completeSignIn(
+    browser: XynologBrowser,
+    callbackUrl: String,
+    clientTiming: ClientTiming,
+    transportTiming: TransportTiming,
+    http: HttpClient = ownHttp,
+): SignInOutcome = withContext(browser.context) {
+    val (pending, tokens) = completeAuthorization(callbackUrl, browser.storage, transportTiming, http)
+    val identity = describeConnection(pending.target, tokens.access, clientTiming, transportTiming, http, browser.clock, browser.random)
     browser.signedIn(
         SignedIn(
             endpoint = pending.target,
@@ -550,5 +561,10 @@ public suspend fun completeSignIn(browser: XynologBrowser, callbackUrl: String, 
 
 /** `completeSignIn`, for Java, on the browser's context. */
 @JvmOverloads
-public fun completeSignInFuture(browser: XynologBrowser, callbackUrl: String, http: HttpClient = ownHttp): CompletableFuture<SignInOutcome> =
-    browser.future { completeSignIn(browser, callbackUrl, http) }
+public fun completeSignInFuture(
+    browser: XynologBrowser,
+    callbackUrl: String,
+    clientTiming: ClientTiming,
+    transportTiming: TransportTiming,
+    http: HttpClient = ownHttp,
+): CompletableFuture<SignInOutcome> = browser.future { completeSignIn(browser, callbackUrl, clientTiming, transportTiming, http) }

@@ -19,7 +19,8 @@ public closed record Renewal
     public sealed record Failure(SignInError Error) : Renewal;
 }
 
-/// <summary>A factory that opens real sessions with scripted gateway answers, identity, and renewal.</summary>
+/// <summary>A factory that opens real sessions with scripted gateway answers, identity, and renewal. Each session keeps
+/// the default client and transport timing.</summary>
 public sealed class ScriptedSessions(Func<string, string, JsonElement, JsonElement?>? answer = null,
     TimeProvider? timeProvider = null, Random? random = null) : SessionFactory
 {
@@ -28,6 +29,8 @@ public sealed class ScriptedSessions(Func<string, string, JsonElement, JsonEleme
     private readonly ConcurrentQueue<StoredSession> revoked = new();
     private readonly TimeProvider clock = timeProvider ?? TimeProvider.System;
     private readonly Random random = random ?? Random.Shared;
+    private readonly ClientTiming clientTiming = new();
+    private readonly TransportTiming transportTiming = new();
     private volatile Func<string, string, JsonElement, JsonElement?>? refusal;
     private volatile string? constructFailure;
     private volatile UserResponse? user;
@@ -78,15 +81,15 @@ public sealed class ScriptedSessions(Func<string, string, JsonElement, JsonEleme
         var stored = RegistryStorage.KeptIn(options.Storage, kb.Id);
         var identity = user;
         var delay = TimeSpan.FromTicks(Interlocked.Read(ref identityDelayTicks));
-        var kept = new KeptSession(stored, RenewAsync, IdentifyAsync, clock, random, options.Signals.NotifySessionEnded);
+        var kept = new KeptSession(stored, transportTiming, RenewAsync, IdentifyAsync, clock, random, options.Signals.NotifySessionEnded);
         XynologClient? client = null;
         try
         {
             await kept.ReadyAsync(cancellation).ConfigureAwait(Spawning.Captures);
             var bus = new HttpTransport(origin, kept.State.Token,
-                BusRegistry.BridgedChannels,
+                BusRegistry.BridgedChannels, transportTiming,
                 refresher: kept.RefreshAsync, httpClient: http, timeProvider: clock, random: random);
-            var openedClient = client = new XynologClient(bus);
+            var openedClient = client = new XynologClient(bus, clientTiming);
             var session = new XynologSession(new KbTarget { Id = kb.Id, Label = kb.Label, Endpoint = kb.Endpoint }, openedClient, kept);
             return new OpenedSession(openedClient, async () =>
             {

@@ -9,7 +9,12 @@
  */
 
 import { describe, it, expect, afterEach } from 'vitest';
-import { EventBus, resourceId as makeResourceId } from '@xynolog/core';
+import {
+  EventBus,
+  resourceId as makeResourceId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
+} from '@xynolog/core';
 import type { EventMap } from '@xynolog/core';
 import { GatherNamespace } from '../namespaces/gather';
 import {
@@ -59,7 +64,15 @@ describe('gather.resource', () => {
   function makeGather() {
     bus = new EventBus();
     const t = makeTransport();
-    return { gather: new GatherNamespace(t.transport, bus), ...t };
+    return {
+      gather: new GatherNamespace(
+        t.transport,
+        new Bus(t.transport, DEFAULT_CLIENT_TIMING),
+        bus,
+        DEFAULT_CLIENT_TIMING,
+      ),
+      ...t,
+    };
   }
 
   it('emits gather:resource-requested with defaulted options and resolves the response', async () => {

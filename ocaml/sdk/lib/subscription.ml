@@ -498,9 +498,8 @@ let run t =
   set_state t Enums.Connection_state.Connecting;
   connect t.timing.reconnect_ms
 
-let start ?(timing = Client_timing.transport_defaults) ?telemetry
-    ?(positions = []) ~sw ~clock ~client_id ~global ~scopes ~connect ~on_event
-    () =
+let start ~timing ?telemetry ?(positions = []) ~sw ~clock ~client_id ~global
+    ~scopes ~connect ~on_event () =
   let closing, close_now = Promise.create () in
   let closed, mark_closed = Promise.create () in
   let t =

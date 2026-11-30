@@ -22,9 +22,10 @@ that says "not now" (`xynolog.retry.REFRESH`), inside a bounded budget: a
 refused grant is final, because trying again only delays a sign-in the person
 has to perform anyway.
 
-Each request of an issuer is to be answered within `HTTP_REQUEST_TIMEOUT_MS`:
-an issuer that accepts a connection and never answers would otherwise hold a
-renewal, and the session waiting on it, for as long as the process lives.
+Each request of an issuer is to be answered within the `http_request_timeout_ms`
+of the `TransportTiming` its caller gives: an issuer that accepts a connection
+and never answers would otherwise hold a renewal, and the session waiting on
+it, for as long as the process lives.
 """
 
 import asyncio
@@ -52,7 +53,7 @@ from xynolog.retry import REFRESH, RetryFacts, retry_with_backoff
 from xynolog.session import SignInKept, is_token_expired
 from xynolog.storage import SessionStorage
 from xynolog.stored import PENDING_AUTHORIZATION_KEY
-from xynolog.timing import DEVICE_POLL_FLOOR_MS, DEVICE_POLL_MS, DEVICE_SLOW_DOWN_MS, HTTP_REQUEST_TIMEOUT_MS, REFRESH_RETRY
+from xynolog.timing import DEVICE_POLL_FLOOR_MS, DEVICE_POLL_MS, DEVICE_SLOW_DOWN_MS, REFRESH_RETRY, TransportTiming
 from xynolog.types import (
     BeginAuthorizationOptions,
     DeviceCode,
@@ -119,8 +120,8 @@ def issuer_client(*, http: httpx.AsyncClient | None = None) -> AbstractAsyncCont
     return httpx.AsyncClient(timeout=None, trust_env=False) if http is None else nullcontext(http)
 
 
-def _within() -> asyncio.Timeout:
-    return asyncio.timeout(HTTP_REQUEST_TIMEOUT_MS / 1000)
+def _within(timing: TransportTiming) -> asyncio.Timeout:
+    return asyncio.timeout(timing.http_request_timeout_ms / 1000)
 
 
 def object_in(body: bytes) -> Answer:
@@ -155,13 +156,14 @@ def _no_issuer() -> SignInError:
     return SignInError("no-issuer", "The knowledge base trusts no external issuer")
 
 
-async def discover_issuer(base_url: str, *, http: httpx.AsyncClient | None = None) -> PendingAuthorizationIssuer:
+async def discover_issuer(base_url: str, *, timing: TransportTiming, http: httpx.AsyncClient | None = None) -> PendingAuthorizationIssuer:
     """Ask the knowledge base at `base_url` which issuer it trusts, and the issuer where its endpoints are.
 
-    Both are asked with `http`, when one is given (`issuer_client`).
+    Both are asked within `timing`'s request deadline, and with `http`, when
+    one is given (`issuer_client`).
     """
     # Its resource metadata is public: asked with no token, by a transport that opens no stream.
-    asking = HttpTransport(base_url, token=Variable[str | None](None), channels=(), http=http)
+    asking = HttpTransport(base_url, token=Variable[str | None](None), channels=(), timing=timing, http=http)
     try:
         metadata = await asking.get_protected_resource_metadata()
     except TransportError as error:
@@ -178,7 +180,7 @@ async def discover_issuer(base_url: str, *, http: httpx.AsyncClient | None = Non
 
     url = f"{issuer.rstrip('/')}/.well-known/openid-configuration"
     try:
-        async with issuer_client(http=http) as client, _within():
+        async with issuer_client(http=http) as client, _within(timing):
             response = await client.get(url, headers={"Accept": "application/json"})
     except (TimeoutError, httpx.HTTPError) as error:
         raise SignInError("discovery", f"Issuer {issuer}: discovery was not answered: {why_unanswered(error)}") from None
@@ -210,14 +212,16 @@ def _form(pairs: Sequence[tuple[str, str]]) -> bytes:
     return _query(pairs).encode()
 
 
-async def post_form(http: httpx.AsyncClient, endpoint: str, form: Sequence[tuple[str, str]]) -> tuple[int, Answer]:
+async def post_form(
+    http: httpx.AsyncClient, endpoint: str, form: Sequence[tuple[str, str]], *, timing: TransportTiming
+) -> tuple[int, Answer]:
     """One form posted to the issuer: the status it answered, and its answer when that was a JSON object.
 
     No answer at all is an error with no status, and so is one that has not
-    come by the request's deadline.
+    come by the request's deadline, `timing`'s `http_request_timeout_ms`.
     """
     try:
-        async with _within():
+        async with _within(timing):
             response = await http.post(
                 endpoint,
                 content=_form(form),
@@ -240,10 +244,16 @@ def _no_refresh_token() -> SignInError:
     return SignInError("exchange", "The issuer returned no refresh token: the session could not outlive its first access token")
 
 
-async def refresh_at_issuer(http: httpx.AsyncClient, token_endpoint: str, client_id: str, refresh_token: str) -> IssuedTokens:
-    """The refresh grant. An issuer that does not rotate refresh tokens returns none, and the one held stays current."""
+async def refresh_at_issuer(
+    http: httpx.AsyncClient, token_endpoint: str, client_id: str, refresh_token: str, *, timing: TransportTiming
+) -> IssuedTokens:
+    """The refresh grant, within `timing`'s request deadline.
+
+    An issuer that does not rotate refresh tokens returns none, and the one
+    held stays current.
+    """
     status, answer = await post_form(
-        http, token_endpoint, [("grant_type", "refresh_token"), ("refresh_token", refresh_token), ("client_id", client_id)]
+        http, token_endpoint, [("grant_type", "refresh_token"), ("refresh_token", refresh_token), ("client_id", client_id)], timing=timing
     )
     access = text_in(answer, "access_token")
     if status != 200 or access is None:
@@ -251,8 +261,12 @@ async def refresh_at_issuer(http: httpx.AsyncClient, token_endpoint: str, client
     return IssuedTokens(access=access, refresh=text_in(answer, "refresh_token") or refresh_token)
 
 
-async def renew_kept(kept: SignInKept, holding: str | None, *, http: httpx.AsyncClient | None = None) -> str | None:
-    """Renew a kept sign-in at its issuer, with `http` when one is given (`issuer_client`), and keep what it rotated.
+async def renew_kept(
+    kept: SignInKept, holding: str | None, *, timing: TransportTiming, http: httpx.AsyncClient | None = None
+) -> str | None:
+    """Renew a kept sign-in at its issuer, each attempt within `timing`'s request deadline, and keep what it rotated.
+
+    It is asked with `http` when one is given (`issuer_client`).
 
     The new access token; nothing when no sign-in is kept, which is an absence
     and not a failure. `holding` is the token its holder has: the one the
@@ -280,7 +294,7 @@ async def renew_kept(kept: SignInKept, holding: str | None, *, http: httpx.Async
         async def attempt() -> IssuedTokens:
             nonlocal attempts
             attempts += 1
-            return await refresh_at_issuer(client, held.token_endpoint, held.client_id, held.refresh)
+            return await refresh_at_issuer(client, held.token_endpoint, held.client_id, held.refresh, timing=timing)
 
         try:
             tokens = await retry_with_backoff(
@@ -299,10 +313,19 @@ async def renew_kept(kept: SignInKept, holding: str | None, *, http: httpx.Async
     return await kept.renewed(held, tokens.access, tokens.refresh)
 
 
-async def revoke_at_issuer(http: httpx.AsyncClient, revocation_endpoint: str, client_id: str, refresh_token: str) -> None:
-    """RFC 7009. The issuer answers 200 for a token it has already forgotten, so revoking twice is revoking once."""
+async def revoke_at_issuer(
+    http: httpx.AsyncClient, revocation_endpoint: str, client_id: str, refresh_token: str, *, timing: TransportTiming
+) -> None:
+    """RFC 7009, within `timing`'s request deadline.
+
+    The issuer answers 200 for a token it has already forgotten, so revoking
+    twice is revoking once.
+    """
     status, _ = await post_form(
-        http, revocation_endpoint, [("token", refresh_token), ("token_type_hint", "refresh_token"), ("client_id", client_id)]
+        http,
+        revocation_endpoint,
+        [("token", refresh_token), ("token_type_hint", "refresh_token"), ("client_id", client_id)],
+        timing=timing,
     )
     if status != 200:
         raise SignInError("exchange", f"The issuer refused the revocation (HTTP {status})", status=status)
@@ -321,11 +344,13 @@ def _random_url_safe(size: int) -> str:
     return base64.urlsafe_b64encode(secrets.token_bytes(size)).rstrip(b"=").decode()
 
 
-async def begin_authorization(options: BeginAuthorizationOptions, pending: SessionStorage, *, http: httpx.AsyncClient | None = None) -> str:
+async def begin_authorization(
+    options: BeginAuthorizationOptions, pending: SessionStorage, *, timing: TransportTiming, http: httpx.AsyncClient | None = None
+) -> str:
     """Begin the authorization-code grant.
 
-    It finds the issuer the target trusts, with `http` when one is given
-    (`issuer_client`), remembers the pending sign-in in `pending`, and gives
+    It finds the issuer the target trusts, within `timing`'s request deadline
+    and with `http` when one is given (`issuer_client`), remembers the pending sign-in in `pending`, and gives
     the URL to send the person to. The issuer sends them back only to a
     `redirect_uri` its registration of the client lists.
 
@@ -336,7 +361,7 @@ async def begin_authorization(options: BeginAuthorizationOptions, pending: Sessi
         base_url = gateway_url(options.target)
     except ValueError as invalid:
         raise SignInError("discovery", str(invalid)) from None
-    issuer = await discover_issuer(base_url, http=http)
+    issuer = await discover_issuer(base_url, timing=timing, http=http)
     record = PendingAuthorization(
         state=_random_url_safe(24),
         verifier=_random_url_safe(48),
@@ -379,11 +404,12 @@ def _taken(pending: SessionStorage) -> PendingAuthorization | None:
 
 
 async def complete_authorization(
-    callback_url: str, pending: SessionStorage, *, http: httpx.AsyncClient | None = None
+    callback_url: str, pending: SessionStorage, *, timing: TransportTiming, http: httpx.AsyncClient | None = None
 ) -> tuple[PendingAuthorization, IssuedTokens]:
     """Finish the authorization-code grant from the URL the issuer sent the person back to.
 
-    The code is exchanged with `http`, when one is given (`issuer_client`).
+    The code is exchanged within `timing`'s request deadline, with `http`,
+    when one is given (`issuer_client`).
     The pending sign-in is taken before anything else happens: a code is good
     once, and a callback that is replayed finds nothing to complete. Raises
     `SignInError`: `no-pending` when no sign-in is pending here, `denied` when
@@ -422,6 +448,7 @@ async def complete_authorization(
                 ("client_id", BROWSER_CLIENT_ID),
                 ("code_verifier", record.verifier),
             ],
+            timing=timing,
         )
     access = text_in(answer, "access_token")
     if status != 200 or access is None:
@@ -440,16 +467,17 @@ def _expired() -> SignInError:
 
 
 async def sign_in_with_device_grant(
-    base_url: str, on_code: Callable[[DeviceCode], None], *, http: httpx.AsyncClient | None = None
+    base_url: str, on_code: Callable[[DeviceCode], None], *, timing: TransportTiming, http: httpx.AsyncClient | None = None
 ) -> tuple[PendingAuthorizationIssuer, IssuedTokens]:
     """Sign in as a person from a process with no browser.
 
     The issuer the knowledge base at `base_url` trusts mints a code, `on_code`
     shows the person where to approve it, and the token endpoint is asked at
-    the issuer's interval until the tokens arrive. Each is asked with `http`,
-    when one is given (`issuer_client`). Cancelling it abandons the sign-in.
+    the issuer's interval until the tokens arrive. Each is asked within
+    `timing`'s request deadline, with `http`, when one is given
+    (`issuer_client`). Cancelling it abandons the sign-in.
     """
-    issuer = await discover_issuer(base_url, http=http)
+    issuer = await discover_issuer(base_url, timing=timing, http=http)
     if issuer.device is None:
         raise SignInError(
             "discovery",
@@ -457,7 +485,7 @@ async def sign_in_with_device_grant(
             f"the device grant needs one enabled for client {SCRIPT_CLIENT_ID}",
         )
     async with issuer_client(http=http) as client:
-        status, body = await post_form(client, issuer.device, [("client_id", SCRIPT_CLIENT_ID), ("scope", SIGN_IN_SCOPE)])
+        status, body = await post_form(client, issuer.device, [("client_id", SCRIPT_CLIENT_ID), ("scope", SIGN_IN_SCOPE)], timing=timing)
         device_code, user_code, verification_uri, expires_in = (
             text_in(body, "device_code"),
             text_in(body, "user_code"),
@@ -484,7 +512,10 @@ async def sign_in_with_device_grant(
             if loop.time() > deadline:
                 raise _expired()
             status, answer = await post_form(
-                client, issuer.token, [("grant_type", _DEVICE_GRANT), ("device_code", device_code), ("client_id", SCRIPT_CLIENT_ID)]
+                client,
+                issuer.token,
+                [("grant_type", _DEVICE_GRANT), ("device_code", device_code), ("client_id", SCRIPT_CLIENT_ID)],
+                timing=timing,
             )
             access = text_in(answer, "access_token")
             if status == 200 and access is not None:

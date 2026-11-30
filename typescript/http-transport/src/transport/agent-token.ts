@@ -18,7 +18,6 @@
  */
 
 import {
-  HTTP_REQUEST_TIMEOUT_MS,
   UnansweredError,
   isObject,
   isString,
@@ -29,6 +28,7 @@ import {
   gatewayHeaders,
   gatewayRoutes,
   type ServiceToken,
+  type TransportTiming,
   type UserId,
 } from '@xynolog/core';
 import { APIError } from './api-error';
@@ -39,6 +39,8 @@ export interface AgentSignIn {
   baseUrl: string;
   /** The token of the agent's account at the knowledge base's issuer, which asks the issuer with the `fetch` it was made with. */
   service: ServiceToken;
+  /** The timing of the gateway's request: its deadline is the `httpRequestTimeoutMs`. */
+  timing: TransportTiming;
   /** What the gateway's request is sent with. Absent, the runtime's own `fetch`. */
   fetch?: typeof fetch;
 }
@@ -48,7 +50,8 @@ export interface AgentSignIn {
  * gateway names it by.
  *
  * One grant at the issuer and one request to the gateway, each bounded by
- * `httpRequestTimeoutMs` (protocol/specs/src/client/timing.json), and neither
+ * its `httpRequestTimeoutMs` (protocol/specs/src/client/timing.json): the
+ * grant by the service's timing, the request by `timing`. Neither is
  * made again. A sign-in that fails is the service's to start again: a starting
  * worker's patience for an issuer or a gateway still coming up is its own
  * backoff (protocol/contract/WORKER-SERVICE.md, R3), and a peer that exits
@@ -60,22 +63,23 @@ export interface AgentSignIn {
 export async function agentToken(
   opts: AgentSignIn,
 ): Promise<{ token: string; did: UserId }> {
-  const { baseUrl, service, fetch } = opts;
+  const { baseUrl, service, timing, fetch } = opts;
   const token = await service.token({ renewed: false });
-  return { token, did: await named(baseUrl, token, fetch) };
+  return { token, did: await named(baseUrl, token, timing, fetch) };
 }
 
 /** The DID the gateway names the bearer of `token` by: `GET /api/users/me`. */
 async function named(
   baseUrl: string,
   token: string,
+  timing: TransportTiming,
   fetch: typeof globalThis.fetch | undefined,
 ): Promise<UserId> {
   const { method, path } = gatewayRoutes.getCurrentUser;
   const url = `${baseUrl.replace(/\/$/, '')}${path}`;
   const unanswered = (error: unknown) => new UnansweredError(url, error);
   const { response, answer } = await withinDeadline(
-    HTTP_REQUEST_TIMEOUT_MS,
+    timing.httpRequestTimeoutMs,
     async (signal) => {
       const response = await fetchOf(fetch)(url, {
         method,

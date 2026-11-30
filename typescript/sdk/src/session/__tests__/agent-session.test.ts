@@ -37,6 +37,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { ServiceAccountCredential } from '@xynolog/core';
 import { startAgentSession, type AgentSession } from '../agent-session';
+import { DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
 
 /** The client-credentials grant, as each test scripts it: answered at once, or held open until the test answers it. */
 const grant = vi.fn<() => Response | Promise<Response>>();
@@ -91,6 +92,7 @@ function start(logger = makeLogger()) {
     baseUrl: 'http://gateway.test',
     credential,
     logger,
+    timing: DEFAULT_TRANSPORT_TIMING,
   });
 }
 
@@ -290,6 +292,7 @@ describe('startAgentSession', () => {
       credential,
       logger: makeLogger(),
       fetch: given,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     await expect(session.refresh(session.token$.getValue())).resolves.toBe(
       second,

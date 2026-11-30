@@ -49,7 +49,7 @@ only signed out: there is nothing to end, and nothing is said. A renewal that
 got no answer, whenever it is made, leaves the session no usable token and
 keeps what is kept: the next refusal renews again, and so does the session on
 its own, on the reconnect backoff (each wait a jittered share of a step that
-doubles from `RECONNECT_MS` to `MAX_RECONNECT_MS`). A renewal that could not
+doubles from its transport timing's `reconnect_ms` to `MAX_RECONNECT_MS`). A renewal that could not
 read what keeps the sign-in got no answer either.
 
 **Every renewal is handed the token it renews**: the token the session holds,
@@ -77,7 +77,7 @@ from xynolog.errors import SessionError, SignInError, TransportError, XynologErr
 from xynolog.events import Events
 from xynolog.retry import REFRESH, RetryFacts, equal_jitter
 from xynolog.state_unit import StateUnit
-from xynolog.timing import MAX_RECONNECT_MS, MIN_REFRESH_DELAY_MS, RECONNECT_MS, REFRESH_BEFORE_EXP_MS
+from xynolog.timing import MAX_RECONNECT_MS, MIN_REFRESH_DELAY_MS, REFRESH_BEFORE_EXP_MS, TransportTiming
 from xynolog.transport import ConnectionState, Transport
 from xynolog.types import KbTarget, SessionEndReason, StoredSession, UserResponse
 from xynolog.watched import Variable, Watched
@@ -317,7 +317,9 @@ class XynologSession[T: Transport](StateUnit):
     done what it does at its start. Leaving it ends the session, as `dispose`
     does, and waits for what the session was running to stop. `client` is the
     one whose transport sends its token, typed by the kind of transport that
-    is; the session does not open or close either.
+    is; the session does not open or close either. `transport_timing` is the
+    transport's: its `reconnect_ms` is the first step of the backoff between
+    renewals that got no answer.
 
     `said` is what is said of what its client keeps by whoever keeps it
     (`xynolog.http.session_from_kept`): that it could not be kept
@@ -336,6 +338,7 @@ class XynologSession[T: Transport](StateUnit):
         client: XynologClient[T],
         token: Variable[str | None],
         kept: SignInKept,
+        transport_timing: TransportTiming,
         refresh: Refresh | None = None,
         validate: Validate | None = None,
         on_auth_failed: Callable[[SessionEndReason], None] | None = None,
@@ -348,6 +351,7 @@ class XynologSession[T: Transport](StateUnit):
         self.client: Final[XynologClient[T]] = client
         self._token: Final = token
         self._kept: Final = kept
+        self._reconnect_ms: Final = transport_timing.reconnect_ms
         self._refresh: Final = refresh
         self._validate: Final = validate
         self._on_auth_failed: Final = on_auth_failed
@@ -568,15 +572,15 @@ class XynologSession[T: Transport](StateUnit):
     async def _renew_when_unanswered(self) -> None:
         """After a renewal that got no answer, renew again on the reconnect backoff.
 
-        Each wait is the equal jitter of its step, the step `RECONNECT_MS`
-        doubling to `MAX_RECONNECT_MS`. It ends when a renewal is made or
+        Each wait is the equal jitter of its step, the step the transport
+        timing's `reconnect_ms` doubling to `MAX_RECONNECT_MS`. It ends when a renewal is made or
         refused, when a token arrives some other way, and when the session
         ends. A renewal made while nobody has said who the session's token
         is asks the gateway once, as the start would have.
         """
         while True:
             await self._unanswered.wait()
-            step = RECONNECT_MS
+            step = self._reconnect_ms
             while self._unanswered.is_set():
                 await asyncio.sleep(equal_jitter(step) / 1000)
                 if self._token.value is not None:

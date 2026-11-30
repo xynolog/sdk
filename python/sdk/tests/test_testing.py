@@ -74,6 +74,8 @@ from xynolog.types import (
 
 RESOURCE, OTHER = ResourceId("res-1"), ResourceId("res-2")
 ASKED: JsonObject = {"resourceId": "res-1"}
+WITHIN_MS = ClientTiming().bus_request_timeout_ms
+"""How long a request by name has here: the table's, as a client keeps it."""
 ASK = "browse:resource-requested"
 DESCRIBED: JsonObject = {"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "representations": []}
 GATHERED: JsonObject = {"focus": {"kind": "resource", "resource": DESCRIBED}, "graph": {"nodes": [], "edges": []}, "metadata": {}}
@@ -118,9 +120,11 @@ def test_a_request_is_answered_with_what_was_queued_for_its_operation_one_each_i
         transport.queue_reply("mark:delete", [{"annotationId": "ann-1"}])
         assert await asked(transport) == {"n": 1}
         # A reply that carries no response.
-        assert await soon(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED)) == {}
+        assert await soon(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS)) == {}
         assert await asked(transport) == {"n": 3}
-        assert (await soon(request(transport, MARK_DELETE, {"annotationId": "ann-1"}))) == {"response": {"annotationId": "ann-1"}}
+        assert (await soon(request(transport, MARK_DELETE, {"annotationId": "ann-1"}, timeout_ms=WITHIN_MS))) == {
+            "response": {"annotationId": "ann-1"}
+        }
         assert transport.pending_replies == []
         await transport.close()
 
@@ -158,7 +162,7 @@ def test_what_no_queued_response_answers_the_transports_own_gateway_does() -> No
         transport.queue_reply(ASK, [{"queued": True}])
         assert await asked(transport) == {"queued": True}
         assert await asked(transport) == {"for": ASK}
-        assert await soon(request(transport, MARK_DELETE, {"annotationId": "ann-1"})) == {}
+        assert await soon(request(transport, MARK_DELETE, {"annotationId": "ann-1"}, timeout_ms=WITHIN_MS)) == {}
         # Asked only for what nothing was queued for.
         assert said == [(ASK, ASKED), ("mark:delete", {"annotationId": "ann-1"})]
         await transport.close()
@@ -172,18 +176,39 @@ def test_a_reply_that_names_what_it_answers_for_names_what_its_request_named() -
     async def scenario() -> None:
         transport = FaultyTransport(channels=BRIDGED_CHANNELS, make_response=lambda operation, _: {"for": operation})
         transport.queue_reply("gather:resource-requested", [{"queued": True}])
-        gathered = await soon(request(transport, GATHER_RESOURCE_REQUESTED, {"resourceId": "res-1", "options": {}}))
+        gathered = await soon(
+            request(
+                transport,
+                GATHER_RESOURCE_REQUESTED,
+                {"resourceId": "res-1", "options": {}},
+                timeout_ms=WITHIN_MS,
+            )
+        )
         assert gathered == {"resourceId": "res-1", "response": {"queued": True}}
         # So does a reply the transport's own gateway makes, and each of the other two that names what it answers for.
-        around = await soon(request(transport, GATHER_REQUESTED, {"annotationId": "ann-1", "resourceId": "res-1"}))
+        around = await soon(
+            request(
+                transport,
+                GATHER_REQUESTED,
+                {"annotationId": "ann-1", "resourceId": "res-1"},
+                timeout_ms=WITHIN_MS,
+            )
+        )
         assert around == {"annotationId": "ann-1", "response": {"for": "gather:requested"}}
-        found = await soon(request(transport, MATCH_SEARCH_REQUESTED, {"resourceId": "res-1", "referenceId": "ann-1", "context": {}}))
+        found = await soon(
+            request(
+                transport,
+                MATCH_SEARCH_REQUESTED,
+                {"resourceId": "res-1", "referenceId": "ann-1", "context": {}},
+                timeout_ms=WITHIN_MS,
+            )
+        )
         assert found == {"referenceId": "ann-1", "response": {"for": "match:search-requested"}}
         # A reply that names nothing is its response and no more.
-        assert await soon(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED)) == {"response": {"for": ASK}}
+        assert await soon(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS)) == {"response": {"for": ASK}}
         # A request that does not state what its reply names cannot be answered, and that is said.
         with pytest.raises(TransportError, match='the reply to gather:resource-requested names "resourceId"'):
-            await soon(request(transport, GATHER_RESOURCE_REQUESTED, {"options": {}}))
+            await soon(request(transport, GATHER_RESOURCE_REQUESTED, {"options": {}}, timeout_ms=WITHIN_MS))
         await transport.close()
 
         # So a client's own call is answered by what a test queued, with nothing delivered by hand.
@@ -210,7 +235,7 @@ def test_each_request_in_turn_meets_the_next_action_of_the_schedule_and_the_sche
         assert lost.value.code == "bus.timeout"
 
         # Its reply is delivered after that long, and not before.
-        waiting = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED))
+        waiting = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         await pass_time(0.15, step=0.05)
         assert not waiting.done()
         await pass_time(0.1, step=0.05)
@@ -274,7 +299,7 @@ def test_a_request_the_gateway_refuses_is_answered_on_its_failure_channel_before
 def test_what_is_only_sent_is_delivered_to_whoever_listens_and_into_a_clients_bus() -> None:
     async def scenario() -> None:
         transport = FaultyTransport(channels=(*BRIDGED_CHANNELS, ASK))
-        client = XynologClient(transport, InMemoryContent(), StubGateway())
+        client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
         heard = transport.frames("beckon:focus")
         on_the_bus = client.bus.frames(BECKON_FOCUS)
         # One subscriber reached: this transport delivers what is emitted through it on a channel its stream names.
@@ -318,11 +343,18 @@ def test_the_log_holds_each_request_as_it_was_sent_and_a_request_made_again_unde
     async def scenario() -> None:
         transport = FaultyTransport(channels=BRIDGED_CHANNELS, make_response=lambda operation, payload: None)
         payload: JsonObject = {"resourceId": "res-1", "_trace": "t-1", "_userId": "did:web:example.org:users:alice"}
-        await soon(request(transport, BROWSE_RESOURCE_REQUESTED, payload))
+        await soon(request(transport, BROWSE_RESOURCE_REQUESTED, payload, timeout_ms=WITHIN_MS))
         # Changed by its caller afterwards, what was sent is still what was sent.
         payload["resourceId"] = "res-9"
-        await soon(request(transport, BROWSE_RESOURCE_REQUESTED, {"_trace": "t-2", "resourceId": "res-1"}))
-        await soon(request(transport, BROWSE_RESOURCE_REQUESTED, {"resourceId": "res-2"}))
+        await soon(
+            request(
+                transport,
+                BROWSE_RESOURCE_REQUESTED,
+                {"_trace": "t-2", "resourceId": "res-1"},
+                timeout_ms=WITHIN_MS,
+            )
+        )
+        await soon(request(transport, BROWSE_RESOURCE_REQUESTED, {"resourceId": "res-2"}, timeout_ms=WITHIN_MS))
         first, again, other = transport.request_log
         assert isinstance(first, RequestLogEntry)
         assert (first.channel, first.action, first.payload["resourceId"]) == (ASK, Deliver(), "res-1")
@@ -354,7 +386,7 @@ def test_a_test_says_what_the_wire_does_its_state_its_failures_and_what_it_carri
 
         # A frame delivered as if the bus had carried it reaches the request that awaits it.
         dropping = FaultyTransport([DropReply()], channels=BRIDGED_CHANNELS, make_response=lambda operation, payload: None)
-        asking = asyncio.ensure_future(request(dropping, BROWSE_RESOURCE_REQUESTED, ASKED))
+        asking = asyncio.ensure_future(request(dropping, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         await turns()
         (correlation_id,) = dropping.pending_replies
         assert correlation_id == dropping.request_log[0].correlation_id
@@ -431,8 +463,8 @@ def test_a_closed_transport_has_ended_everything_and_does_nothing_more() -> None
         failures = transport.failures()
         states = aiter(transport.state)
         assert await soon(anext(states)) == "open"
-        delayed = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED))
-        unanswered = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED))
+        delayed = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
+        unanswered = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         await turns()
         assert len(transport.emitted) == 2
 

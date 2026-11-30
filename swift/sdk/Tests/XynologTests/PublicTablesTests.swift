@@ -22,9 +22,9 @@ import Xynolog
 }
 
 @Test func theTimingsAreProtocolsOwn() {
-  #expect(Timings.reconnectMs > 0)
-  #expect(Timings.emitRetry.attempts > 0)
-  #expect(Timings.emitRetry.initialDelayMs <= Timings.emitRetry.maxDelayMs)
+  #expect(Timings.maxReconnectMs > 0)
+  #expect(Timings.refreshRetry.attempts > 0)
+  #expect(Timings.refreshRetry.initialDelayMs <= Timings.refreshRetry.maxDelayMs)
 }
 
 @Test func theGatewaysRoutesAreItsMethodsAndPaths() {
@@ -92,7 +92,7 @@ private final class Answering: Transport {
   let operation = Operations.browseKbRequested
   let (stream, feed) = AsyncThrowingStream<Carried, any Error>.makeStream()
   let transport = Answering(Events(stream, stop: { feed.finish() }))
-  let bus = Bus(transport)
+  let bus = Bus(transport, timing: ClientTiming())
   var requests = try await bus.frames(operation.request).makeAsyncIterator()
   feed.yield(
     .frame(ReceivedFrame(channel: operation.request.name, correlationId: "c-1", payload: [:])))

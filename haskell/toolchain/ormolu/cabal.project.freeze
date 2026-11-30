@@ -69,6 +69,6 @@ constraints: any.Cabal-syntax ==3.16.1.0,
              any.unix ==2.8.7.0,
              any.unliftio ==0.2.25.1,
              any.unliftio-core ==0.2.1.0,
-             any.unordered-containers ==0.2.21,
+             any.unordered-containers ==0.2.21.1,
              unordered-containers -debug
-index-state: hackage.haskell.org 2026-11-17T20:18:27Z
+index-state: hackage.haskell.org 2026-11-30T10:14:00Z

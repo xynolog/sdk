@@ -23,7 +23,10 @@ import { BRIDGED_CHANNELS } from '../bridging';
 import { EventBus } from '../event-bus';
 import { XynologError } from '../errors';
 import { FaultyTransport } from '../faulty-transport';
-import { ERRORS_KEPT_FOR_FIRST_READER_COUNT } from '../client-timing';
+import {
+  ERRORS_KEPT_FOR_FIRST_READER_COUNT,
+  DEFAULT_CLIENT_TIMING,
+} from '../client-timing';
 import {
   annotationId,
   resourceId,
@@ -55,9 +58,9 @@ describe('FaultyTransport.queueReply', () => {
     transport.queueReply(OP, pageOf(1));
     transport.queueReply(OP, pageOf(2));
 
-    const r1 = await new Bus(transport).request(OP, {});
-    const r2 = await new Bus(transport).request(OP, {});
-    const r3 = await new Bus(transport).request(OP, {});
+    const r1 = await new Bus(transport, DEFAULT_CLIENT_TIMING).request(OP, {});
+    const r2 = await new Bus(transport, DEFAULT_CLIENT_TIMING).request(OP, {});
+    const r3 = await new Bus(transport, DEFAULT_CLIENT_TIMING).request(OP, {});
 
     expect(r1.response.total).toBe(1);
     expect(r2.response.total).toBe(2);
@@ -77,8 +80,8 @@ describe('FaultyTransport.queueReply', () => {
 
     // Bus.request takes the first matching reply; the duplicate is ignored by
     // correlation machinery, but it must NOT have consumed a second entry.
-    const r1 = await new Bus(transport).request(OP, {});
-    const r2 = await new Bus(transport).request(OP, {});
+    const r1 = await new Bus(transport, DEFAULT_CLIENT_TIMING).request(OP, {});
+    const r2 = await new Bus(transport, DEFAULT_CLIENT_TIMING).request(OP, {});
 
     expect(r1.response.total).toBe(1);
     expect(r2.response.total).toBe(2);
@@ -96,11 +99,17 @@ describe('FaultyTransport.queueReply', () => {
     transport.queueReply(OP, pageOf(2));
 
     // First request: reply dropped → bus.timeout at the small budget.
-    await expect(new Bus(transport).request(OP, {}, 40)).rejects.toMatchObject({
+    await expect(
+      new Bus(transport, DEFAULT_CLIENT_TIMING).request(OP, {}, 40),
+    ).rejects.toMatchObject({
       code: 'bus.timeout',
     });
     // Second request (a B14-shaped retry) sees the NEXT page, not a replay.
-    const r2 = await new Bus(transport).request(OP, {}, 1_000);
+    const r2 = await new Bus(transport, DEFAULT_CLIENT_TIMING).request(
+      OP,
+      {},
+      1_000,
+    );
     expect(r2.response.total).toBe(2);
 
     transport.dispose();
@@ -113,7 +122,11 @@ describe('FaultyTransport.queueReply', () => {
     });
     transport.state$.next('connecting');
 
-    const promise = new Bus(transport).request(OP, {}, 5_000);
+    const promise = new Bus(transport, DEFAULT_CLIENT_TIMING).request(
+      OP,
+      {},
+      5_000,
+    );
     await new Promise((r) => setTimeout(r, 20));
     // The gate held the emit: the gateway saw nothing.
     expect(transport.requestLog).toHaveLength(0);
@@ -145,7 +158,7 @@ describe('a reply that names what it answers for', () => {
     const heard = transport
       .frames(BUS_OPERATIONS[op].result)
       .subscribe((frame) => replies.push(frame.payload));
-    await new Bus(transport).request(op, request, 1_000);
+    await new Bus(transport, DEFAULT_CLIENT_TIMING).request(op, request, 1_000);
     heard.unsubscribe();
     return replies;
   }
@@ -233,7 +246,7 @@ describe('a reply that names what it answers for', () => {
     transport.queueReply('gather:resource-requested', 'scripted');
 
     await expect(
-      new Bus(transport).request(
+      new Bus(transport, DEFAULT_CLIENT_TIMING).request(
         'gather:resource-requested',
         // @ts-expect-error the request leaves out the resourceId its reply names
         { options: {} },
@@ -261,12 +274,16 @@ describe('requestLog payloads', () => {
       makeResponse: () => pageOf(0),
     });
 
-    await new Bus(transport).request(
+    await new Bus(transport, DEFAULT_CLIENT_TIMING).request(
       OP,
       { limit: 10, entityType: 'Concept' },
       5_000,
     );
-    await new Bus(transport).request(OP, { limit: 25 }, 5_000);
+    await new Bus(transport, DEFAULT_CLIENT_TIMING).request(
+      OP,
+      { limit: 25 },
+      5_000,
+    );
 
     expect(transport.requestLog).toHaveLength(2);
     expect(transport.requestLog[0]!.payload).toMatchObject({
@@ -292,7 +309,7 @@ describe('requestLog payloads', () => {
     });
 
     const payload: Record<string, unknown> = { limit: 10 };
-    await new Bus(transport).request(OP, payload, 5_000);
+    await new Bus(transport, DEFAULT_CLIENT_TIMING).request(OP, payload, 5_000);
     payload.limit = 999;
 
     expect(transport.requestLog[0]!.payload.limit).toBe(10);
@@ -308,7 +325,7 @@ describe('requestLog payloads', () => {
     });
 
     await expect(
-      new Bus(transport).request(OP, { limit: 3 }, 50),
+      new Bus(transport, DEFAULT_CLIENT_TIMING).request(OP, { limit: 3 }, 50),
     ).rejects.toThrow();
 
     // reject-emit never reached the gateway, but the ATTEMPT is what a
@@ -424,7 +441,11 @@ describe('what a reader is given', () => {
     });
     const echoes = collect(transport.frames(OP));
 
-    await new Bus(transport).request(OP, { limit: 1 }, 1_000);
+    await new Bus(transport, DEFAULT_CLIENT_TIMING).request(
+      OP,
+      { limit: 1 },
+      1_000,
+    );
 
     expect(echoes.map((frame) => frame.payload)).toMatchObject([{ limit: 1 }]);
     transport.dispose();

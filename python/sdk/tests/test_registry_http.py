@@ -38,6 +38,7 @@ from xynolog.session import XynologSession
 from xynolog.storage import MemoryStorage, SessionStorage
 from xynolog.storage_keys import last_event_id_key, person_key
 from xynolog.stored import PENDING_AUTHORIZATION_KEY
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Transport
 from xynolog.types import CacheStateReady, HttpEndpoint, KnowledgeBase, LocalEndpoint, PendingAuthorization, StoredSession
 from xynolog.watched import reached
@@ -127,7 +128,11 @@ def query(address: str) -> dict[str, str]:
 
 
 def browser_over(storage: SessionStorage) -> XynologBrowser:
-    return XynologBrowser(XynologBrowserConfig(storage=storage, session_factory=HttpSessionFactory()))
+    return XynologBrowser(
+        XynologBrowserConfig(
+            storage=storage, session_factory=HttpSessionFactory(client_timing=ClientTiming(), transport_timing=TransportTiming())
+        )
+    )
 
 
 async def live(browser: XynologBrowser) -> XynologSession[Transport]:
@@ -148,7 +153,7 @@ async def until(what: str, seen: Callable[[], bool]) -> None:
 
 async def sent_back(gateway: GatewayServer, browser: XynologBrowser, options: BeginAuthorizationOptions) -> str:
     """Begin a sign-in through the registry, and give the address the issuer would send the person back to."""
-    address = await soon(begin_sign_in(browser, options))
+    address = await soon(begin_sign_in(browser, options, timing=TransportTiming()))
     return f"{REDIRECT}?state={query(address)['state']}&code=the-code"
 
 
@@ -330,7 +335,14 @@ def test_a_registrys_sign_in_registers_the_knowledge_base_under_what_it_says_it_
                     expected_did="did:web:example.org:another",
                     expected_name="Another",
                 )
-                outcome = await soon(complete_sign_in(browser, await sent_back(gateway, browser, options)))
+                outcome = await soon(
+                    complete_sign_in(
+                        browser,
+                        await sent_back(gateway, browser, options),
+                        client_timing=ClientTiming(),
+                        transport_timing=TransportTiming(),
+                    )
+                )
 
                 assert (outcome.kb.did, outcome.kb.label, outcome.kb.endpoint) == (DID_A, "KB A", endpoint_of(gateway))
                 assert outcome.kb.last_read is not None
@@ -366,7 +378,14 @@ def test_a_knowledge_base_that_cannot_say_who_it_is_is_not_registered() -> None:
                 describing.describes = None
                 granting(gateway, (token(3600, 1), "r"))
                 with pytest.raises(IdentityUnverifiableError) as unreported:
-                    await soon(complete_sign_in(browser, await sent_back(gateway, browser, options)))
+                    await soon(
+                        complete_sign_in(
+                            browser,
+                            await sent_back(gateway, browser, options),
+                            client_timing=ClientTiming(),
+                            transport_timing=TransportTiming(),
+                        )
+                    )
                 assert unreported.value.code == "not-reported"
 
                 # An emit the gateway refuses reaches nobody to ask.
@@ -374,7 +393,14 @@ def test_a_knowledge_base_that_cannot_say_who_it_is_is_not_registered() -> None:
                 gateway.scripted[("POST", "/bus/emit")] = [REFUSED]
                 granting(gateway, (token(3600, 2), "r"))
                 with pytest.raises(IdentityUnverifiableError) as unreached:
-                    await soon(complete_sign_in(browser, await sent_back(gateway, browser, options)))
+                    await soon(
+                        complete_sign_in(
+                            browser,
+                            await sent_back(gateway, browser, options),
+                            client_timing=ClientTiming(),
+                            transport_timing=TransportTiming(),
+                        )
+                    )
                 assert unreached.value.code == "unreachable"
 
                 assert (browser.kbs.value, browser.active_kb_id.value) == ((), None)
@@ -390,7 +416,14 @@ def test_a_callback_that_is_not_the_pending_sign_ins_registers_nothing() -> None
                 await sent_back(gateway, browser, BeginAuthorizationOptions(target=endpoint_of(gateway), redirect_uri=REDIRECT))
 
                 with pytest.raises(SignInError) as refused:
-                    await soon(complete_sign_in(browser, f"{REDIRECT}?state=another&code=the-code"))
+                    await soon(
+                        complete_sign_in(
+                            browser,
+                            f"{REDIRECT}?state=another&code=the-code",
+                            client_timing=ClientTiming(),
+                            transport_timing=TransportTiming(),
+                        )
+                    )
 
                 assert (refused.value.code, refused.value.message) == (
                     "state",
@@ -409,7 +442,9 @@ def test_asked_with_a_token_the_knowledge_base_says_who_it_is() -> None:
             Describing(gateway)
             asking = token(3600, 1)
 
-            identity = await soon(describe_connection(endpoint_of(gateway), asking))
+            identity = await soon(
+                describe_connection(endpoint_of(gateway), asking, client_timing=ClientTiming(), transport_timing=TransportTiming())
+            )
 
             assert identity.did == DID_A
             assert (identity.description.name, identity.description.git_branch) == ("KB A", "main")
@@ -424,7 +459,7 @@ def test_a_knowledge_base_at_a_host_that_is_no_hosts_name_is_not_asked_who_it_is
     async def scenario() -> None:
         nowhere = HttpEndpoint(kind="http", host="evil.example/x", port=4000, protocol="https")
         with pytest.raises(IdentityUnverifiableError) as refused:
-            await describe_connection(nowhere, token(3600, 1))
+            await describe_connection(nowhere, token(3600, 1), client_timing=ClientTiming(), transport_timing=TransportTiming())
         assert (refused.value.code, refused.value.message) == ("unreachable", 'Invalid KB hostname: "evil.example/x"')
 
     run(scenario())
@@ -438,13 +473,15 @@ def test_a_registry_given_a_client_signs_in_holds_its_session_and_signs_out_thro
             Describing(gateway)
             gateway.answers[REVOKE] = {}
             granting(gateway, (token(3600, 1), "a-refresh-token"))
-            factory = HttpSessionFactory(http=http)
+            factory = HttpSessionFactory(http=http, client_timing=ClientTiming(), transport_timing=TransportTiming())
 
             async with XynologBrowser(XynologBrowserConfig(storage=MemoryStorage(), session_factory=factory)) as browser:
                 options = BeginAuthorizationOptions(target=endpoint_of(gateway), redirect_uri=REDIRECT)
-                address = await soon(begin_sign_in(browser, options, http=http))
+                address = await soon(begin_sign_in(browser, options, http=http, timing=TransportTiming()))
                 callback = f"{REDIRECT}?state={query(address)['state']}&code=the-code"
-                outcome = await soon(complete_sign_in(browser, callback, http=http))
+                outcome = await soon(
+                    complete_sign_in(browser, callback, http=http, client_timing=ClientTiming(), transport_timing=TransportTiming())
+                )
                 await live(browser)
                 await soon(browser.sign_out(outcome.kb.id))
                 await soon(gateway.arrived("POST", REVOKE))
@@ -468,7 +505,11 @@ def pending_in(storage: SessionStorage) -> PendingAuthorization | None:
 
 async def begun(gateway: GatewayServer, storage: SessionStorage) -> PendingAuthorization:
     """A sign-in begun at the gateway, as `storage` remembers it."""
-    await soon(begin_authorization(BeginAuthorizationOptions(target=endpoint_of(gateway), redirect_uri=REDIRECT), storage))
+    await soon(
+        begin_authorization(
+            BeginAuthorizationOptions(target=endpoint_of(gateway), redirect_uri=REDIRECT), storage, timing=TransportTiming()
+        )
+    )
     record = pending_in(storage)
     assert record is not None
     return record
@@ -494,6 +535,7 @@ def test_beginning_a_sign_in_remembers_it_and_builds_the_url_around_what_it_reme
                         expected_name="KB A",
                     ),
                     storage,
+                    timing=TransportTiming(),
                 )
             )
 
@@ -525,7 +567,11 @@ def test_what_a_sign_in_begun_was_not_told_is_not_kept() -> None:
         async with GatewayServer() as gateway:
             trusting(gateway)
             storage = MemoryStorage()
-            await soon(begin_authorization(BeginAuthorizationOptions(target=endpoint_of(gateway), redirect_uri=REDIRECT), storage))
+            await soon(
+                begin_authorization(
+                    BeginAuthorizationOptions(target=endpoint_of(gateway), redirect_uri=REDIRECT), storage, timing=TransportTiming()
+                )
+            )
             kept = storage.get(PENDING_AUTHORIZATION_KEY)
             assert kept is not None
             record = _JSON.validate_json(kept)
@@ -546,7 +592,9 @@ def test_an_issuers_authorization_address_that_already_asks_something_keeps_it()
             gateway.answers[CONFIGURATION] = {**gateway.answers[CONFIGURATION], "authorization_endpoint": asking}
 
             address = await soon(
-                begin_authorization(BeginAuthorizationOptions(target=endpoint_of(gateway), redirect_uri=REDIRECT), MemoryStorage())
+                begin_authorization(
+                    BeginAuthorizationOptions(target=endpoint_of(gateway), redirect_uri=REDIRECT), MemoryStorage(), timing=TransportTiming()
+                )
             )
 
             assert address.startswith(f"{asking}&")
@@ -561,7 +609,7 @@ def test_a_sign_in_to_a_host_that_is_no_hosts_name_asks_nobody_and_remembers_not
         storage = MemoryStorage()
         nowhere = HttpEndpoint(kind="http", host="evil.example/x", port=4000, protocol="https")
         with pytest.raises(SignInError) as refused:
-            await begin_authorization(BeginAuthorizationOptions(target=nowhere, redirect_uri=REDIRECT), storage)
+            await begin_authorization(BeginAuthorizationOptions(target=nowhere, redirect_uri=REDIRECT), storage, timing=TransportTiming())
         assert (refused.value.code, refused.value.message) == ("discovery", 'Invalid KB hostname: "evil.example/x"')
         assert pending_in(storage) is None
 
@@ -577,7 +625,7 @@ def test_completing_a_sign_in_exchanges_the_code_with_its_verifier_once() -> Non
             granting(gateway, ("an-access-token", "a-refresh-token"))
             callback = f"{REDIRECT}?state={record.state}&code=the-code"
 
-            completed, tokens = await soon(complete_authorization(callback, storage))
+            completed, tokens = await soon(complete_authorization(callback, storage, timing=TransportTiming()))
 
             assert completed == record
             assert tokens == IssuedTokens(access="an-access-token", refresh="a-refresh-token")
@@ -593,7 +641,7 @@ def test_completing_a_sign_in_exchanges_the_code_with_its_verifier_once() -> Non
             # The pending record is gone: the same callback again completes nothing.
             assert pending_in(storage) is None
             with pytest.raises(SignInError) as replayed:
-                await soon(complete_authorization(callback, storage))
+                await soon(complete_authorization(callback, storage, timing=TransportTiming()))
             assert replayed.value.code == "no-pending"
             assert len(gateway.of("POST", TOKEN)) == 1
 
@@ -618,7 +666,7 @@ def test_a_response_that_is_not_the_pending_sign_ins_is_refused_and_nothing_is_e
             await begun(gateway, storage)
 
             with pytest.raises(SignInError) as refused:
-                await soon(complete_authorization(f"{REDIRECT}?{response}", storage))
+                await soon(complete_authorization(f"{REDIRECT}?{response}", storage, timing=TransportTiming()))
 
             assert (refused.value.code, refused.value.message) == (code, message)
             # Refused by what came back, not by the issuer: no status, as though the issuer had answered.
@@ -638,7 +686,7 @@ def test_a_response_that_carries_no_code_or_is_no_url_is_refused_and_nothing_is_
 
             record = await begun(gateway, storage)
             with pytest.raises(SignInError) as without_a_code:
-                await soon(complete_authorization(f"{REDIRECT}?state={record.state}", storage))
+                await soon(complete_authorization(f"{REDIRECT}?state={record.state}", storage, timing=TransportTiming()))
             assert (without_a_code.value.code, without_a_code.value.message) == (
                 "exchange",
                 "The sign-in response carries no authorization code",
@@ -646,7 +694,7 @@ def test_a_response_that_carries_no_code_or_is_no_url_is_refused_and_nothing_is_
 
             record = await begun(gateway, storage)
             with pytest.raises(SignInError) as relative:
-                await soon(complete_authorization(f"/callback?state={record.state}&code=the-code", storage))
+                await soon(complete_authorization(f"/callback?state={record.state}&code=the-code", storage, timing=TransportTiming()))
             assert relative.value.code == "exchange"
             assert relative.value.message.startswith("The sign-in response is not a URL")
 
@@ -660,7 +708,7 @@ def test_what_is_pending_and_does_not_read_as_a_sign_in_is_no_sign_in_and_is_tak
         storage = MemoryStorage()
         storage.set(PENDING_AUTHORIZATION_KEY, '{"state":"s"}')
         with pytest.raises(SignInError) as refused:
-            await complete_authorization(f"{REDIRECT}?state=s&code=the-code", storage)
+            await complete_authorization(f"{REDIRECT}?state=s&code=the-code", storage, timing=TransportTiming())
         assert (refused.value.code, refused.value.message) == ("no-pending", "No sign-in is pending here")
         assert storage.get(PENDING_AUTHORIZATION_KEY) is None
 
@@ -689,7 +737,7 @@ def test_what_is_pending_with_a_null_where_a_sign_in_allows_none_is_no_sign_in_a
             ),
         )
         with pytest.raises(SignInError) as refused:
-            await complete_authorization(f"{REDIRECT}?state=s&code=the-code", storage)
+            await complete_authorization(f"{REDIRECT}?state=s&code=the-code", storage, timing=TransportTiming())
         assert refused.value.code == "no-pending"
         assert storage.get(PENDING_AUTHORIZATION_KEY) is None
 
@@ -705,7 +753,7 @@ def test_a_token_endpoint_that_refuses_the_code_says_what_it_said_and_the_status
             gateway.scripted[("POST", TOKEN)] = [says({"error": "invalid_grant", "error_description": "Code not valid"}, 400)]
 
             with pytest.raises(SignInError) as refused:
-                await soon(complete_authorization(f"{REDIRECT}?state={record.state}&code=the-code", storage))
+                await soon(complete_authorization(f"{REDIRECT}?state={record.state}&code=the-code", storage, timing=TransportTiming()))
 
             assert (refused.value.code, refused.value.status) == ("exchange", 400)
             assert refused.value.message == "The issuer refused the token request (invalid_grant: Code not valid)"
@@ -722,7 +770,7 @@ def test_a_token_endpoint_that_issues_no_refresh_token_is_refused() -> None:
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": "an-access-token", "token_type": "Bearer", "expires_in": 3600})]
 
             with pytest.raises(SignInError) as refused:
-                await soon(complete_authorization(f"{REDIRECT}?state={record.state}&code=the-code", storage))
+                await soon(complete_authorization(f"{REDIRECT}?state={record.state}&code=the-code", storage, timing=TransportTiming()))
 
             assert refused.value.code == "exchange"
             assert "no refresh token" in refused.value.message

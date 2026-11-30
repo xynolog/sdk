@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import xynolog.Timings
+import xynolog.TransportTiming
 import xynolog.bus.UNDECODED
 import xynolog.bus.faultIn
 import xynolog.bus.said
@@ -131,12 +132,14 @@ private fun proof(credential: Credential, tokenEndpoint: String): List<Pair<Stri
  * it is kept until it is due for renewal by the schedule every Xynolog client
  * keeps, half its lifetime before it expires and at most
  * `refreshBeforeExpMs`. A service reaches another as itself with this token.
- * Its issuer is asked with `http`. A failure names the issuer and the client,
- * and never the secret or the key. How long a token is held is measured by
- * `clock`, and a future runs on `context`.
+ * Its issuer is asked with `http`, each request within `timing`'s request
+ * deadline. A failure names the issuer and the client, and never the secret
+ * or the key. How long a token is held is measured by `clock`, and a future
+ * runs on `context`.
  */
 public class ServiceToken @JvmOverloads constructor(
     private val credential: Credential,
+    private val timing: TransportTiming,
     private val http: HttpClient = ownHttp,
     private val context: CoroutineContext = Dispatchers.Default,
     private val clock: TimeSource = TimeSource.Monotonic,
@@ -154,10 +157,10 @@ public class ServiceToken @JvmOverloads constructor(
         val url = "${if (issuer.endsWith('/')) issuer else "$issuer/"}.well-known/openid-configuration"
         val request = HttpRequest.newBuilder(URI.create(url)).GET().build()
         val response = try {
-            withTimeoutOrNull(Timings.HTTP_REQUEST_TIMEOUT_MS) { http.exchange(request, HttpResponse.BodyHandlers.ofString()) }
+            withTimeoutOrNull(timing.httpRequestTimeoutMs) { http.exchange(request, HttpResponse.BodyHandlers.ofString()) }
         } catch (error: IOException) {
             throw SignInError(SignInErrorCode.Discovery, "OIDC discovery for $issuer got no answer: ${error.message ?: error::class.simpleName}")
-        } ?: throw SignInError(SignInErrorCode.Discovery, "OIDC discovery for $issuer got no answer within ${Timings.HTTP_REQUEST_TIMEOUT_MS}ms")
+        } ?: throw SignInError(SignInErrorCode.Discovery, "OIDC discovery for $issuer got no answer within ${timing.httpRequestTimeoutMs}ms")
         val status = response.statusCode()
         if (status !in 200..299) throw SignInError(SignInErrorCode.Discovery, "OIDC discovery for $issuer failed: HTTP $status from $url", status)
         val found = Answer(status, objectIn(response.body())).text("token_endpoint")
@@ -181,7 +184,7 @@ public class ServiceToken @JvmOverloads constructor(
         val clientId = credential.clientId
         val endpoint = endpoint()
         val answer = try {
-            postForm(endpoint, proof(credential, endpoint), http)
+            postForm(endpoint, proof(credential, endpoint), timing, http)
         } catch (_: SignInError) {
             throw SignInError(SignInErrorCode.Exchange, "Client-credentials grant for $clientId at $issuer got no answer")
         }
@@ -217,14 +220,15 @@ private fun transient(error: XynologError): Boolean = REFRESH.retryable(RetryFac
  * an agent whose renewal fails keeps the token it has and tries again, so a
  * process holding a token that still works does not stop over one bad round
  * trip. `signIn` signs it in, and it is kept signed in until `close`. The
- * gateway is asked who the agent is with `http`; its issuer is asked with the
- * client `service` was given. Its renewals run on `context`, under the job
- * `context` has when it has one, by `service`'s clock, and each retry's
- * jitter is drawn from `random`.
+ * gateway is asked who the agent is with `http`, within `timing`'s request
+ * deadline; its issuer is asked as `service` asks it. Its renewals run on
+ * `context`, under the job `context` has when it has one, by `service`'s
+ * clock, and each retry's jitter is drawn from `random`.
  */
 public class AgentToken @JvmOverloads constructor(
     gateway: String,
     private val service: ServiceToken,
+    private val timing: TransportTiming,
     private val http: HttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
     private val random: Random = Random.Default,
@@ -332,10 +336,10 @@ public class AgentToken @JvmOverloads constructor(
             .header("Authorization", "Bearer $token")
             .build()
         val response = try {
-            withTimeoutOrNull(Timings.HTTP_REQUEST_TIMEOUT_MS) { http.exchange(request, HttpResponse.BodyHandlers.ofByteArray()) }
+            withTimeoutOrNull(timing.httpRequestTimeoutMs) { http.exchange(request, HttpResponse.BodyHandlers.ofByteArray()) }
         } catch (error: IOException) {
             throw TransportError.withoutResponse("$url got no answer: ${error.message ?: error::class.simpleName}")
-        } ?: throw TransportError.withoutResponse("$url got no answer within ${Timings.HTTP_REQUEST_TIMEOUT_MS}ms")
+        } ?: throw TransportError.withoutResponse("$url got no answer within ${timing.httpRequestTimeoutMs}ms")
         val status = response.statusCode()
         if (status !in 200..299) {
             throw refusal("the gateway refused the agent's token (HTTP $status)", status, response.body(), retryAfterMs(response.headers().firstValue(RETRY_AFTER).orElse(null)))

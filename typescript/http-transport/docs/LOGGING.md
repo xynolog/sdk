@@ -8,7 +8,7 @@ Pass a `logger` in `HttpTransportConfig` and the transport logs its plain reques
 
 ```typescript
 import { HttpTransport } from '@xynolog/http-transport';
-import { BRIDGED_CHANNELS, baseUrl, type Logger } from '@xynolog/core';
+import { BRIDGED_CHANNELS, DEFAULT_TRANSPORT_TIMING, baseUrl, type Logger } from '@xynolog/core';
 
 const logger: Logger = {
   debug: (message, fields) => console.debug(message, fields),
@@ -18,7 +18,12 @@ const logger: Logger = {
   child: () => logger,
 };
 
-const transport = new HttpTransport({ baseUrl: baseUrl('http://localhost:4000'), channels: BRIDGED_CHANNELS, logger });
+const transport = new HttpTransport({
+  baseUrl: baseUrl('http://localhost:4000'),
+  channels: BRIDGED_CHANNELS,
+  timing: DEFAULT_TRANSPORT_TIMING,
+  logger,
+});
 ```
 
 ## What it logs

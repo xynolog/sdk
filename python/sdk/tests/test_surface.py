@@ -39,6 +39,7 @@ from xynolog.testing import (
     PutBinary,
     StubGateway,
 )
+from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
 
 TABLE = read(SPEC / "client/surface.json")
@@ -131,7 +132,7 @@ class World:
         self.transport = FaultyTransport(channels=(*BRIDGED_CHANNELS, *JOB_CLAIM_CHANNELS))
         self.content = InMemoryContent()
         self.gateway = StubGateway()
-        self.client: Client = XynologClient(self.transport, self.content, self.gateway)
+        self.client: Client = XynologClient(self.transport, self.content, self.gateway, timing=ClientTiming())
         self.calls: list[asyncio.Task[object]] = []
 
     def call(self, namespace: str, method: str, args: Args) -> None:
