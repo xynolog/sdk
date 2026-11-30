@@ -15,7 +15,7 @@ _JSON = TypeAdapter[JsonValue](JsonValue)
 
 
 def persister(storage: MemoryStorage) -> StoragePersister[ResourceId, ResourceDescriptor]:
-    return StoragePersister(storage, KEY, key=TypeAdapter(ResourceId), value=TypeAdapter(ResourceDescriptor))
+    return StoragePersister(storage, KEY, key=ResourceId, value=ResourceDescriptor)
 
 
 def at(monkeypatch: pytest.MonkeyPatch, milliseconds: int) -> None:
@@ -116,6 +116,8 @@ def test_an_entry_that_is_not_this_caches_shape_is_one_it_never_kept() -> None:
     entries = [
         '["not an id", {"@context": "https://schema.org", "@id": "res-9", "name": "n", "representations": []}, 5]',
         '["res-3", {"name": "a description with no id"}, 5]',
+        # The model reads the null as absent; the table allows a description only a text.
+        '["res-4", {"@context": "https://schema.org", "@id": "res-4", "name": "n", "description": null, "representations": []}, 5]',
         good,
     ]
     storage.set(KEY, '{"version": 1, "entries": [' + ", ".join(entries) + "]}")

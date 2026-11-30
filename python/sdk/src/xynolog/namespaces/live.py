@@ -8,12 +8,10 @@ What each query's cache holds is the type `protocol/specs/src/client/refresh.jso
 `value` names for it (`CACHE_VALUES`), and what a kept query's document keeps.
 """
 
-from collections.abc import Hashable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final, TypeAliasType, final
-
-from pydantic import TypeAdapter
 
 from xynolog.cache import Cache
 from xynolog.cached import Cached, Source
@@ -112,10 +110,6 @@ _HOLDERS: Final = {operation.request.name: operation for operation in LIMITS_OPE
 LIMITS_HOLDERS: Final = tuple(_HOLDERS)
 """The key of each key holder's report of its engines' limits: the name of the operation that asks it."""
 
-_RESOURCE_ID: Final = TypeAdapter(ResourceId)
-_ANNOTATION_ID: Final = TypeAdapter(AnnotationId)
-_WHOLE_KEY: Final = TypeAdapter[WholeKey](WholeKey)
-
 
 @final
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -134,24 +128,21 @@ class CachePersistence:
     """The person's key (`xynolog.storage_keys.person_key`), never their did."""
 
 
-def _persister[K: Hashable, V](
-    persistence: CachePersistence, query: KeptQuery, key: TypeAdapter[K], value: TypeAdapter[V]
-) -> StoragePersister[K, V]:
-    """What keeps the cache of `query` where `persistence` says."""
-    kept_under = cache_key(persistence.kb_id, persistence.person_key, query)
-    return StoragePersister(persistence.storage, kept_under, key=key, value=value)
-
-
 @final
 class KeptPersisters:
     """What keeps each query a client keeps in `persistence`: what its entries are keyed by, and what each keeps."""
 
     def __init__(self, persistence: CachePersistence) -> None:
-        self.resource: Final = _persister(persistence, "resource", _RESOURCE_ID, TypeAdapter[ResourceValue](ResourceValue))
-        self.annotations: Final = _persister(persistence, "annotations", _RESOURCE_ID, TypeAdapter[AnnotationsValue](AnnotationsValue))
-        self.annotation: Final = _persister(persistence, "annotation", _ANNOTATION_ID, TypeAdapter[AnnotationValue](AnnotationValue))
-        self.entity_types: Final = _persister(persistence, "entityTypes", _WHOLE_KEY, TypeAdapter[EntityTypesValue](EntityTypesValue))
-        self.tag_schemas: Final = _persister(persistence, "tagSchemas", _WHOLE_KEY, TypeAdapter[TagSchemasValue](TagSchemasValue))
+        storage = persistence.storage
+
+        def under(query: KeptQuery) -> str:
+            return cache_key(persistence.kb_id, persistence.person_key, query)
+
+        self.resource: Final = StoragePersister(storage, under("resource"), key=ResourceId, value=ResourceValue)
+        self.annotations: Final = StoragePersister(storage, under("annotations"), key=ResourceId, value=AnnotationsValue)
+        self.annotation: Final = StoragePersister(storage, under("annotation"), key=AnnotationId, value=AnnotationValue)
+        self.entity_types: Final = StoragePersister(storage, under("entityTypes"), key=WholeKey, value=EntityTypesValue)
+        self.tag_schemas: Final = StoragePersister(storage, under("tagSchemas"), key=WholeKey, value=TagSchemasValue)
 
 
 @final
