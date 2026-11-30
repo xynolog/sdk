@@ -33,13 +33,51 @@ internal static partial class Required
     /// <summary>The first fault <paramref name="value"/> has as the component schema <paramref name="schema"/>, by the
     /// rules every SDK reads the table by; null when it has none, and then <paramref name="read"/> is what a reader
     /// decodes: <paramref name="value"/> without each member that holds a text none of its recognized ones.</summary>
-    internal static Fault? FaultOf(string schema, JsonElement value, out JsonElement read)
+    internal static Fault? FaultOf(string schema, JsonElement value, out JsonElement read) => FaultOf(Component(schema), value, out read);
+
+    private static Fault? FaultOf(Shape shape, JsonElement value, out JsonElement read)
     {
         var unread = new List<Place>();
-        var fault = FaultAt(Component(schema), value, "", Place.Value, unread);
+        var fault = FaultAt(shape, value, "", Place.Value, unread);
         read = fault is null && unread.Count > 0 ? Without(value, unread) : value;
         return fault;
     }
+
+    /// <summary>The first fault <paramref name="value"/> has as a value of a type; null when it has none, and then
+    /// <paramref name="read"/> is what a reader decodes, as <see cref="FaultOf(string, JsonElement, out JsonElement)"/>
+    /// says.</summary>
+    internal delegate Fault? Reader(JsonElement value, out JsonElement read);
+
+    /// <summary>What holds a value of <paramref name="type"/> to the table, its shape found once, here: a type that is no
+    /// shape of the protocol is refused.</summary>
+    internal static Reader ReaderOf(Type type)
+    {
+        var shape = ShapeOf(type);
+        return (JsonElement value, out JsonElement read) => FaultOf(shape, value, out read);
+    }
+
+    /// <summary>What a value of <paramref name="type"/> must be: a type of <c>Xynolog.Types</c> or a kind of id, its
+    /// component schema; a list of one; or a text, a boolean, an integer or a number, which is only that. Any other type
+    /// is no shape of the protocol, and is refused.</summary>
+    private static Shape ShapeOf(Type type)
+    {
+        if (type.Namespace is "Xynolog.Types" or "Xynolog.Identifiers") return new Shape { Ref = Stated(WireJson.SchemaOf(type)) };
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
+            return new Shape { Kinds = [Kind.Array], Items = ShapeOf(type.GetGenericArguments()[0]) };
+        return PrimitiveKinds.TryGetValue(type, out var kind)
+            ? new Shape { Kinds = [kind] }
+            : throw new InvalidOperationException(type + " is no shape of the protocol.");
+    }
+
+    /// <summary>The kind of JSON value each primitive is read from.</summary>
+    private static readonly Dictionary<Type, Kind> PrimitiveKinds = new()
+    {
+        [typeof(string)] = Kind.String,
+        [typeof(bool)] = Kind.Boolean,
+        [typeof(int)] = Kind.Integer,
+        [typeof(long)] = Kind.Integer,
+        [typeof(double)] = Kind.Number,
+    };
 
     /// <summary><paramref name="value"/> as <typeparamref name="T"/>, held to the table before it is decoded and decoded
     /// as the table reads it; or its first fault. A value the table passes that <typeparamref name="T"/>'s decoder still
@@ -48,7 +86,7 @@ internal static partial class Required
         [NotNullWhen(false)] out Fault? fault) where T : class
     {
         decoded = null;
-        fault = FaultOf(WireJson.SchemaOf(typeof(T)), value, out var read);
+        fault = FaultOf(ShapeOf(typeof(T)), value, out var read);
         if (fault is not null) return false;
         try { decoded = read.Deserialize<T>() ?? throw new JsonException(WireJson.SchemaOf(typeof(T)) + " is null."); }
         catch (JsonException)
