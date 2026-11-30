@@ -7,6 +7,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import xynolog.Timings
+import xynolog.bus.readAt
+import xynolog.bus.shapeOf
 import xynolog.cache.CachePersister
 import xynolog.types.wireJson
 import java.math.BigDecimal
@@ -87,7 +89,10 @@ public class CachePersistence(public val storage: SessionStorage, public val kbI
  * which documents are this cache's to read. A document that is not one of this version (no JSON, no object,
  * `entries` no list, or an entry not a key, a value and a whole number of at
  * least 0) reads as nothing kept; an entry whose key or value is not this
- * cache's is skipped, and the rest are kept. A document larger than
+ * cache's is skipped, and the rest are kept. A value is held to the table of
+ * what each component schema requires before it is decoded, so `value` is a
+ * shape of the protocol (`xynolog.bus.shapeOf`): a type that is none is
+ * refused here, as the persister is made. A document larger than
  * `maxStoredBytesCount` loses the entries received longest ago, until it fits.
  */
 public class StoragePersister<K : Any, V : Any>(
@@ -100,13 +105,18 @@ public class StoragePersister<K : Any, V : Any>(
     /** Each key's value as last written, and when it was received: a value received again unchanged keeps its time. */
     private var written = mapOf<String, Pair<String, BigDecimal>>()
 
+    /** What a value must be, which each stored one is held to before it is decoded. */
+    private val valueShape = shapeOf(value.descriptor)
+
     override fun load(): Map<K, V>? {
         val entries = entriesOf(storage.get(storageKey) ?: return null) ?: return null
         val kept = LinkedHashMap<K, V>()
         val received = LinkedHashMap<String, Pair<String, BigDecimal>>()
         for ((stated, at) in entries) {
+            val read = readAt(valueShape, stated[1], "")
+            if (read.fault != null) continue
             try {
-                kept[wireJson.decodeFromJsonElement(key, stated[0])] = wireJson.decodeFromJsonElement(value, stated[1])
+                kept[wireJson.decodeFromJsonElement(key, stated[0])] = wireJson.decodeFromJsonElement(value, read.value)
             } catch (_: IllegalArgumentException) {
                 continue
             }
