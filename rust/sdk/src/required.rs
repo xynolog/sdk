@@ -502,20 +502,29 @@ pub fn fault_said<T: Schema>(body: &mut Value) -> Option<String> {
 }
 
 /// A type whose values the table holds to a shape, as Go's `required.ReadAs`
-/// reads one: a type generated from a component schema, an id among them,
-/// is what the table states that schema requires; a list is an array of what
-/// its item is; and a text, a number or a boolean is only that.
+/// reads one: a type generated from a component schema the table states, an
+/// id among them, is what the table states that schema requires
+/// (codegen/lib/rust_types writes its `held!`); a list is an array of what
+/// its item is; and a text, a number or a boolean is only that. A type of a
+/// schema the table does not state is not one, and is not read:
+///
+/// ```
+/// use xynolog::{read_as, types::ResourceId};
+///
+/// let read: ResourceId = read_as(serde_json::json!("res-one")).unwrap();
+/// assert_eq!(&*read, "res-one");
+/// ```
+///
+/// ```compile_fail,E0277
+/// use xynolog::{read_as, types::RetryRules};
+///
+/// let _ = read_as::<RetryRules>(serde_json::json!({}));
+/// ```
 pub trait Held {
     /// The first fault `value` has as a value of this type; `None` when it
     /// has none. Each member the table reads as absent is left out of
     /// `value`, as `fault_of` leaves it out.
     fn fault_in(value: &mut Value) -> Option<Fault>;
-}
-
-impl<T: Schema> Held for T {
-    fn fault_in(value: &mut Value) -> Option<Fault> {
-        held(T::NAME).and_then(|shape| fault_of(shape, value))
-    }
 }
 
 impl<T: Held> Held for Vec<T> {

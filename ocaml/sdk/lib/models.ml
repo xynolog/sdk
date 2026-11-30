@@ -9,6 +9,7 @@ type decode_error = Schema_codec.error =
   | Invalid_payload of Fault.t
 
 let decode name = Schema_codec.decode (Schema_shape.reference name)
+let read name = Schema_codec.read (Schema_shape.reference name)
 let encode value = Yojson.Raw.to_string value
 let json value = value
 let about_params = "AboutParams"

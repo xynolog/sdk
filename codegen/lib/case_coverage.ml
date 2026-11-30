@@ -467,13 +467,7 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Kotlin ->
           Run_by
             [ "kotlin/sdk/src/test/kotlin/xynolog/storage/CacheCasesTest.kt" ]
-      | Ocaml ->
-          Not_yet_reached
-            "OCaml's Storage_persister keeps every query's values and the \
-             stream's places in one document under one key: it is to keep one \
-             document per persisted query, as stored.json's `cacheDocument`, \
-             and the places as its `lastEventIds`, under the keys these cases \
-             name, and to run every case through it."
+      | Ocaml -> Run_by [ "ocaml/sdk/test/cache_cases.ml" ]
       | Swift -> Run_by [ "swift/sdk/Tests/XynologTests/CacheCasesTests.swift" ]
     );
     ( "session/cases.json",
@@ -588,14 +582,13 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
             ]
       | Ocaml ->
           Not_yet_reached
-            "OCaml keeps every query's values and the stream's places in one \
-             document under one key (Storage_persister): it is to keep them as \
-             this table says, one key per persisted query and the places \
-             beside them, for one person, with personKey on the stored \
-             session, the persisted list, forgetting that deletes every key of \
-             the person, a replaced sign-in forgetting the person it named, \
-             the check before each write of a session the SDK builds, and the \
-             scope's place taken only from a PersistedEventId."
+            "OCaml's client keeps each persisted query and the stream's places \
+             under these keys when it is given a \
+             Storage_persister.persistence, but its registry gives none: it is \
+             to keep for the person its gateway names, with personKey on the \
+             stored session, forgetting that deletes every key of the person, \
+             a replaced sign-in forgetting the person it named, and the check \
+             before each write of a session the SDK builds."
       | Swift ->
           Run_by [ "swift/sdk/Tests/XynologTests/PersistedCasesTests.swift" ] );
     ( "session/registry-cases.json",

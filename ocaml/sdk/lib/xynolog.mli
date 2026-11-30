@@ -56,6 +56,7 @@ module Retry = Retry
 module Client_timing = Client_timing
 module Option_defaults = Option_defaults
 module Storage_persister = Storage_persister
+module Kept_queries = Kept_queries
 module Service_token = Service_token
 module Redirect_sign_in = Redirect_sign_in
 module Testing = Testing

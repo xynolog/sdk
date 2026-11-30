@@ -52,3 +52,4 @@ impl SignIn {
 }
 
 schema!(SignIn);
+held!(SignIn);

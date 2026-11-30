@@ -2675,6 +2675,10 @@
     },
     "Xynolog.StoragePersister": {
       "types": {
+        "Held": {
+          "definition": "class Xynolog.Internal.Held.Held value ...",
+          "kind": "* -> Constraint"
+        },
         "StoragePersister": {
           "definition": "data Xynolog.StoragePersister.StoragePersister = ...",
           "kind": "*"
@@ -2682,7 +2686,7 @@
       },
       "values": {
         "StoragePersister": "Xynolog.SessionStorage.SessionStorage -> Data.Text.Internal.Text -> IO Data.Scientific.Scientific -> IO () -> Xynolog.StoragePersister.StoragePersister",
-        "newStoragePersister": "(Data.Aeson.Types.ToJSON.ToJSON key, Data.Aeson.Types.ToJSON.ToJSON value, Data.Aeson.Types.FromJSON.FromJSON value, GHC.Internal.Data.Typeable.Internal.Typeable value) => Xynolog.StoragePersister.StoragePersister -> (Data.Aeson.Types.Internal.Value -> value -> Data.Aeson.Types.Internal.Parser key) -> IO (Xynolog.Internal.Cache.CachePersister key value)",
+        "newStoragePersister": "(Data.Aeson.Types.ToJSON.ToJSON key, Data.Aeson.Types.ToJSON.ToJSON value, Data.Aeson.Types.FromJSON.FromJSON value, Xynolog.Internal.Held.Held value) => Xynolog.StoragePersister.StoragePersister -> (Data.Aeson.Types.Internal.Value -> value -> Data.Aeson.Types.Internal.Parser key) -> IO (Xynolog.Internal.Cache.CachePersister key value)",
         "persisterSaved": "Xynolog.StoragePersister.StoragePersister -> IO ()",
         "persisterStorage": "Xynolog.StoragePersister.StoragePersister -> Xynolog.SessionStorage.SessionStorage",
         "persisterStorageKey": "Xynolog.StoragePersister.StoragePersister -> Data.Text.Internal.Text",

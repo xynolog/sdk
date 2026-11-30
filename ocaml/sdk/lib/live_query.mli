@@ -41,5 +41,7 @@ val set : ('key, 'value) t -> 'key -> 'value -> unit
 val remove : ('key, 'value) t -> 'key -> Request_code.t -> unit
 val patch : ('key, 'value) t -> 'key -> ('value -> 'value) -> unit
 
-val ready_for_replay :
-  (key, 'value) t -> string -> (key * 'value option) list -> bool
+val quiet : (key, 'value) t -> kept:(string -> bool) -> bool
+(** Whether no key of a query [kept] names has a fetch in flight, and no refetch
+    is owed: a fetch's reply asked again for, or an invalidation a window holds
+    (CACHE-SEMANTICS.md, B19). *)

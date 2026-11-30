@@ -129,6 +129,12 @@ the coming release's, and gathers its changes as they land.
   decodes it: one with a fault there, such as a null where its schema allows
   only a text, is an entry the cache never kept, where serde read the null
   as absent. A job's stored result is read as its verb's the same way.
+- **Breaking:** a type is `Held` only when the Required table states its
+  schema, as in Swift and Haskell: a type generated from a schema the table
+  does not state, such as `RetryRules`, `ArchivistLayout` or `WorkerMessages`,
+  is no longer `Held`, so `read_as` and a `StoragePersister` of one do not
+  compile. They were `Held` as every `Schema` type was, and read as having no
+  fault. `Recorded::Event` is `Held`, where it was a `Schema`.
 - Two more reads are held to the Required table, as every SDK holds them.
   A key holder's report of its engines' limits is held to its result
   channel: one with a fault there, such as a null where `InferenceLimits`

@@ -20,7 +20,7 @@ val connect :
   ?telemetry:Telemetry.t ->
   ?restore:(Live_query.key -> Yojson.Safe.t option) ->
   ?save:(Live_query.key -> Yojson.Safe.t option -> unit) ->
-  ?persister:Storage_persister.storage_persister ->
+  ?persistence:Storage_persister.persistence ->
   sw:Eio.Switch.t ->
   clock:Clock.t ->
   session:Session.t ->
@@ -40,7 +40,9 @@ val connect :
   t
 (** Starts the bus on [sw]. The caller owns [session] and its lifetime. [global]
     is every channel the bus subscribes to: a full client passes
-    [Bus_registry.bridged_channels]. *)
+    [Bus_registry.bridged_channels]. [restore] and [save] see each value as the
+    cache holds it, a resource's annotations as the GetAnnotationsResponse of
+    them; [persistence] keeps the queries {!Kept_queries} names. *)
 
 val switch : t -> Eio.Switch.t
 val client_id : t -> string
@@ -118,8 +120,12 @@ val observe :
   on_close:(unit -> unit) ->
   unit ->
   unit
+(** The query's states until released: a resource's annotations as their list,
+    any other value as the cache holds it. *)
 
 val fresh : query -> (Yojson.Safe.t, Request_code.t) result
+(** The query's answer once fresh, as {!observe} gives it. *)
+
 val invalidate : query -> unit
 
 type unsubscribe = unit -> unit

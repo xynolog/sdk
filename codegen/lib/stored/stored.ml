@@ -20,7 +20,13 @@ module S = Tables.Client_surface
 
 let file = "session/stored.json"
 
-type kept = { query : string; keyed_by : string option; value : string }
+type kept = {
+  query : string;
+  per : Tables.Client_refresh.per option;
+  keyed_by : string option;
+  value : string;
+  type_ : Cache_refresh.Table.value_type;
+}
 
 (* What keeps what is under a fixed key: the registry, or a sign-in by a page
    redirect. Each SDK keeps the two's keys where it keeps the two. *)
@@ -227,6 +233,8 @@ let derive (spec : Spec.t) ~(refresh : Cache_refresh.Table.t) =
           Some
             {
               query = q.name;
+              per = q.per;
+              type_ = q.value.type_;
               keyed_by =
                 (match q.per with
                 | Some Resource -> Some "ResourceId"
@@ -435,6 +443,66 @@ let haskell_keys t =
                 (prefixes t.table);
         };
   }
+
+(* OCaml's kept queries (ocaml/sdk/lib/kept_queries.ml), in the table's
+   order: each its name, what its entries are keyed by and the value each
+   holds, as the witnesses Storage_persister takes and makes, so a kept query's
+   persister is typed by the query. Its keys' prefixes, the whole key and the
+   document's version are the registry's facts (Ocaml_sdk.Facts). *)
+let ocaml t =
+  let module O = Ocaml_syntax in
+  let witness name = "Storage_persister." ^ name in
+  let rec value : Cache_refresh.Table.value_type -> _ = function
+    | Component name ->
+        O.call (witness "model") [ O.ident ("Models." ^ Text.snake name) ]
+    | List item -> O.call (witness "list") [ value item ]
+    | Text -> O.ident (witness "string")
+  in
+  let key (k : kept) =
+    O.construct
+      (witness
+         (match k.per with
+         | Some Resource -> "Resource_id"
+         | Some Annotation -> "Annotation_id"
+         | Some Filters ->
+             invalid_arg "Stored.ocaml: a query per filters is not kept"
+         | None -> "Whole"))
+  in
+  let var = O.type_var in
+  O.implementation ~path:"ocaml/sdk/lib/kept_queries.ml"
+    ~banner:
+      (Banner.ocaml ~from_:(file ^ " and " ^ Cache_refresh.Table.file) __FILE__)
+    [
+      O.type_item
+        (O.type_declaration "t" ~params:[ "key"; "value" ]
+           (Record
+              [
+                ("name", O.type_ "string");
+                ("key", O.type_ (witness "key") ~args:[ var "key" ]);
+                ("value", O.type_ (witness "value") ~args:[ var "value" ]);
+              ]));
+      O.type_item
+        (O.type_declaration "kept"
+           (Variant
+              [
+                O.constructor "Kept"
+                  ~args:[ O.type_ "t" ~args:[ var "key"; var "value" ] ]
+                  ~result:(O.type_ "kept");
+              ]));
+      O.let_ "all"
+        (O.list
+           (List.map
+              (fun k ->
+                O.construct "Kept"
+                  ~arg:
+                    (O.record
+                       [
+                         ("name", O.string k.query);
+                         ("key", key k);
+                         ("value", value k.type_);
+                       ]))
+              t.kept));
+    ]
 
 (* Go keeps the registry's keys, and the prefix of a session's, in package
    registry (go/registry/stored_gen.go); a pending sign-in's key, the other
@@ -709,5 +777,13 @@ let files ~root:_ (spec : Spec.t) =
   let ( let* ) = Result.bind in
   let* t = of_spec spec in
   Ok
-    ([ python t; haskell t; haskell_keys t; typescript t; kotlin t; swift t ]
+    ([
+       python t;
+       haskell t;
+       haskell_keys t;
+       ocaml t;
+       typescript t;
+       kotlin t;
+       swift t;
+     ]
     @ go t @ rust t @ csharp t)

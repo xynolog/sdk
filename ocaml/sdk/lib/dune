@@ -16,6 +16,8 @@
   gateway_http
   telemetry_facts
   live_facts
+  kept_places
+  kept_cache
   client_query
   registry_facts
   kept_renewal

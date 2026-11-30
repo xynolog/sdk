@@ -1,7 +1,9 @@
 (* The OCaml SDK's facts of tables no group of its own writes for it: a
    client assertion's lifetime and types (ocaml/sdk/lib/assertion_facts.ml);
-   the registry's fixed keys, its session keys' prefix and the discovery
-   document's versions (registry_facts.ml); the names a log never prints the
+   the registry's fixed keys, the prefixes of the keys kept per knowledge
+   base, the key a kept query per nothing keeps its entry under, a cache
+   document's version and the discovery document's versions
+   (registry_facts.ml); the names a log never prints the
    value of (log_facts.ml). *)
 
 module O = Ocaml_syntax
@@ -9,6 +11,8 @@ module O = Ocaml_syntax
 let discovery = "discovery/DiscoveryDocument.json"
 
 let files (spec : Spec.t) =
+  let ( let* ) = Result.bind in
+  let* kept = Stored.of_spec spec in
   let assertion = spec.tables.session_client_assertion_cases in
   let stored = spec.tables.session_stored in
   let versions =
@@ -57,6 +61,11 @@ let files (spec : Spec.t) =
             @ [
                 O.let_ "session_prefix"
                   (O.string stored.session_key_prefix.prefix);
+                O.let_ "last_event_id_prefix"
+                  (O.string stored.last_event_id_key_prefix.prefix);
+                O.let_ "cache_prefix" (O.string stored.cache_key_prefix.prefix);
+                O.let_ "whole_key" (O.string stored.whole_key.key);
+                O.let_ "cache_document_version" (O.int kept.version);
                 O.let_ "discovery_versions" (O.list (List.map O.int versions));
               ]);
           file "ocaml/sdk/lib/log_facts.ml" ~from_:"bus/log-cases.json"

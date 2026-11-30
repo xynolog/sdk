@@ -19,6 +19,7 @@ let reads : Coverage_sdk.t -> (read * string list) list = function
           ] );
         (Table "client/state-units.json", [ "ocaml/sdk/test/state_behavior.ml" ]);
         (Table "client/surface.json", [ "ocaml/sdk/test/surface_behavior.ml" ]);
+        (Table "session/stored.json", [ "ocaml/sdk/test/cache_cases.ml" ]);
         ( Schema "session/StoredSession.json",
           [ "ocaml/sdk/test/registry_behavior.ml" ] );
         ( Schema "session/OpenResource.json",
