@@ -327,7 +327,6 @@ the coming release's, and gathers its changes as they land.
   `Wire_stream.refusal_message` says either in Protocol's words. With it:
   - `Subscription.Frame_refusal` holds a `Records.Frame_refusal.t`.
   - `Bus.frames`'s `on_unroutable` takes a `Fault.t`.
-  - A delegation's `Refused` report is the frame refusal's JSON.
   - `Wire_stream.Frame` carries `source`, its payload as it came.
   - `Wire_stream.Invalid_frame` and `Wire_stream.Unknown_channel` are records
     that carry the payload too.
@@ -337,7 +336,8 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `Registry.describe_connection` and
   `Redirect_sign_in.describe_connection` fail with an
   `Error_codes.Kb_identity.t` alone. A knowledge base that refuses
-  `browse:kb-requested` (`bus.rejected`) is `Not_reported`, as in the other
+  `browse:kb-requested` (`bus.rejected`, which a failure whose code the
+  wire does not list also is) is `Not_reported`, as in the other
   SDKs, and any other failure is `Unreachable`, where every failure was.
 - **Breaking:** `Client.query` raises `Invalid_argument` for a key no live
   query asks: a name no query has, or a resource's annotations whose id does

@@ -232,8 +232,9 @@ let describe_connection client =
     | Error _ -> failwith "{} does not read as a browse:kb-requested payload"
   in
   match Client.Browse.kb client request with
-  | Error (Client_core.Refused (Http_wire.Bus Error_codes.Bus_request.Rejected))
-    ->
+  | Error
+      ( Client_core.Refused (Http_wire.Bus Error_codes.Bus_request.Rejected)
+      | Client_core.Transport Subscription.Unrecognized_failure ) ->
       Error Error_codes.Kb_identity.Not_reported
   | Error _ -> Error Error_codes.Kb_identity.Unreachable
   | Ok reply -> (
