@@ -84,6 +84,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A test checks that a kept access token or HTTP status is held to its own
+  schema: an empty token, or a status below 100, is an entry the cache never
+  kept.
 - The SDK takes protocol#134. `@xynolog/core` and `@xynolog/sdk` export
   `RequestFailureCode`, a bus or a transport code, which a failed request's
   error carries (`requestFailureCode(error)` reads it), and

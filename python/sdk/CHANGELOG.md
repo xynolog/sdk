@@ -71,6 +71,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A test checks that a kept access token or HTTP status is held to its own
+  schema: an empty token, or a status below 100, is an entry the cache never
+  kept.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
