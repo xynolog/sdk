@@ -53,6 +53,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A key credential's grant states its `grant_type` as the generated
+  `ClientSecretFormGrantType`, as the secret's form does, where it wrote the
+  value by hand.
+- The conformance drivers write each line as a generated
+  `ConformanceDriverLine` and each failure they report as a
+  `ConformanceFailure`, where they built their JSON by hand. `Say.of` is
+  gone, and `Say.line` takes a `ConformanceDriverLine`.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `xynolog.types.SearchState`, `@Serializable`, with a `builder` for Java.
   `xynolog.state.SearchState` is gone. Its own census is gone.

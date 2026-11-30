@@ -1,11 +1,7 @@
-//go:build go1.27
-
 package registry_test
 
 // The stage in a testing/synctest bubble, on a network faked there by
-// httptest.NewTestServer, which is new in Go 1.27: so this file, and those
-// whose tests run on it, are built by 1.27 and later only, while the module
-// admits 1.26.
+// httptest.NewTestServer.
 
 import (
 	"net/http"

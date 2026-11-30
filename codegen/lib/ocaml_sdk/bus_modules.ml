@@ -207,7 +207,6 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
     List.map O.type_spec
       [
         abstract ~params:[ "a" ] "decoded";
-        O.type_declaration "fault" Required.Ocaml.fault;
         O.type_declaration "decode_error" Required.Ocaml.decode_error;
       ]
     @ [
@@ -329,9 +328,6 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
                 ]));
          O.type_declaration "decoded" ~params:[ "a" ]
            ~manifest:(O.type_ "Yojson.Raw.t") Abstract;
-         O.type_declaration "fault"
-           ~manifest:(O.type_ "Schema_codec.fault")
-           Required.Ocaml.fault;
          O.type_declaration "decode_error"
            ~manifest:(O.type_ "Schema_codec.error")
            Required.Ocaml.decode_error;

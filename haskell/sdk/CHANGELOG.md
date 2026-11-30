@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Each constructor of `DiscoveryAbsentReason` carries what it means as its
+  Haddock comment, from Protocol's `client/discovery-absent.json`, as the
+  other SDKs' do.
 - `Xynolog.Types` exports `JobEventKind`, Protocol's kinds of a delegation's
   event.
 - `Xynolog.Timing.Settings` exports `ClientTiming` and `TransportTiming`, the

@@ -108,19 +108,22 @@ let frame (row : Frames.cases_item) =
     Wire_stream.read (Eio.Buf_read.of_flow ~max_size:65536 input) |> Option.get
   in
   let refused ~member ~reason ~told ~correlation_id =
+    let told_as recipient (fault : Fault.t) correlation =
+      Alcotest.(check string) "member" member fault.member;
+      Alcotest.(check string)
+        "reason"
+        (Frames.frame_refusal_reason_value reason)
+        (Enums.Frame_refusal_reason.to_string fault.reason);
+      Alcotest.(check string) "recipient" (Frames.told_value told) recipient;
+      Alcotest.(check (option string)) "correlation" correlation_id correlation
+    in
     match Wire_stream.normalized raw with
-    | Error fault ->
-        Alcotest.(check string) "member" member fault.member;
-        Alcotest.(check string)
-          "reason"
-          (Frames.frame_refusal_reason_value reason)
-          (Enums.Frame_refusal_reason.to_string fault.reason);
-        Alcotest.(check string)
-          "recipient" (Frames.told_value told)
-          (if Option.is_some fault.route then "readers" else "failure-report");
-        Alcotest.(check (option string))
-          "correlation" correlation_id
-          (Option.bind fault.route (fun route -> route.correlation_id))
+    | Error (Wire_stream.Refused refusal) ->
+        told_as "readers"
+          { member = refusal.member; reason = refusal.reason }
+          refusal.correlation_id
+    | Error (Wire_stream.Not_a_frame fault) ->
+        told_as "failure-report" fault None
     | Ok _ -> Alcotest.fail "the frame was not refused"
   in
   match row with

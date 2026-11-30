@@ -86,7 +86,7 @@ async function proof(
     },
   );
   return new URLSearchParams({
-    grant_type: 'client_credentials',
+    grant_type: 'client_credentials' satisfies ClientSecretForm['grant_type'],
     client_assertion_type: JWT_BEARER,
     client_assertion: assertion,
   });

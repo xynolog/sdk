@@ -1,24 +1,27 @@
 type rule = Boot | Job | Transport | Refresh
 
+(* Each rule asks protocol/specs/src/retry/rules.json, the SDK's
+   [Retry_rules.table]. *)
 let retryable rule ?status ?meth ?(keyed = false) () =
-  let has statuses =
-    Option.fold ~none:false
-      ~some:(fun status -> List.mem status statuses)
-      status
+  let rules = Retry_rules.table in
+  let among statuses = List.mem status (List.map Option.some statuses) in
+  let from status_from =
+    Option.fold ~none:false ~some:(fun status -> status >= status_from) status
   in
-  let job status = status = 408 || status = 429 || status >= 500 in
   match rule with
-  | Boot -> has [ 429; 503; 504 ]
-  | Job -> Option.fold ~none:false ~some:job status
-  | Refresh -> Option.fold ~none:true ~some:job status
+  | Boot -> among rules.boot.statuses
+  | Job -> among rules.job.statuses || from rules.job.status_from
+  | Refresh ->
+      if status = None then rules.refresh.no_response
+      else among rules.refresh.statuses || from rules.refresh.status_from
   | Transport ->
-      has [ 408; 413; 429; 500; 502; 503; 504 ]
+      among rules.transport.statuses
       && (keyed
          || Option.fold ~none:false
               ~some:(fun meth ->
                 List.mem
                   (String.uppercase_ascii meth)
-                  [ "GET"; "HEAD"; "PUT"; "DELETE"; "OPTIONS"; "TRACE" ])
+                  rules.transport.idempotent_methods)
               meth)
 
 let retry_after_ms header =

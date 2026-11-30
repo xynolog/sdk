@@ -97,7 +97,7 @@
 (test
  (name shape_cases)
  (modules shape_cases pattern schema_shape schema_shapes schema_codec strict_json
-  enums)
+  enums fault)
  (libraries protocol_cases yojson uutf zarith alcotest))
 
 (rule
@@ -123,6 +123,11 @@
 (rule
  (target enums.ml)
  (deps ../lib/enums.ml)
+ (action (copy %{deps} %{target})))
+
+(rule
+ (target fault.ml)
+ (deps ../lib/fault.ml)
  (action (copy %{deps} %{target})))
 
 (rule

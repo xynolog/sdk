@@ -41,12 +41,6 @@ type activation_error =
   | Identity_conflict of string
   | Superseded
 
-(** Why a connection's identity could not be verified: the knowledge base gave
-    none, or its request could not be made. *)
-type identity_unverifiable_error =
-  | Kb_identity of Error_codes.Kb_identity.t
-  | Transport of Error_codes.Transport.t
-
 (** Why a sign-in was not recorded: the exchange's own code, the identity the
     knowledge base gave none of, or an id another knowledge base holds. *)
 type sign_in_error =
@@ -68,8 +62,9 @@ val record_sign_in :
   (Records.Sign_in_outcome.t, sign_in_error) result
 
 val describe_connection :
-  Client.t ->
-  (Records.Connection_identity.t, identity_unverifiable_error) result
+  Client.t -> (Records.Connection_identity.t, Error_codes.Kb_identity.t) result
+(** The identity the knowledge base reports, or why it cannot be verified: it
+    was not reached, or it answered that it cannot say what it is. *)
 
 val activate :
   xynolog_browser -> string -> (State_units.Session.t, activation_error) result

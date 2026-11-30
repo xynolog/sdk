@@ -151,10 +151,25 @@ let tags names =
     (List.map (fun tag -> Rf.tag (named tag) true []) names)
     Closed None
 
+(* [prose] as a doc attribute, what a doc comment is to the compiler and to
+   odoc, odoc's markup characters escaped so it reads as written. *)
+let doc prose =
+  let b = Buffer.create (String.length prose) in
+  String.iter
+    (function
+      | ('{' | '}' | '[' | ']' | '@' | '\\') as c ->
+          Buffer.add_char b '\\';
+          Buffer.add_char b c
+      | c -> Buffer.add_char b c)
+    prose;
+  Attr.mk (named "ocaml.doc") (PStr [ Str.eval (string (Buffer.contents b)) ])
+
 (* A constructor of a variant, carrying [args] or a record of [fields], and
-   of type [result] when it is a GADT's. *)
-let constructor ?(args = []) ?result name =
-  Type.constructor (named name) ~args:(Pcstr_tuple args) ?res:result
+   of type [result] when it is a GADT's, with [about] as its doc attribute. *)
+let constructor ?about ?(args = []) ?result name =
+  Type.constructor (named name)
+    ~attrs:(Option.to_list (Option.map doc about))
+    ~args:(Pcstr_tuple args) ?res:result
 
 let labels fields =
   List.map (fun (field, t) -> Type.field (named field) t) fields

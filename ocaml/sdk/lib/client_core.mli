@@ -115,6 +115,8 @@ val drive :
 type query
 
 val query : t -> Live_query.key -> query
+(** The live query of a key. Raises [Invalid_argument] when no live query asks
+    it: a name none has, or a resource's annotations whose id does not read. *)
 
 val observe :
   query ->

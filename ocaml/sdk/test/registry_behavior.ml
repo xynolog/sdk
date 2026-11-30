@@ -1820,6 +1820,56 @@ let registry_errors_kept () =
     "a reader after the end hears only the end" true !told_end;
   Client.await_closed (State_units.Session.client session)
 
+(* What the knowledge base answers browse:kb-requested with: a failure that is
+   a refusal ([bus.rejected], a code the wire does not list among them) is
+   [Not_reported], and any other failure is [Unreachable]. *)
+let describe_refused () =
+  let described failure =
+    Eio_mock.Backend.run @@ fun () ->
+    Switch.run @@ fun sw ->
+    let _, clock = mock_clock () in
+    let transport =
+      Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel:_ _ ->
+          Some ("browse:kb-failed", failure))
+    in
+    let session =
+      Session.start ~sw ~clock ~initial_token:(Some "token")
+        ~renew:(fun ~holding:_ -> Session.Refused)
+        ()
+    in
+    let client =
+      Client.connect ~sw ~clock ~session ~client_id:"kb-a"
+        ~key:(fun () -> "key")
+        ~call:(Testing.call transport) ~global:Bus_registry.bridged_channels
+        ~on_event:ignore ()
+    in
+    Fun.protect
+      ~finally:(fun () ->
+        Client.close client;
+        Client.await_closed client;
+        Session.close session)
+      (fun () -> R.describe_connection client)
+  in
+  let unverifiable =
+    Alcotest.testable
+      (fun f code ->
+        Format.pp_print_string f (Error_codes.Kb_identity.code code))
+      ( = )
+  in
+  let check why expected failure =
+    Alcotest.(check (result reject unverifiable))
+      why (Error expected) (described failure)
+  in
+  check "a failure with no code" Error_codes.Kb_identity.Not_reported
+    (`Assoc [ ("message", `String "no identity") ]);
+  check "a failure with a code the wire does not list"
+    Error_codes.Kb_identity.Not_reported
+    (`Assoc
+       [ ("code", `String "a-later-code"); ("message", `String "no identity") ]);
+  check "a failure with a code of its own" Error_codes.Kb_identity.Unreachable
+    (`Assoc
+       [ ("code", `String "peer-unavailable"); ("message", `String "starting") ])
+
 let () =
   Alcotest.run "OCaml registry and discovery"
     [
@@ -1828,6 +1878,8 @@ let () =
           Alcotest.test_case "shared cases" `Quick shared;
           Alcotest.test_case "shared gateway origins" `Quick gateway_urls;
           Alcotest.test_case "verified sign-in" `Quick sign_in;
+          Alcotest.test_case "an identity the knowledge base refuses" `Quick
+            describe_refused;
           Alcotest.test_case "durable redirect and replay" `Quick redirect;
           Alcotest.test_case "a stored session is the table's" `Quick
             stored_session_census;
