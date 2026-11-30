@@ -122,7 +122,8 @@ let call
     ?(content =
       fun ~meth:_ ~path:_ ~headers:_ ~body:_ ->
         (404, [], Eio.Flow.string_source "{}")) t ~sw ~meth ~path ~headers ~body
-    ~progress:_ =
+    =
+  let body = Eio.Buf_read.(take_all (of_flow ~max_size:max_int body)) in
   match path with
   | path when path = snd Gateway_http.subscribe_to_bus ->
       let request =

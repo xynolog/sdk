@@ -4,7 +4,7 @@
 module Xynolog.Internal.HttpContent (newContent) where
 
 import Control.Concurrent.STM
-import Control.Exception (bracket_, throwIO)
+import Control.Exception (Exception, SomeAsyncException, SomeException (..), bracket_, catch, displayException, fromException, throwIO, toException, try)
 import Control.Monad (unless, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (Value (..), encode, object, toJSON, (.=))
@@ -15,6 +15,7 @@ import Data.ByteString.Lazy qualified as Lazy
 import Data.Char (ord)
 import Data.IORef
 import Data.Int (Int64)
+import Data.Maybe (isJust)
 import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8With, encodeUtf8)
 import Data.Text.Encoding.Error (lenientDecode)
@@ -35,6 +36,7 @@ import Xynolog.Internal.Generated.TelemetryNames (spanContentGet, spanContentGet
 import Xynolog.Internal.Http
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Telemetry qualified as Telemetry
+import Xynolog.Internal.Transport qualified as Transport
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types
 
@@ -68,11 +70,10 @@ newContent http = do
             bracket_ (pure ()) (atomically (writeTVar active False)) (consume (decodeUtf8With lenientDecode media) chunks)
       upload override metadata source progress = owned $ report http $ do
         BusLog.content (logger http) "PUT" (toJSON metadata)
-        high <- newIORef (0 :: Integer)
-        Telemetry.withUpload (resourceUploadMetadataFormat metadata) (maybe (readIORef high) (pure . toInteger) (Content.bodyLength source)) $ do
+        Telemetry.withUpload (resourceUploadMetadataFormat metadata) (byteSourceLength source) $ do
           _ <- checked metadata
           when
-            (maybe False (< 0) (Content.bodyLength source))
+            (maybe False (< 0) (byteSourceLength source))
             (throwIO (TransportError Code.TransportBadRequest "Negative upload length" Nothing Nothing))
           key <- UUID.toText <$> httpNewId (options http)
           boundary <- UUID.toText <$> httpNewId (options http)
@@ -101,39 +102,43 @@ newContent http = do
                   <> encodeUtf8 (resourceUploadMetadataFormat metadata)
                   <> "\r\n\r\n"
               suffix = "\r\n--" <> marker <> "--\r\n"
-              total = fromIntegral <$> Content.bodyLength source
+              total = fromIntegral <$> byteSourceLength source
           when
-            (maybe False (\size -> toInteger size + toInteger (Bytes.length prefix + Bytes.length suffix) > toInteger (maxBound :: Int64)) (Content.bodyLength source))
+            (maybe False (\size -> toInteger size + toInteger (Bytes.length prefix + Bytes.length suffix) > toInteger (maxBound :: Int64)) (byteSourceLength source))
             (throwIO (TransportError Code.TransportBadRequest "Upload length exceeds the HTTP body's range" Nothing Nothing))
           progress (UploadStarted total)
-          let give consume = Content.openBody source $ \popper -> do
-                stage <- newIORef (0 :: Int)
-                count <- newIORef (0 :: Integer)
-                let next = do
-                      step <- readIORef stage
-                      case step of
-                        0 -> writeIORef stage 1 >> pure prefix
-                        1 -> do
-                          chunk <- popper
-                          if Bytes.null chunk
-                            then do
-                              actual <- readIORef count
-                              when
-                                (maybe False (actual /=) total)
-                                (throwIO (TransportError Code.TransportBadRequest "Upload length differs from its source" Nothing Nothing))
-                              writeIORef stage 2
-                              pure suffix
-                            else do
-                              actual <- atomicModifyIORef' count (\n -> let value = n + fromIntegral (Bytes.length chunk) in (value, value))
-                              when
-                                (maybe False (actual >) total)
-                                (throwIO (TransportError Code.TransportBadRequest "Upload length differs from its source" Nothing Nothing))
-                              previous <- readIORef high
-                              when (actual > previous) (writeIORef high actual >> progress (UploadProgress actual total))
-                              pure chunk
-                        _ -> pure Bytes.empty
-                consume next
-              body = case Content.bodyLength source of
+          high <- newIORef (-1 :: Integer)
+          let reached actual = do
+                previous <- readIORef high
+                when (actual > previous) (writeIORef high actual >> progress (UploadProgress actual total))
+              give consume = do
+                ended <- newIORef Nothing
+                fromSource (transport http) ended $ byteSourceOpen source $ \popper -> do
+                  stage <- newIORef (0 :: Int)
+                  count <- newIORef (0 :: Integer)
+                  let next = do
+                        step <- readIORef stage
+                        case step of
+                          0 -> writeIORef stage 1 >> pure prefix
+                          1 -> do
+                            chunk <- popper `catch` \problem -> throwIO (if asynchronous problem then problem else toException (sourceFailed (described problem)))
+                            if Bytes.null chunk
+                              then do
+                                actual <- readIORef count
+                                when (maybe False (actual <) total) (throwIO (sourceFailed "it gave fewer bytes than the length it states"))
+                                reached actual
+                                writeIORef stage 2
+                                pure suffix
+                              else do
+                                actual <- atomicModifyIORef' count (\n -> let value = n + fromIntegral (Bytes.length chunk) in (value, value))
+                                when (maybe False (actual >) total) (throwIO (sourceFailed "it gave more bytes than the length it states"))
+                                reached actual
+                                pure chunk
+                          _ -> pure Bytes.empty
+                  outcome <- try (consume next)
+                  writeIORef ended (Just outcome)
+                  either (\problem -> throwIO (if asynchronous problem then problem else toException (Ended problem))) pure outcome
+              body = case byteSourceLength source of
                 Nothing -> RequestBodyStreamChunked give
                 Just size -> RequestBodyStream (size + fromIntegral (Bytes.length prefix + Bytes.length suffix)) give
           let uploadRoute = UploadResource :: HttpRoute ResourceUpload CreateResourceResponse
@@ -157,3 +162,40 @@ newContent http = do
         Content.getAnchoredText = \override resource -> owned (readNote resource (Telemetry.withSpan Trace.Client spanContentGetAnchoredText [(attributeResourceId, toAttribute (resourceIdValue resource))] (json http GetResourceAnchoredText (Just resource) override ()))),
         Content.dispose = Lifetime.close life
       }
+
+-- | A source that fails ends its upload: it could not be opened or read, or
+-- gave other than the length it states. It is not the network's failure, so
+-- it is not retried.
+sourceFailed :: Text.Text -> TransportError
+sourceFailed reason = TransportError Code.TransportError ("Upload source failed: " <> reason) Nothing Nothing
+
+described :: SomeException -> Text.Text
+described (SomeException problem) = Text.pack (displayException problem)
+
+asynchronous :: SomeException -> Bool
+asynchronous problem = isJust (fromException problem :: Maybe SomeAsyncException)
+
+-- | How the sending inside a source's opening ended, carried through the
+-- source's release, so that what the release throws is told from it.
+newtype Ended = Ended SomeException deriving (Show)
+
+instance Exception Ended
+
+-- | What fails before a source's opening hands over its bytes is the source's:
+-- it ends the upload. What fails after, in its release, never changes the
+-- upload's outcome: it is reported, and the sending's own outcome stands.
+fromSource :: Transport.Transport -> IORef (Maybe (Either SomeException ())) -> IO () -> IO ()
+fromSource failures ended action =
+  action `catch` \problem -> do
+    sent <- readIORef ended
+    let released = unless (asynchronous problem) (Transport.reportFailure failures (sourceFailed ("its release failed: " <> described problem)))
+    case sent of
+      Nothing
+        | asynchronous problem -> throwIO problem
+        | otherwise -> throwIO (sourceFailed (described problem))
+      Just (Right ())
+        | asynchronous problem -> throwIO problem
+        | otherwise -> released
+      Just (Left original) -> do
+        unless (isJust (fromException problem :: Maybe Ended)) released
+        throwIO original

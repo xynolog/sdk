@@ -19,13 +19,16 @@ import {
   accessToken,
   annotationId,
   baseUrl,
+  byteSourceOf,
   jobId,
   resourceId,
   type AccessToken,
   type BusOperationKey,
+  type ByteSource,
   type ContentFormat,
   type EventMap,
   type PutBinaryRequest,
+  type ResourceId,
   type RetryBudget,
   type TransportTiming,
 } from '@xynolog/core';
@@ -117,15 +120,50 @@ function contentTransport(): HttpContentTransport {
   return content;
 }
 
-/** The upload `put` and `upload` are asked for. */
-function uploadOf(args: Arguments): PutBinaryRequest {
+/** The bytes an upload is asked for with. */
+const bytesOf = (args: Arguments): Uint8Array =>
+  new Uint8Array(Buffer.from(text(args, 'bytes'), 'base64'));
+
+/**
+ * The bytes `upload-unsized` is asked for with: a source the driver opens
+ * afresh each time the SDK asks, which states no length.
+ */
+function unsized(args: Arguments): ByteSource {
+  const { open } = byteSourceOf(bytesOf(args));
+  return { open };
+}
+
+/**
+ * `upload` as its operation `id`: reporting its progress as it is sent, and
+ * one `abandon` can abandon.
+ */
+async function uploading(
+  upload: PutBinaryRequest,
+  id: number,
+): Promise<{ resourceId: ResourceId }> {
+  const caller = new AbortController();
+  callers.set(id, caller);
+  try {
+    return await contentTransport().putBinary(upload, {
+      signal: caller.signal,
+      onProgress: (progress) => say({ progress: { upload: id, ...progress } }),
+    });
+  } catch (error) {
+    if (caller.signal.aborted && error === caller.signal.reason)
+      throw new Abandoned();
+    throw error;
+  } finally {
+    callers.delete(id);
+  }
+}
+
+/** The upload `put`, `upload` and `upload-unsized` are asked for, of `file`. */
+function uploadOf(args: Arguments, file: ByteSource): PutBinaryRequest {
   return {
     name: text(args, 'name'),
     format: text(args, 'format') as ContentFormat,
     storageUri: text(args, 'storageUri'),
-    file: new Blob([
-      new Uint8Array(Buffer.from(text(args, 'bytes'), 'base64')),
-    ]),
+    file,
     ...(args['entityTypes'] === undefined
       ? {}
       : { entityTypes: texts(args, 'entityTypes') }),
@@ -293,25 +331,17 @@ const operations: Record<
   },
 
   put(args) {
-    return contentTransport().putBinary(uploadOf(args));
+    return contentTransport().putBinary(
+      uploadOf(args, byteSourceOf(bytesOf(args))),
+    );
   },
 
-  async upload(args, id) {
-    const caller = new AbortController();
-    callers.set(id, caller);
-    try {
-      return await contentTransport().putBinary(uploadOf(args), {
-        signal: caller.signal,
-        onProgress: ({ bytesUploaded, totalBytes }) =>
-          say({ progress: { upload: id, bytesUploaded, totalBytes } }),
-      });
-    } catch (error) {
-      if (caller.signal.aborted && error === caller.signal.reason)
-        throw new Abandoned();
-      throw error;
-    } finally {
-      callers.delete(id);
-    }
+  upload(args, id) {
+    return uploading(uploadOf(args, byteSourceOf(bytesOf(args))), id);
+  },
+
+  'upload-unsized'(args, id) {
+    return uploading(uploadOf(args, unsized(args)), id);
   },
 
   async get(args) {

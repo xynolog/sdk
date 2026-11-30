@@ -16,16 +16,20 @@ public struct TransportError: RequestFailure, DelegationFailure, CustomStringCon
   public let status: Int?
   public let description: String
   public let retryAfterMs: Int?
+  /// The error it was caused by, where one caused it: an upload's source's own error.
+  public let cause: (any Error)?
   public var code: String { reason.rawValue }
   public var requestFailureCode: RequestFailureCode { RequestFailureCode(reason) }
   public var delegationFailureCode: DelegationFailureCode { DelegationFailureCode(reason) }
   init(
-    _ reason: TransportErrorCode, _ message: String, status: Int? = nil, retryAfterMs: Int? = nil
+    _ reason: TransportErrorCode, _ message: String, status: Int? = nil, retryAfterMs: Int? = nil,
+    cause: (any Error)? = nil
   ) {
     self.reason = reason
     self.description = message
     self.status = status
     self.retryAfterMs = retryAfterMs
+    self.cause = cause
   }
 }
 public struct BusRequestError: RequestFailure, DelegationFailure, CustomStringConvertible {

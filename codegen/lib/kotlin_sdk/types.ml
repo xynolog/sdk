@@ -331,6 +331,9 @@ and type_of st what (ty : T.ty) =
   | T.Parameter p -> K.Type_parameter p.name
   | T.Sdk_error -> t "Exception"
   | T.Stream -> K.Generic ("xynolog.transport.Events", [ t "ByteArray" ])
+  | T.Source ->
+      refuse "%s: a source of bytes in place, which no schema names a type of"
+        what
   | T.Any -> t "JsonElement"
   | T.Nullable inner -> type_of st what inner
   | T.Scalar (T.Text { binary = true; _ }) -> t "ByteArray"
@@ -424,6 +427,7 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
   | T.Alias (T.Scalar T.Number) -> alias (t "Double")
   | T.Alias (T.Scalar T.Boolean) -> alias (t "Boolean")
   | T.Alias T.Stream -> alias (type_of st name T.Stream)
+  | T.Alias T.Source -> source_declaration name about
   | T.Map { key; value } -> alias (map_of st name key value)
   | T.Alias (T.List (Some items)) -> alias (list_of (type_of st name items))
   | T.Empty { rest = T.Open; _ } -> alias (t "JsonObject")
@@ -442,6 +446,36 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
           ])
   | T.Alias _ | T.Identifier _ | T.Json ->
       refuse "%s: a schema shape the generator does not know" name
+
+(* A source of bytes: a class of the function that opens them afresh and the
+   length it states, if any. Its empty companion is where the hand-written
+   constructor from whole bytes attaches. *)
+and source_declaration name about : written =
+  Declared
+    (fun unions ->
+      [
+        K.class_ ?about ~visibility:K.Public ~supers:(supers unions)
+          ~constructor:
+            (K.constructor
+               [
+                 K.param
+                   ~about:
+                     (K.Doc
+                        "Opens the bytes afresh, at the first byte: whoever \
+                         calls it closes what it returns.")
+                   ~binding:public_val "open"
+                   (K.Function_type ([], t "java.io.InputStream"));
+                 K.param
+                   ~about:
+                     (K.Doc
+                        "How many bytes an opening reads: null where it is not \
+                         known.") ~binding:public_val "length"
+                   (K.Nullable (t "Long"));
+               ])
+          ~members:
+            [ K.class_ ~visibility:K.Public K.Companion_object "Companion" ]
+          K.Class name;
+      ])
 
 and enum_declaration name values docs about =
   let about_of i = Option.map (fun docs -> K.Doc (List.nth docs i)) docs in

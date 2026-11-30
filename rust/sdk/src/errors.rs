@@ -26,6 +26,9 @@ pub struct TransportError {
     pub message: String,
     /// The wait the refusal's `Retry-After` stated.
     pub retry_after: Option<Duration>,
+    /// What an upload's source failed with, when its source failed and said
+    /// why.
+    pub cause: Option<Box<TransportError>>,
 }
 
 impl TransportError {
@@ -40,6 +43,7 @@ impl TransportError {
             status: Some(status),
             message: message.into(),
             retry_after,
+            cause: None,
         }
     }
 
@@ -53,6 +57,20 @@ impl TransportError {
             status: None,
             message: message.into(),
             retry_after: None,
+            cause: None,
+        }
+    }
+
+    /// An upload's source failed: a read of it failed, with `cause`, or it
+    /// gave other than the bytes it states. Its code is `error`, and it is
+    /// never sent again: a source that failed fails again.
+    pub fn of_source(failed: impl fmt::Display, cause: Option<TransportError>) -> TransportError {
+        TransportError {
+            code: TransportErrorCode::Error,
+            status: None,
+            message: format!("the upload's source failed: {failed}"),
+            retry_after: None,
+            cause: cause.map(Box::new),
         }
     }
 }
@@ -63,7 +81,13 @@ impl fmt::Display for TransportError {
     }
 }
 
-impl std::error::Error for TransportError {}
+impl std::error::Error for TransportError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        self.cause
+            .as_deref()
+            .map(|cause| cause as &(dyn std::error::Error + 'static))
+    }
+}
 
 /// Why a bus request did not resolve.
 #[derive(Debug, Clone, PartialEq)]

@@ -63,8 +63,7 @@ val call :
   meth:string ->
   path:string ->
   headers:(string * string) list ->
-  body:string ->
-  progress:(int -> unit) option ->
+  body:Eio.Flow.source_ty Eio.Resource.t ->
   int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t
 
 type liveness_scenario = {

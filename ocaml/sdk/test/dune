@@ -145,3 +145,8 @@
  (name cache_cases)
  (modules cache_cases)
  (libraries protocol_cases xynolog eio.mock mtime yojson alcotest))
+
+(test
+ (name upload_behavior)
+ (modules upload_behavior)
+ (libraries xynolog served_body eio.mock alcotest))

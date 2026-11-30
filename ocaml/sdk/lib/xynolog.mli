@@ -10,6 +10,7 @@ module Selector = Selector
 module Json = Strict_json
 module Models = Models
 module Records = Records
+module Byte_source = Byte_source
 module Wire_stream = Wire_stream
 module Subscription = Subscription
 module Session = Session

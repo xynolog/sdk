@@ -347,9 +347,17 @@ export class HttpTransport implements ITransport, IGatewayOperations {
   private readonly config: HttpTransportConfig;
   private readonly timing: TransportTiming;
 
+  /**
+   * The fetch every request of the transport is sent with. ky sends the
+   * transport's own requests with it, and `HttpContentTransport` sends an
+   * upload outside a browser with it, its body opened afresh for each sending.
+   */
+  readonly fetch: typeof fetch;
+
   constructor(config: HttpTransportConfig) {
     const { baseUrl, logger, tokenRefresher } = config;
     this.config = config;
+    this.fetch = fetchOf(config.fetch);
     this.timing = { ...DEFAULT_TRANSPORT_TIMING, ...config.timing };
     const { httpRequestTimeoutMs } = this.timing;
 
@@ -361,7 +369,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
     this.http = ky.create({
       timeout: httpRequestTimeoutMs,
       retry: RETRY,
-      fetch: fetchOf(config.fetch),
+      fetch: this.fetch,
       hooks: {
         beforeRequest: [
           ({ request }) => {
@@ -761,7 +769,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
   /**
    * Ask this transport's `ky` instance for a request of `method` at `path`.
    * Every request of the transport is asked here, and `HttpContentTransport`
-   * asks its content requests here: they pass through the same hooks, and
+   * asks its reads here: they pass through the same hooks, and
    * one the runtime will not make is reported as the others are, as a
    * request that got no answer, on `errors$`.
    */
@@ -791,7 +799,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
    * `refused`: the refresher's, asked once, when it gives another
    * (protocol/contract/TRANSPORT-CONTRACT.md § A refused credential). None without
    * a refresher. The `ky` hook renews through it, and so does
-   * `HttpContentTransport`'s `XMLHttpRequest` upload, which `ky` does not send.
+   * `HttpContentTransport`'s upload, which `ky` does not send.
    */
   async renewal(refused: string | null): Promise<string | null> {
     if (!this.config.tokenRefresher) return null;

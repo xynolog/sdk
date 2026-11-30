@@ -5,10 +5,11 @@ import OpenTelemetryApi
 import Synchronization
 
 /// Awaited, an upload gives the resource it created; iterated, what it reports as it goes:
-/// `started` with its size before any bytes are sent, `progress` as they are sent, and `finished`
-/// with the resource made, once the knowledge base has answered. Its size is every byte sent for
-/// it: over HTTP, the whole request. An upload that fails throws to its awaiter, and its reports
-/// end without `finished`.
+/// `started` before any bytes are sent, `progress` as they are sent, and `finished` with the
+/// resource made, once the knowledge base has answered. What it reports sent is its source's bytes,
+/// never what carries them, and its last such report is all of them: an empty source reports 0.
+/// Each report states the size when its source states its length, and states none when it does
+/// not. An upload that fails throws to its awaiter, and its reports end without `finished`.
 public final class Upload: AsyncSequence, Sendable {
   public typealias Element = UploadProgress
   public typealias AsyncIterator = Events<UploadProgress>.AsyncIterator
@@ -73,9 +74,12 @@ extension ResourceRepresentationStream {
   }
 }
 
+/// An upload's multipart body: its fields and its file's header, then its file's bytes as its
+/// source gives them, then the closing boundary.
 private struct Multipart: Sendable {
   let boundary = "xynolog-" + UUID().uuidString
-  let data: Data
+  let head: Data
+  let tail: Data
   init(_ request: PutBinaryRequest) throws {
     guard !request.format.contains("\r"), !request.format.contains("\n") else {
       throw TransportError(.error, "Invalid multipart content type")
@@ -108,9 +112,12 @@ private struct Multipart: Sendable {
       Data(
         "--\(boundary)\r\nContent-Disposition: form-data; name=\"\(UploadField.file.rawValue)\"; filename=\"\(quoted(request.name))\"\r\nContent-Type: \(request.format)\r\n\r\n"
           .utf8))
-    data.append(request.file)
-    data.append(Data("\r\n--\(boundary)--\r\n".utf8))
-    self.data = data
+    head = data
+    tail = Data("\r\n--\(boundary)--\r\n".utf8)
+  }
+  /// The whole body's length, when its file's is stated.
+  func length(of file: ByteSource) -> Int? {
+    file.length.map { head.count + Int($0) + tail.count }
   }
 }
 extension GatewayRoute {
@@ -124,25 +131,93 @@ private func quoted(_ value: String) -> String {
   value.replacingOccurrences(of: "\"", with: "%22").replacingOccurrences(of: "\r", with: "%0D")
     .replacingOccurrences(of: "\n", with: "%0A")
 }
+/// Why a sending's source failed, once it has: the error its upload ends with.
+private final class SourceFailure: Sendable {
+  private let failure = Mutex<TransportError?>(nil)
+  var met: TransportError? { failure.withLock { $0 } }
+  func record(_ why: String, cause: (any Error)?) -> TransportError {
+    let met = TransportError(.error, "The upload's source failed: " + why, cause: cause)
+    failure.withLock { $0 = $0 ?? met }
+    return met
+  }
+}
+/// One sending's body: the form's head, the bytes of the file's opening as they come, and the
+/// form's tail, at most 64 KiB at a time. It reports how many of the file's bytes it has sent. It
+/// fails, recording why in `failure`, when the file fails or gives other than the length it states.
 private struct UploadBytes: AsyncSequence, Sendable {
   typealias Element = ByteBuffer
-  let data: Data
+  let form: Multipart
+  let file: Events<Data>
+  let length: Int64?
+  let failure: SourceFailure
   let report: @Sendable (Int) -> Void
   struct AsyncIterator: AsyncIteratorProtocol {
-    let data: Data
+    let tail: Data
+    var file: Events<Data>.AsyncIterator
+    let length: Int64?
+    let failure: SourceFailure
     let report: @Sendable (Int) -> Void
-    var offset = 0
+    var current: Data
+    var offset: Data.Index
+    var currentIsFile = false
+    var fileEnded = false
+    var received = 0
+    var sent = 0
     mutating func next() async throws -> ByteBuffer? {
       try Task.checkCancellation()
-      guard offset < data.count else { return nil }
-      let end = Swift.min(offset + 64 * 1024, data.count)
-      let chunk = ByteBuffer(bytes: data[offset..<end])
+      while offset == current.endIndex {
+        if fileEnded { return nil }
+        if let chunk = try await nextOfFile() {
+          current = chunk
+          currentIsFile = true
+        } else {
+          fileEnded = true
+          report(sent)
+          current = tail
+          currentIsFile = false
+        }
+        offset = current.startIndex
+      }
+      let end = Swift.min(offset + 64 * 1024, current.endIndex)
+      let chunk = ByteBuffer(bytes: current[offset..<end])
+      if currentIsFile {
+        sent += end - offset
+        report(sent)
+      }
       offset = end
-      report(offset)
+      return chunk
+    }
+    /// The file's next chunk, or nil at its end, none of it past the length the file states.
+    mutating func nextOfFile() async throws -> Data? {
+      let chunk: Data?
+      do {
+        chunk = try await file.next()
+      } catch is CancellationError {
+        throw CancellationError()
+      } catch {
+        throw failure.record("\(error)", cause: error)
+      }
+      guard let chunk else {
+        // A cancelled reader's stream ends as if it had given every byte.
+        try Task.checkCancellation()
+        if let length, Int64(received) != length {
+          throw failure.record(
+            "it gave \(received) bytes of the \(length) it states", cause: nil)
+        }
+        return nil
+      }
+      received += chunk.count
+      if let length, Int64(received) > length {
+        throw failure.record("it gave more than the \(length) bytes it states", cause: nil)
+      }
       return chunk
     }
   }
-  func makeAsyncIterator() -> AsyncIterator { AsyncIterator(data: data, report: report) }
+  func makeAsyncIterator() -> AsyncIterator {
+    AsyncIterator(
+      tail: form.tail, file: file.makeAsyncIterator(), length: length, failure: failure,
+      report: report, current: form.head, offset: form.head.startIndex)
+  }
 }
 extension HttpTransport: ContentTransport {
   public nonisolated func putBinary(_ request: PutBinaryRequest) -> Upload {
@@ -171,14 +246,19 @@ extension HttpTransport: ContentTransport {
     _ request: PutBinaryRequest,
     progress: AsyncThrowingStream<UploadProgress, any Error>.Continuation
   ) async throws -> CreateResourceResponse {
-    let upload = transportSpan(
-      .contentPut,
-      attributes: [
-        attributeContentFormat: .string(request.format),
-        attributeContentSizeBytes: .int(request.file.count),
-      ])
+    var attributes: [String: AttributeValue] = [attributeContentFormat: .string(request.format)]
+    var logged: [String: JSONValue] = [
+      "name": .string(request.name), "format": .string(request.format),
+      "storageUri": .string(request.storageUri),
+    ]
+    if let length = request.file.length {
+      attributes[attributeContentSizeBytes] = .int(Int(length))
+      logged["sizeBytes"] = .number(Double(length))
+    }
+    let upload = transportSpan(.contentPut, attributes: attributes)
     defer { upload.end() }
     let form = try Multipart(request)
+    let total = request.file.length.map { Int($0) }
     let http = self.http
     let highWater = Mutex(-1)
     let report: @Sendable (Int) -> Void = { sent in
@@ -189,16 +269,11 @@ extension HttpTransport: ContentTransport {
       }
       if newer {
         progress.yield(
-          .progress(UploadProgressProgress(bytesUploaded: sent, totalBytes: form.data.count)))
+          .progress(UploadProgressProgress(bytesUploaded: sent, totalBytes: total)))
       }
     }
-    progress.yield(.started(UploadProgressStarted(totalBytes: form.data.count)))
-    BusLog.line(
-      "PUT", channel: "content",
-      payload: [
-        "name": .string(request.name), "format": .string(request.format),
-        "storageUri": .string(request.storageUri), "sizeBytes": .number(Double(request.file.count)),
-      ], scope: nil, correlationID: nil)
+    progress.yield(.started(UploadProgressStarted(totalBytes: total)))
+    BusLog.line("PUT", channel: "content", payload: logged, scope: nil, correlationID: nil)
     let idempotencyKey = UUID().uuidString
     var credential = token
     var renewed = false
@@ -207,6 +282,9 @@ extension HttpTransport: ContentTransport {
     while true {
       try Task.checkCancellation()
       if lifetime.ended { throw CancellationError() }
+      // Each sending opens the file afresh, and releases what it opened however it ends.
+      let file = request.file.open()
+      defer { file.dispose() }
       var wire = HTTPClientRequest(url: baseUrl + route.path)
       wire.method = .RAW(value: route.method)
       for (key, value) in traceCarrier(upload) { wire.headers.add(name: key, value: value) }
@@ -215,18 +293,24 @@ extension HttpTransport: ContentTransport {
         value: GatewayMedia.uploadResourceSends + "; boundary=" + form.boundary)
       wire.headers.add(name: GatewayHeader.idempotencyKey, value: idempotencyKey)
       if let credential { wire.headers.add(name: "Authorization", value: "Bearer " + credential) }
+      let failure = SourceFailure()
       wire.body = .stream(
-        UploadBytes(data: form.data, report: report), length: .known(Int64(form.data.count)))
+        UploadBytes(
+          form: form, file: file, length: request.file.length, failure: failure, report: report),
+        length: form.length(of: request.file).map { .known(Int64($0)) } ?? .unknown)
       do {
         let response: HTTPClientResponse
         do {
           response = try await http.execute(wire, deadline: .distantFuture)
         } catch {
           if Task.isCancelled || lifetime.ended { throw CancellationError() }
+          // A source that failed ends the upload: it is not the network's failure to answer.
+          if let met = failure.met { throw met }
           if try await resend.afterNoAnswer() { continue }
           throw TransportError(
             .unavailable, "\(route.method) \(route.path) got no answer: \(error)")
         }
+        if let met = failure.met { throw met }
         if !(200..<300).contains(Int(response.status.code)) {
           let failure = await Self.refusal(
             response, path: route.path, deadlineMs: timing.httpRequestTimeoutMs, clock: clock)

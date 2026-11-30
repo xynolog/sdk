@@ -316,7 +316,7 @@ the coming release's, and gathers its changes as they land.
   `TransportError` are each an `IRequestFailure`, whose `RequestFailureCode`
   is the error's code as one; they and `JobError` are each an
   `IDelegationFailure`, whose `DelegationFailureCode` is the code a delegated
-  job's follower ends with. `BrowsePanelOpenEvent` states `AnchorRect`. Five
+  job's follower ends with. `BrowsePanelOpenEvent` states `AnchorRect`. Six
   changes are breaking:
   - **Breaking:** a follower whose ask for its job's status fails asks again
     at the next poll only when the failure's code is one retry/rules.json's
@@ -343,6 +343,25 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** `BrowseFilesResponse`, which stated what
     `BrowseDirectoryResultResponse` states, is gone from Protocol and from
     `Xynolog.Types`. `Browse.FilesAsync` gives the latter, as it did.
+  - **Breaking:** an upload's bytes are a `Xynolog.Types.ByteSource`, which
+    is generated: `Open`, a function that opens them afresh as a `Stream`, and
+    `Length`, stated when it is known. `ByteSource.FromBytes` makes one of
+    bytes held whole. `PutBinaryRequest.File` is one, where it was a `byte[]`,
+    so `Yield.Resource` and `HttpContentTransport.PutBinaryAsync` take no
+    bytes. Each sending of an upload, the one sent again after no answer or a
+    renewed credential included, opens its source once and disposes what it
+    opened, however the sending ends. A source that states no length is sent
+    with no `Content-Length`, its `UploadProgress` states no `TotalBytes`, and
+    `content.put` records no `content.size_bytes`. An upload sent again
+    reports no less than it last did, and an empty one reports 0 bytes sent.
+    A source that cannot be opened or read, or that gives other than the
+    length it states, ends the upload with a `TransportError` of code `error`
+    holding the source's own exception as its `InnerException`, reported on
+    `Errors()` and not sent again; a failure of the network is still sent once
+    more and then `unavailable`. A source whose release fails changes nothing
+    of how the upload ends; the failure is reported on `Errors()` as a
+    `TransportError` of code `error`. `PutBinaryRequest` is no longer read or
+    written as JSON.
 
 ### Removed
 

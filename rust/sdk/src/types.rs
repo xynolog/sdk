@@ -302,6 +302,87 @@ pub fn none_of(union: &str, members: &[&[Signature]]) -> String {
 
 include!("generated/types.rs");
 
+impl ByteSource {
+    /// A source of `bytes`, held whole: each opening gives all of them at
+    /// once, and their length is stated.
+    pub fn from_bytes(bytes: impl Into<bytes::Bytes>) -> ByteSource {
+        let bytes = bytes.into();
+        ByteSource {
+            length: Some(bytes.len() as u64),
+            open: std::sync::Arc::new(move || Box::pin(tokio_stream::once(Ok(bytes.clone())))),
+        }
+    }
+
+    /// Its bytes, opened afresh and held to the length it states. A read of
+    /// it that fails, or bytes more or fewer than it states, ends the stream
+    /// with `TransportError::of_source`, and the opening is released then,
+    /// as it is when the stream is dropped.
+    pub fn read(&self) -> ByteStream {
+        Box::pin(Held {
+            opened: Some((self.open)()),
+            stated: self.length,
+            given: 0,
+        })
+    }
+}
+
+/// An opening of a source, held to the length the source states.
+struct Held {
+    /// None once it has ended.
+    opened: Option<ByteStream>,
+    stated: Option<u64>,
+    given: u64,
+}
+
+impl futures_core::Stream for Held {
+    type Item = Result<bytes::Bytes, crate::errors::TransportError>;
+
+    fn poll_next(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<Self::Item>> {
+        use crate::errors::TransportError;
+        let Some(opened) = self.opened.as_mut() else {
+            return std::task::Poll::Ready(None);
+        };
+        let read = std::task::ready!(opened.as_mut().poll_next(cx));
+        let held = match read {
+            Some(Ok(bytes)) => {
+                self.given += bytes.len() as u64;
+                match self.stated {
+                    Some(stated) if self.given > stated => Err(TransportError::of_source(
+                        format!("it gave more than the {stated} bytes it states"),
+                        None,
+                    )),
+                    _ => return std::task::Poll::Ready(Some(Ok(bytes))),
+                }
+            }
+            Some(Err(failed)) => Err(TransportError::of_source(
+                format!("a read of it failed: {failed}"),
+                Some(failed),
+            )),
+            None => match self.stated {
+                Some(stated) if self.given != stated => Err(TransportError::of_source(
+                    format!("it gave {} of the {stated} bytes it states", self.given),
+                    None,
+                )),
+                _ => Ok(()),
+            },
+        };
+        self.opened = None;
+        std::task::Poll::Ready(held.err().map(Err))
+    }
+}
+
+/// Its length: what it opens is read only by sending it.
+impl std::fmt::Debug for ByteSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ByteSource")
+            .field("length", &self.length)
+            .finish_non_exhaustive()
+    }
+}
+
 /// A type generated from a component schema, which it names.
 pub trait Schema {
     /// The component schema's name.

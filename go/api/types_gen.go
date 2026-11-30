@@ -2394,9 +2394,13 @@ func (v BusSubscribeRequestScopedItem) MarshalJSON() ([]byte, error) {
 // takes its bytes so: held whole, a file larger than memory could not be sent
 // at all, and read once, as a ByteStream is, an upload sent again would have
 // nothing left to send.
-type (
-	ByteSource = []byte
-)
+type ByteSource struct {
+	// Open opens the bytes afresh, from the first byte. Whoever opens them
+	// closes what it opened.
+	Open func() (io.ReadCloser, error)
+	// Length is how many bytes every opening gives: nil when that is not known.
+	Length *int64
+}
 
 // ByteStream Bytes read once, in order, as they arrive, released by whoever
 // holds them.
@@ -12331,38 +12335,38 @@ type Provider struct {
 // sends of it.
 type PutBinaryRequest struct {
 	// Name Human-readable resource name
-	Name string `json:"name"`
+	Name string
 	// File The bytes, opened for each sending of the upload: the multipart
 	// body's `file` part each time.
-	File ByteSource `json:"file"`
+	File ByteSource
 	// Format Media type of the content (e.g. text/plain, text/markdown,
 	// image/png)
-	Format string `json:"format"`
+	Format string
 	// StorageUri Where the content lives (file://... for local). Required — the
 	// client names the location; the server does not derive one.
-	StorageUri string `json:"storageUri"`
+	StorageUri string
 	// Language ISO 639-1 language code
-	Language           *string       `json:"language,omitempty"`
-	EntityTypes        *[]string     `json:"entityTypes,omitempty"`
-	SourceAnnotationId *AnnotationId `json:"sourceAnnotationId,omitempty"`
-	SourceResourceId   *ResourceId   `json:"sourceResourceId,omitempty"`
+	Language           *string
+	EntityTypes        *[]string
+	SourceAnnotationId *AnnotationId
+	SourceResourceId   *ResourceId
 	// GenerationPrompt For AI-generated resources: the prompt that drove
 	// generation
-	GenerationPrompt *string `json:"generationPrompt,omitempty"`
+	GenerationPrompt *string
 	// Generator The Software peer that produced the content, when software did.
 	// Its identity must be the emitter's own — the knowledge base refuses a
 	// generator naming anyone else, and supplies it from the verified emitter
 	// when omitted. `creator` and `wasAttributedTo` are never sent; the
 	// knowledge base derives them from the emitter and the cited job.
-	Generator *OneOrMoreAgents `json:"generator,omitempty"`
-	JobId     *JobId           `json:"jobId,omitempty"`
-	IsDraft   *bool            `json:"isDraft,omitempty"`
+	Generator *OneOrMoreAgents
+	JobId     *JobId
+	IsDraft   *bool
 	// CloneToken A clone token from `yield:clone-token-requested`. With it, the
 	// resource is created as a clone of the token's source, inheriting its
 	// entity types; `language`, `entityTypes` and the generation fields are then
 	// not read.
-	CloneToken      *string `json:"cloneToken,omitempty"`
-	ArchiveOriginal *bool   `json:"archiveOriginal,omitempty"`
+	CloneToken      *string
+	ArchiveOriginal *bool
 }
 
 // QdrantVectorsConfig A vector index kept in a Qdrant server, asked over its

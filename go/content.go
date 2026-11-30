@@ -139,14 +139,15 @@ func NewHTTPContentTransport(transport *HTTPTransport) *HTTPContentTransport {
 	return &HTTPContentTransport{shared: transport.shared}
 }
 
-// uploadChunk is how much of an upload's body is handed to the connection at
+// uploadChunk is how much of an upload's source is handed to the connection at
 // a time: the grain its progress is reported in.
 const uploadChunk = 64 * 1024
 
-// form is an upload's body, as RouteUploadResource sends it: its members
-// every upload sends, then the bytes as the file member, then the others it
-// sends.
-func form(request api.PutBinaryRequest) (body []byte, contentType string, err error) {
+// form is an upload's body, as RouteUploadResource sends it, around its
+// bytes: before them, its members every upload sends and the file member's
+// header; after them, the others it sends. The bytes are its source's, opened
+// for each sending.
+func form(request api.PutBinaryRequest) (before, after []byte, contentType string, err error) {
 	var buffer bytes.Buffer
 	writer := multipart.NewWriter(&buffer)
 	fields := func(required bool) error {
@@ -167,26 +168,24 @@ func form(request api.PutBinaryRequest) (body []byte, contentType string, err er
 		return nil
 	}
 	if err := fields(true); err != nil {
-		return nil, "", err
+		return nil, nil, "", err
 	}
 	header := make(textproto.MIMEHeader)
 	escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(request.Name)
 	header.Set("Content-Disposition", fmt.Sprintf(`form-data; name="%s"; filename="%s"`, uploadFieldFile, escaped))
 	header.Set("Content-Type", request.Format)
-	part, err := writer.CreatePart(header)
-	if err != nil {
-		return nil, "", err
+	if _, err := writer.CreatePart(header); err != nil {
+		return nil, nil, "", err
 	}
-	if _, err := part.Write(request.File); err != nil {
-		return nil, "", err
-	}
+	before = bytes.Clone(buffer.Bytes())
+	buffer.Reset()
 	if err := fields(false); err != nil {
-		return nil, "", err
+		return nil, nil, "", err
 	}
 	if err := writer.Close(); err != nil {
-		return nil, "", err
+		return nil, nil, "", err
 	}
-	return buffer.Bytes(), routeUploadResourceSends + "; boundary=" + writer.Boundary(), nil
+	return before, buffer.Bytes(), routeUploadResourceSends + "; boundary=" + writer.Boundary(), nil
 }
 
 // uploadSent is each member of an upload but its file, as request sends it:
@@ -243,67 +242,150 @@ func encoded(value any, sent bool) (string, bool, error) {
 	return string(text), true, err
 }
 
-// progressReader hands body to the connection a chunk at a time, reporting
-// each to progress. reported is how much of this upload has been reported
-// sent: a sending that repeats an earlier one, after a renewed token or as the
-// upload's one resend, reports nothing until it has passed that.
-//
-// It is not a body net/http can rewind, so net/http never sends an upload
-// again by itself, as it would a keyed request it could rewind on a reused
-// connection the server closed: the one resend is exchange's.
-type progressReader struct {
-	body     []byte
-	sent     int
-	reported *int
-	mu       *sync.Mutex
+// uploadProgress is what an upload has reported of its source's bytes, and
+// how much there is, nil when its source states no length. reported is the
+// most any sending has reported: a sending that repeats an earlier one, after
+// a renewed token or as the upload's one resend, reports nothing until it has
+// passed that. said is whether any bytes report was made, so an empty source
+// reports its 0.
+type uploadProgress struct {
+	mu       sync.Mutex
+	total    *int
+	reported int
+	said     bool
 	report   func(api.UploadProgress)
 }
 
-func (p *progressReader) Read(buffer []byte) (int, error) {
-	if p.sent >= len(p.body) {
-		return 0, io.EOF
-	}
-	n := copy(buffer[:min(len(buffer), uploadChunk)], p.body[p.sent:])
-	p.sent += n
+// sent reports that read of the source's bytes are sent, ended once the
+// source has given all of them.
+func (p *uploadProgress) sent(read int, ended bool) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.sent > *p.reported {
-		*p.reported = p.sent
-		var progress api.UploadProgress
-		if err := progress.From(api.UploadProgressProgress{Phase: api.UploadProgressProgressPhaseProgress, BytesUploaded: p.sent, TotalBytes: new(len(p.body))}); err != nil {
-			return n, err
-		}
-		p.report(progress)
+	if read <= p.reported && !(ended && !p.said) {
+		return nil
 	}
-	return n, nil
+	p.reported, p.said = max(p.reported, read), true
+	var progress api.UploadProgress
+	if err := progress.From(api.UploadProgressProgress{Phase: api.UploadProgressProgressPhaseProgress, BytesUploaded: p.reported, TotalBytes: p.total}); err != nil {
+		return err
+	}
+	p.report(progress)
+	return nil
+}
+
+// sourceFailure is an upload's source failing: it could not be opened, a
+// read of it failed, or it gave more or fewer bytes than the length it
+// states. cause is the source's own error; nil for a length it did not keep
+// to.
+type sourceFailure struct {
+	why   string
+	cause error
+}
+
+func (f *sourceFailure) Error() string { return f.why }
+func (f *sourceFailure) Unwrap() error { return f.cause }
+
+// sending is one opening of an upload's source, handed to the connection a
+// chunk at a time, each reported to progress. It holds the source to the
+// length it states, which the SDK checks and does not leave to net/http.
+//
+// The body it is part of is not one net/http can rewind, so net/http never
+// sends an upload again by itself, as it would a keyed request it could
+// rewind on a reused connection the server closed: the one resend is
+// exchange's.
+type sending struct {
+	opened   io.ReadCloser
+	length   *int64
+	read     int64
+	progress *uploadProgress
+}
+
+func (s *sending) Read(buffer []byte) (int, error) {
+	n, err := s.opened.Read(buffer[:min(len(buffer), uploadChunk)])
+	s.read += int64(n)
+	ended := err == io.EOF
+	switch {
+	case err != nil && !ended:
+		return 0, &sourceFailure{why: fmt.Sprintf("a read of it failed: %v", err), cause: err}
+	case s.length != nil && s.read > *s.length:
+		return 0, &sourceFailure{why: fmt.Sprintf("it gave more than the %d bytes it states", *s.length)}
+	case s.length != nil && ended && s.read < *s.length:
+		return 0, &sourceFailure{why: fmt.Sprintf("it ended after %d of the %d bytes it states", s.read, *s.length)}
+	}
+	if failed := s.progress.sent(int(s.read), ended); failed != nil {
+		return 0, failed
+	}
+	return n, err
+}
+
+// release closes an opening of an upload's source, once. A close that fails
+// changes nothing of the upload, which resolves as the gateway answered or
+// fails with what ended its sending: it is reported on the failure stream,
+// with its cause kept, and never returned.
+type release struct {
+	opened   io.Closer
+	failures *kept.Telling[*TransportError]
+	once     sync.Once
+}
+
+func (r *release) Close() error {
+	r.once.Do(func() {
+		if err := r.opened.Close(); err != nil {
+			r.failures.Report(&TransportError{Code: api.TransportErrorCodeError, Message: fmt.Sprintf("%s %s: its source failed to be released: %v", RouteUploadResource.Method, RouteUploadResource.Path, err), cause: err})
+		}
+	})
+	return nil
 }
 
 // PutBinary uploads a resource. Every attempt carries the upload's one
 // Idempotency-Key, so an attempt answered with a status RetryRuleTransport
 // retries, or not answered at all, is sent once more, with the same key, bytes
 // and fields, after requestRetryPauseMs or the answer's Retry-After when
-// that is longer. Its context abandons it: the connection is closed, nothing
-// is reported on the error stream, and it is not sent again.
+// that is longer. Each sending opens the upload's source afresh and closes
+// it, and one whose source states no length is sent with none, chunked. Its
+// progress counts the source's bytes. A source that fails ends the upload,
+// unretried. Its context abandons it: the connection is closed, nothing is
+// reported on the error stream, and it is not sent again.
 func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBinaryRequest) *Upload {
 	return NewUpload(func(report func(api.UploadProgress)) (api.CreateResourceResponse, error) {
-		busLog(ctx, busPut, "content", map[string]any{"name": putting.Name, "format": putting.Format, "storageUri": putting.StorageUri, "sizeBytes": len(putting.File)}, Envelope{})
-		ctx, span := uploading(ctx, putting.Format, len(putting.File))
+		source := putting.File
+		logged := map[string]any{"name": putting.Name, "format": putting.Format, "storageUri": putting.StorageUri}
+		if source.Length != nil {
+			logged["sizeBytes"] = *source.Length
+		}
+		busLog(ctx, busPut, "content", logged, Envelope{})
+		ctx, span := uploading(ctx, putting.Format, source.Length)
 		defer span.End()
-		body, contentType, err := form(putting)
+		before, after, contentType, err := form(putting)
 		if err != nil {
 			return api.CreateResourceResponse{}, c.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("an upload that cannot be written: %v", err), api.TransportErrorCodeError))
 		}
+		progress := &uploadProgress{report: report}
+		length := int64(-1)
+		if source.Length != nil {
+			progress.total = new(int(*source.Length))
+			length = int64(len(before)) + *source.Length + int64(len(after))
+		}
 		var started api.UploadProgress
-		if err := started.From(api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted, TotalBytes: new(len(body))}); err != nil {
+		if err := started.From(api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted, TotalBytes: progress.total}); err != nil {
 			return api.CreateResourceResponse{}, err
 		}
 		report(started)
-		var reported int
-		var mu sync.Mutex
 		return answer[api.CreateResourceResponse](ctx, c.shared, request{
 			method: RouteUploadResource.Method, path: RouteUploadResource.Path, authenticated: true, contentType: contentType, idempotencyKey: uuid.NewString(),
-			body: func() (io.Reader, int64) {
-				return &progressReader{body: body, reported: &reported, mu: &mu, report: report}, int64(len(body))
+			body: func() (io.ReadCloser, int64, *sourceFailure) {
+				if source.Open == nil {
+					return nil, 0, &sourceFailure{why: "it has no Open"}
+				}
+				opened, err := source.Open()
+				if err != nil {
+					return nil, 0, &sourceFailure{why: fmt.Sprintf("it cannot be opened: %v", err), cause: err}
+				}
+				sent := &sending{opened: opened, length: source.Length, progress: progress}
+				return struct {
+					io.Reader
+					io.Closer
+				}{io.MultiReader(bytes.NewReader(before), sent, bytes.NewReader(after)), &release{opened: opened, failures: c.shared.failures}}, length, nil
 			},
 		})
 	})

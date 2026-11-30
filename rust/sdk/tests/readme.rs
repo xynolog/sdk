@@ -26,7 +26,6 @@ use xynolog::testing::{
     TestClientOptions, create_test_client,
 };
 use xynolog::transport::{BoxFuture, Frame};
-use xynolog::types::PutBinaryRequest;
 use xynolog::types::StoredSession;
 use xynolog::types::{
     Agent, ClaimOptions, GatherResourceOptions, GenerationJobParams, HighlightingJobParams,
@@ -35,6 +34,7 @@ use xynolog::types::{
     PendingAnnotation, QuotedText, ResourceId, TextSpan, YieldJobResult,
 };
 use xynolog::types::{BusFrame, Envelope};
+use xynolog::types::{ByteSource, PutBinaryRequest};
 
 // ── The examples ────────────────────────────────────────────────────────
 
@@ -52,7 +52,7 @@ fn ids() -> Result<ResourceId, InvalidIdentifier> {
 
 async fn a_first_program(
     client: &XynologClient,
-    paper: Bytes,
+    paper: ByteSource,
 ) -> Result<Option<ResourceId>, XynologError> {
     // <readme:story>
     // Ingest: the paper's bytes become a resource.
@@ -355,7 +355,7 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
     });
     let (client, program) = (test.client.clone(), test.client.clone());
     let paper = Bytes::from_static(b"%PDF-1.7 the paper");
-    let sent = paper.clone();
+    let sent = ByteSource::from_bytes(paper.clone());
     let running = tokio::spawn(async move { a_first_program(&program, sent).await });
     settle().await;
 
@@ -422,11 +422,17 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
     // The paper was uploaded as it was given, under the name and the place
     // the program states.
     let uploads = test.content.calls();
-    let [ContentCall::PutBinary(uploaded)] = uploads.as_slice() else {
+    let [
+        ContentCall::PutBinary {
+            request: uploaded,
+            bytes,
+        },
+    ] = uploads.as_slice()
+    else {
         panic!("one upload, and nothing else asked of the content: {uploads:?}");
     };
     assert_eq!(
-        (&uploaded.file, uploaded.format.as_str()),
+        (bytes, uploaded.format.as_str()),
         (&paper, "application/pdf")
     );
     assert_eq!(

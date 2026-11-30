@@ -118,6 +118,12 @@ A request that must state some things and may leave others out is made with
 `GenerationJobParams::new` with its `task` said beside it. Every such type of
 the protocol has one.
 
+`paper` is a `ByteSource`: what opens its bytes afresh for each sending of
+the upload, and states their length when it is known. A file larger than
+memory is a source that reads it from the first byte at each opening, and one
+whose length nobody knows is sent with none stated. `ByteSource::from_bytes`
+makes one of bytes held whole.
+
 Both resources, and every annotation the model made, are in the knowledge
 base for the next participant, person or agent, to read and build on.
 

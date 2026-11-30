@@ -30,7 +30,11 @@ import type {
   components,
 } from '@xynolog/core';
 import type { CachePersistence } from './cache-persister';
-import { BRIDGED_CHANNELS, resourceId as makeResourceId } from '@xynolog/core';
+import {
+  BRIDGED_CHANNELS,
+  lengthOf,
+  resourceId as makeResourceId,
+} from '@xynolog/core';
 import {
   FaultyTransport,
   type FaultyTransportConfig,
@@ -62,7 +66,9 @@ export {
 } from '@xynolog/core/testing';
 
 /**
- * Minimal in-memory `IContentTransport`. Stores what `putBinary` receives;
+ * Minimal in-memory `IContentTransport`. Stores what `putBinary` receives: a
+ * `Blob` as it is, and a source it opens opened once and read through, and
+ * reports all of its bytes as sent, once;
  * `getBinary` throws on unknown ids the way a real transport 404s, so a
  * test that forgets to seed content fails loudly instead of returning
  * fabricated bytes. `getAnchoredText` and `getAnnotations` throw for every
@@ -76,11 +82,21 @@ export function inMemoryContent(): IContentTransport {
   return {
     async putBinary(
       request: PutBinaryRequest,
-      _options?: PutBinaryOptions,
+      options?: PutBinaryOptions,
     ): Promise<{ resourceId: ResourceId }> {
+      const data =
+        request.file instanceof Blob
+          ? request.file
+          : await new Response(request.file.open()).blob();
+      const length = lengthOf(request.file);
+      options?.onProgress?.(
+        length === undefined
+          ? { bytesUploaded: data.size }
+          : { bytesUploaded: data.size, totalBytes: length },
+      );
       const rId = makeResourceId(`test-content-${++seq}`);
       store.set(rId as string, {
-        data: request.file,
+        data,
         contentType: String(request.format),
       });
       return { resourceId: rId };

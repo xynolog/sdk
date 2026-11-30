@@ -69,7 +69,7 @@ the coming release's, and gathers its changes as they land.
   `*JobError` are each a `DelegationFailure`, whose `DelegationFailureCode` is
   the code a delegated job's follower ends with. `RetryRuleFollow` is the
   `follow` rule, and `RetryFacts` has a `Code`. `api.BrowsePanelOpenEvent`
-  states `AnchorRect`. Four changes are breaking:
+  states `AnchorRect`. Five changes are breaking:
   - **Breaking:** a follower whose ask for its job's status fails asks again
     at the next poll only when the failure's code is one `RetryRuleFollow`
     names (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`,
@@ -89,6 +89,23 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** `api.BrowseFilesResponse`, which stated what
     `api.BrowseDirectoryResultResponse` states, is gone from Protocol and from
     `api`. `Browse.Files` gives the latter, as it did.
+  - **Breaking:** an upload's bytes are an `api.ByteSource`, generated from
+    Protocol: an `Open` that gives them afresh, from the first byte, and
+    their `Length` when it is known. `api.PutBinaryRequest.File` is one, where
+    it was `[]byte`; `api.BytesSource(b)` is bytes held whole. Each sending
+    opens the source again, a resend and the one after a renewed credential
+    too, and closes the opening, made, refused or abandoned. One whose source
+    states no length is sent with no `Content-Length`, chunked; its progress
+    states no `TotalBytes`, and its span and bus log line no size. Progress
+    counts the source's bytes, where it counted the whole multipart body, and
+    an empty source reports a 0. A source that cannot be opened, whose read
+    fails, or that gives more or fewer bytes than its `Length` ends the upload
+    with a `*TransportError` coded `error`, not retried, where a failed read
+    was retried and then `unavailable`; `errors.Is` finds the source's own
+    error under it. An opening whose `Close` fails changes nothing of the
+    upload: the failure is reported to `HTTPTransport.Failures` as a
+    `*TransportError` coded `error`, its cause kept, and never returned. The
+    wire driver answers `upload-unsized`.
 - **Breaking:** `NewStoragePersister[K, V]` panics when `V` is no shape of the
   protocol: a type of package `api` the Required table holds, a slice of one,
   or a text, a number or a boolean. Its values are held to the table as they

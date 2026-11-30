@@ -254,9 +254,12 @@ export {
 export { SignInError } from '@xynolog/core';
 export type {
   BeginAuthorizationOptions,
+  ByteSource,
   DeviceCode,
+  PutBinaryRequest,
   UploadProgress,
 } from '@xynolog/core';
+export { byteSourceOf } from '@xynolog/core';
 export {
   BROWSER_CLIENT_ID,
   SCRIPT_CLIENT_ID,

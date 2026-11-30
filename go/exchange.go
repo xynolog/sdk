@@ -28,8 +28,10 @@ type request struct {
 	path   string
 	// authenticated is whether the request carries the client's token.
 	authenticated bool
-	// body makes the request's body afresh for each attempt; nil for none.
-	body        func() (io.Reader, int64)
+	// body opens the request's body afresh for each attempt, with its length,
+	// or -1 where that is not known; nil for none. The attempt closes it. A
+	// body whose source fails ends the request, unretried.
+	body        func() (io.ReadCloser, int64, *sourceFailure)
 	contentType string
 	// idempotencyKey is the Idempotency-Key every attempt carries, made once
 	// for a request that changes something; empty for one that changes
@@ -81,13 +83,20 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 				cancel()
 			})
 		}
-		var body io.Reader
+		var body io.ReadCloser
 		var length int64
 		if spec.body != nil {
-			body, length = spec.body()
+			var failed *sourceFailure
+			if body, length, failed = spec.body(); failed != nil {
+				cancel()
+				return answered{}, s.failures.Report(sourceFailed(spec, failed))
+			}
 		}
 		made, err := http.NewRequestWithContext(attempt, spec.method, s.baseURL+spec.path, body)
 		if err != nil {
+			if body != nil {
+				body.Close()
+			}
 			cancel()
 			return answered{}, s.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("%s %s cannot be asked: %v", spec.method, spec.path, err), api.TransportErrorCodeError))
 		}
@@ -115,9 +124,12 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 		}
 		if err != nil {
 			cancel()
+			var failed *sourceFailure
 			switch {
 			case ctx.Err() != nil:
 				return answered{}, ctx.Err()
+			case errors.As(err, &failed):
+				return answered{}, s.failures.Report(sourceFailed(spec, failed))
 			case timedOut.Load():
 				return answered{}, s.failures.Report(unanswered(spec.method, spec.path, spec.deadline))
 			case !retried && repeatable:
@@ -167,6 +179,12 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 		}
 		return answered{}, s.failures.Report(refused)
 	}
+}
+
+// sourceFailed is the failure of a request whose body's source failed, with
+// the source's own error as its cause.
+func sourceFailed(spec request, failed *sourceFailure) *TransportError {
+	return &TransportError{Code: api.TransportErrorCodeError, Message: fmt.Sprintf("%s %s: its source failed: %s", spec.method, spec.path, failed.why), cause: failed.cause}
 }
 
 // refusalMessage is what a refusal says: the gateway's words, or its status
@@ -251,10 +269,12 @@ func (c *contextReader) Read(p []byte) (int, error) {
 }
 
 // jsonBody is a body that is v, written as JSON.
-func jsonBody(v any) (func() (io.Reader, int64), error) {
+func jsonBody(v any) (func() (io.ReadCloser, int64, *sourceFailure), error) {
 	encoded, err := json.Marshal(v)
 	if err != nil {
 		return nil, err
 	}
-	return func() (io.Reader, int64) { return bytes.NewReader(encoded), int64(len(encoded)) }, nil
+	return func() (io.ReadCloser, int64, *sourceFailure) {
+		return io.NopCloser(bytes.NewReader(encoded)), int64(len(encoded)), nil
+	}, nil
 }

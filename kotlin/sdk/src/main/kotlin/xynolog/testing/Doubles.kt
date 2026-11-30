@@ -100,18 +100,18 @@ public class InMemoryContent : ContentTransport {
         read()
     }
 
-    /** Stored under an id of this double's making, `test-content-<n>`: it reports its size, that all of it was sent, and the resource made. */
+    /** Its source read once, and stored under an id of this double's making, `test-content-<n>`: it reports its size where the source states one, that all of it was sent, and the resource made. */
     override fun putBinary(request: PutBinaryRequest): Upload {
+        val bytes = request.file.open().use { it.readAllBytes() }
         val created = synchronized(this) {
             val resourceId = ResourceId("test-content-${stored.size + 1}")
-            stored[resourceId] = ResourceRepresentation(data = request.file, contentType = request.format)
+            stored[resourceId] = ResourceRepresentation(data = bytes, contentType = request.format)
             made += PutBinary(request)
             CreateResourceResponse(resourceId = resourceId)
         }
-        val length = request.file.size.toLong()
         val progress = Channel<UploadProgress>(3)
-        progress.trySend(UploadProgressStarted(totalBytes = length))
-        progress.trySend(UploadProgressProgress(bytesUploaded = length, totalBytes = length))
+        progress.trySend(UploadProgressStarted(totalBytes = request.file.length))
+        progress.trySend(UploadProgressProgress(bytesUploaded = bytes.size.toLong(), totalBytes = request.file.length))
         progress.trySend(UploadProgressFinished(resourceId = created.resourceId))
         progress.close()
         return Upload(CompletableDeferred(created), Events(progress.consumeAsFlow()) { progress.close() })

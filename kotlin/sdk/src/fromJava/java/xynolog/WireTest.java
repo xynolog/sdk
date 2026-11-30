@@ -30,6 +30,8 @@ import xynolog.transport.Heard;
 import xynolog.transport.Refused;
 import xynolog.transport.Upload;
 import xynolog.types.BeckonFocusEvent;
+import xynolog.types.ByteSource;
+import xynolog.types.ByteSources;
 import xynolog.types.EmptyObject;
 import xynolog.types.FrameAddEntityTypeCommand;
 import xynolog.types.FrameRefusal;
@@ -121,12 +123,13 @@ final class WireTest {
         try (Gateway gateway = new Gateway();
                 HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow(null), ChannelsKt.getBRIDGED_CHANNELS());
                 HttpContentTransport content = new HttpContentTransport(transport)) {
-            PutBinaryRequest request = PutBinaryRequest.builder("Notes", "the bytes".getBytes(UTF_8), "text/plain", "file://notes.txt")
+            ByteSource file = ByteSources.of(ByteSource.Companion, "the bytes".getBytes(UTF_8));
+            PutBinaryRequest request = PutBinaryRequest.builder("Notes", file, "text/plain", "file://notes.txt")
                     .language("en")
                     .entityTypes(List.of("Concept"))
                     .sourceResourceId(new ResourceId("res-1"))
                     .build();
-            assertEquals(request, PutBinaryRequest.builder("Notes", "the bytes".getBytes(UTF_8), "text/plain", "file://notes.txt")
+            assertEquals(request, PutBinaryRequest.builder("Notes", file, "text/plain", "file://notes.txt")
                     .language("en").entityTypes(List.of("Concept")).sourceResourceId(new ResourceId("res-1")).build());
             try (Upload upload = content.putBinary(request)) {
                 assertEquals(new ResourceId("res-2"), upload.awaitFuture().get(10, SECONDS).getResourceId());

@@ -13,7 +13,9 @@ import asyncio
 import base64
 import binascii
 import sys
+from collections.abc import Callable
 from contextlib import AsyncExitStack, aclosing
+from dataclasses import replace
 from typing import final
 
 from protocol import (
@@ -42,8 +44,9 @@ from xynolog.http import HttpTransport, TokenRefresher
 from xynolog.identifiers import AnnotationId, InvalidIdentifier, JobId, ResourceId
 from xynolog.model import WireModel, stated
 from xynolog.operations import OPERATIONS
-from xynolog.transport import ConnectionState, Frame, ResourceHold
+from xynolog.transport import ConnectionState, Frame, ResourceHold, byte_source_of
 from xynolog.types import (
+    ByteSource,
     ConformanceDriverLineErrorStream,
     ConformanceDriverLineFrame,
     ConformanceDriverLineFrameFrame,
@@ -64,12 +67,17 @@ def _resource(args: Arguments, name: str) -> ResourceId:
         raise Misuse(f"{name} is not a resource's id: {error}") from error
 
 
-def _upload_of(args: Arguments) -> PutBinaryRequest:
-    """The upload `put` and `upload` are asked for."""
+def _unsized(data: bytes) -> ByteSource:
+    """`data` as a source that states no length, opened afresh each time the SDK asks."""
+    return replace(byte_source_of(data), length=None)
+
+
+def _upload_of(args: Arguments, source: Callable[[bytes], ByteSource]) -> PutBinaryRequest:
+    """The upload `put`, `upload` and `upload-unsized` are asked for, its bytes given as `source` makes them."""
     try:
         return PutBinaryRequest(
             name=text(args, "name"),
-            file=base64.b64decode(text(args, "bytes"), validate=True),
+            file=source(base64.b64decode(text(args, "bytes"), validate=True)),
             format=text(args, "format"),
             storage_uri=text(args, "storageUri"),
             entity_types=texts(args, "entityTypes") if "entityTypes" in args else None,
@@ -206,16 +214,26 @@ class Wire:
         return {"response": result["response"]} if "response" in result else {}
 
     async def put(self, _: int, args: Arguments) -> JsonValue:
-        created = await self._opened().content.put_binary(_upload_of(args))
+        created = await self._opened().content.put_binary(_upload_of(args, byte_source_of))
         return {"resourceId": created.resource_id}
 
     async def upload(self, asked: int, args: Arguments) -> JsonValue:
-        upload = self._opened().content.put_binary(_upload_of(args))
+        return await self._uploaded(asked, _upload_of(args, byte_source_of))
+
+    async def upload_unsized(self, asked: int, args: Arguments) -> JsonValue:
+        return await self._uploaded(asked, _upload_of(args, _unsized))
+
+    async def _uploaded(self, asked: int, request: PutBinaryRequest) -> JsonValue:
+        upload = self._opened().content.put_binary(request)
         async for progress in upload:
             # The driver protocol reports the bytes sent: the upload's start and its end are its answer's.
             if isinstance(progress, UploadProgressProgress):
-                sent = ConformanceDriverLineProgressProgress(
-                    upload=asked, bytes_uploaded=progress.bytes_uploaded, total_bytes=progress.total_bytes
+                sent = (
+                    ConformanceDriverLineProgressProgress(upload=asked, bytes_uploaded=progress.bytes_uploaded)
+                    if progress.total_bytes is None
+                    else ConformanceDriverLineProgressProgress(
+                        upload=asked, bytes_uploaded=progress.bytes_uploaded, total_bytes=progress.total_bytes
+                    )
                 )
                 say(ConformanceDriverLineProgress(progress=sent))
         created = await upload
@@ -278,6 +296,7 @@ class Wire:
             "request": Operation(self.request, abandonable=True),
             "put": Operation(self.put),
             "upload": Operation(self.upload, abandonable=True),
+            "upload-unsized": Operation(self.upload_unsized, abandonable=True),
             "get": Operation(self.get),
             "get-stream": Operation(self.get_stream),
             "graph": Operation(self.graph),

@@ -153,6 +153,9 @@ type ty =
   | Tuple_of of ty list
   | Impl_of of ty
   | Dyn of ty list  (** A trait object of its bounds: [dyn A + B]. *)
+  | Fn_trait of ty list * ty option
+      (** A closure trait, of its parameters and what it returns:
+          [Fn(A, B) -> R], or [Fn(A)] returning nothing. *)
   | Assoc of string list  (** [Self::Payload], [D::Error] *)
 
 type expr =
@@ -335,6 +338,11 @@ let rec type_text = function
   | Tuple_of ts -> "(" ^ String.concat ", " (List.map type_text ts) ^ ")"
   | Impl_of t -> "impl " ^ type_text t
   | Dyn bounds -> "dyn " ^ String.concat " + " (List.map type_text bounds)
+  | Fn_trait (params, returns) -> (
+      "Fn("
+      ^ String.concat ", " (List.map type_text params)
+      ^ ")"
+      ^ match returns with Some r -> " -> " ^ type_text r | None -> "")
   | Assoc segments -> path segments
 
 let vis_text = function

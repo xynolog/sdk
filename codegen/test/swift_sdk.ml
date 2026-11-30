@@ -99,6 +99,24 @@ let () =
             {|{"type":"object","properties":{"code":{"type":"string","x-xynolog-codes":["busRequest","transport"]}}}|}
             "Fixture.code: a code of several vocabularies (busRequest, \
              transport), which this writer does not write";
+          refused "a source of bytes in place"
+            {|{"type":"object","properties":{"file":{"type":"string","format":"binary","x-xynolog-source":true}}}|}
+            "Fixture.file: a source of bytes in place, which only a named \
+             schema declares";
+        ] );
+      ( "a source of bytes",
+        [
+          holds "the function that opens them afresh, and their length"
+            {|{"type":"string","format":"binary","x-xynolog-source":true}|}
+            "public struct Fixture: Sendable {\n\
+            \  public var `open`: @Sendable () -> Events<Data>\n\
+            \  public var length: Int64?\n\
+            \  public init(`open`: @escaping @Sendable () -> Events<Data>, \
+             length: Int64?) {\n\
+            \    self.`open` = `open`\n\
+            \    self.length = length\n\
+            \  }\n\
+             }";
         ] );
       ( "a code of several vocabularies",
         let code =

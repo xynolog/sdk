@@ -88,7 +88,7 @@ the coming release's, and gathers its changes as they land.
   `DelegationFailureCode`, a job's code or its request's, which a delegated
   job's follower ends with. `RETRY_RULES` has the `follow` rule, and
   `RetryFacts` a `code`. `BrowsePanelOpenEvent` states `anchorRect`, which
-  the SDK no longer adds to `panel:open`. Four changes are breaking:
+  the SDK no longer adds to `panel:open`. Five changes are breaking:
   - **Breaking:** `XynologError` carries no `code`: it is made as
     `new XynologError(message, details?)`, and each error that carries a code
     declares it, typed by its vocabulary. `TransportError` is a transport's
@@ -111,6 +111,34 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** `browse.files` resolves to `BrowseDirectoryResultResponse`.
     `BrowseFilesResponse`, which stated the same, is gone from Protocol and
     from `components['schemas']`.
+  - **Breaking:** `yield.resource` and `IContentTransport.putBinary` take
+    their bytes as a `ByteSource`, generated from Protocol's
+    `client/types/ByteSource.json`: a `Blob` (a `File` among them), which the
+    host holds and sends itself, or `{ open, length? }`, which the SDK opens
+    afresh, a `ReadableStream<Uint8Array>` each time, for each sending of the
+    upload. `byteSourceOf(bytes)` is one of bytes held whole, of their
+    length. `ByteSource` and `PutBinaryRequest` are types of their own, no
+    longer members of `records`. Over HTTP every opening is released however
+    its sending ends. A browser page sends through `XMLHttpRequest` whether
+    or not its caller asks for progress: a `Blob` as it is, and a source the
+    SDK opens read into one for each sending. Anywhere else the body is
+    streamed through the transport's `fetch`, never ky, with a
+    `Content-Length` only where the source states its length. Progress counts
+    the source's bytes, not the form's around them: `totalBytes` is the
+    source's length, and absent where it states none, where it was the whole
+    body's or 0, and `PutBinaryProgress` is `UploadProgress`'s `progress`
+    phase; its last report is all of the source's bytes, and an empty source
+    is reported once, as none sent. `inMemoryContent` reports its upload's
+    bytes too. The span's `content.size_bytes` and the bus log's `sizeBytes`
+    are left out where the source states no length. A source that cannot be
+    opened, fails as it is read, or gives other than the length it states
+    ends the upload with a `TransportError` coded `error`, whose `cause` is
+    the source's own failure: it is not sent again, and is put on `errors$`.
+    Releasing an opening that fails never changes the upload's outcome: an
+    upload answered 2xx resolves with its resource, and a failed one fails as
+    it failed; the release's failure is put on `errors$`, a `TransportError`
+    coded `error` with it as its `cause`. `XynologError` and `TransportError`
+    take an `ErrorOptions` last, for a `cause`.
 - **Breaking:** `CacheState`, `JobEvent`, `ResourceRepresentationStream` and
   `ByteStream` are generated from Protocol's `client/types` and exported by
   `@xynolog/core`, where `cache.ts`, `awaitable.ts` and `transport.ts`

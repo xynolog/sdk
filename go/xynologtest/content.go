@@ -115,27 +115,35 @@ func read[T any](c *InMemoryContent, held map[api.ResourceId]T, what string, res
 	return value, nil
 }
 
-// PutBinary stores the bytes under an id of this double's making,
-// test-content-<n>, and reports their size, that all of them were sent, and
-// the resource made.
+// PutBinary opens the upload's source once, stores its bytes under an id of
+// this double's making, test-content-<n>, and reports their size when the
+// source states it, that all of them were sent, and the resource made.
 func (c *InMemoryContent) PutBinary(_ context.Context, request api.PutBinaryRequest) *xynolog.Upload {
 	return xynolog.NewUpload(func(report func(api.UploadProgress)) (api.CreateResourceResponse, error) {
-		size := len(request.File)
-		var started, sent api.UploadProgress
-		if err := started.From(api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted, TotalBytes: new(size)}); err != nil {
-			return api.CreateResourceResponse{}, err
+		var total *int
+		if request.File.Length != nil {
+			total = new(int(*request.File.Length))
 		}
-		if err := sent.From(api.UploadProgressProgress{Phase: api.UploadProgressProgressPhaseProgress, BytesUploaded: size, TotalBytes: new(size)}); err != nil {
+		var started api.UploadProgress
+		if err := started.From(api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted, TotalBytes: total}); err != nil {
 			return api.CreateResourceResponse{}, err
 		}
 		report(started)
+		content, err := readSource(request.File)
+		if err != nil {
+			return api.CreateResourceResponse{}, err
+		}
+		var sent api.UploadProgress
+		if err := sent.From(api.UploadProgressProgress{Phase: api.UploadProgressProgressPhaseProgress, BytesUploaded: len(content), TotalBytes: total}); err != nil {
+			return api.CreateResourceResponse{}, err
+		}
 		c.mu.Lock()
 		resource, err := api.ParseResourceId(fmt.Sprintf("test-content-%d", len(c.stored)+1))
 		if err != nil {
 			c.mu.Unlock()
 			return api.CreateResourceResponse{}, err
 		}
-		c.stored[resource] = api.ResourceRepresentation{Data: request.File, ContentType: request.Format}
+		c.stored[resource] = api.ResourceRepresentation{Data: content, ContentType: request.Format}
 		c.calls = append(c.calls, ContentCall{Operation: "putBinary", Put: &request})
 		c.mu.Unlock()
 		report(sent)
@@ -170,4 +178,14 @@ func (c *InMemoryContent) GetAnnotations(_ context.Context, resource api.Resourc
 func (c *InMemoryContent) GetAnchoredText(_ context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error) {
 	c.record(ContentCall{Operation: "getAnchoredText", Resource: resource})
 	return read(c, c.anchored, "anchored text", resource)
+}
+
+// readSource is every byte one opening of source gives, the opening closed.
+func readSource(source api.ByteSource) ([]byte, error) {
+	opened, err := source.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer opened.Close()
+	return io.ReadAll(opened)
 }

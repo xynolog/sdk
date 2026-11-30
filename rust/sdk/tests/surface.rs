@@ -8,7 +8,6 @@
 //! the content transport, a call of the gateway, or reading a channel of the
 //! client's own bus.
 
-use bytes::Bytes;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
@@ -22,7 +21,7 @@ use xynolog::testing::{
     create_test_client,
 };
 use xynolog::transport::Frame;
-use xynolog::types::{AnchorRect, Envelope, GatherAnnotationOptions, PutBinaryRequest};
+use xynolog::types::{AnchorRect, ByteSource, Envelope, GatherAnnotationOptions, PutBinaryRequest};
 
 fn table() -> Value {
     serde_json::from_str(include_str!("../specs/client/surface.json"))
@@ -465,7 +464,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             };
             let upload = client.yield_.resource(PutBinaryRequest {
                 name: stated("name"),
-                file: Bytes::from(stated("file")),
+                file: ByteSource::from_bytes(stated("file")),
                 format: stated("format"),
                 storage_uri: stated("storageUri"),
                 entity_types: None,
@@ -632,10 +631,10 @@ fn content_call(call: &ContentCall) -> (&'static str, Value) {
         ContentCall::GetResourceGraph(id) => ("getResourceGraph", json!({ "resourceId": id })),
         ContentCall::GetAnnotations(id) => ("getAnnotations", json!({ "resourceId": id })),
         ContentCall::GetAnchoredText(id) => ("getAnchoredText", json!({ "resourceId": id })),
-        ContentCall::PutBinary(request) => {
+        ContentCall::PutBinary { request, bytes } => {
             let mut given = json!({
                 "name": request.name,
-                "content": String::from_utf8_lossy(&request.file),
+                "content": String::from_utf8_lossy(bytes),
                 "format": request.format,
                 "storageUri": request.storage_uri,
             });

@@ -161,9 +161,14 @@ func received(channel bus.Channel, scope api.ResourceId, sentUnder *api.TraceCar
 	return sentUnder
 }
 
-// uploading starts an upload's span.
-func uploading(ctx context.Context, format string, sizeBytes int) (context.Context, trace.Span) {
-	return startSpan(ctx, spanContentPut, spanContentPut.name, keyContentFormat.String(format), keyContentSizeBytes.Int(sizeBytes))
+// uploading starts an upload's span, with its size when its source states
+// one.
+func uploading(ctx context.Context, format string, sizeBytes *int64) (context.Context, trace.Span) {
+	attributes := []attribute.KeyValue{keyContentFormat.String(format)}
+	if sizeBytes != nil {
+		attributes = append(attributes, keyContentSizeBytes.Int64(*sizeBytes))
+	}
+	return startSpan(ctx, spanContentPut, spanContentPut.name, attributes...)
 }
 
 // getting starts the span of a read of a resource's bytes, whole or as a

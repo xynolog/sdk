@@ -97,6 +97,24 @@ the coming release's, and gathers its changes as they land.
     `browse.files` returns `BrowseDirectoryResultResponse`, which now refuses
     a member its schema does not state.
   - `BrowsePanelOpenEvent` states `anchorRect`, an `AnchorRect`.
+  - **Breaking:** an upload's bytes are a `ByteSource`, generated from
+    Protocol's `client/types/ByteSource.json`: `open`, which opens them afresh
+    as a `ByteStream`, and `length`, an `Int64?` stated when it is known.
+    `ByteSource.bytes(_:)` makes one of bytes held whole. `PutBinaryRequest`'s
+    `file` is one, where it was `Data`, so `PutBinaryRequest` is `Sendable`
+    alone, no longer `Codable`, `Equatable` or `Hashable`, and `putBinary` and
+    `yield.resource` take no bytes but a source. Each sending of an upload
+    opens its source afresh, a resend and the one after a renewed credential
+    too, and disposes what it opened. One whose source states no length is
+    sent with no `Content-Length`, and its reports, its span's
+    `content.size_bytes` and its bus log line's `sizeBytes` state no size.
+    What an upload reports sent is its source's bytes, where it was the whole
+    request, and its last such report is all of them: an empty source reports
+    `started`, then 0. A source that fails ends its upload unsent again: a read
+    of it that throws, or bytes other than the length it states, which the SDK
+    checks itself. The upload throws `TransportError` `.error`, told to the
+    transport's failure listeners, with the source's own error as its new
+    `cause`.
 - **Breaking:** `CacheState` and `JobEvent` are generated from Protocol's
   `client/types/CacheState.json` and `client/types/JobEvent.json`, and their
   cases' values are labelled: `.ready(value:)` and `.failed(error:)`;
@@ -289,7 +307,7 @@ the coming release's, and gathers its changes as they land.
   `DiscoveryUnchanged`.
 - `UploadProgressStarted` and `UploadProgressProgress` state `totalBytes`
   only when the upload's source states its length (protocol#121), so it is an
-  `Int?`. Every upload holds its bytes whole and still reports it.
+  `Int?`.
 - What a caller may set of the timing is two types generated from Protocol's
   `client/timing.json`, `ClientTiming` and `TransportTiming`, each member the
   entry its name says. `XynologClient` takes `timing: ClientTiming`, in place

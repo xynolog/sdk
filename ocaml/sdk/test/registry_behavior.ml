@@ -195,7 +195,7 @@ let controlled () =
           in
           let never, _ = Promise.create () in
           let source = Served_body.source (Served_body.create ()) in
-          let call ~sw ~meth:_ ~path ~headers:_ ~body:_ ~progress:_ =
+          let call ~sw ~meth:_ ~path ~headers:_ ~body:_ =
             assert (path = "/bus/subscribe");
             if subject = Clock_cases.Handoff_linger then
               Switch.on_release sw (fun () -> incr count)
@@ -283,14 +283,14 @@ let controlled () =
               ^ "\n\n")
           in
           let read = Yojson.Safe.from_string in
-          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body ~progress:_ =
+          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body =
             if path = "/bus/subscribe" then (
               let queue = Served_body.create () in
               newest := Some queue;
               (200, [], Served_body.source queue))
             else (
               assert (path = "/bus/emit");
-              let envelope = read body in
+              let envelope = read (Served_body.text body) in
               let correlation_id = field "correlationId" envelope in
               let answer = frame ~correlation_id in
               (match string "channel" envelope with
@@ -419,13 +419,13 @@ let controlled () =
           in
           let fallback = Testing.call transport in
           let retry_after = Option.get (given ()).retry_after_seconds in
-          let call ~sw ~meth ~path ~headers ~body ~progress =
+          let call ~sw ~meth ~path ~headers ~body =
             if path = "/bus/emit" then (
               if count_attempts then incr count;
               ( 503,
                 [ ("retry-after", string_of_int retry_after) ],
                 Eio.Flow.string_source "{}" ))
-            else fallback ~sw ~meth ~path ~headers ~body ~progress
+            else fallback ~sw ~meth ~path ~headers ~body
           in
           let client =
             Client.connect ~sw ~clock ~session ~client_id:"clock-test"
@@ -461,7 +461,7 @@ let controlled () =
           in
           let never, _ = Promise.create () in
           let attempts = ref 0 in
-          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ ~progress:_ =
+          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
             assert (path = if emit then "/bus/emit" else "/api/health");
             incr attempts;
             if emit then incr count;
@@ -555,7 +555,7 @@ let controlled () =
                   {|{"access_token":"agent-token","token_type":"Bearer","expires_in":3600}|}
                 )
           in
-          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ ~progress:_ =
+          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
             assert (path = "/api/users/me");
             incr count;
             match subject with
@@ -960,7 +960,7 @@ let session_unit startup () =
   in
   let credentials = R.start_kept_session browser ~sw ~http:issuer "kb" in
   let asks = ref 0 in
-  let call ~sw:_ ~meth:_ ~path ~headers ~body:_ ~progress:_ =
+  let call ~sw:_ ~meth:_ ~path ~headers ~body:_ =
     match path with
     | "/bus/subscribe" ->
         (* The stream opener waits here while the test drives credential changes. *)
@@ -1109,14 +1109,14 @@ let follower_refused ~failure ~ends () =
       ^ "\n\n")
   in
   let asks = ref 0 and cancels = ref 0 in
-  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body ~progress:_ =
+  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body =
     if path = "/bus/subscribe" then (
       let queue = Served_body.create () in
       stream := Some queue;
       (200, [], Served_body.source queue))
     else (
       assert (path = "/bus/emit");
-      let envelope = Yojson.Safe.from_string body in
+      let envelope = Yojson.Safe.from_string (Served_body.text body) in
       let correlation_id = field "correlationId" envelope in
       (match string "channel" envelope with
       | "job:create" ->
@@ -1697,6 +1697,7 @@ let saying : Errors_cases.said_item -> Client.said = function
           code = Option.get (Error_codes.Transport.of_code code);
           status = None;
           message;
+          cause = None;
         }
 
 let registry_errors_case (row : Errors_cases.cases_item) () =
@@ -1980,8 +1981,12 @@ let client_errors_kept () =
   let heard said =
     match (said : Client.said) with
     | Transport_failure
-        { code = Error_codes.Transport.Forbidden; status = Some 403; message }
-      ->
+        {
+          code = Error_codes.Transport.Forbidden;
+          status = Some 403;
+          message;
+          _;
+        } ->
         message
     | Transport_failure _ ->
         Alcotest.fail "a refusal was said as other than a lack of permission"

@@ -11,7 +11,10 @@
    ([Typing.has_wire_form]) is no model System.Text.Json reads or writes: it
    names no converter, and is no WireSchemas schema. The SDK's own error is
    System.Exception, and a read-once stream System.IO.Stream: C# exports no
-   alias, so a schema of a stream is the stream.
+   alias, so a schema of a stream is the stream. A schema of a source of
+   bytes is a partial record of the function that opens them as a stream and
+   their length, where it is known; the SDK writes its constructor from whole
+   bytes.
 
    A schema that states an allOf is validated as what its validated parts
    merge to ([Normalize]). An object's properties are in order of name. One
@@ -255,6 +258,9 @@ and type_of state owner property ((ty : T.ty), validated) =
   | T.Parameter p -> C.T p.name
   | T.Sdk_error -> sdk_error
   | T.Stream -> stream
+  | T.Source ->
+      refuse "%s.%s: a source of bytes in place, which no schema names" owner
+        property
   | T.Inline i -> in_place state owner property i validated
   | T.Scalar (T.Text { binary = true; _ }) -> C.Array (T "byte")
   | T.Scalar (T.Code (_ :: _ :: _ as vocabularies)) ->
@@ -328,8 +334,36 @@ and declare state name ~wired ~parameters (form : T.form) composition validated
   | T.Empty { rest; _ } ->
       object_ state name ~wired ~parameters:[]
         ~attributes:(read_as "WireObject") [] rest validated
+  | T.Alias T.Source -> source name
   | T.Map _ | T.Alias _ | T.Identifier _ | T.Json ->
       refuse "%s is not an object schema." name
+
+(* A source of bytes: a record of the function that opens them afresh, as a
+   stream, and their length where it is known. It is partial, so the SDK
+   adds its constructor from whole bytes. *)
+and source name =
+  [
+    C.Type
+      {
+        attributes = [];
+        modifiers = [ Public; Sealed; Partial ];
+        kind = Record;
+        name;
+        generics = [];
+        params =
+          Some
+            [
+              {
+                by = `Value;
+                type_ = C.Generic ("global::System.Func", [ stream ]);
+                name = "Open";
+              };
+              { by = `Value; type_ = C.Nullable (T "long"); name = "Length" };
+            ];
+        base = None;
+        body = None;
+      };
+  ]
 
 (* [name]'s validated [schema] with its allOf merged ([Normalize]). *)
 and merged state name schema =

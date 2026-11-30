@@ -320,6 +320,28 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** `XynologError` no longer declares `code`. Each error of a
     vocabulary of `errors/codes.json` carries its own, as before, beside its
     `reason`; `UnknownKbError` carries none.
+  - **Breaking:** an upload's bytes are a `ByteSource`, generated from
+    Protocol's client type: an `open` function that gives the bytes afresh as
+    an `InputStream`, and the `length` it states, or null. `PutBinaryRequest.file`
+    is a `ByteSource`, and no upload takes a `ByteArray` any more;
+    `ByteSource.of(bytes)` (from Java, `ByteSources.of(ByteSource.Companion,
+    bytes)`) makes one of bytes held whole. Each sending of an upload, a
+    resend after no answer or a renewed credential too, opens the source
+    afresh and closes what it opened, sent, refused or given up. A source
+    that cannot be opened or read, whatever it throws, or that gives other
+    than the length it states (the SDK checks it), ends the upload with a
+    `TransportError` of code `error` whose cause is the source's own error,
+    reported on the failure stream and never sent again. An opening that
+    fails to close is reported there too, the same way, and changes nothing:
+    the upload ends as its sending did. A source
+    that states no length is sent chunked, with no `Content-Length`; its
+    upload reports no `totalBytes`, and its span and bus log line state no
+    size. Every upload's progress changes, a sized one's too: `totalBytes` is
+    the source's length and `bytesUploaded` counts the source's bytes, where
+    before both counted the whole multipart body. `PutBinaryRequest` is no longer
+    `@Serializable`, and compares its `file` as the same source, not as the
+    same bytes. The `InMemoryContent` double reads the source once. The
+    conformance driver adds `upload-unsized`.
   - **Breaking:** `xynolog.types.BrowseFilesResponse` is gone, as Protocol
     removed it; `BrowseDirectoryResultResponse` refuses a member it does not
     name.

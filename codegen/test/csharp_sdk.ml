@@ -121,6 +121,15 @@ let refusals =
          ]
          "X.C: a code of several vocabularies (busRequest, transport) in \
           place, which no schema names");
+    case "a source of bytes in place is refused"
+      (refuses
+         [
+           ( "X",
+             object_
+               {|"f":{"type":"string","format":"binary","x-xynolog-source":true}|}
+           );
+         ]
+         "X.F: a source of bytes in place, which no schema names");
     case "a payload named as a component is refused"
       (refuses
          ~payloads:[ ("X", {|{"type":"object","maxProperties":0}|}) ]
@@ -251,8 +260,47 @@ let writings =
               (List.map Decode.error_to_string errors));
   ]
 
+(* A source of bytes, and a record that holds one. *)
+let source_and_holder () =
+  models
+    [
+      ("Source", {|{"type":"string","format":"binary","x-xynolog-source":true}|});
+      ("X", object_ {|"f":{"$ref":"./Source.json"}|});
+    ]
+
+let model_text (t : M.t) name =
+  Csharp_syntax.text
+    {
+      header = [];
+      nullable = true;
+      usings = [];
+      namespace = "X";
+      decls = List.assoc name t.models;
+    }
+
 let readings =
   [
+    case
+      "a source of bytes is a partial record of the function that opens them \
+       and their length" (fun () ->
+        let t = source_and_holder () in
+        Alcotest.(check (list string))
+          "models" [ "Source"; "X" ] (List.map fst t.models);
+        Fixture.has (model_text t "Source")
+          "public sealed partial record \
+           Source(global::System.Func<global::System.IO.Stream> Open, long? \
+           Length);";
+        Alcotest.(check string)
+          "type" "global::Xynolog.Types.Source"
+          (match property_type t "X" "F" with
+          | Csharp_syntax.Nullable (T name) -> name
+          | _ -> "another type"));
+    case
+      "a record that holds a source of bytes has no wire form: no converter, \
+       and no schema the SDK validates against" (fun () ->
+        let t = source_and_holder () in
+        Fixture.lacks (model_text t "X") "Serialization.";
+        Alcotest.(check (list string)) "schemas" [] (List.map fst t.schemas));
     case
       "a code of several vocabularies is the error codes' type, no model of \
        its own" (fun () ->

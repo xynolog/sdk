@@ -121,7 +121,6 @@ val bus_ping_message : [ `BusPingMessage ] descriptor
 val bus_resume_gap : [ `BusResumeGap ] descriptor
 val bus_stream_message : [ `BusStreamMessage ] descriptor
 val bus_subscribe_request : [ `BusSubscribeRequest ] descriptor
-val byte_source : [ `ByteSource ] descriptor
 val cache_status : [ `CacheStatus ] descriptor
 val cancelled : [ `Cancelled ] descriptor
 val channel_name : [ `ChannelName ] descriptor
@@ -430,7 +429,6 @@ val progress : [ `Progress ] descriptor
 val project_config : [ `ProjectConfig ] descriptor
 val protected_resource_metadata : [ `ProtectedResourceMetadata ] descriptor
 val provider : [ `Provider ] descriptor
-val put_binary_request : [ `PutBinaryRequest ] descriptor
 val qdrant_vectors_config : [ `QdrantVectorsConfig ] descriptor
 val quoted_text : [ `QuotedText ] descriptor
 val reconciled_span : [ `ReconciledSpan ] descriptor

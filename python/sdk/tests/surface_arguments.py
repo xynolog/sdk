@@ -1,12 +1,14 @@
 """What the surface test's calls (surface_calls.py, generated) read a case's arguments with.
 
-Each argument is read as its parameter's type, by a pydantic adapter.
+Each argument is read as its parameter's type, by a pydantic adapter; one
+whose type is never JSON, by a reader here of the name the calls give it.
 """
 
 from collections.abc import Awaitable, Mapping
-from typing import Protocol
+from typing import Final, Protocol, final
 
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter
+from pydantic.alias_generators import to_snake
 from spec import JsonObject
 
 from xynolog.bus import Typed
@@ -14,7 +16,8 @@ from xynolog.cached import Cached
 from xynolog.client import XynologClient
 from xynolog.model import WireModel, written
 from xynolog.testing import FaultyTransport
-from xynolog.types import FrameRefusal
+from xynolog.transport import byte_source_of
+from xynolog.types import FrameRefusal, PutBinaryRequest
 
 type Client = XynologClient[FaultyTransport]
 type Args = Mapping[str, JsonValue]
@@ -24,6 +27,23 @@ class Reads[T](Protocol):
     """What reads a value of type `T` from what a case states."""
 
     def validate_python(self, value: object, /) -> T: ...
+
+
+@final
+class _Uploads:
+    """Reads an upload a case states: its `file` the text of its bytes, held whole, and each other member by its name on the wire."""
+
+    _STATED: Final = TypeAdapter[dict[str, JsonValue]](dict[str, JsonValue])
+    _READ: Final = TypeAdapter[PutBinaryRequest](PutBinaryRequest)
+
+    def validate_python(self, value: object, /) -> PutBinaryRequest:
+        stated = {to_snake(name): member for name, member in self._STATED.validate_python(value).items()}
+        file = stated["file"]
+        assert isinstance(file, str), f"an upload's file is the text of its bytes, not {file!r}"
+        return self._READ.validate_python({**stated, "file": byte_source_of(file.encode())})
+
+
+PUT_BINARY_REQUEST: Final[Reads[PutBinaryRequest]] = _Uploads()
 
 
 def given[T](args: Args, name: str, reads: Reads[T]) -> T:

@@ -362,6 +362,37 @@ the coming release's, and gathers its changes as they land.
     now refuses a member its schema does not state.
   - **Breaking:** `BrowsePanelOpenEvent` carries an optional `anchor_rect`,
     and so no longer derives `Eq` and `Hash`.
+  - **Breaking:** an upload's bytes are a `types::ByteSource`: `open`, which
+    gives them from the first byte each time it is called, and `length`,
+    stated when it is known. An opening is a `ByteStream`, the stream type a
+    resource read as a stream is, so a caller's source reports a failed read
+    as a `TransportError`. `ByteSource::from_bytes` makes one of bytes held
+    whole, and `ByteSource::read` opens one held to the length it states.
+    `PutBinaryRequest.file` is one, with no form that still takes `Bytes`, so
+    `PutBinaryRequest` no longer derives `PartialEq`, `Eq`, `Hash` or serde's
+    traits. The HTTP content transport opens the source afresh for each
+    sending, a retry and the resend after a renewed credential included, and
+    releases each opening on success, on failure and on cancel. With no
+    length it sends no `Content-Length`, the body goes chunked, and progress
+    states no `total_bytes`. `testing::ContentCall`'s `PutBinary` is
+    `{ request, bytes }`, the bytes the double read from the source, and it
+    no longer derives `PartialEq`.
+  - **Breaking:** an upload's progress counts its source's bytes, never the
+    multipart form around them. `total_bytes` is the source's length, and the
+    last report is all of the source. An empty source reports its start and
+    then a report of 0 bytes.
+  - **Breaking:** a source that fails ends the upload, and it is not sent
+    again. It fails if a read of it fails, or if it gives more or fewer bytes
+    than the length it states, which the SDK checks itself. The upload ends
+    with a `TransportError` with code `error`, no status, and a message that
+    says the source failed, and it is reported on the error stream.
+    `TransportError` has a new member, `cause`, which holds the source's own
+    failure and is what `Error::source` gives, so a struct literal of
+    `TransportError` states it too. It used to be sent once more and then
+    fail `unavailable`. A failure of the network is unchanged.
+  - **Breaking:** `xynolog_telemetry::content_put` takes the size as an
+    `Option<u64>`, and `content.size_bytes` is recorded only when the source
+    states a length. The bus log's `sizeBytes` is likewise left out then.
 
 ## 0.8.1
 

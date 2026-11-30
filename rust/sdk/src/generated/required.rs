@@ -1909,7 +1909,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             ..NONE
         },
     ),
-    ("ByteSource", of(&[Kind::String])),
     (
         "CacheStatus",
         Shape {
@@ -14910,53 +14909,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
             ],
             closed: Some(&["apiKey", "baseURL"]),
-            ..NONE
-        },
-    ),
-    (
-        "PutBinaryRequest",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["name", "file", "format", "storageUri"],
-            members: &[
-                ("archiveOriginal", of(&[Kind::Boolean])),
-                ("cloneToken", of(&[Kind::String])),
-                (
-                    "entityTypes",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&of(&[Kind::String])),
-                        ..NONE
-                    },
-                ),
-                ("file", reference("ByteSource")),
-                ("format", of(&[Kind::String])),
-                ("generationPrompt", of(&[Kind::String])),
-                ("generator", reference("OneOrMoreAgents")),
-                ("isDraft", of(&[Kind::Boolean])),
-                ("jobId", reference("JobId")),
-                ("language", of(&[Kind::String])),
-                ("name", of(&[Kind::String])),
-                ("sourceAnnotationId", reference("AnnotationId")),
-                ("sourceResourceId", reference("ResourceId")),
-                ("storageUri", of(&[Kind::String])),
-            ],
-            closed: Some(&[
-                "archiveOriginal",
-                "cloneToken",
-                "entityTypes",
-                "file",
-                "format",
-                "generationPrompt",
-                "generator",
-                "isDraft",
-                "jobId",
-                "language",
-                "name",
-                "sourceAnnotationId",
-                "sourceResourceId",
-                "storageUri",
-            ]),
             ..NONE
         },
     ),

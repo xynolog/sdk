@@ -7150,16 +7150,6 @@ export interface records {
     expectedName?: string;
   };
   /**
-   * Bytes opened afresh each time they are to be sent. Each opening reads them
-   * from the first byte, in order, once, and gives the same bytes as every
-   * other; whoever opened them releases what they opened. Their length is
-   * stated when it is known and stated by nothing when it is not. An upload
-   * takes its bytes so: held whole, a file larger than memory could not be sent
-   * at all, and read once, as a ByteStream is, an upload sent again would have
-   * nothing left to send.
-   */
-  ByteSource: Blob;
-  /**
    * Where a live query's key stands (contract/CACHE-SEMANTICS.md): pending,
    * with no value yet; ready, with a stored value; or failed, a value-less
    * key's failure, which is an emission and not the stream's end.
@@ -7934,51 +7924,6 @@ export interface records {
   PermissionDenied: {
     /** The refusal's own message, untranslated; null when it gave none. */
     detail: string | null;
-  };
-  /**
-   * What uploading a resource is handed: its bytes, what the upload states of
-   * them, and, for a clone, its token. Each member is as a caller holds it;
-   * ResourceUpload is the multipart body the content transport sends of it.
-   */
-  PutBinaryRequest: {
-    /** Human-readable resource name */
-    name: string;
-    /**
-     * The bytes, opened for each sending of the upload: the multipart body's
-     * `file` part each time.
-     */
-    file: records['ByteSource'];
-    /** Media type of the content (e.g. text/plain, text/markdown, image/png) */
-    format: string;
-    /**
-     * Where the content lives (file://... for local). Required — the client
-     * names the location; the server does not derive one.
-     */
-    storageUri: string;
-    /** ISO 639-1 language code */
-    language?: string;
-    entityTypes?: string[];
-    sourceAnnotationId?: components['schemas']['AnnotationId'];
-    sourceResourceId?: components['schemas']['ResourceId'];
-    /** For AI-generated resources: the prompt that drove generation */
-    generationPrompt?: string;
-    /**
-     * The Software peer that produced the content, when software did. Its
-     * identity must be the emitter's own — the knowledge base refuses a
-     * generator naming anyone else, and supplies it from the verified emitter
-     * when omitted. `creator` and `wasAttributedTo` are never sent; the
-     * knowledge base derives them from the emitter and the cited job.
-     */
-    generator?: components['schemas']['OneOrMoreAgents'];
-    jobId?: components['schemas']['JobId'];
-    isDraft?: boolean;
-    /**
-     * A clone token from `yield:clone-token-requested`. With it, the resource
-     * is created as a clone of the token's source, inheriting its entity types;
-     * `language`, `entityTypes` and the generation fields are then not read.
-     */
-    cloneToken?: string;
-    archiveOriginal?: boolean;
   };
   /**
    * Words of a text, as a selection quotes them: the words themselves, and
@@ -8844,6 +8789,26 @@ export type SearchState<R> = {
 };
 
 /**
+ * Bytes opened afresh each time they are to be sent. Each opening reads them
+ * from the first byte, in order, once, and gives the same bytes as every other;
+ * whoever opened them releases what they opened. Their length is stated when it
+ * is known and stated by nothing when it is not. An upload takes its bytes so:
+ * held whole, a file larger than memory could not be sent at all, and read
+ * once, as a ByteStream is, an upload sent again would have nothing left to
+ * send.
+ */
+export type ByteSource =
+  /** Bytes the host holds, which its own network stack reads as it sends them. Their length is their size. */
+  | Blob
+  /** Bytes the SDK opens and reads, from the first byte, each time they are sent. */
+  | {
+      /** Opens the bytes afresh, at the first byte: whoever calls it releases what it returns. */
+      open: () => ReadableStream<Uint8Array>;
+      /** How many bytes an opening reads: absent where that is not known. */
+      length?: number;
+    };
+
+/**
  * Bytes read once, in order, as they arrive, released by whoever holds them.
  */
 export type ByteStream = ReadableStream<Uint8Array>;
@@ -8856,6 +8821,52 @@ export type ByteStream = ReadableStream<Uint8Array>;
  */
 export type CacheState<V> =
   CacheStatePending | CacheStateReady<V> | CacheStateFailed;
+
+/**
+ * What uploading a resource is handed: its bytes, what the upload states of
+ * them, and, for a clone, its token. Each member is as a caller holds it;
+ * ResourceUpload is the multipart body the content transport sends of it.
+ */
+export type PutBinaryRequest = {
+  /** Human-readable resource name */
+  name: string;
+  /**
+   * The bytes, opened for each sending of the upload: the multipart body's
+   * `file` part each time.
+   */
+  file: ByteSource;
+  /** Media type of the content (e.g. text/plain, text/markdown, image/png) */
+  format: string;
+  /**
+   * Where the content lives (file://... for local). Required — the client names
+   * the location; the server does not derive one.
+   */
+  storageUri: string;
+  /** ISO 639-1 language code */
+  language?: string;
+  entityTypes?: string[];
+  sourceAnnotationId?: components['schemas']['AnnotationId'];
+  sourceResourceId?: components['schemas']['ResourceId'];
+  /** For AI-generated resources: the prompt that drove generation */
+  generationPrompt?: string;
+  /**
+   * The Software peer that produced the content, when software did. Its
+   * identity must be the emitter's own — the knowledge base refuses a generator
+   * naming anyone else, and supplies it from the verified emitter when omitted.
+   * `creator` and `wasAttributedTo` are never sent; the knowledge base derives
+   * them from the emitter and the cited job.
+   */
+  generator?: components['schemas']['OneOrMoreAgents'];
+  jobId?: components['schemas']['JobId'];
+  isDraft?: boolean;
+  /**
+   * A clone token from `yield:clone-token-requested`. With it, the resource is
+   * created as a clone of the token's source, inheriting its entity types;
+   * `language`, `entityTypes` and the generation fields are then not read.
+   */
+  cloneToken?: string;
+  archiveOriginal?: boolean;
+};
 
 /**
  * A resource's bytes as the content transport answers them, read as they

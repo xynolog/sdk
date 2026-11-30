@@ -5,8 +5,9 @@
    which [xynolog.identifiers] holds. A client type that is never JSON
    ([Typing.has_wire_form]) is a frozen dataclass in place of a [WireModel],
    the SDK's own error an [Exception], whatever a fetch raised, and a
-   read-once stream an [AsyncGenerator] of bytes, which its holder closes.
-   They are types, and state no rule beside
+   read-once stream an [AsyncGenerator] of bytes, which its holder closes,
+   and a source of bytes a frozen dataclass of what opens it afresh and the
+   length it states. They are types, and state no rule beside
    what a type says: what a value must be is the required table's
    ([_required_table.py]), which the SDK holds what it reads to.
 
@@ -55,6 +56,24 @@ let literal (l : Schema.literal) : P.expr =
   | Bool_literal b -> Name (if b then "True" else "False")
 
 let literals values = sub "Literal" (List.map literal values)
+
+(* Bytes read once, as they arrive, which their holder closes. *)
+let stream = sub "AsyncGenerator" [ name "bytes" ]
+
+(* Bytes opened afresh for each sending of them: what opens them, each
+   opening a stream its opener closes, and their length where it is stated. *)
+let source_class declared ~doc =
+  P.frozen_dataclass declared ?doc
+    [
+      P.field "open"
+        (sub "Callable" [ P.List (P.items []); stream ])
+        ~doc:
+          "Open the bytes afresh: each opening gives every one of them, from \
+           the first, and is closed by whoever opened it.";
+      P.field "length"
+        (union [ name "int"; none ])
+        ~doc:"How many bytes each opening gives: None where it is not stated.";
+    ]
 
 let keywords =
   [
@@ -180,7 +199,11 @@ let rec placed st ~what ?(tag = false) (ty : T.ty) : P.expr =
   | T.Named n -> name n
   | T.Parameter p -> name p.name
   | T.Sdk_error -> name "Exception"
-  | T.Stream -> sub "AsyncGenerator" [ name "bytes" ]
+  | T.Stream -> stream
+  | T.Source ->
+      refuse
+        "%s: a source of bytes in place, which types.py declares only by name"
+        what
   | T.Null -> none
   | T.Any -> json
   | T.Nothing -> refuse "%s: a schema that admits nothing" what
@@ -403,6 +426,7 @@ and declaration st name ~parameters (form : T.form)
              docs)
         (literals values)
   | T.Map { key; value }, None -> alias (map_of st ~what:name key value)
+  | T.Alias T.Source, None -> source_class name ~doc
   | (T.Empty _ | T.Alias _ | T.Identifier _ | T.Json), None ->
       alias (spelled st ~what:name ~owner:name form)
 
@@ -504,7 +528,8 @@ let tagged (typing : T.t) =
     match ty with
     | T.Inline i -> of_form i.form @ of_composition i.composition
     | T.Nullable ty | T.List (Some ty) -> of_ty ty
-    | T.Named _ | T.Parameter _ | T.Sdk_error | T.Stream | T.Scalar _ | T.Null
+    | T.Named _ | T.Parameter _ | T.Sdk_error | T.Stream | T.Source | T.Scalar _
+    | T.Null
     | T.List None
     | T.Any | T.Nothing ->
         []
@@ -590,9 +615,13 @@ let module_ (typing : T.t) =
       imports =
         [
           [ P.From ("__future__", [ "annotations" ]) ];
-          ((if List.mem "AsyncGenerator" read then
-              [ P.From ("collections.abc", [ "AsyncGenerator" ]) ]
-            else [])
+          ((match
+              List.filter
+                (fun n -> List.mem n read)
+                [ "AsyncGenerator"; "Callable" ]
+            with
+             | [] -> []
+             | abc -> [ P.From ("collections.abc", abc) ])
           @ (if dataclasses then [ P.From ("dataclasses", [ "dataclass" ]) ]
              else [])
           @ [

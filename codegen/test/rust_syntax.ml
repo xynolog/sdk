@@ -22,6 +22,38 @@ let cases =
       (writes {|"a\"\\\n\u{1}"|} (expr (R.Str "a\"\\\n\001")));
     case "a string that is not ASCII is refused"
       (refuses (expr (R.Str "caf\195\169")));
+    case
+      "a closure trait is its parameters and what it returns, in a trait object"
+      (file
+         [
+           R.Type_alias
+             {
+               doc = [];
+               vis = Pub;
+               name = "Opens";
+               ty =
+                 R.named
+                   ~args:
+                     [
+                       R.Dyn
+                         [
+                           R.Fn_trait ([ R.named "u8" ], Some (R.named "Bytes"));
+                           R.named "Send";
+                         ];
+                     ]
+                   "Arc";
+             };
+           R.Type_alias
+             {
+               doc = [];
+               vis = Pub;
+               name = "Runs";
+               ty = R.named ~args:[ R.Dyn [ R.Fn_trait ([], None) ] ] "Box";
+             };
+         ]
+      |> writes
+           "pub type Opens = Arc<dyn Fn(u8) -> Bytes + Send>;\n\
+            pub type Runs = Box<dyn Fn()>;\n");
     case "a keyword is written raw" (writes "r#type" (expr (R.Path [ "type" ])));
     case "a path keyword is no name"
       (refuses (expr (R.Struct ([ "P" ], [ ("self", R.Int 1) ], None))));

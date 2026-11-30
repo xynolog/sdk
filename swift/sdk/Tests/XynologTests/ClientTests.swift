@@ -185,19 +185,24 @@ extension ProbeTransport: ContentTransport {
     return .anchoredTextAbsent(AnchoredTextAbsent(kind: .notYet))
   }
   func putBinary(_ request: PutBinaryRequest) -> Upload {
-    var payload: [String: JSONValue] = [
-      "name": .string(request.name),
-      "content": .string(String(decoding: request.file, as: UTF8.self)),
-      "format": .string(request.format),
-      "storageUri": .string(request.storageUri),
-    ]
-    if let token = request.cloneToken { payload["cloneToken"] = .string(token) }
-    if let archive = request.archiveOriginal { payload["archiveOriginal"] = .bool(archive) }
-    storage.withLock { $0.calls.append(Call(via: "content", name: "putBinary", payload: payload)) }
     let (progress, continuation) = AsyncThrowingStream<UploadProgress, any Error>.makeStream()
     continuation.finish()
     return Upload(
-      task: Task { try CreateResourceResponse(resourceId: ResourceId("uploaded")) },
+      task: Task { [self] in
+        var payload: [String: JSONValue] = [
+          "name": .string(request.name),
+          "content": .string(
+            String(decoding: try await everyByte(of: request.file), as: UTF8.self)),
+          "format": .string(request.format),
+          "storageUri": .string(request.storageUri),
+        ]
+        if let token = request.cloneToken { payload["cloneToken"] = .string(token) }
+        if let archive = request.archiveOriginal { payload["archiveOriginal"] = .bool(archive) }
+        storage.withLock {
+          $0.calls.append(Call(via: "content", name: "putBinary", payload: payload))
+        }
+        return try CreateResourceResponse(resourceId: ResourceId("uploaded"))
+      },
       progress: Events(progress, stop: {}))
   }
 }
@@ -285,7 +290,7 @@ private let callsByName:
       let data = try required(args, "data").object
       let upload = try client.yield.resource(
         PutBinaryRequest(
-          name: required(data, "name").text, file: Data(required(data, "file").text.utf8),
+          name: required(data, "name").text, file: .bytes(Data(required(data, "file").text.utf8)),
           format: required(data, "format").text, storageUri: required(data, "storageUri").text))
       return try await encoded(upload.completed())
     },

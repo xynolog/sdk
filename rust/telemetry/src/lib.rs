@@ -82,18 +82,23 @@ pub fn bus_recv(
     .or(sent_under)
 }
 
-/// `content.put`: an upload.
-pub async fn content_put<T>(format: &str, size_bytes: u64, upload: impl Future<Output = T>) -> T {
+/// `content.put`: an upload, and its size when its source states one.
+pub async fn content_put<T>(
+    format: &str,
+    size_bytes: Option<u64>,
+    upload: impl Future<Output = T>,
+) -> T {
+    let mut attributes = vec![KeyValue::new(table::ATTR_CONTENT_FORMAT, format.to_owned())];
+    if let Some(size_bytes) = size_bytes {
+        attributes.push(KeyValue::new(
+            table::ATTR_CONTENT_SIZE_BYTES,
+            i64::try_from(size_bytes).unwrap_or(i64::MAX),
+        ));
+    }
     in_span(
         table::SPAN_CONTENT_PUT.to_owned(),
         SpanKind::Client,
-        vec![
-            KeyValue::new(table::ATTR_CONTENT_FORMAT, format.to_owned()),
-            KeyValue::new(
-                table::ATTR_CONTENT_SIZE_BYTES,
-                i64::try_from(size_bytes).unwrap_or(i64::MAX),
-            ),
-        ],
+        attributes,
         Context::current(),
         upload,
     )

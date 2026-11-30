@@ -4,7 +4,9 @@
    refused. A type of a schema the Required table holds a value to is Held as
    that schema. And a code of several vocabularies: a named one is a sum of each
    vocabulary's code, read and written as the code's text; one in place has
-   no name to be written by, and is refused. *)
+   no name to be written by, and is refused. A named source of bytes is a
+   record of its length, when it is known, and what opens it afresh; one in
+   place has no name to be declared by, and is refused. *)
 
 open Xynolog_codegen
 module M = Haskell_sdk.Models
@@ -56,6 +58,7 @@ let refused what definitions expected =
             Alcotest.failf "refused with %S" message)
 
 let bytes = {|{"type":"string","format":"binary"}|}
+let source = {|{"type":"string","format":"binary","x-xynolog-source":true}|}
 let several = {|{"type":"string","x-xynolog-codes":["busRequest","transport"]}|}
 
 let () =
@@ -120,6 +123,26 @@ let () =
               | exception Invalid_argument message ->
                   if not (contains message "in place, which no schema names")
                   then Alcotest.failf "refused with %S" message);
+        ] );
+      ( "source",
+        [
+          holds "a named source of bytes is its length and what opens it"
+            [ ("ByteSource", source) ]
+            [
+              "data ByteSource = ByteSource\n\
+              \  { byteSourceLength :: Maybe Int64,\n\
+              \    byteSourceOpen :: GivesPopper ()\n\
+              \  }";
+              "import Data.Int (Int64)";
+              "import Network.HTTP.Client (GivesPopper)";
+            ];
+          refused "a source of bytes stated in place"
+            [
+              ( "Upload",
+                {|{"type":"object","required":["file"],"properties":{"file":|}
+                ^ source ^ "}}" );
+            ]
+            "a source of bytes stated in place";
         ] );
       ( "held",
         [

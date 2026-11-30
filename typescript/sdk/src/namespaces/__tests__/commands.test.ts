@@ -9,6 +9,7 @@ import {
   BusRequestError,
   EventBus,
   Refused,
+  byteSourceOf,
   JOB_SILENCE_MS,
   JOB_STATUS_POLL_MS,
   resourceId,
@@ -23,7 +24,7 @@ import { MatchNamespace } from '../match';
 import { YieldNamespace } from '../yield';
 import { JobNamespace } from '../job';
 import { JobFailedError } from '../job-status-poll';
-import type { UploadProgress } from '@xynolog/core';
+import type { PutBinaryProgress, UploadProgress } from '@xynolog/core';
 import type { JobEvent } from '@xynolog/core';
 import type { JobCompletion } from '../../awaitable';
 import type {
@@ -37,6 +38,7 @@ import {
   inMemoryTransport,
   gatewayOperationSpies,
 } from '../../__tests__/helpers/in-memory-transport';
+import { inMemoryContent } from '../../testing';
 
 const RID = resourceId('res-1');
 const AID = annotationId('ann-1');
@@ -1334,10 +1336,8 @@ describe('YieldNamespace', () => {
     expect(events.filter((e) => e.phase === 'progress')).toHaveLength(2);
   });
 
-  it('resource() falls back to pre-flight totalBytes when the transport reports total=0', async () => {
-    let captured: {
-      onProgress?: (e: { bytesUploaded: number; totalBytes: number }) => void;
-    } = {};
+  it("resource() states no total where its source states no length, and passes on the transport's report as it is", async () => {
+    let captured: { onProgress?: PutBinaryProgress } = {};
     (content.putBinary as ReturnType<typeof vi.fn>).mockImplementation(
       (_req: unknown, opts: typeof captured) => {
         captured = opts ?? {};
@@ -1348,22 +1348,52 @@ describe('YieldNamespace', () => {
     );
 
     const events: UploadProgress[] = [];
+    const { open } = byteSourceOf(new Uint8Array(2048));
     yld
       .resource({
         name: 'doc',
-        file: new Blob([new Uint8Array(2048)]),
+        file: { open },
         format: 'text/plain',
         storageUri: 'file://x',
       })
       .subscribe({ next: (e) => events.push(e) });
 
-    captured.onProgress?.({ bytesUploaded: 256, totalBytes: 0 });
+    captured.onProgress?.({ bytesUploaded: 256 });
 
-    expect(events.at(-1)).toEqual({
-      phase: 'progress',
-      bytesUploaded: 256,
-      totalBytes: 2048,
-    });
+    expect(events).toEqual([
+      { phase: 'started' },
+      { phase: 'progress', bytesUploaded: 256 },
+    ]);
+  });
+
+  it('resource() of an empty source over the in-memory content says started, then none of it sent, then finished', async () => {
+    const inMemory = new YieldNamespace(
+      createMockTransport({}).transport,
+      eventBus,
+      inMemoryContent(),
+    );
+    const events: UploadProgress[] = [];
+
+    await new Promise<void>((done, failed) =>
+      inMemory
+        .resource({
+          name: 'empty',
+          file: byteSourceOf(new Uint8Array(0)),
+          format: 'text/plain',
+          storageUri: 'file://empty.txt',
+        })
+        .subscribe({
+          next: (e) => events.push(e),
+          error: failed,
+          complete: done,
+        }),
+    );
+
+    expect(events).toEqual([
+      { phase: 'started', totalBytes: 0 },
+      { phase: 'progress', bytesUploaded: 0, totalBytes: 0 },
+      { phase: 'finished', resourceId: expect.any(String) },
+    ]);
   });
 
   it('resource() aborts the in-flight upload when the subscriber unsubscribes', () => {

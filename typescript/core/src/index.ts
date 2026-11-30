@@ -104,7 +104,6 @@ export type {
   EngineEntry,
   EngineWithLimits,
   EnginesWithLimits,
-  PutBinaryRequest,
   ResourceRepresentation,
   KbDescription,
   DiscoveryDocument,
@@ -283,6 +282,9 @@ export type {
   StatusResponse,
   UserResponse,
 } from './transport';
+// An upload's bytes made from whole bytes, how long a source states it is,
+// and an opening of any source.
+export { byteSourceOf, lengthOf, openSource } from './byte-source';
 
 // Channel set every concrete transport bridges into the client's bus.
 export {

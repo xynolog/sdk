@@ -100,6 +100,22 @@ let cases =
           "func FailureOfTransport(code TransportErrorCode) Failure {\n\
            \treturn Failure(code)\n\
            }");
+    case
+      "a source of bytes is a struct of what opens them afresh and their length"
+      (fun () ->
+        let code =
+          generated
+            [
+              ( "Source",
+                {|{"type": "string", "format": "binary", "x-xynolog-source": true}|}
+              );
+            ]
+            "Source"
+        in
+        has code "type Source struct {";
+        has code "\tOpen func() (io.ReadCloser, error)";
+        has code "\tLength *int64";
+        lacks code "json:");
     case "a union embeds union, and each member has its marker" (fun () ->
         let code = generated (shapes [ "Circle"; "Square" ]) "Shape" in
         has code "type Shape struct {\n\tunion[ShapeMember]\n}";

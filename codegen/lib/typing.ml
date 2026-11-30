@@ -53,6 +53,9 @@ and ty =
   | Stream
       (** Bytes read once, in order, as they arrive: each SDK's own read-once
           stream. *)
+  | Source
+      (** Bytes opened afresh for each sending of them, their length stated when
+          it is known: each SDK's own source of bytes. *)
   | Inline of inline  (** An object, enumeration, union or [allOf] in place. *)
   | Scalar of scalar
   | Null
@@ -233,7 +236,7 @@ let keywords =
     ("x-xynolog-typeParameter", Shape);
     ("x-xynolog-sdkError", Shape);
     ("x-xynolog-stream", Shape);
-    ("x-xynolog-source", Said);
+    ("x-xynolog-source", Shape);
   ]
 
 (* A keyword that constrains nothing, so a schema of these alone, as
@@ -360,8 +363,9 @@ let rec ty_parameters (ty : ty) =
   | Parameter p -> [ p ]
   | Inline i -> i.parameters
   | List (Some ty) | Nullable ty -> ty_parameters ty
-  | Named _ | Sdk_error | Stream | Scalar _ | Null | List None | Any | Nothing
-    ->
+  | Named _ | Sdk_error | Stream | Source | Scalar _ | Null
+  | List None
+  | Any | Nothing ->
       []
 
 and form_parameters (form : form) =
@@ -460,6 +464,7 @@ and classify st ~register (place : place) (s : D.t) : ty =
   | D.Node { type_parameter = Some name; bound; _ } -> Parameter { name; bound }
   | D.Node { sdk_error = true; _ } -> Sdk_error
   | D.Node { stream = true; _ } -> Stream
+  | D.Node { source = true; _ } -> Source
   | D.Null -> Null
   | D.Bool true -> Any
   | D.Bool false -> Nothing
@@ -541,6 +546,7 @@ and merged st ~register ~name ~owners (s : D.t) : form =
           | Some (D.One String) -> Identifier { pattern = n.pattern }
           | _ -> refuse "%s: a kind of id whose schema is not a string" name)
       | None, _ when n.stream -> Alias Stream
+      | None, _ when n.source -> Alias Source
       | None, Some (D.One t) -> (
           match (scalar n t, t) with
           | Some sc, _ -> Alias (Scalar sc)
@@ -716,7 +722,7 @@ and signatures st seen (ty : ty) : signature list =
   | Named name -> form_signatures st (name :: seen) (declaration st name).form
   | Parameter { bound = Some bound; _ } -> signatures st seen (Named bound)
   | Parameter { bound = None; _ } | Sdk_error -> one Any_kind
-  | Stream -> one Text_kind
+  | Stream | Source -> one Text_kind
   | Inline i -> form_signatures st seen i.form
   | Scalar (Text { pattern; _ }) -> one ?pattern Text_kind
   | Scalar (Code _) -> one Text_kind
@@ -874,11 +880,11 @@ let apart_by_pattern_only (u : union) =
       else None)
     (pairs u.branches)
 
-(* Every name, scalar, SDK error and stream a type holds, through what it
+(* Every name, scalar, SDK error, stream and source a type holds, through what it
    holds in place, a map's keys among them. *)
 let rec leaves_of_ty (ty : ty) =
   match ty with
-  | Named _ | Scalar _ | Sdk_error | Stream -> [ ty ]
+  | Named _ | Scalar _ | Sdk_error | Stream | Source -> [ ty ]
   | Parameter { bound = Some bound; _ } -> [ Named bound ]
   | Inline i -> leaves_of_inline i
   | List (Some ty) | Nullable ty -> leaves_of_ty ty
@@ -918,11 +924,11 @@ let references (d : declaration) =
   List.filter_map (function Named name -> Some name | _ -> None) (leaves d)
 
 (* Whether a value of [ty] is ever JSON: not where it holds the SDK's own
-   error or a stream, in place or through a schema it names, neither of which
+   error, a stream or a source of bytes, in place or through a schema it names, neither of which
    any SDK reads or writes as JSON. One that is not has no codec, schema or
    round trip in any SDK. *)
 let has_wire_form (t : t) (ty : ty) =
-  let unwritten = function Sdk_error | Stream -> true | _ -> false in
+  let unwritten = function Sdk_error | Stream | Source -> true | _ -> false in
   let named = List.filter_map (function Named n -> Some n | _ -> None) in
   let rec reaches seen = function
     | [] -> false
@@ -940,7 +946,7 @@ let rec keys_of_ty (ty : ty) =
   match ty with
   | Inline i -> keys_of_inline i
   | List (Some ty) | Nullable ty -> keys_of_ty ty
-  | Named _ | Parameter _ | Sdk_error | Stream | Scalar _ | Null
+  | Named _ | Parameter _ | Sdk_error | Stream | Source | Scalar _ | Null
   | List None
   | Any | Nothing ->
       []

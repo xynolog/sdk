@@ -3389,7 +3389,13 @@ impl BusSubscribeRequestScopedItem {
 }
 
 /// Bytes opened afresh each time they are to be sent. Each opening reads them from the first byte, in order, once, and gives the same bytes as every other; whoever opened them releases what they opened. Their length is stated when it is known and stated by nothing when it is not. An upload takes its bytes so: held whole, a file larger than memory could not be sent at all, and read once, as a ByteStream is, an upload sent again would have nothing left to send.
-pub type ByteSource = bytes::Bytes;
+#[derive(Clone)]
+pub struct ByteSource {
+    /// Opens the bytes from the first: each call gives a stream of its own.
+    pub open: std::sync::Arc<dyn Fn() -> ByteStream + Send + Sync>,
+    /// How many bytes each opening gives, when it is known.
+    pub length: Option<u64>,
+}
 
 /// Bytes read once, in order, as they arrive, released by whoever holds them.
 pub type ByteStream =
@@ -17382,8 +17388,7 @@ schema!(Provider);
 held!(Provider);
 
 /// What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct PutBinaryRequest {
     /// Human-readable resource name
     pub name: String,
@@ -17392,39 +17397,20 @@ pub struct PutBinaryRequest {
     /// Media type of the content (e.g. text/plain, text/markdown, image/png)
     pub format: String,
     /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one.
-    #[serde(rename = "storageUri")]
     pub storage_uri: String,
     /// ISO 639-1 language code
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
-    #[serde(rename = "entityTypes")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entity_types: Option<Vec<String>>,
-    #[serde(rename = "sourceAnnotationId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_annotation_id: Option<AnnotationId>,
-    #[serde(rename = "sourceResourceId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_resource_id: Option<ResourceId>,
     /// For AI-generated resources: the prompt that drove generation
-    #[serde(rename = "generationPrompt")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generation_prompt: Option<String>,
     /// The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generator: Option<OneOrMoreAgents>,
-    #[serde(rename = "jobId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_id: Option<JobId>,
-    #[serde(rename = "isDraft")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_draft: Option<bool>,
     /// A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes` and the generation fields are then not read.
-    #[serde(rename = "cloneToken")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clone_token: Option<String>,
-    #[serde(rename = "archiveOriginal")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub archive_original: Option<bool>,
 }
 
@@ -17454,9 +17440,6 @@ impl PutBinaryRequest {
         }
     }
 }
-
-schema!(PutBinaryRequest);
-held!(PutBinaryRequest);
 
 /// A vector index kept in a Qdrant server, asked over its REST API with a token.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]

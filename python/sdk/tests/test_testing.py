@@ -48,7 +48,7 @@ from xynolog.testing import (
     retry_key_of,
 )
 from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT
-from xynolog.transport import ContentTransport, Frame, FrameSink, GatewayOperations, Transport
+from xynolog.transport import ContentTransport, Frame, FrameSink, GatewayOperations, Transport, byte_source_of
 from xynolog.types import (
     AnchoredTextAbsent,
     CacheStatePending,
@@ -526,7 +526,7 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
             await content.get_binary(OTHER)
 
         # An upload is kept under an id of the double's making, and reports its size, that all of it was sent, and the resource made.
-        put = PutBinaryRequest(name="Notes", file=b"some notes", format="text/plain", storage_uri="file://notes.txt")
+        put = PutBinaryRequest(name="Notes", file=byte_source_of(b"some notes"), format="text/plain", storage_uri="file://notes.txt")
         upload = content.put_binary(put)
         reports = [progress async for progress in upload]
         created = await upload
@@ -552,9 +552,9 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
             GetAnnotations(RESOURCE),
             GetAnchoredText(RESOURCE),
             GetBinary(OTHER),
-            PutBinary(put),
+            PutBinary(put, b"some notes"),
             GetBinary(ResourceId("test-content-2")),
-            PutBinary(put),
+            PutBinary(put, b"some notes"),
         ]
 
     run(scenario())

@@ -109,7 +109,7 @@ async fn every_row_of_the_sdk_telemetry_table_is_what_a_function_here_records() 
     let upload = async { "res-2" };
     // <readme:row>
     // The span's name, its kind and its attributes are the table's.
-    let created = content_put("image/png", 256, upload).await;
+    let created = content_put("image/png", Some(256), upload).await;
     // </readme:row>
     assert_eq!(created, "res-2");
     content_get(SCOPE, false, async {}).await;

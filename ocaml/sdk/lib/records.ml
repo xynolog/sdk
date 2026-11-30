@@ -284,6 +284,13 @@ module Begin_authorization_options = struct
         ]
 end
 
+module Byte_source = struct
+  type t = {
+    open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;
+    length : int option;
+  }
+end
+
 module Byte_stream = struct
   type t = Eio.Flow.source_ty Eio.Resource.t
 end
@@ -1044,102 +1051,6 @@ module Permission_denied = struct
       write [ ("detail", Some (json_nullable json_string value.detail)) ]
 end
 
-module Put_binary_request = struct
-  type t = {
-    name : string;
-    file : string;
-    format : string;
-    storage_uri : string;
-    language : string option;
-    entity_types : string list option;
-    source_annotation_id : Identifiers.Annotation_id.t option;
-    source_resource_id : Identifiers.Resource_id.t option;
-    generation_prompt : string option;
-    generator : [ `OneOrMoreAgents ] Models.t option;
-    job_id : Identifiers.Job_id.t option;
-    is_draft : bool option;
-    clone_token : string option;
-    archive_original : bool option;
-  }
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* name = required string "name" members in
-        let* file = required string "file" members in
-        let* format = required string "format" members in
-        let* storage_uri = required string "storageUri" members in
-        let* language = optional string "language" members in
-        let* entity_types = optional (list string) "entityTypes" members in
-        let* source_annotation_id =
-          optional
-            (identifier Identifiers.Annotation_id.of_string)
-            "sourceAnnotationId" members
-        in
-        let* source_resource_id =
-          optional
-            (identifier Identifiers.Resource_id.of_string)
-            "sourceResourceId" members
-        in
-        let* generation_prompt = optional string "generationPrompt" members in
-        let* generator =
-          optional (model Models.one_or_more_agents) "generator" members
-        in
-        let* job_id =
-          optional (identifier Identifiers.Job_id.of_string) "jobId" members
-        in
-        let* is_draft = optional bool "isDraft" members in
-        let* clone_token = optional string "cloneToken" members in
-        let* archive_original = optional bool "archiveOriginal" members in
-        Ok
-          {
-            name;
-            file;
-            format;
-            storage_uri;
-            language;
-            entity_types;
-            source_annotation_id;
-            source_resource_id;
-            generation_prompt;
-            generator;
-            job_id;
-            is_draft;
-            clone_token;
-            archive_original;
-          }
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun value ->
-      write
-        [
-          ("name", Some (json_string value.name));
-          ("file", Some (json_string value.file));
-          ("format", Some (json_string value.format));
-          ("storageUri", Some (json_string value.storage_uri));
-          ("language", Option.map json_string value.language);
-          ("entityTypes", Option.map (json_list json_string) value.entity_types);
-          ( "sourceAnnotationId",
-            Option.map
-              (json_id Identifiers.Annotation_id.to_string)
-              value.source_annotation_id );
-          ( "sourceResourceId",
-            Option.map
-              (json_id Identifiers.Resource_id.to_string)
-              value.source_resource_id );
-          ("generationPrompt", Option.map json_string value.generation_prompt);
-          ("generator", Option.map json_model value.generator);
-          ( "jobId",
-            Option.map (json_id Identifiers.Job_id.to_string) value.job_id );
-          ("isDraft", Option.map json_bool value.is_draft);
-          ("cloneToken", Option.map json_string value.clone_token);
-          ("archiveOriginal", Option.map json_bool value.archive_original);
-        ]
-end
-
 module Quoted_text = struct
   type t = { exact : string; prefix : string option; suffix : string option }
 
@@ -1883,6 +1794,25 @@ module Job_event = struct
             ("kind", Some (json_string "complete"));
             ("data", Some (write_c value.data));
           ]
+end
+
+module Put_binary_request = struct
+  type t = {
+    name : string;
+    file : Byte_source.t;
+    format : string;
+    storage_uri : string;
+    language : string option;
+    entity_types : string list option;
+    source_annotation_id : Identifiers.Annotation_id.t option;
+    source_resource_id : Identifiers.Resource_id.t option;
+    generation_prompt : string option;
+    generator : [ `OneOrMoreAgents ] Models.t option;
+    job_id : Identifiers.Job_id.t option;
+    is_draft : bool option;
+    clone_token : string option;
+    archive_original : bool option;
+  }
 end
 
 module Resource_representation_stream = struct

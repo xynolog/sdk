@@ -1,8 +1,9 @@
 (* The Swift types of Protocol's schemas as [Typing] reads them, as
    swift/sdk/Sources/Xynolog/Generated/Models.swift declares them: a struct
    with its Codable conformance for an object, an enum for a string
-   enumeration or a union, a typealias for a schema that names another, and a
-   checked struct for an identifier the identifier kinds name. A union
+   enumeration or a union, a typealias for a schema that names another, a
+   struct of the function that opens them for a source of bytes, and a checked
+   struct for an identifier the identifier kinds name. A union
    states what each member admits ([Typing]'s signatures), and a value is
    decoded as the one member that admits it (UnionSignature.swift). A schema
    within another is declared by the name [Typing] gives it. Where Swift
@@ -316,6 +317,10 @@ and type_of t what (ty : T.ty) =
   | T.Parameter p -> S.Named p.name
   | T.Sdk_error -> S.Any (S.Named "Error")
   | T.Stream -> S.Generic ("Events", [ S.Named "Data" ])
+  | T.Source ->
+      refuse
+        "%s: a source of bytes in place, which only a named schema declares"
+        what
   | T.Any -> json_value
   | T.Nullable inner -> type_of t what inner
   | T.Inline i -> in_place t what i
@@ -401,6 +406,7 @@ and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
   | T.Map { key; value }, None -> alias (map_of t n key value)
   | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))), None ->
       [ several_vocabularies ~modifiers n vocabularies ]
+  | T.Alias T.Source, None -> [ source t ~modifiers n ]
   | T.Alias ty, None -> alias (type_of t n ty)
   | T.Empty { rest; _ }, None ->
       object_ t ~modifiers ~parameters:[] ~wire n [] ~rest
@@ -409,6 +415,53 @@ and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
       object_ t ~modifiers ~parameters:[] ~wire n members ~rest
         ~closed:(rest = T.Closed)
   | T.Json, None -> refuse "%s: schema without a type" n
+
+(* A source of bytes: the function that opens them afresh, each opening the
+   SDK's stream of them, and their length where it is stated. It holds a
+   function, so it is Sendable alone. *)
+and source t ~modifiers n =
+  let open_ =
+    S.Function
+      {
+        sendable = true;
+        params = [];
+        async_ = false;
+        throws = false;
+        result = type_of t n T.Stream;
+      }
+  in
+  let length = S.Optional (S.Named "Int64") in
+  let property name type_ =
+    decl [ "public" ]
+      (S.Property { var = true; name; type_ = Some type_; value = None })
+  in
+  let param name type_ = { S.label = None; name; type_; default = None } in
+  decl modifiers
+    (S.Struct
+       {
+         name = n;
+         generics = [];
+         inherits = [ S.Named "Sendable" ];
+         layout = S.Lines;
+         members =
+           [
+             property "open" open_;
+             property "length" length;
+             decl [ "public" ]
+               (S.Init
+                  {
+                    params =
+                      [ param "open" (S.Escaping open_); param "length" length ];
+                    throws = false;
+                    body =
+                      line_block
+                        [
+                          assign (self_ "open") (name "open");
+                          assign (self_ "length") (name "length");
+                        ];
+                  });
+           ];
+       })
 
 (* A struct of [members]. One that is never JSON ([wire]) holds the SDK's
    error or its stream, neither of which is Codable, Equatable or Hashable:

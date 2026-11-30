@@ -165,9 +165,12 @@ def received(channel: str, scope: str | None, sent_under: TraceCarrier | None) -
         return active() or sent_under
 
 
-def putting(media_type: str, size_bytes: int) -> AbstractContextManager[None]:
-    """An upload, in a span for as long as it is held."""
-    return _span(CONTENT_PUT, {ATTR_CONTENT_FORMAT: media_type, ATTR_CONTENT_SIZE_BYTES: size_bytes})
+def putting(media_type: str, size_bytes: int | None) -> AbstractContextManager[None]:
+    """An upload, in a span for as long as it is held: its size where its source states one."""
+    attributes: dict[str, _Attribute] = {ATTR_CONTENT_FORMAT: media_type}
+    if size_bytes is not None:
+        attributes[ATTR_CONTENT_SIZE_BYTES] = size_bytes
+    return _span(CONTENT_PUT, attributes)
 
 
 def getting(resource_id: str, *, stream: bool) -> AbstractContextManager[None]:

@@ -38,6 +38,7 @@ let create_from_token client ~token ~name ~content ?archive_original () =
           Request_failure.code = `Transport Error_codes.Transport.Bad_request;
           message = "The clone token does not read as a clone request.";
           status = None;
+          cause = None;
         }
   | Ok payload ->
       Result.bind (from_token client payload) (fun reply ->
@@ -66,7 +67,7 @@ let create_from_token client ~token ~name ~content ?archive_original () =
           let request : Records.Put_binary_request.t =
             {
               name;
-              file = content;
+              file = Byte_source.of_string content;
               format;
               storage_uri =
                 "file://" ^ Media_types.storage_file_name ~name ~format;

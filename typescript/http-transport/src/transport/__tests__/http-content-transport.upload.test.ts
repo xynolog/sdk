@@ -19,8 +19,13 @@ import { afterEach, describe, expect, test } from 'vitest';
 import {
   BRIDGED_CHANNELS,
   REQUEST_RETRY_PAUSE_MS,
+  TransportError,
   accessToken,
   baseUrl,
+  byteSourceOf,
+  type ByteSource,
+  type PutBinaryProgress,
+  type PutBinaryRequest,
   type TransportTiming,
   type XynologError,
 } from '@xynolog/core';
@@ -52,10 +57,14 @@ const accepts: Answer = (_request, response) => {
 
 let server: Server | undefined;
 
-/** A gateway that takes each upload's body, unless `reads` is false, and then does what `answer` does. */
+/**
+ * A gateway that takes each upload's body and then does what `answer` does;
+ * that reads nothing of it, when `reads` is false; or that answers at once,
+ * before reading any of it, when `reads` is `'answers-first'`.
+ */
 async function gateway(
   answer: Answer,
-  reads = true,
+  reads: boolean | 'answers-first' = true,
 ): Promise<{ url: string; received: Received[] }> {
   const received: Received[] = [];
   server = createServer((request, response) => {
@@ -68,7 +77,8 @@ async function gateway(
     request.socket.once('close', () => {
       record.closed = true;
     });
-    if (!reads) return;
+    if (reads === 'answers-first') answer(request, response, record, nth);
+    if (reads !== true) return;
     const pieces: Buffer[] = [];
     request.on('data', (piece: Buffer) => {
       record.bytes += piece.length;
@@ -114,22 +124,66 @@ function contentOf(
   return { content: new HttpContentTransport(transport), errors };
 }
 
-const upload = (file: Buffer) => ({
+/** An upload of `file`, held as a `Blob` unless another source is given. */
+const upload = (
+  file: Buffer,
+  source: ByteSource = new Blob([new Uint8Array(file)]),
+): PutBinaryRequest => ({
   name: 'Every byte',
-  file: new Blob([new Uint8Array(file)]),
-  format: 'image/png' as const,
+  file: source,
+  format: 'image/png',
   storageUri: 'file://uploads/every-byte.png',
   language: 'en',
 });
+
+/**
+ * A source the SDK opens, of `file`, stating `length` if given: each opening
+ * gives it in pieces of 16 KiB, and `tally` counts the openings and how many
+ * of them were released, read through or cancelled.
+ */
+function counted(
+  file: Buffer,
+  length?: number,
+): { source: ByteSource; tally: { opened: number; released: number } } {
+  const tally = { opened: 0, released: 0 };
+  const open = (): ReadableStream<Uint8Array> => {
+    tally.opened += 1;
+    let given = 0;
+    return new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (given >= file.length) {
+          tally.released += 1;
+          controller.close();
+          return;
+        }
+        const piece = new Uint8Array(file.subarray(given, given + 16 * 1024));
+        given += piece.byteLength;
+        controller.enqueue(piece);
+      },
+      cancel() {
+        tally.released += 1;
+      },
+    });
+  };
+  return {
+    source: length === undefined ? { open } : { open, length },
+    tally,
+  };
+}
+
+/** The file an upload's body carries, as the runtime's own form reads it. */
+async function fileOf(received: Received): Promise<Buffer> {
+  const form = await new Response(new Uint8Array(received.body!), {
+    headers: { 'content-type': received.headers['content-type']! },
+  }).formData();
+  return Buffer.from(await (form.get('file') as File).arrayBuffer());
+}
 
 /** `size` bytes that are not all alike. */
 const bytes = (size: number): Buffer =>
   Buffer.from(Uint8Array.from({ length: size }, (_, i) => i % 251));
 
-interface Report {
-  bytesUploaded: number;
-  totalBytes: number;
-}
+type Report = Parameters<PutBinaryProgress>[0];
 
 const until = async (what: string, met: () => boolean): Promise<void> => {
   for (let waited = 0; !met(); waited += 5) {
@@ -142,12 +196,13 @@ const pause = (ms: number): Promise<void> =>
   new Promise((over) => setTimeout(over, ms));
 
 describe('an upload outside a browser', () => {
-  test('reports its progress a piece at a time: one total, never less than it last said, all of it by the end', async () => {
+  test("reports its progress a piece at a time: the source's length, never less than it last said, all of it by the end", async () => {
     const { url, received } = await gateway(accepts);
     const { content } = contentOf(url);
     const reports: Report[] = [];
+    const file = bytes(300 * 1024);
 
-    const result = await content.putBinary(upload(bytes(300 * 1024)), {
+    const result = await content.putBinary(upload(file), {
       auth: TOKEN,
       onProgress: (report) => reports.push(report),
     });
@@ -157,19 +212,19 @@ describe('an upload outside a browser', () => {
       reports.length,
       'a 300 KiB upload is more than one piece',
     ).toBeGreaterThan(1);
-    const total = reports[0]!.totalBytes;
-    expect(reports.map((report) => report.totalBytes)).toEqual(
-      reports.map(() => total),
-    );
-    expect(total, 'the total is the body as it was sent').toBe(
-      received[0]!.bytes,
-    );
-    expect(received[0]!.headers['content-length']).toBe(String(total));
+    expect(
+      reports.map((report) => report.totalBytes),
+      "the total is the source's bytes, not the form's around them",
+    ).toEqual(reports.map(() => file.length));
+    expect(
+      received[0]!.headers['content-length'],
+      'the length stated is the whole body as it was sent',
+    ).toBe(String(received[0]!.bytes));
     reports.reduce((before, report) => {
       expect(report.bytesUploaded).toBeGreaterThan(before);
       return report.bytesUploaded;
     }, 0);
-    expect(reports.at(-1)!.bytesUploaded).toBe(total);
+    expect(reports.at(-1)!.bytesUploaded).toBe(file.length);
   });
 
   test('what arrives is the form: each field under its name, and the bytes unchanged', async () => {
@@ -213,9 +268,7 @@ describe('an upload outside a browser', () => {
     await until('the upload to begin', () => reports.length > 0);
     await pause(300);
 
-    expect(reports.at(-1)!.bytesUploaded).toBeLessThan(
-      reports.at(-1)!.totalBytes,
-    );
+    expect(reports.at(-1)!.bytesUploaded).toBeLessThan(24 * 1024 * 1024);
     caller.abort();
     await settled;
   });
@@ -475,4 +528,374 @@ describe('an upload outside a browser', () => {
       ).toEqual([]);
     });
   });
+});
+
+describe('an upload of a source the SDK opens, outside a browser', () => {
+  test("stating its length, it is sent with the whole body's length, and its progress states the source's", async () => {
+    const { url, received } = await gateway(accepts);
+    const { content } = contentOf(url);
+    const file = bytes(200 * 1024);
+    const { source, tally } = counted(file, file.length);
+    const reports: Report[] = [];
+
+    await expect(
+      content.putBinary(upload(file, source), {
+        auth: TOKEN,
+        onProgress: (report) => reports.push(report),
+      }),
+    ).resolves.toEqual({ resourceId: 'uploaded' });
+
+    expect(received[0]!.headers['content-length']).toBe(
+      String(received[0]!.bytes),
+    );
+    expect((await fileOf(received[0]!)).equals(file)).toBe(true);
+    expect(reports.at(-1)).toEqual({
+      bytesUploaded: file.length,
+      totalBytes: file.length,
+    });
+    expect(tally).toEqual({ opened: 1, released: 1 });
+  });
+
+  // protocol/conformance/sdk/wire/upload-unsized-progress.json
+  test('stating no length, it is sent chunked, every byte of it, and its progress states no total and reaches all of it', async () => {
+    const { url, received } = await gateway(accepts);
+    const { content, errors } = contentOf(url);
+    const file = bytes(200 * 1024);
+    const { source, tally } = counted(file);
+    const reports: Report[] = [];
+
+    await expect(
+      content.putBinary(upload(file, source), {
+        auth: TOKEN,
+        onProgress: (report) => reports.push(report),
+      }),
+    ).resolves.toEqual({ resourceId: 'uploaded' });
+
+    const [sent] = received as [Received];
+    expect(sent.headers['content-length']).toBeUndefined();
+    expect(sent.headers['transfer-encoding']).toBe('chunked');
+    expect((await fileOf(sent)).equals(file)).toBe(true);
+    expect(reports.length).toBeGreaterThan(1);
+    for (const report of reports)
+      expect(report).not.toHaveProperty('totalBytes');
+    reports.reduce((before, report) => {
+      expect(report.bytesUploaded).toBeGreaterThan(before);
+      return report.bytesUploaded;
+    }, 0);
+    expect(reports.at(-1)!.bytesUploaded).toBe(file.length);
+    expect(tally).toEqual({ opened: 1, released: 1 });
+    expect(errors).toEqual([]);
+  });
+
+  // protocol/conformance/sdk/wire/upload-unsized-unanswered.json
+  test('stating no length and given no answer, it opens the source again and sends it once more, whole, with the same key, and reports nothing', async () => {
+    const { url, received } = await gateway(
+      (request, response, record, nth) => {
+        if (nth === 1) {
+          request.socket.destroy();
+          return;
+        }
+        accepts(request, response, record, nth);
+      },
+    );
+    const { content, errors } = contentOf(url);
+    const file = bytes(64 * 1024 + 7);
+    const { source, tally } = counted(file);
+
+    await expect(
+      content.putBinary(upload(file, source), { auth: TOKEN }),
+    ).resolves.toEqual({ resourceId: 'uploaded' });
+
+    expect(received).toHaveLength(2);
+    expect(received[1]!.headers['idempotency-key']).toBe(
+      received[0]!.headers['idempotency-key'],
+    );
+    expect((await fileOf(received[1]!)).equals(file)).toBe(true);
+    expect(tally, 'each sending opened it afresh, and released it').toEqual({
+      opened: 2,
+      released: 2,
+    });
+    expect(errors).toEqual([]);
+  });
+
+  test('refused its credential and sent again with a renewed token, it opens the source again', async () => {
+    const { url, received } = await gateway(
+      (request, response, record, nth) => {
+        if (nth === 1) {
+          response.writeHead(401, { 'content-type': 'application/json' });
+          response.end(JSON.stringify({ error: 'The token has expired' }));
+          return;
+        }
+        accepts(request, response, record, nth);
+      },
+    );
+    const { content } = contentOf(url, {
+      tokenRefresher: async () => 'second',
+    });
+    const file = bytes(1024);
+    const { source, tally } = counted(file, file.length);
+
+    await expect(
+      content.putBinary(upload(file, source), { auth: TOKEN }),
+    ).resolves.toEqual({ resourceId: 'uploaded' });
+
+    expect(received.map((record) => record.headers.authorization)).toEqual([
+      'Bearer first',
+      'Bearer second',
+    ]);
+    expect((await fileOf(received[1]!)).equals(file)).toBe(true);
+    expect(tally).toEqual({ opened: 2, released: 2 });
+  });
+
+  test('refused before its body is read, the opening is released all the same', async () => {
+    const { url } = await gateway((_request, response) => {
+      response.writeHead(400, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ error: 'refused' }));
+    }, 'answers-first');
+    const { content, errors } = contentOf(url);
+    const file = bytes(4 * 1024 * 1024);
+    const { source, tally } = counted(file, file.length);
+
+    const failure = await content
+      .putBinary(upload(file, source), { auth: TOKEN })
+      .catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({ name: 'APIError', status: 400 });
+    expect(errors).toEqual([failure]);
+    expect(tally.released).toBe(tally.opened);
+  });
+
+  test('cancelled mid-body, it releases the opening, and is not sent again', async () => {
+    const { url, received } = await gateway(accepts, false);
+    const { content, errors } = contentOf(url);
+    const file = bytes(24 * 1024 * 1024);
+    const { source, tally } = counted(file);
+    const reports: Report[] = [];
+    const caller = new AbortController();
+
+    const settled = content
+      .putBinary(upload(file, source), {
+        auth: TOKEN,
+        onProgress: (report) => reports.push(report),
+        signal: caller.signal,
+      })
+      .catch((error: unknown) => error);
+    await until(
+      'the upload to arrive and begin',
+      () => received.length === 1 && reports.length > 0,
+    );
+    caller.abort();
+
+    expect(await settled).toBe(caller.signal.reason);
+    await until('the opening to be released', () => tally.released === 1);
+    expect(tally.opened).toBe(1);
+    expect(received).toHaveLength(1);
+    expect(errors).toEqual([]);
+  });
+
+  /** A source the SDK opens that fails as `fails` says. */
+  const failing = (
+    fails: 'opened' | 'read',
+  ): { source: ByteSource; opened: () => number } => {
+    let opened = 0;
+    return {
+      source: {
+        open: () => {
+          opened += 1;
+          if (fails === 'opened') throw new Error('the disk went away');
+          let given = false;
+          return new ReadableStream<Uint8Array>({
+            pull(controller) {
+              if (given) {
+                controller.error(new Error('the disk went away'));
+                return;
+              }
+              given = true;
+              controller.enqueue(new Uint8Array(1024));
+            },
+          });
+        },
+      },
+      opened: () => opened,
+    };
+  };
+
+  for (const fails of ['opened', 'read'] as const) {
+    test(`a source that cannot be ${fails} ends the upload with a TransportError coded error, its cause the source's own, reported and not sent again`, async () => {
+      const { url, received } = await gateway(() => {});
+      const { content, errors } = contentOf(url);
+      const { source, opened } = failing(fails);
+
+      const failure = await content
+        .putBinary(upload(bytes(0), source), { auth: TOKEN })
+        .catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(TransportError);
+      expect(failure).toMatchObject({
+        code: 'error',
+        message: "the upload's source could not be read: the disk went away",
+      });
+      expect((failure as Error).cause).toEqual(new Error('the disk went away'));
+      expect(opened()).toBe(1);
+      await pause(REQUEST_RETRY_PAUSE_MS + 100);
+      expect(received.length).toBeLessThanOrEqual(1);
+      expect(errors).toEqual([failure]);
+    });
+  }
+
+  for (const [gives, states] of [
+    [1024, 1025],
+    [1024, 1023],
+  ] as const) {
+    test(`a source that gives ${gives} bytes and states ${states} ends the upload with a TransportError coded error, reported and not sent again`, async () => {
+      const { url, received } = await gateway(() => {});
+      const { content, errors } = contentOf(url);
+      const file = bytes(gives);
+      const { source, tally } = counted(file, states);
+
+      const failure = await content
+        .putBinary(upload(file, source), { auth: TOKEN })
+        .catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(TransportError);
+      expect((failure as TransportError).code).toBe('error');
+      expect(tally.opened).toBe(1);
+      expect(tally.released).toBe(1);
+      await pause(REQUEST_RETRY_PAUSE_MS + 100);
+      expect(received.length).toBeLessThanOrEqual(1);
+      expect(errors).toEqual([failure]);
+    });
+  }
+
+  /**
+   * A source the SDK opens that never ends, stating `length` if given, and
+   * whose opening fails as it is released.
+   */
+  const unreleasable = (length?: number): ByteSource => {
+    const open = (): ReadableStream<Uint8Array> =>
+      new ReadableStream<Uint8Array>({
+        pull(controller) {
+          controller.enqueue(new Uint8Array(16 * 1024));
+        },
+        cancel() {
+          throw new Error('the handle would not close');
+        },
+      });
+    return length === undefined ? { open } : { open, length };
+  };
+
+  const RELEASE_FAILED = {
+    name: 'TransportError',
+    code: 'error',
+    message:
+      "the upload's source could not be released: the handle would not close",
+    cause: new Error('the handle would not close'),
+  };
+
+  test('a release that fails after a 2xx changes nothing: the upload resolves with its resource, and the failure is reported', async () => {
+    const { url } = await gateway(accepts, 'answers-first');
+    const { content, errors } = contentOf(url);
+
+    await expect(
+      content.putBinary(upload(bytes(0), unreleasable()), { auth: TOKEN }),
+    ).resolves.toEqual({ resourceId: 'uploaded' });
+
+    await until('the release failure to be reported', () => errors.length > 0);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(TransportError);
+    expect(errors[0]).toMatchObject(RELEASE_FAILED);
+  });
+
+  test('a release that fails after the source failed changes nothing: the upload fails with the source failure, and both are reported', async () => {
+    const { url, received } = await gateway(() => {});
+    const { content, errors } = contentOf(url);
+
+    const failure = await content
+      .putBinary(upload(bytes(0), unreleasable(1024)), { auth: TOKEN })
+      .catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({
+      code: 'error',
+      message:
+        "the upload's source could not be read: it gave more bytes than the 1024 it states",
+    });
+    expect(errors).toHaveLength(2);
+    expect(errors).toContain(failure);
+    expect(errors).toContainEqual(expect.objectContaining(RELEASE_FAILED));
+    await pause(REQUEST_RETRY_PAUSE_MS + 100);
+    expect(received.length).toBeLessThanOrEqual(1);
+  });
+
+  test('given no answer, then a source that cannot be opened again, it fails with the source failure alone, reported once', async () => {
+    const { url, received } = await gateway((request) => {
+      request.socket.destroy();
+    });
+    const { content, errors } = contentOf(url);
+    const file = bytes(1024);
+    let opened = 0;
+    const source: ByteSource = {
+      open: () => {
+        opened += 1;
+        if (opened > 1) throw new Error('the disk went away');
+        return byteSourceOf(file).open();
+      },
+      length: file.length,
+    };
+
+    const failure = await content
+      .putBinary(upload(file, source), { auth: TOKEN })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(TransportError);
+    expect(failure).toMatchObject({ code: 'error' });
+    expect((failure as Error).cause).toEqual(new Error('the disk went away'));
+    expect(opened).toBe(2);
+    expect(received.length).toBeGreaterThanOrEqual(1);
+    expect(errors).toEqual([failure]);
+  });
+
+  test('given no answer twice, it fails unavailable, reported once, each opening released', async () => {
+    const { url, received } = await gateway((request) => {
+      request.socket.destroy();
+    });
+    const { content, errors } = contentOf(url);
+    const file = bytes(1024);
+    const { source, tally } = counted(file, file.length);
+
+    const failure = await content
+      .putBinary(upload(file, source), { auth: TOKEN })
+      .catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({ name: 'APIError', code: 'unavailable' });
+    expect(received).toHaveLength(2);
+    expect(errors).toEqual([failure]);
+    expect(tally).toEqual({ opened: 2, released: 2 });
+  });
+
+  for (const [how, length] of [
+    ['stating its length', 0],
+    ['stating none', undefined],
+  ] as const) {
+    test(`an empty source, ${how}, is reported once as none sent, and arrives empty`, async () => {
+      const { url, received } = await gateway(accepts);
+      const { content } = contentOf(url);
+      const { source, tally } = counted(bytes(0), length);
+      const reports: Report[] = [];
+
+      await expect(
+        content.putBinary(upload(bytes(0), source), {
+          auth: TOKEN,
+          onProgress: (report) => reports.push(report),
+        }),
+      ).resolves.toEqual({ resourceId: 'uploaded' });
+
+      expect(reports).toEqual([
+        length === undefined
+          ? { bytesUploaded: 0 }
+          : { bytesUploaded: 0, totalBytes: 0 },
+      ]);
+      expect((await fileOf(received[0]!)).length).toBe(0);
+      expect(tally).toEqual({ opened: 1, released: 1 });
+    });
+  }
 });

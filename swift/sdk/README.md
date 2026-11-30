@@ -321,10 +321,13 @@ order they slept.
 surface. `XynologClient(transport:gateway:content:)` takes another `Transport`, with
 `auth` and `system` present only when a `GatewayOperations` is supplied. Browse
 content and annotation list reads and Yield uploads use the supplied `ContentTransport` or the
-client transport itself when it conforms. An `Upload` is awaited with `completed()` for the
-resource it created, and iterated for its `UploadProgress`: `started` with its size, `progress`
-as its bytes are sent, and `finished` with the resource made. An upload that fails throws to its
-awaiter and reports no `finished`. Custom content transports supply
+client transport itself when it conforms. An upload's bytes are a `ByteSource`, opened afresh for
+each sending of them, with their length when it is known; `.bytes(data)` holds them whole. An
+`Upload` is awaited with `completed()` for the resource it created, and iterated for its
+`UploadProgress`: `started`, `progress` as its source's bytes are sent, each with its size when
+its source states its length, and `finished` with the resource made. An upload that fails throws to
+its awaiter and reports no `finished`; one whose source fails, or gives other than the length it
+states, is not sent again and throws `TransportError` `.error` with the source's error as `cause`. Custom content transports supply
 `getAnnotations(_:)` for the live annotation list. The client implements all 66
 namespace methods: vocabulary writes, binding,
 attention, authentication/status, annotation writes, job events/status/cancellation,

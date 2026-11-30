@@ -66,7 +66,7 @@ type wire struct {
 func (w *wire) Operations() []string {
 	return []string{
 		"open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit", "request", "abandon",
-		"put", "upload", "get", "get-stream", "graph", "annotations", "anchored-text",
+		"put", "upload", "upload-unsized", "get", "get-stream", "graph", "annotations", "anchored-text",
 		"health", "status", "current-user", "media-token", "protected-resource-metadata", "sync",
 	}
 }
@@ -163,9 +163,11 @@ func (w *wire) Run(ctx context.Context, id uint64, op string, args protocol.Argu
 		}
 		return nil, nil
 	case "put":
-		return w.put(ctx, args, false, id)
+		return w.put(ctx, args, false, true, id)
 	case "upload":
-		return w.put(ctx, args, true, id)
+		return w.put(ctx, args, true, true, id)
+	case "upload-unsized":
+		return w.put(ctx, args, true, false, id)
 	case "get":
 		return w.get(ctx, args, false)
 	case "get-stream":
@@ -361,8 +363,9 @@ func resource(args protocol.Arguments, name string) (api.ResourceId, error) {
 }
 
 // put is an upload. reporting, it reports its progress as it is sent, under
-// the id of its operation.
-func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool, id uint64) (any, error) {
+// the id of its operation. Its bytes are a source opened afresh each time the
+// SDK asks, which states their length when sized.
+func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting, sized bool, id uint64) (any, error) {
 	c, err := w.current()
 	if err != nil {
 		return nil, err
@@ -377,8 +380,13 @@ func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool,
 	if err != nil {
 		return nil, err
 	}
-	if request.File, err = base64.StdEncoding.DecodeString(encoded); err != nil {
+	content, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
 		return nil, protocol.Misused("bytes is not base64: %v", err)
+	}
+	request.File = api.BytesSource(content)
+	if !sized {
+		request.File.Length = nil
 	}
 	for name, field := range map[string]**string{"language": &request.Language, "generationPrompt": &request.GenerationPrompt} {
 		if text, ok, err := protocol.OptionalText(args, name); err != nil {

@@ -459,6 +459,48 @@ let cases =
                );
              ]
              "Holder"));
+    case
+      "a source of bytes is a struct of what opens it, as the stream of bytes, \
+       and its length, and its holder has no wire form" (fun () ->
+        let code =
+          generated
+            [
+              ( "Bytes",
+                {|{"type": "string", "format": "binary", "x-xynolog-stream": true}|}
+              );
+              ( "Source",
+                {|{"type": "string", "format": "binary", "x-xynolog-source": true}|}
+              );
+              ( "Holder",
+                {|{"type": "object", "required": ["file", "read"], "properties": {"file": {"$ref": "Source.json"}, "read": {"$ref": "Bytes.json"}}}|}
+              );
+            ]
+            "Holder"
+        in
+        has code
+          "#[derive(Clone)]\n\
+           pub struct Source {\n\
+          \    /// Opens the bytes from the first: each call gives a stream of \
+           its own.\n\
+          \    pub open: std::sync::Arc<dyn Fn() -> Bytes + Send + Sync>,\n\
+          \    /// How many bytes each opening gives, when it is known.\n\
+          \    pub length: Option<u64>,\n\
+           }";
+        Alcotest.(check int) "names no schema" 0 (count code "schema!(Source)");
+        Alcotest.(check int) "holder unread" 0 (count code "schema!(Holder)"));
+    case "a source of bytes with no stream of bytes to open as is refused"
+      (refused "Source: its openings are the one stream of bytes, and 0 are"
+         (fun () ->
+           generated
+             [
+               ( "Source",
+                 {|{"type": "string", "format": "binary", "x-xynolog-source": true}|}
+               );
+               ( "Holder",
+                 {|{"type": "object", "required": ["file"], "properties": {"file": {"$ref": "Source.json"}}}|}
+               );
+             ]
+             "Holder"));
     case "an enumeration of several integers is refused"
       (refused
          "EntryV: only an enumeration of strings, or one integer or boolean, \

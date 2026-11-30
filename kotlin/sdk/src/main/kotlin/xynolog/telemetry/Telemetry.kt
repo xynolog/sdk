@@ -112,9 +112,11 @@ internal object Telemetry {
         return TraceCarrier(traceparent, arrived["tracestate"]?.takeIf { it.isNotEmpty() })
     }
 
-    /** An upload, run in its span. */
-    suspend fun <T> putting(mediaType: String, sizeBytes: Long, work: suspend () -> T): T =
-        within(TelemetryTable.CONTENT_PUT, Attributes.of(CONTENT_FORMAT, mediaType, CONTENT_SIZE_BYTES, sizeBytes), work = work)
+    /** An upload, run in its span: its size where its source states one. */
+    suspend fun <T> putting(mediaType: String, sizeBytes: Long?, work: suspend () -> T): T {
+        val attributes = if (sizeBytes == null) Attributes.of(CONTENT_FORMAT, mediaType) else Attributes.of(CONTENT_FORMAT, mediaType, CONTENT_SIZE_BYTES, sizeBytes)
+        return within(TelemetryTable.CONTENT_PUT, attributes, work = work)
+    }
 
     /** A read of a resource's bytes, run in its span. */
     suspend fun <T> getting(resourceId: ResourceId, stream: Boolean, work: suspend () -> T): T {

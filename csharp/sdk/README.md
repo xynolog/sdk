@@ -374,8 +374,14 @@ public static class RunWorker
 
 Browse reads resource text, bytes, streams, graphs, anchored text, history, and
 knowledge base metadata. Dispose a representation stream when finished with it.
-`Yield.Resource` starts an upload immediately. Read what it reports once, each an
-`UploadProgress`: its size before any bytes are sent, the bytes sent as they go, and
+`Yield.Resource` starts an upload immediately. Its bytes are a `ByteSource`: a function
+that opens them afresh as a `Stream`, and their length when it is known.
+`ByteSource.FromBytes` makes one of bytes held whole. Each sending of the upload, the one
+sent again included, opens the source once and disposes what it opened. A source that
+states no length is sent with no `Content-Length`. A source that cannot be opened or read, or that
+gives other than the length it states, ends the upload with a `TransportError` of code `error`, its
+`InnerException` the source's own, and it is not sent again. Read what the upload reports once, each an
+`UploadProgress`: the length before any bytes are sent, where the source states one, the bytes sent as they go, and
 the resource made once the knowledge base has answered. Await the upload for the
 created resource. Dispose an upload to abandon its request.
 `Yield.CreateFromTokenAsync` reads the source first and uploads the copy in a

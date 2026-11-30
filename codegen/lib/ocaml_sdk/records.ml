@@ -32,9 +32,11 @@
    through ocaml/sdk/lib/table_codec.ml, a read naming the first member that
    is not of its shape, but one of no wire form ([Typing.has_wire_form]),
    which has no codec. A read-once stream is Eio's flow source, and a schema
-   of one ([ByteStream]) a module of that type alone. The SDK's own error is
-   a request's code, RequestFailureCode as [Error_codes] generates it. A type
-   parameter is the caller's, bounded or not: OCaml bounds none. *)
+   of one ([ByteStream]) a module of that type alone. A schema of a source of
+   bytes ([ByteSource]) is a record of [open_], which opens them afresh as
+   such a stream, and [length], their length when it is stated. The SDK's own
+   error is a request's code, RequestFailureCode as [Error_codes] generates
+   it. A type parameter is the caller's, bounded or not: OCaml bounds none. *)
 
 module O = Ocaml_syntax
 
@@ -229,7 +231,7 @@ let components spec (typing : T.t) ~tabled ~enum_of =
     | T.Named name -> named name
     | T.Inline i -> inline ~stated_in i
     | T.Null | T.Any | T.Nothing -> Raw
-    | T.Parameter _ | T.Sdk_error | T.Stream ->
+    | T.Parameter _ | T.Sdk_error | T.Stream | T.Source ->
         Definitions.refuse
           "%s holds a type parameter, the SDK's own error, a read-once stream \
            or a source of bytes, which this writer does not write"
@@ -425,6 +427,9 @@ and form =
       (** each member's value, the member named as the caller chooses *)
   | Items of base  (** each item of a list *)
   | Alias of base  (** a value of [base] alone *)
+  | Source
+      (** bytes opened afresh, as a stream, for each sending of them, and their
+          length when it is stated: no JSON *)
   | Variants of { property : string; variants : variant list }
 
 and variant = { tag : string; constructor : string; body : body }
@@ -577,6 +582,8 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
           needs = [];
           wired;
         }
+    | T.Alias T.Source ->
+        { module_; parameters = []; form = Source; needs = []; wired }
     | T.Map { value; _ } ->
         let base, need =
           base_of key "/additionalProperties" ~named:(module_ ^ "_value") value
@@ -694,7 +701,7 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
                          f.json))
                 (parameters_of f.base))
             fields
-      | Map _ | Items _ | Alias _ | Variants _ -> ())
+      | Map _ | Items _ | Alias _ | Source | Variants _ -> ())
     (List.rev !stated @ derived);
   let derived = List.rev !stated @ derived in
   let rec after placed = function
@@ -1119,10 +1126,12 @@ let rec base_type = function
       O.type_ "Eio.Resource.t" ~args:[ O.type_ "Eio.Flow.source_ty" ]
   | Sdk_error_base -> O.type_ "Error_codes.Request_failure_code.t"
 
-(* A stream and the SDK's error have no JSON: a codec of either is never
-   written. *)
+(* A stream, a source of bytes and the SDK's error have no JSON: a codec of
+   any is never written. *)
 let no_json () =
-  invalid_arg "Records: a read-once stream and the SDK's error have no JSON"
+  invalid_arg
+    "Records: a read-once stream, a source of bytes and the SDK's error have \
+     no JSON"
 
 let rec base_reader = function
   | Text_base -> O.ident "string"
@@ -1243,6 +1252,13 @@ let declaration t =
   | Items base ->
       O.type_declaration "t" O.Abstract ~manifest:(base_type (List_base base))
   | Alias base -> O.type_declaration "t" O.Abstract ~manifest:(base_type base)
+  | Source ->
+      O.type_declaration "t"
+        (O.Record
+           [
+             ("open_", O.arrow (O.type_ "unit") (base_type Stream_base));
+             ("length", O.type_ "option" ~args:[ O.type_ "int" ]);
+           ])
   | Variants { variants; _ } ->
       O.type_declaration ~params:t.parameters "t"
         (Variant
@@ -1307,6 +1323,7 @@ let files (entries, tabled) =
           members (O.call "map" [ base_reader base; O.ident "members" ])
       | Items base -> O.call "list" [ base_reader base; O.string "" ]
       | Alias base -> base_reader base
+      | Source -> no_json ()
       | Variants { property; variants } ->
           members
           @@ O.let_star (O.Pattern.var "tag")
@@ -1395,6 +1412,7 @@ let files (entries, tabled) =
              | Map base -> O.call "json_map" [ base_writer base ]
              | Items base -> base_writer (List_base base)
              | Alias base -> base_writer base
+             | Source -> no_json ()
              | Variants { property; variants } ->
                  O.function_
                    (List.map

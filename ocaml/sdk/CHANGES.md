@@ -128,6 +128,41 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** `Records.Browse_panel_open_event` has the member
     `anchor_rect`, an optional `Records.Anchor_rect.t`, so a record literal of
     it states one.
+  - **Breaking:** an upload's bytes are a `Records.Byte_source.t`, generated
+    from `client/types/ByteSource.json`: `open_`, which opens them afresh as a
+    stream, and `length`, their length when it is stated.
+    `Records.Put_binary_request.t`'s `file` is one, so `Yield.resource` and
+    `Http_wire.put` take no string, and `Put_binary_request` has no
+    `of_json` or `to_json`. `Byte_source.of_string` is a source of whole
+    bytes. Each sending of an upload, its resend and the one after a renewed
+    credential among them, opens its source afresh and releases that opening
+    (closing it, where it can be closed) when the sending ends, answered,
+    failed or cancelled. An upload whose source states no length is sent with
+    none, chunked, its progress states no `total_bytes`, and its span has no
+    `content.size_bytes`. Its progress counts the source's bytes as they are
+    sent, never the multipart around them, and an empty source reports 0
+    before the upload resolves.
+  - **Breaking:** an upload whose source cannot be opened or read, or gives
+    more or fewer bytes than the length it states, fails with an
+    `Http_wire.failure` of code `Error` whose message says the source failed,
+    reported on the error stream and not sent again. An opening that cannot
+    be released is reported the same way and never raised: the upload ends as
+    its answer, or the failure that ended its sending, says. Before, a source that raised
+    `Eio.Io` was sent again as though the network had failed, and one that
+    raised anything else let that escape. `Http_wire.failure` and
+    `Request_failure.t` have the member `cause`, what the source raised, so a
+    record literal of either states one.
+  - **Breaking:** the `call` that `Client.connect`, `Client_core.connect`,
+    `Http_wire.make`, `Agent` and `Testing.call` take is given the request's
+    body as a stream, opened for that sending, in place of a string, to send
+    as it reads it: the headers carry its Content-Length when its length is
+    stated, and a body of none is sent with no length. It is given no
+    `progress`: the SDK counts an upload's bytes as `call` reads them. The
+    README's adapter hands cohttp-eio the stream, which sends it with the
+    Content-Length its headers carry, and chunked when they carry none, and
+    raises `End_of_file` for cohttp-eio's `Failure "connection closed by
+    peer"`, as the conformance driver's does, so a gateway that hangs up is
+    the network's failure. The conformance driver runs `upload-unsized`.
 - **Breaking:** `CacheState` is generated from Protocol's
   `client/types/CacheState.json` as `Records.Cache_state`, `'v t` of
   `Pending`, `Ready of { value : 'v }` and
@@ -265,8 +300,9 @@ the coming release's, and gathers its changes as they land.
   `client/types/ResourceRepresentation.json`, `{ data; content_type }`, where
   it answered a pair of the media type and the bytes.
 - `Yield.resource` takes a `Records.Put_binary_request.t`, the record of
-  Protocol's `client/types/PutBinaryRequest.json`, whose `file` holds the
-  bytes, in place of `~fields` and `~bytes`.
+  Protocol's `client/types/PutBinaryRequest.json`, whose `file` is the
+  source of its bytes (protocol#134 above), in place of `~fields` and
+  `~bytes`.
 - `Agent.sign_in` asks the gateway to name the agent once. A gateway that
   does not answer, or answers 503 or 401, fails the sign-in at once, after
   one grant and one `GET /api/users/me`. It no longer asks again after
@@ -309,8 +345,9 @@ the coming release's, and gathers its changes as they land.
   `client/types/ResourceRepresentation.json`, `{ data; content_type }`, where
   it answered a pair of the media type and the bytes.
 - `Yield.resource` takes a `Records.Put_binary_request.t`, the record of
-  Protocol's `client/types/PutBinaryRequest.json`, whose `file` holds the
-  bytes, in place of `~fields` and `~bytes`.
+  Protocol's `client/types/PutBinaryRequest.json`, whose `file` is the
+  source of its bytes (protocol#134 above), in place of `~fields` and
+  `~bytes`.
 - `Agent.sign_in` asks the gateway to name the agent once. A gateway that
   does not answer, or answers 503 or 401, fails the sign-in at once, after
   one grant and one `GET /api/users/me`. It no longer asks again after

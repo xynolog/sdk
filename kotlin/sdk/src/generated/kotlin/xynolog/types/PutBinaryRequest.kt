@@ -4,13 +4,11 @@
 
 package xynolog.types
 
-import kotlinx.serialization.Serializable
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 
 /** What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it. */
-@Serializable
 public data class PutBinaryRequest(
     /** Human-readable resource name */
     public val name: String,
@@ -38,10 +36,6 @@ public data class PutBinaryRequest(
     public val cloneToken: String? = null,
     public val archiveOriginal: Boolean? = null,
 ) {
-    override fun equals(other: Any?): Boolean = other is PutBinaryRequest && name == other.name && file.contentEquals(other.file) && format == other.format && storageUri == other.storageUri && language == other.language && entityTypes == other.entityTypes && sourceAnnotationId == other.sourceAnnotationId && sourceResourceId == other.sourceResourceId && generationPrompt == other.generationPrompt && generator == other.generator && jobId == other.jobId && isDraft == other.isDraft && cloneToken == other.cloneToken && archiveOriginal == other.archiveOriginal
-
-    override fun hashCode(): Int = listOf(name, file.contentHashCode(), format, storageUri, language, entityTypes, sourceAnnotationId, sourceResourceId, generationPrompt, generator, jobId, isDraft, cloneToken, archiveOriginal).hashCode()
-
     /** How Java makes a `PutBinaryRequest`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val name: String,

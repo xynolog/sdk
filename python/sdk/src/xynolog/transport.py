@@ -15,7 +15,7 @@ is told to its failures.
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Collection, Generator, Mapping
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Collection, Generator, Mapping
 from dataclasses import dataclass, replace
 from types import TracebackType
 from typing import Protocol, Self, final
@@ -28,6 +28,7 @@ from xynolog.events import Broadcast, Events
 from xynolog.identifiers import ResourceId
 from xynolog.types import (
     AnchoredTextAnswer,
+    ByteSource,
     ConnectionState,
     CreateResourceResponse,
     FrameRefusal,
@@ -61,6 +62,7 @@ __all__ = [
     "Transport",
     "Upload",
     "UploadProgress",
+    "byte_source_of",
     "unsubscribed",
 ]
 
@@ -342,6 +344,15 @@ class Transport(Protocol):
 # ── Content ─────────────────────────────────────────────────────────────
 
 
+def byte_source_of(data: bytes) -> ByteSource:
+    """Bytes held whole, as an upload takes them: each opening gives all of them, and their length is stated."""
+
+    async def opened() -> AsyncGenerator[bytes]:
+        yield data
+
+    return ByteSource(open=opened, length=len(data))
+
+
 @final
 class Upload:
     """An upload. Awaited, it gives the resource created; iterated, what it reports as it goes, ending when it has ended.
@@ -349,8 +360,9 @@ class Upload:
     It begins when it is first awaited or iterated, and each is done once.
     Iterated, it reports `started` with its size before any bytes are sent,
     `progress` as they are sent, and `finished` with the resource made, once
-    the knowledge base has answered. Its size is every byte sent for it: over
-    HTTP, the whole request. An upload that fails raises to its awaiter, and
+    the knowledge base has answered. Its size is the length its source
+    states, and it states none when its source states none; `progress`
+    counts the source's bytes. An upload that fails raises to its awaiter, and
     its reports end without `finished`. Its caller abandons it by cancelling
     the task that awaits it or reads its reports: nothing more is sent, and
     nothing is reported.

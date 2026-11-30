@@ -111,7 +111,8 @@ private actor Driver {
     }
     let supported: Set<String> = [
       "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit",
-      "request", "abandon", "put", "upload", "get", "get-stream", "graph", "annotations",
+      "request", "abandon", "put", "upload", "upload-unsized", "get", "get-stream", "graph",
+      "annotations",
       "anchored-text", "health", "status", "current-user", "media-token",
       "protected-resource-metadata", "sync",
     ]
@@ -310,12 +311,16 @@ private actor Driver {
       return .object([
         "contentType": .string(contentType), "bytes": .string(bytes.base64EncodedString()),
       ])
-    case "put", "upload":
+    case "put", "upload", "upload-unsized":
       guard let data = Data(base64Encoded: try args.text("bytes")) else {
         throw Misuse(description: "bytes is not base64")
       }
+      // `upload-unsized` gives the same bytes, opened afresh each time they are asked for, and
+      // states no length.
+      let held = ByteSource.bytes(data)
+      let file = op == "upload-unsized" ? ByteSource(open: held.open, length: nil) : held
       let request = PutBinaryRequest(
-        name: try args.text("name"), file: data, format: try args.text("format"),
+        name: try args.text("name"), file: file, format: try args.text("format"),
         storageUri: try args.text("storageUri"), language: try args.optionalText("language"),
         entityTypes: args["entityTypes"] == nil ? nil : try args.texts("entityTypes"),
         sourceAnnotationId: try args.optionalText("sourceAnnotationId").map(AnnotationId.init),
@@ -327,7 +332,7 @@ private actor Driver {
       let upload = try current().putBinary(request)
       defer { upload.dispose() }
       let progress: Task<Void, Never>?
-      if op == "upload" {
+      if op != "put" {
         let output = self.output
         progress = Task {
           do {

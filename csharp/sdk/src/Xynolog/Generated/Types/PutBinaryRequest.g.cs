@@ -4,21 +4,20 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireObject]
 public sealed record PutBinaryRequest
 {
-    [global::Xynolog.Serialization.Wire("name")] public required string Name { get; init; }
-    [global::Xynolog.Serialization.Wire("file")] public required byte[] File { get; init; }
-    [global::Xynolog.Serialization.Wire("format")] public required string Format { get; init; }
-    [global::Xynolog.Serialization.Wire("storageUri")] public required string StorageUri { get; init; }
-    [global::Xynolog.Serialization.Wire("language")] public string? Language { get; init; }
-    [global::Xynolog.Serialization.Wire("entityTypes")] public global::System.Collections.Generic.IReadOnlyList<string>? EntityTypes { get; init; }
-    [global::Xynolog.Serialization.Wire("sourceAnnotationId")] public global::Xynolog.Identifiers.AnnotationId? SourceAnnotationId { get; init; }
-    [global::Xynolog.Serialization.Wire("sourceResourceId")] public global::Xynolog.Identifiers.ResourceId? SourceResourceId { get; init; }
-    [global::Xynolog.Serialization.Wire("generationPrompt")] public string? GenerationPrompt { get; init; }
-    [global::Xynolog.Serialization.Wire("generator")] public global::Xynolog.Types.OneOrMoreAgents? Generator { get; init; }
-    [global::Xynolog.Serialization.Wire("jobId")] public global::Xynolog.Identifiers.JobId? JobId { get; init; }
-    [global::Xynolog.Serialization.Wire("isDraft")] public bool? IsDraft { get; init; }
-    [global::Xynolog.Serialization.Wire("cloneToken")] public string? CloneToken { get; init; }
-    [global::Xynolog.Serialization.Wire("archiveOriginal")] public bool? ArchiveOriginal { get; init; }
+    public required string Name { get; init; }
+    public required global::Xynolog.Types.ByteSource File { get; init; }
+    public required string Format { get; init; }
+    public required string StorageUri { get; init; }
+    public string? Language { get; init; }
+    public global::System.Collections.Generic.IReadOnlyList<string>? EntityTypes { get; init; }
+    public global::Xynolog.Identifiers.AnnotationId? SourceAnnotationId { get; init; }
+    public global::Xynolog.Identifiers.ResourceId? SourceResourceId { get; init; }
+    public string? GenerationPrompt { get; init; }
+    public global::Xynolog.Types.OneOrMoreAgents? Generator { get; init; }
+    public global::Xynolog.Identifiers.JobId? JobId { get; init; }
+    public bool? IsDraft { get; init; }
+    public string? CloneToken { get; init; }
+    public bool? ArchiveOriginal { get; init; }
 }

@@ -282,6 +282,11 @@ impl Shared {
             };
             let response = match sent {
                 Ok(response) => response,
+                // What the body failed with is its source's, never the
+                // network's, and a source that failed fails again.
+                Err(error) if let Some(failed) = body_failure(&error) => {
+                    return Err(self.failed(failed));
+                }
                 Err(error) => {
                     if !retried
                         && retry::TRANSPORT.retryable(&RetryFacts {
@@ -411,6 +416,7 @@ impl Shared {
                 status: Some(status),
                 message: format!("{method} {path} answered what is not its declared body: {said}"),
                 retry_after: None,
+                cause: None,
             })
         })
     }
@@ -510,6 +516,19 @@ impl Shared {
     }
 }
 
+/// The failure a request's body gave while it was sent: an upload's source's,
+/// which reqwest holds among the causes of its own error.
+fn body_failure(error: &reqwest::Error) -> Option<TransportError> {
+    let mut cause = std::error::Error::source(error);
+    while let Some(error) = cause {
+        if let Some(failed) = error.downcast_ref::<TransportError>() {
+            return Some(failed.clone());
+        }
+        cause = error.source();
+    }
+    None
+}
+
 /// A refusal, as the transport reports it. A refused credential
 /// (protocol/contract/TRANSPORT-CONTRACT.md § A refused credential) is
 /// `unauthorized` with the status the gateway answered, whatever that was.
@@ -527,6 +546,7 @@ pub(crate) fn refusal(
             status: Some(status),
             message,
             retry_after: stated_wait,
+            cause: None,
         }
     } else {
         TransportError::of_status(message, status, stated_wait)

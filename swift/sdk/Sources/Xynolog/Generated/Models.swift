@@ -3801,7 +3801,14 @@ public struct BusSubscribeRequestScopedItem: Codable, Sendable, Hashable {
   }
 }
 
-public typealias ByteSource = Data
+public struct ByteSource: Sendable {
+  public var `open`: @Sendable () -> Events<Data>
+  public var length: Int64?
+  public init(`open`: @escaping @Sendable () -> Events<Data>, length: Int64?) {
+    self.`open` = `open`
+    self.length = length
+  }
+}
 
 public typealias ByteStream = Events<Data>
 
@@ -18588,7 +18595,7 @@ extension Provider: Held {
   public static var heldShape: Shape { Shape(ref: "Provider") }
 }
 
-public struct PutBinaryRequest: Codable, Sendable, Hashable {
+public struct PutBinaryRequest: Sendable {
   public var name: String
   public var file: ByteSource
   public var format: String
@@ -18625,50 +18632,6 @@ public struct PutBinaryRequest: Codable, Sendable, Hashable {
     self.cloneToken = cloneToken
     self.archiveOriginal = archiveOriginal
   }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(
-      [
-        "name", "file", "format", "storageUri", "language", "entityTypes", "sourceAnnotationId",
-        "sourceResourceId", "generationPrompt", "generator", "jobId", "isDraft", "cloneToken",
-        "archiveOriginal",
-      ], in: "PutBinaryRequest")
-    self.name = try c.value("name")
-    self.file = try c.value("file")
-    self.format = try c.value("format")
-    self.storageUri = try c.value("storageUri")
-    self.language = try c.ifPresent("language")
-    self.entityTypes = try c.ifPresent("entityTypes")
-    self.sourceAnnotationId = try c.ifPresent("sourceAnnotationId")
-    self.sourceResourceId = try c.ifPresent("sourceResourceId")
-    self.generationPrompt = try c.ifPresent("generationPrompt")
-    self.generator = try c.ifPresent("generator")
-    self.jobId = try c.ifPresent("jobId")
-    self.isDraft = try c.ifPresent("isDraft")
-    self.cloneToken = try c.ifPresent("cloneToken")
-    self.archiveOriginal = try c.ifPresent("archiveOriginal")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.name, as: "name")
-    try c.encode(self.file, as: "file")
-    try c.encode(self.format, as: "format")
-    try c.encode(self.storageUri, as: "storageUri")
-    try c.encodeIfPresent(self.language, as: "language")
-    try c.encodeIfPresent(self.entityTypes, as: "entityTypes")
-    try c.encodeIfPresent(self.sourceAnnotationId, as: "sourceAnnotationId")
-    try c.encodeIfPresent(self.sourceResourceId, as: "sourceResourceId")
-    try c.encodeIfPresent(self.generationPrompt, as: "generationPrompt")
-    try c.encodeIfPresent(self.generator, as: "generator")
-    try c.encodeIfPresent(self.jobId, as: "jobId")
-    try c.encodeIfPresent(self.isDraft, as: "isDraft")
-    try c.encodeIfPresent(self.cloneToken, as: "cloneToken")
-    try c.encodeIfPresent(self.archiveOriginal, as: "archiveOriginal")
-  }
-}
-
-extension PutBinaryRequest: Held {
-  public static var heldShape: Shape { Shape(ref: "PutBinaryRequest") }
 }
 
 public struct QdrantVectorsConfig: Codable, Sendable, Hashable {
@@ -29801,7 +29764,6 @@ internal let requiredSchemas: [String: Shape] = {
             "lastEventId": Shape(kinds: [.string]), "scope": Shape(ref: "ResourceId"),
           ], closed: ["channels", "lastEventId", "scope"])),
     ], closed: ["clientId", "global", "pendingReplies", "scoped"])
-  shapes["ByteSource"] = Shape(kinds: [.string])
   shapes["CacheStatus"] = Shape(
     kinds: [.string], enumeration: [.string("pending"), .string("ready"), .string("failed")])
   shapes["Cancelled"] = Shape(
@@ -34020,23 +33982,6 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object],
     members: ["apiKey": Shape(ref: "SecretRef"), "baseURL": Shape(kinds: [.string], minLength: 1)],
     closed: ["apiKey", "baseURL"])
-  shapes["PutBinaryRequest"] = Shape(
-    kinds: [.object], required: ["name", "file", "format", "storageUri"],
-    members: [
-      "archiveOriginal": Shape(kinds: [.boolean]), "cloneToken": Shape(kinds: [.string]),
-      "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "file": Shape(ref: "ByteSource"), "format": Shape(kinds: [.string]),
-      "generationPrompt": Shape(kinds: [.string]), "generator": Shape(ref: "OneOrMoreAgents"),
-      "isDraft": Shape(kinds: [.boolean]), "jobId": Shape(ref: "JobId"),
-      "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
-      "sourceAnnotationId": Shape(ref: "AnnotationId"),
-      "sourceResourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
-    ],
-    closed: [
-      "archiveOriginal", "cloneToken", "entityTypes", "file", "format", "generationPrompt",
-      "generator", "isDraft", "jobId", "language", "name", "sourceAnnotationId", "sourceResourceId",
-      "storageUri",
-    ])
   shapes["QdrantVectorsConfig"] = Shape(
     kinds: [.object], required: ["type", "host", "port", "tokenEnv"],
     members: [

@@ -23,12 +23,13 @@
 
 import type { Observable } from 'rxjs';
 
-import type { ResourceRepresentationStream, components } from './types';
 import type {
-  ConnectionState,
   PutBinaryRequest,
-  ResourceRepresentation,
-} from './payload-types';
+  ResourceRepresentationStream,
+  UploadProgressProgress,
+  components,
+} from './types';
+import type { ConnectionState, ResourceRepresentation } from './payload-types';
 import type { AccessToken, BaseUrl } from './branded-types';
 import type { ResourceId } from './identifiers';
 import type { EventMap } from './bus-protocol';
@@ -221,24 +222,22 @@ export interface IGatewayOperations {
 // ── IContentTransport ───────────────────────────────────────────────────
 
 /**
- * Optional byte-progress hook for `putBinary`. Receives raw byte counts;
- * derived shapes (percentage, ETA) are the caller's responsibility.
- *
- * `totalBytes` may be 0 when the underlying transport can't determine it
- * (chunked encoding, indeterminate streams). Consumers should render an
- * indeterminate state in that case.
+ * Optional byte-progress hook for `putBinary`: how many of the source's bytes
+ * are sent so far, and how many it states there are, as `UploadProgress`'s
+ * `progress` phase says them. Derived shapes (percentage, ETA) are the
+ * caller's responsibility. A source that states no length is reported with
+ * no `totalBytes`.
  */
-export type PutBinaryProgress = (event: {
-  bytesUploaded: number;
-  totalBytes: number;
-}) => void;
+export type PutBinaryProgress = (
+  event: Omit<UploadProgressProgress, 'phase'>,
+) => void;
 
 export interface PutBinaryOptions {
   auth?: AccessToken;
   /**
-   * Called as the bytes are sent: how much has gone and how much there is,
-   * never less than it last said. A transport with no wire to send them
-   * over never calls it.
+   * Called as the source's bytes are sent: how much has gone and how much
+   * there is, never less than it last said, and all of it by the time the
+   * upload resolves. An empty source is reported once, as none sent.
    */
   onProgress?: PutBinaryProgress;
   /**

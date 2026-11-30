@@ -488,7 +488,7 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
         Registry.renew_kept browser ~http:issuer "kb" ~holding)
       ()
   in
-  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ ~progress:_ =
+  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
     match path with
     | "/bus/subscribe" -> Fiber.await_cancel ()
     | "/api/users/me" ->

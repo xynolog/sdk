@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass
 from typing import Annotated, Literal, final
 from pydantic import JsonValue, Field
@@ -3137,12 +3137,18 @@ class BusSubscribeRequest(WireModel, frozen=True, extra="forbid"):
     ]
 
 
-type ByteSource = Annotated[
-    bytes,
-    Field(
-        description="Bytes opened afresh each time they are to be sent. Each opening reads them from the first byte, in order, once, and gives the same bytes as every other; whoever opened them releases what they opened. Their length is stated when it is known and stated by nothing when it is not. An upload takes its bytes so: held whole, a file larger than memory could not be sent at all, and read once, as a ByteStream is, an upload sent again would have nothing left to send."
-    ),
-]
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ByteSource:
+    """
+    Bytes opened afresh each time they are to be sent. Each opening reads them from the first byte, in order, once, and gives the same bytes as every other; whoever opened them releases what they opened. Their length is stated when it is known and stated by nothing when it is not. An upload takes its bytes so: held whole, a file larger than memory could not be sent at all, and read once, as a ByteStream is, an upload sent again would have nothing left to send.
+    """
+
+    open: Callable[[], AsyncGenerator[bytes]]
+    """Open the bytes afresh: each opening gives every one of them, from the first, and is closed by whoever opened it."""
+    length: int | None
+    """How many bytes each opening gives: None where it is not stated."""
+
 
 type ByteStream = AsyncGenerator[bytes]
 """
@@ -9479,46 +9485,35 @@ class ProtectedResourceMetadata(WireModel, frozen=True, extra="forbid"):
     resource_name: Annotated[str | None, Field(description="The knowledge base's name, for a client's sign-in prompt.")] = None
 
 
-class PutBinaryRequest(WireModel, frozen=True, extra="forbid"):
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PutBinaryRequest:
     """
     What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it.
     """
 
-    name: Annotated[str, Field(description="Human-readable resource name")]
-    file: Annotated[
-        ByteSource, Field(description="The bytes, opened for each sending of the upload: the multipart body's `file` part each time.")
-    ]
-    format: Annotated[str, Field(description="Media type of the content (e.g. text/plain, text/markdown, image/png)")]
-    storage_uri: Annotated[
-        str,
-        Field(
-            alias="storageUri",
-            description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one.",
-        ),
-    ]
-    language: Annotated[str | None, Field(description="ISO 639-1 language code")] = None
-    entity_types: Annotated[list[str] | None, Field(alias="entityTypes")] = None
-    source_annotation_id: Annotated[AnnotationId | None, Field(alias="sourceAnnotationId")] = None
-    source_resource_id: Annotated[ResourceId | None, Field(alias="sourceResourceId")] = None
-    generation_prompt: Annotated[
-        str | None, Field(alias="generationPrompt", description="For AI-generated resources: the prompt that drove generation")
-    ] = None
-    generator: Annotated[
-        OneOrMoreAgents | None,
-        Field(
-            description="The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job."
-        ),
-    ] = None
-    job_id: Annotated[JobId | None, Field(alias="jobId")] = None
-    is_draft: Annotated[bool | None, Field(alias="isDraft")] = None
-    clone_token: Annotated[
-        str | None,
-        Field(
-            alias="cloneToken",
-            description="A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes` and the generation fields are then not read.",
-        ),
-    ] = None
-    archive_original: Annotated[bool | None, Field(alias="archiveOriginal")] = None
+    name: str
+    """Human-readable resource name"""
+    file: ByteSource
+    """The bytes, opened for each sending of the upload: the multipart body's `file` part each time."""
+    format: str
+    """Media type of the content (e.g. text/plain, text/markdown, image/png)"""
+    storage_uri: str
+    """Where the content lives (file://... for local). Required — the client names the location; the server does not derive one."""
+    language: str | None = None
+    """ISO 639-1 language code"""
+    entity_types: list[str] | None = None
+    source_annotation_id: AnnotationId | None = None
+    source_resource_id: ResourceId | None = None
+    generation_prompt: str | None = None
+    """For AI-generated resources: the prompt that drove generation"""
+    generator: OneOrMoreAgents | None = None
+    """The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job."""
+    job_id: JobId | None = None
+    is_draft: bool | None = None
+    clone_token: str | None = None
+    """A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes` and the generation fields are then not read."""
+    archive_original: bool | None = None
 
 
 class QuotedText(WireModel, frozen=True, extra="forbid"):

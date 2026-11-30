@@ -2,12 +2,15 @@ from contextlib import aclosing
 
 from xynolog.http import HttpTransport
 from xynolog.identifiers import ResourceId
+from xynolog.transport import byte_source_of
 from xynolog.types import PutBinaryRequest, UploadProgressFinished, UploadProgressProgress, UploadProgressStarted
 
 
 async def store(transport: HttpTransport, page: bytes) -> ResourceId:
     upload = transport.content.put_binary(
-        PutBinaryRequest(name="A page", file=page, format="text/markdown", storage_uri="file://pages/a.md", entity_types=["Note"])
+        PutBinaryRequest(
+            name="A page", file=byte_source_of(page), format="text/markdown", storage_uri="file://pages/a.md", entity_types=["Note"]
+        )
     )
     async for progress in upload:
         match progress:

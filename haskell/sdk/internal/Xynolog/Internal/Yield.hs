@@ -25,7 +25,7 @@ data YieldNamespace = YieldNamespace Bus.Bus LocalBus.EventBus Content.ContentTr
 newYield :: Bus.Bus -> LocalBus.EventBus -> Content.ContentTransport -> Timing.Settings -> Delegation.Follower -> YieldNamespace
 newYield = YieldNamespace
 
-resource :: YieldNamespace -> ResourceUploadMetadata -> Content.ReplayableBody -> IO (Running.Running Delegation.UploadEvent CreateResourceResponse)
+resource :: YieldNamespace -> ResourceUploadMetadata -> ByteSource -> IO (Running.Running Delegation.UploadEvent CreateResourceResponse)
 resource (YieldNamespace _ _ content _ follower) metadata body = Running.newRunning $ \report -> Delegation.run follower (Content.putBinary content Nothing metadata body report)
 
 delegate :: YieldNamespace -> GenerationJobParams -> Maybe Scientific -> IO (Running.Running (Delegation.JobEvent YieldJobCompleteCommand) YieldJobCompleteCommand)
@@ -72,7 +72,7 @@ createFromToken namespace@(YieldNamespace _ _ content _ follower) (CreateFromTok
             resourceUploadMetadataSourceResourceId = Nothing,
             resourceUploadMetadataStorageUri = "file://" <> file
           }
-  Content.putBinary content Nothing metadata (Content.bytesBody (encodeUtf8 text)) (const (pure ()))
+  Content.putBinary content Nothing metadata (Content.bytesSource (encodeUtf8 text)) (const (pure ()))
 
 clone :: YieldNamespace -> STM ()
 clone (YieldNamespace _ local _ _ _) = Local.signal local YieldClone EmptyBusPayload NoScope

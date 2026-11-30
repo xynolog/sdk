@@ -59,6 +59,9 @@ type TransportError struct {
 	hasStatus     bool
 	retryAfter    time.Duration
 	hasRetryAfter bool
+	// cause is the error of what the request was sending that failed: an
+	// upload's source.
+	cause error
 }
 
 var (
@@ -68,6 +71,10 @@ var (
 
 func (e *TransportError) Error() string     { return e.Message }
 func (e *TransportError) ErrorCode() string { return string(e.Code) }
+
+// Unwrap is the error of what the request was sending that failed, an
+// upload's source, as it gave it; nil for any other failure.
+func (e *TransportError) Unwrap() error { return e.cause }
 
 func (e *TransportError) RequestFailureCode() api.RequestFailureCode {
 	return api.RequestFailureCodeOfTransport(e.Code)

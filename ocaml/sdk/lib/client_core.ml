@@ -35,6 +35,7 @@ let connect ?(client_timing = Client_timing.client_defaults) ?transport_timing
             Http_wire.code = Error_codes.Transport.Error;
             status = None;
             message = Wire_stream.refusal_message refused;
+            cause = None;
           }
     | _ -> ());
     List.iter (fun handler -> !handler frame) (List.rev !listeners);
@@ -50,6 +51,7 @@ let connect ?(client_timing = Client_timing.client_defaults) ?transport_timing
             Http_wire.code = Error_codes.Transport.Unauthorized;
             status = Some status;
             message = "The gateway refused the stream's credential";
+            cause = None;
           })
       (Http_wire.subscribe http)
   in

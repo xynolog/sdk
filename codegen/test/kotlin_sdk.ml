@@ -197,6 +197,39 @@ let cases =
                  {|{"type":"object","required":["code"],"properties":{"code":{"type":"string","x-xynolog-codes":["busRequest","transport"]}}}|}
                );
              ]));
+    case
+      "a source of bytes is a class of its open function and its length, with \
+       a companion to attach to" (fun () ->
+        let code =
+          generated
+            [
+              ( "Holder",
+                {|{"type":"object","required":["file"],"properties":{"file":{"$ref":"./Source.json"}}}|}
+              );
+              ( "Source",
+                {|{"type":"string","format":"binary","x-xynolog-source":true,"description":"Bytes opened afresh."}|}
+              );
+            ]
+        in
+        List.iter
+          (fun line -> says ~what:"declaration" line code)
+          [
+            "public class Source(";
+            "public val open: () -> java.io.InputStream,";
+            "public val length: Long?,";
+            "public companion object";
+            "public val file: Source,";
+          ];
+        if contains code "contentEquals" || contains code "typealias Source"
+        then Alcotest.failf "held as bytes: %s" code);
+    case "a source of bytes in place is refused" (fun () ->
+        says ~what:"refusal" "a source of bytes in place"
+          (refused
+             [
+               ( "Holder",
+                 {|{"type":"object","required":["file"],"properties":{"file":{"type":"string","format":"binary","x-xynolog-source":true}}}|}
+               );
+             ]));
   ]
 
 let () = Alcotest.run "kotlin_sdk" [ ("the types", cases) ]

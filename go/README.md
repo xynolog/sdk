@@ -75,7 +75,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	// Ingest: the paper's bytes become a resource.
 	created, err := client.Yield.Resource(ctx, api.PutBinaryRequest{
 		Name:       "Attention Is All You Need",
-		File:       paper,
+		File:       api.BytesSource(paper),
 		Format:     "application/pdf",
 		StorageUri: "file://papers/attention-is-all-you-need.pdf",
 	}).Wait(ctx)
@@ -1030,7 +1030,7 @@ import (
 func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolog.GatewayOperations, page []byte) (api.ResourceId, error) {
 	entityTypes := []string{"Note"}
 	upload := content.PutBinary(ctx, api.PutBinaryRequest{
-		Name: "A page", File: page, Format: "text/markdown", StorageUri: "file://pages/a.md", EntityTypes: &entityTypes,
+		Name: "A page", File: api.BytesSource(page), Format: "text/markdown", StorageUri: "file://pages/a.md", EntityTypes: &entityTypes,
 	})
 	for progress := range upload.Progress() {
 		member, err := progress.Member()
@@ -1074,13 +1074,19 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
 }
 ```
 
+- **An upload's bytes are an `api.ByteSource`**: an `Open` that gives them
+  afresh, from the first byte, each time they are sent, and their `Length`
+  when it is known. `api.BytesSource(b)` is bytes held whole; a file is
+  `api.ByteSource{Open: func() (io.ReadCloser, error) { return os.Open(path) }}`,
+  with its length or none. Each opening is closed once it is sent, and one
+  with no length is sent chunked.
 - **An upload** is ranged over for what it reports and waited for the
   resource it created, each once. It reports its size before any bytes are
-  sent, how much is sent as it goes, and the resource made, once the gateway
-  has answered; an upload that fails reports no resource, and `Wait` gives
-  its failure. It carries an `Idempotency-Key`, so one that got no answer, or
-  a status that promises recovery, is sent once more, with the same key and
-  bytes.
+  sent, when its source states its length, how much is sent as it goes, and
+  the resource made, once the gateway has answered; an upload that fails
+  reports no resource, and `Wait` gives its failure. It carries an
+  `Idempotency-Key`, so one that got no answer, or a status that promises
+  recovery, is sent once more, with the same key, its source opened again.
 - **What is read is what was stored**, byte for byte, with its media type.
 - **A resource's description and its anchored text are read here too**, by
   `GetResourceGraph` and `GetAnchoredText`, which are what

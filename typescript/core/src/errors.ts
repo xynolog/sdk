@@ -14,8 +14,9 @@ export class XynologError extends Error {
   constructor(
     message: string,
     public details?: Record<string, unknown>,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = 'XynologError';
     Error.captureStackTrace(this, this.constructor);
   }
@@ -40,8 +41,9 @@ export class TransportError extends XynologError {
     message: string,
     public readonly code: TransportErrorCode,
     details?: Record<string, unknown>,
+    options?: ErrorOptions,
   ) {
-    super(message, details);
+    super(message, details, options);
     this.name = 'TransportError';
   }
 }
