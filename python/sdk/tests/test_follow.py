@@ -4,6 +4,7 @@ Through the two methods that create one: `mark.delegate` and `yield_.delegate`.
 """
 
 import asyncio
+from collections.abc import Mapping
 from typing import assert_never
 
 import pytest
@@ -15,13 +16,13 @@ from spec import JsonObject
 
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import ClientTiming, XynologClient
-from xynolog.errors import BusRequestError, JobError, TransportError, XynologError
+from xynolog.errors import BusRequestError, JobError, TransportError
 from xynolog.identifiers import ResourceId
 from xynolog.namespaces.follow import Delegation
 from xynolog.namespaces.yield_ import generation_stall_deadline_ms
 from xynolog.required import fault_of
 from xynolog.running import Running
-from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway
+from xynolog.testing import FaultyTransport, InMemoryContent, Refuse, StubGateway
 from xynolog.timing import GENERATION_STALL_FLOOR_MS
 from xynolog.transport import Frame
 from xynolog.types import (
@@ -127,7 +128,7 @@ async def collected[C: JobCompleteCommand](delegation: Delegation[C], seen: list
         async for event in delegation:
             seen.append(event)
             kinds.append(kind(event))
-    except XynologError as error:
+    except (JobError, BusRequestError, TransportError) as error:
         kinds.append(f"error {error.code}")
     return kinds
 
@@ -398,6 +399,60 @@ def test_a_silent_job_is_asked_for_its_status_until_its_status_is_an_end() -> No
     run(scenario())
 
 
+def refusing_first_ask(code: str | None) -> Refuse:
+    """A gateway that answers the first ask for a job's status with a failure stating `code`, or none, and refuses nothing else."""
+    refused: list[str] = []
+
+    def refuse(operation: str, payload: Mapping[str, JsonValue]) -> Mapping[str, JsonValue] | None:
+        if operation != "job:status-requested" or refused:
+            return None
+        refused.append(operation)
+        said: JsonObject = {"message": "the scripted gateway refuses the ask"}
+        if code is not None:
+            said["code"] = code
+        return said
+
+    return refuse
+
+
+def test_an_ask_for_the_status_that_fails_with_a_code_the_follow_rule_names_is_asked_again_at_the_next_poll() -> None:
+    async def scenario() -> None:
+        client, transport = world()
+        # Refused as `bus.peer-unavailable`: the service that answers is not connected yet.
+        transport.refuse_when(refusing_first_ask("peer-unavailable"))
+        transport.queue_reply("job:status-requested", [status("complete")])
+        task, _ = following(highlighting(client))
+        await turns()
+
+        await pass_time(SILENCE + 0.1, step=0.1)
+        assert len(asked(transport, "job:status-requested")) == 1
+        assert not task.done()
+        await pass_time(POLL, step=0.1)
+        assert await soon(task) == ["created job-1", "complete"]
+        assert len(asked(transport, "job:status-requested")) == 2
+        await client.close()
+
+    run(scenario())
+
+
+def test_an_ask_for_the_status_that_fails_with_any_other_code_ends_the_follower_with_it_and_the_job_is_not_cancelled() -> None:
+    async def scenario() -> None:
+        client, transport = world()
+        # A refusal that states no code, as a job's record deleted by retention is.
+        transport.refuse_when(refusing_first_ask(None))
+        task, _ = following(highlighting(client))
+        await turns()
+
+        await pass_time(SILENCE + 0.1, step=0.1)
+        assert await soon(task) == ["created job-1", "error bus.rejected"]
+        await pass_time(POLL, step=0.1)
+        assert len(asked(transport, "job:status-requested")) == 1
+        assert asked(transport, "job:cancel-requested") == []
+        await client.close()
+
+    run(scenario())
+
+
 def test_a_status_carries_the_result_its_job_was_stored_with_and_an_empty_one_is_none() -> None:
     async def scenario(result: JsonValue) -> JobEvent[MarkJobCompleteCommand]:
         client, transport = world()
@@ -490,6 +545,7 @@ def test_a_status_whose_completion_is_not_the_verb_s_is_told_as_what_it_is() -> 
 def test_every_frame_of_the_job_starts_the_silence_again() -> None:
     async def scenario() -> None:
         client, transport = world()
+        transport.queue_reply("job:status-requested", [status("running")] * 2)
         task, _ = following(highlighting(client))
         await turns()
         await pass_time(SILENCE - 1, step=0.5)
@@ -498,7 +554,7 @@ def test_every_frame_of_the_job_starts_the_silence_again() -> None:
         assert asked(transport, "job:status-requested") == []
         await pass_time(2, step=0.5)
         assert len(asked(transport, "job:status-requested")) == 1
-        # A status that could not be had is asked for again at the next poll.
+        # A status that is no end is asked for again at the next poll.
         await pass_time(POLL + 0.5, step=0.5)
         assert len(asked(transport, "job:status-requested")) == 2
         assert not task.done()
@@ -691,6 +747,7 @@ def test_a_generation_that_stalls_before_its_job_is_known_has_nothing_to_cancel(
 def test_what_a_generation_says_starts_its_stall_deadline_again_and_a_setback_is_followed_past() -> None:
     async def scenario() -> None:
         client, transport = world()
+        transport.queue_reply("job:status-requested", [status("running")] * 50)
         task, _ = following(generation(client, stall_deadline_ms=30_000))
         await turns()
         await pass_time(25, step=1)

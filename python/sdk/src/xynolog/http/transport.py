@@ -80,7 +80,8 @@ def _worth_another_emit(error: XynologError) -> bool:
 
     A refused credential is not, whatever its status: it is renewed, never retried.
     """
-    return error.code != "unauthorized" and (error.status is None or BOOT.retryable(RetryFacts(status=error.status, method="POST")))
+    refused_credential = isinstance(error, TransportError) and error.code == "unauthorized"
+    return not refused_credential and (error.status is None or BOOT.retryable(RetryFacts(status=error.status, method="POST")))
 
 
 @final

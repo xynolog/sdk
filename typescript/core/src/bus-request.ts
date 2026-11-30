@@ -1,4 +1,4 @@
-import { XynologError } from './errors';
+import { TransportError, XynologError } from './errors';
 import type { EventMap, EventName } from './bus-protocol';
 import { BUS_OPERATIONS, type BusOperationKey } from './bus-operations';
 import type { CommandErrorCode } from './types';
@@ -7,6 +7,7 @@ import {
   unrecognizedFailureCode,
   type BusRequestErrorCode,
 } from './error-codes';
+import type { RequestFailureCode } from './payload-types';
 
 /**
  * What a registered operation resolves to: its result channel's payload, as
@@ -58,16 +59,27 @@ export function classifyFailureCode(
 }
 
 export class BusRequestError extends XynologError {
-  declare code: BusRequestErrorCode;
-
   constructor(
     message: string,
-    code: BusRequestErrorCode,
+    public readonly code: BusRequestErrorCode,
     details?: Record<string, unknown>,
   ) {
-    super(message, code, details);
+    super(message, details);
     this.name = 'BusRequestError';
   }
+}
+
+/**
+ * The code a failed request's error carries: a bus failure's own, or, for a
+ * request its transport could not carry, its `TransportError`'s. None for an
+ * error no request fails with.
+ */
+export function requestFailureCode(
+  error: unknown,
+): RequestFailureCode | undefined {
+  return error instanceof BusRequestError || error instanceof TransportError
+    ? error.code
+    : undefined;
 }
 
 /**

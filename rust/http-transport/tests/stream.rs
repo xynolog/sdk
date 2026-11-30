@@ -489,6 +489,7 @@ async fn a_line_that_names_no_channel_is_told_to_the_failure_report_and_the_stre
                 status: None,
                 message: format!("the stream carried what is not a frame: {said}"),
                 retry_after: None,
+                cause: None,
             }
         );
     }

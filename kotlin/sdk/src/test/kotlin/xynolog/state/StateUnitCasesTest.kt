@@ -36,6 +36,7 @@ import xynolog.Spec
 import xynolog.StateUnit
 import xynolog.Timings
 import xynolog.XynologClient
+import xynolog.codeOf
 import xynolog.errors.XynologError
 import xynolog.frame
 import xynolog.identifiers.AnnotationId
@@ -130,7 +131,7 @@ internal inline fun <reified T> wire(watched: Watched<T?>): State<T?> =
 
 /** A state holding a failure, or none. */
 internal fun failure(watched: Watched<XynologError?>): State<XynologError?> =
-    State(watched) { held -> if (held == null) Held.Wire(JsonNull) else Held.Failure(held.code, held.message) }
+    State(watched) { held -> if (held == null) Held.Wire(JsonNull) else Held.Failure(checkNotNull(codeOf(held)) { "a state unit failed with no code: $held" }, held.message) }
 
 /** One unit a case made: its states by member, its methods by member, and its end. */
 internal class Made(private val unit: StateUnit, private val states: Map<String, State<*>>, private val methods: Map<String, (JsonObject) -> Unit>) {

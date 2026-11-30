@@ -42,17 +42,23 @@ your own machine.
 
 ## A first program
 
-From a signed-in session, and the paper's bytes as `file`, this ingests the
+From a signed-in session, and the paper's bytes as `file`, a `ByteSource`, this ingests the
 paper, has a model mark the concepts it mentions, gathers the context around
 it, and generates a summary grounded in that context. Those are the [Quick Start](https://github.com/xynolog/docs/blob/main/builder/QUICK-START.md)'s
 last two steps, from code, and the two that come next. [Connect](#connect) is
 how a session comes to be signed in.
 
+A `ByteSource` is opened afresh each time the upload is sent, so one sent
+again after no answer reads it from its first byte. A `Blob` or `File` is one
+the browser sends itself; anything else is `{ open, length? }`: `open` gives a
+`ReadableStream` of the bytes, and `length` says how many there are, when that
+is known. `byteSourceOf(bytes)` is one of bytes held whole.
+
 ```ts
 // Ingest: the paper's bytes become a resource.
 const { resourceId } = await session.client.yield.resource({
   name: 'Attention Is All You Need',
-  file,                                   // a Blob: a browser File, or new Blob([bytes])
+  file,                                   // a browser File, or byteSourceOf(bytes)
   format: 'application/pdf',
   storageUri: 'file://papers/attention-is-all-you-need.pdf',
 });

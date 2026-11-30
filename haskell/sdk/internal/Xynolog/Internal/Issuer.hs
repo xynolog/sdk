@@ -252,7 +252,7 @@ refreshSession options kept holding wallNow =
   Retry.retryWithBackoff
     (issuerTime options)
     Timing.refreshRetry
-    (\failure -> Retry.retryable Retry.Refresh (signInStatus failure) Nothing False)
+    (\failure -> Retry.retryable Retry.Refresh (signInStatus failure) Nothing False Nothing)
     (const Nothing)
     ( SignIn.renewKept kept holding (\access -> Tokens.isTokenExpired access <$> wallNow) $ \original ->
         refreshAtIssuer options (storedSessionTokenEndpoint original) (storedSessionClientId original) (storedSessionRefresh original)

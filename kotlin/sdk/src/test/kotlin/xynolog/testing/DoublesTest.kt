@@ -40,6 +40,7 @@ import xynolog.types.ResourceRepresentation
 import xynolog.types.UploadProgressFinished
 import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
+import xynolog.types.of
 import xynolog.types.wireJson
 import kotlin.time.Duration.Companion.seconds
 
@@ -226,9 +227,22 @@ class DoublesTest {
     }
 
     @Test
+    fun contentInMemoryGivenASourceThatStatesNoLengthKeepsItsBytesAndReportsNoSize() = runTest(timeout = 10.seconds) {
+        val content = InMemoryContent()
+        val unsized = ByteSource({ "the words".byteInputStream() }, null)
+        val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = unsized, format = "text/plain", storageUri = "file://a.txt"))
+        val made = upload.await().resourceId
+        assertEquals(
+            listOf(UploadProgressStarted(totalBytes = null), UploadProgressProgress(bytesUploaded = 9, totalBytes = null), UploadProgressFinished(resourceId = made)),
+            upload.progress.toList(),
+        )
+        assertEquals("the words", String(content.getBinary(made).data.value))
+    }
+
+    @Test
     fun contentInMemoryKeepsWhatItIsGivenGivesItBackAndRefusesWhatNobodyStored() = runTest(timeout = 10.seconds) {
         val content = InMemoryContent()
-        val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = ByteSource("the words".toByteArray()), format = "text/plain", storageUri = "file://a.txt"))
+        val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = ByteSource.of("the words".toByteArray()), format = "text/plain", storageUri = "file://a.txt"))
         val made = upload.await().resourceId
         assertEquals("test-content-1", made.value)
         assertEquals(

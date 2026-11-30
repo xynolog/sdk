@@ -707,22 +707,24 @@ fn model<T: Serialize>(held: &T) -> Result<Reading, String> {
         .map_err(|wrong| format!("it holds what the wire cannot write: {wrong}"))
 }
 
-fn message_of(error: &XynologError) -> &str {
-    match error {
-        XynologError::Bus(error) => &error.message,
-        XynologError::Transport(error) => &error.message,
-        XynologError::Job(error) => &error.message,
-        XynologError::Session(error) => &error.message,
-    }
-}
-
+/// A failure a unit holds, by its code and its message. A registry's refusal
+/// of a knowledge base it does not hold is no unit's.
 fn failure(held: &Option<XynologError>) -> Result<Reading, String> {
-    Ok(match held {
-        None => Reading::Value(Value::Null),
-        Some(error) => Reading::Error {
-            code: error.code().to_owned(),
-            message: message_of(error).to_owned(),
-        },
+    let Some(error) = held else {
+        return Ok(Reading::Value(Value::Null));
+    };
+    let (code, message) = match error {
+        XynologError::Bus(error) => (error.code.as_str(), &error.message),
+        XynologError::Transport(error) => (error.code.as_str(), &error.message),
+        XynologError::Job(error) => (error.code.as_str(), &error.message),
+        XynologError::Session(error) => (error.code.as_str(), &error.message),
+        XynologError::UnknownKb(refused) => {
+            return Err(format!("a unit holds a registry's refusal: {refused}"));
+        }
+    };
+    Ok(Reading::Error {
+        code: code.to_owned(),
+        message: message.clone(),
     })
 }
 

@@ -22,6 +22,7 @@ use xynolog::errors::XynologError;
 use xynolog::transport::{BoxFuture, ContentTransport, GatewayOperations, ResourceHold, Transport};
 use xynolog::types::{Envelope, ConnectionState};
 use xynolog::types::{
+    ByteSource,
     ConformanceDriverLine, ConformanceDriverLineErrorStream, ConformanceDriverLineFrame,
     ConformanceDriverLineFrameFrame, ConformanceDriverLineProgress,
     ConformanceDriverLineProgressProgress, ConformanceDriverLineState, PutBinaryRequest, ResourceId,
@@ -237,8 +238,9 @@ impl Wire {
                     Err(Ended::Misuse("no such request is unsettled".to_owned()))
                 }
             }),
-            "put" => self.put(&args, None).await,
-            "upload" => self.put(&args, Some(id)).await,
+            "put" => self.put(&args, None, Length::Stated).await,
+            "upload" => self.put(&args, Some(id), Length::Stated).await,
+            "upload-unsized" => self.put(&args, Some(id), Length::Unstated).await,
             "get" => self.get(&args, false).await,
             "get-stream" => self.get(&args, true).await,
             "graph" => self.graph(&args).await,
@@ -301,16 +303,32 @@ impl Wire {
         })
     }
 
-    /// An upload. With `reporting`, the id of its operation, its progress is
-    /// reported as it is sent.
-    async fn put(&self, args: &Arguments, reporting: Option<u64>) -> Result<Value, Ended> {
+    /// An upload, its bytes a source whose length is stated or not. With
+    /// `reporting`, the id of its operation, its progress is reported as it
+    /// is sent.
+    async fn put(
+        &self,
+        args: &Arguments,
+        reporting: Option<u64>,
+        length: Length,
+    ) -> Result<Value, Ended> {
         let client = self.client()?;
         let bytes = STANDARD
             .decode(text(args, "bytes")?)
             .map_err(|e| Ended::Misuse(format!("bytes is not base64: {e}")))?;
         let request = PutBinaryRequest {
             name: text(args, "name")?.to_owned(),
-            file: Bytes::from(bytes),
+            file: match length {
+                Length::Stated => ByteSource::from_bytes(bytes),
+                Length::Unstated => ByteSource {
+                    open: Arc::new(move || {
+                        Box::pin(futures::stream::once(std::future::ready(Ok(Bytes::from(
+                            bytes.clone(),
+                        )))))
+                    }),
+                    length: None,
+                },
+            },
             format: text(args, "format")?.to_owned(),
             storage_uri: text(args, "storageUri")?.to_owned(),
             entity_types: match args.get("entityTypes") {
@@ -413,6 +431,12 @@ impl Wire {
     }
 }
 
+/// Whether an upload's source states its length.
+enum Length {
+    Stated,
+    Unstated,
+}
+
 impl Driver for Wire {
     const OPERATIONS: &'static [&'static str] = &[
         "open",
@@ -426,6 +450,7 @@ impl Driver for Wire {
         "abandon",
         "put",
         "upload",
+        "upload-unsized",
         "get",
         "get-stream",
         "graph",

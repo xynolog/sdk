@@ -27,6 +27,7 @@ from xynolog.errors import XynologError
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import ResourceId
 from xynolog.model import WireModel
+from xynolog.transport import byte_source_of
 from xynolog.types import PutBinaryRequest, RetryBudget, TraceCarrier
 from xynolog.watched import Variable, reached
 
@@ -402,7 +403,7 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
             created = await transport.content.put_binary(
                 PutBinaryRequest(
                     name="A name",
-                    file=b"what is uploaded",
+                    file=byte_source_of(b"what is uploaded"),
                     format="text/plain",
                     storage_uri="file://uploads/a-name.txt",
                     clone_token=CARRIED,
@@ -443,7 +444,9 @@ def test_unset_a_transport_writes_nothing(capsys: pytest.CaptureFixture[str]) ->
             gateway.send("e-1", {"channel": "beckon:focus", "payload": {"resourceId": "res-1"}})
             await soon(anext(frames))
             await transport.content.get_binary(RESOURCE)
-            await transport.content.put_binary(PutBinaryRequest(name="n", file=b"b", format="text/plain", storage_uri="file://n.txt"))
+            await transport.content.put_binary(
+                PutBinaryRequest(name="n", file=byte_source_of(b"b"), format="text/plain", storage_uri="file://n.txt")
+            )
 
     run(scenario())
     assert capsys.readouterr().out == ""

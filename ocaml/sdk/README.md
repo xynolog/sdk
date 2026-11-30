@@ -30,13 +30,16 @@ let () =
   Eio_main.run @@ fun env ->
   Eio.Switch.run @@ fun sw ->
   let http = Cohttp_eio.Client.make ~https:None (Eio.Stdenv.net env) in
-  let call ~sw ~meth ~path ~headers ~body ~progress:_ =
+  let call ~sw ~meth ~path ~headers ~body =
     let response, body =
-      Cohttp_eio.Client.call http ~sw
-        ~headers:(Cohttp.Header.of_list headers)
-        ~body:(Cohttp_eio.Body.of_string body)
-        (Cohttp.Code.method_of_string meth)
-        (Uri.with_path gateway path)
+      try
+        Cohttp_eio.Client.call http ~sw
+          ~headers:(Cohttp.Header.of_list headers)
+          ~body
+          (Cohttp.Code.method_of_string meth)
+          (Uri.with_path gateway path)
+      with Failure message when message = "connection closed by peer" ->
+        raise End_of_file
     in
     ( Cohttp.Code.code_of_status (Cohttp.Response.status response),
       Cohttp.Header.to_list (Cohttp.Response.headers response),
@@ -75,7 +78,7 @@ let () =
   Session.close session
 ```
 
-Its Dune `libraries` are `xynolog eio_main cohttp-eio uri cstruct`. The session renews nothing, so the client holds the token until the gateway refuses it. The adapter speaks plain HTTP: TLS is the adapter's, and for an `https` gateway the application gives `Cohttp_eio.Client.make` its `~https`.
+Its Dune `libraries` are `xynolog eio_main cohttp-eio uri cstruct`. The session renews nothing, so the client holds the token until the gateway refuses it. The adapter speaks plain HTTP: TLS is the adapter's, and for an `https` gateway the application gives `Cohttp_eio.Client.make` its `~https`. It sends each body as it is read, never held whole: with the Content-Length the client puts in its headers, and chunked when they carry none, as for an upload whose source states no length. cohttp-eio says a gateway hung up without answering by raising `Failure "connection closed by peer"`; the adapter raises `End_of_file` for it, so the client counts it as the network's failure.
 
 ## Sign in and connect
 

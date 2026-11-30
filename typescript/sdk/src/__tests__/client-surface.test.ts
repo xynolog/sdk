@@ -15,7 +15,9 @@ import { Observable } from 'rxjs';
 import {
   annotationId,
   BRIDGED_CHANNELS,
+  byteSourceOf,
   jobId,
+  openSource,
   resourceId,
   type AnnotationId,
   type BodyOperation,
@@ -222,7 +224,7 @@ const CALLS: Calls = {
       };
       return c.yield.resource({
         name: data.name,
-        file: new Blob([data.file]),
+        file: byteSourceOf(new TextEncoder().encode(data.file)),
         format: data.format,
         storageUri: data.storageUri,
       });
@@ -295,7 +297,7 @@ function recordingContent(calls: Recorded[]): IContentTransport {
         operation: 'putBinary',
         given: wired({
           name: request.name,
-          content: await request.file.text(),
+          content: await new Response(openSource(request.file)).text(),
           format: request.format,
           storageUri: request.storageUri,
           cloneToken: request.cloneToken,

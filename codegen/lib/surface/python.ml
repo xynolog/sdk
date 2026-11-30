@@ -4,7 +4,8 @@
    or one that takes a parameter under another name or as another type, fails
    the type checkers. A [Spread] parameter is taken member by member, each by
    its own keyword; whatever a case leaves out is given as None. A callback
-   is given none. What each call returns is the test's to drive: a query's
+   is given none. A type that is never JSON ([Typing.has_wire_form]) is read
+   by the reader of its name the test's helpers hold. What each call returns is the test's to drive: a query's
    fresh read, a worker's first claim, a channel's first event.
 
    The test's own helpers (tests/surface_arguments.py) read each argument. *)
@@ -40,14 +41,26 @@ let adapter_name t = String.uppercase_ascii (String.concat "_" (words t))
 
 let file ~kinds (typing : Typing.t) methods =
   let adapters = ref [] in
+  let helpers = ref [] in
+  let unwired n =
+    List.mem n typing.names
+    && not (Typing.has_wire_form typing (Typing.Named n))
+  in
   let adapter (v : M.value) =
     let t = Python_types.held typing ?at:v.at v.view in
     let name = adapter_name t in
-    (match List.assoc_opt name !adapters with
-    | Some other when other <> t ->
-        refuse "two types the surface reads would both be read by %s" name
-    | Some _ -> ()
-    | None -> adapters := (name, t) :: !adapters);
+    (match t with
+    | P.Name n when unwired n ->
+        if not (List.mem name !helpers) then helpers := name :: !helpers
+    | t when List.exists unwired (Python_types.names_in t) ->
+        refuse "the surface reads %s, which holds a type that is never JSON"
+          (P.flat t)
+    | t -> (
+        match List.assoc_opt name !adapters with
+        | Some other when other <> t ->
+            refuse "two types the surface reads would both be read by %s" name
+        | Some _ -> ()
+        | None -> adapters := (name, t) :: !adapters));
     P.Name name
   in
   let call (m : M.method_) =
@@ -198,15 +211,16 @@ let file ~kinds (typing : Typing.t) methods =
                  P.From ("spec", [ "JsonObject" ]);
                  P.From
                    ( "surface_arguments",
-                     [
-                       "Args";
-                       "Client";
-                       "first_payload";
-                       "fresh";
-                       "given";
-                       "maybe";
-                       "member";
-                     ] );
+                     List.sort compare !helpers
+                     @ [
+                         "Args";
+                         "Client";
+                         "first_payload";
+                         "fresh";
+                         "given";
+                         "maybe";
+                         "member";
+                       ] );
                ]
               @ (match listed (List.sort compare kinds) with
                 | [] -> []

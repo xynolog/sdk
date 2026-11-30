@@ -1,6 +1,6 @@
 from xynolog.client import XynologClient
 from xynolog.identifiers import ResourceId
-from xynolog.transport import Transport
+from xynolog.transport import Transport, byte_source_of
 from xynolog.types import GenerationJobParams, JobDeclined, LinkingJobParams, PutBinaryRequest
 
 
@@ -9,7 +9,7 @@ async def summarize(client: XynologClient[Transport], paper: bytes) -> ResourceI
     created = await client.yield_.resource(
         PutBinaryRequest(
             name="Attention Is All You Need",
-            file=paper,
+            file=byte_source_of(paper),
             format="application/pdf",
             storage_uri="file://papers/attention-is-all-you-need.pdf",
         )

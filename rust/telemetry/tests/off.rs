@@ -24,7 +24,7 @@ async fn with_nothing_installed_the_work_is_done_and_no_trace_travels() {
         None
     );
     assert_eq!(
-        content_put("image/png", 3, async { active_trace_id() }).await,
+        content_put("image/png", Some(3), async { active_trace_id() }).await,
         None
     );
     assert_eq!(content_get("res-1", true, async { 7 }).await, 7);

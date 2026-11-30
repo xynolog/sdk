@@ -10,17 +10,18 @@
 //! upload carries one `Idempotency-Key`, the same on every sending of it, as
 //! an emit does, and so is sent once more, as a read is, when the gateway
 //! answered it with a status that promises recovery or did not answer at
-//! all. Every sending is the same key, fields and bytes. Each request is
+//! all. Every sending is the same key, fields and bytes: each opens the
+//! upload's `ByteSource` afresh, and states its length only when the source
+//! does, the body otherwise sent chunked. Each request is
 //! logged (`[bus PUT]`, `[bus GET]`) and made
 //! in a client span (`content.put`, `content.get`, `content.get_graph`,
 //! `content.get_annotations`, `content.get_anchored_text`).
 
-use crate::transport::{HttpTransport, Shared, idempotency_key, method_of};
+use crate::transport::{HttpTransport, Shared, idempotency_key, locked, method_of};
 use bytes::Bytes;
-use futures::StreamExt;
+use futures::{StreamExt, TryStreamExt};
 use serde_json::json;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
 use xynolog::bus_log::bus_log;
 use xynolog::errors::{TransportError, TransportErrorCode};
@@ -33,11 +34,11 @@ use xynolog::types::AnchoredTextAnswer;
 use xynolog::types::Binary;
 use xynolog::types::GetAnnotationsResponse;
 use xynolog::types::GetResourceResponse;
-use xynolog::types::PutBinaryRequest;
 use xynolog::types::ResourceId;
 use xynolog::types::ResourceRepresentation;
 use xynolog::types::ResourceRepresentationStream;
 use xynolog::types::{AnnotationId, JobId};
+use xynolog::types::{ByteSource, PutBinaryRequest};
 use xynolog::types::{UploadProgress, UploadProgressProgress, UploadProgressStarted};
 
 /// How much of an upload's body is handed to the connection at a time: the
@@ -58,11 +59,13 @@ impl HttpContentTransport {
 }
 
 /// A `multipart/form-data` body: each field under its own name, and the
-/// bytes as the part `file`.
+/// bytes as the part `file`, opened from its source for each sending.
 struct Form {
     boundary: String,
-    /// The parts before the file's bytes, the bytes, and what follows them.
-    parts: [Bytes; 3],
+    /// What is sent before the file's bytes, and what follows them.
+    before: Bytes,
+    after: Bytes,
+    file: ByteSource,
 }
 
 /// What an upload sends as a member's text, if anything: the file is its
@@ -139,82 +142,100 @@ impl Form {
         after.push_str(&format!("--{boundary}--\r\n"));
         Form {
             boundary,
-            parts: [
-                Bytes::from(before),
-                request.file.0.clone(),
-                Bytes::from(after),
-            ],
+            before: Bytes::from(before),
+            after: Bytes::from(after),
+            file: request.file.clone(),
         }
     }
 
-    fn len(&self) -> u64 {
-        self.parts.iter().map(|part| part.len() as u64).sum()
+    /// How many bytes the body is, when its source states its length.
+    fn len(&self) -> Option<u64> {
+        self.file
+            .length
+            .map(|length| self.before.len() as u64 + length + self.after.len() as u64)
     }
 
-    /// The body as it is sent: a piece at a time, each reported to `progress`
-    /// as it is handed to the connection. `reported` is how much of this
-    /// upload has been reported sent: a sending that repeats an earlier one
-    /// reports nothing until it has passed that.
+    /// The body as it is sent, its source read afresh and held to the
+    /// length it states: a piece at a time. Progress counts the source's
+    /// bytes, never the form's: each piece of them is reported to `progress`
+    /// as it is handed to the connection, and the end of the form reports
+    /// them all, 0 of an empty source included. `reported` is the most this
+    /// upload has reported sent: a sending that repeats an earlier one
+    /// reports nothing until it has passed that. The opening is released
+    /// when the body is, whether it was sent whole, failed or was cancelled.
     fn body(
         &self,
         progress: mpsc::UnboundedSender<UploadProgress>,
-        reported: Arc<AtomicU64>,
+        reported: Arc<Mutex<Option<u64>>>,
     ) -> reqwest::Body {
-        let total_bytes = self.len();
-        let pieces: Vec<Bytes> = self
-            .parts
-            .iter()
-            .flat_map(|part| {
-                (0..part.len())
-                    .step_by(UPLOAD_CHUNK)
-                    .map(|start| part.slice(start..part.len().min(start + UPLOAD_CHUNK)))
-                    .collect::<Vec<_>>()
-            })
-            .collect();
+        let total_bytes = self.file.length;
         let mut bytes_uploaded = 0;
-        reqwest::Body::wrap_stream(futures::stream::iter(pieces).map(move |piece| {
-            bytes_uploaded += piece.len() as u64;
-            if reported.fetch_max(bytes_uploaded, Ordering::Relaxed) < bytes_uploaded {
+        let file = self.file.read().map_ok(pieces).try_flatten();
+        let parts = pieces(self.before.clone())
+            .map_ok(|piece| (Part::Before, piece))
+            .chain(file.map_ok(|piece| (Part::Source, piece)))
+            .chain(pieces(self.after.clone()).map_ok(|piece| (Part::After, piece)));
+        reqwest::Body::wrap_stream(parts.map_ok(move |(part, piece)| {
+            if part == Part::Source {
+                bytes_uploaded += piece.len() as u64;
+            }
+            let mut last = locked(&reported);
+            if part != Part::Before && last.is_none_or(|last| last < bytes_uploaded) {
+                *last = Some(bytes_uploaded);
                 let _ = progress.send(UploadProgress::Progress(UploadProgressProgress {
-                    total_bytes: Some(total_bytes),
+                    total_bytes,
                     ..UploadProgressProgress::new(bytes_uploaded)
                 }));
             }
-            Ok::<Bytes, std::convert::Infallible>(piece)
+            piece
         }))
     }
+}
+
+/// Where in the form a piece of its body is.
+#[derive(PartialEq)]
+enum Part {
+    Before,
+    Source,
+    After,
+}
+
+/// `bytes` in pieces of at most `UPLOAD_CHUNK`, each as the body sends it.
+fn pieces(bytes: Bytes) -> impl futures::Stream<Item = Result<Bytes, TransportError>> {
+    futures::stream::iter(
+        (0..bytes.len())
+            .step_by(UPLOAD_CHUNK)
+            .map(move |start| Ok(bytes.slice(start..bytes.len().min(start + UPLOAD_CHUNK)))),
+    )
 }
 
 impl ContentTransport for HttpContentTransport {
     fn put_binary(&self, request: PutBinaryRequest) -> Upload {
         let shared = self.shared.clone();
         let (progress, reports) = mpsc::unbounded_channel();
-        let reported = Arc::new(AtomicU64::new(0));
+        let reported = Arc::new(Mutex::new(None));
         let sending = async move {
-            let size = request.file.0.len();
-            bus_log(
-                "PUT",
-                "content",
-                &json!({
-                    "name": request.name,
-                    "format": request.format,
-                    "storageUri": request.storage_uri,
-                    "sizeBytes": size,
-                }),
-                None,
-                None,
-            );
+            let size = request.file.length;
+            let mut logged = json!({
+                "name": request.name,
+                "format": request.format,
+                "storageUri": request.storage_uri,
+            });
+            if let Some(size) = size {
+                logged["sizeBytes"] = json!(size);
+            }
+            bus_log("PUT", "content", &logged, None, None);
             let form = Form::of(&request);
             // Once, before the first sending: one that repeats it does not
             // start the upload again.
             let _ = progress.send(UploadProgress::Started(UploadProgressStarted {
-                total_bytes: Some(form.len()),
+                total_bytes: size,
                 ..UploadProgressStarted::new()
             }));
             let key = idempotency_key();
             xynolog_telemetry::content_put(
                 &request.format,
-                size as u64,
+                size,
                 shared.answer_at_length(
                     method_of(&UPLOAD_RESOURCE),
                     UPLOAD_RESOURCE.path,
@@ -227,8 +248,12 @@ impl ContentTransport for HttpContentTransport {
                             ),
                             None => builder,
                         };
+                        // With no length, the body is sent chunked.
+                        let builder = match form.len() {
+                            Some(length) => builder.header(reqwest::header::CONTENT_LENGTH, length),
+                            None => builder,
+                        };
                         builder
-                            .header(reqwest::header::CONTENT_LENGTH, form.len())
                             .header(IDEMPOTENCY_KEY, key.as_str())
                             .body(form.body(progress.clone(), reported.clone()))
                     },
@@ -421,7 +446,7 @@ mod tests {
     fn request() -> PutBinaryRequest {
         PutBinaryRequest {
             name: "A \"quoted\" name".to_owned(),
-            file: ByteSource(Bytes::from_static(&[0, 1, 2, 255])),
+            file: ByteSource::from_bytes(Bytes::from_static(&[0, 1, 2, 255])),
             format: "image/png".to_owned(),
             storage_uri: "file://uploads/a.png".to_owned(),
             entity_types: Some(vec!["Person".to_owned(), "Place".to_owned()]),
@@ -440,14 +465,14 @@ mod tests {
     #[test]
     fn a_form_carries_each_field_under_its_own_name_and_the_bytes_unchanged() {
         let form = Form::of(&request());
-        let before = String::from_utf8(form.parts[0].to_vec()).expect("text");
-        let after = String::from_utf8(form.parts[2].to_vec()).expect("text");
+        let before = String::from_utf8(form.before.to_vec()).expect("text");
+        let after = String::from_utf8(form.after.to_vec()).expect("text");
         assert!(before.contains("name=\"name\"\r\n\r\nA \"quoted\" name\r\n"));
         assert!(before.contains("name=\"storageUri\"\r\n\r\nfile://uploads/a.png\r\n"));
         assert!(before.ends_with(
             "name=\"file\"; filename=\"A \\\"quoted\\\" name\"\r\nContent-Type: image/png\r\n\r\n"
         ));
-        assert_eq!(form.parts[1], Bytes::from_static(&[0, 1, 2, 255]));
+        assert_eq!(form.file.length, Some(4));
         assert!(after.contains("name=\"entityTypes\"\r\n\r\n[\"Person\",\"Place\"]\r\n"));
         assert!(after.contains("name=\"jobId\"\r\n\r\njob-1\r\n"));
         assert!(after.contains("name=\"isDraft\"\r\n\r\ntrue\r\n"));
@@ -458,34 +483,108 @@ mod tests {
         assert!(after.ends_with(&format!("--{}--\r\n", form.boundary)));
     }
 
-    #[tokio::test]
-    async fn the_body_is_the_form_and_its_progress_ends_at_its_length() {
-        let mut large = request();
-        large.file = ByteSource(Bytes::from(vec![7u8; UPLOAD_CHUNK * 2 + 10]));
-        let form = Form::of(&large);
+    /// The body `form` sends, and what it reported as it was sent.
+    async fn sent(form: &Form) -> (Bytes, Vec<UploadProgressProgress>) {
         let (progress, mut reported) = mpsc::unbounded_channel();
         let body = form.body(progress, Arc::default());
         let sent = http_body_util::BodyExt::collect(body)
             .await
             .expect("the body is read")
             .to_bytes();
-        assert_eq!(sent.len() as u64, form.len());
-        assert_eq!(sent, form.parts.concat());
-        let mut last = None;
-        let mut reports = 0;
+        let mut reports = Vec::new();
         while let Some(report) = reported.recv().await {
             let UploadProgress::Progress(report) = report else {
                 panic!("the body reports only what it has sent: {report:?}");
             };
-            assert_eq!(report.total_bytes, Some(form.len()));
+            reports.push(report);
+        }
+        (sent, reports)
+    }
+
+    #[tokio::test]
+    async fn the_body_is_the_form_and_its_progress_counts_the_sources_bytes_to_their_length() {
+        let file = Bytes::from(vec![7u8; UPLOAD_CHUNK * 2 + 10]);
+        let mut large = request();
+        large.file = ByteSource::from_bytes(file.clone());
+        let form = Form::of(&large);
+        let (sent, reports) = sent(&form).await;
+        assert_eq!(Some(sent.len() as u64), form.len());
+        assert_eq!(
+            sent,
+            [form.before.clone(), file.clone(), form.after.clone()].concat()
+        );
+        let mut last = None;
+        for report in &reports {
+            assert_eq!(report.total_bytes, Some(file.len() as u64));
             assert!(last.is_none_or(|before| report.bytes_uploaded > before));
             last = Some(report.bytes_uploaded);
-            reports += 1;
         }
-        assert_eq!(last, Some(form.len()));
+        assert_eq!(
+            last,
+            Some(file.len() as u64),
+            "the last report is every byte of the source, and none of the form's"
+        );
         assert!(
-            reports >= 3,
-            "a body of several pieces reports several times"
+            reports.len() >= 3,
+            "a source of several pieces reports several times"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_body_whose_source_states_no_length_is_every_piece_it_opens_and_reports_no_total() {
+        let opened = Arc::new(Mutex::new(0));
+        let mut unsized_ = request();
+        unsized_.file = ByteSource {
+            open: Arc::new({
+                let opened = opened.clone();
+                move || {
+                    *locked(&opened) += 1;
+                    Box::pin(futures::stream::iter([
+                        Ok(Bytes::from(vec![1u8; UPLOAD_CHUNK + 1])),
+                        Ok(Bytes::from_static(&[2, 3])),
+                    ]))
+                }
+            }),
+            length: None,
+        };
+        let form = Form::of(&unsized_);
+        assert_eq!(form.len(), None);
+        let mut file = vec![1u8; UPLOAD_CHUNK + 1];
+        file.extend([2, 3]);
+        for sending in 1..=2 {
+            let (sent, reports) = sent(&form).await;
+            assert_eq!(*locked(&opened), sending, "each sending opens it afresh");
+            assert_eq!(
+                sent,
+                [
+                    form.before.clone(),
+                    Bytes::from(file.clone()),
+                    form.after.clone()
+                ]
+                .concat()
+            );
+            assert!(reports.iter().all(|report| report.total_bytes.is_none()));
+            assert_eq!(
+                reports.last().map(|report| report.bytes_uploaded),
+                Some(file.len() as u64),
+                "the last report is every byte of the source"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn an_empty_source_reports_that_none_of_its_bytes_are_left_to_send() {
+        let mut empty = request();
+        empty.file = ByteSource::from_bytes(Bytes::new());
+        let form = Form::of(&empty);
+        let (sent, reports) = sent(&form).await;
+        assert_eq!(sent, [form.before.clone(), form.after.clone()].concat());
+        assert_eq!(
+            reports,
+            [UploadProgressProgress {
+                total_bytes: Some(0),
+                ..UploadProgressProgress::new(0)
+            }]
         );
     }
 }

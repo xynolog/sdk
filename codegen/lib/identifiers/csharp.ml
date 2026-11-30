@@ -58,8 +58,10 @@ let admits (kind : Table.kind) =
 
 let refused name = C.Str ("The value is not a " ^ name ^ ".")
 
-let value_type (kind : Table.kind) =
-  let name = kind.name in
+(* [name], a value of text that [admits] holds [text] to, with [more]
+   members before its [ToString]: what an id is, and a code of several
+   vocabularies (csharp_sdk/csharp_sdk.ml) too. *)
+let text_value ~name ~admits ?(more = []) () =
   let t = C.T name in
   let text = C.T "string" in
   C.Type
@@ -152,7 +154,7 @@ let value_type (kind : Table.kind) =
                     Block
                       [
                         If
-                          ( admits kind,
+                          ( admits,
                             [
                               Set
                                 ( Name "parsed",
@@ -168,21 +170,27 @@ let value_type (kind : Table.kind) =
                         Return (Bool false);
                       ];
                 };
-              C.Method
-                {
-                  modifiers = [ Public; Override ];
-                  returns = text;
-                  name = "ToString";
-                  params = [];
-                  body = Arrow (Name "Value");
-                };
-            ] );
+            ]
+            @ more
+            @ [
+                C.Method
+                  {
+                    modifiers = [ Public; Override ];
+                    returns = text;
+                    name = "ToString";
+                    params = [];
+                    body = Arrow (Name "Value");
+                  };
+              ] );
     }
+
+let value_type (kind : Table.kind) =
+  text_value ~name:kind.name ~admits:(admits kind) ()
 
 let json = Csharp_converter.json
 
-let converter (kind : Table.kind) =
-  let name = kind.name in
+(* The converter of [name], a [text_value]. *)
+let converter name =
   let parsed : C.expr =
     Call
       ( Name (name ^ ".TryParse"),
@@ -264,7 +272,7 @@ let files kinds =
               nullable = true;
               usings = [];
               namespace = "Xynolog.Identifiers";
-              decls = [ value_type kind; converter kind ];
+              decls = [ value_type kind; converter kind.name ];
             };
       })
     kinds

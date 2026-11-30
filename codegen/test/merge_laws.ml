@@ -50,7 +50,7 @@ let part : Schema.schema Gen.t =
   let* description = stated [ "One."; "Another." ] in
   let* type_ = stated [ [ Schema.String ]; [ Object ] ] in
   let* format = stated [ Schema.Uri; Date_time ] in
-  let* codes = stated [ "control"; "busRequest" ] in
+  let* codes = stated [ [ "control" ]; [ "busRequest"; "transport" ] ] in
   let* enum =
     stated
       [
@@ -93,6 +93,7 @@ let part : Schema.schema Gen.t =
   let* type_parameter = stated [ "V"; "K" ] in
   let* sdk_error = stated [ () ] in
   let* stream = stated [ () ] in
+  let* source = stated [ () ] in
   let+ discriminator =
     stated
       [
@@ -140,6 +141,7 @@ let part : Schema.schema Gen.t =
     type_parameter;
     sdk_error;
     stream;
+    source;
   }
 
 (* [later] without each keyword the merge takes from the later part where
@@ -187,6 +189,7 @@ let undisputed (earlier : Schema.schema)
        type_parameter;
        sdk_error;
        stream;
+       source;
      } :
       Schema.schema) : Schema.schema =
   let disputed theirs ours =
@@ -243,6 +246,7 @@ let undisputed (earlier : Schema.schema)
     type_parameter = disputed earlier.type_parameter type_parameter;
     sdk_error = disputed earlier.sdk_error sdk_error;
     stream = disputed earlier.stream stream;
+    source = disputed earlier.source source;
   }
 
 (* What a schema requires of a value: an allOf that states nothing else is

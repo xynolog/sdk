@@ -4,50 +4,126 @@ using Xynolog.Types;
 
 namespace Xynolog.Errors;
 
-/// <summary>The base of every error the SDK throws, which carries the protocol's code for the failure.</summary>
+/// <summary>The base of every error the SDK throws. One whose failure the protocol states a code for carries it as an
+/// <see cref="ICodedError"/>.</summary>
 public abstract class XynologError : Exception
 {
     /// <summary>How many of what a stream says before anyone reads it are kept for its first reader: a session's errors, a
     /// transport's failures, a registry's own errors, and a worker's claim refusals and stalls.</summary>
     internal static readonly int KeptForFirstReader = Timings.ErrorsKeptForFirstReaderCount;
 
-    private protected XynologError(string code, string message, int? status = null, Exception? inner = null) : base(message, inner)
+    private protected XynologError(string message, int? status = null, Exception? inner = null) : base(message, inner)
     {
-        Code = code;
         Status = status;
     }
 
-    /// <summary>The protocol's code for the failure, which a caller can branch on.</summary>
-    public string Code { get; }
     /// <summary>The HTTP status the failure was answered with, when one was.</summary>
     public int? Status { get; }
 }
 
+/// <summary>An error that carries the protocol's code for its failure, a code of its own vocabulary, which a caller can
+/// branch on.</summary>
+public interface ICodedError
+{
+    /// <summary>The protocol's code for the failure.</summary>
+    public string Code { get; }
+}
+
+/// <summary>An error a request of a client fails with: a live query, a cache's load, or a read asked afresh.</summary>
+public interface IRequestFailure : ICodedError
+{
+    /// <summary>The error's code, as a code of a failed request.</summary>
+    public RequestFailureCode RequestFailureCode { get; }
+}
+
+/// <summary>An error a delegated job's follower ends with, without the job's result.</summary>
+public interface IDelegationFailure : ICodedError
+{
+    /// <summary>The error's code, as a code of a follower that ended without its result.</summary>
+    public DelegationFailureCode DelegationFailureCode { get; }
+}
+
 /// <summary>Thrown when a bus request is answered on its operation's failure channel, in that answer's own
 /// words.</summary>
-public sealed class BusRequestError(string code, string message) : XynologError(code, message);
+public sealed class BusRequestError : XynologError, IRequestFailure, IDelegationFailure
+{
+    /// <summary>A failure of <paramref name="code"/>, a code of <see cref="BusRequestErrorCode"/>.</summary>
+    public BusRequestError(string code, string message) : base(message)
+    {
+        RequestFailureCode = RequestFailureCode.OfBusRequest(code);
+        DelegationFailureCode = DelegationFailureCode.OfBusRequest(code);
+        Code = code;
+    }
+
+    /// <summary>The failure's code, of <see cref="BusRequestErrorCode"/>.</summary>
+    public string Code { get; }
+    /// <inheritdoc/>
+    public RequestFailureCode RequestFailureCode { get; }
+    /// <inheritdoc/>
+    public DelegationFailureCode DelegationFailureCode { get; }
+}
 
 /// <summary>Thrown when the gateway cannot be reached, does not answer in time, refuses a request, or answers with what
 /// the protocol does not allow.</summary>
-public sealed class TransportError(string code, string message, int? status = null, Exception? inner = null) : XynologError(code, message, status, inner);
+public sealed class TransportError : XynologError, IRequestFailure, IDelegationFailure
+{
+    /// <summary>A failure of <paramref name="code"/>, a code of <see cref="TransportErrorCode"/>.</summary>
+    public TransportError(string code, string message, int? status = null, Exception? inner = null) : base(message, status, inner)
+    {
+        RequestFailureCode = RequestFailureCode.OfTransport(code);
+        DelegationFailureCode = DelegationFailureCode.OfTransport(code);
+        Code = code;
+    }
+
+    /// <summary>The failure's code, of <see cref="TransportErrorCode"/>.</summary>
+    public string Code { get; }
+    /// <inheritdoc/>
+    public RequestFailureCode RequestFailureCode { get; }
+    /// <inheritdoc/>
+    public DelegationFailureCode DelegationFailureCode { get; }
+}
 
 /// <summary>Thrown when signing in, or renewing a credential, fails.</summary>
-public sealed class SignInError(string code, string message, int? status = null, Exception? inner = null) : XynologError(code, message, status, inner);
+public sealed class SignInError(string code, string message, int? status = null, Exception? inner = null)
+    : XynologError(message, status, inner), ICodedError
+{
+    /// <summary>The failure's code, of <see cref="SignInErrorCode"/>.</summary>
+    public string Code { get; } = code;
+}
 
 /// <summary>Thrown when a session to a knowledge base cannot be opened or kept.</summary>
-public sealed class SessionError(string code, string message, Exception? inner = null) : XynologError(code, message, inner: inner);
+public sealed class SessionError(string code, string message, Exception? inner = null) : XynologError(message, inner: inner), ICodedError
+{
+    /// <summary>The failure's code, of <see cref="SessionErrorCode"/>.</summary>
+    public string Code { get; } = code;
+}
 
 /// <summary>Thrown when a job a caller follows fails, stalls or is cancelled.</summary>
-public sealed class JobError : XynologError
+public sealed class JobError : XynologError, IDelegationFailure
 {
-    internal JobError(string code, string message, JobId? jobId, FailureClass? failureClass = null) : base(code, message)
+    internal JobError(string code, string message, JobId? jobId, FailureClass? failureClass = null) : base(message)
     {
+        DelegationFailureCode = DelegationFailureCode.OfJob(code);
+        Code = code;
         JobId = jobId;
         FailureClass = failureClass;
     }
 
+    /// <summary>The failure's code, of <see cref="JobErrorCode"/>.</summary>
+    public string Code { get; }
+    /// <inheritdoc/>
+    public DelegationFailureCode DelegationFailureCode { get; }
     /// <summary>The job that failed, when the failure is one job's.</summary>
     public JobId? JobId { get; }
     /// <summary>Whether the job's failure is transient or permanent, when the job stated it.</summary>
     public FailureClass? FailureClass { get; }
+}
+
+/// <summary>Thrown when a registry is asked to activate a knowledge base it holds no entry of: an id is all it is
+/// given, and an entry, an address and a session, is what only a sign-in brings. It is a caller's mistake, and carries
+/// no code.</summary>
+public sealed class UnknownKbError(string kbId) : XynologError("No knowledge base is registered under " + kbId)
+{
+    /// <summary>The id the registry holds no entry of.</summary>
+    public string KbId { get; } = kbId;
 }

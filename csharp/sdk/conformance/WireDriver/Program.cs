@@ -5,7 +5,6 @@ using OpenTelemetry.Trace;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Exporter;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Xynolog.Http;
 using Xynolog.Identifiers;
@@ -100,13 +99,11 @@ internal sealed class WireDriver : IDisposable
                 case "anchored-text": answer = JsonSerializer.SerializeToNode(await new HttpContentTransport(Current).GetAnchoredTextAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token)); break;
                 case "put":
                 case "upload":
-                    var upload = JsonNode.Parse(args.GetRawText())?.AsObject() ?? throw new InvalidOperationException("Null upload");
-                    upload["file"] = upload["bytes"]?.DeepClone();
-                    upload.Remove("bytes");
-                    upload.Remove("id");
-                    upload.Remove("op");
-                    var request = upload.Deserialize<PutBinaryRequest>() ?? throw new InvalidOperationException("Null upload request");
-                    var resourceId = await new HttpContentTransport(Current).PutBinaryAsync(request, op == "upload" ? new UploadReporter(id) : null, cancellation.Token);
+                case "upload-unsized":
+                    var uploaded = args.GetProperty("bytes").GetBytesFromBase64();
+                    // An unsized upload's bytes are a source opened afresh, from the first byte, each time the SDK asks.
+                    var source = op == "upload-unsized" ? new ByteSource(() => new MemoryStream(uploaded, writable: false), null) : ByteSource.FromBytes(uploaded);
+                    var resourceId = await new HttpContentTransport(Current).PutBinaryAsync(Upload(args, source), op == "put" ? null : new UploadReporter(id), cancellation.Token);
                     answer = new { resourceId = resourceId.Value };
                     break;
                 case "get-stream":
@@ -180,6 +177,31 @@ internal sealed class WireDriver : IDisposable
                     break;
             }
         }
+    }
+
+    private static readonly string[] UploadArguments =
+        ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "jobId", "isDraft"];
+
+    // An upload of the arguments the driver protocol states for one; an argument it does not state is the suite's bug.
+    private static PutBinaryRequest Upload(JsonElement args, ByteSource file)
+    {
+        var unstated = args.EnumerateObject().Select(member => member.Name).Except(UploadArguments, StringComparer.Ordinal).ToArray();
+        if (unstated.Length > 0) throw new InvalidOperationException("An upload states what no upload argument is: " + string.Join(", ", unstated));
+        string? Stated(string name) => args.TryGetProperty(name, out var value) ? value.GetString() ?? throw new InvalidOperationException(name + " is null") : null;
+        return new PutBinaryRequest
+        {
+            Name = Text(args, "name"),
+            File = file,
+            Format = Text(args, "format"),
+            StorageUri = Text(args, "storageUri"),
+            Language = Stated("language"),
+            EntityTypes = args.TryGetProperty("entityTypes", out var entityTypes) ? entityTypes.Deserialize<string[]>() ?? throw new InvalidOperationException("entityTypes is null") : null,
+            SourceResourceId = Stated("sourceResourceId") is { } resource ? ResourceId.Parse(resource) : null,
+            SourceAnnotationId = Stated("sourceAnnotationId") is { } annotation ? AnnotationId.Parse(annotation) : null,
+            GenerationPrompt = Stated("generationPrompt"),
+            JobId = Stated("jobId") is { } job ? JobId.Parse(job) : null,
+            IsDraft = args.TryGetProperty("isDraft", out var isDraft) ? isDraft.GetBoolean() : null,
+        };
     }
 
     private sealed class UploadReporter(long id) : IProgress<UploadProgress>

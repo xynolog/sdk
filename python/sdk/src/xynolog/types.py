@@ -6,13 +6,13 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass
 from typing import Annotated, Literal, final
 from pydantic import JsonValue, Field
 from xynolog.model import WireModel
 from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
-from xynolog.error_codes import BusRequestErrorCode, ControlErrorCode
+from xynolog.error_codes import BusRequestErrorCode, ControlErrorCode, JobErrorCode, TransportErrorCode
 
 __all__ = [
     "AboutParams",
@@ -115,7 +115,6 @@ __all__ = [
     "BrowseEventsRequest",
     "BrowseEventsResult",
     "BrowseExternalNavigateEvent",
-    "BrowseFilesResponse",
     "BrowseKbRequest",
     "BrowseKbResult",
     "BrowseLinkClickedEvent",
@@ -294,6 +293,7 @@ __all__ = [
     "CreateFromTokenOptions",
     "CreateResourceResponse",
     "CursorsPath",
+    "DelegationFailureCode",
     "Delivered",
     "DeviceCode",
     "DirEntry",
@@ -673,6 +673,7 @@ __all__ = [
     "RepresentationNotFoundCode",
     "RepresentationRel",
     "RepresentationRemovedPayload",
+    "RequestFailureCode",
     "RequestId",
     "ResourceAnnotations",
     "ResourceArchivedPayload",
@@ -696,6 +697,7 @@ __all__ = [
     "RetryBudget",
     "RetryRules",
     "RetryRulesBoot",
+    "RetryRulesFollow",
     "RetryRulesJob",
     "RetryRulesRefresh",
     "RetryRulesTransport",
@@ -2486,8 +2488,12 @@ type DirectoryEntry = Annotated[
 ]
 
 
-class BrowseDirectoryResultResponse(WireModel, frozen=True):
-    path: str
+class BrowseDirectoryResultResponse(WireModel, frozen=True, extra="forbid"):
+    """
+    A listing of a directory of the working tree, as the Archivist answers `browse:directory-requested` with it (contract/ARCHIVIST.md).
+    """
+
+    path: Annotated[str, Field(description="The directory path that was listed, relative to project root")]
     entries: list[DirectoryEntry]
 
 
@@ -2621,11 +2627,6 @@ class BrowseExternalNavigateEvent(WireModel, frozen=True):
     resource_id: Annotated[ResourceId | None, Field(alias="resourceId")] = None
 
 
-class BrowseFilesResponse(WireModel, frozen=True, extra="forbid"):
-    path: Annotated[str, Field(description="The directory path that was listed, relative to project root")]
-    entries: list[DirectoryEntry]
-
-
 class BrowseKbRequest(WireModel, frozen=True):
     """
     Request for the knowledge base's description of itself
@@ -2681,6 +2682,7 @@ class BrowsePanelOpenEvent(WireModel, frozen=True):
     panel: str
     scroll_to_annotation_id: Annotated[AnnotationId | None, Field(alias="scrollToAnnotationId")] = None
     motivation: Motivation | None = None
+    anchor_rect: Annotated[AnchorRect | None, Field(alias="anchorRect")] = None
 
 
 class BrowsePanelToggleEvent(WireModel, frozen=True):
@@ -3135,12 +3137,18 @@ class BusSubscribeRequest(WireModel, frozen=True, extra="forbid"):
     ]
 
 
-type ByteSource = Annotated[
-    bytes,
-    Field(
-        description="Bytes opened afresh each time they are to be sent. Each opening reads them from the first byte, in order, once, and gives the same bytes as every other; whoever opened them releases what they opened. Their length is stated when it is known and stated by nothing when it is not. An upload takes its bytes so: held whole, a file larger than memory could not be sent at all, and read once, as a ByteStream is, an upload sent again would have nothing left to send."
-    ),
-]
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ByteSource:
+    """
+    Bytes opened afresh each time they are to be sent. Each opening reads them from the first byte, in order, once, and gives the same bytes as every other; whoever opened them releases what they opened. Their length is stated when it is known and stated by nothing when it is not. An upload takes its bytes so: held whole, a file larger than memory could not be sent at all, and read once, as a ByteStream is, an upload sent again would have nothing left to send.
+    """
+
+    open: Callable[[], AsyncGenerator[bytes]]
+    """Open the bytes afresh: each opening gives every one of them, from the first, and is closed by whoever opened it."""
+    length: int | None
+    """How many bytes each opening gives: None where it is not stated."""
+
 
 type ByteStream = AsyncGenerator[bytes]
 """
@@ -4909,6 +4917,13 @@ type CursorsPath = Annotated[
     str,
     Field(
         description="The file a follower of the record keeps its cursors in: for each log of the record it follows, the sequence number of the last event of it taken (contract/TRANSPORT-CONTRACT.md § What repairs a passing frame). A file of the service's own disk, never of the knowledge base: a service that finds none starts each log as it starts one with no cursor, so losing it costs time and never correctness."
+    ),
+]
+
+type DelegationFailureCode = Annotated[
+    JobErrorCode | BusRequestErrorCode | TransportErrorCode,
+    Field(
+        description="Why a delegated job's follower ended without its result: how the job ended (`job`, contract/JOBS.md § Following a job), or why a request of the follower failed (`busRequest`, `transport`). Each SDK's errors of those vocabularies carry it, as each states them."
     ),
 ]
 
@@ -9470,46 +9485,35 @@ class ProtectedResourceMetadata(WireModel, frozen=True, extra="forbid"):
     resource_name: Annotated[str | None, Field(description="The knowledge base's name, for a client's sign-in prompt.")] = None
 
 
-class PutBinaryRequest(WireModel, frozen=True, extra="forbid"):
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PutBinaryRequest:
     """
     What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it.
     """
 
-    name: Annotated[str, Field(description="Human-readable resource name")]
-    file: Annotated[
-        ByteSource, Field(description="The bytes, opened for each sending of the upload: the multipart body's `file` part each time.")
-    ]
-    format: Annotated[str, Field(description="Media type of the content (e.g. text/plain, text/markdown, image/png)")]
-    storage_uri: Annotated[
-        str,
-        Field(
-            alias="storageUri",
-            description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one.",
-        ),
-    ]
-    language: Annotated[str | None, Field(description="ISO 639-1 language code")] = None
-    entity_types: Annotated[list[str] | None, Field(alias="entityTypes")] = None
-    source_annotation_id: Annotated[AnnotationId | None, Field(alias="sourceAnnotationId")] = None
-    source_resource_id: Annotated[ResourceId | None, Field(alias="sourceResourceId")] = None
-    generation_prompt: Annotated[
-        str | None, Field(alias="generationPrompt", description="For AI-generated resources: the prompt that drove generation")
-    ] = None
-    generator: Annotated[
-        OneOrMoreAgents | None,
-        Field(
-            description="The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job."
-        ),
-    ] = None
-    job_id: Annotated[JobId | None, Field(alias="jobId")] = None
-    is_draft: Annotated[bool | None, Field(alias="isDraft")] = None
-    clone_token: Annotated[
-        str | None,
-        Field(
-            alias="cloneToken",
-            description="A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes` and the generation fields are then not read.",
-        ),
-    ] = None
-    archive_original: Annotated[bool | None, Field(alias="archiveOriginal")] = None
+    name: str
+    """Human-readable resource name"""
+    file: ByteSource
+    """The bytes, opened for each sending of the upload: the multipart body's `file` part each time."""
+    format: str
+    """Media type of the content (e.g. text/plain, text/markdown, image/png)"""
+    storage_uri: str
+    """Where the content lives (file://... for local). Required — the client names the location; the server does not derive one."""
+    language: str | None = None
+    """ISO 639-1 language code"""
+    entity_types: list[str] | None = None
+    source_annotation_id: AnnotationId | None = None
+    source_resource_id: ResourceId | None = None
+    generation_prompt: str | None = None
+    """For AI-generated resources: the prompt that drove generation"""
+    generator: OneOrMoreAgents | None = None
+    """The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job."""
+    job_id: JobId | None = None
+    is_draft: bool | None = None
+    clone_token: str | None = None
+    """A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes` and the generation fields are then not read."""
+    archive_original: bool | None = None
 
 
 class QuotedText(WireModel, frozen=True, extra="forbid"):
@@ -9614,6 +9618,14 @@ class RepresentationRemovedPayload(WireModel, frozen=True):
     """
 
     checksum: Annotated[str, Field(description="Checksum of the representation to remove")]
+
+
+type RequestFailureCode = Annotated[
+    BusRequestErrorCode | TransportErrorCode,
+    Field(
+        description="Why a request of a client failed: a live query, a cache's load, or a read asked afresh. A request over the bus fails with a code of `busRequest`; one its transport could not carry, or one over HTTP, with a code of `transport`. Each SDK's errors of those two vocabularies carry it, as each states them."
+    ),
+]
 
 
 class ResourceAnnotations(WireModel, frozen=True, extra="forbid"):
@@ -9933,9 +9945,22 @@ class RetryRulesRefresh(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+class RetryRulesFollow(WireModel, frozen=True, extra="forbid"):
+    """
+    A job's follower's ask for the job's status (`job:status-requested`), asked about the code the ask failed with (contract/JOBS.md § Following a job).
+    """
+
+    codes: Annotated[
+        list[RequestFailureCode],
+        Field(
+            description="The codes an ask is asked again at, in the order errors/codes.json states them, its vocabularies in order. Any other ends the follower with that code."
+        ),
+    ]
+
+
 class RetryRules(WireModel, frozen=True, extra="forbid"):
     """
-    retry/rules.json: what each of the four retry rules retries, as sets. retry/cases.json's rows are examples of them.
+    retry/rules.json: what each of the five retry rules retries, as sets. retry/cases.json's rows are examples of them.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -9943,6 +9968,7 @@ class RetryRules(WireModel, frozen=True, extra="forbid"):
     job: RetryRulesJob
     transport: RetryRulesTransport
     refresh: RetryRulesRefresh
+    follow: RetryRulesFollow
 
 
 type RootCurrent = Annotated[

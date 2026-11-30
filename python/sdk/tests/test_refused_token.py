@@ -15,6 +15,7 @@ import pytest
 from aio import run, settle, soon
 from gateway_server import Answer, GatewayServer
 from spec import JsonObject
+from told import transport_error
 
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.errors import SignInError, TransportError, XynologError
@@ -22,7 +23,7 @@ from xynolog.events import Events
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.http.exchange import refusal
 from xynolog.identifiers import ResourceId
-from xynolog.transport import UploadProgress
+from xynolog.transport import UploadProgress, byte_source_of
 from xynolog.types import PutBinaryRequest, RetryBudget, UploadProgressFinished, UploadProgressProgress, UploadProgressStarted
 from xynolog.watched import Variable, reached
 
@@ -104,7 +105,7 @@ def test_a_stream_refused_asks_its_refresher_and_opens_at_once_with_what_it_is_g
                 assert sent_with(gateway, "POST", "/bus/subscribe") == ["Bearer stale", "Bearer fresh"]
                 assert [f"Bearer {refused}" for refused in source.asked] == sent_with(gateway, "POST", "/bus/subscribe")[:1]
                 # A refused connect is a request the gateway refused, and is reported as one.
-                refusal = await soon(anext(failures))
+                refusal = transport_error(await soon(anext(failures)))
                 assert (refusal.code, refusal.status) == ("unauthorized", 401)
 
     run(scenario())
@@ -390,7 +391,7 @@ def test_an_upload_refused_is_sent_again_whole_and_its_progress_is_reported_once
             transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=(), timing=TransportTiming())
             try:
                 upload = transport.content.put_binary(
-                    PutBinaryRequest(name="a.bin", file=data, format="application/octet-stream", storage_uri="file://a.bin")
+                    PutBinaryRequest(name="a.bin", file=byte_source_of(data), format="application/octet-stream", storage_uri="file://a.bin")
                 )
                 reported: list[UploadProgress] = []
 
@@ -410,15 +411,15 @@ def test_an_upload_refused_is_sent_again_whole_and_its_progress_is_reported_once
                 assert sent[0].body == sent[1].body
                 assert sent[1].form()["file"][0] == data
                 assert created.resource_id == "res-uploaded-2"
-                # Its size once, for both sendings; progress that never goes back, and ends at the body's length; then the resource made.
+                # Its size once, for both sendings; progress that never goes back, and ends at its bytes' length; then the resource made.
                 started, *sending, finished = reported
-                assert started == UploadProgressStarted(phase="started", total_bytes=len(sent[1].body))
+                assert started == UploadProgressStarted(phase="started", total_bytes=len(data))
                 assert finished == UploadProgressFinished(phase="finished", resource_id=created.resource_id)
                 progress = [report for report in sending if isinstance(report, UploadProgressProgress)]
                 assert progress == sending
                 uploaded = [report.bytes_uploaded for report in progress]
                 assert uploaded == sorted(set(uploaded)), "a piece was reported twice"
-                assert progress[-1].bytes_uploaded == progress[-1].total_bytes == len(sent[1].body)
+                assert progress[-1].bytes_uploaded == progress[-1].total_bytes == len(data)
                 assert len(progress) >= 4
             finally:
                 await transport.close()

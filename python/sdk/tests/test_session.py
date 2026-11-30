@@ -17,6 +17,7 @@ import pytest
 from aio import Heard, pass_time, run, soon, turns
 from spec import SPEC, JsonObject, objects, read, strings, text
 from tokens import expired, jwt, token
+from told import session_said
 
 from xynolog.errors import BusRequestError, SessionError, SignInError, TransportError, XynologError
 from xynolog.events import Broadcast, Events
@@ -123,12 +124,12 @@ class World:
     async def said(self) -> list[tuple[str, str]]:
         """What the session has said on its errors stream until now: each failure's code and message, in order."""
         assert self._heard is not None, "the world has built no session"
-        return [(error.code, error.message) for error in await self._heard.so_far()]
+        return [(error.code, error.message) for error in map(session_said, await self._heard.so_far())]
 
     async def said_in_all(self) -> list[tuple[str, str]]:
         """Everything the session said on its errors stream, which has ended with it."""
         assert self._heard is not None, "the world has built no session"
-        return [(error.code, error.message) for error in await self._heard.ended()]
+        return [(error.code, error.message) for error in map(session_said, await self._heard.ended())]
 
     async def codes_said(self) -> list[str]:
         return [code for code, _ in await self.said()]
@@ -344,7 +345,7 @@ def test_what_its_transport_met_before_the_session_was_made_is_said_first_since_
         keeping.deliver(between)
         async with session:
             await soon(session.ready())
-        assert [(error.code, error.message) for error in await errors.ended()] == [
+        assert [(error.code, error.message) for error in map(session_said, await errors.ended())] == [
             ("unavailable", early.message),
             ("session.save-refused", between.message),
             ("session.auth-failed", "nobody answered"),
@@ -430,7 +431,9 @@ def test_the_first_reader_of_a_session_nobody_has_read_is_given_the_latest_it_sa
                 else:
                     session.client.transport.fail(each)
             errors = session.errors()
-        assert [(error.code, error.message) async for error in errors] == [(each.code, each.message) for each in said[beyond:]]
+        assert [(error.code, error.message) for error in map(session_said, [error async for error in errors])] == [
+            (each.code, each.message) for each in said[beyond:]
+        ]
 
     run(scenario())
 

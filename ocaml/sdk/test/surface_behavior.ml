@@ -18,6 +18,39 @@ let get = function
   | Ok value -> value
   | Error _ -> failwith "invalid test input"
 
+(* The upload [data] states, its file's bytes whole: PutBinaryRequest has no
+   JSON of its own, its file being a source. *)
+let upload_of data : Records.Put_binary_request.t =
+  let optional read name = J.to_option read (field name data) in
+  let identifier of_string value = get (of_string (J.to_string value)) in
+  {
+    name = string "name" data;
+    file = Byte_source.of_string (string "file" data);
+    format = string "format" data;
+    storage_uri = string "storageUri" data;
+    language = optional J.to_string "language";
+    entity_types =
+      optional
+        (fun types -> List.map J.to_string (J.to_list types))
+        "entityTypes";
+    source_annotation_id =
+      optional
+        (identifier Identifiers.Annotation_id.of_string)
+        "sourceAnnotationId";
+    source_resource_id =
+      optional (identifier Identifiers.Resource_id.of_string) "sourceResourceId";
+    generation_prompt = optional J.to_string "generationPrompt";
+    generator =
+      optional
+        (fun generator ->
+          get (Models.decode Models.one_or_more_agents (json generator)))
+        "generator";
+    job_id = optional (identifier Identifiers.Job_id.of_string) "jobId";
+    is_draft = optional J.to_bool "isDraft";
+    clone_token = optional J.to_string "cloneToken";
+    archive_original = optional J.to_bool "archiveOriginal";
+  }
+
 let member name fields = List.assoc_opt name fields
 let option_text name value = Option.map J.to_string (member name (fields value))
 let decode = Surface_dispatch.decode
@@ -182,7 +215,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
   let correlation = row.correlation_id in
   let sends = resolved row.sends in
   let remaining = ref (Option.to_list (Option.map resolved row.answers)) in
-  let call ~sw:_ ~meth ~path ~headers:_ ~body ~progress =
+  let call ~sw:_ ~meth ~path ~headers:_ ~body =
+    let body = Served_body.text body in
     let response status body =
       (status, [ ("content-type", "text/plain") ], Eio.Flow.string_source body)
     in
@@ -214,7 +248,6 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         response 202 {|{"subscribers":3}|}
     | _ ->
         Eio.Stream.add stream (Http (meth, path, body));
-        Option.iter (fun report -> report (String.length body)) progress;
         if meth = "POST" && path = "/resources" then
           response 202 {|{"resourceId":"uploaded"}|}
         else response 200 {|{"annotations":[]}|}
@@ -246,11 +279,9 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
       (Bus (B.name channel, None, Yojson.Safe.from_string (B.encode payload)))
   in
   let send_upload data =
-    match Records.Put_binary_request.of_json data with
-    | Ok request ->
-        ignore
-          (Upload.await (C.Yield.resource client request ~on_progress:ignore))
-    | Error _ -> failwith "upload arguments are not a PutBinaryRequest"
+    ignore
+      (Upload.await
+         (C.Yield.resource client (upload_of data) ~on_progress:ignore))
   in
   let invoke () =
     match name with

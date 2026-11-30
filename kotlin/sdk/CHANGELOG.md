@@ -68,8 +68,7 @@ the coming release's, and gathers its changes as they land.
   `AccessToken`, `ContentFormat`, `CursorsPath`, `EnginesWithLimits`,
   `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`, `LastEventIds`,
   `PersistedEventId`, `ReplyEventId` and `RunInstance`. One whose value is
-  bytes, `Binary` and `ByteSource`, is a class that compares its bytes by
-  what they hold. Each holds its value as `value`, is made from it
+  bytes, `Binary`, is a class that compares its bytes by what they hold. Each holds its value as `value`, is made from it
   (`AccessToken(text)`), and is written and read as that value. Each is held
   as its own schema, where it was held only as its kind: a `StoragePersister`
   of one holds a stored value to that schema, so an empty `AccessToken`, or
@@ -348,6 +347,55 @@ the coming release's, and gathers its changes as they land.
   which `xynolog.Tables.RETRY_RULES` carries as the generated
   `xynolog.types.RetryRules`, where each restated the table's statuses and
   methods.
+- Protocol is pinned at protocol#134:
+  - `xynolog.errors.RequestFailureCode` (a `busRequest` or `transport` code)
+    and `DelegationFailureCode` (a `job`, `busRequest` or `transport` code)
+    are generated from Protocol's client types. Each is a sealed interface
+    that its vocabularies' enums implement, so a `BusRequestError`'s or a
+    `TransportError`'s `reason` is a `RequestFailureCode`, and those and a
+    `JobError`'s are a `DelegationFailureCode`. Each reads and writes as the
+    code's text.
+  - **Breaking:** a job's follower asks again for a status it could not get
+    only when the new `FOLLOW` rule names the ask's code (`bus.timeout`,
+    `bus.peer-unavailable`, `rate-limited`, `unavailable`). Any other failure
+    of the ask ends the follower with that error, and the job is not
+    cancelled. Before, it asked again after any failure. `RETRY_RULES` holds
+    `FOLLOW`, `RetryFacts` gains `code`, and `RetryRules` requires `follow`.
+  - **Breaking:** `XynologBrowser.setActiveKb` and `signIn` throw the new
+    `xynolog.errors.UnknownKbError`, naming the id (`kbId`), for a knowledge
+    base the registry holds no entry of, and change nothing it holds or keeps.
+    Before, `setActiveKb` kept the id as the active one and built no session,
+    and `signIn` kept the sign-in under it. It is a caller's mistake, and
+    carries no code.
+  - **Breaking:** `XynologError` no longer declares `code`. Each error of a
+    vocabulary of `errors/codes.json` carries its own, as before, beside its
+    `reason`; `UnknownKbError` carries none.
+  - **Breaking:** an upload's bytes are a `ByteSource`, generated from
+    Protocol's client type: an `open` function that gives the bytes afresh as
+    an `InputStream`, and the `length` it states, or null. `PutBinaryRequest.file`
+    is a `ByteSource`, and no upload takes a `ByteArray` any more;
+    `ByteSource.of(bytes)` (from Java, `ByteSources.of(ByteSource.Companion,
+    bytes)`) makes one of bytes held whole. Each sending of an upload, a
+    resend after no answer or a renewed credential too, opens the source
+    afresh and closes what it opened, sent, refused or given up. A source
+    that cannot be opened or read, whatever it throws, or that gives other
+    than the length it states (the SDK checks it), ends the upload with a
+    `TransportError` of code `error` whose cause is the source's own error,
+    reported on the failure stream and never sent again. An opening that
+    fails to close is reported there too, the same way, and changes nothing:
+    the upload ends as its sending did. A source
+    that states no length is sent chunked, with no `Content-Length`; its
+    upload reports no `totalBytes`, and its span and bus log line state no
+    size. Every upload's progress changes, a sized one's too: `totalBytes` is
+    the source's length and `bytesUploaded` counts the source's bytes, where
+    before both counted the whole multipart body. `PutBinaryRequest` is no longer
+    `@Serializable`, and compares its `file` as the same source, not as the
+    same bytes. The `InMemoryContent` double reads the source once. The
+    conformance driver adds `upload-unsized`.
+  - **Breaking:** `xynolog.types.BrowseFilesResponse` is gone, as Protocol
+    removed it; `BrowseDirectoryResultResponse` refuses a member it does not
+    name.
+  - `BrowsePanelOpenEvent` carries an optional `anchorRect`.
 
 ### Removed
 

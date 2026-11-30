@@ -7,9 +7,12 @@ using Xynolog.Types;
 namespace Xynolog.Annotations;
 
 /// <summary>Thrown when a span does not fit the text it claims to select, so no annotation can be built from it.</summary>
-public sealed class SpanRefusedError : XynologError
+public sealed class SpanRefusedError : XynologError, ICodedError
 {
-    internal SpanRefusedError(string code) : base(code, code) { }
+    internal SpanRefusedError(string code) : base(code) => Code = code;
+
+    /// <summary>Why the span was refused, of <see cref="SpanRefusal"/>.</summary>
+    public string Code { get; }
 }
 
 /// <summary>The text a span selects from: plain text, or a PDF's text with the page locations of its items.</summary>

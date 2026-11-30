@@ -19,6 +19,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"iter"
 	"os"
 	"path/filepath"
@@ -395,7 +396,7 @@ var calls = map[string]call{
 			StorageURI string `json:"storageUri"`
 		}
 		a.into("data", &data)
-		_, _ = c.Yield.Resource(ctx, api.PutBinaryRequest{Name: data.Name, File: []byte(data.File), Format: data.Format, StorageUri: data.StorageURI}).Wait(ctx)
+		_, _ = c.Yield.Resource(ctx, api.PutBinaryRequest{Name: data.Name, File: api.BytesSource([]byte(data.File)), Format: data.Format, StorageUri: data.StorageURI}).Wait(ctx)
 	},
 	"yield.delegate": func(ctx context.Context, c *xynolog.Client, a args) {
 		var within time.Duration
@@ -654,7 +655,16 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 		})
 		given := map[string]any{"resourceId": made.Resource.String()}
 		if made.Put != nil {
-			given = map[string]any{"name": made.Put.Name, "content": string(made.Put.File), "format": made.Put.Format, "storageUri": made.Put.StorageUri}
+			opened, err := made.Put.File.Open()
+			if err != nil {
+				t.Fatalf("%s: the upload's source does not open: %v", why, err)
+			}
+			content, err := io.ReadAll(opened)
+			opened.Close()
+			if err != nil {
+				t.Fatalf("%s: the upload's source does not read: %v", why, err)
+			}
+			given = map[string]any{"name": made.Put.Name, "content": string(content), "format": made.Put.Format, "storageUri": made.Put.StorageUri}
 			if made.Put.CloneToken != nil {
 				given["cloneToken"] = *made.Put.CloneToken
 			}

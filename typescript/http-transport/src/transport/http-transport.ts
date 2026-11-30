@@ -30,7 +30,7 @@ import type {
 } from '@xynolog/core';
 import {
   KeptForFirstReader,
-  XynologError,
+  TransportError,
   busLog,
   gatewayHeaders,
   gatewayRoutes,
@@ -316,7 +316,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
   private readonly http: KyInstance;
   private readonly token$: Watched<AccessToken | null>;
   private readonly logger?: Logger;
-  private readonly failures = new KeptForFirstReader<XynologError>();
+  private readonly failures = new KeptForFirstReader<TransportError>();
   /**
    * Stream of `APIError` instances surfaced from any HTTP request just
    * before the transport throws to the caller. Satisfies the `ITransport`
@@ -325,7 +325,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
    * `ERRORS_KEPT_FOR_FIRST_READER_COUNT` are kept for it, in the order met;
    * what is still kept when the transport is disposed is dropped.
    */
-  readonly errors$: Observable<XynologError> = this.failures.said$;
+  readonly errors$: Observable<TransportError> = this.failures.said$;
 
   private _actor: ActorStateUnit | null = null;
   private _actorStarted = false;
@@ -347,9 +347,17 @@ export class HttpTransport implements ITransport, IGatewayOperations {
   private readonly config: HttpTransportConfig;
   private readonly timing: TransportTiming;
 
+  /**
+   * The fetch every request of the transport is sent with. ky sends the
+   * transport's own requests with it, and `HttpContentTransport` sends an
+   * upload outside a browser with it, its body opened afresh for each sending.
+   */
+  readonly fetch: typeof fetch;
+
   constructor(config: HttpTransportConfig) {
     const { baseUrl, logger, tokenRefresher } = config;
     this.config = config;
+    this.fetch = fetchOf(config.fetch);
     this.timing = config.timing;
     const { httpRequestTimeoutMs } = this.timing;
 
@@ -361,7 +369,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
     this.http = ky.create({
       timeout: httpRequestTimeoutMs,
       retry: RETRY,
-      fetch: fetchOf(config.fetch),
+      fetch: this.fetch,
       hooks: {
         beforeRequest: [
           ({ request }) => {
@@ -547,7 +555,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
           // A refused emit is a transport failure like any other, so it is
           // reported where the others are before its caller hears it. One
           // its caller gave up is not the transport's failure.
-          if (error instanceof XynologError && !signal?.aborted)
+          if (error instanceof TransportError && !signal?.aborted)
             this.pushError(error);
           throw error;
         }
@@ -669,7 +677,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
    * through the `ky` `beforeError` hook and need to surface failures on the
    * same stream the rest of the transport publishes to.
    */
-  pushError(error: XynologError): void {
+  pushError(error: TransportError): void {
     if (this.disposed) return;
     this.failures.say(error);
   }
@@ -761,7 +769,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
   /**
    * Ask this transport's `ky` instance for a request of `method` at `path`.
    * Every request of the transport is asked here, and `HttpContentTransport`
-   * asks its content requests here: they pass through the same hooks, and
+   * asks its reads here: they pass through the same hooks, and
    * one the runtime will not make is reported as the others are, as a
    * request that got no answer, on `errors$`.
    */
@@ -791,7 +799,7 @@ export class HttpTransport implements ITransport, IGatewayOperations {
    * `refused`: the refresher's, asked once, when it gives another
    * (protocol/contract/TRANSPORT-CONTRACT.md § A refused credential). None without
    * a refresher. The `ky` hook renews through it, and so does
-   * `HttpContentTransport`'s `XMLHttpRequest` upload, which `ky` does not send.
+   * `HttpContentTransport`'s upload, which `ky` does not send.
    */
   async renewal(refused: string | null): Promise<string | null> {
     if (!this.config.tokenRefresher) return null;

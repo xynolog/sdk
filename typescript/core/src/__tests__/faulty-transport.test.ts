@@ -21,7 +21,7 @@ import { Bus } from '../bus';
 import { BUS_OPERATIONS, type BusOperationKey } from '../bus-operations';
 import { BRIDGED_CHANNELS } from '../bridging';
 import { EventBus } from '../event-bus';
-import { XynologError } from '../errors';
+import { TransportError } from '../errors';
 import { FaultyTransport } from '../faulty-transport';
 import {
   ERRORS_KEPT_FOR_FIRST_READER_COUNT,
@@ -491,8 +491,8 @@ describe('what a reader is given', () => {
 });
 
 describe('what errors$ keeps for its first reader', () => {
-  const failure = (said: string): XynologError =>
-    new XynologError(said, 'unavailable');
+  const failure = (said: string): TransportError =>
+    new TransportError(said, 'unavailable');
 
   /** The message of every failure `transport` says on `errors$` from now on. */
   function heard(transport: FaultyTransport): string[] {

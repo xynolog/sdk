@@ -190,16 +190,16 @@ reads its kind (`protocol/specs/src/principals/cases.json`, `protocol/specs/src/
 
 ## Error Classes
 
-`XynologError` is the base of every Xynolog error: `BusRequestError` here, `APIError` in `@xynolog/http-transport`, `XynologSessionError` in `@xynolog/sdk`. Each carries a `code` and optional `details`:
+`XynologError` is the base of every Xynolog error, with optional `details`: `BusRequestError` and `TransportError` here, `APIError` (a `TransportError`) in `@xynolog/http-transport`, `XynologSessionError` and `UnknownKbError` in `@xynolog/sdk`. An error that carries a code declares it, typed by its vocabulary; one that is a caller's mistake, such as `UnknownKbError`, carries none. `errorCodeOf(error)` reads the code of any that carries one, and `requestFailureCode(error)` a failed request's, a `RequestFailureCode`:
 
 ```typescript
-import { XynologError, BusRequestError } from '@xynolog/core';
+import { XynologError, BusRequestError, errorCodeOf } from '@xynolog/core';
 
 try {
   await request();
 } catch (error) {
   if (error instanceof BusRequestError && error.code === 'bus.timeout') retry();
-  else if (error instanceof XynologError) report(error.code, error.details);
+  else if (error instanceof XynologError) report(errorCodeOf(error), error.details);
 }
 ```
 

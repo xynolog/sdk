@@ -336,5 +336,5 @@ public actor XynologSession: StateUnit {
 /// protocol/specs/src/retry/cases.json does not try again.
 private func refusedAtIssuer(_ failure: SignInError) -> Bool {
   guard failure.reason == .exchange, let status = failure.status else { return false }
-  return !RetryContext.refresh.retryable(status: status, method: "POST", keyed: false)
+  return !RetryContext.refresh.retryable(status: status, method: "POST", keyed: false, code: nil)
 }

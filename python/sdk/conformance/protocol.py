@@ -17,7 +17,17 @@ from typing import Final, final
 
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
-from xynolog.errors import JobError, XynologError
+from xynolog.errors import (
+    BusRequestError,
+    IdentityUnverifiableError,
+    JobError,
+    SessionError,
+    SignInError,
+    SpanRefusedError,
+    TransportError,
+    UnknownKbError,
+    XynologError,
+)
 from xynolog.model import stated
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
@@ -170,8 +180,25 @@ def failure(error: BaseException) -> ConformanceFailure:
     detail = f"{type(error).__name__}: {error}"
     if not isinstance(error, XynologError):
         return ConformanceFailure(detail=detail)
+    code: str | None
+    match error:
+        case (
+            TransportError()
+            | BusRequestError()
+            | JobError()
+            | SignInError()
+            | SessionError()
+            | IdentityUnverifiableError()
+            | SpanRefusedError()
+        ):
+            code = error.code
+        case UnknownKbError():
+            # A caller's mistake carries no code.
+            code = None
+        case _:
+            raise AssertionError(f"{type(error).__name__} is an error this driver does not know whether to read a code of")
     failure_class = error.failure_class if isinstance(error, JobError) else None
-    return stated(ConformanceFailure(code=error.code, status=error.status, failure_class=failure_class, detail=detail))
+    return stated(ConformanceFailure(code=code, status=error.status, failure_class=failure_class, detail=detail))
 
 
 def exporting() -> Callable[[], None] | None:

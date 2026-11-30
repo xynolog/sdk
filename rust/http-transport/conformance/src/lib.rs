@@ -80,19 +80,27 @@ pub fn failure(code: &str, status: Option<u16>, detail: String) -> ConformanceFa
 }
 
 /// The same, of a failure the SDK reported, with a job failure's class when
-/// it has one. A failure that is no `XynologError` has no code: it says only
-/// what it is, as Go's driver says it.
+/// it has one. A failure that has no code, being no `XynologError` or a
+/// registry's refusal of a knowledge base it does not hold, says only what it
+/// is, as Go's driver says it.
 pub fn failed(error: &(dyn std::error::Error + Send + Sync + 'static)) -> ConformanceFailure {
     let Some(error) = error.downcast_ref::<XynologError>() else {
         return ConformanceFailure::new(error.to_string());
     };
-    let failure_class = match error {
-        XynologError::Job(JobError { failure_class, .. }) => *failure_class,
-        _ => None,
+    let (code, failure_class) = match error {
+        XynologError::Bus(error) => (error.code.as_str(), None),
+        XynologError::Transport(error) => (error.code.as_str(), None),
+        XynologError::Job(JobError {
+            code,
+            failure_class,
+            ..
+        }) => (code.as_str(), *failure_class),
+        XynologError::Session(error) => (error.code.as_str(), None),
+        XynologError::UnknownKb(_) => return ConformanceFailure::new(error.to_string()),
     };
     ConformanceFailure {
         failure_class,
-        ..failure(error.code(), error.status(), error.to_string())
+        ..failure(code, error.status(), error.to_string())
     }
 }
 

@@ -1,6 +1,6 @@
 """A `ContentTransport` with no wire, for tests.
 
-It keeps what `put_binary` receives and gives it back to a read, and records
+It keeps the bytes `put_binary` is given and gives them back to a read, and records
 every call made of it. A read of a resource nobody stored fails as
 `not-found`, as a gateway's would, so a test that forgot to seed its content
 fails where it forgot rather than on bytes the double made up. A read of an
@@ -10,6 +10,7 @@ anchored text nobody seeded fails the same way, though a gateway would answer
 
 import asyncio
 from collections.abc import AsyncGenerator, Callable, Sequence
+from contextlib import aclosing
 from dataclasses import dataclass
 from typing import Final, final, override
 
@@ -44,9 +45,10 @@ __all__ = [
 @final
 @dataclass(frozen=True, slots=True)
 class PutBinary:
-    """A call of `put_binary`, with what it was given."""
+    """A call of `put_binary`, with what it was given and the bytes its source gave."""
 
     request: PutBinaryRequest
+    data: bytes
 
 
 @final
@@ -144,11 +146,18 @@ class InMemoryContent(ContentTransport):
         """Stored under an id of this double's making, `test-content-<n>`."""
 
         async def stored(report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
-            report(UploadProgressStarted(phase="started", total_bytes=len(request.file)))
+            length = request.file.length
+            report(UploadProgressStarted(phase="started") if length is None else UploadProgressStarted(phase="started", total_bytes=length))
+            async with aclosing(request.file.open()) as opened:
+                data = b"".join([piece async for piece in opened])
             resource_id = ResourceId(f"test-content-{len(self._stored) + 1}")
-            self._stored[resource_id] = ResourceRepresentation(data=request.file, content_type=request.format)
-            self._calls.append(PutBinary(request))
-            report(UploadProgressProgress(phase="progress", bytes_uploaded=len(request.file), total_bytes=len(request.file)))
+            self._stored[resource_id] = ResourceRepresentation(data=data, content_type=request.format)
+            self._calls.append(PutBinary(request, data))
+            report(
+                UploadProgressProgress(phase="progress", bytes_uploaded=len(data))
+                if length is None
+                else UploadProgressProgress(phase="progress", bytes_uploaded=len(data), total_bytes=length)
+            )
             return CreateResourceResponse(resource_id=resource_id)
 
         return Upload(lambda report: asyncio.ensure_future(stored(report)))

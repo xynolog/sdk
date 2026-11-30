@@ -11,7 +11,7 @@ from xynolog.namespaces.links import Links
 from xynolog.operations import YIELD_CLONE_RESOURCE_REQUESTED, YIELD_CLONE_TOKEN_REQUESTED
 from xynolog.resources import primary_media_type
 from xynolog.timing import GENERATION_STALL_ASSUMED_TOKENS_COUNT, GENERATION_STALL_FLOOR_MS, GENERATION_STALL_PER_TOKEN_MS
-from xynolog.transport import ContentTransport, Upload
+from xynolog.transport import ContentTransport, Upload, byte_source_of
 from xynolog.types import (
     CloneResourceWithTokenResponse,
     CreateFromTokenOptions,
@@ -89,7 +89,7 @@ class YieldNamespace:
         return await self._content.put_binary(
             PutBinaryRequest(
                 name=options.name,
-                file=options.content.encode(),
+                file=byte_source_of(options.content.encode()),
                 format=format_.media_type,
                 storage_uri=storage_uri(options.name, format_),
                 clone_token=options.token,

@@ -23,7 +23,7 @@ from pydantic import JsonValue
 from spec import SPEC, JsonObject, objects, read, strings, text
 from tokens import expired, token
 
-from xynolog.errors import TransportError
+from xynolog.errors import TransportError, UnknownKbError
 from xynolog.identifiers import ResourceId
 from xynolog.registry import (
     SessionFactory,
@@ -737,6 +737,24 @@ def test_making_the_active_one_active_again_changes_nothing() -> None:
 
             assert (await live(browser)).id == session.id
             assert len(world.factory.sessions.transports(KB_A)) == 1
+
+    run(scenario())
+
+
+def test_a_sign_in_to_a_knowledge_base_the_registry_holds_no_entry_of_is_refused_and_keeps_nothing() -> None:
+    async def scenario() -> None:
+        world = World().with_(kb_of_a())
+        async with world.browser() as browser:
+            session = await live(browser)
+
+            with pytest.raises(UnknownKbError) as refused:
+                await browser.sign_in("kb-gone", tokens("r2"))
+
+            assert refused.value.kb_id == "kb-gone"
+            assert world.storage.get(session_key("kb-gone")) is None
+            assert world.storage.get(ACTIVE_KEY) == KB_A
+            assert [kb.id for kb in kbs_of(browser)] == [KB_A]
+            assert (await live(browser)).id == session.id
 
     run(scenario())
 

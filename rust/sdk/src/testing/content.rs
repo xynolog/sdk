@@ -10,7 +10,7 @@ use crate::errors::TransportError;
 use crate::locked;
 use crate::transport::{BoxFuture, ContentTransport, Upload};
 use crate::types::{
-    AnchoredTextAnswer, Binary, CreateResourceResponse, GetAnnotationsResponse,
+    AnchoredTextAnswer, Binary, ByteSource, CreateResourceResponse, GetAnnotationsResponse,
     GetResourceResponse, PutBinaryRequest, ResourceId, ResourceRepresentation,
     ResourceRepresentationStream, UploadProgress, UploadProgressProgress, UploadProgressStarted,
 };
@@ -21,9 +21,13 @@ use std::task::{Context, Poll};
 use tokio::sync::mpsc;
 
 /// One call made of the content transport.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum ContentCall {
-    PutBinary(Box<PutBinaryRequest>),
+    /// An upload, and the bytes its source gave when it was opened.
+    PutBinary {
+        request: Box<PutBinaryRequest>,
+        bytes: bytes::Bytes,
+    },
     GetBinary(ResourceId),
     GetBinaryStream(ResourceId),
     GetResourceGraph(ResourceId),
@@ -92,6 +96,17 @@ impl InMemoryContent {
     }
 }
 
+/// Every byte `source` gives, read once and held to the length it states: a
+/// source that fails fails the upload, as it does over the wire.
+async fn read_whole(source: &ByteSource) -> Result<bytes::Bytes, TransportError> {
+    let mut opened = source.read();
+    let mut whole = bytes::BytesMut::new();
+    while let Some(read) = tokio_stream::StreamExt::next(&mut opened).await {
+        whole.extend_from_slice(&read?);
+    }
+    Ok(whole.freeze())
+}
+
 /// A stream of the one chunk it was made with.
 struct Once(Option<bytes::Bytes>);
 
@@ -111,11 +126,12 @@ impl ContentTransport for InMemoryContent {
         Upload::new(
             reported,
             Box::pin(async move {
-                let total_bytes = request.file.0.len() as u64;
+                let total_bytes = request.file.length;
                 let _ = progress.send(UploadProgress::Started(UploadProgressStarted {
-                    total_bytes: Some(total_bytes),
+                    total_bytes,
                     ..UploadProgressStarted::new()
                 }));
+                let bytes = read_whole(&request.file).await?;
                 let resource_id = {
                     let mut stored = locked(&inner.stored);
                     let resource_id: ResourceId =
@@ -123,16 +139,20 @@ impl ContentTransport for InMemoryContent {
                     stored.insert(
                         resource_id.clone(),
                         ResourceRepresentation {
-                            data: Binary(request.file.0.clone()),
+                            data: Binary(bytes.clone()),
                             content_type: request.format.clone(),
                         },
                     );
                     resource_id
                 };
-                locked(&inner.calls).push(ContentCall::PutBinary(Box::new(request)));
+                let bytes_uploaded = bytes.len() as u64;
+                locked(&inner.calls).push(ContentCall::PutBinary {
+                    request: Box::new(request),
+                    bytes,
+                });
                 let _ = progress.send(UploadProgress::Progress(UploadProgressProgress {
-                    total_bytes: Some(total_bytes),
-                    ..UploadProgressProgress::new(total_bytes)
+                    total_bytes,
+                    ..UploadProgressProgress::new(bytes_uploaded)
                 }));
                 Ok(CreateResourceResponse { resource_id })
             }),

@@ -317,7 +317,7 @@ public final class xynolog/discovery/DiscoveryUrlPathKt {
 public final class xynolog/errors/BusRequestError : xynolog/errors/XynologError {
 	public fun <init> (Lxynolog/errors/BusRequestErrorCode;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)V
 	public synthetic fun <init> (Lxynolog/errors/BusRequestErrorCode;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun getCode ()Ljava/lang/String;
+	public final fun getCode ()Ljava/lang/String;
 	public final fun getFailure ()Lkotlinx/serialization/json/JsonObject;
 	public final fun getReason ()Lxynolog/errors/BusRequestErrorCode;
 }
@@ -327,6 +327,10 @@ public final class xynolog/errors/BusRequestErrorCode$Companion {
 }
 
 public final class xynolog/errors/ControlErrorCode$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class xynolog/errors/DelegationFailureCode$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -344,7 +348,7 @@ public final class xynolog/errors/ErrorCodesKt {
 
 public final class xynolog/errors/IdentityUnverifiableError : xynolog/errors/XynologError {
 	public fun <init> (Lxynolog/errors/IdentityUnverifiableReason;Ljava/lang/String;)V
-	public fun getCode ()Ljava/lang/String;
+	public final fun getCode ()Ljava/lang/String;
 	public final fun getReason ()Lxynolog/errors/IdentityUnverifiableReason;
 }
 
@@ -355,7 +359,7 @@ public final class xynolog/errors/IdentityUnverifiableReason$Companion {
 public final class xynolog/errors/JobError : xynolog/errors/XynologError {
 	public synthetic fun <init> (Lxynolog/errors/JobErrorCode;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/FailureClass;Lkotlin/jvm/internal/BoxingConstructorMarker;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lxynolog/errors/JobErrorCode;Ljava/lang/String;Lxynolog/identifiers/JobId;Lxynolog/types/FailureClass;)V
-	public fun getCode ()Ljava/lang/String;
+	public final fun getCode ()Ljava/lang/String;
 	public final fun getFailureClass ()Lxynolog/types/FailureClass;
 	public final fun getJobId ()Lxynolog/identifiers/JobId;
 	public final fun getJobId-YK5D900 ()Ljava/lang/String;
@@ -366,9 +370,13 @@ public final class xynolog/errors/JobErrorCode$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class xynolog/errors/RequestFailureCode$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class xynolog/errors/SessionError : xynolog/errors/XynologError {
 	public fun <init> (Lxynolog/errors/SessionErrorCode;Ljava/lang/String;Ljava/lang/String;)V
-	public fun getCode ()Ljava/lang/String;
+	public final fun getCode ()Ljava/lang/String;
 	public final fun getKbId ()Ljava/lang/String;
 	public final fun getReason ()Lxynolog/errors/SessionErrorCode;
 }
@@ -380,7 +388,7 @@ public final class xynolog/errors/SessionErrorCode$Companion {
 public final class xynolog/errors/SignInError : xynolog/errors/XynologError {
 	public fun <init> (Lxynolog/errors/SignInErrorCode;Ljava/lang/String;Ljava/lang/Integer;)V
 	public synthetic fun <init> (Lxynolog/errors/SignInErrorCode;Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun getCode ()Ljava/lang/String;
+	public final fun getCode ()Ljava/lang/String;
 	public final fun getReason ()Lxynolog/errors/SignInErrorCode;
 	public final fun getStatus ()Ljava/lang/Integer;
 }
@@ -395,14 +403,14 @@ public final class xynolog/errors/SpanRefusal$Companion {
 
 public final class xynolog/errors/SpanRefusedError : xynolog/errors/XynologError {
 	public fun <init> (Lxynolog/errors/SpanRefusal;Ljava/lang/String;)V
-	public fun getCode ()Ljava/lang/String;
+	public final fun getCode ()Ljava/lang/String;
 	public final fun getReason ()Lxynolog/errors/SpanRefusal;
 }
 
 public final class xynolog/errors/TransportError : xynolog/errors/XynologError {
 	public fun <init> (Lxynolog/errors/TransportErrorCode;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Long;)V
 	public synthetic fun <init> (Lxynolog/errors/TransportErrorCode;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun getCode ()Ljava/lang/String;
+	public final fun getCode ()Ljava/lang/String;
 	public final fun getReason ()Lxynolog/errors/TransportErrorCode;
 	public fun getRetryAfterMs ()Ljava/lang/Long;
 	public final fun getStatus ()Ljava/lang/Integer;
@@ -412,9 +420,13 @@ public final class xynolog/errors/TransportErrorCode$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class xynolog/errors/UnknownKbError : xynolog/errors/XynologError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getKbId ()Ljava/lang/String;
+}
+
 public abstract class xynolog/errors/XynologError : java/lang/Exception {
 	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public abstract fun getCode ()Ljava/lang/String;
 	public fun getMessage ()Ljava/lang/String;
 	public fun getRetryAfterMs ()Ljava/lang/Long;
 }
@@ -1026,14 +1038,16 @@ public final class xynolog/registry/XynologBrowserConfig {
 }
 
 public final class xynolog/retry/RetryFacts {
-	public fun <init> (Ljava/lang/Integer;Ljava/lang/String;Z)V
-	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/String;ZLxynolog/errors/RequestFailureCode;)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/String;ZLxynolog/errors/RequestFailureCode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/Integer;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Z
-	public final fun copy (Ljava/lang/Integer;Ljava/lang/String;Z)Lxynolog/retry/RetryFacts;
-	public static synthetic fun copy$default (Lxynolog/retry/RetryFacts;Ljava/lang/Integer;Ljava/lang/String;ZILjava/lang/Object;)Lxynolog/retry/RetryFacts;
+	public final fun component4 ()Lxynolog/errors/RequestFailureCode;
+	public final fun copy (Ljava/lang/Integer;Ljava/lang/String;ZLxynolog/errors/RequestFailureCode;)Lxynolog/retry/RetryFacts;
+	public static synthetic fun copy$default (Lxynolog/retry/RetryFacts;Ljava/lang/Integer;Ljava/lang/String;ZLxynolog/errors/RequestFailureCode;ILjava/lang/Object;)Lxynolog/retry/RetryFacts;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Lxynolog/errors/RequestFailureCode;
 	public final fun getKeyed ()Z
 	public final fun getMethod ()Ljava/lang/String;
 	public final fun getStatus ()Ljava/lang/Integer;
@@ -1046,6 +1060,7 @@ public final class xynolog/retry/RetryKt {
 	public static final fun equalJitter (JLkotlin/random/Random;)J
 	public static synthetic fun equalJitter$default (JLkotlin/random/Random;ILjava/lang/Object;)J
 	public static final fun getBOOT ()Lxynolog/retry/RetryRule;
+	public static final fun getFOLLOW ()Lxynolog/retry/RetryRule;
 	public static final fun getREFRESH ()Lxynolog/retry/RetryRule;
 	public static final fun getRETRY_RULES ()Ljava/util/Map;
 	public static final fun getTRANSPORT ()Lxynolog/retry/RetryRule;

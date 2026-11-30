@@ -717,8 +717,8 @@ let derive ~ids ~unrecognized
       } =
         schema
       in
-      (* A [const] is an [enum] of its one value, and a code of a vocabulary
-         an [enum] of its codes. *)
+      (* A [const] is an [enum] of its one value, and a code of vocabularies
+         an [enum] of their codes, in the order they are named. *)
       let enum =
         match (const, enum, codes) with
         | None, enum, None -> enum
@@ -727,12 +727,13 @@ let derive ~ids ~unrecognized
             Some [ value ]
         | Some _, Some _, None ->
             refuse file (at ^ "/const") "is none of the values its enum states"
-        | None, None, Some member -> (
-            match Error_codes.Table.enum vocabularies member with
-            | Some _ as codes -> codes
-            | None ->
+        | None, None, Some members -> (
+            match Error_codes.Table.enum vocabularies members with
+            | Ok codes -> Some codes
+            | Error member ->
                 refuse file (at ^ "/x-xynolog-codes")
-                  "is %s, which errors/codes.json has no vocabulary of" member)
+                  "names %s, which errors/codes.json has no vocabulary of"
+                  member)
         | _, _, Some _ ->
             refuse file (at ^ "/x-xynolog-codes")
               "is beside a const or an enum, which the codes already state"

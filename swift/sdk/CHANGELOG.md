@@ -51,7 +51,8 @@ the coming release's, and gathers its changes as they land.
 - `ArchivistRoute`: each of the archivist's operations, its method and path.
 - `retryRules`, `retry/rules.json` as its schema's model, and `RetryContext`,
   which says by those rules whether a failure in a boot, a transport, a
-  refresh or a job is worth another try.
+  refresh, a job or a follower's ask for its job's status is worth another
+  try.
 - `faultOf(_:_:)` and `Fault`: the first fault a value has as a schema Protocol
   states, named by its member and its reason, and what every SDK says of it.
 - `Claims.health(of:)`: what an engine claiming with these claims says of
@@ -69,6 +70,51 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Protocol is pinned at protocol#134:
+  - `RequestFailureCode` (a `BusRequestErrorCode` or a `TransportErrorCode`)
+    is why a request failed, and `DelegationFailureCode` (one of those, or a
+    `JobErrorCode`) is why a delegated job's follower ended without its
+    result. Each has a case per vocabulary, reads and writes as the code's
+    text (`code`), and is made from each vocabulary's code
+    (`RequestFailureCode(.busTimeout)`). A `RequestFailure`
+    (`BusRequestError`, `TransportError`) gives its `requestFailureCode`, and
+    a `DelegationFailure` (`JobError`, `BusRequestError`, `TransportError`)
+    its `delegationFailureCode`.
+  - `RetryContext.follow`, the table's `follow` rule, is asked about the code
+    a request failed with (`retryable(…, code:)`). `RetryRules` requires
+    `follow`.
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at its next `jobStatusPollMs` only when `retryRules.follow` names the code
+    (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`, `unavailable`).
+    Any other failure ends `mark.delegate` and `yield.delegate` with that bus
+    or transport error, and the job is not cancelled. It used to ask again
+    after any bus or transport failure.
+  - **Breaking:** `XynologBrowser.setActiveKb` and `signIn` refuse an id the
+    registry holds no entry of with `UnknownKbError`, which names it (`kbId`)
+    and has no code, and change nothing it holds or keeps. They threw
+    `BusRequestError(.busNotFound)`.
+  - **Breaking:** `BrowseFilesResponse` is gone, as it is from Protocol.
+    `browse.files` returns `BrowseDirectoryResultResponse`, which now refuses
+    a member its schema does not state.
+  - `BrowsePanelOpenEvent` states `anchorRect`, an `AnchorRect`.
+  - **Breaking:** an upload's bytes are a `ByteSource`, generated from
+    Protocol's `client/types/ByteSource.json`: `open`, which opens them afresh
+    as a `ByteStream`, and `length`, an `Int64?` stated when it is known.
+    `ByteSource.bytes(_:)` makes one of bytes held whole. `PutBinaryRequest`'s
+    `file` is one, where it was `Data`, so `PutBinaryRequest` is `Sendable`
+    alone, no longer `Codable`, `Equatable` or `Hashable`, and `putBinary` and
+    `yield.resource` take no bytes but a source. Each sending of an upload
+    opens its source afresh, a resend and the one after a renewed credential
+    too, and disposes what it opened. One whose source states no length is
+    sent with no `Content-Length`, and its reports, its span's
+    `content.size_bytes` and its bus log line's `sizeBytes` state no size.
+    What an upload reports sent is its source's bytes, where it was the whole
+    request, and its last such report is all of them: an empty source reports
+    `started`, then 0. A source that fails ends its upload unsent again: a read
+    of it that throws, or bytes other than the length it states, which the SDK
+    checks itself. The upload throws `TransportError` `.error`, told to the
+    transport's failure listeners, with the source's own error as its new
+    `cause`.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
@@ -293,7 +339,7 @@ the coming release's, and gathers its changes as they land.
   `DiscoveryUnchanged`.
 - `UploadProgressStarted` and `UploadProgressProgress` state `totalBytes`
   only when the upload's source states its length (protocol#121), so it is an
-  `Int?`. Every upload holds its bytes whole and still reports it.
+  `Int?`.
 - What a caller may set of the timing is two types generated from Protocol's
   `client/timing.json`, `ClientTiming` and `TransportTiming`, each member the
   entry its name says. `XynologClient` takes `timing: ClientTiming`, in place
@@ -311,16 +357,15 @@ the coming release's, and gathers its changes as they land.
   `session/client-assertion-cases.json`. Their values are unchanged.
 - **Breaking:** a component schema whose value is a text, a number, bytes, a
   list or a map is a type of its own, no longer a `typealias` of what it
-  holds: `AccessToken`, `Binary`, `ByteSource`, `ContentFormat`,
-  `CursorsPath`, `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`,
+  holds: `AccessToken`, `Binary`, `ContentFormat`, `CursorsPath`,
+  `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`,
   `Image`, `KbDid`, `LastEventIds`, `PersistedEventId`, `ReplyEventId` and
   `RunInstance`. Each holds its value as `value`, is made with `init(_:)`, and
   is coded as that value. Each is `Held` as its own schema, where it was held
   only as its kind: a `StoragePersister` of one holds a stored value to that
   schema, so an empty `AccessToken`, or an `HttpStatus` below 100, is an
   entry the cache never kept. `StoredSession.access` is an `AccessToken`,
-  `PutBinaryRequest.file` a `ByteSource`, `ResourceRepresentation.data` a
-  `Binary`, `browse.engines()` gives an `EnginesWithLimits`, and the stream
+  `ResourceRepresentation.data` a `Binary`, `browse.engines()` gives an `EnginesWithLimits`, and the stream
   places a `LastEventIds` holds are `PersistedEventId`s.
 
 ### Fixed

@@ -38,18 +38,19 @@ type xynolog_browser_config = {
 type xynolog_browser
 
 type activation_error =
-  | Unknown_kb  (** The registry holds no knowledge base of the id. *)
+  | Unknown_kb of { kb_id : string }
+      (** The registry holds no knowledge base of the id, so it changes nothing.
+      *)
   | Unavailable of Client.session_error
       (** The factory could not build the session, for its reason. *)
   | Identity_conflict of string
   | Superseded
 
-(** Why a sign-in was not recorded: the exchange's own code, the identity the
-    knowledge base gave none of, or an id another knowledge base holds. *)
+(** Why a sign-in was not recorded: the exchange's own code, or the identity the
+    knowledge base gave none of. *)
 type sign_in_error =
   | Sign_in of Error_codes.Sign_in.t
   | Identity of Error_codes.Kb_identity.t
-  | Id_conflict
 
 val new_xynolog_browser :
   ?storage:Storage.t -> xynolog_browser_config -> xynolog_browser

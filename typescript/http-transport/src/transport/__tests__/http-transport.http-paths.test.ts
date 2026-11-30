@@ -430,17 +430,28 @@ describe('HttpTransport — HTTP wire shape', () => {
     // server-side caller all funnel through this serializer; drift
     // here = 400s or silent field drops at the route boundary.
 
+    // Where there is no XMLHttpRequest, an upload is sent with the
+    // transport's own `fetch`, never ky: this one reads each request's form,
+    // as the gateway would, and answers it.
+    const posted: { request: Request; form: FormData }[] = [];
     const getPostedForm = (): FormData => {
-      const call = vi.mocked(mockKy.post).mock.calls[0];
-      expect(call).toBeDefined();
-      const init = call![1] as { body: FormData };
-      return init.body;
+      expect(posted).toHaveLength(1);
+      return posted[0]!.form;
     };
 
     beforeEach(() => {
-      vi.mocked(mockKy.post).mockReturnValue({
-        json: vi.fn().mockResolvedValue({ resourceId: 'new-res-42' }),
-      } as never);
+      posted.length = 0;
+      transport = new HttpTransport({
+        baseUrl: testBaseUrl,
+        channels: BRIDGED_CHANNELS,
+        timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10000 },
+        fetch: async (input) => {
+          const request = input as Request;
+          posted.push({ request, form: await request.formData() });
+          return Response.json({ resourceId: 'new-res-42' }, { status: 202 });
+        },
+      });
+      content = new HttpContentTransport(transport);
     });
 
     test('POSTs to /resources (not /api/resources) with core fields', async () => {
@@ -451,15 +462,38 @@ describe('HttpTransport — HTTP wire shape', () => {
         storageUri: 'file://docs/my-doc.txt',
       });
 
-      expect(mockKy.post).toHaveBeenCalledTimes(1);
-      const [url] = vi.mocked(mockKy.post).mock.calls[0]!;
-      expect(url).toBe(`${testBaseUrl}/resources`);
+      expect(posted).toHaveLength(1);
+      expect(posted[0]!.request.method).toBe('POST');
+      expect(posted[0]!.request.url).toBe(`${testBaseUrl}/resources`);
 
       const form = getPostedForm();
       expect(form.get('name')).toBe('My Doc');
       expect(form.get('format')).toBe('text/plain');
       expect(form.get('storageUri')).toBe('file://docs/my-doc.txt');
       expect(form.get('file')).toBeInstanceOf(Blob);
+    });
+
+    test("a name with quotes and line breaks arrives as the runtime's own form sends it, as a field and as the file's name", async () => {
+      const name = 'My "quoted"\nDoc\r';
+      await content.putBinary({
+        name,
+        file: new Blob(['x']),
+        format: 'text/plain',
+        storageUri: 'file://docs/quoted.txt',
+      });
+
+      const own = new FormData();
+      own.append('name', name);
+      own.append('file', new File(['x'], name, { type: 'text/plain' }));
+      const expected = await new Request(testBaseUrl, {
+        method: 'POST',
+        body: own,
+      }).formData();
+      const form = getPostedForm();
+      expect(form.get('name')).toBe(expected.get('name'));
+      expect((form.get('file') as File).name).toBe(
+        (expected.get('file') as File).name,
+      );
     });
 
     test('serializes a Node Buffer as a Blob with the declared format', async () => {
@@ -542,10 +576,9 @@ describe('HttpTransport — HTTP wire shape', () => {
         { auth: 'tok-123' as never },
       );
 
-      const [, init] = vi.mocked(mockKy.post).mock.calls[0]!;
-      expect(
-        (init as { headers: Record<string, string> }).headers.Authorization,
-      ).toBe('Bearer tok-123');
+      expect(posted[0]!.request.headers.get('Authorization')).toBe(
+        'Bearer tok-123',
+      );
     });
 
     test('returns the resourceId from the server response', async () => {

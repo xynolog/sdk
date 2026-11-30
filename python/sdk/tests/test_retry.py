@@ -1,6 +1,6 @@
 """Trying again, held to the cases every SDK runs (`protocol/specs/src/retry/cases.json`).
 
-The table states four rules. This SDK keeps the ones it has a use for, and the
+The table states five rules. This SDK keeps the ones it has a use for, and the
 rest are named below with what will bring each: a rule the table gains, or one
 this SDK comes to keep, fails here until this file says so.
 """
@@ -9,15 +9,17 @@ import asyncio
 
 import pytest
 from aio import run
+from pydantic import TypeAdapter
 from spec import SPEC, JsonObject, objects, read, text
 
 from xynolog.errors import TransportError, XynologError
 from xynolog.retry import BOOT, RETRY_RULES, RetryFacts, equal_jitter, retry_after_ms, retry_with_backoff
-from xynolog.types import RetryBudget
+from xynolog.types import RequestFailureCode, RetryBudget
 
 TABLE = read(SPEC / "retry/cases.json")
 RULES = objects(TABLE["rules"], "rules")
 STATED_WAITS = objects(TABLE["retryAfter"], "retryAfter")
+CODE: TypeAdapter[RequestFailureCode] = TypeAdapter(RequestFailureCode)
 
 
 def whole(row: JsonObject, name: str) -> int | None:
@@ -38,7 +40,9 @@ def test_a_rule_answers_as_the_table_does(row: JsonObject) -> None:
     # A row that omits `keyed` states a request with no key (the table's `$comment`).
     keyed = row.get("keyed", False)
     assert isinstance(keyed, bool), "keyed is not true or false"
-    assert rule.retryable(RetryFacts(status=whole(row, "status"), method=method, keyed=keyed)) is row["retries"], row["why"]
+    code = None if "code" not in row else CODE.validate_python(row["code"])
+    facts = RetryFacts(status=whole(row, "status"), method=method, keyed=keyed, code=code)
+    assert rule.retryable(facts) is row["retries"], row["why"]
 
 
 @pytest.mark.parametrize("row", STATED_WAITS, ids=lambda row: str(row["why"]))

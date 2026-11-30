@@ -196,11 +196,11 @@ let run_case ~fixture (row : Units.cases_item) =
           (assoc [ ("message", text "refused") ])
     | _ -> ()
   in
-  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body ~progress:_ =
+  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body =
     match path with
     | "/bus/subscribe" -> (200, [], Served_body.source bus)
     | "/bus/emit" ->
-        let request = Yojson.Safe.from_string body in
+        let request = Yojson.Safe.from_string (Served_body.text body) in
         sent := !sent @ [ request ];
         automatic request;
         (202, [], Eio.Flow.string_source "{}")
@@ -273,7 +273,10 @@ let run_case ~fixture (row : Units.cases_item) =
         in
         let failure (value : Delegation.failure) =
           assoc
-            ([ ("code", text (Delegation.failure_code value.code)) ]
+            ([
+               ( "code",
+                 text (Error_codes.Delegation_failure_code.code value.code) );
+             ]
             @ Option.to_list
                 (Option.map
                    (fun message -> ("message", text message))
@@ -321,7 +324,10 @@ let run_case ~fixture (row : Units.cases_item) =
         in
         let failure (value : Delegation.failure) =
           assoc
-            ([ ("code", text (Delegation.failure_code value.code)) ]
+            ([
+               ( "code",
+                 text (Error_codes.Delegation_failure_code.code value.code) );
+             ]
             @ Option.to_list
                 (Option.map
                    (fun message -> ("message", text message))

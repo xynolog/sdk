@@ -9,10 +9,9 @@ type value =
   | Budget of { attempts : int; initial_delay_ms : int; max_delay_ms : int }
   | Count of int
 
-(** A record of what a caller may set, as a row's [override] names it. A row
-    overridden elsewhere, at a member of a client type or a maker's parameter,
-    is in neither. *)
-type record = Client | Transport
+(** A record of what a caller may set, as a row's [record] names it. A row
+    overridden elsewhere, at its [member], is in neither. *)
+type record = Tables.Client_timing.record = Client | Transport
 
 type entry = {
   name : string;
@@ -23,7 +22,7 @@ type entry = {
 
 type t = entry list
 
-let records = [ Client; Transport ]
+let records = Tables.Client_timing.record_all
 
 let record_name = function
   | Client -> "ClientTiming"
@@ -140,14 +139,9 @@ let derive (table : Tables.Client_timing.t) =
                    n);
               None
         in
-        let record =
-          match item.override with
-          | Some "client" -> Some Client
-          | Some "transport" -> Some Transport
-          | Some _ | None -> None
-        in
         Option.map
-          (fun value -> { name = item.name; docs = item.docs; value; record })
+          (fun value ->
+            { name = item.name; docs = item.docs; value; record = item.record })
           value)
       table.timing
   in

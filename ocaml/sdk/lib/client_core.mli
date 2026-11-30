@@ -31,18 +31,20 @@ val connect :
     meth:string ->
     path:string ->
     headers:(string * string) list ->
-    body:string ->
-    progress:(int -> unit) option ->
+    body:Eio.Flow.source_ty Eio.Resource.t ->
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->
   global:Bus_registry.packed_channel list ->
   on_event:((Wire_stream.frame, Wire_stream.refusal) result -> unit) ->
   unit ->
   t
-(** Starts the bus on [sw]. The caller owns [session] and its lifetime. [global]
-    is every channel the bus subscribes to: a full client passes
-    [Bus_registry.bridged_channels]. [restore] and [save] see each value as the
-    cache holds it, a resource's annotations as the GetAnnotationsResponse of
-    them; [persistence] keeps the queries {!Kept_queries} names. *)
+(** Starts the bus on [sw]. The caller owns [session] and its lifetime. [call]
+    makes one request: [body] is its body, opened for it, to be sent as it is
+    read; [headers] carry its Content-Length when its length is stated, and a
+    body of none is sent with no length. [global] is every channel the bus
+    subscribes to: a full client passes [Bus_registry.bridged_channels].
+    [restore] and [save] see each value as the cache holds it, a resource's
+    annotations as the GetAnnotationsResponse of them; [persistence] keeps the
+    queries {!Kept_queries} names. *)
 
 val switch : t -> Eio.Switch.t
 val client_id : t -> string
@@ -123,7 +125,7 @@ val observe :
 (** The query's states until released: a resource's annotations as their list,
     any other value as the cache holds it. *)
 
-val fresh : query -> (Yojson.Safe.t, Request_code.t) result
+val fresh : query -> (Yojson.Safe.t, Error_codes.Request_failure_code.t) result
 (** The query's answer once fresh, as {!observe} gives it. *)
 
 val invalidate : query -> unit

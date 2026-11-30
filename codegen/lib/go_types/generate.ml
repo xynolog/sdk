@@ -1,7 +1,8 @@
 (* Go types from Protocol's schemas as [Typing] reads them, for the Go SDK's
    package api: a struct per object, a named string, integer or boolean per
    enumeration, with a constant per value, a defined type per named string,
-   number, list or map, and a union per [oneOf] or [anyOf]. A field is a
+   number, list or map, a named string per code of several vocabularies, made
+   from a code of each, and a union per [oneOf] or [anyOf]. A field is a
    pointer where its schema leaves it out or admits null, but one of any
    type, which holds nil itself. It spells what [Typing] decides, and refuses
    a form Go has no spelling for.
@@ -16,7 +17,9 @@
    is an interface its members have, each a struct ([sealed]).
 
    The SDK's own error is Go's [error], which every failure of the SDK is,
-   and a read-once stream is an [io.ReadCloser]. A type with no wire form
+   a read-once stream is an [io.ReadCloser], and a source of bytes is a
+   struct of the function that opens them afresh, as such a stream, and
+   their length when it is known. A type with no wire form
    ([Typing.has_wire_form]) has no JSON tag and no method that writes it.
 
    The kinds of id are go/api/ids_gen.go's (the identifiers group), and are
@@ -230,6 +233,9 @@ and type_of st what (ty : T.ty) =
   | T.Named name -> named_type st name
   | T.Parameter p -> named p.name
   | T.Sdk_error -> named "error"
+  | T.Source ->
+      refuse "%s: a source of bytes in place, which no schema names a type of"
+        what
   | T.Stream ->
       st.io <- true;
       named "io.ReadCloser"
@@ -238,7 +244,14 @@ and type_of st what (ty : T.ty) =
   | T.Inline i -> in_place st what i
   | T.Scalar (T.Text { binary = true; _ }) -> G.Slice (named "byte")
   | T.Scalar (T.Text _) -> string_
-  | T.Scalar (T.Code vocabulary) -> named (snd (Code_names.named vocabulary))
+  | T.Scalar (T.Code [ vocabulary ]) ->
+      named (snd (Code_names.named vocabulary))
+  | T.Scalar (T.Code vocabularies) ->
+      refuse
+        "%s: a code of several vocabularies (%s) in place, which no schema \
+         names a type of"
+        what
+        (String.concat ", " vocabularies)
   | T.Scalar T.Boolean -> named "bool"
   | T.Scalar T.Number -> named "float64"
   | T.Scalar (T.Integer _) -> named "int"
@@ -269,6 +282,9 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
       refuse "%s: a generic schema other than a struct of members" name
   | T.Union u -> union_declaration st name u doc
   | T.Enum { base; values; docs } -> enumeration name base values docs doc
+  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
+      several_vocabularies name vocabularies doc
+  | T.Alias T.Source -> source st name doc
   | T.Alias ((T.Scalar _ | T.List _) as ty) when wire ->
       (* A type of its own, not an alias: the required table holds a value
          of it to whatever rules its schema states. *)
@@ -297,6 +313,69 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
         G.Type { params = []; doc; name; def = G.Is (map_of st name key value) };
       ]
   | T.Alias _ | T.Identifier _ | T.Json -> shape name
+
+(* A source of bytes: a struct, since Go has no type expression of a
+   function and a length together. Each call of [Open] is a stream of them
+   from the first byte; its [Length], nil when it is not known. *)
+and source st name doc =
+  [
+    G.Type
+      {
+        params = [];
+        doc;
+        name;
+        def =
+          G.Struct
+            {
+              fields =
+                [
+                  {
+                    G.doc =
+                      G.prose
+                        "Open opens the bytes afresh, from the first byte. \
+                         Whoever opens them closes what it opened.";
+                    names = [ "Open" ];
+                    type_ =
+                      G.Func_type
+                        ([], [ type_of st name T.Stream; named "error" ]);
+                    tag = None;
+                  };
+                  {
+                    G.doc =
+                      G.prose
+                        "Length is how many bytes every opening gives: nil \
+                         when that is not known.";
+                    names = [ "Length" ];
+                    type_ = G.Pointer (named "int64");
+                    tag = None;
+                  };
+                ];
+              spacing = Packed;
+            };
+      };
+  ]
+
+(* A code of several vocabularies, written as each vocabulary is
+   (go/api/errorcodes_gen.go): a named string, read and written as the
+   code's text. Its values are the vocabularies' codes, which share none: it
+   is made from a code of each by [<name>Of<Vocabulary>], and a reader holds
+   one it reads to them by the required table. *)
+and several_vocabularies name vocabularies doc =
+  G.Type { params = []; doc; name; def = G.Is string_ }
+  :: List.map
+       (fun vocabulary ->
+         let member = snd (Code_names.named vocabulary) in
+         G.func
+           ~doc:
+             (G.prose
+                (Printf.sprintf "%sOf%s is code, a code of %s, as a %s." name
+                   (Naming.variant vocabulary)
+                   vocabulary name))
+           ~params:[ ("code", named member) ]
+           ~results:(G.Unnamed [ named name ])
+           (name ^ "Of" ^ Naming.variant vocabulary)
+           (G.Block [ G.Return [ G.Convert (named name, G.Name "code") ] ]))
+       vocabularies
 
 (* A map whose keys are each a [key], where it says. *)
 and map_of st what key value =

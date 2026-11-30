@@ -1,7 +1,7 @@
 from typing import assert_never
 
 from xynolog.client import XynologClient
-from xynolog.errors import XynologError
+from xynolog.errors import BusRequestError, TransportError
 from xynolog.identifiers import ResourceId
 from xynolog.transport import Transport
 from xynolog.types import CacheStateFailed, CacheStatePending, CacheStateReady
@@ -15,7 +15,7 @@ async def watch(client: XynologClient[Transport], resource: ResourceId) -> None:
                     print("asking")
                 case CacheStateReady(value=annotations):
                     print(len(annotations), "annotations")
-                case CacheStateFailed(error=XynologError() as error):  # a state, not a raise: the query lives on
+                case CacheStateFailed(error=BusRequestError() | TransportError() as error):  # a state, not a raise: the query lives on
                     print("failed:", error.code)
                 case CacheStateFailed(error=error):  # whatever else the request failed with
                     print("failed:", error)

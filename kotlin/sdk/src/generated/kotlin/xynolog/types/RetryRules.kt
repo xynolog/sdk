@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** retry/rules.json: what each of the four retry rules retries, as sets. retry/cases.json's rows are examples of them. */
+/** retry/rules.json: what each of the five retry rules retries, as sets. retry/cases.json's rows are examples of them. */
 @Serializable
 public data class RetryRules(
     /** The rule the table states, in prose. */
@@ -20,6 +20,8 @@ public data class RetryRules(
     public val transport: RetryRulesTransport,
     /** Exchanging a refresh token at its issuer, asked about the issuer's answer. */
     public val refresh: RetryRulesRefresh,
+    /** A job's follower's ask for the job's status (`job:status-requested`), asked about the code the ask failed with (contract/JOBS.md § Following a job). */
+    public val follow: RetryRulesFollow,
 ) {
     /** How Java makes a `RetryRules`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -28,13 +30,14 @@ public data class RetryRules(
         private val job: RetryRulesJob,
         private val transport: RetryRulesTransport,
         private val refresh: RetryRulesRefresh,
+        private val follow: RetryRulesFollow,
     ) {
-        public fun build(): RetryRules = RetryRules(comment = comment, boot = boot, job = job, transport = transport, refresh = refresh)
+        public fun build(): RetryRules = RetryRules(comment = comment, boot = boot, job = job, transport = transport, refresh = refresh, follow = follow)
     }
 
     public companion object {
         /** A builder of a `RetryRules` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(comment: String, boot: RetryRulesBoot, job: RetryRulesJob, transport: RetryRulesTransport, refresh: RetryRulesRefresh): Builder = Builder(comment, boot, job, transport, refresh)
+        public fun builder(comment: String, boot: RetryRulesBoot, job: RetryRulesJob, transport: RetryRulesTransport, refresh: RetryRulesRefresh, follow: RetryRulesFollow): Builder = Builder(comment, boot, job, transport, refresh, follow)
     }
 }

@@ -410,7 +410,7 @@ public sealed partial class TransportTests
         server.Answer = body => server.Stream.Push("event: bus-event\ndata: {\"channel\":\"browse:resource-failed\",\"correlationId\":" + body.GetProperty("correlationId").GetRawText() + ",\"payload\":" + failure + "}\n\n");
         var error = await Assert.ThrowsAnyAsync<XynologError>(() => transport.RequestAsync("browse:resource-requested", JsonSerializer.SerializeToElement(new { resourceId = "r1" }), new ClientTiming().BusRequestTimeoutMs));
         Assert.IsType(code == "error" ? typeof(TransportError) : typeof(BusRequestError), error);
-        Assert.Equal(code, error.Code);
+        Assert.Equal(code, Coded.Of(error));
         Assert.Equal(message, error.Message);
     }
 
@@ -713,7 +713,7 @@ public sealed partial class TransportTests
         using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         using var content = new HttpContentTransport(transport);
-        var uploaded = await content.PutBinaryAsync(new PutBinaryRequest { Name = "A name", Format = "image/png", StorageUri = "file:///upload", File = payload, EntityTypes = ["Person"] });
+        var uploaded = await content.PutBinaryAsync(new PutBinaryRequest { Name = "A name", Format = "image/png", StorageUri = "file:///upload", File = ByteSource.FromBytes(payload), EntityTypes = ["Person"] });
         Assert.Equal("r-uploaded", uploaded.Value);
         var buffered = await content.GetBinaryAsync(uploaded);
         Assert.Equal("image/png", buffered.ContentType);
@@ -754,7 +754,7 @@ public sealed partial class TransportTests
         Assert.Equal("r-uploaded", (await uploading.WaitAsync(TimeSpan.FromSeconds(10))).Value);
         Assert.Equal(2, attempts.Count);
         Assert.Equal(attempts[0].Key, attempts[1].Key);
-        Assert.All(attempts, attempt => Assert.Equal(upload.File, attempt.File));
+        Assert.All(attempts, attempt => Assert.Equal(SampleBytes, attempt.File));
         Assert.Equal(attempts[0].Fields, attempts[1].Fields);
     }
 
@@ -825,10 +825,398 @@ public sealed partial class TransportTests
         Assert.Equal(1, calls);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnUploadIsSentWholeOnceWithTheLengthItsSourceStates(bool sized)
+    {
+        var bytes = Encoding.UTF8.GetBytes("no length stated, every byte sent");
+        var source = new CountedSource(bytes, sized);
+        var sent = new List<(long? Length, byte[] File)>();
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            var length = request.Content?.Headers.ContentLength;
+            sent.Add((length, (await ReadUploadAsync(request, cancellation)).File));
+            return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
+        using var content = new HttpContentTransport(transport);
+        var progress = new Reported();
+        var uploaded = await content.PutBinaryAsync(Upload(source.Source), progress).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("r-uploaded", uploaded.Value);
+        var (length, file) = Assert.Single(sent);
+        Assert.Equal(bytes, file);
+        Assert.Equal(sized, length is not null);
+        Assert.Equal(sized ? bytes.Length : null, Assert.IsType<UploadProgress.Started>(progress.Values[0]).Value.TotalBytes);
+        var going = progress.Values.OfType<UploadProgress.Progress>().Select(update => update.Value).ToArray();
+        Assert.All(going, update => Assert.Equal(sized ? bytes.Length : null, update.TotalBytes));
+        Assert.Equal(bytes.Length, going[^1].BytesUploaded);
+        Assert.IsType<UploadProgress.Finished>(progress.Values[^1]);
+        Assert.Equal((1, 1), (source.Opened, source.Released));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnUploadThatGotNoAnswerOpensItsSourceAgainAndSendsItWhole(bool sized)
+    {
+        var clock = new TestClock();
+        var bytes = Encoding.UTF8.GetBytes("opened again, sent whole, recorded once");
+        var source = new CountedSource(bytes, sized);
+        var attempts = new List<(string Key, byte[] File, Dictionary<string, string> Fields)>();
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            attempts.Add(await ReadUploadAsync(request, cancellation));
+            if (attempts.Count == 1) throw new HttpRequestException("The connection closed before any response.");
+            return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: clock);
+        using var content = new HttpContentTransport(transport);
+        var progress = new Reported();
+        var uploading = content.PutBinaryAsync(Upload(source.Source), progress);
+        await clock.WaitForAsync(RequestRetryPause);
+        Assert.Single(attempts);
+        clock.Advance(RequestRetryPause);
+        Assert.Equal("r-uploaded", (await uploading.WaitAsync(TimeSpan.FromSeconds(10))).Value);
+        Assert.Equal(2, attempts.Count);
+        Assert.Equal(attempts[0].Key, attempts[1].Key);
+        Assert.All(attempts, attempt => Assert.Equal(bytes, attempt.File));
+        Assert.Equal(attempts[0].Fields, attempts[1].Fields);
+        Assert.Equal((2, 2), (source.Opened, source.Released));
+        AssertNeverLess(progress);
+    }
+
+    [Fact]
+    public async Task AnUploadWhoseCredentialIsRefusedOpensItsSourceAgainForTheRenewedOne()
+    {
+        var bytes = Encoding.UTF8.GetBytes("sent again with a renewed credential");
+        var source = new CountedSource(bytes, sized: false);
+        var sent = new List<(string? Bearer, byte[] File)>();
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            var bearer = request.Headers.Authorization?.Parameter;
+            sent.Add((bearer, (await ReadUploadAsync(request, cancellation)).File));
+            return bearer == "old"
+                ? new HttpResponseMessage(HttpStatusCode.Unauthorized) { Content = new StringContent("{}") }
+                : new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "old", [], new TransportTiming(),
+            refresher: (_, _) => Task.FromResult<string?>("renewed"), httpClient: client, timeProvider: new TestClock());
+        using var content = new HttpContentTransport(transport);
+        var progress = new Reported();
+        Assert.Equal("r-uploaded", (await content.PutBinaryAsync(Upload(source.Source), progress).WaitAsync(TimeSpan.FromSeconds(10))).Value);
+        Assert.Equal(["old", "renewed"], sent.Select(sending => sending.Bearer));
+        Assert.All(sent, sending => Assert.Equal(bytes, sending.File));
+        Assert.Equal((2, 2), (source.Opened, source.Released));
+        AssertNeverLess(progress);
+    }
+
+    [Fact]
+    public async Task AnUploadRefusedReleasesTheSourceItOpened()
+    {
+        var source = new CountedSource(SampleBytes, sized: true);
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            await ReadUploadAsync(request, cancellation);
+            return new HttpResponseMessage(HttpStatusCode.UnprocessableEntity) { Content = new StringContent("{\"error\":\"refused\"}") };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
+        using var content = new HttpContentTransport(transport);
+        await Assert.ThrowsAsync<TransportError>(() => content.PutBinaryAsync(Upload(source.Source)).WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal((1, 1), (source.Opened, source.Released));
+    }
+
+    [Fact]
+    public async Task AnUploadCancelledAsItIsSentReleasesTheSourceItOpened()
+    {
+        var source = new CountedSource(SampleBytes, sized: false, stall: true);
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            await ReadUploadAsync(request, cancellation);
+            return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
+        using var content = new HttpContentTransport(transport);
+        using var cancellation = new CancellationTokenSource();
+        var uploading = content.PutBinaryAsync(Upload(source.Source), cancellation: cancellation.Token);
+        await source.Stalled.WaitAsync(TimeSpan.FromSeconds(10));
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => uploading.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal((1, 1), (source.Opened, source.Released));
+    }
+
+    [Theory]
+    [InlineData("open")]
+    [InlineData("read")]
+    [InlineData("more")]
+    [InlineData("fewer")]
+    public async Task ASourceThatFailsEndsTheUploadAsAnErrorAndIsNotSentAgain(string failure)
+    {
+        var refusal = new IOException("No such file.");
+        var source = failure switch
+        {
+            "read" => new CountedSource(SampleBytes, sized: true, failing: true),
+            "more" => new CountedSource(SampleBytes, sized: true, states: SampleBytes.Length - 1),
+            "fewer" => new CountedSource(SampleBytes, sized: true, states: SampleBytes.Length + 1),
+            _ => null,
+        };
+        var file = source?.Source ?? new ByteSource(() => throw refusal, SampleBytes.Length);
+        var calls = 0;
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            calls++;
+            await ReadUploadAsync(request, cancellation);
+            return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
+        };
+        using var client = new HttpClient(server);
+        var clock = new TestClock();
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: clock);
+        await using var errors = transport.Errors().GetAsyncEnumerator();
+        using var content = new HttpContentTransport(transport);
+        var uploading = content.PutBinaryAsync(Upload(file));
+        var error = await Assert.ThrowsAsync<TransportError>(() => uploading.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal(TransportErrorCode.Error, error.Code);
+        Assert.Contains("the upload's source", error.Message);
+        switch (failure)
+        {
+            case "open": Assert.Same(refusal, error.InnerException); break;
+            case "read": Assert.Equal("The disk went away.", Assert.IsType<IOException>(error.InnerException).Message); break;
+            default: Assert.Null(error.InnerException); break;
+        }
+        Assert.Equal(1, calls);
+        if (source is not null) Assert.Equal((1, 1), (source.Opened, source.Released));
+        Assert.True(await errors.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Same(error, errors.Current);
+    }
+
+    [Fact]
+    public async Task AReleaseFailingAfterTheGatewayAcceptedTheUploadIsReportedAndTheUploadResolves()
+    {
+        var source = new CountedSource(SampleBytes, sized: true, unreleasable: true);
+        var calls = 0;
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            calls++;
+            await ReadUploadAsync(request, cancellation);
+            return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
+        await using var errors = transport.Errors().GetAsyncEnumerator();
+        using var content = new HttpContentTransport(transport);
+        Assert.Equal("r-uploaded", (await content.PutBinaryAsync(Upload(source.Source)).WaitAsync(TimeSpan.FromSeconds(10))).Value);
+        Assert.Equal(1, calls);
+        Assert.Equal((1, 1), (source.Opened, source.Released));
+        Assert.True(await errors.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
+        var reported = Assert.IsType<TransportError>(errors.Current);
+        Assert.Equal(TransportErrorCode.Error, reported.Code);
+        Assert.Contains("could not be released", reported.Message);
+        Assert.Equal("The handle would not close.", Assert.IsType<IOException>(reported.InnerException).Message);
+    }
+
+    [Fact]
+    public async Task ARefusedUploadWhoseReleaseFailsEndsWithTheRefusal()
+    {
+        var source = new CountedSource(SampleBytes, sized: true, unreleasable: true);
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            await ReadUploadAsync(request, cancellation);
+            return new HttpResponseMessage(HttpStatusCode.UnprocessableEntity) { Content = new StringContent("{\"error\":\"refused\"}") };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
+        await using var errors = transport.Errors().GetAsyncEnumerator();
+        using var content = new HttpContentTransport(transport);
+        var error = await Assert.ThrowsAsync<TransportError>(() => content.PutBinaryAsync(Upload(source.Source)).WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal(422, error.Status);
+        Assert.True(await errors.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.IsType<IOException>(errors.Current.InnerException);
+        Assert.True(await errors.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Same(error, errors.Current);
+    }
+
+    [Fact]
+    public async Task AnUploadTheNetworkFailsTwiceIsUnavailableAndReleasesEachOpening()
+    {
+        var clock = new TestClock();
+        var source = new CountedSource(SampleBytes, sized: true);
+        var calls = 0;
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            calls++;
+            await ReadUploadAsync(request, cancellation);
+            throw new HttpRequestException("The connection closed before any response.");
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: clock);
+        using var content = new HttpContentTransport(transport);
+        var uploading = content.PutBinaryAsync(Upload(source.Source));
+        await clock.WaitForAsync(RequestRetryPause);
+        clock.Advance(RequestRetryPause);
+        var error = await Assert.ThrowsAsync<TransportError>(() => uploading.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal(TransportErrorCode.Unavailable, error.Code);
+        Assert.Equal(2, calls);
+        Assert.Equal((2, 2), (source.Opened, source.Released));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnEmptySourceReportsThatNoneOfItHasGone(bool sized)
+    {
+        var source = new CountedSource([], sized);
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            Assert.Empty((await ReadUploadAsync(request, cancellation)).File);
+            return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
+        using var content = new HttpContentTransport(transport);
+        var progress = new Reported();
+        var uploaded = await content.PutBinaryAsync(Upload(source.Source), progress).WaitAsync(TimeSpan.FromSeconds(10));
+        UploadProgress[] reported =
+        [
+            new UploadProgress.Started(new UploadProgressStarted { TotalBytes = sized ? 0 : null }),
+            new UploadProgress.Progress(new UploadProgressProgress { BytesUploaded = 0, TotalBytes = sized ? 0 : null }),
+            new UploadProgress.Finished(new UploadProgressFinished { ResourceId = uploaded }),
+        ];
+        Assert.Equal(reported, progress.Values);
+        Assert.Equal((1, 1), (source.Opened, source.Released));
+    }
+
+    [Fact]
+    public void TheFormSendsEveryMemberOfAnUploadButItsBytesUnderItsOwnName()
+    {
+        var fields = typeof(UploadField).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
+            .Select(field => Assert.IsType<string>(field.GetRawConstantValue())).Where(field => field != UploadField.File).ToArray();
+        Assert.Equal(fields.Order(), typeof(PutBinaryRequest).GetProperties()
+            .Select(property => JsonNamingPolicy.CamelCase.ConvertName(property.Name)).Where(member => member != UploadField.File).Order());
+        var every = new PutBinaryRequest
+        {
+            Name = "A name",
+            File = ByteSource.FromBytes(SampleBytes),
+            Format = "text/plain",
+            StorageUri = "file://a.txt",
+            Language = "en",
+            EntityTypes = ["Person"],
+            SourceAnnotationId = AnnotationId.Parse("a1"),
+            SourceResourceId = ResourceId.Parse("r1"),
+            GenerationPrompt = "Write it.",
+            Generator = new OneOrMoreAgents.List([]),
+            JobId = JobId.Parse("j1"),
+            IsDraft = true,
+            CloneToken = "t1",
+            ArchiveOriginal = false,
+        };
+        var sent = HttpContentTransport.Fields(every).ToArray();
+        Assert.Equal(fields, sent.Select(field => field.Field));
+        Assert.Equal(
+            ["A name", "text/plain", "file://a.txt", "en", "[\"Person\"]", "a1", "r1", "Write it.", "[]", "j1", "true", "t1", "false"],
+            sent.Select(field => field.Value));
+        Assert.Equal([UploadField.Name, UploadField.Format, UploadField.StorageUri],
+            HttpContentTransport.Fields(Upload(ByteSource.FromBytes(SampleBytes))).Select(field => field.Field));
+    }
+
+    private static PutBinaryRequest Upload(ByteSource file) =>
+        new() { Name = "A name", Format = "text/plain", StorageUri = "file:///upload", File = file };
+
+    private static void AssertNeverLess(Reported progress)
+    {
+        var sent = progress.Values.OfType<UploadProgress.Progress>().Select(update => update.Value.BytesUploaded).ToArray();
+        Assert.Equal(sent.Order(), sent);
+    }
+
+    /// <summary>What an upload reports, as it reports it.</summary>
+    private sealed class Reported : IProgress<UploadProgress>
+    {
+        internal List<UploadProgress> Values { get; } = [];
+        public void Report(UploadProgress value) => Values.Add(value);
+    }
+
+    /// <summary>A source of <paramref name="bytes"/> that counts each opening and each release of one. Each opening reads
+    /// forward only, so an opening read again is no opening afresh; one of a source that stalls waits, after its bytes,
+    /// until its reader gives up.</summary>
+    private sealed class CountedSource(byte[] bytes, bool sized, bool stall = false, bool failing = false, long? states = null, bool unreleasable = false)
+    {
+        private readonly TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int opened;
+        private int released;
+        internal int Opened => Volatile.Read(ref opened);
+        internal int Released => Volatile.Read(ref released);
+        internal Task Stalled => stalled.Task;
+
+        internal ByteSource Source => new(() =>
+        {
+            Interlocked.Increment(ref opened);
+            return new ForwardOnly(bytes, stall ? stalled : null, failing, unreleasable, () => Interlocked.Increment(ref released));
+        }, states ?? (sized ? bytes.LongLength : null));
+    }
+
+    private sealed class ForwardOnly(byte[] bytes, TaskCompletionSource? stalled, bool failing, bool unreleasable, Action released) : Stream
+    {
+        private int position;
+        private int closed;
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+        public override int Read(Span<byte> buffer)
+        {
+            var count = Math.Min(buffer.Length, bytes.Length - position);
+            bytes.AsSpan(position, count).CopyTo(buffer);
+            position += count;
+            return count;
+        }
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (failing) throw new IOException("The disk went away.");
+            if (position == bytes.Length && stalled is not null)
+            {
+                stalled.TrySetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+            return Read(buffer.Span);
+        }
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && Interlocked.Exchange(ref closed, 1) == 0) released();
+            base.Dispose(disposing);
+            if (disposing && unreleasable) throw new IOException("The handle would not close.");
+        }
+    }
+
     private static TimeSpan RequestRetryPause => TimeSpan.FromMilliseconds(Timings.RequestRetryPauseMs);
 
+    private static readonly byte[] SampleBytes = [0, 1, 127, 128, 255];
+
     private static PutBinaryRequest SampleUpload() =>
-        new() { Name = "A name", Format = "image/png", StorageUri = "file:///upload", File = [0, 1, 127, 128, 255], EntityTypes = ["Person"] };
+        new() { Name = "A name", Format = "image/png", StorageUri = "file:///upload", File = ByteSource.FromBytes(SampleBytes), EntityTypes = ["Person"] };
 
     private static async Task<(string Key, byte[] File, Dictionary<string, string> Fields)> ReadUploadAsync(HttpRequestMessage request, CancellationToken cancellation)
     {
@@ -876,7 +1264,7 @@ public sealed partial class TransportTests
         using var transport = new HttpTransport("http://unit.test", "old", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await using var errors = transport.Errors().GetAsyncEnumerator();
         Assert.True(await errors.MoveNextAsync());
-        Assert.Equal("unauthorized", errors.Current.Code);
+        Assert.Equal("unauthorized", Coded.Of(errors.Current));
         Assert.Equal(ConnectionState.Unauthenticated, transport.State);
         transport.SetToken("new");
         await OpenAsync(transport);

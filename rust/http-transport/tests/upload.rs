@@ -13,16 +13,20 @@ use futures::StreamExt;
 use serde_json::json;
 use std::collections::VecDeque;
 use std::future::IntoFuture;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 use tokio::sync::{Notify, watch};
 use xynolog::channels::BRIDGED_CHANNELS;
+use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::UPLOAD_RESOURCE;
 use xynolog::timing::REQUEST_RETRY_PAUSE;
-use xynolog::transport::{BoxFuture, ContentTransport};
+use xynolog::transport::{BoxFuture, ContentTransport, Transport, Upload};
 use xynolog::types::{
-    ByteSource, PutBinaryRequest, UploadProgress, UploadProgressFinished, UploadProgressStarted,
+    ByteSource, ByteStream, CreateResourceResponse, PutBinaryRequest, UploadProgress,
+    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{
@@ -97,7 +101,7 @@ async fn an_upload_sent_again_with_a_renewed_token_never_reports_less_than_it_la
     let content = HttpContentTransport::new(&transport);
     let mut sending = content.put_binary(PutBinaryRequest::new(
         "Every byte",
-        ByteSource(bytes.clone()),
+        ByteSource::from_bytes(bytes.clone()),
         "image/png",
         "file://uploads/every-byte.png",
     ));
@@ -112,7 +116,7 @@ async fn an_upload_sent_again_with_a_renewed_token_never_reports_less_than_it_la
     content
         .put_binary(PutBinaryRequest::new(
             "Another",
-            ByteSource(bytes),
+            ByteSource::from_bytes(bytes),
             "image/png",
             "file://uploads/another.png",
         ))
@@ -143,7 +147,7 @@ async fn an_upload_sent_again_with_a_renewed_token_never_reports_less_than_it_la
     assert_eq!(arrived[0].2.len(), arrived[1].2.len());
     // Its size once, for both sendings; then what is sent, never less than
     // it last said; then the resource made.
-    let total = arrived[1].2.len() as u64;
+    let total = 300 * 1024;
     let (started, rest) = reports.split_first().expect("a report");
     let (finished, sent) = rest.split_last().expect("a last report");
     assert_eq!(
@@ -192,9 +196,123 @@ fn every_byte() -> PutBinaryRequest {
     let bytes: Bytes = (0..100 * 1024).map(|i| (i % 251) as u8).collect();
     PutBinaryRequest::new(
         "Every byte",
-        ByteSource(bytes),
+        ByteSource::from_bytes(bytes),
         "image/png",
         "file://uploads/every-byte.png",
+    )
+}
+
+/// How often a source was opened and how often an opening was released, and
+/// a signal for each time an opening gives bytes.
+#[derive(Default)]
+struct Openings {
+    opened: AtomicUsize,
+    released: AtomicUsize,
+    gave: Notify,
+}
+
+impl Openings {
+    /// Waits for every opening to be released, and says how many there were.
+    async fn all_released(&self) -> usize {
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while self.released.load(Ordering::SeqCst) < self.opened.load(Ordering::SeqCst) {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap_or_else(|_| {
+            panic!(
+                "{} of {} openings released",
+                self.released.load(Ordering::SeqCst),
+                self.opened.load(Ordering::SeqCst)
+            )
+        });
+        self.opened.load(Ordering::SeqCst)
+    }
+}
+
+/// An opening, counted released when it is dropped.
+struct Counted {
+    opened: ByteStream,
+    openings: Arc<Openings>,
+}
+
+impl futures::Stream for Counted {
+    type Item = Result<Bytes, TransportError>;
+
+    fn poll_next(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<Self::Item>> {
+        let read = self.opened.as_mut().poll_next(cx);
+        if let std::task::Poll::Ready(Some(_)) = read {
+            self.openings.gave.notify_one();
+        }
+        read
+    }
+}
+
+impl Drop for Counted {
+    fn drop(&mut self) {
+        self.openings.released.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+/// A source each of whose openings is `open`'s, stating `length`, and what
+/// was opened of it.
+fn counted(
+    length: Option<u64>,
+    open: impl Fn() -> ByteStream + Send + Sync + 'static,
+) -> (ByteSource, Arc<Openings>) {
+    let openings = Arc::new(Openings::default());
+    let source = ByteSource {
+        open: Arc::new({
+            let openings = openings.clone();
+            move || {
+                openings.opened.fetch_add(1, Ordering::SeqCst);
+                Box::pin(Counted {
+                    opened: open(),
+                    openings: openings.clone(),
+                })
+            }
+        }),
+        length,
+    };
+    (source, openings)
+}
+
+/// `bytes` as a source that states no length, given a piece at a time.
+fn unsized_source(bytes: Bytes) -> (ByteSource, Arc<Openings>) {
+    counted(None, move || {
+        let pieces: Vec<Result<Bytes, TransportError>> = bytes
+            .chunks(7)
+            .map(|piece| Ok(Bytes::copy_from_slice(piece)))
+            .collect();
+        Box::pin(futures::stream::iter(pieces))
+    })
+}
+
+/// A source that gives some bytes and then fails as a disk would.
+fn failing_source(length: Option<u64>) -> (ByteSource, Arc<Openings>) {
+    counted(length, || {
+        Box::pin(futures::stream::iter([
+            Ok(Bytes::from_static(b"the first bytes")),
+            Err(disk_failed()),
+        ]))
+    })
+}
+
+fn disk_failed() -> TransportError {
+    TransportError::without_response("the disk failed", TransportErrorCode::Error)
+}
+
+/// An upload of `source`.
+fn upload_of(source: ByteSource) -> PutBinaryRequest {
+    PutBinaryRequest::new(
+        "Of a source",
+        source,
+        "text/plain",
+        "file://uploads/of-a-source.txt",
     )
 }
 
@@ -208,8 +326,9 @@ enum Answer {
     Unanswered,
 }
 
-/// An upload as it arrived: its `Idempotency-Key` and its body.
-type Sending = (Option<String>, Bytes);
+/// An upload as it arrived: its `Idempotency-Key`, its `Content-Length`
+/// when it stated one, and its body.
+type Sending = (Option<String>, Option<usize>, Bytes);
 
 /// A stand-in gateway that does with each upload, in turn, what its script
 /// says, and answers anything else 404. It speaks HTTP/1.1 by hand, so that
@@ -269,9 +388,9 @@ async fn serve(
     arrival: Arc<Notify>,
 ) {
     let mut connection = BufReader::new(connection);
-    while let Some((target, key, body)) = read_request(&mut connection).await {
+    while let Some((target, key, length, body)) = read_request(&mut connection).await {
         let answer = if target == "POST /resources" {
-            arrived.lock().unwrap().push((key, body));
+            arrived.lock().unwrap().push((key, length, body));
             arrival.notify_one();
             script
                 .lock()
@@ -302,11 +421,12 @@ async fn serve(
 }
 
 /// One request off `connection`: its method and path, its
-/// `Idempotency-Key`, and its body by its `Content-Length`. None once the
-/// client has closed the connection.
+/// `Idempotency-Key`, its `Content-Length` when it stated one, and its body,
+/// by that length or, sent chunked, to its last chunk. None once the client
+/// has closed the connection.
 async fn read_request(
     connection: &mut BufReader<TcpStream>,
-) -> Option<(String, Option<String>, Bytes)> {
+) -> Option<(String, Option<String>, Option<usize>, Bytes)> {
     let mut line = String::new();
     if connection.read_line(&mut line).await.ok()? == 0 {
         return None;
@@ -314,7 +434,8 @@ async fn read_request(
     let (target, _version) = line.trim_end().rsplit_once(' ')?;
     let target = target.to_owned();
     let mut key = None;
-    let mut length = 0;
+    let mut length = None;
+    let mut chunked = false;
     loop {
         let mut header = String::new();
         if connection.read_line(&mut header).await.ok()? == 0 {
@@ -324,14 +445,31 @@ async fn read_request(
             break;
         };
         match name.to_ascii_lowercase().as_str() {
-            "content-length" => length = value.trim().parse().expect("a length"),
+            "content-length" => length = Some(value.trim().parse().expect("a length")),
             "idempotency-key" => key = Some(value.trim().to_owned()),
+            "transfer-encoding" => chunked = value.trim().eq_ignore_ascii_case("chunked"),
             _ => {}
         }
     }
-    let mut body = vec![0; length];
-    connection.read_exact(&mut body).await.ok()?;
-    Some((target, key, Bytes::from(body)))
+    let body = if chunked {
+        let mut body = Vec::new();
+        loop {
+            let mut size = String::new();
+            connection.read_line(&mut size).await.ok()?;
+            let size = usize::from_str_radix(size.trim_end(), 16).expect("a chunk's size");
+            let mut chunk = vec![0; size + 2];
+            connection.read_exact(&mut chunk).await.ok()?;
+            if size == 0 {
+                break body;
+            }
+            body.extend_from_slice(&chunk[..size]);
+        }
+    } else {
+        let mut body = vec![0; length.unwrap_or(0)];
+        connection.read_exact(&mut body).await.ok()?;
+        body
+    };
+    Some((target, key, length, Bytes::from(body)))
 }
 
 /// The two sendings of one upload carry its one key, and the same fields
@@ -407,5 +545,239 @@ async fn a_cancelled_upload_is_not_sent_again() {
         gateway.arrived().len(),
         1,
         "a cancelled upload is not sent again"
+    );
+}
+
+/// The case `upload-unsized-progress.json` of Protocol's SDK conformance
+/// suite holds, here: an upload whose source states no length is sent with
+/// none, reports no total, and reports every byte of its source by the time
+/// it resolves.
+#[tokio::test]
+async fn an_upload_whose_source_states_no_length_reports_no_total_and_sends_every_byte() {
+    let gateway = Scripted::start(vec![Answer::Accepted]).await;
+    let transport = transport(gateway.origin.clone(), None);
+    let bytes = Bytes::from_static(b"no length stated, every byte sent");
+    let (source, openings) = unsized_source(bytes.clone());
+
+    let (reports, created) =
+        reported(HttpContentTransport::new(&transport).put_binary(upload_of(source))).await;
+    let created = created.expect("the upload is accepted");
+
+    assert_eq!(openings.all_released().await, 1);
+    let [(_, length, body)] = gateway.arrived().try_into().expect("one sending");
+    assert_eq!(length, None, "no length is stated");
+    assert!(
+        body.windows(bytes.len()).any(|window| window == bytes),
+        "every byte is sent"
+    );
+    let (started, rest) = reports.split_first().expect("a report");
+    let (finished, sent) = rest.split_last().expect("a last report");
+    assert_eq!(
+        started,
+        &UploadProgress::Started(UploadProgressStarted::new())
+    );
+    assert_eq!(
+        finished,
+        &UploadProgress::Finished(UploadProgressFinished::new(created.resource_id.clone()))
+    );
+    let mut before = 0;
+    for report in sent {
+        let UploadProgress::Progress(report) = report else {
+            panic!("between its start and its end, an upload reports what is sent: {report:?}");
+        };
+        assert_eq!(report.total_bytes, None, "no total is reported");
+        assert!(report.bytes_uploaded >= before);
+        before = report.bytes_uploaded;
+    }
+    assert_eq!(
+        before,
+        bytes.len() as u64,
+        "the last report is every byte of the source"
+    );
+}
+
+/// The case `upload-unsized-unanswered.json` holds, here: an upload whose
+/// source states no length, and which got no answer, opens its source again
+/// and sends every byte once more, with its key; each opening is released.
+#[tokio::test]
+async fn an_upload_whose_source_states_no_length_opens_it_again_to_send_it_once_more() {
+    let gateway = Scripted::start(vec![Answer::Unanswered, Answer::Accepted]).await;
+    let transport = transport(gateway.origin.clone(), None);
+    let bytes = Bytes::from_static(b"opened again, sent whole, recorded once");
+    let (source, openings) = unsized_source(bytes.clone());
+
+    let created = HttpContentTransport::new(&transport)
+        .put_binary(upload_of(source))
+        .await
+        .expect("the second sending is accepted");
+
+    assert_eq!(created.resource_id, "uploaded");
+    assert_eq!(
+        openings.all_released().await,
+        2,
+        "each sending opens it afresh, and releases what it opened"
+    );
+    let arrived = gateway.arrived();
+    sent_once_more(&arrived);
+    assert!(
+        arrived[1]
+            .2
+            .windows(bytes.len())
+            .any(|window| window == bytes),
+        "the sending again has every byte"
+    );
+}
+
+/// An upload's reports, to its end, and what it resolved with.
+async fn reported(
+    mut upload: Upload,
+) -> (
+    Vec<UploadProgress>,
+    Result<CreateResourceResponse, TransportError>,
+) {
+    let mut reports = Vec::new();
+    while let Some(report) = upload.next().await {
+        reports.push(report);
+    }
+    (reports, upload.await)
+}
+
+/// A source whose read fails ends the upload as its own failure: `error`,
+/// saying the source failed, its cause the source's, reported on the error
+/// stream, never sent again, and the opening released.
+#[tokio::test]
+async fn an_upload_whose_source_fails_to_read_ends_with_the_sources_failure_and_is_not_sent_again()
+{
+    let gateway = Scripted::start(Vec::new()).await;
+    let transport = transport(gateway.origin.clone(), None);
+    let mut failures = transport.failures();
+    let (source, openings) = failing_source(None);
+
+    let failed = HttpContentTransport::new(&transport)
+        .put_binary(upload_of(source))
+        .await
+        .expect_err("the upload fails");
+
+    assert_eq!(failed.code, TransportErrorCode::Error);
+    assert_eq!(failed.status, None);
+    assert!(
+        failed.message.starts_with("the upload's source failed"),
+        "{}",
+        failed.message
+    );
+    assert_eq!(failed.cause.as_deref(), Some(&disk_failed()));
+    assert_eq!(
+        std::error::Error::source(&failed).map(ToString::to_string),
+        Some("the disk failed".to_owned())
+    );
+    let reported = tokio::time::timeout(Duration::from_secs(5), failures.next())
+        .await
+        .expect("the failure is reported")
+        .expect("a failure")
+        .expect("not lagged");
+    assert_eq!(reported, failed);
+    assert_eq!(openings.all_released().await, 1, "it is not sent again");
+    assert!(gateway.arrived().is_empty(), "no upload arrived whole");
+}
+
+/// The SDK holds a source to the length it states: one that gives fewer or
+/// more ends the upload as a source that failed, and is not sent again.
+#[tokio::test]
+async fn an_upload_whose_source_gives_other_than_the_length_it_states_ends_as_its_failure() {
+    let bytes = Bytes::from_static(b"ten bytes!");
+    for (stated, said) in [
+        (11, "it gave 10 of the 11 bytes it states"),
+        (9, "it gave more than the 9 bytes it states"),
+    ] {
+        let gateway = Scripted::start(Vec::new()).await;
+        let transport = transport(gateway.origin.clone(), None);
+        let (source, openings) = counted(Some(stated), {
+            let bytes = bytes.clone();
+            move || Box::pin(futures::stream::iter([Ok(bytes.clone())]))
+        });
+
+        let failed = HttpContentTransport::new(&transport)
+            .put_binary(upload_of(source))
+            .await
+            .expect_err("the upload fails");
+
+        assert_eq!(failed.code, TransportErrorCode::Error);
+        assert_eq!(
+            failed.message,
+            format!("the upload's source failed: {said}")
+        );
+        assert_eq!(failed.cause, None);
+        assert_eq!(openings.all_released().await, 1, "it is not sent again");
+        assert!(gateway.arrived().is_empty());
+    }
+}
+
+/// A network that fails stays as it is: the upload is sent once more, then
+/// fails `unavailable`, and every opening is released.
+#[tokio::test]
+async fn an_upload_the_network_fails_twice_releases_both_openings() {
+    let gateway = Scripted::start(vec![Answer::Unanswered, Answer::Unanswered]).await;
+    let transport = transport(gateway.origin.clone(), None);
+    let (source, openings) = unsized_source(Bytes::from_static(b"never answered"));
+
+    let failed = HttpContentTransport::new(&transport)
+        .put_binary(upload_of(source))
+        .await
+        .expect_err("the upload fails");
+
+    assert_eq!(failed.code, TransportErrorCode::Unavailable);
+    assert_eq!(openings.all_released().await, 2);
+}
+
+/// An upload cancelled while its body is being sent releases what it opened.
+#[tokio::test]
+async fn an_upload_cancelled_mid_body_releases_its_opening() {
+    let gateway = Scripted::start(Vec::new()).await;
+    let transport = transport(gateway.origin.clone(), None);
+    let (source, openings) = counted(None, || {
+        Box::pin(
+            futures::stream::iter([Ok(Bytes::from_static(b"the first bytes"))])
+                .chain(futures::stream::pending()),
+        )
+    });
+    let sending = HttpContentTransport::new(&transport).put_binary(upload_of(source));
+
+    // Leaving the select drops the upload: that is its cancelling.
+    tokio::select! {
+        _ = IntoFuture::into_future(sending) => panic!("the upload ended before it was cancelled"),
+        () = openings.gave.notified() => {}
+    }
+
+    assert_eq!(openings.all_released().await, 1);
+    assert!(gateway.arrived().is_empty(), "nothing arrived whole");
+}
+
+/// An empty source reports its start and then that none of its bytes are
+/// left to send, before the upload resolves.
+#[tokio::test]
+async fn an_empty_source_reports_its_start_and_then_a_bytes_report_of_none() {
+    let gateway = Scripted::start(vec![Answer::Accepted]).await;
+    let transport = transport(gateway.origin.clone(), None);
+
+    let (reports, created) = reported(
+        HttpContentTransport::new(&transport)
+            .put_binary(upload_of(ByteSource::from_bytes(Bytes::new()))),
+    )
+    .await;
+    let created = created.expect("the upload is accepted");
+
+    assert_eq!(
+        reports,
+        [
+            UploadProgress::Started(UploadProgressStarted {
+                total_bytes: Some(0),
+                ..UploadProgressStarted::new()
+            }),
+            UploadProgress::Progress(UploadProgressProgress {
+                total_bytes: Some(0),
+                ..UploadProgressProgress::new(0)
+            }),
+            UploadProgress::Finished(UploadProgressFinished::new(created.resource_id)),
+        ]
     );
 }

@@ -71,7 +71,7 @@ func liveQuery[T any](q *xynolog.Cached[T], show func(T) any) query {
 // failure is err as the protocol carries it. An error of none of the SDK's
 // vocabularies has no code to say, and the suite fails it for that.
 func failure(err error) api.ConformanceFailure {
-	var failed xynolog.Error
+	var failed xynolog.CodedError
 	if errors.As(err, &failed) {
 		return protocol.Failure(failed)
 	}

@@ -7,7 +7,12 @@
 //              protocol/specs/src/identifiers/kinds.json, for the brands
 // Regenerate:  make generate  (codegen/lib/typescript_types/typescript_types.ml)
 
-import type { BusRequestErrorCode, ControlErrorCode } from './error-codes';
+import type {
+  BusRequestErrorCode,
+  ControlErrorCode,
+  JobErrorCode,
+  TransportErrorCode,
+} from './error-codes';
 
 export interface components {
   schemas: {
@@ -777,7 +782,12 @@ export interface components {
     BrowseDirectoryResult: {
       response: components['schemas']['BrowseDirectoryResultResponse'];
     };
+    /**
+     * A listing of a directory of the working tree, as the Archivist answers
+     * `browse:directory-requested` with it (contract/ARCHIVIST.md).
+     */
     BrowseDirectoryResultResponse: {
+      /** The directory path that was listed, relative to project root */
       path: string;
       entries: components['schemas']['DirectoryEntry'][];
     };
@@ -819,11 +829,6 @@ export interface components {
       url: string;
       resourceId?: components['schemas']['ResourceId'];
     };
-    BrowseFilesResponse: {
-      /** The directory path that was listed, relative to project root */
-      path: string;
-      entries: components['schemas']['DirectoryEntry'][];
-    };
     /** Request for the knowledge base's description of itself */
     BrowseKbRequest: Record<string, never>;
     /** Result of browse:kb-requested */
@@ -840,6 +845,7 @@ export interface components {
       panel: string;
       scrollToAnnotationId?: components['schemas']['AnnotationId'];
       motivation?: components['schemas']['Motivation'];
+      anchorRect?: components['schemas']['AnchorRect'];
     };
     /** Emitted when a browse panel is toggled */
     BrowsePanelToggleEvent: {
@@ -7144,16 +7150,6 @@ export interface records {
     expectedName?: string;
   };
   /**
-   * Bytes opened afresh each time they are to be sent. Each opening reads them
-   * from the first byte, in order, once, and gives the same bytes as every
-   * other; whoever opened them releases what they opened. Their length is
-   * stated when it is known and stated by nothing when it is not. An upload
-   * takes its bytes so: held whole, a file larger than memory could not be sent
-   * at all, and read once, as a ByteStream is, an upload sent again would have
-   * nothing left to send.
-   */
-  ByteSource: Blob;
-  /**
    * Where a live query's key stands (contract/CACHE-SEMANTICS.md): pending,
    * with no value yet; ready, with a stored value; or failed, a value-less
    * key's failure, which is an emission and not the stream's end.
@@ -7417,6 +7413,14 @@ export interface records {
     content: string;
     archiveOriginal?: boolean;
   };
+  /**
+   * Why a delegated job's follower ended without its result: how the job ended
+   * (`job`, contract/JOBS.md § Following a job), or why a request of the
+   * follower failed (`busRequest`, `transport`). Each SDK's errors of those
+   * vocabularies carry it, as each states them.
+   */
+  DelegationFailureCode:
+    JobErrorCode | BusRequestErrorCode | TransportErrorCode;
   /**
    * A frame delivered on a channel, its payload a P, what the channel carries:
    * with its envelope, who emitted it and the trace it was sent under, each
@@ -7922,51 +7926,6 @@ export interface records {
     detail: string | null;
   };
   /**
-   * What uploading a resource is handed: its bytes, what the upload states of
-   * them, and, for a clone, its token. Each member is as a caller holds it;
-   * ResourceUpload is the multipart body the content transport sends of it.
-   */
-  PutBinaryRequest: {
-    /** Human-readable resource name */
-    name: string;
-    /**
-     * The bytes, opened for each sending of the upload: the multipart body's
-     * `file` part each time.
-     */
-    file: records['ByteSource'];
-    /** Media type of the content (e.g. text/plain, text/markdown, image/png) */
-    format: string;
-    /**
-     * Where the content lives (file://... for local). Required — the client
-     * names the location; the server does not derive one.
-     */
-    storageUri: string;
-    /** ISO 639-1 language code */
-    language?: string;
-    entityTypes?: string[];
-    sourceAnnotationId?: components['schemas']['AnnotationId'];
-    sourceResourceId?: components['schemas']['ResourceId'];
-    /** For AI-generated resources: the prompt that drove generation */
-    generationPrompt?: string;
-    /**
-     * The Software peer that produced the content, when software did. Its
-     * identity must be the emitter's own — the knowledge base refuses a
-     * generator naming anyone else, and supplies it from the verified emitter
-     * when omitted. `creator` and `wasAttributedTo` are never sent; the
-     * knowledge base derives them from the emitter and the cited job.
-     */
-    generator?: components['schemas']['OneOrMoreAgents'];
-    jobId?: components['schemas']['JobId'];
-    isDraft?: boolean;
-    /**
-     * A clone token from `yield:clone-token-requested`. With it, the resource
-     * is created as a clone of the token's source, inheriting its entity types;
-     * `language`, `entityTypes` and the generation fields are then not read.
-     */
-    cloneToken?: string;
-    archiveOriginal?: boolean;
-  };
-  /**
    * Words of a text, as a selection quotes them: the words themselves, and
    * maybe the text just before and just after them, which tell apart the places
    * they occur.
@@ -7989,6 +7948,14 @@ export interface records {
     | ReconciledSpanContextRecovered
     | ReconciledSpanFirstOfMany
     | ReconciledSpanFuzzyMatch;
+  /**
+   * Why a request of a client failed: a live query, a cache's load, or a read
+   * asked afresh. A request over the bus fails with a code of `busRequest`; one
+   * its transport could not carry, or one over HTTP, with a code of
+   * `transport`. Each SDK's errors of those two vocabularies carry it, as each
+   * states them.
+   */
+  RequestFailureCode: BusRequestErrorCode | TransportErrorCode;
   /**
    * A resource's bytes as the content transport answers them, whole, with the
    * media type it answered with.
@@ -8616,7 +8583,7 @@ export interface tables {
     bucket: JobsStorageBucket;
   };
   /**
-   * retry/rules.json: what each of the four retry rules retries, as sets.
+   * retry/rules.json: what each of the five retry rules retries, as sets.
    * retry/cases.json's rows are examples of them.
    */
   RetryRules: {
@@ -8638,6 +8605,12 @@ export interface tables {
      * answer.
      */
     refresh: RetryRulesRefresh;
+    /**
+     * A job's follower's ask for the job's status (`job:status-requested`),
+     * asked about the code the ask failed with (contract/JOBS.md § Following a
+     * job).
+     */
+    follow: RetryRulesFollow;
   };
   /**
    * service-environment/boot-refusals.json: what a service writes when it
@@ -8816,6 +8789,26 @@ export type SearchState<R> = {
 };
 
 /**
+ * Bytes opened afresh each time they are to be sent. Each opening reads them
+ * from the first byte, in order, once, and gives the same bytes as every other;
+ * whoever opened them releases what they opened. Their length is stated when it
+ * is known and stated by nothing when it is not. An upload takes its bytes so:
+ * held whole, a file larger than memory could not be sent at all, and read
+ * once, as a ByteStream is, an upload sent again would have nothing left to
+ * send.
+ */
+export type ByteSource =
+  /** Bytes the host holds, which its own network stack reads as it sends them. Their length is their size. */
+  | Blob
+  /** Bytes the SDK opens and reads, from the first byte, each time they are sent. */
+  | {
+      /** Opens the bytes afresh, at the first byte: whoever calls it releases what it returns. */
+      open: () => ReadableStream<Uint8Array>;
+      /** How many bytes an opening reads: absent where that is not known. */
+      length?: number;
+    };
+
+/**
  * Bytes read once, in order, as they arrive, released by whoever holds them.
  */
 export type ByteStream = ReadableStream<Uint8Array>;
@@ -8828,6 +8821,52 @@ export type ByteStream = ReadableStream<Uint8Array>;
  */
 export type CacheState<V> =
   CacheStatePending | CacheStateReady<V> | CacheStateFailed;
+
+/**
+ * What uploading a resource is handed: its bytes, what the upload states of
+ * them, and, for a clone, its token. Each member is as a caller holds it;
+ * ResourceUpload is the multipart body the content transport sends of it.
+ */
+export type PutBinaryRequest = {
+  /** Human-readable resource name */
+  name: string;
+  /**
+   * The bytes, opened for each sending of the upload: the multipart body's
+   * `file` part each time.
+   */
+  file: ByteSource;
+  /** Media type of the content (e.g. text/plain, text/markdown, image/png) */
+  format: string;
+  /**
+   * Where the content lives (file://... for local). Required — the client names
+   * the location; the server does not derive one.
+   */
+  storageUri: string;
+  /** ISO 639-1 language code */
+  language?: string;
+  entityTypes?: string[];
+  sourceAnnotationId?: components['schemas']['AnnotationId'];
+  sourceResourceId?: components['schemas']['ResourceId'];
+  /** For AI-generated resources: the prompt that drove generation */
+  generationPrompt?: string;
+  /**
+   * The Software peer that produced the content, when software did. Its
+   * identity must be the emitter's own — the knowledge base refuses a generator
+   * naming anyone else, and supplies it from the verified emitter when omitted.
+   * `creator` and `wasAttributedTo` are never sent; the knowledge base derives
+   * them from the emitter and the cited job.
+   */
+  generator?: components['schemas']['OneOrMoreAgents'];
+  jobId?: components['schemas']['JobId'];
+  isDraft?: boolean;
+  /**
+   * A clone token from `yield:clone-token-requested`. With it, the resource is
+   * created as a clone of the token's source, inheriting its entity types;
+   * `language`, `entityTypes` and the generation fields are then not read.
+   */
+  cloneToken?: string;
+  archiveOriginal?: boolean;
+};
 
 /**
  * A resource's bytes as the content transport answers them, read as they
@@ -9567,6 +9606,19 @@ export type RetryRulesRefresh = {
   statusFrom: components['schemas']['HttpStatus'];
   /** Whether the exchange is retried when the issuer gave no answer at all. */
   noResponse: boolean;
+};
+
+/**
+ * A job's follower's ask for the job's status (`job:status-requested`), asked
+ * about the code the ask failed with (contract/JOBS.md § Following a job).
+ */
+export type RetryRulesFollow = {
+  /**
+   * The codes an ask is asked again at, in the order errors/codes.json states
+   * them, its vocabularies in order. Any other ends the follower with that
+   * code.
+   */
+  codes: records['RequestFailureCode'][];
 };
 
 /** A Xynolog service, by its name. */

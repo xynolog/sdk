@@ -104,7 +104,6 @@ export type {
   EngineEntry,
   EngineWithLimits,
   EnginesWithLimits,
-  PutBinaryRequest,
   ResourceRepresentation,
   KbDescription,
   DiscoveryDocument,
@@ -169,6 +168,8 @@ export type {
   HeldJobRecord,
   Fault,
   FrameRefusal,
+  RequestFailureCode,
+  DelegationFailureCode,
 } from './payload-types';
 
 // Event utilities
@@ -281,6 +282,9 @@ export type {
   StatusResponse,
   UserResponse,
 } from './transport';
+// An upload's bytes made from whole bytes, how long a source states it is,
+// and an opening of any source.
+export { byteSourceOf, lengthOf, openSource } from './byte-source';
 
 // Channel set every concrete transport bridges into the client's bus.
 export {
@@ -295,7 +299,11 @@ export {
 } from './bridging';
 
 // Request/reply over the bus — the transport-neutral primitive.
-export { replyChannelsFor, BusRequestError } from './bus-request';
+export {
+  replyChannelsFor,
+  BusRequestError,
+  requestFailureCode,
+} from './bus-request';
 export { Bus, Refused, asDeclared, type BusPrimitive, type Heard } from './bus';
 // The client's deadlines, retry budgets and stream cadence, generated from
 // protocol/specs/src/client/timing.json — the table every SDK generates from.

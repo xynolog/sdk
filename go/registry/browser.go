@@ -10,7 +10,10 @@
 // active closes it first: its readers see no session, then the new one.
 // Activations do not overlap, and one that was overtaken while it waited does
 // nothing. SessionActivating is true while one is under way, which is what
-// tells "a session is coming" from "there is none".
+// tells "a session is coming" from "there is none". It activates only a
+// knowledge base it holds an entry of: any other id is refused with an
+// *UnknownKbError naming it, and nothing it holds or keeps changes, since
+// only a sign-in adds an entry.
 //
 // Look up by address, verify by did. A sign-in lands on the entry, among those
 // at the address, whose did is the one the knowledge base reported, or on a
@@ -46,6 +49,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"iter"
 	"slices"
 	"strings"
@@ -314,8 +318,42 @@ func (b *XynologBrowser) KbSessionStatus(kbID string) api.KbSessionStatus {
 }
 
 // SetActiveKb makes a knowledge base the active one, or none for "". It
-// returns once its session is up, or once it is known there will be none.
-func (b *XynologBrowser) SetActiveKb(id string) error { return b.setActiveKb(id) }
+// returns once its session is up, or once it is known there will be none. An
+// id the registry holds no entry of is refused with an *UnknownKbError, and
+// nothing changes.
+func (b *XynologBrowser) SetActiveKb(id string) error {
+	if id != "" {
+		if err := b.held(id); err != nil {
+			return err
+		}
+	}
+	return b.setActiveKb(id)
+}
+
+// UnknownKbError is an id a registry was asked of that it holds no entry of.
+// An id is all it was given, and an entry is an address and a session, which
+// only a sign-in brings. It is a caller's mistake, under no code.
+type UnknownKbError struct {
+	// KbID is the id asked of.
+	KbID string
+}
+
+var _ xynolog.Error = (*UnknownKbError)(nil)
+
+func (e *UnknownKbError) Error() string {
+	return fmt.Sprintf("no knowledge base %q is registered: only a sign-in registers one", e.KbID)
+}
+
+// Status is never a server's: ok is false.
+func (e *UnknownKbError) Status() (int, bool) { return 0, false }
+
+// held refuses an id the registry holds no entry of.
+func (b *XynologBrowser) held(id string) error {
+	if !slices.ContainsFunc(b.knowledgeBases.Value(), func(kb api.KnowledgeBase) bool { return kb.Id == id }) {
+		return &UnknownKbError{KbID: id}
+	}
+	return nil
+}
 
 // SignIn keeps a new sign-in for a registered knowledge base in place of the
 // one stored, and brings its session up on it. A session it already had is
@@ -323,10 +361,14 @@ func (b *XynologBrowser) SetActiveKb(id string) error { return b.setActiveKb(id)
 // kept of the person the replaced sign-in named is deleted (forgetKept): a new
 // sign-in names nobody until its gateway names them, so keeping one forgets
 // the saved sign-in it replaces, once the client has closed, so nothing its
-// closing writes is left.
+// closing writes is left. An id the registry holds no entry of is refused
+// with an *UnknownKbError, and nothing is kept.
 func (b *XynologBrowser) SignIn(id string, session api.StoredSession) error {
 	if b.closed.Load() {
 		return nil
+	}
+	if err := b.held(id); err != nil {
+		return err
 	}
 	replaced, _, err := swapStoredSession(b.storage, id, &session)
 	if err != nil {

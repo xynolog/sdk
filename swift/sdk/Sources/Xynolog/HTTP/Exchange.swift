@@ -24,7 +24,9 @@ struct OneResend {
     try await take(status: 503, pauseMs: Timings.requestRetryPauseMs)
   }
   private mutating func take(status: Int?, pauseMs: Int) async throws -> Bool {
-    guard !spent, RetryContext.transport.retryable(status: status, method: method, keyed: keyed)
+    guard !spent,
+      RetryContext.transport.retryable(
+        status: status, method: method, keyed: keyed, code: nil)
     else { return false }
     spent = true
     try await sleepMilliseconds(pauseMs, on: clock)
@@ -291,7 +293,7 @@ extension HttpTransport {
       if attempts >= timing.emitRetry.attempts
         || (failure.status != nil
           && !RetryContext.boot.retryable(
-            status: failure.status, method: GatewayRoute.emitOnBus.method, keyed: true))
+            status: failure.status, method: GatewayRoute.emitOnBus.method, keyed: true, code: nil))
       {
         failureEvents.yield(failure)
         throw failure

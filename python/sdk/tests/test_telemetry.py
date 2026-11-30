@@ -28,7 +28,7 @@ from xynolog.http import HttpTransport
 from xynolog.identifiers import ResourceId
 from xynolog.telemetry_table import BUS_RECV, METRICS, SPANS, SpanKindName, SpanRow
 from xynolog.timing import TransportTiming
-from xynolog.transport import Frame
+from xynolog.transport import Frame, byte_source_of
 from xynolog.types import PutBinaryRequest, TraceCarrier
 from xynolog.watched import Variable, reached
 
@@ -84,7 +84,9 @@ async def traffic() -> tuple[Frame, str | None]:
         assert isinstance(frame, Frame), frame
         await transport.emit("beckon:sparkle", {"annotationId": "a-2"})
         await transport.emit("beckon:sparkle", {"annotationId": "a-3"}, scope=RESOURCE)
-        await transport.content.put_binary(PutBinaryRequest(name="n", file=b"12345", format="image/png", storage_uri="file://n"))
+        await transport.content.put_binary(
+            PutBinaryRequest(name="n", file=byte_source_of(b"12345"), format="image/png", storage_uri="file://n")
+        )
         await transport.content.get_binary(RESOURCE)
         streamed = await transport.content.get_binary_stream(RESOURCE)
         async with aclosing(streamed.stream) as pieces:

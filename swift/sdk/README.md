@@ -214,7 +214,10 @@ completion. A refused frame of a job's progress, completion or failure,
 `JobEvent.refused`, names its channel and its fault; it names no job and is no
 word of one, so the follower goes on and goes on counting the job's silence.
 A quiet job is checked through status polling, one request at a time; retry
-setbacks keep the follower alive. A generation's stall deadline grows with its
+setbacks keep the follower alive. A status ask that fails is asked again at the
+next poll only when `retryRules.follow` names its code; any other failure ends
+the follower with that error, a `DelegationFailure`, and leaves the job
+running. A generation's stall deadline grows with its
 requested length unless supplied explicitly. Stalling asks for job cancellation;
 cancelling the follower itself stops observing and leaves the job running.
 
@@ -330,10 +333,13 @@ constructs the HTTP client surface. `XynologClient(transport:gateway:content:tim
 takes another `Transport`, with
 `auth` and `system` present only when a `GatewayOperations` is supplied. Browse
 content and annotation list reads and Yield uploads use the supplied `ContentTransport` or the
-client transport itself when it conforms. An `Upload` is awaited with `completed()` for the
-resource it created, and iterated for its `UploadProgress`: `started` with its size, `progress`
-as its bytes are sent, and `finished` with the resource made. An upload that fails throws to its
-awaiter and reports no `finished`. Custom content transports supply
+client transport itself when it conforms. An upload's bytes are a `ByteSource`, opened afresh for
+each sending of them, with their length when it is known; `.bytes(data)` holds them whole. An
+`Upload` is awaited with `completed()` for the resource it created, and iterated for its
+`UploadProgress`: `started`, `progress` as its source's bytes are sent, each with its size when
+its source states its length, and `finished` with the resource made. An upload that fails throws to
+its awaiter and reports no `finished`; one whose source fails, or gives other than the length it
+states, is not sent again and throws `TransportError` `.error` with the source's error as `cause`. Custom content transports supply
 `getAnnotations(_:)` for the live annotation list. The client implements all 66
 namespace methods: vocabulary writes, binding,
 attention, authentication/status, annotation writes, job events/status/cancellation,

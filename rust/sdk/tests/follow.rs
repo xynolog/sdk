@@ -5,16 +5,18 @@
 use serde_json::{Map, Value, json};
 use std::future::IntoFuture;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
-use xynolog::errors::XynologError;
+use xynolog::errors::{BusRequestErrorCode, XynologError};
 use xynolog::namespaces::{Delegation, stall_deadline};
 use xynolog::testing::as_id;
 use xynolog::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
 use xynolog::types::ConnectionState;
+use xynolog::types::DelegationFailureCode;
 use xynolog::types::Envelope;
 use xynolog::types::FrameRefusal;
 use xynolog::types::FrameRefusalReason;
@@ -133,7 +135,13 @@ fn kinds<C>(seen: &[Result<JobEvent<C>, XynologError>]) -> Vec<String> {
                     },
             }) => format!("refused {channel} {member} {}", reason.as_str()),
             Ok(JobEvent::Complete { .. }) => "complete".to_owned(),
-            Err(error) => format!("error {}", error.code()),
+            Err(error) => format!(
+                "error {}",
+                error
+                    .delegation_failure_code()
+                    .expect("a follower ends with a code")
+                    .as_str()
+            ),
         })
         .collect()
 }
@@ -598,6 +606,64 @@ async fn a_silent_job_is_asked_for_its_status_until_its_status_is_an_end() {
     }
 }
 
+/// Have the gateway refuse the first `refused` asks for the job's status,
+/// each with `failure`, the payload of the ask's failure channel.
+fn refuse_the_first_asks(transport: &FaultyTransport, refused: usize, failure: Value) {
+    let asks = Arc::new(AtomicUsize::new(0));
+    transport.refuse_when(move |operation, _| {
+        (operation == "job:status-requested" && asks.fetch_add(1, Ordering::SeqCst) < refused)
+            .then(|| failure.clone())
+    });
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_ask_that_fails_with_a_code_the_follow_rule_names_is_asked_again_at_the_next_poll() {
+    let (client, transport) = world();
+    refuse_the_first_asks(
+        &transport,
+        1,
+        json!({ "code": "peer-unavailable", "message": "the queue is not connected yet" }),
+    );
+    transport.queue_reply("job:status-requested", [status("complete", json!({}))]);
+    let started = Instant::now();
+    let seen = ended(collected(highlighting(&client))).await;
+
+    assert_eq!(kinds(&seen), ["created job-1", "complete"]);
+    assert_eq!(asked(&transport, "job:status-requested"), 2);
+    let took = started.elapsed();
+    let timing = ClientTiming::default();
+    let (silence, poll) = (timing.job_silence, timing.job_status_poll);
+    assert!(
+        took >= silence + poll && took < silence + poll * 2,
+        "the failed ask is asked again a poll later, not {took:?}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_ask_that_fails_with_any_other_code_ends_the_follower_with_it_and_not_the_job() {
+    let (client, transport) = world();
+    refuse_the_first_asks(
+        &transport,
+        1,
+        json!({ "message": "no such job: its record was deleted" }),
+    );
+    let seen = ended(collected(highlighting(&client))).await;
+
+    assert_eq!(kinds(&seen), ["created job-1", "error bus.rejected"]);
+    let failure = seen[1]
+        .as_ref()
+        .expect_err("the follower ends with a failure");
+    assert_eq!(
+        failure.delegation_failure_code(),
+        Some(DelegationFailureCode::BusRequest(
+            BusRequestErrorCode::Rejected
+        ))
+    );
+    assert_eq!(asked(&transport, "job:status-requested"), 1);
+    settle().await;
+    assert_eq!(asked(&transport, "job:cancel-requested"), 0);
+}
+
 #[tokio::test(start_paused = true)]
 async fn every_frame_of_the_job_starts_the_silence_again() {
     let (client, transport) = world();
@@ -878,7 +944,14 @@ fn how_long_a_generation_may_be_silent_grows_with_what_was_asked_of_it() {
 
 #[tokio::test(start_paused = true)]
 async fn a_generation_waits_as_long_as_its_length_allows_when_no_deadline_is_stated() {
-    let (client, _transport) = world();
+    // Its status says it is running at every ask, and nothing else is heard.
+    let transport =
+        FaultyTransport::answering(BRIDGED_CHANNELS, vec![], |operation, _| match operation {
+            "job:create" => Ok(Some(json!({ "jobId": "job-1" }))),
+            "job:status-requested" => Ok(status("running", json!({ "type": "yield" }))),
+            other => Err(format!("{other} is not answered here")),
+        });
+    let client = client_over(&transport);
     let started = Instant::now();
     let seen = ended(collected(
         client.yield_.delegate(generation(Some(4000)), None),
@@ -908,5 +981,8 @@ async fn a_closed_client_delivers_nothing_and_refuses_what_is_asked_of_it() {
         .add_entity_type("Person")
         .await
         .expect_err("a closed client asks nothing");
-    assert_eq!(refusal.code(), "bus.closed");
+    assert_eq!(
+        refusal.request_failure_code().map(|code| code.as_str()),
+        Some("bus.closed")
+    );
 }

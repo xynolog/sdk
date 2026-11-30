@@ -19,7 +19,7 @@ import { BehaviorSubject } from 'rxjs';
 import {
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
-  XynologError,
+  errorCodeOf,
   accessToken,
   baseUrl,
   faultOf,
@@ -96,10 +96,11 @@ function object(args: Arguments, name: string): Arguments {
 function failure(error: unknown): components['schemas']['ConformanceFailure'] {
   const detail =
     error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  if (!(error instanceof XynologError)) return { detail };
+  const code = errorCodeOf(error);
+  if (code === undefined) return { detail };
   const status = (error as { status?: unknown }).status;
   return {
-    code: error.code,
+    code,
     ...(typeof status === 'number' && status > 0 ? { status } : {}),
     detail,
   };

@@ -86,7 +86,7 @@ withAnswers fixtures answerOverride action = do
         Content.ContentTransport
           ( \_ metadata source progress -> do
               captured <- newEmptyTMVarIO
-              Content.openBody source $ \popper -> do
+              byteSourceOpen source $ \popper -> do
                 let readAll = do chunk <- popper; if Bytes.null chunk then pure Bytes.empty else (chunk <>) <$> readAll
                 readAll >>= atomically . putTMVar captured
               bytes <- atomically (takeTMVar captured)
@@ -365,7 +365,7 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     input <- field "data" args
     text <- field "file" input
     metadata <- case input of Object fields -> decode (Object (KM.delete "file" fields)); _ -> ioError (userError "resource data is not an object")
-    Yield.resource (Client.yield client) metadata (Content.bytesBody (encodeUtf8 text)) >>= void . Running.await
+    Yield.resource (Client.yield client) metadata (Content.bytesSource (encodeUtf8 text)) >>= void . Running.await
   ("yield", "delegate") -> do
     params <- field "params" args
     stall <- optional "stallDeadlineMs" args

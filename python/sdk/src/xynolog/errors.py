@@ -1,13 +1,14 @@
-"""A failure, as this SDK reports one: under a code of `protocol/specs/src/errors/codes.json`.
+"""A failure, as this SDK reports one.
 
-Every failure is a `XynologError`, and each vocabulary of codes has a class of
-its own, so `except BusRequestError` reads as what it catches and a `match`
-over `error.code` is checked to name every code.
+Every failure is a `XynologError`. Each vocabulary of codes in
+`protocol/specs/src/errors/codes.json` has a class of its own, which carries
+its `code`, so `except BusRequestError` reads as what it catches and a `match`
+over `error.code` is checked to name every code. A caller's mistake carries no
+code: `UnknownKbError` is one.
 """
 
-from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from typing import Final, final, override
+from typing import Final, final
 
 from pydantic import JsonValue
 
@@ -33,12 +34,13 @@ __all__ = [
     "SignInError",
     "SpanRefusedError",
     "TransportError",
+    "UnknownKbError",
     "XynologError",
 ]
 
 
-class XynologError(Exception, ABC):
-    """One failure. Its text is for a person; a program reads its `code`."""
+class XynologError(Exception):
+    """One failure. Its text is for a person; a program reads its class, and the `code` of a class that carries one."""
 
     def __init__(self, message: str, *, status: int | None = None, retry_after_ms: int | None = None) -> None:
         super().__init__(message)
@@ -47,11 +49,6 @@ class XynologError(Exception, ABC):
         """The HTTP status, when a server stated one."""
         self.retry_after_ms: Final = retry_after_ms
         """The wait a refusal's `Retry-After` stated, in milliseconds, when it stated one."""
-
-    @property
-    @abstractmethod
-    def code(self) -> str:
-        """Which failure this is, in its vocabulary."""
 
 
 @final
@@ -63,8 +60,8 @@ class TransportError(XynologError):
         self._code: Final = code
 
     @property
-    @override
     def code(self) -> TransportErrorCode:
+        """Which failure this is, in its vocabulary."""
         return self._code
 
     @classmethod
@@ -89,8 +86,8 @@ class BusRequestError(XynologError):
         """What the peer answered on the operation's failure channel, when the peer answered."""
 
     @property
-    @override
     def code(self) -> BusRequestErrorCode:
+        """Which failure this is, in its vocabulary."""
         return self._code
 
     @classmethod
@@ -126,8 +123,8 @@ class JobError(XynologError):
         """
 
     @property
-    @override
     def code(self) -> JobErrorCode:
+        """Which failure this is, in its vocabulary."""
         return self._code
 
 
@@ -144,8 +141,8 @@ class SignInError(XynologError):
         self._code: Final = code
 
     @property
-    @override
     def code(self) -> SignInErrorCode:
+        """Which failure this is, in its vocabulary."""
         return self._code
 
 
@@ -163,8 +160,8 @@ class SessionError(XynologError):
         """The knowledge base the session was with."""
 
     @property
-    @override
     def code(self) -> XynologSessionErrorCode:
+        """Which failure this is, in its vocabulary."""
         return self._code
 
 
@@ -180,8 +177,8 @@ class IdentityUnverifiableError(XynologError):
         self._code: Final = code
 
     @property
-    @override
     def code(self) -> IdentityUnverifiableReason:
+        """Which failure this is, in its vocabulary."""
         return self._code
 
 
@@ -194,6 +191,21 @@ class SpanRefusedError(XynologError):
         self._code: Final = code
 
     @property
-    @override
     def code(self) -> SpanRefusal:
+        """Which failure this is, in its vocabulary."""
         return self._code
+
+
+@final
+class UnknownKbError(XynologError):
+    """A registry was asked to activate a knowledge base it holds no entry of.
+
+    An id is all it was given, and an entry is an address and a session,
+    which only a sign-in brings: it refuses, and changes nothing it holds or
+    keeps. A caller's mistake, so it carries no code.
+    """
+
+    def __init__(self, kb_id: str) -> None:
+        super().__init__(f"The registry holds no knowledge base {kb_id}")
+        self.kb_id: Final = kb_id
+        """The id it was asked to activate."""

@@ -64,12 +64,13 @@ use xynolog::transport::{BoxFuture, Events, Lagged};
 use xynolog::types::CacheState;
 use xynolog::types::{AccessToken, ClaimOptions, SessionEndReason, StoredSession};
 use xynolog::types::{
-    AgentSoftware, Annotation, BeginAuthorizationOptions, DeviceCode, Envelope, FailureClass,
-    HttpEndpoint, HttpEndpointProtocol, JobCompleteCommand, JobProgress, KbEndpoint, KbTarget,
-    KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter, MarkJobFilterParams, Motivation,
-    PendingAuthorization, PrincipalProfileCommand, PutBinaryRequest, QuotedText, TextSpan,
+    AgentSoftware, Annotation, BeginAuthorizationOptions, ByteSource, DeviceCode, Envelope,
+    FailureClass, HttpEndpoint, HttpEndpointProtocol, JobCompleteCommand, JobProgress, KbEndpoint,
+    KbTarget, KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter, MarkJobFilterParams,
+    Motivation, PendingAuthorization, PrincipalProfileCommand, PutBinaryRequest, QuotedText,
+    TextSpan,
 };
-use xynolog::types::{ByteSource, DiscoveryAbsentReason, JobFailure};
+use xynolog::types::{DiscoveryAbsentReason, JobFailure};
 use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
 use xynolog_http_transport::agent::{AgentSignInError, AgentToken};
 use xynolog_http_transport::client::client;
@@ -3576,6 +3577,7 @@ fn message(error: xynolog::errors::XynologError) -> String {
         xynolog::errors::XynologError::Transport(error) => error.message,
         xynolog::errors::XynologError::Job(error) => error.message,
         xynolog::errors::XynologError::Session(error) => error.message,
+        xynolog::errors::XynologError::UnknownKb(error) => error.to_string(),
     }
 }
 
@@ -3593,7 +3595,10 @@ async fn a_refusal_with_no_body_is_worded_as_the_typescript_transport_words_it()
         .await
         .expect_err("the gateway refuses everyone");
 
-    assert_eq!(refused.code(), "unauthorized");
+    assert_eq!(
+        refused.request_failure_code().map(|code| code.as_str()),
+        Some("unauthorized")
+    );
     assert_eq!(message(refused), "HTTP 401: Unauthorized");
 }
 
@@ -3615,7 +3620,10 @@ async fn a_gateway_operation_that_is_never_answered_fails_at_the_deadline_and_is
         "{:?}",
         started.elapsed()
     );
-    assert_eq!(unanswered.code(), "unavailable");
+    assert_eq!(
+        unanswered.request_failure_code().map(|code| code.as_str()),
+        Some("unavailable")
+    );
     assert_eq!(
         message(unanswered),
         "GET /api/users/me got no answer within 30000ms"
@@ -3661,7 +3669,10 @@ async fn a_refusal_whose_body_never_ends_is_the_refusal_with_no_words_at_the_dea
         "{:?}",
         started.elapsed()
     );
-    assert_eq!(refused.code(), "not-found");
+    assert_eq!(
+        refused.request_failure_code().map(|code| code.as_str()),
+        Some("not-found")
+    );
     assert_eq!(message(refused), "HTTP 404: Not Found");
     client.close().await;
 }
@@ -3718,7 +3729,7 @@ async fn a_resources_bytes_that_never_begin_fail_at_the_deadline_and_an_upload_t
             .yield_
             .resource(PutBinaryRequest::new(
                 "A note",
-                ByteSource(Bytes::from_static(b"hello")),
+                ByteSource::from_bytes(Bytes::from_static(b"hello")),
                 "text/plain",
                 "file://a-note.txt",
             ))

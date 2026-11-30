@@ -1,6 +1,7 @@
 using Xynolog.Errors;
 using Xynolog.Identifiers;
 using Xynolog.Namespaces;
+using Xynolog.Protocol;
 using Xynolog.Types;
 
 namespace Xynolog;
@@ -169,10 +170,13 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
         }
     }
 
+    // An ask that failed with a code the follow rule names, or one given up, is asked again at the next poll; one that
+    // failed with any other ends the follower with its error, and the job is not cancelled.
     private async Task<JobStatusResponse?> PollAsync(JobId job, CancellationToken cancellation)
     {
         try { return await jobs.StatusAsync(job, cancellation).ConfigureAwait(Spawning.Captures); }
-        catch (Exception error) when (error is BusRequestError or TransportError or OperationCanceledException)
+        catch (Exception error) when (error is OperationCanceledException ||
+            (error is IRequestFailure failure && ProtocolFacts.RetryFollow(failure.RequestFailureCode)))
         {
             return null;
         }

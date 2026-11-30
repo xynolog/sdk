@@ -51,7 +51,7 @@ client comes to be signed in.
 ```python
 from xynolog.client import XynologClient
 from xynolog.identifiers import ResourceId
-from xynolog.transport import Transport
+from xynolog.transport import Transport, byte_source_of
 from xynolog.types import GenerationJobParams, JobDeclined, LinkingJobParams, PutBinaryRequest
 
 
@@ -60,7 +60,7 @@ async def summarize(client: XynologClient[Transport], paper: bytes) -> ResourceI
     created = await client.yield_.resource(
         PutBinaryRequest(
             name="Attention Is All You Need",
-            file=paper,
+            file=byte_source_of(paper),
             format="application/pdf",
             storage_uri="file://papers/attention-is-all-you-need.pdf",
         )
@@ -376,7 +376,7 @@ the client closes.
 from typing import assert_never
 
 from xynolog.client import XynologClient
-from xynolog.errors import XynologError
+from xynolog.errors import BusRequestError, TransportError
 from xynolog.identifiers import ResourceId
 from xynolog.transport import Transport
 from xynolog.types import CacheStateFailed, CacheStatePending, CacheStateReady
@@ -390,7 +390,7 @@ async def watch(client: XynologClient[Transport], resource: ResourceId) -> None:
                     print("asking")
                 case CacheStateReady(value=annotations):
                     print(len(annotations), "annotations")
-                case CacheStateFailed(error=XynologError() as error):  # a state, not a raise: the query lives on
+                case CacheStateFailed(error=BusRequestError() | TransportError() as error):  # a state, not a raise: the query lives on
                     print("failed:", error.code)
                 case CacheStateFailed(error=error):  # whatever else the request failed with
                     print("failed:", error)
@@ -1005,8 +1005,9 @@ async def read(origin: str, token: str, resource: ResourceId) -> None:
 - **The connection's state** (`transport.state`) is a value: what it is now,
   and each thing it becomes. A dropped stream is a state, never an error, and
   opens again by itself.
-- **Failures** are `XynologError`s under the codes of
-  [`protocol/specs/src/errors/codes.json`][codes]. What a server refused is also on
+- **Failures** are `XynologError`s, each class of a vocabulary of
+  [`protocol/specs/src/errors/codes.json`][codes] carrying its code; a caller's
+  mistake, such as `UnknownKbError`, carries none. What a server refused is also on
   `transport.failures()`, whose first reader is given the latest
   `ERRORS_KEPT_FOR_FIRST_READER_COUNT` met before it came, in the order met;
   what is still kept when the transport closes is dropped.
@@ -1036,12 +1037,15 @@ from contextlib import aclosing
 
 from xynolog.http import HttpTransport
 from xynolog.identifiers import ResourceId
+from xynolog.transport import byte_source_of
 from xynolog.types import PutBinaryRequest, UploadProgressFinished, UploadProgressProgress, UploadProgressStarted
 
 
 async def store(transport: HttpTransport, page: bytes) -> ResourceId:
     upload = transport.content.put_binary(
-        PutBinaryRequest(name="A page", file=page, format="text/markdown", storage_uri="file://pages/a.md", entity_types=["Note"])
+        PutBinaryRequest(
+            name="A page", file=byte_source_of(page), format="text/markdown", storage_uri="file://pages/a.md", entity_types=["Note"]
+        )
     )
     async for progress in upload:
         match progress:
@@ -1065,12 +1069,25 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
     return created.resource_id
 ```
 
+- **An upload's bytes are a `ByteSource`**: its `open`, which opens them
+  afresh for each sending, and its `length`, or `None` where it is not
+  known. `byte_source_of` makes one of bytes held whole. A source of your
+  own, such as a file read as it is sent, gives `open` an async generator of
+  bytes, which the transport closes however the sending ends. An upload sent
+  again, after no answer or with a renewed token, opens its source again. A
+  source that cannot be opened, fails as it is read, or gives more or fewer
+  bytes than the length it states ends the upload, unsent and not sent
+  again, with a `TransportError` of code `error` caused by the source's own
+  error. An opening that fails to close changes nothing of how the upload
+  ends: that failure is reported on the failures stream, never raised.
 - **An upload** is awaited for the resource it created and iterated for what
   it reports, each once: its size before any bytes are sent, how much is sent
-  as it goes, and the resource made, once the knowledge base has answered. An
-  upload that fails reports no resource, and raises to its awaiter. Its caller
-  abandons it by cancelling the task that does either: its connection closes,
-  and nothing is reported.
+  as it goes, and the resource made, once the knowledge base has answered.
+  Its size is its source's length, and it states none when its source states
+  none. An upload of no bytes reports that none are sent. An upload that
+  fails reports no resource, and raises to its awaiter. Its caller abandons
+  it by cancelling the task that does either: its connection closes, and
+  nothing is reported.
 - **What is read is what was stored**, byte for byte, with its media type. A
   time or a URI in an answer is the text the gateway sent, and a field it sent
   as null is `None`.

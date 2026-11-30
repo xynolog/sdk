@@ -52,12 +52,23 @@ let refresh_json (r : refresh) =
          Option.Some ("noResponse", (fun b -> `Bool b) r.no_response);
        ])
 
+type follow = { codes : string list }
+
+let follow_json (r : follow) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some
+           ("codes", (fun l -> `List (List.map (fun s -> `String s) l)) r.codes);
+       ])
+
 type t = {
   comment : string;
   boot : boot;
   job : job;
   transport : transport;
   refresh : refresh;
+  follow : follow;
 }
 
 let t_json (r : t) =
@@ -69,6 +80,7 @@ let t_json (r : t) =
          Option.Some ("job", job_json r.job);
          Option.Some ("transport", transport_json r.transport);
          Option.Some ("refresh", refresh_json r.refresh);
+         Option.Some ("follow", follow_json r.follow);
        ])
 
 let table : t =
@@ -84,8 +96,10 @@ let table : t =
         transport's to send again, not this rule's \
         (contract/TRANSPORT-CONTRACT.md). `refresh` retries one of `statuses`, \
         one at or above `statusFrom`, and, as `noResponse` says, an exchange \
-        the issuer did not answer. No rule retries 401: a refused credential \
-        is renewed before any rule is asked.";
+        the issuer did not answer. `follow` is asked only about the code a \
+        job's follower's ask for the job's status failed with, and asks it \
+        again at its next poll when the code is one of `codes`. No rule \
+        retries 401: a refused credential is renewed before any rule is asked.";
      boot = ({ statuses = [ 429; 503; 504 ] } : boot);
      job = ({ statuses = [ 408; 429 ]; status_from = 500 } : job);
      transport =
@@ -98,5 +112,16 @@ let table : t =
      refresh =
        ({ statuses = [ 408; 429 ]; status_from = 500; no_response = true }
          : refresh);
+     follow =
+       ({
+          codes =
+            [
+              "bus.timeout";
+              "bus.peer-unavailable";
+              "rate-limited";
+              "unavailable";
+            ];
+        }
+         : follow);
    }
     : t)

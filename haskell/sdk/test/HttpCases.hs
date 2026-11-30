@@ -3,10 +3,10 @@
 module HttpCases (httpCases) where
 
 import Control.Concurrent (threadDelay)
-import Control.Concurrent.Async (async, cancel, wait)
+import Control.Concurrent.Async (async, cancel, race, wait)
 import Control.Concurrent.STM
-import Control.Exception (bracket, finally, onException, try)
-import Control.Monad (forM_, unless, void)
+import Control.Exception (bracket, bracket_, finally, onException, try)
+import Control.Monad (forM_, forever, unless, void)
 import Data.Aeson (Result (..), Value (..), eitherDecode, eitherDecodeStrict', encode, fromJSON, object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
@@ -14,6 +14,7 @@ import Data.ByteString qualified as Bytes
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Foldable (toList)
 import Data.IORef
+import Data.Int (Int64)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -23,9 +24,13 @@ import Data.UUID.Types qualified as UUID
 import GHC.IO.Handle (hDuplicate, hDuplicateTo)
 import Network.HTTP.Client
 import Network.URI (parseURI, uriAuthority, uriPort, uriRegName)
+import OpenTelemetry.Attributes (lookupAttribute, toAttribute)
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getContext)
+import OpenTelemetry.Processor.Span (FlushResult (..), ShutdownResult (..), SpanProcessor (..))
 import OpenTelemetry.Propagator qualified as Propagator
+import OpenTelemetry.Trace.Core (ImmutableSpan (..), SpanHot (..))
+import OpenTelemetry.Trace.Core qualified as Trace
 import Streaming.Prelude qualified as Stream
 import System.Directory (getTemporaryDirectory, removeFile)
 import System.Environment (lookupEnv, setEnv, unsetEnv)
@@ -48,6 +53,8 @@ import Xynolog.Gateway qualified as Gateway
 import Xynolog.Http qualified as Http
 import Xynolog.Http.Routes qualified as Routes
 import Xynolog.Identity qualified as Principal
+import Xynolog.Internal.Generated.TelemetryKeys (attributeContentSizeBytes)
+import Xynolog.Internal.Generated.TelemetryNames (spanContentPut)
 import Xynolog.Registry.Identity qualified as Identity
 import Xynolog.Retry qualified as Retry
 import Xynolog.StateValue qualified as State
@@ -283,7 +290,7 @@ httpCases root fixtures = do
                     resourceUploadMetadataCloneToken = Just "credential-not-for-bus-log"
                   }
               bytes = encodeUtf8 "complete upload λ"
-              source = (Content.bytesBody bytes) {Content.openBody = \consume -> modifyIORef' opens (+ 1) >> Content.openBody (Content.bytesBody bytes) consume}
+              source = ByteSource (Just (fromIntegral (Bytes.length bytes))) (\consume -> modifyIORef' opens (+ 1) >> byteSourceOpen (Content.bytesSource bytes) consume)
           uploaded <- Content.putBinary contents Nothing metadata source (\value -> modifyIORef' progress (++ [value]))
           require "upload response changed" (uploaded == fromFixture "CreateResourceResponse")
           readIORef opens >>= require "renewal did not reopen the complete upload" . (== 2)
@@ -329,9 +336,133 @@ httpCases root fixtures = do
           let explicitUploads = drop 4 (values "uploads" afterExplicitUpload)
           require "explicit upload inherited or retried a credential" (map (field "token") explicitUploads == [Just (String "Bearer content-override"), Just (String "Bearer refused-content-override")])
           Content.getBinary contents Nothing resource >>= require "explicit refusal quarantined the held credential" . (\value -> binaryValue (resourceRepresentationData value) == encodeUtf8 "hello λ")
-          let invalidSource = (Content.bytesBody bytes) {Content.bodyLength = Just (-1)}
+          let invalidSource = ByteSource (Just (-1)) (byteSourceOpen (Content.bytesSource bytes))
           invalidUpload <- try (Content.putBinary contents Nothing metadata invalidSource (const (pure ()))) :: IO (Either TransportError CreateResourceResponse)
           require "negative upload size was accepted" (either ((== Code.TransportBadRequest) . transportErrorCode) (const False) invalidUpload)
+          -- protocol's wire cases upload-unsized-progress and upload-unsized-unanswered, held here.
+          unsizedOpens <- newIORef (0 :: Int)
+          unsizedProgress <- newIORef []
+          let unsizedBytes = encodeUtf8 "no length stated, every byte sent"
+              unsized = ByteSource Nothing (\consume -> modifyIORef' unsizedOpens (+ 1) >> byteSourceOpen (Content.bytesSource unsizedBytes) consume)
+              unsizedUploads = filter ((== Just (Bool False)) . field "sized") . values "uploads"
+              whole value = case field "parts" value of Just (Object fields) -> KM.lookup "file" fields == Just (String "no length stated, every byte sent"); _ -> False
+          Content.putBinary contents Nothing metadata unsized (\value -> modifyIORef' unsizedProgress (++ [value])) >>= require "unsized upload returned another resource" . (== uploaded)
+          unsizedNotices <- readIORef unsizedProgress
+          let unsizedSent = [done | UploadProgress done _ <- unsizedNotices]
+          require "an unsized upload stated a total" (all (\notice -> case notice of UploadStarted stated -> stated == Nothing; UploadProgress _ stated -> stated == Nothing; UploadFinished _ -> True) unsizedNotices)
+          require "an unsized upload's progress decreased" (and (zipWith (<=) unsizedSent (drop 1 unsizedSent)))
+          require "an unsized upload's progress did not reach all of it" (drop (length unsizedSent - 1) unsizedSent == [fromIntegral (Bytes.length unsizedBytes)])
+          require "an unsized upload did not end with its resource" (drop (length unsizedNotices - 1) unsizedNotices == [UploadFinished (createResourceResponseResourceId uploaded)])
+          readIORef unsizedOpens >>= require "an unsized upload was not opened once" . (== 1)
+          sentUnsized <- unsizedUploads <$> readState peer
+          require "an unsized upload stated a length or lost bytes" (length sentUnsized == 1 && all whole sentUnsized)
+          postControl peer "/test/config" (object ["uploadsUnanswered" .= (1 :: Int)])
+          unansweredBegan <- readTVarIO clock
+          resent <- async (Content.putBinary contents Nothing metadata unsized (const (pure ())))
+          let resendAt = unansweredBegan + Timing.requestRetryPauseMs * 1000000
+          waitForDeadline waits resendAt
+          atomically (writeTVar clock resendAt)
+          wait resent >>= require "a resent unsized upload returned another resource" . (== uploaded)
+          readIORef unsizedOpens >>= require "an unanswered unsized upload was not opened again" . (== 3)
+          resentUnsized <- drop 1 . unsizedUploads <$> readState peer
+          case resentUnsized of
+            [first, second] -> require "a resent unsized upload changed its key or lost bytes" (field "key" first == field "key" second && all whole resentUnsized)
+            _ -> ioError (userError "an unanswered unsized upload was not sent exactly twice")
+          -- Each opening of a source is released: on success, on its failure, on the network's, on cancel.
+          let counted opened released inner = ByteSource (byteSourceLength inner) (\consume -> atomicModifyIORef' opened (\n -> (n + 1, ())) >> (byteSourceOpen inner consume `finally` atomicModifyIORef' released (\n -> (n + 1, ()))))
+              openings what opened released expected = do
+                readIORef opened >>= require (what ++ " was not opened " ++ show expected ++ " times") . (== (expected :: Int))
+                readIORef released >>= require (what ++ " was not released each time it was opened") . (== expected)
+          -- An empty source reports its start and then 0 bytes; an unsized upload's span states no size.
+          spans <- newIORef []
+          let recording =
+                SpanProcessor
+                  { spanProcessorOnStart = \_ _ -> pure (),
+                    spanProcessorOnEnd = \ended -> readIORef (spanHot ended) >>= \hot -> atomicModifyIORef' spans (\held -> (held ++ [hot], ())),
+                    spanProcessorShutdown = pure ShutdownSuccess,
+                    spanProcessorForceFlush = pure FlushSuccess
+                  }
+              emptyUpload what empty expected = do
+                opened <- newIORef 0
+                released <- newIORef 0
+                reported <- newIORef []
+                Content.putBinary contents Nothing metadata (counted opened released empty) (\value -> modifyIORef' reported (++ [value])) >>= require (what ++ " returned another resource") . (== uploaded)
+                readIORef reported >>= require (what ++ " did not report its start and then 0 bytes") . (== expected)
+                openings what opened released 1
+          ambient <- Trace.getGlobalTracerProvider
+          recorder <- Trace.createTracerProvider [recording] Trace.emptyTracerProviderOptions
+          bracket_ (Trace.setGlobalTracerProvider recorder) (Trace.setGlobalTracerProvider ambient) $ do
+            emptyUpload "an empty sized upload" (Content.bytesSource Bytes.empty) [UploadStarted (Just 0), UploadProgress 0 (Just 0), UploadFinished (createResourceResponseResourceId uploaded)]
+            emptyUpload "an empty unsized upload" (ByteSource Nothing (byteSourceOpen (Content.bytesSource Bytes.empty))) [UploadStarted Nothing, UploadProgress 0 Nothing, UploadFinished (createResourceResponseResourceId uploaded)]
+          puts <- filter ((== spanContentPut) . hotName) <$> readIORef spans
+          require "an upload's span stated a size its source does not state" (map (\hot -> lookupAttribute (hotAttributes hot) attributeContentSizeBytes) puts == [Just (toAttribute (0 :: Int64)), Nothing])
+          -- A source that fails ends its upload as error, in its own words, and is not retried.
+          let sourceFails what failing said = do
+                opened <- newIORef 0
+                released <- newIORef 0
+                outcome <- timeout 10000000 (try (Content.putBinary contents Nothing metadata (counted opened released failing) (const (pure ()))))
+                problem <- case outcome of
+                  Nothing -> ioError (userError (what ++ " was retried"))
+                  Just (Right _) -> ioError (userError (what ++ " was uploaded"))
+                  Just (Left problem) -> pure problem
+                require
+                  (what ++ " did not end as the source's error: " ++ show problem)
+                  (transportErrorCode problem == Code.TransportError && httpStatus problem == Nothing && Text.isPrefixOf "Upload source failed: " (transportErrorMessage problem) && Text.isInfixOf said (transportErrorMessage problem))
+                openings what opened released 1
+                pure problem
+              stated = fromIntegral (Bytes.length bytes)
+          Transport.errors (Client.transport client) $ \failures -> do
+            problem <- sourceFails "a source whose read fails" (ByteSource (Just stated) (\consume -> consume (ioError (userError "the disk failed")))) "the disk failed"
+            noticed <- Stream.toList_ (Stream.take 1 failures)
+            require "a source's failure was not reported as a transport failure" (noticed == [problem])
+          void (sourceFails "a source that cannot be opened" (ByteSource (Just stated) (\_ -> ioError (userError "the file is gone"))) "the file is gone")
+          void (sourceFails "a source shorter than its stated length" (ByteSource (Just (stated + 5)) (byteSourceOpen (Content.bytesSource bytes))) "fewer bytes")
+          void (sourceFails "a source longer than its stated length" (ByteSource (Just (stated - 5)) (byteSourceOpen (Content.bytesSource bytes))) "more bytes")
+          -- A release that fails never changes the upload's outcome: it is reported as the source's error.
+          Transport.errors (Client.transport client) $ \failures -> do
+            let releaseFails = ByteSource (Just stated) (\consume -> byteSourceOpen (Content.bytesSource bytes) consume >> ioError (userError "the handle would not close"))
+            Content.putBinary contents Nothing metadata releaseFails (const (pure ())) >>= require "an upload whose source's release failed did not resolve with its resource" . (== uploaded)
+            noticed <- Stream.toList_ (Stream.take 1 failures)
+            require
+              ("a failed release was not reported as the source's error: " ++ show noticed)
+              (map transportErrorCode noticed == [Code.TransportError] && all (Text.isInfixOf "the handle would not close" . transportErrorMessage) noticed)
+          Transport.errors (Client.transport client) $ \failures -> do
+            let bothFail = ByteSource (Just stated) (\consume -> consume (ioError (userError "the disk failed")) `finally` ioError (userError "the handle would not close"))
+            outcome <- timeout 10000000 (try (Content.putBinary contents Nothing metadata bothFail (const (pure ()))))
+            problem <- case outcome of
+              Just (Left problem) -> pure problem
+              _ -> ioError (userError "a source whose read and release failed did not end with its read's failure")
+            require
+              ("a failed release replaced the failure that ended the sending: " ++ show problem)
+              (transportErrorCode problem == Code.TransportError && Text.isInfixOf "the disk failed" (transportErrorMessage problem))
+            noticed <- Stream.toList_ (Stream.take 2 failures)
+            require
+              ("a failed release on a failure path was not reported beside the failure: " ++ show noticed)
+              (any (Text.isInfixOf "the handle would not close" . transportErrorMessage) noticed && problem `elem` noticed)
+          -- The network failing mid-body is retried once, then unavailable.
+          postControl peer "/test/config" (object ["uploadsCut" .= (2 :: Int)])
+          cutOpened <- newIORef 0
+          cutReleased <- newIORef 0
+          let piece = Bytes.replicate 262144 120
+              large = ByteSource (Just (64 * fromIntegral (Bytes.length piece))) $ \consume -> do
+                left <- newIORef (64 :: Int)
+                consume (atomicModifyIORef' left (\n -> (n - 1, if n > 0 then piece else Bytes.empty)))
+          cutBegan <- readTVarIO clock
+          cutUpload <- async (try (Content.putBinary contents Nothing metadata (counted cutOpened cutReleased large) (const (pure ()))) :: IO (Either TransportError CreateResourceResponse))
+          let cutRetryAt = cutBegan + Timing.requestRetryPauseMs * 1000000
+          race (waitForDeadline waits cutRetryAt) (wait cutUpload) >>= either pure (\outcome -> ioError (userError ("a network failure mid-body was not retried: " ++ show outcome)))
+          atomically (writeTVar clock cutRetryAt)
+          wait cutUpload >>= require "a network failure mid-body did not end unavailable after its one retry" . either ((== Code.TransportUnavailable) . transportErrorCode) (const False)
+          openings "an upload the network failed mid-body" cutOpened cutReleased 2
+          -- Cancelled mid-body, the opening is released.
+          stalledOpened <- newIORef 0
+          stalledReleased <- newIORef 0
+          inBody <- newEmptyTMVarIO
+          let stalled = ByteSource (Just 8) (\consume -> consume (atomically (putTMVar inBody ()) >> forever (threadDelay 1000000)))
+          stalledUpload <- async (Content.putBinary contents Nothing metadata (counted stalledOpened stalledReleased stalled) (const (pure ())))
+          atomically (takeTMVar inBody)
+          cancel stalledUpload
+          openings "an upload cancelled mid-body" stalledOpened stalledReleased 1
           malformed <- either (ioError . userError) pure (mkResourceId "malformed")
           malformedAnswer <- try (Content.getResourceGraph contents Nothing malformed) :: IO (Either TransportError GetResourceResponse)
           require "malformed HTTP JSON was accepted" (either ((== Code.TransportError) . transportErrorCode) (const False) malformedAnswer)

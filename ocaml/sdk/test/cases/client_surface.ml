@@ -9588,10 +9588,14 @@ let table : t =
                under which keys. Sessions are built by a factory it is given; \
                one over HTTP reaches a knowledge base at its gateway. A \
                person's sign-in by a page redirect lands on the entry for the \
-               knowledge base that answered. The registry is the one reader of \
-               each session's errors, from the first thing the session said: \
-               each of the session's own it says on its own errors; a refusal \
-               for lack of permission is said through the session's signals; a \
+               knowledge base that answered. It activates only a knowledge \
+               base it holds an entry of, and refuses any other id with the \
+               SDK's own error, which names it, changing nothing it holds or \
+               keeps (session/registry-cases.json's `activations`): only a \
+               sign-in adds an entry. The registry is the one reader of each \
+               session's errors, from the first thing the session said: each \
+               of the session's own it says on its own errors; a refusal for \
+               lack of permission is said through the session's signals; a \
                refusal for want of a valid token, and a failure of its \
                transport for any other reason, it does nothing with. It renews \
                no session: the transport that met such a refusal renews the \

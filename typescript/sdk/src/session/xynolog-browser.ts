@@ -77,7 +77,7 @@ import { kbRead } from './knowledge-base';
 import { applyTabChecks, sortOpenResources } from './open-resource';
 import { XynologSession } from './xynolog-session';
 import { createSessionSignals, type SessionSignals } from './session-signals';
-import { XynologSessionError } from './errors';
+import { UnknownKbError, XynologSessionError } from './errors';
 import type { SessionStorage } from './session-storage';
 import type { SessionFactory } from './session-factory';
 
@@ -525,7 +525,9 @@ export class XynologBrowser {
   }
 
   /**
-   * Switch the active KB. Follows this disposal contract:
+   * Switch the active KB, one the registry holds an entry of: any other id is
+   * refused with `UnknownKbError`, and nothing it holds or keeps changes.
+   * Follows this disposal contract:
    *   1. Synchronously announce the new id on `activeKbId$` and null out
    *      `activeSession$` so views see a safe empty state first.
    *   2. End the session that was live, and its client. It is ended whether
@@ -542,6 +544,7 @@ export class XynologBrowser {
    */
   async setActiveKb(id: string | null): Promise<void> {
     if (this.disposed) return;
+    if (id !== null) this.refuseUnregistered(id);
 
     const prevId = this.activeKbId$.getValue();
     const prevSession = this.activeSession$.getValue();
@@ -677,10 +680,12 @@ export class XynologBrowser {
    * one and (re)activate the session, which picks the new tokens up from
    * storage. A new sign-in saved over one forgets the person it named: if
    * the KB is active its session is closed first, and only then is what was
-   * kept for that person deleted.
+   * kept for that person deleted. An id the registry holds no entry of is
+   * refused with `UnknownKbError` before anything is saved.
    */
   async signIn(id: string, session: StoredSession): Promise<void> {
     if (this.disposed) return;
+    this.refuseUnregistered(id);
     this.closeThenForget(id, swapStoredSession(this.storage, id, session));
     await this.setActiveKb(id);
   }
@@ -1083,6 +1088,12 @@ export class XynologBrowser {
     if (this.disposed) return;
     saveKnowledgeBases(this.storage, kbs);
     this.kbs$.next(kbs);
+  }
+
+  /** Refuse `id` with `UnknownKbError` when the registry holds no entry of it: what activates it activates only one it holds. */
+  private refuseUnregistered(id: string): void {
+    if (!this.kbs$.getValue().some((kb) => kb.id === id))
+      throw new UnknownKbError(id);
   }
 
   /** Keep which KB is active, then show it. A write the storage refuses throws, and shows nothing. */

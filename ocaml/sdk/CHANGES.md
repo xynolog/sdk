@@ -90,6 +90,79 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Protocol is pinned at protocol#134:
+  - `Error_codes.Request_failure_code` (a `Bus_request.t` or a `Transport.t`)
+    is why a request failed, and `Error_codes.Delegation_failure_code` (one
+    of those, or a `Job.t`) is why a delegated job's follower ended without
+    its result. Each `t` is a closed polymorphic variant with a tag per
+    vocabulary, carrying its code (`` `Bus_request Bus_request.Timeout ``),
+    and each has `code` and `of_code`. A request's code is a delegation's by
+    coercion (`:>`).
+  - **Breaking:** they replace the SDK's own sums. `Http_wire.request_code`
+    (`Bus | Transport`) and its function are gone: `Records.Cache_state`'s
+    `Failed`, `Request_failure.t`'s `code`, `Live_query`'s and
+    `Cache_state`'s loads and `Client.fresh` carry a `Request_failure_code.t`.
+    `Delegation.failure_code` (`Job | Request`) and its function are gone:
+    `Delegation.failure`'s `code` is a `Delegation_failure_code.t`.
+  - `Retry.Follow`, the table's `follow` rule, is asked about the code a
+    follower's ask for its job's status failed with
+    (`Retry.retryable Follow ~code ()`).
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at its next `job_status_poll_ms` only when `follow` names the code
+    (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`, `unavailable`).
+    Any other failure ends `Mark.delegate` and `Yield.delegate` with that
+    code and the failure's words, and the job is not cancelled. It used to ask again after any
+    failure.
+  - **Breaking:** `Retry.rule` has the constructor `Follow`, so a match on it
+    names one more.
+  - **Breaking:** `Registry.activate` refuses an id the registry holds no
+    entry of with `Unknown_kb { kb_id }`, which names the id and has no code,
+    and changes nothing it holds or keeps: it no longer overtakes an
+    activation in flight. `Unknown_kb` used to carry no id.
+  - **Breaking:** `Registry.Id_conflict` is gone: the id `fresh_id` gives a
+    new entry is taken unchecked, as the other SDKs take theirs.
+  - **Breaking:** `Records.Browse_files_response` and
+    `Models.browse_files_response` are gone, as `BrowseFilesResponse` is from
+    Protocol. `Records.Browse_directory_result_response` now refuses a member
+    its schema does not state.
+  - **Breaking:** `Records.Browse_panel_open_event` has the member
+    `anchor_rect`, an optional `Records.Anchor_rect.t`, so a record literal of
+    it states one.
+  - **Breaking:** an upload's bytes are a `Records.Byte_source.t`, generated
+    from `client/types/ByteSource.json`: `open_`, which opens them afresh as a
+    stream, and `length`, their length when it is stated.
+    `Records.Put_binary_request.t`'s `file` is one, so `Yield.resource` and
+    `Http_wire.put` take no string, and `Put_binary_request` has no
+    `of_json` or `to_json`. `Byte_source.of_string` is a source of whole
+    bytes. Each sending of an upload, its resend and the one after a renewed
+    credential among them, opens its source afresh and releases that opening
+    (closing it, where it can be closed) when the sending ends, answered,
+    failed or cancelled. An upload whose source states no length is sent with
+    none, chunked, its progress states no `total_bytes`, and its span has no
+    `content.size_bytes`. Its progress counts the source's bytes as they are
+    sent, never the multipart around them, and an empty source reports 0
+    before the upload resolves.
+  - **Breaking:** an upload whose source cannot be opened or read, or gives
+    more or fewer bytes than the length it states, fails with an
+    `Http_wire.failure` of code `Error` whose message says the source failed,
+    reported on the error stream and not sent again. An opening that cannot
+    be released is reported the same way and never raised: the upload ends as
+    its answer, or the failure that ended its sending, says. Before, a source that raised
+    `Eio.Io` was sent again as though the network had failed, and one that
+    raised anything else let that escape. `Http_wire.failure` and
+    `Request_failure.t` have the member `cause`, what the source raised, so a
+    record literal of either states one.
+  - **Breaking:** the `call` that `Client.connect`, `Client_core.connect`,
+    `Http_wire.make`, `Agent` and `Testing.call` take is given the request's
+    body as a stream, opened for that sending, in place of a string, to send
+    as it reads it: the headers carry its Content-Length when its length is
+    stated, and a body of none is sent with no length. It is given no
+    `progress`: the SDK counts an upload's bytes as `call` reads them. The
+    README's adapter hands cohttp-eio the stream, which sends it with the
+    Content-Length its headers carry, and chunked when they carry none, and
+    raises `End_of_file` for cohttp-eio's `Failure "connection closed by
+    peer"`, as the conformance driver's does, so a gateway that hangs up is
+    the network's failure. The conformance driver runs `upload-unsized`.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Worker.claim`
@@ -98,13 +171,10 @@ the coming release's, and gathers its changes as they land.
   `<schema>`'s: " and the first fault as its error. It sends no
   `job:start`, and `Claims.next` hands the job to no one and claims again
   (Protocol's WORKER-CONTRACT R3).
-- **Breaking:** `Http_wire.request_code`, what a request over the bus fails
-  with, is `Request_code.t`, its `Bus` and `Transport` as they were, and
-  `Http_wire.request_code` the function is `Request_code.code`. It sits below
-  `Records`, which names it as the SDK's own error. `Http_wire` keeps neither.
 - **Breaking:** `CacheState` is generated from Protocol's
   `client/types/CacheState.json` as `Records.Cache_state`, `'v t` of
-  `Pending`, `Ready of { value : 'v }` and `Failed of { error : Request_code.t }`:
+  `Pending`, `Ready of { value : 'v }` and
+  `Failed of { error : Error_codes.Request_failure_code.t }`:
   a live query's state, as `Live_query`, `Client.observe` and
   `Cache_state.observe` hand it over. `Live_query.cache_state` is gone, and
   so is its census. It has no JSON form, and no codec.
@@ -129,10 +199,11 @@ the coming release's, and gathers its changes as they land.
   arguments. `Records.Byte_stream.t` is the read-once stream it holds, Eio's
   `Eio.Flow.source_ty Eio.Resource.t`. Neither has a JSON form, or a codec.
 - **Breaking:** a request over the bus fails with `Request_failure.t`: its
-  `Request_code.t`, its `message`, and the `status` the gateway answered with
-  when it answered. A failure the peer answers with keeps its own words, as
-  Protocol's `job:cancel-failed` and every other failure carries them, and a
-  frame refused on the request's reply channels says so in Protocol's words.
+  `Error_codes.Request_failure_code.t`, its `message`, and the `status` the
+  gateway answered with when it answered. A failure the peer answers with
+  keeps its own words, as Protocol's `job:cancel-failed` and every other
+  failure carries them, and a frame refused on the request's reply channels
+  says so in Protocol's words.
   `Client_core.ask`, and every namespace method that is one operation
   (`Job.cancel`, `Job.status`, `Browse.*`, `Mark.*` and the rest), fail with
   it, and so do `Client_core.drive` and `Client_core.content`.
@@ -237,8 +308,9 @@ the coming release's, and gathers its changes as they land.
   `client/types/ResourceRepresentation.json`, `{ data; content_type }`, where
   it answered a pair of the media type and the bytes.
 - `Yield.resource` takes a `Records.Put_binary_request.t`, the record of
-  Protocol's `client/types/PutBinaryRequest.json`, whose `file` holds the
-  bytes, in place of `~fields` and `~bytes`.
+  Protocol's `client/types/PutBinaryRequest.json`, whose `file` is the
+  source of its bytes (protocol#134 above), in place of `~fields` and
+  `~bytes`.
 - `Agent.sign_in` asks the gateway to name the agent once. A gateway that
   does not answer, or answers 503 or 401, fails the sign-in at once, after
   one grant and one `GET /api/users/me`. It no longer asks again after
@@ -281,8 +353,9 @@ the coming release's, and gathers its changes as they land.
   `client/types/ResourceRepresentation.json`, `{ data; content_type }`, where
   it answered a pair of the media type and the bytes.
 - `Yield.resource` takes a `Records.Put_binary_request.t`, the record of
-  Protocol's `client/types/PutBinaryRequest.json`, whose `file` holds the
-  bytes, in place of `~fields` and `~bytes`.
+  Protocol's `client/types/PutBinaryRequest.json`, whose `file` is the
+  source of its bytes (protocol#134 above), in place of `~fields` and
+  `~bytes`.
 - `Agent.sign_in` asks the gateway to name the agent once. A gateway that
   does not answer, or answers 503 or 401, fails the sign-in at once, after
   one grant and one `GET /api/users/me`. It no longer asks again after
@@ -368,22 +441,17 @@ the coming release's, and gathers its changes as they land.
   `Error_codes` holds `t`, `code` (its text) and `of_code` (the constructor a
   text is), and no string constants. `Oauth.error`, `Http_wire.failure`,
   `Client.session_error` and `Worker.commit`'s error carry their
-  vocabulary's `t`. A holder of codes of more than one vocabulary carries a
-  sum: `Http_wire.request_code` (`Bus | Transport`) for a live query's and
-  `Cache_state`'s loads and states, `Client.fresh`, `Client.Refused`,
-  `Worker.Refused` and `Claims.refused`; `Delegation.failure_code`
-  (`Job | Request`) for a delegation's failure;
-  `Registry.identity_unverifiable_error` (`Kb_identity | Transport`) for
-  `Registry.describe_connection` and
-  `Redirect_sign_in.identity_unverifiable_error`, which was a `string`; and
-  `Registry.sign_in_error` (`Sign_in | Identity | Id_conflict`) for
-  `Registry.record_sign_in` and `Registry.complete_sign_in`, whose
-  `describe` refuses with a `Kb_identity.t`.
+  vocabulary's `t`. A holder of codes of more than one vocabulary carries the
+  code type Protocol states for it (protocol#134, below).
+  `Registry.describe_connection` refuses with a `Kb_identity.t`, and
+  `Registry.sign_in_error` (`Sign_in | Identity`) is why
+  `Registry.record_sign_in` and `Registry.complete_sign_in` recorded no
+  sign-in; `complete_sign_in`'s `describe` refuses with a `Kb_identity.t`.
 - A session factory refuses with a `Client.session_error`, where it gave a
   `string`, and `Registry.Unavailable` carries it. An activation of a
-  knowledge base the registry does not hold is `Registry.Unknown_kb`, and a
-  sign-in whose id another knowledge base holds is `Id_conflict`, where each
-  was a code Protocol does not state (`kb.not-found`, `kb.id-conflict`).
+  knowledge base the registry does not hold is `Registry.Unknown_kb`
+  (protocol#134, below), where it was `kb.not-found`, a code Protocol does
+  not state.
 - `Sign_in_store.state_directory` takes `~system`, Protocol's
   `Enums.System.t`, where it took `~platform`, the SDK's own `platform`.
 - What discovery reads is the generated records Protocol names, in place of

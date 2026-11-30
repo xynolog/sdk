@@ -2,8 +2,9 @@
    swift/sdk/Sources/Xynolog/Generated/Models.swift declares them: a struct
    with its Codable conformance for an object, an enum for a string
    enumeration or a union, a struct that holds a value of another type for a
-   schema whose value is one (a text, a list, a map, another schema), and a
-   checked struct for an identifier the identifier kinds name. A union
+   schema whose value is one (a text, a list, a map, another schema), a
+   struct of the function that opens them for a source of bytes, and a checked
+   struct for an identifier the identifier kinds name. A union
    states what each member admits ([Typing]'s signatures), and a value is
    decoded as the one member that admits it (UnionSignature.swift). A schema
    within another is declared by the name [Typing] gives it. Where Swift
@@ -311,12 +312,23 @@ and type_of t what (ty : T.ty) =
   | T.Parameter p -> S.Named p.name
   | T.Sdk_error -> S.Any (S.Named "Error")
   | T.Stream -> S.Generic ("Events", [ S.Named "Data" ])
+  | T.Source ->
+      refuse
+        "%s: a source of bytes in place, which only a named schema declares"
+        what
   | T.Any -> json_value
   | T.Nullable inner -> type_of t what inner
   | T.Inline i -> in_place t what i
   | T.Scalar (T.Text { binary = true; _ }) -> S.Named "Data"
   | T.Scalar (T.Text _) -> string_type
-  | T.Scalar (T.Code vocabulary) -> S.Named (snd (Code_names.named vocabulary))
+  | T.Scalar (T.Code [ vocabulary ]) ->
+      S.Named (snd (Code_names.named vocabulary))
+  | T.Scalar (T.Code vocabularies) ->
+      refuse
+        "%s: a code of several vocabularies (%s), which this writer does not \
+         write"
+        what
+        (String.concat ", " vocabularies)
   | T.Scalar (T.Integer _) -> S.Named "Int"
   | T.Scalar T.Number -> S.Named "Double"
   | T.Scalar T.Boolean -> S.Named "Bool"
@@ -401,6 +413,9 @@ and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
       ]
   | T.Empty { rest = T.Open; _ }, None -> alias (dictionary_of json_value)
   | T.Map { key; value }, None -> alias (map_of t n key value)
+  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))), None ->
+      [ several_vocabularies ~modifiers n vocabularies ]
+  | T.Alias T.Source, None -> [ source t ~modifiers n ]
   | T.Alias ty, None -> alias (type_of t n ty)
   | T.Empty { rest; _ }, None ->
       object_ t ~modifiers ~parameters:[] ~wire n [] ~rest
@@ -409,6 +424,53 @@ and declaration t ~modifiers ~parameters ~wire n (form : T.form) composition =
       object_ t ~modifiers ~parameters:[] ~wire n members ~rest
         ~closed:(rest = T.Closed)
   | T.Json, None -> refuse "%s: schema without a type" n
+
+(* A source of bytes: the function that opens them afresh, each opening the
+   SDK's stream of them, and their length where it is stated. It holds a
+   function, so it is Sendable alone. *)
+and source t ~modifiers n =
+  let open_ =
+    S.Function
+      {
+        sendable = true;
+        params = [];
+        async_ = false;
+        throws = false;
+        result = type_of t n T.Stream;
+      }
+  in
+  let length = S.Optional (S.Named "Int64") in
+  let property name type_ =
+    decl [ "public" ]
+      (S.Property { var = true; name; type_ = Some type_; value = None })
+  in
+  let param name type_ = { S.label = None; name; type_; default = None } in
+  decl modifiers
+    (S.Struct
+       {
+         name = n;
+         generics = [];
+         inherits = [ S.Named "Sendable" ];
+         layout = S.Lines;
+         members =
+           [
+             property "open" open_;
+             property "length" length;
+             decl [ "public" ]
+               (S.Init
+                  {
+                    params =
+                      [ param "open" (S.Escaping open_); param "length" length ];
+                    throws = false;
+                    body =
+                      line_block
+                        [
+                          assign (self_ "open") (name "open");
+                          assign (self_ "length") (name "length");
+                        ];
+                  });
+           ];
+       })
 
 (* A struct of [members]. One that is never JSON ([wire]) holds the SDK's
    error or its stream, neither of which is Codable, Equatable or Hashable:
@@ -864,6 +926,158 @@ and union t ~modifiers n (u : T.union) =
                              })
                            variants;
                      };
+                 ];
+             ];
+       })
+
+(* A code of several vocabularies: a case per vocabulary, named after it,
+   that holds that vocabulary's code; made from a code of each, and read and
+   written as the code's text, [code]. The vocabularies share no code, so a
+   text is a code of one of them at most. *)
+and several_vocabularies ~modifiers n vocabularies =
+  let cases =
+    List.map
+      (fun vocabulary ->
+        (enum_case vocabulary, S.Named (snd (Code_names.named vocabulary))))
+      vocabularies
+  in
+  let code = name "code" in
+  let c = name "c" in
+  let text = name "text" in
+  let made (label, type_) =
+    decl [ "public" ]
+      (S.Init
+         {
+           params =
+             [ { label = Some "_"; name = "code"; type_; default = None } ];
+           throws = false;
+           body =
+             inline_block
+               [
+                 assign (name "self") (call (S.Implicit_member label) [ code ]);
+               ];
+         })
+  in
+  let read =
+    List.fold_right
+      (fun (label, type_) else_ ->
+        Some
+          (S.Else_if
+             {
+               conditions =
+                 [
+                   S.Let_bound
+                     ( "code",
+                       labelled (S.Type_value type_) [ arg "rawValue" text ] );
+                 ];
+               body =
+                 line_block
+                   [
+                     assign (name "self")
+                       (call (S.Implicit_member label) [ code ]);
+                   ];
+               else_;
+             }))
+      cases
+      (Some
+         (S.Else
+            (line_block
+               [
+                 S.Throw
+                   (labelled
+                      (member (name "DecodingError") "dataCorruptedError")
+                      [ arg "in" c; arg "debugDescription" (S.String n) ]);
+               ])))
+  in
+  let read =
+    match read with
+    | Some (S.Else_if first) -> S.If first
+    | _ -> refuse "%s: a code of no vocabulary" n
+  in
+  decl modifiers
+    (S.Enum
+       {
+         name = n;
+         generics = [];
+         inherits = schema_value;
+         layout = S.Lines;
+         members =
+           List.map
+             (fun (label, type_) ->
+               decl []
+                 (S.Case
+                    { name = label; value = S.Associated [ (None, type_) ] }))
+             cases
+           @ List.map made cases
+           @ [
+               decl [ "public" ]
+                 (S.Computed
+                    {
+                      name = "code";
+                      type_ = string_type;
+                      body =
+                        line_block
+                          [
+                            S.Switch
+                              {
+                                subject = name "self";
+                                layout = S.Lines;
+                                cases =
+                                  List.map
+                                    (fun (label, _) ->
+                                      {
+                                        S.patterns =
+                                          [
+                                            call (S.Implicit_member label)
+                                              [ S.Bind "code" ];
+                                          ];
+                                        body =
+                                          [
+                                            S.Return
+                                              (Some (member code "rawValue"));
+                                          ];
+                                      })
+                                    cases;
+                              };
+                          ];
+                    });
+               decoding_init
+                 [
+                   S.Let
+                     {
+                       var = false;
+                       name = "c";
+                       type_ = None;
+                       value =
+                         try_
+                           (call
+                              (member (name "decoder") "singleValueContainer")
+                              []);
+                     };
+                   S.Let
+                     {
+                       var = false;
+                       name = "text";
+                       type_ = None;
+                       value =
+                         try_
+                           (call (member c "decode") [ type_self string_type ]);
+                     };
+                   read;
+                 ];
+               encoding_func S.Lines
+                 [
+                   S.Let
+                     {
+                       var = true;
+                       name = "c";
+                       type_ = None;
+                       value =
+                         call
+                           (member (name "encoder") "singleValueContainer")
+                           [];
+                     };
+                   S.Expr (try_ (call (member c "encode") [ code ]));
                  ];
              ];
        })

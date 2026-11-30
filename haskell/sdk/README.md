@@ -274,12 +274,22 @@ getters include `Client.browse`, `Client.gather` and `Client.match`.
 
 HTTP content supports scoped binary streams, buffered binary reads, metadata,
 annotations and anchored text. Uploads take generated `ResourceUploadMetadata`
-and a `ReplayableBody`; `bytesBody` builds a byte source. A source opens again
-when a refused credential is renewed. Its idempotency key stays the same and
-progress never decreases across replay. An upload reports `UploadStarted` with
-the body's size, 0 for a body of unknown length, before any bytes are sent;
-`UploadProgress` as they are sent; and `UploadFinished` with the resource the
-gateway's answer names. One that fails reports no resource. A stream retained
+and a `ByteSource`: its length when it is known (`byteSourceLength`), and
+`byteSourceOpen`, which opens the bytes afresh, from the first, and releases
+what it opened when its callback returns. `Content.bytesSource` makes one of
+whole bytes. Each sending opens the source again, a retry and the resend after
+a renewed credential among them. Its idempotency key stays the same and
+progress never decreases across replay. A source that states no length is sent
+chunked, with no `Content-Length`. An upload reports `UploadStarted` with the
+body's size, none for a source that states no length, before any bytes are
+sent; `UploadProgress` as they are sent, with that size; and `UploadFinished`
+with the resource the gateway's answer names; an empty source reports a progress
+of 0. One that fails reports no resource. A source that cannot be opened, whose
+read fails, or that gives other than the length it states ends the upload with
+a `TransportError` of code `error`, which is not retried and whose message
+carries the source's own error; a failure of the network is retried once. A
+release that fails is reported on `Transport.errors` and never changes the
+upload's outcome. A stream retained
 beyond its callback refuses further reads.
 
 ## Eight verbs
@@ -314,7 +324,11 @@ The first report names the created job. Progress and retryable failures follow;
 the final report carries its completion. A final failure or cancellation raises
 `JobError` with the shared job code. After silence the follower asks for status;
 progress restarts that interval, and a retryable failure parks polling until the
-next attempt speaks. Early frames wait behind creation, and a completion of
+next attempt speaks. A status ask that fails is asked again at the next poll
+only when the retry table's `follow` rule names its code; any other failure
+ends the follower with that `BusRequestError` or `TransportError`, and the job
+is not cancelled. `Delegation.delegationFailureOf` reads the code a follower
+ended with. Early frames wait behind creation, and a completion of
 another verb is refused. Following a job acquires no resource subscription.
 A malformed lifecycle frame produces a `Refused` report with its channel, fault
 path and reason. It neither completes the job nor resets silence or stall time.
@@ -666,7 +680,8 @@ withKnowledgeBases storage http timing wall = bracket
 
 `wall` returns epoch seconds. This example also needs `scientific` in its
 `build-depends`. Observe `Registry.kbs`, `activeKbId`, `activeSession` and
-`activeSignals`, and call `setActiveKb` to select an entry.
+`activeSignals`, and call `setActiveKb` to select an entry. An id the registry
+holds no entry of is refused with `UnknownKbError`, and nothing changes.
 
 ## IDs and protocol types
 
@@ -705,7 +720,7 @@ wait, and the last failure is raised when the budget is exhausted.
 Every `ContentTransport` read and upload takes `Maybe Text` immediately after
 the transport. `Nothing` uses its held credential and normal renewal policy.
 `Just accessToken` makes one explicit-credential attempt; refusal never renews
-or quarantines the held credential. Scoped streams and replayable uploads keep
+or quarantines the held credential. Scoped streams and uploads from a `ByteSource` keep
 the same ownership rules in either mode.
 
 `Xynolog.Transport.newTransport` gives a carrier its input handle and the

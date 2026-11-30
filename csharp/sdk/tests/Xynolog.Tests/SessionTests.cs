@@ -209,7 +209,7 @@ public sealed class SessionTests
         Assert.Null(await session.RefreshAsync(session.State.Token, deadline.Token));
         await using var errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         Assert.True(await errors.MoveNextAsync());
-        Assert.Equal("session.refresh-exhausted", errors.Current.Code);
+        Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
         Assert.Same(failure, errors.Current.InnerException);
         Assert.Equal(original, await kept.HeldAsync(deadline.Token));
     }
@@ -275,7 +275,7 @@ public sealed class SessionTests
         await session.ReadyAsync(deadline.Token);
         Assert.Null(await session.RefreshAsync(session.State.Token, deadline.Token));
         Assert.True(await errors.MoveNextAsync(), "the session's end was not said");
-        Assert.Equal("session.refresh-exhausted", errors.Current.Code);
+        Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
         Assert.Equal([SessionEndReason.Expired], ended.ToArray());
         Assert.Equal(new Session.SessionState(null, null), session.State);
         Assert.Null(await kept.HeldAsync(deadline.Token));
@@ -330,7 +330,7 @@ public sealed class SessionTests
         await using var errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         await session.ReadyAsync(deadline.Token);
         Assert.True(await errors.MoveNextAsync(), "the start's renewal with no answer was not said");
-        Assert.Equal("session.auth-failed", errors.Current.Code);
+        Assert.Equal("session.auth-failed", Coded.Of(errors.Current));
         Assert.Same(kept.Failure, errors.Current.InnerException);
         Assert.Null(session.State.Token);
         foreach (var wait in Backoff().Take(2))
@@ -338,7 +338,7 @@ public sealed class SessionTests
             await clock.WaitForAsync(wait);
             clock.Advance(wait);
             Assert.True(await errors.MoveNextAsync(), "a renewal on the backoff was not said");
-            Assert.Equal("session.refresh-exhausted", errors.Current.Code);
+            Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
             Assert.Same(kept.Failure, errors.Current.InnerException);
         }
         Assert.Equal(stored, await signIn.HeldAsync(deadline.Token));
@@ -365,14 +365,14 @@ public sealed class SessionTests
         await clock.WaitForAsync(due);
         clock.Advance(due);
         Assert.True(await errors.MoveNextAsync(), "the scheduled renewal with no answer was not said");
-        Assert.Equal("session.refresh-exhausted", errors.Current.Code);
+        Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
         Assert.Same(kept.Failure, errors.Current.InnerException);
         foreach (var wait in Backoff().Take(2))
         {
             await clock.WaitForAsync(wait);
             clock.Advance(wait);
             Assert.True(await errors.MoveNextAsync(), "a renewal on the backoff was not said");
-            Assert.Equal("session.refresh-exhausted", errors.Current.Code);
+            Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
         }
         Assert.Equal(stored, await signIn.HeldAsync(deadline.Token));
     }
@@ -405,7 +405,7 @@ public sealed class SessionTests
         Assert.Equal(refused, session.State.Token);
         Assert.Null(await session.RefreshAsync(refused, deadline.Token));
         Assert.True(await errors.MoveNextAsync(), "the renewal with no answer was not said");
-        Assert.Equal("session.refresh-exhausted", errors.Current.Code);
+        Assert.Equal("session.refresh-exhausted", Coded.Of(errors.Current));
         var wait = Backoff().First();
         await clock.WaitForAsync(wait);
         clock.Advance(wait);
@@ -499,7 +499,7 @@ public sealed class SessionTests
             SessionEndReason[] reasons = told.ValueKind == JsonValueKind.Null ? [] : [told.Deserialize<SessionEndReason>()];
             Assert.Equal(reasons, ended.ToArray());
             if (row.GetProperty("error").ValueKind != JsonValueKind.Null)
-                Assert.Equal(row.GetProperty("error").GetString(), (await errorRead.WaitAsync(TimeSpan.FromSeconds(10)))?.Code);
+                Assert.Equal(row.GetProperty("error").GetString(), Coded.Of(await errorRead.WaitAsync(TimeSpan.FromSeconds(10)) ?? throw new InvalidOperationException("the session said no error")));
             else Assert.False(errorRead.IsCompleted);
             if (row.TryGetProperty("then", out var next))
             {

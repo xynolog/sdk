@@ -3,15 +3,8 @@
 type t
 type release = unit -> unit
 
-(** What a delegated job failed with: the job's own code, or the code of a
-    request made to follow it. *)
-type failure_code = Job of Error_codes.Job.t | Request of Request_code.t
-
-val failure_code : failure_code -> string
-(** The code, as protocol/specs/src/errors/codes.json states it. *)
-
 type failure = {
-  code : failure_code;
+  code : Error_codes.Delegation_failure_code.t;
   message : string option;
   failure_class : Enums.Failure_class.t option;
 }

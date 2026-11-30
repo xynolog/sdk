@@ -60,8 +60,8 @@ the coming release's, and gathers its changes as they land.
 - `Xynolog.Discovery.discoveryUrlPath`, where a launcher's discovery document
   is, generated from `client/surface.json`.
 - `PutBinaryRequest`, the type of Protocol's
-  `client/types/PutBinaryRequest.json`. Uploads still take a
-  `ResourceUploadMetadata` and a `ReplayableBody`, so a body of unknown length,
+  `client/types/PutBinaryRequest.json`. Uploads take a
+  `ResourceUploadMetadata` and a `ByteSource`, so a body of unknown length,
   or one larger than memory, is read from its source as it is sent.
 
 ### Changed
@@ -361,6 +361,59 @@ the coming release's, and gathers its changes as they land.
   value is a text, a number, a list or a map already is. Each is `Held` as its
   own schema: a persister of `LastEventIds` holds each stored value to it, a
   key that is no resource's id a fault.
+- Protocol is pinned at protocol#134:
+  - `Xynolog.Types.RequestFailureCode` (a `BusRequestCode` or a
+    `TransportCode`) is why a request failed, and `DelegationFailureCode`
+    (one of those, or a `JobCode`) is why a delegated job's follower ended
+    without its result. Each has a constructor per vocabulary, which converts
+    that vocabulary's code to it (`RequestFailureCodeBusRequest`, …), reads
+    and writes as the code's text, and has the vocabularies' functions
+    (`requestFailureCode`, `parseRequestFailureCode`).
+    `Xynolog.Errors.requestFailureOf` and `Xynolog.Delegation.delegationFailureOf`
+    read them from an exception. Each error keeps its own vocabulary's code.
+  - `RetryRules` requires `follow`, the table's rule that a follower's failed
+    ask for its job's status is asked about.
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at its next `jobStatusPollMs` only when the `follow` rule names the code
+    (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`, `unavailable`).
+    Any other failure ends `Mark.delegate` and `Yield.delegate` with that
+    `BusRequestError` or `TransportError`, and the job is not cancelled. It
+    used to ask again after any bus or transport failure.
+  - **Breaking:** `Retry.RetryRule` has `Follow`, and `Retry.retryable`
+    takes the code a request failed with, a `Maybe RequestFailureCode`, after
+    whether it is keyed.
+  - **Breaking:** `Registry.setActiveKb` and `Registry.signIn` refuse an id
+    the registry holds no entry of with `Xynolog.Errors.UnknownKbError`, which
+    names it (`unknownKbErrorKbId`) and has no code, and change nothing the
+    registry holds or keeps. `setActiveKb` used to store the id as the active
+    one and build no session, and `signIn` kept tokens for it.
+  - **Breaking:** `BrowseFilesResponse` is gone, as it is from Protocol.
+    `Browse.files` gives `BrowseDirectoryResultResponse`, which Protocol now
+    closes.
+  - **Breaking:** `BrowsePanelOpenEvent` carries an optional
+    `browsePanelOpenEventAnchorRect`, so a record built of it states one.
+  - **Breaking:** `ReplayableBody` and `bytesBody` are gone.
+    `Xynolog.Types.ByteSource`, generated from Protocol's
+    `client/types/ByteSource.json`, is what `Content.putBinary` and
+    `Yield.resource` take: `byteSourceLength`, when it is known, and
+    `byteSourceOpen`, which opens the bytes afresh. `Content.bytesSource`
+    makes one of whole bytes. A source that states no length is sent chunked,
+    with no `Content-Length`; its progress states no total and reaches every
+    byte by the time the upload resolves. Every sending opens the source
+    again, a retry after an unanswered send among them. The conformance driver
+    runs `upload-unsized`.
+  - **Breaking:** a source that fails ends its upload with a `TransportError`
+    of code `error`, not retried, whose message begins `Upload source failed:`
+    and carries the source's own error: one that cannot be opened, whose read
+    fails, or that gives more or fewer bytes than the length it states. A
+    length that differs was `bad-request`. A failure of the network stays
+    retried once, then `unavailable`. A source whose release fails never
+    changes the upload's outcome: the failure is reported on
+    `Transport.errors` as `error`, and the upload resolves as the gateway
+    answered, or with the failure that ended its sending.
+  - An empty source reports `UploadProgress` of 0 after `UploadStarted`, and an
+    upload's `content.put` span states `content.size_bytes` only when its
+    source states a length.
 
 ### Removed
 

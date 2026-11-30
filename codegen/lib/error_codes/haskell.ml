@@ -45,17 +45,21 @@ type family = {
 }
 
 let type_of member = words member ^ "Code"
+
+(* The function that gives a code of vocabulary [member] as its text, and
+   the one that reads its text as one. *)
+let text_of member = member ^ "Code"
+let parse_of member = "parse" ^ type_of member
 let type_name f = type_of f.member
 
 (* The bus vocabulary's type, and the constructor of each of its codes. *)
 let bus_type = type_of Table.bus_member
 let bus_constructor = code_constructor Table.bus_member
-let function_name f = f.member ^ "Code"
 
 let declarations f =
-  let typ = type_name f and function_ = function_name f in
+  let typ = type_name f and function_ = text_of f.member in
   let constructor = code_constructor f.member in
-  let parse = "parse" ^ typ in
+  let parse = parse_of f.member in
   [
     H.data typ
       (List.map (fun c -> H.constructor (constructor c)) f.codes)

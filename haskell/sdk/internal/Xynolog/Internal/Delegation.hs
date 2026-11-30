@@ -11,6 +11,7 @@ module Xynolog.Internal.Delegation
     JobEvent (..),
     UploadEvent (..),
     JobError (..),
+    delegationFailureOf,
     deriveStallDeadlineMs,
   )
 where
@@ -20,6 +21,7 @@ import Control.Concurrent.STM
 import Control.Exception (Exception, SomeAsyncException, SomeException, bracket, finally, fromException, mask, throwIO, try)
 import Control.Monad (forever, unless, void, when)
 import Data.Either (isLeft)
+import Data.Foldable (asum)
 import Data.Maybe (fromMaybe)
 import Data.Scientific (Scientific)
 import Data.Text (Text)
@@ -30,11 +32,12 @@ import Xynolog.Bus qualified as Bus
 import Xynolog.Channels hiding (JobComplete)
 import Xynolog.Channels qualified as Channel
 import Xynolog.ErrorCodes qualified as Code
-import Xynolog.Errors (BusRequestError, TransportError (..))
+import Xynolog.Errors (BusRequestError (..), TransportError (..), requestFailureOf)
 import Xynolog.Internal.Bus qualified as Typed
 import Xynolog.Internal.Generated.OperationReports
 import Xynolog.Internal.Generated.TimingSettings qualified as Timing
 import Xynolog.Internal.Lifetime qualified as Lifetime
+import Xynolog.Internal.RetryPolicy qualified as Retry
 import Xynolog.Internal.Running qualified as Running
 import Xynolog.Internal.Transport qualified as Local
 import Xynolog.Timing qualified as Base
@@ -51,6 +54,16 @@ data JobError = JobError
   deriving (Eq, Show)
 
 instance Exception JobError
+
+-- | The code a follower ended with when it ended without its job's result:
+-- how the job ended, or why a request of the follower failed.
+delegationFailureOf :: SomeException -> Maybe DelegationFailureCode
+delegationFailureOf problem =
+  asum
+    [ DelegationFailureCodeJob . jobErrorCode <$> fromException problem,
+      DelegationFailureCodeBusRequest . busRequestErrorCode <$> fromException problem,
+      DelegationFailureCodeTransport . transportErrorCode <$> fromException problem
+    ]
 
 data Verb completion = Verb
   { heard :: JobCompleteCommand -> Maybe completion,
@@ -236,9 +249,11 @@ follow (Follower wire local clock timing lifetime) command verb resource stallMs
               if current /= generation
                 then loop known held
                 else case answer of
+                  -- An ask that failed is asked again at the next poll only
+                  -- when the follow rule names its code; any other ends the
+                  -- follower with it, and the job is left to run.
                   Left problem
-                    | Just (_ :: BusRequestError) <- fromException problem -> loop known held
-                    | Just (_ :: TransportError) <- fromException problem -> loop known held
+                    | Retry.retryable Retry.Follow Nothing Nothing False (requestFailureOf problem) -> loop known held
                     | otherwise -> throwIO problem
                   Right value
                     | Just identity <- known,

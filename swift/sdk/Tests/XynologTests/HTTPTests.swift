@@ -33,6 +33,8 @@ private enum UploadReply: Sendable {
 }
 private struct UploadArrival: Sendable, Equatable {
   let key: String?
+  /// Its `Content-Length`, which an upload whose source states no length has none of.
+  let length: String?
   let body: Data
 }
 /// The replies a test's gateway gives the uploads sent to it, in turn. One past the last is held.
@@ -52,16 +54,18 @@ private final class UploadEndpoint: ChannelInboundHandler {
   typealias OutboundOut = HTTPServerResponsePart
   let script: UploadScript
   var key: String?
+  var length: String?
   var body = Data()
   init(_ script: UploadScript) { self.script = script }
   func channelRead(context: ChannelHandlerContext, data: NIOAny) {
     switch unwrapInboundIn(data) {
     case .head(let head):
       key = head.headers.first(name: "Idempotency-Key")
+      length = head.headers.first(name: "Content-Length")
       body = Data()
     case .body(let chunk): body.append(contentsOf: chunk.readableBytesView)
     case .end:
-      switch script.reply(to: UploadArrival(key: key, body: body)) {
+      switch script.reply(to: UploadArrival(key: key, length: length, body: body)) {
       case nil: break
       case .unanswered: context.close(promise: nil)
       case .answer(let status, let text):
@@ -199,44 +203,220 @@ private func bodyDeadlineAsked(_ clock: AskedClock, at deadline: TestClock.Insta
   }
 }
 
+private let sampleBytes = Data("sent twice, kept once".utf8)
 private let sampleUpload = PutBinaryRequest(
-  name: "Sample", file: ByteSource(Data("sent twice, kept once".utf8)), format: "text/plain",
+  name: "Sample", file: .bytes(sampleBytes), format: "text/plain",
   storageUri: "file://uploads/sample.txt")
-private func uploadSentOnceMore(after first: UploadReply) async throws {
-  let script = UploadScript([first, .answer(202, #"{"resourceId":"uploaded"}"#)])
-  let (created, reported) = try await server(.uploads(script)) { base, http in
+private let sampleLength = Int64(sampleBytes.count)
+private struct SourceBroke: Error, Equatable {}
+/// A source that counts each opening and each opening released. Each opening gives `chunks`, then
+/// ends as `end` says, and states `length`.
+private final class CountedSource: Sendable {
+  enum End: Sendable {
+    case finishing
+    case failing
+    /// Gives nothing more until it is released.
+    case waiting
+  }
+  let openings = Mutex(0)
+  let released = Mutex(Set<Int>())
+  func source(_ chunks: [Data], then end: End, length: Int64?) -> ByteSource {
+    ByteSource(
+      open: { [self] in
+        let opening = openings.withLock { count in
+          count += 1
+          return count
+        }
+        let (stream, continuation) = AsyncThrowingStream<Data, any Error>.makeStream()
+        for chunk in chunks { continuation.yield(chunk) }
+        switch end {
+        case .finishing: continuation.finish()
+        case .failing: continuation.finish(throwing: SourceBroke())
+        case .waiting: break
+        }
+        return Events(
+          stream,
+          stop: { [self] in
+            _ = released.withLock { $0.insert(opening) }
+            continuation.finish()
+          })
+      }, length: length)
+  }
+  var openedAndReleased: (openings: Int, released: Set<Int>) {
+    (openings.withLock { $0 }, released.withLock { $0 })
+  }
+}
+/// An upload of `sampleBytes` from `source`, sent to a gateway that gives `replies` in turn, with
+/// what it reported.
+private func sent(_ replies: [UploadReply], from source: ByteSource) async throws -> (
+  arrivals: [UploadArrival], reported: [UploadProgress]
+) {
+  let script = UploadScript(replies)
+  let reported = try await server(.uploads(script)) { base, http in
     let transport = HttpTransport(
       baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
     defer { transport.dispose() }
     return try await withinTestDeadline {
-      let upload = transport.putBinary(sampleUpload)
+      let upload = transport.putBinary(
+        PutBinaryRequest(
+          name: sampleUpload.name, file: source, format: sampleUpload.format,
+          storageUri: sampleUpload.storageUri))
       var reported: [UploadProgress] = []
       for try await report in upload { reported.append(report) }
-      return (try await upload.completed(), reported)
+      let created = try await upload.completed()
+      #expect(created.resourceId.value == "uploaded")
+      return reported
     }
   }
-  #expect(created.resourceId.value == "uploaded")
-  let arrivals = script.arrivals.value
-  #expect(arrivals.count == 2)
-  #expect(arrivals.first?.key != nil)
-  #expect(arrivals.first == arrivals.last)
-  // Its size once, for both sendings; then what is sent, never going back and ending at the
-  // request's length; then the resource made.
-  let size = try #require(arrivals.last?.body.count)
+  return (script.arrivals.value, reported)
+}
+/// How an upload from `source`, sent to a gateway that gives `replies` in turn, failed, with what
+/// its transport told its listener and what arrived.
+private func failed(_ replies: [UploadReply], from source: ByteSource) async throws -> (
+  failure: TransportError, told: [String], arrivals: [UploadArrival]
+) {
+  let script = UploadScript(replies)
+  let (failure, told) = try await server(.uploads(script)) { base, http in
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+    defer { transport.dispose() }
+    let heard = Heard(listeningTo: transport)
+    do {
+      _ = try await withinTestDeadline {
+        try await transport.putBinary(
+          PutBinaryRequest(
+            name: sampleUpload.name, file: source, format: sampleUpload.format,
+            storageUri: sampleUpload.storageUri)
+        ).completed()
+      }
+    } catch let failure as TransportError {
+      return (failure, heard.all)
+    }
+    throw SpecFailure.shape("The upload succeeded")
+  }
+  return (failure, told, script.arrivals.value)
+}
+/// Its start first, stating `total`; then the source's bytes sent, never going back, ending at
+/// `size`, each stating `total`; then the resource made.
+private func expectReported(_ reported: [UploadProgress], size: Int, total: Int?) throws {
   guard case .started(let started)? = reported.first,
     case .finished(let finished)? = reported.last
   else { throw SpecFailure.shape("An upload reports its start first and its end last") }
-  #expect(started.totalBytes == size)
+  #expect(started.totalBytes == total)
   #expect(finished.resourceId.value == "uploaded")
   let sent = try reported.dropFirst().dropLast().map { report in
     guard case .progress(let progress) = report else {
       throw SpecFailure.shape("An upload reports only progress between its start and its end")
     }
-    #expect(progress.totalBytes == size)
+    #expect(progress.totalBytes == total)
     return progress.bytesUploaded
   }
   #expect(sent == Array(Set(sent)).sorted())
   #expect(sent.last == size)
+}
+private func uploadSentOnceMore(after first: UploadReply, statingLength: Bool) async throws {
+  let counted = CountedSource()
+  let (arrivals, reported) = try await sent(
+    [first, .answer(202, #"{"resourceId":"uploaded"}"#)],
+    from: counted.source(
+      [sampleBytes], then: .finishing, length: statingLength ? sampleLength : nil))
+  #expect(arrivals.count == 2)
+  #expect(arrivals.first?.key != nil)
+  #expect(arrivals.first == arrivals.last)
+  // Each sending opened the source afresh, had every byte, and released what it opened.
+  #expect(counted.openedAndReleased == (2, [1, 2]))
+  let size = try #require(arrivals.last?.body.count)
+  #expect(arrivals.last?.body.range(of: sampleBytes) != nil)
+  #expect(arrivals.last?.length == (statingLength ? String(size) : nil))
+  try expectReported(
+    reported, size: sampleBytes.count, total: statingLength ? sampleBytes.count : nil)
+}
+@Test func anUploadThatSucceedsReportsItsSourcesBytesAndReleasesWhatItOpened() async throws {
+  let counted = CountedSource()
+  let (arrivals, reported) = try await sent(
+    [.answer(202, #"{"resourceId":"uploaded"}"#)],
+    from: counted.source([sampleBytes], then: .finishing, length: sampleLength))
+  let arrival = try #require(arrivals.first)
+  #expect(arrivals.count == 1)
+  // The request carries more than the source's bytes; what is reported is the source's alone.
+  #expect(arrival.length == String(arrival.body.count))
+  #expect(arrival.body.count > sampleBytes.count)
+  #expect(counted.openedAndReleased == (1, [1]))
+  try expectReported(reported, size: sampleBytes.count, total: sampleBytes.count)
+}
+@Test(arguments: [true, false])
+func anEmptySourceReportsItsStartThenNoBytesSent(statingLength: Bool) async throws {
+  let empty = ByteSource.bytes(Data())
+  let (_, reported) = try await sent(
+    [.answer(202, #"{"resourceId":"uploaded"}"#)],
+    from: statingLength ? empty : ByteSource(open: empty.open, length: nil))
+  let total = statingLength ? 0 : nil
+  #expect(
+    reported == [
+      .started(UploadProgressStarted(totalBytes: total)),
+      .progress(UploadProgressProgress(bytesUploaded: 0, totalBytes: total)),
+      .finished(UploadProgressFinished(resourceId: try ResourceId("uploaded"))),
+    ])
+}
+enum BrokenSource: Sendable, CaseIterable {
+  case failingMidRead, givingFewerBytesThanItStates, givingMoreBytesThanItStates
+}
+@Test(arguments: BrokenSource.allCases)
+func aSourceThatFailsEndsItsUploadUnsentAgainAndReleasesWhatItOpened(
+  _ broken: BrokenSource
+) async throws {
+  let counted = CountedSource()
+  let source =
+    switch broken {
+    case .failingMidRead: counted.source([sampleBytes], then: .failing, length: sampleLength * 2)
+    case .givingFewerBytesThanItStates:
+      counted.source([sampleBytes], then: .finishing, length: sampleLength + 1)
+    case .givingMoreBytesThanItStates:
+      counted.source([sampleBytes], then: .finishing, length: sampleLength - 1)
+    }
+  let (failure, told, arrivals) = try await failed(
+    [.answer(202, #"{"resourceId":"uploaded"}"#)], from: source)
+  #expect(failure.reason == .error)
+  #expect(failure.description.hasPrefix("The upload's source failed: "))
+  #expect((failure.cause as? SourceBroke) == (broken == .failingMidRead ? SourceBroke() : nil))
+  #expect(told == ["\(failure)"])
+  #expect(arrivals.isEmpty)
+  #expect(counted.openedAndReleased == (1, [1]))
+}
+@Test func anUploadTheNetworkFailsTwiceIsUnavailableAndReleasesEachOpening() async throws {
+  let counted = CountedSource()
+  let (failure, told, arrivals) = try await failed(
+    [.unanswered, .unanswered],
+    from: counted.source([sampleBytes], then: .finishing, length: sampleLength))
+  #expect(failure.reason == .unavailable)
+  #expect(told == ["\(failure)"])
+  #expect(arrivals.count == 2)
+  #expect(counted.openedAndReleased == (2, [1, 2]))
+}
+@Test func anUploadCancelledMidBodyReleasesWhatItOpened() async throws {
+  let counted = CountedSource()
+  let script = UploadScript([])
+  try await server(.uploads(script)) { base, http in
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+    defer { transport.dispose() }
+    let upload = transport.putBinary(
+      PutBinaryRequest(
+        name: sampleUpload.name, file: counted.source([sampleBytes], then: .waiting, length: nil),
+        format: sampleUpload.format, storageUri: sampleUpload.storageUri))
+    try await withinTestDeadline {
+      for try await report in upload {
+        if case .progress(let progress) = report, progress.bytesUploaded > 0 { return }
+      }
+    }
+    upload.dispose()
+    do {
+      _ = try await withinTestDeadline { try await upload.completed() }
+      Issue.record("A cancelled upload succeeded")
+    } catch is CancellationError {}
+  }
+  #expect(script.arrivals.value.isEmpty)
+  #expect(counted.openedAndReleased == (1, [1]))
 }
 @Test func aRequestOutsideATransportWaitsItsCallersDeadline() async throws {
   try await server(.answering(.noHeaders)) { base, http in
@@ -277,10 +457,28 @@ private func uploadSentOnceMore(after first: UploadReply) async throws {
   }
 }
 @Test func anUploadAnswered503IsSentOnceMoreWithItsKeyAndBytes() async throws {
-  try await uploadSentOnceMore(after: .answer(503, #"{"error":"Unavailable"}"#))
+  try await uploadSentOnceMore(
+    after: .answer(503, #"{"error":"Unavailable"}"#), statingLength: true)
 }
 @Test func anUploadThatGotNoAnswerIsSentOnceMoreWithItsKeyAndBytes() async throws {
-  try await uploadSentOnceMore(after: .unanswered)
+  try await uploadSentOnceMore(after: .unanswered, statingLength: true)
+}
+/// `sdk/wire/upload-unsized-unanswered`.
+@Test func anUploadWhoseSourceStatesNoLengthOpensItAgainWhenSentOnceMore() async throws {
+  try await uploadSentOnceMore(after: .unanswered, statingLength: false)
+}
+/// `sdk/wire/upload-unsized-progress`.
+@Test func anUploadWhoseSourceStatesNoLengthReportsNoSizeAndSendsEveryByte() async throws {
+  let counted = CountedSource()
+  let (arrivals, reported) = try await sent(
+    [.answer(202, #"{"resourceId":"uploaded"}"#)],
+    from: counted.source([sampleBytes], then: .finishing, length: nil))
+  let arrival = try #require(arrivals.first)
+  #expect(arrivals.count == 1)
+  #expect(arrival.length == nil)
+  #expect(arrival.body.range(of: sampleBytes) != nil)
+  #expect(counted.openedAndReleased == (1, [1]))
+  try expectReported(reported, size: sampleBytes.count, total: nil)
 }
 @Test(arguments: [400, 422])
 func aRefusedUploadIsNotSentAgain(status: Int) async throws {

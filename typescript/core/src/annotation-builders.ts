@@ -52,10 +52,11 @@ type TextQuoteSelector = components['schemas']['TextQuoteSelector'];
  * codes are generated from.
  */
 export class SpanRefusedError extends XynologError {
-  declare code: SpanRefusal;
-
-  constructor(message: string, code: SpanRefusal) {
-    super(message, code);
+  constructor(
+    message: string,
+    public readonly code: SpanRefusal,
+  ) {
+    super(message);
     this.name = 'SpanRefusedError';
   }
 }

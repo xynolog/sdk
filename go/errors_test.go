@@ -14,9 +14,9 @@ import (
 )
 
 func TestASignInErrorMadeWithTheIssuersStatusIsItsAnswerAndOneMadeWithoutIsNone(t *testing.T) {
-	var answered xynolog.Error
+	var answered xynolog.CodedError
 	if !errors.As(fmt.Errorf("renewing: %w", xynolog.NewSignInError(api.SignInErrorCodeExchange, "invalid_grant", http.StatusBadRequest)), &answered) {
-		t.Fatal("a sign-in error is no xynolog.Error")
+		t.Fatal("a sign-in error is no xynolog.CodedError")
 	}
 	if status, ok := answered.Status(); !ok || status != http.StatusBadRequest {
 		t.Errorf("the issuer's answer has the status %d, %v", status, ok)

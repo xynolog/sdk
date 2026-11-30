@@ -96,6 +96,13 @@ module Begin_authorization_options : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Byte_source : sig
+  type t = {
+    open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;
+    length : int option;
+  }
+end
+
 module Byte_stream : sig
   type t = Eio.Flow.source_ty Eio.Resource.t
 end
@@ -104,7 +111,7 @@ module Cache_state : sig
   type 'v t =
     | Pending
     | Ready of { value : 'v }
-    | Failed of { error : Request_code.t }
+    | Failed of { error : Error_codes.Request_failure_code.t }
 end
 
 module Claim_options : sig
@@ -336,28 +343,6 @@ module Permission_denied : sig
   val to_json : t -> Yojson.Safe.t
 end
 
-module Put_binary_request : sig
-  type t = {
-    name : string;
-    file : string;
-    format : string;
-    storage_uri : string;
-    language : string option;
-    entity_types : string list option;
-    source_annotation_id : Identifiers.Annotation_id.t option;
-    source_resource_id : Identifiers.Resource_id.t option;
-    generation_prompt : string option;
-    generator : [ `OneOrMoreAgents ] Models.t option;
-    job_id : Identifiers.Job_id.t option;
-    is_draft : bool option;
-    clone_token : string option;
-    archive_original : bool option;
-  }
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
 module Quoted_text : sig
   type t = { exact : string; prefix : string option; suffix : string option }
 
@@ -574,6 +559,25 @@ module Job_event : sig
     ('c t, Fault.t) result
 
   val to_json : ('c -> Yojson.Safe.t) -> 'c t -> Yojson.Safe.t
+end
+
+module Put_binary_request : sig
+  type t = {
+    name : string;
+    file : Byte_source.t;
+    format : string;
+    storage_uri : string;
+    language : string option;
+    entity_types : string list option;
+    source_annotation_id : Identifiers.Annotation_id.t option;
+    source_resource_id : Identifiers.Resource_id.t option;
+    generation_prompt : string option;
+    generator : [ `OneOrMoreAgents ] Models.t option;
+    job_id : Identifiers.Job_id.t option;
+    is_draft : bool option;
+    clone_token : string option;
+    archive_original : bool option;
+  }
 end
 
 module Resource_representation_stream : sig
@@ -827,20 +831,6 @@ module Browse_link_clicked_event : sig
 
   val to_model :
     t -> ([ `BrowseLinkClickedEvent ] Models.t, Models.decode_error) result
-end
-
-module Browse_panel_open_event : sig
-  type t = {
-    panel : string;
-    scroll_to_annotation_id : string option;
-    motivation : Enums.Motivation.t option;
-  }
-
-  val of_model : [ `BrowsePanelOpenEvent ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `BrowsePanelOpenEvent ] Models.t, Models.decode_error) result
 end
 
 module Browse_panel_toggle_event : sig
@@ -4558,6 +4548,21 @@ module Browse_kb_result : sig
   val to_model : t -> ([ `BrowseKbResult ] Models.t, Models.decode_error) result
 end
 
+module Browse_panel_open_event : sig
+  type t = {
+    panel : string;
+    scroll_to_annotation_id : string option;
+    motivation : Enums.Motivation.t option;
+    anchor_rect : Anchor_rect.t option;
+  }
+
+  val of_model : [ `BrowsePanelOpenEvent ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `BrowsePanelOpenEvent ] Models.t, Models.decode_error) result
+end
+
 module Anchored_text : sig
   type t = { text : string; items : Pdf_text_item.t list }
 
@@ -6178,16 +6183,6 @@ module Browse_directory_result_response : sig
   val to_model :
     t ->
     ([ `BrowseDirectoryResultResponse ] Models.t, Models.decode_error) result
-end
-
-module Browse_files_response : sig
-  type t = { path : string; entries : Directory_entry.t list }
-
-  val of_model : [ `BrowseFilesResponse ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `BrowseFilesResponse ] Models.t, Models.decode_error) result
 end
 
 module Frame_add_tag_schema_command : sig

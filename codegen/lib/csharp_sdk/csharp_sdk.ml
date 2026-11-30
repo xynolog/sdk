@@ -400,10 +400,109 @@ let control_answers (t : Error_codes.Table.t) =
          code." ~returns:"bool" "Retryable" (fun a -> C.Bool a.retryable);
   ]
 
+(* A code of several vocabularies, [name]: a value of text, as an id is
+   (Identifiers.Csharp), that is a code of one of [vocabularies]. Each of
+   them makes one of its own codes one by [Of<Vocabulary>], and refuses any
+   other; [Parse] and its converter read the code's text, of whichever. The
+   vocabularies share no code. *)
+let several_code (t : Error_codes.Table.t) (name, vocabularies) =
+  let all = t.bus :: t.transport :: t.control :: t.others in
+  let* vocabularies =
+    Spec.all
+      (List.map
+         (fun member ->
+           match
+             List.find_opt
+               (fun (v : Error_codes.Table.vocabulary) -> v.member = member)
+               all
+           with
+           | Some v -> Ok v
+           | None ->
+               Error
+                 (refused
+                    (Printf.sprintf "%s names %s, which is no vocabulary" name
+                       member)))
+         vocabularies)
+  in
+  let constant (v : Error_codes.Table.vocabulary) (c : Error_codes.Table.code) =
+    C.Value (Name (v.go_name ^ "." ^ code_constant c.code))
+  in
+  let made =
+    C.New { type_ = None; args = Some [ Arg (Name "code") ]; init = None }
+  in
+  let of_ (v : Error_codes.Table.vocabulary) =
+    C.Documented
+      ( Printf.sprintf "A code of %s as a %s." v.go_name name,
+        C.Method
+          {
+            modifiers = [ Public; Static ];
+            returns = T name;
+            name = "Of" ^ Naming.variant v.member;
+            params = [ { by = `Value; type_ = T "string"; name = "code" } ];
+            body =
+              Arrow
+                (Switch
+                   ( Name "code",
+                     List.map (fun c -> (constant v c, made)) v.codes
+                     @ [
+                         ( Discard,
+                           Throw
+                             (New
+                                {
+                                  type_ =
+                                    Some
+                                      (T
+                                         "global::System.ArgumentOutOfRangeException");
+                                  args =
+                                    Some
+                                      [
+                                        Arg (Nameof "code");
+                                        Arg (Name "code");
+                                        Arg
+                                          (Str ("No code of " ^ v.go_name ^ "."));
+                                      ];
+                                  init = None;
+                                }) );
+                       ] ));
+          } )
+  in
+  let holds =
+    C.Method
+      {
+        modifiers = [ Private; Static ];
+        returns = T "bool";
+        name = "Holds";
+        params = [ { by = `Value; type_ = T "string"; name = "text" } ];
+        body =
+          Arrow
+            (Switch
+               ( Name "text",
+                 List.concat_map
+                   (fun (v : Error_codes.Table.vocabulary) ->
+                     List.map (fun c -> (constant v c, C.Bool true)) v.codes)
+                   vocabularies
+                 @ [ (Discard, Bool false) ] ));
+      }
+  in
+  Ok
+    [
+      Identifiers.Csharp.text_value ~name
+        ~admits:
+          (C.Binary
+             ( Is_not_null (Name "text"),
+               And,
+               Call (Name "Holds", [], [ Arg (Name "text") ]) ))
+        ~more:(List.map of_ vocabularies @ [ holds ])
+        ();
+      Identifiers.Csharp.converter name;
+    ]
+
 (* Each failure vocabulary of errors/codes.json, a class of its codes as
    constants, named as Go names its type; the transport's also says which
-   code an HTTP status becomes. *)
-let error_codes (t : Error_codes.Table.t) =
+   code an HTTP status becomes; and each code of several of them
+   ([several_code]). *)
+let error_codes (t : Error_codes.Table.t) (models : Models.t) =
+  let* several = Spec.all (List.map (several_code t) models.several_codes) in
   let codes (v : Error_codes.Table.vocabulary) =
     List.map
       (fun (c : Error_codes.Table.code) ->
@@ -480,30 +579,32 @@ let error_codes (t : Error_codes.Table.t) =
   let vocabulary ?(more = []) (v : Error_codes.Table.vocabulary) =
     static_class ~modifiers:[ C.Public; C.Static ] v.go_name (codes v @ more)
   in
-  file ~nullable:true ~namespace:"Xynolog.Errors"
-    ~from_:("protocol/specs/src/" ^ Error_codes.Table.file)
-    (generated ^ "ErrorCodes.g.cs")
-    ([
-       vocabulary t.bus;
-       vocabulary ~more:[ transport_of; of_limit_refusal ] t.transport;
-     ]
-    @ List.map (fun v -> vocabulary v) t.others
-    @ [
-        vocabulary ~more:(control_answers t) t.control;
-        static_class ~modifiers:[ C.Public; C.Static ] "ControlRpcCode"
-          (List.map
-             (fun (r : Tables.Control_rpc_codes.codes_item) ->
-               C.Documented
-                 ( r.docs,
-                   C.Field
-                     {
-                       modifiers = [ Public; Const ];
-                       type_ = T "int";
-                       name = Error_codes.Table.rpc_pascal r;
-                       value = Some (Int r.number);
-                     } ))
-             t.rpc_codes);
-      ])
+  Result.ok
+  @@ file ~nullable:true ~namespace:"Xynolog.Errors"
+       ~from_:("protocol/specs/src/" ^ Error_codes.Table.file)
+       (generated ^ "ErrorCodes.g.cs")
+       ([
+          vocabulary t.bus;
+          vocabulary ~more:[ transport_of; of_limit_refusal ] t.transport;
+        ]
+       @ List.map (fun v -> vocabulary v) t.others
+       @ [
+           vocabulary ~more:(control_answers t) t.control;
+           static_class ~modifiers:[ C.Public; C.Static ] "ControlRpcCode"
+             (List.map
+                (fun (r : Tables.Control_rpc_codes.codes_item) ->
+                  C.Documented
+                    ( r.docs,
+                      C.Field
+                        {
+                          modifiers = [ Public; Const ];
+                          type_ = T "int";
+                          name = Error_codes.Table.rpc_pascal r;
+                          value = Some (Int r.number);
+                        } ))
+                t.rpc_codes);
+         ]
+       @ List.concat several)
 
 (* The timing a client keeps (client/timing.json), a constant an entry no
    caller sets, named as the entry is; a budget is the model of
@@ -674,6 +775,7 @@ let files ~root (spec : Spec.t) =
       spec.tables.errors_codes
   in
   let* failures = failure_codes codes models in
+  let* error_codes = error_codes codes models in
   let* timing = Timing.Table.derive spec.tables.client_timing in
   let* tables = protocol_tables ~root spec in
   let* services = Services.file ~root spec in
@@ -686,7 +788,7 @@ let files ~root (spec : Spec.t) =
         @ [
             wire_schemas spec.ids records models;
             failures;
-            error_codes codes;
+            error_codes;
             timings timing;
             timing_records timing;
             tables;

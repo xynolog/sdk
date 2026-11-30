@@ -36,6 +36,8 @@ import xynolog.types.ConformanceDriverLineState
 import xynolog.types.ConnectionState
 import xynolog.types.PutBinaryRequest
 import xynolog.types.UploadProgressProgress
+import xynolog.types.of
+import java.io.ByteArrayInputStream
 import java.util.Base64
 import kotlin.system.exitProcess
 
@@ -65,7 +67,7 @@ private class Client(val token: MutableStateFlow<String?>, val transport: HttpTr
 private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
     override val operations = setOf(
         "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit", "request", "abandon",
-        "put", "upload", "get", "get-stream", "graph", "annotations", "anchored-text",
+        "put", "upload", "upload-unsized", "get", "get-stream", "graph", "annotations", "anchored-text",
         "health", "status", "current-user", "media-token", "protected-resource-metadata", "sync",
     )
     override val inTurn = emptySet<String>()
@@ -105,8 +107,9 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         "emit" -> emit(args)
         "request" -> request(args)
         "abandon" -> JsonNull.also { if (!abandon(args.count("request"))) throw Misuse("no such request is unsettled") }
-        "put" -> put(id, args, reporting = false)
-        "upload" -> put(id, args, reporting = true)
+        "put" -> put(id, args, reporting = false, sized = true)
+        "upload" -> put(id, args, reporting = true, sized = true)
+        "upload-unsized" -> put(id, args, reporting = true, sized = false)
         "get", "get-stream" -> get(args, op == "get-stream")
         "graph" -> answered(current().content.getResourceGraph(resource(args.text("resource"), "resource")))
         "annotations" -> answered(current().content.getAnnotations(resource(args.text("resource"), "resource")))
@@ -173,7 +176,8 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         return if (response == null) JsonObject(emptyMap()) else JsonObject(mapOf("response" to response))
     }
 
-    private suspend fun put(id: Long, args: JsonObject, reporting: Boolean): JsonElement {
+    /** An upload of `args`' bytes, as a source that states their length when `sized`, and otherwise one opened afresh that states none. */
+    private suspend fun put(id: Long, args: JsonObject, reporting: Boolean, sized: Boolean): JsonElement {
         val bytes = try {
             Base64.getDecoder().decode(args.text("bytes"))
         } catch (_: IllegalArgumentException) {
@@ -181,7 +185,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         }
         val request = PutBinaryRequest(
             name = args.text("name"),
-            file = ByteSource(bytes),
+            file = if (sized) ByteSource.of(bytes) else ByteSource({ ByteArrayInputStream(bytes) }, null),
             format = args.text("format"),
             storageUri = args.text("storageUri"),
             entityTypes = if ("entityTypes" in args) args.texts("entityTypes") else null,

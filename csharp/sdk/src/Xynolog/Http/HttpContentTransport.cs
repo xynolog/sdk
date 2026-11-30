@@ -2,7 +2,6 @@ using Xynolog.Errors;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Net.Http.Headers;
 using Xynolog.Identifiers;
 using Xynolog.Types;
@@ -55,18 +54,25 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
-        using var activity = SdkTelemetry.Start(TelemetrySpans.ContentPut, new ActivityTagsCollection { { TelemetryKeys.ContentFormat, request.Format }, { TelemetryKeys.ContentSizeBytes, request.File.LongLength } });
-        progress?.Report(new UploadProgress.Started(new UploadProgressStarted { TotalBytes = request.File.LongLength }));
+        var source = request.File;
+        var tags = new ActivityTagsCollection { { TelemetryKeys.ContentFormat, request.Format } };
+        if (source.Length is long size) tags.Add(TelemetryKeys.ContentSizeBytes, size);
+        using var activity = SdkTelemetry.Start(TelemetrySpans.ContentPut, tags);
+        progress?.Report(new UploadProgress.Started(new UploadProgressStarted { TotalBytes = source.Length }));
+        // An upload sent again reports nothing less than it has: its progress is the most any sending of it has sent.
+        long? most = null;
+        void Sent(long sent)
+        {
+            if (sent <= most) return;
+            most = sent;
+            progress?.Report(new UploadProgress.Progress(new UploadProgressProgress { BytesUploaded = sent, TotalBytes = source.Length }));
+        }
         using var response = await transport.ExchangeAsync(GatewayRoute.UploadResource.Method, GatewayRoute.UploadResource.Path, () =>
         {
             var form = new MultipartFormDataContent();
-            var metadata = JsonSerializer.SerializeToElement(request);
-            foreach (var field in metadata.EnumerateObject())
-            {
-                if (field.Name == UploadField.File) continue;
-                form.Add(new StringContent(field.Value.ValueKind == JsonValueKind.String ? field.Value.GetString() ?? throw new JsonException("Null upload member") : field.Value.GetRawText()), field.Name);
-            }
-            var file = new ProgressContent(request.File, progress);
+            foreach (var (field, value) in Fields(request)) form.Add(new StringContent(value), field);
+            var file = new SourceContent(source, Sent, failure => transport.Report(new TransportError(TransportErrorCode.Error,
+                GatewayRoute.UploadResource.Path + ": the upload's source could not be released", inner: failure)));
             file.Headers.ContentType = new MediaTypeHeaderValue(request.Format);
             form.Add(file, UploadField.File, request.Name);
             return form;
@@ -75,6 +81,32 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         progress?.Report(new UploadProgress.Finished(new UploadProgressFinished { ResourceId = created.ResourceId }));
         return created;
     }
+
+    /// <summary>Each member of <paramref name="request"/> but its bytes, under its own name, in the order the form states
+    /// them: text as it is, any other value as its JSON. A member the request has no value for is not sent.</summary>
+    internal static IEnumerable<(string Field, string Value)> Fields(PutBinaryRequest request)
+    {
+        (string Field, string? Value)[] stated =
+        [
+            (UploadField.Name, request.Name),
+            (UploadField.Format, request.Format),
+            (UploadField.StorageUri, request.StorageUri),
+            (UploadField.Language, request.Language),
+            (UploadField.EntityTypes, Json(request.EntityTypes)),
+            (UploadField.SourceAnnotationId, request.SourceAnnotationId?.Value),
+            (UploadField.SourceResourceId, request.SourceResourceId?.Value),
+            (UploadField.GenerationPrompt, request.GenerationPrompt),
+            (UploadField.Generator, Json(request.Generator)),
+            (UploadField.JobId, request.JobId?.Value),
+            (UploadField.IsDraft, Json(request.IsDraft)),
+            (UploadField.CloneToken, request.CloneToken),
+            (UploadField.ArchiveOriginal, Json(request.ArchiveOriginal)),
+        ];
+        foreach (var (field, value) in stated)
+            if (value is not null) yield return (field, value);
+    }
+
+    private static string? Json<T>(T value) => value is null ? null : JsonSerializer.Serialize(value);
 
     /// <summary>Reads a resource's representation whole.</summary>
     public async Task<ResourceRepresentation> GetBinaryAsync(ResourceId resource, CancellationToken cancellation = default)
@@ -137,19 +169,61 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
 
     private static string PathOf(GatewayRoute route, ResourceId resource) => route.Path.Replace("{id}", Uri.EscapeDataString(resource.Value), StringComparison.Ordinal);
 
-    private sealed class ProgressContent(byte[] bytes, IProgress<UploadProgress>? progress) : HttpContent
+    /// <summary>An upload's bytes, which each sending opens afresh and releases however the sending ends, stating their
+    /// length only where the source does. A source that cannot be opened or read, or that gives other than the length it
+    /// states, fails the sending as a <see cref="SourceFailure"/>. A release that fails is told to
+    /// <paramref name="unreleased"/> and never changes how the sending ends.</summary>
+    private sealed class SourceContent(ByteSource source, Action<long> sent, Action<Exception> unreleased) : HttpContent
     {
-        protected override bool TryComputeLength(out long length) { length = bytes.LongLength; return true; }
+        protected override bool TryComputeLength(out long length)
+        {
+            length = source.Length ?? 0;
+            return source.Length is not null;
+        }
+
         protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => SerializeToStreamAsync(stream, context, CancellationToken.None);
+
         protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken)
         {
-            for (var offset = 0; offset < bytes.Length;)
+            var opened = Open(source);
+            try
             {
-                var count = Math.Min(65536, bytes.Length - offset);
-                await stream.WriteAsync(bytes.AsMemory(offset, count), cancellationToken).ConfigureAwait(Spawning.Captures);
-                offset += count;
-                progress?.Report(new UploadProgress.Progress(new UploadProgressProgress { BytesUploaded = offset, TotalBytes = bytes.LongLength }));
+                var buffer = new byte[65536];
+                var count = 0L;
+                while (await ReadAsync(opened, buffer, cancellationToken).ConfigureAwait(Spawning.Captures) is var read and > 0)
+                {
+                    count += read;
+                    if (count > source.Length) throw new SourceFailure($"gave more than the {source.Length} bytes it states", null);
+                    await stream.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(Spawning.Captures);
+                    sent(count);
+                }
+                if (count < source.Length) throw new SourceFailure($"gave {count} of the {source.Length} bytes it states", null);
+                // An empty source reports that none of it has gone, so every upload's last report is all of its bytes.
+                sent(count);
             }
+            finally { Release(opened); }
+        }
+
+        // The sending ends as it would have: after a 2xx the upload has its resource, and on a failure that failure stands.
+        private void Release(Stream opened)
+        {
+            try { opened.Dispose(); }
+            catch (Exception failure) { unreleased(failure); }
+        }
+
+        private static async Task<int> ReadAsync(Stream opened, byte[] buffer, CancellationToken cancellation)
+        {
+            try { return await opened.ReadAsync(buffer, cancellation).ConfigureAwait(Spawning.Captures); }
+            catch (Exception error) when (error is not OperationCanceledException || !cancellation.IsCancellationRequested)
+            {
+                throw new SourceFailure("could not be read", error);
+            }
+        }
+
+        private static Stream Open(ByteSource source)
+        {
+            try { return source.Open(); }
+            catch (Exception error) { throw new SourceFailure("could not be opened", error); }
         }
     }
 
@@ -183,4 +257,18 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
             base.Dispose(disposing);
         }
     }
+}
+
+/// <summary>An upload's source that failed as a sending read it: one the upload ends with, never sent again.</summary>
+internal sealed class SourceFailure(string what, Exception? inner) : Exception("the upload's source " + what, inner)
+{
+    /// <summary>The source's failure <paramref name="error"/> is, or wraps, as the HTTP library wraps what its content
+    /// throws.</summary>
+    internal static SourceFailure? In(Exception? error) =>
+        error switch
+        {
+            null => null,
+            SourceFailure failure => failure,
+            _ => In(error.InnerException),
+        };
 }

@@ -9,6 +9,7 @@ import {
   cloneFormat,
   deriveStorageUri,
   getPrimaryRepresentation,
+  lengthOf,
 } from '@xynolog/core';
 
 import type { Bus, IContentTransport } from '@xynolog/core';
@@ -61,28 +62,24 @@ export class YieldNamespace implements IYieldNamespace {
   ) {}
 
   resource(data: PutBinaryRequest): UploadObservable {
-    const totalBytes = data.file.size;
+    const totalBytes = lengthOf(data.file);
     return new UploadObservable((subscriber) => {
       // `started` fires synchronously so subscribers can render an upload-
       // in-progress indicator before any I/O begins.
-      subscriber.next({ phase: 'started', totalBytes });
+      subscriber.next(
+        totalBytes === undefined
+          ? { phase: 'started' }
+          : { phase: 'started', totalBytes },
+      );
       let cancelled = false;
       const abortController = new AbortController();
       this.content
         .putBinary(data, {
-          // Byte-progress hook. `HttpContentTransport` calls it as the
-          // bytes are sent; a transport with no wire never calls it.
-          onProgress: ({ bytesUploaded, totalBytes: txTotal }) => {
+          // Byte-progress hook: the transport calls it as the source's
+          // bytes are sent.
+          onProgress: (progress) => {
             if (cancelled) return;
-            // Prefer the transport's reported total; fall back to the
-            // pre-flight size if the transport reports 0 (chunked encoding
-            // or indeterminate length).
-            const total = txTotal > 0 ? txTotal : totalBytes;
-            subscriber.next({
-              phase: 'progress',
-              bytesUploaded,
-              totalBytes: total,
-            });
+            subscriber.next({ phase: 'progress', ...progress });
           },
           signal: abortController.signal,
         })

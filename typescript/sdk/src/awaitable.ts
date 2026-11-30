@@ -180,9 +180,10 @@ const wrapperCache = new WeakMap<
  * need to narrow the union.
  *
  * `started` is emitted on `yield.resource(...)`, before any bytes flow.
- * `progress` is emitted as the bytes are sent over HTTP; a transport with no
- * wire to send them over emits none, and `totalBytes` may be 0 when a browser
- * can't determine the total, which a UI renders as indeterminate. `finished`
+ * `progress` is emitted as the source's bytes are sent, the last of them
+ * all of its bytes, none for an empty source. `totalBytes` is the
+ * source's length, and absent where the source states none, which a UI
+ * renders as indeterminate. `finished`
  * is emitted on the gateway's acknowledgement. Failures surface as
  * `Observable.error(...)`, not as an event. Unsubscribing before `finished`
  * cancels the upload, and over HTTP closes its connection.

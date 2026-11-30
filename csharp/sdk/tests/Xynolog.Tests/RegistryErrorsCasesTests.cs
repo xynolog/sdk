@@ -148,7 +148,7 @@ public sealed partial class TransportTests
                     Assert.True(await nextError.WaitAsync(deadline.Token),
                         why + ": the registry's errors ended after [" + string.Join(", ", codes) + "], before the session's last was said");
                     var error = errors.Current;
-                    codes.Add(error.Code);
+                    codes.Add(Coded.Of(error));
                     nextError = errors.MoveNextAsync().AsTask();
                     if (ReferenceEquals(error, saying[^1])) break;
                 }
@@ -168,7 +168,7 @@ public sealed partial class TransportTests
         }
 
         await browser.DisposeAsync();
-        codes.AddRange((await SaidUntilEndAsync(errors, nextError, deadline.Token)).Select(error => error.Code));
+        codes.AddRange((await SaidUntilEndAsync(errors, nextError, deadline.Token)).Select(Coded.Of));
         while (await nextNotice.WaitAsync(deadline.Token))
         {
             if (notices.Current is { } notice) refusals.Add(notice.Detail);
@@ -228,7 +228,7 @@ public sealed partial class TransportTests
         await using IAsyncEnumerator<XynologError> errors = browser.Errors(deadline.Token).GetAsyncEnumerator();
         var told = errors.MoveNextAsync().AsTask();
         await browser.DisposeAsync();
-        var codes = (await SaidUntilEndAsync(errors, told, deadline.Token)).Select(error => error.Code).ToArray();
+        var codes = (await SaidUntilEndAsync(errors, told, deadline.Token)).Select(Coded.Of).ToArray();
         Assert.True(RegistryErrors(row).SequenceEqual(codes), why + ": the registry said [" + string.Join(", ", codes) + "] as it closed");
     }
 

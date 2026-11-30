@@ -26,11 +26,11 @@ use xynolog::testing::{
 use xynolog::timing::ERRORS_KEPT_FOR_FIRST_READER_COUNT;
 use xynolog::transport::{ContentTransport, Events, Failures, Transport};
 use xynolog::types::ConnectionState;
-use xynolog::types::{AccessToken, Binary, ByteSource, ResourceRepresentation, StoredSession};
+use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession};
 use xynolog::types::{
-    AnchoredTextAnswer, GatherResourceOptions, HttpEndpoint, HttpEndpointProtocol, KbEndpoint,
-    KbTarget, KnowledgeBase, PutBinaryRequest, ResourceId, UploadProgress, UploadProgressFinished,
-    UploadProgressProgress, UploadProgressStarted, UserResponse,
+    AnchoredTextAnswer, ByteSource, GatherResourceOptions, HttpEndpoint, HttpEndpointProtocol,
+    KbEndpoint, KbTarget, KnowledgeBase, PutBinaryRequest, ResourceId, UploadProgress,
+    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, UserResponse,
 };
 
 fn message(error: XynologError) -> String {
@@ -39,6 +39,7 @@ fn message(error: XynologError) -> String {
         XynologError::Transport(error) => error.message,
         XynologError::Job(error) => error.message,
         XynologError::Session(error) => error.message,
+        XynologError::UnknownKb(error) => error.to_string(),
     }
 }
 
@@ -607,7 +608,7 @@ async fn an_upload_to_the_content_double_reports_its_size_its_bytes_and_the_reso
     let content = InMemoryContent::new();
     let mut upload = content.put_binary(PutBinaryRequest::new(
         "Notes",
-        ByteSource(bytes::Bytes::from_static(b"some notes")),
+        ByteSource::from_bytes(bytes::Bytes::from_static(b"some notes")),
         "text/plain",
         "file://notes.txt",
     ));

@@ -78,6 +78,7 @@ async fn an_answer_that_is_not_its_declared_body_fails_as_error_naming_its_first
             status: Some(200),
             message: format!("GET /api/users/me answered what is not its declared body: {said}"),
             retry_after: None,
+            cause: None,
         };
 
         let failed = transport

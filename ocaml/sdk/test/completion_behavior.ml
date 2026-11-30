@@ -4,25 +4,30 @@ module J = Yojson.Safe.Util
 
 let check condition reason = Alcotest.(check bool) reason true condition
 
-(* All four policies and the header table in retry/cases.json. *)
+(* Every rule and the header table in retry/cases.json. *)
 let retry_rules () =
   let module T = Protocol_cases.Retry_cases in
   List.iter
     (fun (row : T.rules_item) ->
-      let why, rule, status, meth, keyed, retries =
+      let why, rule, status, meth, keyed, code, retries =
         match row with
         | Boot { why; status; retries; _ } ->
-            (why, Retry.Boot, Some status, None, None, retries)
+            (why, Retry.Boot, Some status, None, None, None, retries)
         | Job { why; status; retries; _ } ->
-            (why, Retry.Job, Some status, None, None, retries)
+            (why, Retry.Job, Some status, None, None, None, retries)
         | Transport { why; status; method_; keyed; retries; _ } ->
-            (why, Retry.Transport, status, method_, keyed, retries)
+            (why, Retry.Transport, status, method_, keyed, None, retries)
         | Refresh { why; status; retries; _ } ->
-            (why, Retry.Refresh, status, None, None, retries)
+            (why, Retry.Refresh, status, None, None, None, retries)
+        | Follow { why; code; retries; _ } -> (
+            match Error_codes.Request_failure_code.of_code code with
+            | Some code ->
+                (why, Retry.Follow, None, None, None, Some code, retries)
+            | None -> Alcotest.failf "%s: %s is no RequestFailureCode" why code)
       in
       Alcotest.(check bool)
         why retries
-        (Retry.retryable rule ?status ?meth ?keyed ()))
+        (Retry.retryable rule ?status ?meth ?keyed ?code ()))
     T.table.rules;
   List.iter
     (fun (row : T.retry_after_item) ->
@@ -959,7 +964,7 @@ let replay_waits_for_every_key () =
    the states one observer saw and the saves the query made. *)
 type asked = {
   query : (unit, int) Live_query.t;
-  asks : (int, Request_code.t) result Promise.u Queue.t;
+  asks : (int, Error_codes.Request_failure_code.t) result Promise.u Queue.t;
   states : int Records.Cache_state.t list ref;
   saves : int option list ref;
 }
@@ -1078,7 +1083,7 @@ let removal_lets_go () =
       let release = watched asked in
       Fun.protect ~finally:release (fun () ->
           Live_query.remove asked.query ()
-            (Request_code.Bus Error_codes.Bus_request.Not_found);
+            (`Bus_request Error_codes.Bus_request.Not_found);
           check
             (quiet asked (fun () -> answer asked (Ok 0)))
             "a let-go fetch's reply emitted or saved";
@@ -1088,7 +1093,7 @@ let removal_lets_go () =
           check
             (List.hd !(asked.states)
             = Records.Cache_state.Failed
-                { error = Request_code.Bus Error_codes.Bus_request.Not_found })
+                { error = `Bus_request Error_codes.Bus_request.Not_found })
             "a let-go fetch's reply undid the removal";
           check
             (Live_query.get asked.query () = None)
@@ -1209,7 +1214,7 @@ let let_go_failure () =
           check
             (quiet asked (fun () ->
                  answer asked
-                   (Error (Request_code.Bus Error_codes.Bus_request.Timeout))))
+                   (Error (`Bus_request Error_codes.Bus_request.Timeout))))
             "a let-go fetch's failure emitted or saved";
           check
             (Queue.is_empty asked.asks)
@@ -1228,8 +1233,7 @@ let failed_ask_patches_go () =
           Live_query.invalidate asked.query ();
           settle ();
           Live_query.patch asked.query () (fun value -> value + 10);
-          answer asked
-            (Error (Request_code.Bus Error_codes.Bus_request.Timeout));
+          answer asked (Error (`Bus_request Error_codes.Bus_request.Timeout));
           check
             (Queue.length asked.asks = 1)
             "a failed ask was not asked once more";
@@ -1367,7 +1371,8 @@ let observe_during_invalidation () =
             Promise.resolve send_reply "value";
             Promise.await ready
         | Ready _ -> Promise.resolve mark_ready ()
-        | Failed { error } -> Alcotest.fail (Request_code.code error))
+        | Failed { error } ->
+            Alcotest.fail (Error_codes.Request_failure_code.code error))
       ~on_close:ignore
   in
   let duplicate = !requests > 1 || Live_query.in_flight query in

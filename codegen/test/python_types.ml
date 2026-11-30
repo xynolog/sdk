@@ -206,6 +206,32 @@ let cases =
         has code "    k: K\n";
         lacks code "class K(";
         lacks code "type K =");
+    case
+      "a source of bytes is a frozen dataclass of what opens it and its \
+       length, and a model that holds one is a dataclass too" (fun () ->
+        let code =
+          written
+            [
+              ( "Bytes",
+                {|{"type": "string", "format": "binary", "x-xynolog-source": true}|}
+              );
+              ( "S",
+                {|{"type": "object", "required": ["b"], "properties": {"b": {"$ref": "./Bytes.json"}}}|}
+              );
+            ]
+        in
+        has code "from collections.abc import AsyncGenerator, Callable\n";
+        has code "class Bytes:\n    open: Callable[[], AsyncGenerator[bytes]]\n";
+        has code "    length: int | None\n";
+        has code "class S:\n    b: Bytes\n";
+        lacks code "class S(WireModel";
+        lacks code "type Bytes =");
+    case "a source of bytes written in place is refused" (fun () ->
+        refused "a source of bytes in place"
+          (fun () ->
+            one
+              {|{"type": "object", "properties": {"b": {"type": "string", "format": "binary", "x-xynolog-source": true}}}|})
+          ());
     case "two members of one Python name are refused" (fun () ->
         refused "would both be the Python field a_b"
           (fun () ->

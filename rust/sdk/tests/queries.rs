@@ -568,7 +568,9 @@ async fn b13a_an_annotation_that_is_gone_fails_its_watchers_as_not_found_and_ask
         heard(&client, channel, event);
         match holds(&mut watcher).await {
             CacheState::Failed { error: gone } => assert_eq!(
-                gone.downcast_ref::<XynologError>().map(XynologError::code),
+                gone.downcast_ref::<XynologError>()
+                    .and_then(XynologError::request_failure_code)
+                    .map(|code| code.as_str()),
                 Some("bus.not-found"),
                 "{channel}"
             ),
@@ -1037,7 +1039,8 @@ async fn b16_b19_a_closed_client_drops_what_its_windows_owed_and_no_event_asks_a
     assert_eq!(
         refusal
             .downcast_ref::<XynologError>()
-            .map(XynologError::code),
+            .and_then(XynologError::request_failure_code)
+            .map(|code| code.as_str()),
         Some("bus.closed")
     );
     assert_eq!(given(&mut client.browse.entity_types().watch()).await, None);

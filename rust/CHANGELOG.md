@@ -97,7 +97,7 @@ the coming release's, and gathers its changes as they land.
   WORKER-CONTRACT T1). It was sent in no trace.
 - **Breaking:** a component schema whose value is a text, a number, bytes,
   a list or a map is a newtype, no longer a `type` alias of what it holds:
-  `AccessToken`, `Binary`, `ByteSource`, `ContentFormat`, `CursorsPath`,
+  `AccessToken`, `Binary`, `ContentFormat`, `CursorsPath`,
   `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`,
   `LastEventIds`, `PersistedEventId`, `ReplyEventId` and `RunInstance`. Each
   holds its value as its one public field (`AccessToken(text)`, `token.0`),
@@ -402,6 +402,70 @@ the coming release's, and gathers its changes as they land.
   statuses and methods.
 - `client_assertion::JWT_BEARER` and `LIFETIME_SECONDS` are generated from
   `session/client-assertion-cases.json`. Their values are unchanged.
+- Protocol is pinned at protocol#134:
+  - `types::RequestFailureCode` (a `BusRequestErrorCode` or a
+    `TransportErrorCode`) is why a request failed, and
+    `types::DelegationFailureCode` (one of those, or a `JobErrorCode`) is why
+    a delegated job's follower ended without its result. Each has a variant
+    per vocabulary, reads and writes as the code's text, and is `From` each
+    vocabulary's code. `XynologError::request_failure_code` and
+    `delegation_failure_code` read them from an error.
+  - `retry::FOLLOW`, the table's `follow` rule, which `RETRY_RULES` holds, is
+    asked about `RetryFacts`'s new `code`. `RetryRules` requires `follow`.
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at its next `job_status_poll` only when `FOLLOW` names the code
+    (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`, `unavailable`).
+    Any other failure ends `mark.delegate` and `yield_.delegate` with that
+    bus or transport error, and the job is not cancelled. It used to ask
+    again after any failure.
+  - **Breaking:** `XynologBrowser::set_active_kb` and `sign_in` refuse an id
+    the registry holds no entry of with `XynologError::UnknownKb`, an
+    `errors::UnknownKbError` that names it (`kb_id`) and has no code, and
+    change nothing it holds or keeps. `set_active_kb` used to store the id
+    as the active one and build no session, and `sign_in` kept tokens for
+    it.
+  - **Breaking:** `XynologError` has the variant `UnknownKb`, so a match on
+    it names one more, and `XynologError::code()` is gone: each variant that
+    has a code carries it (`error.code`), and `request_failure_code()` and
+    `delegation_failure_code()` read a request's and a follower's.
+  - **Breaking:** `RetryFacts` has a `code` member, so a struct literal of it
+    states one, and `RETRY_RULES` is an array of five.
+  - **Breaking:** `types::BrowseFilesResponse` is gone, as it is from
+    Protocol. `browse.files` returns `BrowseDirectoryResultResponse`, which
+    now refuses a member its schema does not state.
+  - **Breaking:** `BrowsePanelOpenEvent` carries an optional `anchor_rect`,
+    and so no longer derives `Eq` and `Hash`.
+  - **Breaking:** an upload's bytes are a `types::ByteSource`: `open`, which
+    gives them from the first byte each time it is called, and `length`,
+    stated when it is known. An opening is a `ByteStream`, the stream type a
+    resource read as a stream is, so a caller's source reports a failed read
+    as a `TransportError`. `ByteSource::from_bytes` makes one of bytes held
+    whole, and `ByteSource::read` opens one held to the length it states.
+    `PutBinaryRequest.file` is one, with no form that still takes `Bytes`, so
+    `PutBinaryRequest` no longer derives `PartialEq`, `Eq`, `Hash` or serde's
+    traits. The HTTP content transport opens the source afresh for each
+    sending, a retry and the resend after a renewed credential included, and
+    releases each opening on success, on failure and on cancel. With no
+    length it sends no `Content-Length`, the body goes chunked, and progress
+    states no `total_bytes`. `testing::ContentCall`'s `PutBinary` is
+    `{ request, bytes }`, the bytes the double read from the source, and it
+    no longer derives `PartialEq`.
+  - **Breaking:** an upload's progress counts its source's bytes, never the
+    multipart form around them. `total_bytes` is the source's length, and the
+    last report is all of the source. An empty source reports its start and
+    then a report of 0 bytes.
+  - **Breaking:** a source that fails ends the upload, and it is not sent
+    again. It fails if a read of it fails, or if it gives more or fewer bytes
+    than the length it states, which the SDK checks itself. The upload ends
+    with a `TransportError` with code `error`, no status, and a message that
+    says the source failed, and it is reported on the error stream.
+    `TransportError` has a new member, `cause`, which holds the source's own
+    failure and is what `Error::source` gives, so a struct literal of
+    `TransportError` states it too. It used to be sent once more and then
+    fail `unavailable`. A failure of the network is unchanged.
+  - **Breaking:** `xynolog_telemetry::content_put` takes the size as an
+    `Option<u64>`, and `content.size_bytes` is recorded only when the source
+    states a length. The bus log's `sizeBytes` is likewise left out then.
 
 ## 0.8.1
 

@@ -655,7 +655,7 @@ export const CHANNEL_SCHEMAS = {
 
   // ── SHELL (app-scoped UI events, fire on XynologBrowser bus) ────
   'panel:toggle': 'BrowsePanelToggleEvent',
-  'panel:open': null, // includes runtime `anchorRect?: AnchorRect`
+  'panel:open': null,
   'panel:close': null, // void
   'shell:sidebar-toggle': null, // void
   'tabs:close': 'BrowseResourceCloseEvent',

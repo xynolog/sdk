@@ -178,8 +178,8 @@ request driver args = do
                   _ -> throwIO (Misuse "Operation answered without an object")
   find allOperations
 
-upload :: Driver -> Integer -> Bool -> Object -> IO Value
-upload driver identifier progress args = do
+upload :: Driver -> Integer -> Bool -> (Bytes.ByteString -> ByteSource) -> Object -> IO Value
+upload driver identifier progress sourceOf args = do
   http <- opened driver
   encoded <- need args "bytes"
   bytes <- either (throwIO . Misuse) pure (Base64.decode (encodeUtf8 encoded))
@@ -192,7 +192,7 @@ upload driver identifier progress args = do
           $ say driver
           $ ConformanceDriverLineProgress (MkConformanceDriverLineProgress (ConformanceDriverLineProgressProgress {conformanceDriverLineProgressProgressBytesUploaded = sent, conformanceDriverLineProgressProgressTotalBytes = total, conformanceDriverLineProgressProgressUpload = identifier}))
       notice _ = pure ()
-  created <- Content.putBinary (Http.content http) Nothing metadata (Content.bytesBody bytes) notice
+  created <- Content.putBinary (Http.content http) Nothing metadata (sourceOf bytes) notice
   pure (toJSON created)
 
 perform :: Driver -> Integer -> Text -> Object -> Maybe (IO Value)
@@ -241,8 +241,9 @@ perform driver identifier operation args = case operation of
     count <- Transport.emit transport (BusFrame channel correlation payload scope)
     pure (object (maybe [] (\value -> ["subscribers" .= value]) count))
   "request" -> Just $ request driver args
-  "put" -> Just $ upload driver identifier False args
-  "upload" -> Just $ upload driver identifier True args
+  "put" -> Just $ upload driver identifier False Content.bytesSource args
+  "upload" -> Just $ upload driver identifier True Content.bytesSource args
+  "upload-unsized" -> Just $ upload driver identifier True (ByteSource Nothing . byteSourceOpen . Content.bytesSource) args
   "get" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"

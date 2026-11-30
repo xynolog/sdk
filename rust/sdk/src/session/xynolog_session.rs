@@ -122,6 +122,7 @@ fn refused(failure: &(dyn std::error::Error + Send + Sync + 'static)) -> bool {
                     status: failure.status,
                     method: Some("POST"),
                     keyed: false,
+                    code: None,
                 })
         })
 }

@@ -62,12 +62,6 @@ export type EngineEntry = components['schemas']['EngineEntry'];
 export type EngineWithLimits = records['EngineWithLimits'];
 export type EnginesWithLimits = records['EnginesWithLimits'];
 
-/**
- * What uploading a resource is handed: its bytes, what the upload states of
- * them, and, for a clone, its token.
- */
-export type PutBinaryRequest = records['PutBinaryRequest'];
-
 /** A resource's bytes, whole, with the media type they were answered with. */
 export type ResourceRepresentation = records['ResourceRepresentation'];
 
@@ -133,6 +127,14 @@ export type AnchorMethod = records['AnchorMethod'];
 export type MatchQuality = records['MatchQuality'];
 export type Fault = records['Fault'];
 export type FrameRefusal = records['FrameRefusal'];
+
+/**
+ * The codes a failure of several vocabularies carries: a request's
+ * (`RequestFailureCode`, a bus or a transport code) and a delegated job's
+ * follower's (`DelegationFailureCode`, a job's code or its request's).
+ */
+export type RequestFailureCode = records['RequestFailureCode'];
+export type DelegationFailureCode = records['DelegationFailureCode'];
 export type FrameRefusalReason = records['FrameRefusalReason'];
 export type DiscoveryAbsentReason =
   components['schemas']['DiscoveryAbsentReason'];

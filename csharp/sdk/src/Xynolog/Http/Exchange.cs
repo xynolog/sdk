@@ -72,6 +72,10 @@ public sealed partial class HttpTransport
             {
                 response = await SendAsync(request, linked.Token).ConfigureAwait(Spawning.Captures);
             }
+            catch (Exception error) when (SourceFailure.In(error) is { } failed)
+            {
+                throw Report(new TransportError(TransportErrorCode.Error, path + ": " + failed.Message, inner: failed.InnerException));
+            }
             catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
             {
                 throw Report(new TransportError(TransportErrorCode.Unavailable, path + ": no response"));
@@ -118,5 +122,5 @@ public sealed partial class HttpTransport
         }
     }
 
-    private TransportError Report(TransportError error) { failures.Publish(error); return error; }
+    internal TransportError Report(TransportError error) { failures.Publish(error); return error; }
 }

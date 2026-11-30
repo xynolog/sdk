@@ -1,12 +1,16 @@
 (* The failure vocabularies as the Kotlin SDK writes them (xynolog.errors):
    an enum per vocabulary, named as Go names its type, each value as the wire
-   spells it; the transport code each HTTP status becomes; and the bus code
+   spells it; a sealed interface per code of several vocabularies, named after
+   its schema, which each of its vocabularies' enums implements, so a code of
+   one is that code too, and which reads and writes as the code's text; the
+   transport code each HTTP status becomes; and the bus code
    each of the wire's own codes (CommandError.code, in its enum's order,
    [Table.wire_codes]) becomes, as an exhaustive [when] over the type the Kotlin
    types give CommandError's code. *)
 
 module K = Kotlin_syntax
 module Names = Kotlin_sdk.Names
+module Types = Kotlin_sdk.Types
 
 (* A code's constant: its part after its first dot. *)
 let variant code =
@@ -15,18 +19,33 @@ let variant code =
     | Some i -> String.sub code (i + 1) (String.length code - i - 1)
     | None -> code)
 
-let vocabulary ~docs (v : Table.vocabulary) =
+let about_code = "The code as the wire and every SDK spell it."
+
+(* The codes of several vocabularies [v] is one of. *)
+let member_of (several : Types.several_vocabularies list) (v : Table.vocabulary)
+    =
+  List.filter_map
+    (fun (c : Types.several_vocabularies) ->
+      if List.mem v.member c.vocabularies then Some c.code else None)
+    several
+
+let vocabulary ~several ~docs (v : Table.vocabulary) =
   let taken = Hashtbl.create 16 in
+  let members = member_of several v in
   K.class_ ~about:(K.Doc docs)
     ~annotations:[ K.annotation "Generated"; K.annotation "Serializable" ]
     ~visibility:K.Public
     ~constructor:
       (K.constructor
          [
-           K.param ~about:(K.Doc "The code as the wire and every SDK spell it.")
-             ~binding:(K.Bound { visibility = K.Public; mutable_ = false })
+           K.param ~about:(K.Doc about_code)
+             ~binding:
+               (if members = [] then
+                  K.Bound { visibility = K.Public; mutable_ = false }
+                else K.Overriding)
              "code" (K.Type "String");
          ])
+    ~supers:(List.map (fun code -> K.super (K.Type code)) members)
     ~entries:
       (List.map
          (fun (c : Table.code) ->
@@ -40,6 +59,73 @@ let vocabulary ~docs (v : Table.vocabulary) =
              ~args:[ K.Str c.code ] constant)
          v.codes)
     K.Enum_class v.go_name
+
+(* A code of several vocabularies: a sealed interface its vocabularies' enums
+   implement, read and written as the code's text by its serializer, which
+   reads a text as the one of the vocabularies' codes it is (they share
+   none: Protocol's reader refuses vocabularies that do). *)
+let several_vocabularies (vocabularies : Table.vocabulary list)
+    (c : Types.several_vocabularies) =
+  let serializer = c.code ^ "Serializer" in
+  let entries =
+    List.map
+      (fun member ->
+        match
+          List.find_opt
+            (fun (v : Table.vocabulary) -> v.member = member)
+            vocabularies
+        with
+        | Some v -> K.Member (K.Name v.go_name, "entries")
+        | None ->
+            Names.refuse
+              "%s: a code of %s, which errors/codes.json states no vocabulary \
+               of"
+              c.code member)
+      c.vocabularies
+  in
+  [
+    K.class_ ?about:c.about
+      ~annotations:
+        [
+          K.annotation "Generated";
+          K.annotation
+            ~args:[ K.arg ~label:"with" (K.Class_literal serializer) ]
+            "Serializable";
+        ]
+      ~visibility:K.Public
+      ~members:
+        [
+          K.property ~about:(K.Doc about_code) ~visibility:K.Public
+            ~type_:(K.Type "String") "code";
+        ]
+      K.Sealed_interface c.code;
+    K.class_
+      ~about:
+        (K.Doc
+           (Printf.sprintf
+              "How a `%s` reads and writes: as the code's text, which is one \
+               of its vocabularies' codes."
+              c.code))
+      ~visibility:K.Internal
+      ~supers:
+        [
+          K.super
+            ~args:
+              [
+                K.arg (K.Class_literal c.code);
+                K.arg
+                  (match entries with
+                  | first :: rest ->
+                      List.fold_left
+                        (fun sum e -> K.Binary (sum, K.Plus, e))
+                        first rest
+                  | [] -> Names.refuse "%s: a code of no vocabulary" c.code);
+                K.arg (K.Reference (c.code, "code"));
+              ]
+            (K.Generic ("CodeTextSerializer", [ K.Type c.code ]));
+        ]
+      K.Object serializer;
+  ]
 
 let member type_ (c : Table.code) = K.Member (K.Name type_, variant c.code)
 let rpc_constant r = "CONTROL_RPC_" ^ Text.upper_snake (Table.rpc_pascal r)
@@ -104,6 +190,8 @@ let file ~(types : Kotlin_sdk.Types.spec) (t : Table.t) =
     | _ -> Names.refuse "CommandError's code is no enum the Kotlin types name"
   in
   let transport = t.transport.go_name and bus = t.bus.go_name in
+  let several = Types.several_vocabularies types in
+  let vocabulary = vocabulary ~several in
   let status op n = K.Binary (K.Name "status", op, K.Int n) in
   Kotlin_sdk.table ~from_:Table.file __FILE__ ~package:"xynolog.errors"
     ~name:"ErrorCodes"
@@ -112,14 +200,18 @@ let file ~(types : Kotlin_sdk.Types.spec) (t : Table.t) =
          ("xynolog.Generated" :: "kotlinx.serialization.SerialName"
         :: "kotlinx.serialization.Serializable"
          :: Kotlin_sdk.Types.imports_of types code_type))
-    ([
-       vocabulary
-         ~docs:
-           "Why a transport failed a request: what a server refused, or that \
-            none answered."
-         t.transport;
-       vocabulary ~docs:"Why a bus request did not resolve." t.bus;
-     ]
+    (List.concat_map
+       (several_vocabularies
+          ([ t.transport; t.bus ] @ t.others @ [ t.control ]))
+       several
+    @ [
+        vocabulary
+          ~docs:
+            "Why a transport failed a request: what a server refused, or that \
+             none answered."
+          t.transport;
+        vocabulary ~docs:"Why a bus request did not resolve." t.bus;
+      ]
     @ List.map
         (fun (v : Table.vocabulary) -> vocabulary ~docs:v.docs v)
         (t.others @ [ t.control ])

@@ -10,7 +10,7 @@ import {
   retryAfterMs,
   equalJitter,
   BusRequestError,
-  XynologError,
+  TransportError,
   Refused,
   faultOf,
   isPlace,
@@ -221,7 +221,7 @@ export interface ActorStateUnit
    * wrong with it. Network-level failures (fetch rejections) have no
    * status and do not emit here — they stay on the reconnect path.
    */
-  errors$: Observable<XynologError>;
+  errors$: Observable<TransportError>;
   /** With `scope`: upsert channels into that scope's matrix entry. Without: global channels. */
   addChannels(channels: readonly (keyof EventMap)[], scope?: ResourceId): void;
   /** With `scope`: remove channels from that scope's entry (empty entry drops the scope). Without: global channels. */
@@ -293,7 +293,7 @@ export function createActorStateUnit(
 
   const events$ = new Subject<Received | RefusedLine>();
   const state$ = new BehaviorSubject<ConnectionState>('initial');
-  const errors$ = new Subject<XynologError>();
+  const errors$ = new Subject<TransportError>();
   let currentState: ConnectionState = 'initial';
   let degradedTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -757,7 +757,7 @@ export function createActorStateUnit(
               if (currentId !== undefined) rememberEventId(currentId);
               // What names no reader is told to the failure report.
               errors$.next(
-                new XynologError(
+                new TransportError(
                   `the stream carried what is not a frame: ${parsed}`,
                   'error' satisfies TransportErrorCode,
                 ),

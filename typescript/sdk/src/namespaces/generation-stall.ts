@@ -41,7 +41,7 @@ export function deriveStallDeadlineMs(maxTokens: number | undefined): number {
  * own user-facing message — the SDK ships no copy.
  */
 export class GenerationStallError extends XynologError {
-  declare code: JobErrorCode;
+  readonly code: JobErrorCode = 'job.stalled';
 
   constructor(
     public readonly deadlineMs: number,
@@ -49,7 +49,6 @@ export class GenerationStallError extends XynologError {
   ) {
     super(
       `generation stalled: no event within ${deadlineMs}ms — cancel requested`,
-      'job.stalled' satisfies JobErrorCode,
       { deadlineMs, jobId },
     );
     this.name = 'GenerationStallError';

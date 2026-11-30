@@ -11,7 +11,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Subject, type Observable } from 'rxjs';
 import {
-  XynologError,
+  errorCodeOf,
   annotationId,
   faultOf,
   resourceId,
@@ -448,8 +448,9 @@ function transportOf(
 
 /** What a state holds, as the wire writes it. An error is its code and its message. */
 function wire(held: unknown): Json {
-  if (held instanceof XynologError)
-    return { code: held.code, message: held.message };
+  const code = errorCodeOf(held);
+  if (code !== undefined && held instanceof Error)
+    return { code, message: held.message };
   if (held instanceof Error) return { message: held.message };
   if (held === undefined)
     throw new Error('it holds undefined, where none is null');

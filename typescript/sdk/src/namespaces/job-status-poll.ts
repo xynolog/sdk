@@ -1,5 +1,10 @@
 import { Observable, Subject, share } from 'rxjs';
-import { Refused, XynologError } from '@xynolog/core';
+import {
+  RETRY_RULES,
+  Refused,
+  XynologError,
+  requestFailureCode,
+} from '@xynolog/core';
 import type {
   Bus,
   ClientTiming,
@@ -23,14 +28,14 @@ type FailureClass = components['schemas']['FailureClass'];
  * (`deterministic`) without reading the message.
  */
 export class JobFailedError extends XynologError {
-  declare code: JobErrorCode;
+  readonly code: JobErrorCode = 'job.failed';
 
   constructor(
     message: string,
     public readonly jobId: string,
     public readonly failureClass: FailureClass | undefined,
   ) {
-    super(message, 'job.failed' satisfies JobErrorCode, { jobId });
+    super(message, { jobId });
     this.name = 'JobFailedError';
   }
 }
@@ -40,12 +45,10 @@ export class JobFailedError extends XynologError {
  * cancellation, so a follower learns of one from the job's status.
  */
 export class JobCancelledError extends XynologError {
-  declare code: JobErrorCode;
+  readonly code: JobErrorCode = 'job.cancelled';
 
   constructor(public readonly jobId: string) {
-    super('The job was cancelled', 'job.cancelled' satisfies JobErrorCode, {
-      jobId,
-    });
+    super('The job was cancelled', { jobId });
     this.name = 'JobCancelledError';
   }
 }
@@ -57,9 +60,11 @@ export class JobCancelledError extends XynologError {
  * its job for `jobSilenceMs` asks for the job's status, and goes on asking
  * every `jobStatusPollMs` until the job says something or it is told to stop.
  * It asks one at a time: a poll that comes round while the last ask is
- * unanswered asks nothing. An ask that fails with a `XynologError` is asked
- * again at the next poll; one that fails with anything else is given to
- * `onFailure`, which ends the follower.
+ * unanswered asks nothing. An ask that fails is asked again at the next poll
+ * when the code its error carries is one the follow rule names
+ * (`RETRY_RULES.follow`); any other failure is given to `onFailure`, which
+ * ends the follower with it, its code a `DelegationFailureCode`. The job is
+ * not cancelled (contract/JOBS.md § Following a job).
  */
 export class JobStatusPoll {
   private silence: ReturnType<typeof setTimeout> | null = null;
@@ -106,8 +111,9 @@ export class JobStatusPoll {
       },
       (error: unknown) => {
         this.asking = false;
-        // A status that cannot be had is asked for again at the next poll.
-        if (!(error instanceof XynologError)) this.onFailure(error);
+        const code = requestFailureCode(error);
+        if (RETRY_RULES.follow.retryable({ code })) return;
+        this.onFailure(error);
       },
     );
   }

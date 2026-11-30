@@ -27,6 +27,8 @@ class Controls(TypedDict):
     """What a test sets through /test/config."""
 
     uploadStatuses: list[int]
+    uploadsUnanswered: int
+    uploadsCut: int
     emitStatuses: list[int]
     subscribeFailures: list[int]
     subscribeRetryAfter: str
@@ -49,6 +51,8 @@ channels = {row["channel"]: row for row in registry["channels"]}
 state: State = {"requests": [], "subscriptions": [], "uploads": [], "disconnected": 0, "bodyClosed": 0, "headersClosed": 0}
 controls: Controls = {
     "uploadStatuses": [],
+    "uploadsUnanswered": 0,
+    "uploadsCut": 0,
     "emitStatuses": [],
     "subscribeFailures": [],
     "subscribeRetryAfter": "0",
@@ -67,17 +71,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:
         pass
 
-    def read_body(self) -> bytes:
+    def read_body(self) -> bytes | None:
+        """The request's body, or None when its connection ended before all of it came."""
         if self.headers.get("Transfer-Encoding") == "chunked":
             chunks: list[bytes] = []
             while True:
-                size = int(self.rfile.readline().strip(), 16)
+                line = self.rfile.readline()
+                if not line.endswith(b"\r\n"):
+                    return None
+                size = int(line.strip(), 16)
                 if not size:
                     self.rfile.readline()
                     return b"".join(chunks)
-                chunks.append(self.rfile.read(size))
-                assert self.rfile.read(2) == b"\r\n"
-        return self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                chunk = self.rfile.read(size)
+                if len(chunk) < size or self.rfile.read(2) != b"\r\n":
+                    return None
+                chunks.append(chunk)
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length)
+        return body if len(body) == length else None
 
     def reply(self, body: object, status: int = 200, media: str = "application/json", headers: Sequence[tuple[str, str]] = ()) -> None:
         encoded = body if isinstance(body, bytes) else json.dumps(body).encode()
@@ -99,7 +111,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.handle_request(b"")
 
     def do_POST(self) -> None:
-        self.handle_request(self.read_body())
+        upload = self.path == routes["uploadResource"][1]
+        if upload:
+            with gate:
+                cut = controls["uploadsCut"] > 0
+                if cut:
+                    controls["uploadsCut"] -= 1
+            if cut:
+                # Read the first byte of the body and close with the rest unread, so the client's sending fails.
+                self.rfile.read(1)
+                self.close_connection = True
+                return
+        body = self.read_body()
+        if body is None:
+            self.close_connection = True
+            return
+        self.handle_request(body)
 
     def handle_request(self, raw: bytes) -> None:
         if self.path == "/test/config":
@@ -213,10 +240,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 assert isinstance(content, bytes)
                 parts[name] = content.decode()
             with gate:
-                state["uploads"].append({"parts": parts, "key": record["key"], "token": record["token"]})
+                state["uploads"].append(
+                    {"parts": parts, "key": record["key"], "token": record["token"], "sized": "Content-Length" in self.headers}
+                )
                 statuses = controls["uploadStatuses"]
                 refusal = statuses.pop(0) if statuses else None
-            if refusal:
+                unanswered = controls["uploadsUnanswered"] > 0
+                if unanswered:
+                    controls["uploadsUnanswered"] -= 1
+            if unanswered:
+                self.close_connection = True
+            elif refusal:
                 self.reply({"error": "retry this keyed upload"}, refusal, headers=[("Retry-After", "0")])
             elif record["token"] == "Bearer renew-upload":
                 self.reply({"error": "upload credential refused"}, 401)

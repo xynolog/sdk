@@ -4,7 +4,6 @@ module S = Xynolog.Subscription
 module Session = Xynolog.Session
 module J = Yojson.Safe.Util
 module H = Xynolog.Http_wire
-module Request_code = Xynolog.Request_code
 module Cache_state = Xynolog.Records.Cache_state
 module D = Xynolog.Delegation
 module W = Xynolog.Worker
@@ -57,6 +56,39 @@ let resource_of_name value =
   | Ok value -> value
   | Error _ -> raise (Misuse "invalid resource ID")
 
+(* The id of [value], as [of_string] reads it. *)
+let identifier of_string value =
+  match of_string (J.to_string value) with
+  | Ok id -> id
+  | Error _ -> raise (Misuse "invalid argument")
+
+(* The upload [input] asks for, with [file] its bytes: PutBinaryRequest has no
+   JSON of its own, its file being a source. *)
+let upload_of input ~file : Xynolog.Records.Put_binary_request.t =
+  let module I = Xynolog.Identifiers in
+  {
+    name = string "name" input;
+    file;
+    format = string "format" input;
+    storage_uri = string "storageUri" input;
+    language = optional J.to_string "language" input;
+    entity_types =
+      optional
+        (fun types -> List.map J.to_string (J.to_list types))
+        "entityTypes" input;
+    source_annotation_id =
+      optional (identifier I.Annotation_id.of_string) "sourceAnnotationId" input;
+    source_resource_id =
+      optional (identifier I.Resource_id.of_string) "sourceResourceId" input;
+    generation_prompt = optional J.to_string "generationPrompt" input;
+    generator =
+      optional (model Xynolog.Models.one_or_more_agents) "generator" input;
+    job_id = optional (identifier I.Job_id.of_string) "jobId" input;
+    is_draft = optional J.to_bool "isDraft" input;
+    clone_token = optional J.to_string "cloneToken" input;
+    archive_original = optional J.to_bool "archiveOriginal" input;
+  }
+
 let state = Xynolog.Enums.Connection_state.to_string
 
 let error ?status code : Xynolog.Records.Conformance_failure.t =
@@ -65,7 +97,7 @@ let error ?status code : Xynolog.Records.Conformance_failure.t =
 let request_failed (failure : Xynolog.Request_failure.t) :
     Xynolog.Records.Conformance_failure.t =
   {
-    code = Some (Xynolog.Request_code.code failure.code);
+    code = Some (C.Request_failure_code.code failure.code);
     status = failure.status;
     failure_class = None;
     detail = failure.message;
@@ -278,29 +310,10 @@ let run mode env =
       raise (Misuse "the wire driver expects the harness HTTP proxy");
     let net = Eio.Stdenv.net env in
     let http = Cohttp_eio.Client.make ~https:None net in
-    let call ~sw ~meth ~path ~headers ~body ~progress =
+    (* cohttp-eio sends a body as it is read: with the Content-Length its
+       headers carry, and chunked when they carry none. *)
+    let call ~sw ~meth ~path ~headers ~body =
       let headers = Cohttp.Header.of_list headers in
-      let body =
-        match progress with
-        | None -> Cohttp_eio.Body.of_string body
-        | Some report ->
-            let module Source = struct
-              type t = int ref
-
-              let read_methods = []
-
-              let single_read offset buffer =
-                let count =
-                  min (Cstruct.length buffer) (String.length body - !offset)
-                in
-                if count = 0 then raise End_of_file;
-                Cstruct.blit_from_string body !offset buffer 0 count;
-                offset := !offset + count;
-                report !offset;
-                count
-            end in
-            Eio.Resource.T (ref 0, Eio.Flow.Pi.source (module Source))
-      in
       let response, body =
         try
           Cohttp_eio.Client.call http ~sw ~headers ~body
@@ -406,6 +419,7 @@ let run mode env =
                     code = Xynolog.Error_codes.Transport.Unauthorized;
                     status = Some status;
                     message = "The gateway refused the stream's credential";
+                    cause = None;
                   })
               (H.subscribe http)
           in
@@ -488,7 +502,8 @@ let run mode env =
     | Cache_state.Pending -> Pending { status = Pending }
     | Cache_state.Ready { value } -> Ready { status = Ready; value = raw value }
     | Cache_state.Failed { error = code } ->
-        Failed { status = Failed; error = error (Request_code.code code) }
+        Failed
+          { status = Failed; error = error (C.Request_failure_code.code code) }
   in
   let delegate ~verb input =
     let follower = Option.get !delegation in
@@ -516,10 +531,10 @@ let run mode env =
              status = Failed;
              error =
                {
-                 code = Some (D.failure_code failure.code);
+                 code = Some (C.Delegation_failure_code.code failure.code);
                  status = None;
                  failure_class = failure.failure_class;
-                 detail = D.failure_code failure.code;
+                 detail = C.Delegation_failure_code.code failure.code;
                };
            })
     in
@@ -773,7 +788,7 @@ let run mode env =
     | "fresh" when mode = Live -> (
         match Xynolog.Client.fresh (live_query (field "query" input)) with
         | Ok value -> ok (`Assoc [ ("value", value) ])
-        | Error code -> failed (error (Request_code.code code)))
+        | Error code -> failed (error (C.Request_failure_code.code code)))
     | "invalidate" when mode = Live ->
         Xynolog.Client.invalidate (live_query (field "query" input));
         done_
@@ -880,25 +895,18 @@ let run mode env =
                    ("contentType", text content_type);
                    ("bytes", text (Base64.encode_exn (body_text stream)));
                  ]))
-    | ("put" | "upload") as op ->
-        let request =
-          let members =
-            J.to_assoc input
-            |> List.filter (fun (name, value) ->
-                value <> `Null && not (List.mem name [ "bytes"; "id"; "op" ]))
-          in
-          let file = Base64.decode_exn (string "bytes" input) in
-          match
-            Xynolog.Records.Put_binary_request.of_json
-              (`Assoc (("file", `String file) :: members))
-          with
-          | Ok request -> request
-          | Error _ -> failwith "upload input is not a PutBinaryRequest"
+    | ("put" | "upload" | "upload-unsized") as op ->
+        let bytes = Base64.decode_exn (string "bytes" input) in
+        let file : Xynolog.Records.Byte_source.t =
+          if op = "upload-unsized" then
+            { open_ = (fun () -> Eio.Flow.string_source bytes); length = None }
+          else Xynolog.Byte_source.of_string bytes
         in
+        let request = upload_of input ~file in
         (* The driver protocol reports the bytes sent: the upload's start and
            its end are its answer's. *)
         let on_progress : Xynolog.Records.Upload_progress.t -> unit = function
-          | Progress { bytes_uploaded; total_bytes } when op = "upload" ->
+          | Progress { bytes_uploaded; total_bytes } when op <> "put" ->
               output_json
                 (Line.Progress
                    { progress = { upload = id; bytes_uploaded; total_bytes } })

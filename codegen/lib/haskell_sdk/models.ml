@@ -18,9 +18,10 @@
    by its module's mk. A member the object needn't state is a Maybe, and an
    object open to other members keeps them. A read-once stream is
    streaming's [Stream (Of ByteString) IO ()], and a schema of one an alias
-   of it. A type of no wire form ([Typing.has_wire_form]) has no FromJSON or
-   ToJSON, derives nothing a stream has not, and is no schema the SDK
-   validates against. *)
+   of it. A source of bytes is a record of its length, when it is known, and
+   what opens it afresh, http-client's [GivesPopper ()]. A type of no wire
+   form ([Typing.has_wire_form]) has no FromJSON or ToJSON, derives nothing a
+   stream has not, and is no schema the SDK validates against. *)
 
 module H = Haskell_syntax
 module T = Typing
@@ -511,10 +512,100 @@ let object_decls name ~params ~constructor ~open_ ~names ~extra_type members =
 let scalar_of : T.scalar -> H.type_ = function
   | Text { binary = true; _ } -> T_name "ByteString"
   | Text _ -> T_name "Text"
-  | Code vocabulary -> T_name (Error_codes.Haskell.type_of vocabulary)
+  | Code [ vocabulary ] -> T_name (Error_codes.Haskell.type_of vocabulary)
+  | Code vocabularies ->
+      invalid_arg
+        (Printf.sprintf
+           "Models: a code of several vocabularies (%s) in place, which no \
+            schema names; this writer writes only a named one"
+           (String.concat ", " vocabularies))
   | Integer _ -> T_name "Integer"
   | Number -> T_name "Scientific"
   | Boolean -> T_name "Bool"
+
+(* The code of several [vocabularies] the schema [name] states: a
+   constructor of each vocabulary's code, which converts one to it, and read
+   and written as the code's text, as each vocabulary's own type is
+   ([Error_codes.Haskell]). No two vocabularies share a code. *)
+let several_codes name vocabularies =
+  let module E = Error_codes.Haskell in
+  let constructor member = name ^ E.words member in
+  let text = lower name and parse = "parse" ^ name in
+  [
+    H.data name ~deriving:[ "Eq"; "Ord"; "Show" ]
+      (List.map
+         (fun member ->
+           H.constructor (constructor member)
+             ~fields:[ T_name (E.type_of member) ])
+         vocabularies);
+    Value
+      {
+        about = [];
+        name = text;
+        type_ = T_fun (T_name name, T_name "Text");
+        clauses =
+          List.map
+            (fun member ->
+              {
+                H.patterns =
+                  [ Constructor (constructor member, [ Var "code" ]) ];
+                body = Apply (Name (E.text_of member), [ Name "code" ]);
+              })
+            vocabularies;
+      };
+    Value
+      {
+        about = [];
+        name = parse;
+        type_ = T_fun (T_name "Text", T_apply ("Maybe", [ T_name name ]));
+        clauses =
+          [
+            {
+              patterns = [ Var "value" ];
+              body =
+                Apply
+                  ( Name "asum",
+                    [
+                      List
+                        (List.map
+                           (fun member ->
+                             H.Infix
+                               ( Name (constructor member),
+                                 [
+                                   ( "<$>",
+                                     Apply
+                                       ( Name (E.parse_of member),
+                                         [ Name "value" ] ) );
+                                 ] ))
+                           vocabularies);
+                    ] );
+            };
+          ];
+      };
+    instance_from name
+      (Apply
+         ( Name "withText",
+           [
+             Str name;
+             Lambda
+               ( "value",
+                 Apply
+                   ( Name "maybe",
+                     [
+                       Apply (Name "fail", [ Str "unknown error code" ]);
+                       Name "pure";
+                       Apply (Name parse, [ Name "value" ]);
+                     ] ) );
+           ] ));
+    to_json
+      [
+        {
+          H.patterns = [ Var "value" ];
+          body = Apply (Name "String", [ Apply (Name text, [ Name "value" ]) ]);
+        };
+      ]
+      name;
+  ]
 
 (* The schema [original] states in place at [part]: its property [key], its
    items, or its union's members, after its [allOf] merges. *)
@@ -610,6 +701,8 @@ and stated state at original (ty : T.ty) =
   | List None | Null | Nothing | Nullable _ ->
       Error (at ^ ": unsupported type shape")
   | Stream -> Ok stream
+  | Source ->
+      Error (at ^ ": a source of bytes stated in place, which no schema names")
   | Sdk_error ->
       Error
         (at
@@ -713,6 +806,17 @@ and declare state name original ~parameters (form : T.form) =
             ~read:"base64Bytes" ~write:"base64Value" (scalar_of bytes)
             (Names.mem name state.identifiers)
             ~key:(Names.mem name state.keys)
+      | Alias (Scalar (Code (_ :: _ :: _ as vocabularies))) ->
+          Ok (several_codes name vocabularies)
+      | Alias Source ->
+          Ok
+            [
+              H.record ~constructor:(constructed state name) name
+                [
+                  (H.field name "length", T_apply ("Maybe", [ T_name "Int64" ]));
+                  (H.field name "open", T_apply ("GivesPopper", [ T_tuple [] ]));
+                ];
+            ]
       | Alias ty -> (
           let* value_type = type_of state name original ty in
           match ty with
@@ -905,6 +1009,7 @@ let aeson_names =
     (`Value, "Bool", All "Value");
     (`Value, "Object", All "Value");
     (`Value, "withObject", Plain "withObject");
+    (`Value, "withText", Plain "withText");
     (`Value, ".:", Op ".:");
     (`Type, "FromJSONKey", All "FromJSONKey");
     (`Value, "FromJSONKeyTextParser", All "FromJSONKeyFunction");
@@ -947,6 +1052,9 @@ let imports body dependencies =
       (H.import "Data.ByteString" ~items:[ Plain "ByteString" ])
   @ when_ (type_ "Stream")
       (H.import "Streaming" ~items:[ Plain "Of"; Plain "Stream" ])
+  @ when_ (type_ "Int64") (H.import "Data.Int" ~items:[ Plain "Int64" ])
+  @ when_ (type_ "GivesPopper")
+      (H.import "Network.HTTP.Client" ~items:[ Plain "GivesPopper" ])
   @ when_ (type_ "Text") (H.import "Data.Text" ~items:[ Plain "Text" ])
   @ when_
       (List.exists value
@@ -960,20 +1068,28 @@ let imports body dependencies =
            "withoutFields";
          ])
       (H.import "Xynolog.Internal.Codec")
+  @ when_ (value "asum") (H.import "Data.Foldable" ~items:[ Plain "asum" ])
   @ when_ (type_ "Held")
       (H.import "Xynolog.Internal.Held" ~items:[ All "Held"; All "HeldAs" ])
   @ (match
-       List.filter type_
-         (List.map
-            (fun (member, _) -> Error_codes.Haskell.type_of member)
-            Code_names.names)
+       List.concat_map
+         (fun (member, _) ->
+           let module E = Error_codes.Haskell in
+           List.filter_map Fun.id
+             [
+               (if type_ (E.type_of member) then Some (H.All (E.type_of member))
+                else None);
+               (if value (E.text_of member) then
+                  Some (H.Plain (E.text_of member))
+                else None);
+               (if value (E.parse_of member) then
+                  Some (H.Plain (E.parse_of member))
+                else None);
+             ])
+         Code_names.names
      with
     | [] -> []
-    | codes ->
-        [
-          H.import "Xynolog.ErrorCodes"
-            ~items:(List.map (fun code -> H.All code) codes);
-        ])
+    | items -> [ H.import "Xynolog.ErrorCodes" ~items ])
   @ List.map (fun m -> H.import m) dependencies
 
 (* What [Typing] makes of [definitions]: each schema under its name's file

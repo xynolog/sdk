@@ -12,7 +12,10 @@ its storage, and under which keys, is `xynolog.stored`'s.
 active closes it first: its readers see no session, then the new one.
 Activations do not overlap, and one that was overtaken while it waited does
 nothing. `session_activating` is true while one is under way, which is what
-tells "a session is coming" from "there is none".
+tells "a session is coming" from "there is none". It activates only a
+knowledge base it holds an entry of: any other id is refused with an
+`UnknownKbError` that names it, and nothing it holds or keeps changes, since
+only a sign-in adds an entry.
 
 **Look up by address, verify by did.** A sign-in lands on the entry, among
 those at the address, whose did is the one the knowledge base reported, or on
@@ -65,7 +68,7 @@ from xynolog._endpoints import same_place
 from xynolog._instant import instant
 from xynolog._kept_for_first_reader import KeptForFirstReader
 from xynolog._reading import Reading
-from xynolog.errors import BusRequestError, SessionError, TransportError, XynologError
+from xynolog.errors import BusRequestError, SessionError, TransportError, UnknownKbError, XynologError
 from xynolog.event_bus import EventBus
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId
@@ -625,7 +628,13 @@ class XynologBrowser:
         return "expired" if is_token_expired(stored.access, now=time.time()) else "authenticated"
 
     async def set_active_kb(self, kb_id: str | None) -> None:
-        """Make a knowledge base the active one, or none. Returns once its session is up, or once it is known there will be none."""
+        """Make a knowledge base the active one, or none. Returns once its session is up, or once it is known there will be none.
+
+        Raises `UnknownKbError` for an id the registry holds no entry of, and
+        changes nothing: only a sign-in adds an entry.
+        """
+        if kb_id is not None:
+            self._held(kb_id)
         await self._set_active_kb(kb_id)
 
     async def sign_in(self, kb_id: str, session: StoredSession) -> None:
@@ -636,9 +645,13 @@ class XynologBrowser:
         its client kept for the person the old one named is deleted: after the
         close, so what the client wrote as it closed goes too, and before the
         new session is built.
+
+        Raises `UnknownKbError` for an id the registry holds no entry of, and
+        keeps nothing.
         """
         if self._closing.is_set():
             return
+        self._held(kb_id)
         with _replacing(self._storage, kb_id, session):
             # A session it already has is on the old tokens: it is closed, and the
             # one built next reads the new ones.
@@ -830,6 +843,11 @@ class XynologBrowser:
         self._tasks.discard(task)
         if not task.cancelled() and (failure := task.exception()) is not None:
             self._failed_tasks.append(failure)
+
+    def _held(self, kb_id: str) -> None:
+        """Refuse an id the registry holds no entry of: an id is all it is given, and an entry is an address and a session."""
+        if not any(kb.id == kb_id for kb in self._kbs.value):
+            raise UnknownKbError(kb_id)
 
     def _put_kbs(self, kbs: tuple[KnowledgeBase, ...]) -> None:
         if self._closing.is_set():

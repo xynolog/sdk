@@ -123,8 +123,12 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
           let status: JobStatusResponse?
           switch result {
           case .success(let answer): status = answer
-          case .failure(is TransportError): status = nil
-          case .failure(is BusRequestError): status = nil
+          // An ask that failed with a code the `follow` rule names is asked again at the next poll;
+          // any other failure ends the follower with it, and the job goes on.
+          case .failure(let error as any RequestFailure)
+          where RetryContext.follow.retryable(
+            status: nil, method: nil, keyed: false, code: error.requestFailureCode):
+            status = nil
           case .failure(let error): throw error
           }
           if let status {

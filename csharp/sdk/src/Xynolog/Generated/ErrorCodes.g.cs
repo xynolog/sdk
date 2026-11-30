@@ -288,3 +288,261 @@ public static class ControlRpcCode
     /// <summary>The operation the request ran failed. The data's code says why, and whether the request is retryable (E2).</summary>
     public const int OperationFailed = -32000;
 }
+
+[global::System.Text.Json.Serialization.JsonConverter(typeof(DelegationFailureCodeJsonConverter))]
+public readonly record struct DelegationFailureCode
+{
+    private readonly string? value;
+
+    private DelegationFailureCode(string value) => this.value = value;
+
+    public string Value => value ?? throw new global::System.InvalidOperationException("An uninitialized DelegationFailureCode has no value.");
+
+    public static DelegationFailureCode Parse(string text) => TryParse(text, out var parsed)
+        ? parsed
+        : throw new global::System.FormatException("The value is not a DelegationFailureCode.");
+
+    public static bool TryParse(string? text, out DelegationFailureCode parsed)
+    {
+        if (text is not null && Holds(text))
+        {
+            parsed = new DelegationFailureCode(text);
+            return true;
+        }
+        parsed = default;
+        return false;
+    }
+
+    /// <summary>A code of JobErrorCode as a DelegationFailureCode.</summary>
+    public static DelegationFailureCode OfJob(string code) => code switch
+    {
+        JobErrorCode.Failed => new(code),
+        JobErrorCode.Cancelled => new(code),
+        JobErrorCode.Stalled => new(code),
+        _ => throw new global::System.ArgumentOutOfRangeException(nameof(code), code, "No code of JobErrorCode."),
+    };
+
+    /// <summary>A code of BusRequestErrorCode as a DelegationFailureCode.</summary>
+    public static DelegationFailureCode OfBusRequest(string code) => code switch
+    {
+        BusRequestErrorCode.Timeout => new(code),
+        BusRequestErrorCode.Rejected => new(code),
+        BusRequestErrorCode.Closed => new(code),
+        BusRequestErrorCode.NotFound => new(code),
+        BusRequestErrorCode.Unsubscribed => new(code),
+        BusRequestErrorCode.PeerUnavailable => new(code),
+        BusRequestErrorCode.Unauthorized => new(code),
+        BusRequestErrorCode.NonePending => new(code),
+        _ => throw new global::System.ArgumentOutOfRangeException(nameof(code), code, "No code of BusRequestErrorCode."),
+    };
+
+    /// <summary>A code of TransportErrorCode as a DelegationFailureCode.</summary>
+    public static DelegationFailureCode OfTransport(string code) => code switch
+    {
+        TransportErrorCode.Unauthorized => new(code),
+        TransportErrorCode.Forbidden => new(code),
+        TransportErrorCode.NotFound => new(code),
+        TransportErrorCode.Conflict => new(code),
+        TransportErrorCode.BadRequest => new(code),
+        TransportErrorCode.Unprocessable => new(code),
+        TransportErrorCode.RateLimited => new(code),
+        TransportErrorCode.Unavailable => new(code),
+        TransportErrorCode.Error => new(code),
+        _ => throw new global::System.ArgumentOutOfRangeException(nameof(code), code, "No code of TransportErrorCode."),
+    };
+
+    private static bool Holds(string text) => text switch
+    {
+        JobErrorCode.Failed => true,
+        JobErrorCode.Cancelled => true,
+        JobErrorCode.Stalled => true,
+        BusRequestErrorCode.Timeout => true,
+        BusRequestErrorCode.Rejected => true,
+        BusRequestErrorCode.Closed => true,
+        BusRequestErrorCode.NotFound => true,
+        BusRequestErrorCode.Unsubscribed => true,
+        BusRequestErrorCode.PeerUnavailable => true,
+        BusRequestErrorCode.Unauthorized => true,
+        BusRequestErrorCode.NonePending => true,
+        TransportErrorCode.Unauthorized => true,
+        TransportErrorCode.Forbidden => true,
+        TransportErrorCode.NotFound => true,
+        TransportErrorCode.Conflict => true,
+        TransportErrorCode.BadRequest => true,
+        TransportErrorCode.Unprocessable => true,
+        TransportErrorCode.RateLimited => true,
+        TransportErrorCode.Unavailable => true,
+        TransportErrorCode.Error => true,
+        _ => false,
+    };
+
+    public override string ToString() => Value;
+}
+
+internal sealed class DelegationFailureCodeJsonConverter : global::System.Text.Json.Serialization.JsonConverter<DelegationFailureCode>
+{
+    public override DelegationFailureCode Read(ref global::System.Text.Json.Utf8JsonReader reader, global::System.Type type, global::System.Text.Json.JsonSerializerOptions options)
+    {
+        if (reader.TokenType == global::System.Text.Json.JsonTokenType.String && DelegationFailureCode.TryParse(reader.GetString(), out var parsed))
+        {
+            return parsed;
+        }
+        throw new global::System.Text.Json.JsonException("The value is not a DelegationFailureCode.");
+    }
+
+    public override void Write(global::System.Text.Json.Utf8JsonWriter writer, DelegationFailureCode value, global::System.Text.Json.JsonSerializerOptions options)
+    {
+        try
+        {
+            writer.WriteStringValue(value.Value);
+        }
+        catch (global::System.InvalidOperationException error)
+        {
+            throw new global::System.Text.Json.JsonException(error.Message, error);
+        }
+    }
+
+    public override DelegationFailureCode ReadAsPropertyName(ref global::System.Text.Json.Utf8JsonReader reader, global::System.Type type, global::System.Text.Json.JsonSerializerOptions options)
+    {
+        if (DelegationFailureCode.TryParse(reader.GetString(), out var parsed))
+        {
+            return parsed;
+        }
+        throw new global::System.Text.Json.JsonException("The value is not a DelegationFailureCode.");
+    }
+
+    public override void WriteAsPropertyName(global::System.Text.Json.Utf8JsonWriter writer, DelegationFailureCode value, global::System.Text.Json.JsonSerializerOptions options)
+    {
+        try
+        {
+            writer.WritePropertyName(value.Value);
+        }
+        catch (global::System.InvalidOperationException error)
+        {
+            throw new global::System.Text.Json.JsonException(error.Message, error);
+        }
+    }
+}
+
+[global::System.Text.Json.Serialization.JsonConverter(typeof(RequestFailureCodeJsonConverter))]
+public readonly record struct RequestFailureCode
+{
+    private readonly string? value;
+
+    private RequestFailureCode(string value) => this.value = value;
+
+    public string Value => value ?? throw new global::System.InvalidOperationException("An uninitialized RequestFailureCode has no value.");
+
+    public static RequestFailureCode Parse(string text) => TryParse(text, out var parsed)
+        ? parsed
+        : throw new global::System.FormatException("The value is not a RequestFailureCode.");
+
+    public static bool TryParse(string? text, out RequestFailureCode parsed)
+    {
+        if (text is not null && Holds(text))
+        {
+            parsed = new RequestFailureCode(text);
+            return true;
+        }
+        parsed = default;
+        return false;
+    }
+
+    /// <summary>A code of BusRequestErrorCode as a RequestFailureCode.</summary>
+    public static RequestFailureCode OfBusRequest(string code) => code switch
+    {
+        BusRequestErrorCode.Timeout => new(code),
+        BusRequestErrorCode.Rejected => new(code),
+        BusRequestErrorCode.Closed => new(code),
+        BusRequestErrorCode.NotFound => new(code),
+        BusRequestErrorCode.Unsubscribed => new(code),
+        BusRequestErrorCode.PeerUnavailable => new(code),
+        BusRequestErrorCode.Unauthorized => new(code),
+        BusRequestErrorCode.NonePending => new(code),
+        _ => throw new global::System.ArgumentOutOfRangeException(nameof(code), code, "No code of BusRequestErrorCode."),
+    };
+
+    /// <summary>A code of TransportErrorCode as a RequestFailureCode.</summary>
+    public static RequestFailureCode OfTransport(string code) => code switch
+    {
+        TransportErrorCode.Unauthorized => new(code),
+        TransportErrorCode.Forbidden => new(code),
+        TransportErrorCode.NotFound => new(code),
+        TransportErrorCode.Conflict => new(code),
+        TransportErrorCode.BadRequest => new(code),
+        TransportErrorCode.Unprocessable => new(code),
+        TransportErrorCode.RateLimited => new(code),
+        TransportErrorCode.Unavailable => new(code),
+        TransportErrorCode.Error => new(code),
+        _ => throw new global::System.ArgumentOutOfRangeException(nameof(code), code, "No code of TransportErrorCode."),
+    };
+
+    private static bool Holds(string text) => text switch
+    {
+        BusRequestErrorCode.Timeout => true,
+        BusRequestErrorCode.Rejected => true,
+        BusRequestErrorCode.Closed => true,
+        BusRequestErrorCode.NotFound => true,
+        BusRequestErrorCode.Unsubscribed => true,
+        BusRequestErrorCode.PeerUnavailable => true,
+        BusRequestErrorCode.Unauthorized => true,
+        BusRequestErrorCode.NonePending => true,
+        TransportErrorCode.Unauthorized => true,
+        TransportErrorCode.Forbidden => true,
+        TransportErrorCode.NotFound => true,
+        TransportErrorCode.Conflict => true,
+        TransportErrorCode.BadRequest => true,
+        TransportErrorCode.Unprocessable => true,
+        TransportErrorCode.RateLimited => true,
+        TransportErrorCode.Unavailable => true,
+        TransportErrorCode.Error => true,
+        _ => false,
+    };
+
+    public override string ToString() => Value;
+}
+
+internal sealed class RequestFailureCodeJsonConverter : global::System.Text.Json.Serialization.JsonConverter<RequestFailureCode>
+{
+    public override RequestFailureCode Read(ref global::System.Text.Json.Utf8JsonReader reader, global::System.Type type, global::System.Text.Json.JsonSerializerOptions options)
+    {
+        if (reader.TokenType == global::System.Text.Json.JsonTokenType.String && RequestFailureCode.TryParse(reader.GetString(), out var parsed))
+        {
+            return parsed;
+        }
+        throw new global::System.Text.Json.JsonException("The value is not a RequestFailureCode.");
+    }
+
+    public override void Write(global::System.Text.Json.Utf8JsonWriter writer, RequestFailureCode value, global::System.Text.Json.JsonSerializerOptions options)
+    {
+        try
+        {
+            writer.WriteStringValue(value.Value);
+        }
+        catch (global::System.InvalidOperationException error)
+        {
+            throw new global::System.Text.Json.JsonException(error.Message, error);
+        }
+    }
+
+    public override RequestFailureCode ReadAsPropertyName(ref global::System.Text.Json.Utf8JsonReader reader, global::System.Type type, global::System.Text.Json.JsonSerializerOptions options)
+    {
+        if (RequestFailureCode.TryParse(reader.GetString(), out var parsed))
+        {
+            return parsed;
+        }
+        throw new global::System.Text.Json.JsonException("The value is not a RequestFailureCode.");
+    }
+
+    public override void WriteAsPropertyName(global::System.Text.Json.Utf8JsonWriter writer, RequestFailureCode value, global::System.Text.Json.JsonSerializerOptions options)
+    {
+        try
+        {
+            writer.WritePropertyName(value.Value);
+        }
+        catch (global::System.InvalidOperationException error)
+        {
+            throw new global::System.Text.Json.JsonException(error.Message, error);
+        }
+    }
+}

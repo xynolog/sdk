@@ -2,7 +2,7 @@
 //! trying.
 //!
 //! The two are separate questions. A `RetryRule` answers the first for one
-//! context, and the four contexts answer differently on purpose: a `500` in
+//! context, and the five contexts answer differently on purpose: a `500` in
 //! the middle of a job is worth another attempt, where the same `500` in a
 //! boot pass replays whatever broke it. A `RetryBudget` answers the second: a
 //! budget of attempts and the backoff between them. Every implementation
@@ -18,7 +18,7 @@
 //! protocol/specs/src/client/clock-cases.json says.
 
 use crate::locked;
-use crate::types::{self, HttpStatus, RetryBudget};
+use crate::types::{self, HttpStatus, RequestFailureCode, RetryBudget};
 use getrandom::SysRng;
 use rand_core::{Rng, UnwrapErr};
 use serde_json::Error;
@@ -27,14 +27,16 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 /// What is known of a failure when someone asks whether to try again. A
-/// status or a method that is not stated is `None`, and an unstated method
-/// reads as one that is not safe to repeat.
+/// status, a method or a code that is not stated is `None`, and an unstated
+/// method reads as one that is not safe to repeat.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct RetryFacts<'a> {
     pub status: Option<u16>,
     pub method: Option<&'a str>,
     /// Whether the request carries an `Idempotency-Key`.
     pub keyed: bool,
+    /// The code the request failed with, which only `FOLLOW` is asked about.
+    pub code: Option<RequestFailureCode>,
 }
 
 /// Which failures one context tries again.
@@ -124,8 +126,22 @@ pub const REFRESH: RetryRule = RetryRule {
     },
 };
 
+/// A job's follower's ask for the job's status (`job:status-requested`),
+/// asked about the code the ask failed with: one of the table's
+/// `follow.codes` is asked again at the follower's next poll, and any other
+/// ends the follower with it, never the job (protocol/contract/JOBS.md
+/// § Following a job).
+pub const FOLLOW: RetryRule = RetryRule {
+    name: "follow",
+    retryable: |facts| {
+        facts
+            .code
+            .is_some_and(|code| rules().follow.codes.contains(&code))
+    },
+};
+
 /// Every rule: a rule that is not here cannot be reached.
-pub const RETRY_RULES: [&RetryRule; 4] = [&BOOT, &JOB, &REFRESH, &TRANSPORT];
+pub const RETRY_RULES: [&RetryRule; 5] = [&BOOT, &FOLLOW, &JOB, &REFRESH, &TRANSPORT];
 
 /// The wait a `Retry-After` header states, when it gives whole seconds, the
 /// form the gateway sends; none otherwise.

@@ -70,7 +70,7 @@ let created = client
     .yield_
     .resource(PutBinaryRequest::new(
         "Attention Is All You Need",
-        ByteSource(paper),
+        paper,
         "application/pdf",
         "file://papers/attention-is-all-you-need.pdf",
     ))
@@ -117,6 +117,12 @@ A request that must state some things and may leave others out is made with
 `new`, from what it must state: `PutBinaryRequest::new` here, and
 `GenerationJobParams::new` with its `task` said beside it. Every such type of
 the protocol has one.
+
+`paper` is a `ByteSource`: what opens its bytes afresh for each sending of
+the upload, and states their length when it is known. A file larger than
+memory is a source that reads it from the first byte at each opening, and one
+whose length nobody knows is sent with none stated. `ByteSource::from_bytes`
+makes one of bytes held whole.
 
 Both resources, and every annotation the model made, are in the knowledge
 base for the next participant, person or agent, to read and build on.
@@ -415,8 +421,11 @@ it missed. The rules a query keeps are
 A stream of events never drops frames silently. A reader that falls behind
 is given `Lagged(n)` in place of what it missed, and reads on.
 
-A failure the client reports is a `XynologError`, and `.code()` is the code
-every Xynolog SDK shares for it.
+A failure the client reports is a `XynologError`. Each of its kinds that has a
+code carries it as `code`, the code every Xynolog SDK shares for it: a failed
+request's is `request_failure_code()`, and a delegated job's
+`delegation_failure_code()`. A registry's refusal of a knowledge base it does
+not hold (`UnknownKb`) names the id, and has no code.
 
 ## Ids
 

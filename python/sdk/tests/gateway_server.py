@@ -93,6 +93,18 @@ class Recording(httpx.AsyncBaseTransport):
         await self._sending.aclose()
 
 
+async def _body(reader: asyncio.StreamReader, headers: dict[str, str]) -> bytes:
+    """A request's body: as long as it states, or, sent in chunks, every chunk to the last."""
+    if headers.get("transfer-encoding") != "chunked":
+        return await reader.readexactly(int(headers.get("content-length", "0")))
+    chunks: list[bytes] = []
+    while size := int((await reader.readline()).split(b";")[0], 16):
+        chunks.append(await reader.readexactly(size))
+        await reader.readline()
+    await reader.readline()
+    return b"".join(chunks)
+
+
 @final
 class GatewayServer:
     """Held with `async with`. `origin` is where a transport is pointed."""
@@ -241,7 +253,7 @@ class GatewayServer:
                 while (line := await reader.readline()).strip():
                     name, _, value = line.decode().partition(":")
                     headers[name.strip().lower()] = value.strip()
-                asked = Asked(method, path, headers, await reader.readexactly(int(headers.get("content-length", "0"))))
+                asked = Asked(method, path, headers, await _body(reader, headers))
                 self.asked.append(asked)
                 self._arrived.set(len(self.asked))
                 scripted = self.scripted.get((method, path))

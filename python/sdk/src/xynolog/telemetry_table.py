@@ -91,7 +91,7 @@ CONTENT_PUT: Final = SpanRow(
     name="content.put",
     kind="client",
     attributes=("content.format", "content.size_bytes", "thread.id"),
-    always=("content.format", "content.size_bytes"),
+    always=("content.format",),
 )
 
 # A read of a resource's bytes.

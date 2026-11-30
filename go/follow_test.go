@@ -193,7 +193,7 @@ func kindOf[C api.JobCompleteCommandMember](event api.JobEvent[C]) string {
 
 // codeOf is an error's code, or its words when it has none.
 func codeOf(err error) string {
-	var coded xynolog.Error
+	var coded xynolog.CodedError
 	if errors.As(err, &coded) {
 		return coded.ErrorCode()
 	}
@@ -601,6 +601,7 @@ func TestEveryFrameOfTheJobStartsTheSilenceAgain(t *testing.T) {
 	t.Parallel()
 	silence := 300 * time.Millisecond
 	c, fake := jobWorld(t, true, jobTiming(silence, silence))
+	refuseStatusAsks(fake, peerUnavailable)
 	followed := following(highlighting(t, c).Events(context.Background()))
 	created(t, fake, 1)
 	time.Sleep(200 * time.Millisecond)
@@ -610,7 +611,7 @@ func TestEveryFrameOfTheJobStartsTheSilenceAgain(t *testing.T) {
 		t.Fatalf("a job heard from %s ago was asked for its status", 200*time.Millisecond)
 	}
 	waitUntil(t, "the first status ask", time.Second, func() bool { return len(requestsOn(fake, jobStatus)) >= 1 })
-	// A status that could not be had is asked for again at the next poll.
+	// A status that could not be had for a while is asked for again at the next poll.
 	waitUntil(t, "the second status ask", time.Second, func() bool { return len(requestsOn(fake, jobStatus)) >= 2 })
 	select {
 	case got := <-followed:
@@ -620,6 +621,70 @@ func TestEveryFrameOfTheJobStartsTheSilenceAgain(t *testing.T) {
 	c.Close()
 	if got := followedWithin(t, followed, time.Second); !slices.Equal(got.kinds, []string{"created job-1", "progress 10", "error bus.closed"}) {
 		t.Fatalf("the follower gave %v", got.kinds)
+	}
+}
+
+// peerUnavailable is a bus refusal that the service that answers is not
+// connected yet: one the follow rule asks again at.
+const peerUnavailable = `{"code":"peer-unavailable","message":"no queue is connected yet"}`
+
+// refuseStatusAsks has the gateway refuse every job:status-requested with
+// failure.
+func refuseStatusAsks(fake *xynologtest.FaultyTransport, failure string) {
+	fake.RefuseWhen(func(operation bus.Channel, _ json.RawMessage) json.RawMessage {
+		if operation == jobStatus {
+			return json.RawMessage(failure)
+		}
+		return nil
+	})
+}
+
+// A status ask that fails with a code the follow rule names is asked again at
+// the next poll, and the follower learns the job's end from the status it
+// then has.
+func TestAStatusAskThatMayPassIsAskedAgainAtTheNextPoll(t *testing.T) {
+	t.Parallel()
+	poll := 100 * time.Millisecond
+	c, fake := jobWorld(t, true, jobTiming(poll, poll))
+	asks := 0
+	fake.RefuseWhen(func(operation bus.Channel, _ json.RawMessage) json.RawMessage {
+		if operation != jobStatus {
+			return nil
+		}
+		if asks++; asks == 1 {
+			return json.RawMessage(peerUnavailable)
+		}
+		return nil
+	})
+	fake.QueueReply(jobStatus, statusOf(t, "complete", nil))
+	followed := following(highlighting(t, c).Events(context.Background()))
+	created(t, fake, 1)
+	if got := followedWithin(t, followed, time.Second); !slices.Equal(got.kinds, []string{"created job-1", "complete"}) {
+		t.Fatalf("the follower gave %v", got.kinds)
+	}
+	if asked := requestsOn(fake, jobStatus); len(asked) != 2 {
+		t.Fatalf("the status was asked for %d times, want 2", len(asked))
+	}
+}
+
+// A status ask that fails with a code the follow rule does not name ends the
+// follower with that failure, its code a DelegationFailureCode, and the job
+// is not cancelled: asking again cannot mend it.
+func TestAStatusAskThatCannotPassEndsTheFollowerAndNotTheJob(t *testing.T) {
+	t.Parallel()
+	poll := 100 * time.Millisecond
+	c, fake := jobWorld(t, true, jobTiming(poll, poll))
+	refuseStatusAsks(fake, `{"message":"no job job-1 is held"}`)
+	got := waitedWithin(t, waiting(highlighting(t, c)), time.Second)
+	var ended xynolog.DelegationFailure
+	if !errors.As(got.err, &ended) || ended.DelegationFailureCode() != api.DelegationFailureCodeOfBusRequest(api.BusRequestErrorCodeRejected) {
+		t.Fatalf("the follower ended with %v", got.err)
+	}
+	if asked := requestsOn(fake, jobStatus); len(asked) != 1 {
+		t.Fatalf("the status was asked for %d times, want 1", len(asked))
+	}
+	if cancelled := requestsOn(fake, jobCancel); len(cancelled) != 0 {
+		t.Fatalf("the job was asked to be cancelled %d times", len(cancelled))
 	}
 }
 

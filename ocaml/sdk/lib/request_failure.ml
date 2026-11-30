@@ -1,4 +1,9 @@
-type t = { code : Request_code.t; message : string; status : int option }
+type t = {
+  code : Error_codes.Request_failure_code.t;
+  message : string;
+  status : int option;
+  cause : exn option;
+}
 
 let read_failure payload =
   match Models.decode Models.command_error (Bus_registry.encode payload) with
@@ -18,38 +23,43 @@ let read_failure payload =
 
 let of_failure payload =
   let code, message = read_failure payload in
-  { code = Request_code.Bus code; message; status = None }
+  { code = `Bus_request code; message; status = None; cause = None }
 
 let of_error : Subscription.request_error -> t = function
   | Timeout ->
       {
-        code = Bus Error_codes.Bus_request.Timeout;
+        code = `Bus_request Error_codes.Bus_request.Timeout;
         message = "The request had no answer within its timeout.";
         status = None;
+        cause = None;
       }
   | Transport_closed ->
       {
-        code = Bus Error_codes.Bus_request.Closed;
+        code = `Bus_request Error_codes.Bus_request.Closed;
         message = "The client is closed.";
         status = None;
+        cause = None;
       }
   | Unsubscribed ->
       {
-        code = Bus Error_codes.Bus_request.Unsubscribed;
+        code = `Bus_request Error_codes.Bus_request.Unsubscribed;
         message = "The stream does not carry the request's replies.";
         status = None;
+        cause = None;
       }
   | Duplicate_id ->
       {
-        code = Transport Error_codes.Transport.Error;
+        code = `Transport Error_codes.Transport.Error;
         message = "A request with this correlation id already awaits its reply.";
         status = None;
+        cause = None;
       }
   | Frame_refusal refusal ->
       {
-        code = Transport Error_codes.Transport.Error;
+        code = `Transport Error_codes.Transport.Error;
         message = Wire_stream.refusal_message (Wire_stream.Refused refusal);
         status = None;
+        cause = None;
       }
 
 let of_reply = function
@@ -59,7 +69,8 @@ let of_reply = function
 
 let of_http (failure : Http_wire.failure) =
   {
-    code = Request_code.Transport failure.code;
+    code = `Transport failure.code;
     message = failure.message;
     status = failure.status;
+    cause = failure.cause;
   }

@@ -20,7 +20,7 @@ let files ~root:_ (spec : Spec.t) =
     Table.derive ~rpc_codes:spec.tables.control_rpc_codes
       spec.tables.errors_codes
   in
-  let* ocaml = Ocaml.files t in
+  let* ocaml = Ocaml.files spec t in
   let* types = Kotlin_sdk.types_of spec in
   let* kotlin =
     Kotlin_sdk.written ~from_:Table.file (fun () -> Kotlin.file ~types t)

@@ -1319,6 +1319,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
                 ("path", of(&[Kind::String])),
             ],
+            closed: Some(&["entries", "path"]),
             ..NONE
         },
     ),
@@ -1401,26 +1402,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             ..NONE
         },
     ),
-    (
-        "BrowseFilesResponse",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["path", "entries"],
-            members: &[
-                (
-                    "entries",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&reference("DirectoryEntry")),
-                        ..NONE
-                    },
-                ),
-                ("path", of(&[Kind::String])),
-            ],
-            closed: Some(&["entries", "path"]),
-            ..NONE
-        },
-    ),
     ("BrowseKbRequest", of(&[Kind::Object])),
     (
         "BrowseKbResult",
@@ -1449,6 +1430,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["panel"],
             members: &[
+                ("anchorRect", reference("AnchorRect")),
                 ("motivation", reference("Motivation")),
                 ("panel", of(&[Kind::String])),
                 ("scrollToAnnotationId", reference("AnnotationId")),
@@ -1927,7 +1909,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             ..NONE
         },
     ),
-    ("ByteSource", of(&[Kind::String])),
     (
         "CacheStatus",
         Shape {
@@ -6085,6 +6066,35 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         Shape {
             kinds: Some(&[Kind::String]),
             min_length: Some(1),
+            ..NONE
+        },
+    ),
+    (
+        "DelegationFailureCode",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("job.failed"),
+                Listed::Text("job.cancelled"),
+                Listed::Text("job.stalled"),
+                Listed::Text("bus.timeout"),
+                Listed::Text("bus.rejected"),
+                Listed::Text("bus.closed"),
+                Listed::Text("bus.not-found"),
+                Listed::Text("bus.unsubscribed"),
+                Listed::Text("bus.peer-unavailable"),
+                Listed::Text("bus.unauthorized"),
+                Listed::Text("bus.none-pending"),
+                Listed::Text("unauthorized"),
+                Listed::Text("forbidden"),
+                Listed::Text("not-found"),
+                Listed::Text("conflict"),
+                Listed::Text("bad-request"),
+                Listed::Text("unprocessable"),
+                Listed::Text("rate-limited"),
+                Listed::Text("unavailable"),
+                Listed::Text("error"),
+            ]),
             ..NONE
         },
     ),
@@ -14903,53 +14913,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
-        "PutBinaryRequest",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["name", "file", "format", "storageUri"],
-            members: &[
-                ("archiveOriginal", of(&[Kind::Boolean])),
-                ("cloneToken", of(&[Kind::String])),
-                (
-                    "entityTypes",
-                    Shape {
-                        kinds: Some(&[Kind::Array]),
-                        items: Some(&of(&[Kind::String])),
-                        ..NONE
-                    },
-                ),
-                ("file", reference("ByteSource")),
-                ("format", of(&[Kind::String])),
-                ("generationPrompt", of(&[Kind::String])),
-                ("generator", reference("OneOrMoreAgents")),
-                ("isDraft", of(&[Kind::Boolean])),
-                ("jobId", reference("JobId")),
-                ("language", of(&[Kind::String])),
-                ("name", of(&[Kind::String])),
-                ("sourceAnnotationId", reference("AnnotationId")),
-                ("sourceResourceId", reference("ResourceId")),
-                ("storageUri", of(&[Kind::String])),
-            ],
-            closed: Some(&[
-                "archiveOriginal",
-                "cloneToken",
-                "entityTypes",
-                "file",
-                "format",
-                "generationPrompt",
-                "generator",
-                "isDraft",
-                "jobId",
-                "language",
-                "name",
-                "sourceAnnotationId",
-                "sourceResourceId",
-                "storageUri",
-            ]),
-            ..NONE
-        },
-    ),
-    (
         "QdrantVectorsConfig",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -15335,6 +15298,32 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["checksum"],
             members: &[("checksum", of(&[Kind::String]))],
+            ..NONE
+        },
+    ),
+    (
+        "RequestFailureCode",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("bus.timeout"),
+                Listed::Text("bus.rejected"),
+                Listed::Text("bus.closed"),
+                Listed::Text("bus.not-found"),
+                Listed::Text("bus.unsubscribed"),
+                Listed::Text("bus.peer-unavailable"),
+                Listed::Text("bus.unauthorized"),
+                Listed::Text("bus.none-pending"),
+                Listed::Text("unauthorized"),
+                Listed::Text("forbidden"),
+                Listed::Text("not-found"),
+                Listed::Text("conflict"),
+                Listed::Text("bad-request"),
+                Listed::Text("unprocessable"),
+                Listed::Text("rate-limited"),
+                Listed::Text("unavailable"),
+                Listed::Text("error"),
+            ]),
             ..NONE
         },
     ),

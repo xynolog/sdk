@@ -12,7 +12,8 @@
    type with no wire form ([Typing.has_wire_form]) names none, and serde
    neither reads nor writes it. The SDK's own error is an
    [Arc<dyn Error + Send + Sync>], as each observer of a failure shares it,
-   and a read-once stream is a [BoxStream] of [Bytes].
+   a read-once stream is a [BoxStream] of [Bytes], and bytes opened afresh
+   are a struct of what opens them as that stream and their length.
 
    A union is written untagged, and decoded by what each member admits as
    [Typing] states it (its [MEMBERS], which types.rs's [union!] reads): a
@@ -444,13 +445,20 @@ and type_of st what (ty_ : T.ty) =
   | T.Parameter p -> ty p.name
   | T.Sdk_error -> sdk_error
   | T.Stream -> stream
+  | T.Source -> refuse "%s: a source of bytes written in place" what
   | T.Any -> R.named "serde_json::Value"
   | T.Nullable inner -> type_of st what inner
   | T.Inline i -> in_place st what i
   | T.Scalar (T.Text { binary = true; _ }) -> R.named "bytes::Bytes"
   | T.Scalar (T.Text _) -> string_ty
-  | T.Scalar (T.Code vocabulary) ->
+  | T.Scalar (T.Code [ vocabulary ]) ->
       R.named ("crate::errors::" ^ snd (Code_names.named vocabulary))
+  | T.Scalar (T.Code vocabularies) ->
+      refuse
+        "%s: a code of several vocabularies (%s), which this writer does not \
+         write"
+        what
+        (String.concat ", " vocabularies)
   | T.Scalar T.Boolean -> ty "bool"
   | T.Scalar T.Number -> ty "f64"
   | T.Scalar (T.Integer { minimum; maximum }) -> integer_ty ~minimum ~maximum
@@ -512,11 +520,66 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
          generated"
         name
   | T.Identifier { pattern } -> identifier name pattern doc
+  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
+      several_codes name vocabularies doc
   | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as held) ->
       holding (type_of st name held)
+  | T.Alias T.Source -> source st name doc
   | T.Map { key; value } -> holding (map_of st name key value)
   | T.Empty { rest; _ } -> structure st name ~parameters:[] ~wire [] rest doc
   | T.Alias _ | T.Json -> shape name
+
+(* Bytes opened afresh for each sending: what opens them, each opening the
+   generation's one stream of bytes, released when it is dropped, and their
+   length when it is stated. A function is neither shown nor compared, so it
+   derives Clone alone, which its holders share. *)
+and source st name doc =
+  let opened =
+    match
+      List.filter
+        (fun n ->
+          match (st.typing.find n).form with
+          | T.Alias T.Stream -> true
+          | _ -> false)
+        st.typing.names
+    with
+    | [ stream ] -> named st stream
+    | streams ->
+        refuse "%s: its openings are the one stream of bytes, and %d are" name
+          (List.length streams)
+  in
+  [
+    R.Struct_def
+      {
+        doc;
+        attrs = [ derive [ "Clone" ] ];
+        vis = Pub;
+        name;
+        generics = [];
+        body =
+          Fields
+            [
+              R.field
+                ~doc:
+                  [
+                    "Opens the bytes from the first: each call gives a stream \
+                     of its own.";
+                  ]
+                "open"
+                (R.named
+                   ~args:
+                     [
+                       R.Dyn
+                         [ R.Fn_trait ([], Some opened); ty "Send"; ty "Sync" ];
+                     ]
+                   "std::sync::Arc");
+              R.field
+                ~doc:[ "How many bytes each opening gives, when it is known." ]
+                "length"
+                (generic "Option" [ ty "u64" ]);
+            ];
+      };
+  ]
 
 (* A type of its own that holds a value of [held], written and read as that
    value. *)
@@ -652,6 +715,78 @@ and enumeration name values docs doc =
                ]);
         ];
     ]
+
+(* A code of several vocabularies: a variant per vocabulary, named after it,
+   holding that vocabulary's code (crate::errors), and made from any of them.
+   It reads and writes as the code's text: the vocabularies share no code,
+   which Protocol's reader holds, so the text is one variant's alone. *)
+and several_codes name vocabularies doc =
+  let members =
+    List.map
+      (fun vocabulary ->
+        ( Text.pascal vocabulary,
+          R.named ("crate::errors::" ^ snd (Code_names.named vocabulary)) ))
+      vocabularies
+  in
+  blank_between
+    ([
+       R.Enum
+         {
+           doc;
+           attrs =
+             [
+               derive
+                 [
+                   "Debug";
+                   "Clone";
+                   "Copy";
+                   "PartialEq";
+                   "Eq";
+                   "Hash";
+                   "serde::Deserialize";
+                   "serde::Serialize";
+                 ];
+               serde [ R.Word [ "untagged" ] ];
+             ];
+           vis = Pub;
+           name;
+           generics = [];
+           variants =
+             List.map
+               (fun (variant, code) ->
+                 R.variant ~body:(R.Tuple_fields [ code ]) variant)
+               members;
+         };
+       impl (ty name)
+         [
+           R.I_fn
+             (R.fn_
+                ~doc:[ "The code as every SDK reports it." ]
+                ~vis:Pub ~const:true "as_str" ~params:[ R.Self_value ]
+                ~ret:R.static_str
+                [
+                  R.Tail
+                    (R.Match
+                       ( R.p "self",
+                         List.map
+                           (fun (variant, _) ->
+                             ( R.Call (path [ name; variant ], [ R.p "code" ]),
+                               R.Method (R.p "code", "as_str", []) ))
+                           members ));
+                ]);
+         ];
+     ]
+    @ List.map
+        (fun (variant, code) ->
+          impl ~trait_:(generic "From" [ code ]) (ty name)
+            [
+              R.I_fn
+                (R.fn_ "from"
+                   ~params:[ R.Param ("code", code) ]
+                   ~ret:(ty name)
+                   [ R.Tail (R.Call (path [ name; variant ], [ R.p "code" ])) ]);
+            ])
+        members)
 
 (* A kind of id: a string no code can make but through [new], which holds it
    to the schema's pattern. Decoding goes through [new] too, so an id a peer

@@ -60,6 +60,52 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The SDK takes protocol#134. `api.RequestFailureCode`, a bus or a transport
+  code, and `api.DelegationFailureCode`, a job's code or its request's, are
+  generated, each made from a code of each of its vocabularies
+  (`api.RequestFailureCodeOfBusRequest`, `api.DelegationFailureCodeOfJob`,
+  …). A failed request's `*BusRequestError` and `*TransportError` are each a
+  `RequestFailure`, whose `RequestFailureCode` is its code as one; they and
+  `*JobError` are each a `DelegationFailure`, whose `DelegationFailureCode` is
+  the code a delegated job's follower ends with. `RetryRuleFollow` is the
+  `follow` rule, and `RetryFacts` has a `Code`. `api.BrowsePanelOpenEvent`
+  states `AnchorRect`. Five changes are breaking:
+  - **Breaking:** a follower whose ask for its job's status fails asks again
+    at the next poll only when the failure's code is one `RetryRuleFollow`
+    names (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`,
+    `unavailable`). Any other ends `Mark.Delegate`'s and `Yield.Delegate`'s
+    `Delegation` with that error, where every failure of the SDK's own was
+    asked again. The job is not cancelled.
+  - **Breaking:** `xynolog.Error` no longer declares `ErrorCode`: it moves to
+    `xynolog.CodedError`, which every failure under a code of
+    `errors/codes.json` is. A caller's mistake is an `Error` with no code.
+    Read a code with `errors.As(err, &coded)` into a `xynolog.CodedError`.
+  - **Breaking:** `registry.XynologBrowser.SetActiveKb` and `SignIn` refuse an
+    id the registry holds no knowledge base of with a
+    `*registry.UnknownKbError`, an `Error` with no code that names it
+    (`KbID`), and change nothing it holds or keeps, where `SetActiveKb` kept
+    the id as the active one and built no session, and `SignIn` kept the
+    sign-in under it.
+  - **Breaking:** `api.BrowseFilesResponse`, which stated what
+    `api.BrowseDirectoryResultResponse` states, is gone from Protocol and from
+    `api`. `Browse.Files` gives the latter, as it did.
+  - **Breaking:** an upload's bytes are an `api.ByteSource`, generated from
+    Protocol: an `Open` that gives them afresh, from the first byte, and
+    their `Length` when it is known. `api.PutBinaryRequest.File` is one, where
+    it was `[]byte`; `api.BytesSource(b)` is bytes held whole. Each sending
+    opens the source again, a resend and the one after a renewed credential
+    too, and closes the opening, made, refused or abandoned. One whose source
+    states no length is sent with no `Content-Length`, chunked; its progress
+    states no `TotalBytes`, and its span and bus log line no size. Progress
+    counts the source's bytes, where it counted the whole multipart body, and
+    an empty source reports a 0. A source that cannot be opened, whose read
+    fails, or that gives more or fewer bytes than its `Length` ends the upload
+    with a `*TransportError` coded `error`, not retried, where a failed read
+    was retried and then `unavailable`; `errors.Is` finds the source's own
+    error under it. An opening whose `Close` fails changes nothing of the
+    upload: the failure is reported to `HTTPTransport.Failures` as a
+    `*TransportError` coded `error`, its cause kept, and never returned. The
+    wire driver answers `upload-unsized`.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
@@ -71,7 +117,7 @@ the coming release's, and gathers its changes as they land.
   from its `GenerationJobParams`, not from a `context` member by name.
 - **Breaking:** a component schema whose value is a text, a number, bytes
   or a list is a defined type, no longer an alias of what it holds:
-  `AccessToken`, `Binary`, `ByteSource`, `ContentFormat`, `CursorsPath`,
+  `AccessToken`, `Binary`, `ContentFormat`, `CursorsPath`,
   `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`,
   `PersistedEventId`, `ReplyEventId` and `RunInstance` (`LastEventIds`
   already was one). Each is held as its own schema, where it was held only as

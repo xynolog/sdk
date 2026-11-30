@@ -29,6 +29,7 @@ import xynolog.Recording
 import xynolog.Running
 import xynolog.Timings
 import xynolog.XynologClient
+import xynolog.codeOf
 import xynolog.errors.BusRequestError
 import xynolog.errors.JobError
 import xynolog.errors.TransportError
@@ -83,13 +84,17 @@ private data class Asked(val channel: String, val payload: JsonObject, val corre
  * A knowledge base's queue as a follower meets it. It answers a job's
  * creation with the job ids it is given, one each, and with nothing once they
  * are spent; and a status request with the statuses it is given, one each,
- * and with a refusal once they are spent. It keeps what was asked of it.
+ * and with a refusal once they are spent, under `statusRefusal`, the wire's
+ * code, or under none when it is null. It keeps what was asked of it.
  */
 private class Queue(createdIds: List<String>) : Transport {
     val asked = CopyOnWriteArrayList<Asked>()
     private val created = ArrayDeque(createdIds)
     private val statuses = ArrayDeque<JsonObject>()
     var refusesCreation = false
+
+    /** The wire's code a status request is refused under once the statuses are spent: by default one the follow rule asks again at. */
+    var statusRefusal: String? = "peer-unavailable"
     private val router = ReplyRouter(Dispatchers.Unconfined)
     private val now = MutableStateFlow(ConnectionState.Open)
 
@@ -114,7 +119,8 @@ private class Queue(createdIds: List<String>) : Transport {
                 if (status != null) {
                     reply("job:status-result", JsonObject(mapOf("response" to status)), correlationId)
                 } else {
-                    reply("job:status-failed", json("""{"message":"no status"}"""), correlationId)
+                    val code = statusRefusal?.let { mapOf("code" to JsonPrimitive(it)) }.orEmpty()
+                    reply("job:status-failed", JsonObject(mapOf("message" to JsonPrimitive("no status")) + code), correlationId)
                 }
             }
         }
@@ -197,7 +203,7 @@ private class Following<C : JobCompleteCommand>(delegation: Delegation<C>, scope
                 kinds += kind(it)
             }
         } catch (error: XynologError) {
-            kinds += "error ${error.code}"
+            kinds += "error ${codeOf(error)}"
         }
         kinds
     }
@@ -416,6 +422,26 @@ class FollowTest {
         client.close()
     }
 
+    @TestFactory
+    fun anAskForTheStatusThatFailsUnderACodeTheFollowRuleDoesNotNameEndsTheFollowerAndCancelsNothing(): List<DynamicTest> = listOf(
+        // A refusal that states no code, a job's record deleted among them.
+        null to "bus.rejected",
+        "unauthorized" to "bus.unauthorized",
+    ).map { (refusal, code) ->
+        DynamicTest.dynamicTest(code) {
+            runBlocking {
+                val (client, queue) = world("job-1", timing = QUICK)
+                queue.statusRefusal = refusal
+                val read = following(client.highlighting())
+                assertEquals(listOf("created job-1", "error $code"), soon(read.words))
+                assertEquals(1, queue.asked("job:status-requested").size)
+                delay(200)
+                assertEquals(emptyList<Asked>(), queue.asked("job:cancel-requested"))
+                client.close()
+            }
+        }
+    }
+
     @Test
     fun aStatusCarriesTheResultItsJobWasStoredWithAndAnEmptyOneIsNone() = runBlocking {
         suspend fun learned(result: String): MarkJobCompleteCommand {
@@ -483,7 +509,7 @@ class FollowTest {
         delay(SILENCE * 2 / 3)
         assertEquals(emptyList<Asked>(), queue.asked("job:status-requested"))
         queue.until("job:status-requested")
-        // A status that could not be had is asked for again at the next poll.
+        // A status that could not be had for a reason the follow rule names is asked for again at the next poll.
         queue.until("job:status-requested", 2)
         assertFalse(read.words.isCompleted)
         client.close()

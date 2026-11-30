@@ -839,6 +839,28 @@ export const controlErrorCodeAnswers = {
 } as const satisfies { readonly [code in ControlErrorCode]: { readonly rpc: ControlRpcCode; readonly retryable: boolean } };
 |}
 
+(* A code of the bus's and the transport's vocabularies, as the OCaml SDK
+   writes it. *)
+let ocaml_request_failure_code =
+  [
+    "module Request_failure_code = struct";
+    "  type t = [ `Bus_request of Bus_request.t | `Transport of Transport.t ]";
+    "";
+    "  let code : t -> string = function";
+    "    | `Bus_request code -> Bus_request.code code";
+    "    | `Transport code -> Transport.code code";
+    "";
+    "  let of_code : string -> t option =";
+    "   fun text ->";
+    "    match Bus_request.of_code text with";
+    "    | Some code -> Some (`Bus_request code)";
+    "    | None -> (";
+    "        match Transport.of_code text with";
+    "        | Some code -> Some (`Transport code)";
+    "        | None -> None)";
+    "end";
+  ]
+
 let writers =
   [
     case "Go's vocabularies" (fun () ->
@@ -853,6 +875,79 @@ let writers =
         Alcotest.(check string)
           "text" typescript
           (Error_codes.Typescript.text (derived (table ()))));
+    case "OCaml's code of several vocabularies is a tag per vocabulary"
+      (fun () ->
+        let several =
+          [
+            {
+              Error_codes.Ocaml.name = "RequestFailureCode";
+              vocabularies = [ "busRequest"; "transport" ];
+            };
+          ]
+        in
+        match Error_codes.Ocaml.written ~several (derived (table ())) with
+        | Error errors ->
+            Alcotest.fail
+              (String.concat "\n" (List.map Decode.error_to_string errors))
+        | Ok files ->
+            let text path =
+              (List.find (fun (f : Output.file) -> f.path = path) files).text
+            in
+            let module_ =
+              let lines =
+                String.split_on_char '\n' (text "ocaml/sdk/lib/error_codes.ml")
+              in
+              let rec from = function
+                | [] -> []
+                | line :: rest
+                  when line = "module Request_failure_code = struct" ->
+                    let rec upto = function
+                      | [] -> []
+                      | "end" :: _ -> [ "end" ]
+                      | line :: rest -> line :: upto rest
+                    in
+                    line :: upto rest
+                | _ :: rest -> from rest
+              in
+              from lines
+            in
+            Alcotest.(check (list string))
+              "module" ocaml_request_failure_code module_;
+            Alcotest.(check bool)
+              "its test reads a bus code as it" true
+              (let test = text "ocaml/sdk/test/error_codes_cases.ml"
+               and sub =
+                 "(`Bus_request Xynolog.Error_codes.Bus_request.Timeout)"
+               in
+               let n = String.length sub in
+               let rec at i =
+                 i + n <= String.length test
+                 && (String.sub test i n = sub || at (i + 1))
+               in
+               at 0));
+    case "OCaml refuses a code of a vocabulary codes.json does not state"
+      (fun () ->
+        match
+          Error_codes.Ocaml.written
+            ~several:
+              [
+                {
+                  Error_codes.Ocaml.name = "LostCode";
+                  vocabularies = [ "busRequest"; "lost" ];
+                };
+              ]
+            (derived (table ()))
+        with
+        | Ok _ -> Alcotest.fail "a code of no vocabulary was written"
+        | Error errors ->
+            Alcotest.(check (list string))
+              "refusals"
+              [
+                file
+                ^ ": /: LostCode is a code of lost, which errors/codes.json \
+                   states no vocabulary of";
+              ]
+              (List.map Decode.error_to_string errors));
     case "with no range, no line for one" (fun () ->
         let t = derived (table ~transport:[ entry "error" ] ()) in
         let lines text =

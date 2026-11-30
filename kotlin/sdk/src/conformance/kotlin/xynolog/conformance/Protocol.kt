@@ -16,8 +16,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.serializer
+import xynolog.errors.BusRequestError
+import xynolog.errors.IdentityUnverifiableError
 import xynolog.errors.JobError
+import xynolog.errors.SessionError
+import xynolog.errors.SignInError
+import xynolog.errors.SpanRefusedError
 import xynolog.errors.TransportError
+import xynolog.errors.UnknownKbError
 import xynolog.errors.XynologError
 import xynolog.types.ConformanceDriverLine
 import xynolog.types.ConformanceDriverLineAbandoned
@@ -49,11 +55,23 @@ public object Say {
 
 /** A failure as the suite reads one: the SDK's code, the status a server stated and what kind of failure a job's worker said it was, each where there is one, and its words. */
 public fun failure(error: Exception): ConformanceFailure = ConformanceFailure(
-    code = (error as? XynologError)?.code,
+    code = (error as? XynologError)?.let(::codeOf),
     status = (error as? TransportError)?.status?.toLong(),
     failureClass = (error as? JobError)?.failureClass,
     detail = error.message ?: "",
 )
+
+/** The code `error` carries, or none for a caller's mistake, which carries none. */
+private fun codeOf(error: XynologError): String? = when (error) {
+    is TransportError -> error.code
+    is BusRequestError -> error.code
+    is SignInError -> error.code
+    is SessionError -> error.code
+    is JobError -> error.code
+    is IdentityUnverifiableError -> error.code
+    is SpanRefusedError -> error.code
+    is UnknownKbError -> null
+}
 
 internal fun JsonObject.text(name: String): String =
     (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw Misuse("$name must be text")

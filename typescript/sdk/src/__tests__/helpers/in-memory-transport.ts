@@ -34,7 +34,7 @@ import type {
   IContentTransport,
   IGatewayOperations,
   ITransport,
-  XynologError,
+  TransportError,
 } from '@xynolog/core';
 
 export interface InMemoryTransportOptions {
@@ -59,7 +59,7 @@ export interface InMemoryTransportOptions {
    */
   subscribeToResource?: ITransport['subscribeToResource'];
   state$?: Observable<ConnectionState>;
-  errors$?: Observable<XynologError>;
+  errors$?: Observable<TransportError>;
 }
 
 export function inMemoryTransport(
@@ -71,7 +71,7 @@ export function inMemoryTransport(
     observers = 1,
     subscribeToResource = () => () => {},
     state$ = new BehaviorSubject<ConnectionState>('open').asObservable(),
-    errors$ = new Subject<XynologError>().asObservable(),
+    errors$ = new Subject<TransportError>().asObservable(),
   } = options;
 
   // The bus is this transport's wire: what it gives is what was emitted on it,

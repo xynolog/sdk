@@ -586,7 +586,7 @@ func none(held any) bool {
 // writtenError is an error as a case states one: its code and its message.
 func writtenError(err error) map[string]any {
 	written := map[string]any{"message": err.Error()}
-	var coded xynolog.Error
+	var coded xynolog.CodedError
 	if errors.As(err, &coded) {
 		written["code"] = coded.ErrorCode()
 	}

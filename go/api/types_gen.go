@@ -1849,7 +1849,11 @@ type BrowseDirectoryResult struct {
 	Response BrowseDirectoryResultResponse `json:"response"`
 }
 
+// BrowseDirectoryResultResponse A listing of a directory of the working tree,
+// as the Archivist answers `browse:directory-requested` with it
+// (contract/ARCHIVIST.md).
 type BrowseDirectoryResultResponse struct {
+	// Path The directory path that was listed, relative to project root
 	Path    string           `json:"path"`
 	Entries []DirectoryEntry `json:"entries"`
 }
@@ -1918,20 +1922,6 @@ type BrowseExternalNavigateEvent struct {
 	ResourceId *ResourceId `json:"resourceId,omitempty"`
 }
 
-type BrowseFilesResponse struct {
-	// Path The directory path that was listed, relative to project root
-	Path    string           `json:"path"`
-	Entries []DirectoryEntry `json:"entries"`
-}
-
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v BrowseFilesResponse) MarshalJSON() ([]byte, error) {
-	type written BrowseFilesResponse
-	v.Entries = listOf(v.Entries)
-	return json.Marshal(written(v))
-}
-
 // BrowseKbRequest Request for the knowledge base's description of itself
 type BrowseKbRequest struct{}
 
@@ -1951,6 +1941,7 @@ type BrowsePanelOpenEvent struct {
 	Panel                string        `json:"panel"`
 	ScrollToAnnotationId *AnnotationId `json:"scrollToAnnotationId,omitempty"`
 	Motivation           *Motivation   `json:"motivation,omitempty"`
+	AnchorRect           *AnchorRect   `json:"anchorRect,omitempty"`
 }
 
 // BrowsePanelToggleEvent Emitted when a browse panel is toggled
@@ -2399,7 +2390,13 @@ func (v BusSubscribeRequestScopedItem) MarshalJSON() ([]byte, error) {
 // takes its bytes so: held whole, a file larger than memory could not be sent
 // at all, and read once, as a ByteStream is, an upload sent again would have
 // nothing left to send.
-type ByteSource []byte
+type ByteSource struct {
+	// Open opens the bytes afresh, from the first byte. Whoever opens them
+	// closes what it opened.
+	Open func() (io.ReadCloser, error)
+	// Length is how many bytes every opening gives: nil when that is not known.
+	Length *int64
+}
 
 // ByteStream Bytes read once, in order, as they arrive, released by whoever
 // holds them.
@@ -5060,6 +5057,30 @@ type CreateResourceResponse struct {
 // finds none starts each log as it starts one with no cursor, so losing it
 // costs time and never correctness.
 type CursorsPath string
+
+// DelegationFailureCode Why a delegated job's follower ended without its
+// result: how the job ended (`job`, contract/JOBS.md § Following a job), or
+// why a request of the follower failed (`busRequest`, `transport`). Each
+// SDK's errors of those vocabularies carry it, as each states them.
+type DelegationFailureCode string
+
+// DelegationFailureCodeOfJob is code, a code of job, as a
+// DelegationFailureCode.
+func DelegationFailureCodeOfJob(code JobErrorCode) DelegationFailureCode {
+	return DelegationFailureCode(code)
+}
+
+// DelegationFailureCodeOfBusRequest is code, a code of busRequest, as a
+// DelegationFailureCode.
+func DelegationFailureCodeOfBusRequest(code BusRequestErrorCode) DelegationFailureCode {
+	return DelegationFailureCode(code)
+}
+
+// DelegationFailureCodeOfTransport is code, a code of transport, as a
+// DelegationFailureCode.
+func DelegationFailureCodeOfTransport(code TransportErrorCode) DelegationFailureCode {
+	return DelegationFailureCode(code)
+}
 
 // Delivered A frame delivered on a channel, its payload a P, what the channel
 // carries: with its envelope, who emitted it and the trace it was sent under,
@@ -12294,38 +12315,38 @@ type Provider struct {
 // sends of it.
 type PutBinaryRequest struct {
 	// Name Human-readable resource name
-	Name string `json:"name"`
+	Name string
 	// File The bytes, opened for each sending of the upload: the multipart
 	// body's `file` part each time.
-	File ByteSource `json:"file"`
+	File ByteSource
 	// Format Media type of the content (e.g. text/plain, text/markdown,
 	// image/png)
-	Format string `json:"format"`
+	Format string
 	// StorageUri Where the content lives (file://... for local). Required — the
 	// client names the location; the server does not derive one.
-	StorageUri string `json:"storageUri"`
+	StorageUri string
 	// Language ISO 639-1 language code
-	Language           *string       `json:"language,omitempty"`
-	EntityTypes        *[]string     `json:"entityTypes,omitempty"`
-	SourceAnnotationId *AnnotationId `json:"sourceAnnotationId,omitempty"`
-	SourceResourceId   *ResourceId   `json:"sourceResourceId,omitempty"`
+	Language           *string
+	EntityTypes        *[]string
+	SourceAnnotationId *AnnotationId
+	SourceResourceId   *ResourceId
 	// GenerationPrompt For AI-generated resources: the prompt that drove
 	// generation
-	GenerationPrompt *string `json:"generationPrompt,omitempty"`
+	GenerationPrompt *string
 	// Generator The Software peer that produced the content, when software did.
 	// Its identity must be the emitter's own — the knowledge base refuses a
 	// generator naming anyone else, and supplies it from the verified emitter
 	// when omitted. `creator` and `wasAttributedTo` are never sent; the
 	// knowledge base derives them from the emitter and the cited job.
-	Generator *OneOrMoreAgents `json:"generator,omitempty"`
-	JobId     *JobId           `json:"jobId,omitempty"`
-	IsDraft   *bool            `json:"isDraft,omitempty"`
+	Generator *OneOrMoreAgents
+	JobId     *JobId
+	IsDraft   *bool
 	// CloneToken A clone token from `yield:clone-token-requested`. With it, the
 	// resource is created as a clone of the token's source, inheriting its
 	// entity types; `language`, `entityTypes` and the generation fields are then
 	// not read.
-	CloneToken      *string `json:"cloneToken,omitempty"`
-	ArchiveOriginal *bool   `json:"archiveOriginal,omitempty"`
+	CloneToken      *string
+	ArchiveOriginal *bool
 }
 
 // QdrantVectorsConfig A vector index kept in a Qdrant server, asked over its
@@ -12691,6 +12712,25 @@ func (e RepresentationRel) Valid() bool {
 type RepresentationRemovedPayload struct {
 	// Checksum Checksum of the representation to remove
 	Checksum string `json:"checksum"`
+}
+
+// RequestFailureCode Why a request of a client failed: a live query, a
+// cache's load, or a read asked afresh. A request over the bus fails with a
+// code of `busRequest`; one its transport could not carry, or one over HTTP,
+// with a code of `transport`. Each SDK's errors of those two vocabularies
+// carry it, as each states them.
+type RequestFailureCode string
+
+// RequestFailureCodeOfBusRequest is code, a code of busRequest, as a
+// RequestFailureCode.
+func RequestFailureCodeOfBusRequest(code BusRequestErrorCode) RequestFailureCode {
+	return RequestFailureCode(code)
+}
+
+// RequestFailureCodeOfTransport is code, a code of transport, as a
+// RequestFailureCode.
+func RequestFailureCodeOfTransport(code TransportErrorCode) RequestFailureCode {
+	return RequestFailureCode(code)
 }
 
 // RequestId The request a notification is about: the JSON-RPC id its client
@@ -13253,7 +13293,7 @@ type RetryBudget struct {
 	MaxDelayMs int `json:"maxDelayMs"`
 }
 
-// RetryRules retry/rules.json: what each of the four retry rules retries, as
+// RetryRules retry/rules.json: what each of the five retry rules retries, as
 // sets. retry/cases.json's rows are examples of them.
 type RetryRules struct {
 	// Comment The rule the table states, in prose.
@@ -13270,6 +13310,10 @@ type RetryRules struct {
 	// Refresh Exchanging a refresh token at its issuer, asked about the issuer's
 	// answer.
 	Refresh RetryRulesRefresh `json:"refresh"`
+	// Follow A job's follower's ask for the job's status
+	// (`job:status-requested`), asked about the code the ask failed with
+	// (contract/JOBS.md § Following a job).
+	Follow RetryRulesFollow `json:"follow"`
 }
 
 // RetryRulesBoot A boot pass or a bus request, asked about a response's
@@ -13284,6 +13328,24 @@ type RetryRulesBoot struct {
 func (v RetryRulesBoot) MarshalJSON() ([]byte, error) {
 	type written RetryRulesBoot
 	v.Statuses = listOf(v.Statuses)
+	return json.Marshal(written(v))
+}
+
+// RetryRulesFollow A job's follower's ask for the job's status
+// (`job:status-requested`), asked about the code the ask failed with
+// (contract/JOBS.md § Following a job).
+type RetryRulesFollow struct {
+	// Codes The codes an ask is asked again at, in the order errors/codes.json
+	// states them, its vocabularies in order. Any other ends the follower with
+	// that code.
+	Codes []RequestFailureCode `json:"codes"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v RetryRulesFollow) MarshalJSON() ([]byte, error) {
+	type written RetryRulesFollow
+	v.Codes = listOf(v.Codes)
 	return json.Marshal(written(v))
 }
 

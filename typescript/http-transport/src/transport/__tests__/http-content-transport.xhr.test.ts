@@ -1,9 +1,9 @@
 /**
  * The upload path a browser page takes: `HttpContentTransport.putBinary`
- * through `XMLHttpRequest`, when its caller asks for progress or gives a
- * `signal`. Where there is no `XMLHttpRequest` the upload goes through ky,
- * and `http-content-transport.upload.test.ts` holds that against a real
- * server; `http-transport.http-paths.test.ts` holds the form's shape.
+ * through `XMLHttpRequest`, wherever there is one. Where there is none the
+ * upload goes through the transport's `fetch`, and
+ * `http-content-transport.upload.test.ts` holds that against a real server;
+ * `http-transport.http-paths.test.ts` holds the form's shape.
  *
  * We stub `globalThis.XMLHttpRequest` with a fake that exposes the same
  * event surface (`upload.onprogress`, `onload`, `onerror`) and lets each
@@ -15,7 +15,9 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   BRIDGED_CHANNELS,
   REQUEST_RETRY_PAUSE_MS,
+  TransportError,
   baseUrl,
+  byteSourceOf,
   jobId,
   resourceId,
   DEFAULT_TRANSPORT_TIMING,
@@ -33,10 +35,9 @@ import { HttpContentTransport } from '../http-content-transport';
 import { BehaviorSubject } from 'rxjs';
 
 // The transport is constructed with a live token, so its bus actor
-// auto-starts and would otherwise issue a REAL /bus/subscribe fetch from
-// inside this jsdom environment (whose undici body path lacks `Buffer`,
-// yielding unhandled rejections). This suite is about the XHR upload path
-// only — park the SSE fetch on a never-resolving promise.
+// auto-starts and would otherwise issue a REAL /bus/subscribe fetch. This
+// suite is about the XHR upload path only — park the SSE fetch on a
+// never-resolving promise.
 vi.stubGlobal(
   'fetch',
   vi.fn(() => new Promise(() => {})),
@@ -108,6 +109,35 @@ class FakeXHR {
 }
 
 const testBaseUrl = baseUrl('http://test.example.com');
+
+/** The form `xhr` sent, as the runtime's own form reads it. */
+async function formOf(xhr: FakeXHR): Promise<FormData> {
+  const type = xhr.setRequestHeaderCalls.find(
+    (h) => h.name === 'Content-Type',
+  )?.value;
+  return new Response(xhr.sendCalls[0] as Blob, {
+    headers: { 'content-type': type! },
+  }).formData();
+}
+
+/** How many of the bytes `xhr` sent come before `file`'s, which they hold once. */
+async function beforeFile(xhr: FakeXHR, file: string): Promise<number> {
+  const text = await (xhr.sendCalls[0] as Blob).text();
+  return new TextEncoder().encode(text.slice(0, text.indexOf(file))).byteLength;
+}
+
+/** `xhr` says it has sent `sent` of `file`'s bytes, and all the form's before them. */
+async function fireFileProgress(
+  xhr: FakeXHR,
+  file: string,
+  sent: number,
+): Promise<void> {
+  const before = await beforeFile(xhr, file);
+  xhr.fireProgress(before + sent, (xhr.sendCalls[0] as Blob).size);
+}
+
+/** A hundred bytes, which no form's own bytes hold. */
+const HUNDRED = 'x'.repeat(100);
 
 function makeTransportAndContent(
   tokenRefresher?: () => Promise<string | null>,
@@ -194,8 +224,8 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
   });
 
   test('sends the cited job as a form field, beside the other provenance fields', async () => {
-    // buildFormData appends a fixed list of fields, so a new one is dropped
-    // silently unless it is named here. `jobId` is how a worker's create
+    // The form names a fixed list of fields (upload-form.ts), so a new one is
+    // dropped silently unless it is named there. `jobId` is how a worker's create
     // reaches the gateway route that forwards it onto yield:create.
     const { content } = makeTransportAndContent();
 
@@ -211,7 +241,7 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
       { onProgress: vi.fn() },
     );
 
-    const sent = FakeXHR.instances[0]!.sendCalls[0] as FormData;
+    const sent = await formOf(FakeXHR.instances[0]!);
     expect(sent.get('jobId')).toBe('job-42');
     expect(sent.get('sourceResourceId')).toBe('res-source');
 
@@ -219,19 +249,15 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
     await expect(promise).resolves.toEqual({ resourceId: 'new-res-2' });
   });
 
-  test('opts into XHR path when `onProgress` is provided', async () => {
+  test('sends a held source through XMLHttpRequest as it is, asked for progress or not', async () => {
     const { content } = makeTransportAndContent();
-    const onProgress = vi.fn();
 
-    const promise = content.putBinary(
-      {
-        name: 'doc.md',
-        file: new Blob(['hello world']),
-        format: 'text/markdown',
-        storageUri: 'file://docs/doc.md',
-      },
-      { onProgress },
-    );
+    const promise = content.putBinary({
+      name: 'doc.md',
+      file: new Blob(['hello world']),
+      format: 'text/markdown',
+      storageUri: 'file://docs/doc.md',
+    });
 
     expect(FakeXHR.instances).toHaveLength(1);
     const xhr = FakeXHR.instances[0]!;
@@ -244,14 +270,14 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
     await expect(promise).resolves.toEqual({ resourceId: 'new-res-1' });
   });
 
-  test('emits onProgress events from xhr.upload.onprogress', async () => {
+  test("reports the source's bytes sent, of its length: never the form's around them", async () => {
     const { content } = makeTransportAndContent();
     const onProgress = vi.fn();
 
     const promise = content.putBinary(
       {
         name: 'a',
-        file: new Blob(['xx']),
+        file: new Blob([HUNDRED]),
         format: 'text/plain',
         storageUri: 'file://a',
       },
@@ -259,50 +285,262 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
     );
 
     const xhr = FakeXHR.instances[0]!;
-    xhr.fireProgress(1024, 4096);
-    xhr.fireProgress(2048, 4096);
-    xhr.fireProgress(4096, 4096);
+    const before = await beforeFile(xhr, HUNDRED);
+    const size = (xhr.sendCalls[0] as Blob).size;
+    xhr.fireProgress(before - 1, size);
+    xhr.fireProgress(before + 40, size);
+    xhr.fireProgress(before + 100, size);
+    xhr.fireProgress(size, size);
 
-    expect(onProgress).toHaveBeenCalledTimes(3);
-    expect(onProgress.mock.calls[0]?.[0]).toEqual({
-      bytesUploaded: 1024,
-      totalBytes: 4096,
-    });
-    expect(onProgress.mock.calls[1]?.[0]).toEqual({
-      bytesUploaded: 2048,
-      totalBytes: 4096,
-    });
-    expect(onProgress.mock.calls[2]?.[0]).toEqual({
-      bytesUploaded: 4096,
-      totalBytes: 4096,
-    });
+    expect(onProgress.mock.calls.map(([report]) => report)).toEqual([
+      { bytesUploaded: 40, totalBytes: 100 },
+      { bytesUploaded: 100, totalBytes: 100 },
+    ]);
 
     xhr.fireSuccess(201, { resourceId: 'r' });
     await promise;
   });
 
-  test('reports totalBytes=0 when lengthComputable is false', async () => {
+  test('reads a source it opens into a Blob, opened afresh for each sending, and reports no total where it states no length', async () => {
     const { content } = makeTransportAndContent();
-    const onProgress = vi.fn();
+    const progress: unknown[] = [];
+    let opened = 0;
+    const file = byteSourceOf(new TextEncoder().encode(HUNDRED));
 
     const promise = content.putBinary(
       {
         name: 'a',
-        file: new Blob(['xx']),
+        file: {
+          open: () => {
+            opened += 1;
+            return file.open();
+          },
+        },
         format: 'text/plain',
         storageUri: 'file://a',
       },
-      { onProgress },
+      { onProgress: (report) => progress.push(report) },
     );
 
-    FakeXHR.instances[0]!.fireProgress(512, 0, false);
-    expect(onProgress.mock.calls[0]?.[0]).toEqual({
-      bytesUploaded: 512,
-      totalBytes: 0,
-    });
+    await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(1));
+    const first = FakeXHR.instances[0]!;
+    expect((await formOf(first)).get('file')).toBeInstanceOf(Blob);
+    await fireFileProgress(first, HUNDRED, 60);
+    first.fireNetworkError();
+    await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(2));
+    const second = FakeXHR.instances[1]!;
+    expect(await (second.sendCalls[0] as Blob).text()).toBe(
+      await (first.sendCalls[0] as Blob).text(),
+    );
+    await fireFileProgress(second, HUNDRED, 100);
+    second.fireSuccess(202, { resourceId: 'r' });
 
-    FakeXHR.instances[0]!.fireSuccess(201, { resourceId: 'r' });
-    await promise;
+    await expect(promise).resolves.toEqual({ resourceId: 'r' });
+    expect(opened).toBe(2);
+    expect(progress).toEqual([{ bytesUploaded: 60 }, { bytesUploaded: 100 }]);
+  });
+
+  test('cancelled while it reads a source it opens, it releases the opening and sends nothing', async () => {
+    const { content, transport } = makeTransportAndContent();
+    const errors: unknown[] = [];
+    transport.errors$.subscribe((e) => errors.push(e));
+    let released = false;
+    const caller = new AbortController();
+
+    const promise = content.putBinary(
+      {
+        name: 'a',
+        file: {
+          open: () =>
+            new ReadableStream<Uint8Array>({
+              pull: () => new Promise(() => {}),
+              cancel: () => {
+                released = true;
+              },
+            }),
+        },
+        format: 'text/plain',
+        storageUri: 'file://a',
+      },
+      { signal: caller.signal },
+    );
+    caller.abort();
+
+    expect(await promise.catch((e: unknown) => e)).toBe(caller.signal.reason);
+    await vi.waitFor(() => expect(released).toBe(true));
+    expect(FakeXHR.instances).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('an empty source is reported once, as none sent, before it resolves', async () => {
+    const { content } = makeTransportAndContent();
+    const progress: unknown[] = [];
+
+    const promise = content.putBinary(
+      {
+        name: 'a',
+        file: new Blob([]),
+        format: 'text/plain',
+        storageUri: 'file://a',
+      },
+      { onProgress: (report) => progress.push(report) },
+    );
+    const xhr = FakeXHR.instances[0]!;
+    xhr.fireProgress(10, (xhr.sendCalls[0] as Blob).size);
+    xhr.fireSuccess(202, { resourceId: 'r' });
+
+    await expect(promise).resolves.toEqual({ resourceId: 'r' });
+    expect(progress).toEqual([{ bytesUploaded: 0, totalBytes: 0 }]);
+  });
+
+  test('answered, it says every byte of its source sent, where the browser said less', async () => {
+    const { content } = makeTransportAndContent();
+    const progress: unknown[] = [];
+
+    const promise = content.putBinary(
+      {
+        name: 'a',
+        file: new Blob([HUNDRED]),
+        format: 'text/plain',
+        storageUri: 'file://a',
+      },
+      { onProgress: (report) => progress.push(report) },
+    );
+    const xhr = FakeXHR.instances[0]!;
+    await fireFileProgress(xhr, HUNDRED, 40);
+    xhr.fireSuccess(202, { resourceId: 'r' });
+
+    await expect(promise).resolves.toEqual({ resourceId: 'r' });
+    expect(progress).toEqual([
+      { bytesUploaded: 40, totalBytes: 100 },
+      { bytesUploaded: 100, totalBytes: 100 },
+    ]);
+  });
+
+  for (const [fails, source] of [
+    [
+      'cannot be opened',
+      {
+        open: (): ReadableStream<Uint8Array> => {
+          throw new Error('the disk went away');
+        },
+      },
+    ],
+    [
+      'fails as it is read',
+      {
+        open: () =>
+          new ReadableStream<Uint8Array>({
+            pull(controller) {
+              controller.error(new Error('the disk went away'));
+            },
+          }),
+      },
+    ],
+    [
+      'gives other than the length it states',
+      { ...byteSourceOf(new Uint8Array(4)), length: 5 },
+    ],
+  ] as const) {
+    test(`a source that ${fails} ends the upload with a TransportError coded error, its cause the source's own, reported and sent nowhere`, async () => {
+      const { content, transport } = makeTransportAndContent();
+      const errors: unknown[] = [];
+      transport.errors$.subscribe((e) => errors.push(e));
+
+      const failure = await content
+        .putBinary({
+          name: 'a',
+          file: source,
+          format: 'text/plain',
+          storageUri: 'file://a',
+        })
+        .catch((e: unknown) => e);
+
+      expect(failure).toBeInstanceOf(TransportError);
+      expect(failure).toMatchObject({ code: 'error' });
+      expect((failure as Error).cause).toBeInstanceOf(Error);
+      expect(errors).toEqual([failure]);
+      expect(FakeXHR.instances).toEqual([]);
+    });
+  }
+
+  test('a source that gives more than the length it states is read no further, and its opening is released', async () => {
+    const { content } = makeTransportAndContent();
+    let released = false;
+    const endless = {
+      open: () =>
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            controller.enqueue(new Uint8Array(4));
+          },
+          cancel() {
+            released = true;
+          },
+        }),
+      length: 8,
+    };
+
+    const failure = await content
+      .putBinary({
+        name: 'a',
+        file: endless,
+        format: 'text/plain',
+        storageUri: 'file://a',
+      })
+      .catch((e: unknown) => e);
+
+    expect(failure).toMatchObject({
+      code: 'error',
+      message:
+        "the upload's source could not be read: it gave more bytes than the 8 it states",
+    });
+    expect(released).toBe(true);
+    expect(FakeXHR.instances).toEqual([]);
+  });
+
+  test('a release that fails after the source failed changes nothing: the upload fails with the source failure, and both are reported', async () => {
+    const { content, transport } = makeTransportAndContent();
+    const errors: unknown[] = [];
+    transport.errors$.subscribe((e) => errors.push(e));
+    const unreleasable = {
+      open: () =>
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            controller.enqueue(new Uint8Array(4));
+          },
+          cancel() {
+            throw new Error('the handle would not close');
+          },
+        }),
+      length: 8,
+    };
+
+    const failure = await content
+      .putBinary({
+        name: 'a',
+        file: unreleasable,
+        format: 'text/plain',
+        storageUri: 'file://a',
+      })
+      .catch((e: unknown) => e);
+
+    expect(failure).toMatchObject({
+      code: 'error',
+      message:
+        "the upload's source could not be read: it gave more bytes than the 8 it states",
+    });
+    expect(errors).toHaveLength(2);
+    expect(errors).toContain(failure);
+    expect(errors).toContainEqual(
+      expect.objectContaining({
+        name: 'TransportError',
+        code: 'error',
+        message:
+          "the upload's source could not be released: the handle would not close",
+        cause: new Error('the handle would not close'),
+      }),
+    );
+    expect(FakeXHR.instances).toEqual([]);
   });
 
   test('sets Authorization and (when active) traceparent headers on the XHR', async () => {
@@ -407,14 +645,14 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
     const promise = content.putBinary(
       {
         name: 'a',
-        file: new Blob(['xx']),
+        file: new Blob([HUNDRED]),
         format: 'text/plain',
         storageUri: 'file://a',
       },
       { onProgress: ({ bytesUploaded }) => progress.push(bytesUploaded) },
     );
     const first = FakeXHR.instances[0]!;
-    first.fireProgress(60, 100);
+    await fireFileProgress(first, HUNDRED, 60);
     first.fireFailure(401, 'Unauthorized', { error: 'Invalid token' });
 
     await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(2));
@@ -430,8 +668,8 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
     expect(keyOf(second), 'the second sending is the same upload').toBe(
       keyOf(first),
     );
-    second.fireProgress(30, 100);
-    second.fireProgress(100, 100);
+    await fireFileProgress(second, HUNDRED, 30);
+    await fireFileProgress(second, HUNDRED, 100);
     second.fireSuccess(201, { resourceId: 'r-1' });
 
     await expect(promise).resolves.toEqual({ resourceId: 'r-1' });
@@ -559,7 +797,7 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
   describe('sent once more, with the same key and form, when a repeat is answered as the first was', () => {
     const note = {
       name: 'a',
-      file: new Blob(['xx']),
+      file: new Blob([HUNDRED]),
       format: 'text/plain',
       storageUri: 'file://a',
     } as const;
@@ -577,7 +815,7 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
         onProgress: ({ bytesUploaded }) => progress.push(bytesUploaded),
       });
       const first = FakeXHR.instances[0]!;
-      first.fireProgress(60, 100);
+      await fireFileProgress(first, HUNDRED, 60);
       first.fireFailure(503, 'Service Unavailable', {
         error: 'The Archivist is not answering',
       });
@@ -588,11 +826,12 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
       expect(keyOf(second), 'the second sending is the same upload').toBe(
         keyOf(first),
       );
-      expect(second.sendCalls[0], 'the same fields and bytes').toBe(
-        first.sendCalls[0],
-      );
-      second.fireProgress(30, 100);
-      second.fireProgress(100, 100);
+      expect(
+        await (second.sendCalls[0] as Blob).text(),
+        'the same fields and bytes',
+      ).toBe(await (first.sendCalls[0] as Blob).text());
+      await fireFileProgress(second, HUNDRED, 30);
+      await fireFileProgress(second, HUNDRED, 100);
       second.fireSuccess(202, { resourceId: 'r-1' });
 
       await expect(promise).resolves.toEqual({ resourceId: 'r-1' });
@@ -811,148 +1050,24 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
     );
     expect(errors).toEqual([]);
   });
-
-  test('falls through to ky path when neither onProgress nor signal is set', async () => {
-    const { content, mockKy } = makeTransportAndContent();
-    vi.mocked(mockKy.post!).mockReturnValue({
-      json: vi.fn().mockResolvedValue({ resourceId: 'ky-path-result' }),
-    } as never);
-
-    const result = await content.putBinary({
-      name: 'a',
-      file: new Blob(['xx']),
-      format: 'text/plain',
-      storageUri: 'file://a',
-    });
-
-    expect(FakeXHR.instances).toHaveLength(0);
-    expect(mockKy.post).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ resourceId: resourceId('ky-path-result') });
-  });
-});
-
-/**
- * Where there is no `XMLHttpRequest` (Node: a worker, the CLI, a script) the
- * upload must not reach for one. Every `yield.resource(...)` passes a
- * `signal` and an `onProgress`, and an upload that took the XHR path on
- * their account threw `XMLHttpRequest is not defined` and killed every
- * generation job. It goes through ky, and ky is given what the caller asked
- * for: the signal, and a body it can take a piece at a time.
- *
- * This block lives outside the one that stubs `XMLHttpRequest`, so the stub
- * is never installed here.
- */
-describe('HttpContentTransport.putBinary — where there is no XMLHttpRequest', () => {
-  let savedXHR: typeof globalThis.XMLHttpRequest | undefined;
-
-  beforeEach(() => {
-    // An earlier test's stub may still be installed.
-    savedXHR = globalThis.XMLHttpRequest;
-    delete (globalThis as unknown as { XMLHttpRequest?: unknown })
-      .XMLHttpRequest;
-  });
-
-  afterEach(() => {
-    if (savedXHR !== undefined) {
-      (
-        globalThis as unknown as {
-          XMLHttpRequest: typeof globalThis.XMLHttpRequest;
-        }
-      ).XMLHttpRequest = savedXHR;
-    }
-    vi.clearAllMocks();
-  });
-
-  const posted = (mockKy: Partial<KyInstance>) =>
-    vi.mocked(mockKy.post!).mock.calls[0]![1] as {
-      body: unknown;
-      signal?: AbortSignal;
-      timeout?: unknown;
-      headers: Record<string, string>;
-    };
-
-  test('given only a `signal`, it goes through ky with that signal and the form as its body', async () => {
-    const { content, mockKy } = makeTransportAndContent();
-    vi.mocked(mockKy.post!).mockReturnValue({
-      json: vi.fn().mockResolvedValue({ resourceId: 'node-ky-result' }),
-    } as never);
-
-    const controller = new AbortController();
-    const result = await content.putBinary(
-      {
-        name: 'a',
-        file: new Blob(['xx']),
-        format: 'text/plain',
-        storageUri: 'file://a',
-      },
-      { signal: controller.signal },
-    );
-
-    expect(mockKy.post).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ resourceId: resourceId('node-ky-result') });
-    expect(posted(mockKy).signal).toBe(controller.signal);
-    expect(posted(mockKy).body).toBeInstanceOf(FormData);
-  });
-
-  test('given `onProgress` and a `signal`, as `yield.resource` gives them, it goes through ky with a body sent in pieces', async () => {
-    const { content, mockKy } = makeTransportAndContent();
-    vi.mocked(mockKy.post!).mockReturnValue({
-      json: vi.fn().mockResolvedValue({ resourceId: 'node-ky-result-2' }),
-    } as never);
-
-    const onProgress = vi.fn();
-    const controller = new AbortController();
-    const result = await content.putBinary(
-      {
-        name: 'a',
-        file: new Blob(['xx']),
-        format: 'text/plain',
-        storageUri: 'file://a',
-      },
-      { onProgress, signal: controller.signal },
-    );
-
-    expect(mockKy.post).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ resourceId: resourceId('node-ky-result-2') });
-    const { body, signal, headers } = posted(mockKy);
-    expect(signal).toBe(controller.signal);
-    expect(body).toBeInstanceOf(ReadableStream);
-    expect(headers['Content-Type']).toMatch(/^multipart\/form-data; boundary=/);
-
-    // This ky sent nothing, so nothing has been reported: a piece is
-    // reported when it is asked for, never ahead of that.
-    expect(onProgress).not.toHaveBeenCalled();
-    await (body as ReadableStream<Uint8Array>).getReader().read();
-    expect(onProgress).toHaveBeenCalledTimes(1);
-  });
-
-  test('an upload is given no deadline, whatever its caller asked for', async () => {
-    const { content, mockKy } = makeTransportAndContent();
-    vi.mocked(mockKy.post!).mockReturnValue({
-      json: vi.fn().mockResolvedValue({ resourceId: 'r' }),
-    } as never);
-
-    await content.putBinary({
-      name: 'a',
-      file: new Blob(['xx']),
-      format: 'text/plain',
-      storageUri: 'file://a',
-    });
-
-    expect(posted(mockKy).timeout).toBe(false);
-  });
 });
 
 /**
  * An upload names no Node global: with `globalThis.Buffer` deleted, as in a
- * browser, putBinary still sends a `File`.
+ * browser, putBinary still sends a `File`, under its own name and type.
  */
 describe('HttpContentTransport.putBinary — runtime fallback when Buffer is unavailable', () => {
   let savedBuffer: typeof globalThis.Buffer | undefined;
+  let savedXHR: typeof globalThis.XMLHttpRequest;
 
   beforeEach(() => {
     savedBuffer = globalThis.Buffer;
     delete (globalThis as unknown as { Buffer?: unknown }).Buffer;
+    savedXHR = globalThis.XMLHttpRequest;
+    FakeXHR.instances = [];
+    (
+      globalThis as unknown as { XMLHttpRequest: typeof FakeXHR }
+    ).XMLHttpRequest = FakeXHR;
   });
 
   afterEach(() => {
@@ -960,24 +1075,29 @@ describe('HttpContentTransport.putBinary — runtime fallback when Buffer is una
       (globalThis as unknown as { Buffer: typeof globalThis.Buffer }).Buffer =
         savedBuffer;
     }
+    globalThis.XMLHttpRequest = savedXHR;
     vi.clearAllMocks();
   });
 
   test('putBinary with a File works when Buffer is undefined (browser case)', async () => {
-    const { content, mockKy } = makeTransportAndContent();
-    vi.mocked(mockKy.post!).mockReturnValue({
-      json: vi.fn().mockResolvedValue({ resourceId: 'browser-result' }),
-    } as never);
+    const { content } = makeTransportAndContent();
 
     const file = new File(['hello'], 'doc.md', { type: 'text/markdown' });
-    const result = await content.putBinary({
-      name: 'doc.md',
+    const promise = content.putBinary({
+      name: 'A doc',
       file,
-      format: 'text/markdown',
+      format: 'text/plain',
       storageUri: 'file://docs/doc.md',
     });
+    const xhr = FakeXHR.instances[0]!;
+    const sent = await (xhr.sendCalls[0] as Blob).text();
+    expect(sent).toContain(
+      'name="file"; filename="doc.md"\r\nContent-Type: text/markdown\r\n\r\nhello\r\n',
+    );
+    xhr.fireSuccess(202, { resourceId: 'browser-result' });
 
-    expect(result).toEqual({ resourceId: resourceId('browser-result') });
-    expect(mockKy.post).toHaveBeenCalledTimes(1);
+    await expect(promise).resolves.toEqual({
+      resourceId: resourceId('browser-result'),
+    });
   });
 });

@@ -2790,6 +2790,7 @@ public struct BrowseDirectoryResultResponse: Codable, Sendable, Hashable {
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["path", "entries"], in: "BrowseDirectoryResultResponse")
     self.path = try c.value("path")
     self.entries = try c.value("entries")
   }
@@ -2980,30 +2981,6 @@ extension BrowseExternalNavigateEvent: Held {
   public static var heldShape: Shape { Shape(ref: "BrowseExternalNavigateEvent") }
 }
 
-public struct BrowseFilesResponse: Codable, Sendable, Hashable {
-  public var path: String
-  public var entries: [DirectoryEntry]
-  public init(path: String, entries: [DirectoryEntry]) {
-    self.path = path
-    self.entries = entries
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["path", "entries"], in: "BrowseFilesResponse")
-    self.path = try c.value("path")
-    self.entries = try c.value("entries")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.path, as: "path")
-    try c.encode(self.entries, as: "entries")
-  }
-}
-
-extension BrowseFilesResponse: Held {
-  public static var heldShape: Shape { Shape(ref: "BrowseFilesResponse") }
-}
-
 public struct BrowseKbRequest: Codable, Sendable, Hashable {
   public init() {
   }
@@ -3065,24 +3042,29 @@ public struct BrowsePanelOpenEvent: Codable, Sendable, Hashable {
   public var panel: String
   public var scrollToAnnotationId: AnnotationId?
   public var motivation: Motivation?
+  public var anchorRect: AnchorRect?
   public init(
-    panel: String, scrollToAnnotationId: AnnotationId? = nil, motivation: Motivation? = nil
+    panel: String, scrollToAnnotationId: AnnotationId? = nil, motivation: Motivation? = nil,
+    anchorRect: AnchorRect? = nil
   ) {
     self.panel = panel
     self.scrollToAnnotationId = scrollToAnnotationId
     self.motivation = motivation
+    self.anchorRect = anchorRect
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.panel = try c.value("panel")
     self.scrollToAnnotationId = try c.ifPresent("scrollToAnnotationId")
     self.motivation = try c.ifPresent("motivation")
+    self.anchorRect = try c.ifPresent("anchorRect")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.panel, as: "panel")
     try c.encodeIfPresent(self.scrollToAnnotationId, as: "scrollToAnnotationId")
     try c.encodeIfPresent(self.motivation, as: "motivation")
+    try c.encodeIfPresent(self.anchorRect, as: "anchorRect")
   }
 }
 
@@ -3849,21 +3831,13 @@ public struct BusSubscribeRequestScopedItem: Codable, Sendable, Hashable {
   }
 }
 
-public struct ByteSource: Codable, Sendable, Hashable {
-  public var value: Data
-  public init(_ value: Data) { self.value = value }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.singleValueContainer()
-    self.value = try c.decode(Data.self)
+public struct ByteSource: Sendable {
+  public var `open`: @Sendable () -> Events<Data>
+  public var length: Int64?
+  public init(`open`: @escaping @Sendable () -> Events<Data>, length: Int64?) {
+    self.`open` = `open`
+    self.length = length
   }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.singleValueContainer()
-    try c.encode(value)
-  }
-}
-
-extension ByteSource: Held {
-  public static var heldShape: Shape { Shape(ref: "ByteSource") }
 }
 
 public typealias ByteStream = Events<Data>
@@ -7913,6 +7887,43 @@ public struct CursorsPath: Codable, Sendable, Hashable {
 
 extension CursorsPath: Held {
   public static var heldShape: Shape { Shape(ref: "CursorsPath") }
+}
+
+public enum DelegationFailureCode: Codable, Sendable, Hashable {
+  case job(JobErrorCode)
+  case busRequest(BusRequestErrorCode)
+  case transport(TransportErrorCode)
+  public init(_ code: JobErrorCode) { self = .job(code) }
+  public init(_ code: BusRequestErrorCode) { self = .busRequest(code) }
+  public init(_ code: TransportErrorCode) { self = .transport(code) }
+  public var code: String {
+    switch self {
+    case .job(let code): return code.rawValue
+    case .busRequest(let code): return code.rawValue
+    case .transport(let code): return code.rawValue
+    }
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    let text = try c.decode(String.self)
+    if let code = JobErrorCode(rawValue: text) {
+      self = .job(code)
+    } else if let code = BusRequestErrorCode(rawValue: text) {
+      self = .busRequest(code)
+    } else if let code = TransportErrorCode(rawValue: text) {
+      self = .transport(code)
+    } else {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: "DelegationFailureCode")
+    }
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(code)
+  }
+}
+
+extension DelegationFailureCode: Held {
+  public static var heldShape: Shape { Shape(ref: "DelegationFailureCode") }
 }
 
 public struct Delivered<P: Sendable>: Sendable {
@@ -18749,7 +18760,7 @@ extension Provider: Held {
   public static var heldShape: Shape { Shape(ref: "Provider") }
 }
 
-public struct PutBinaryRequest: Codable, Sendable, Hashable {
+public struct PutBinaryRequest: Sendable {
   public var name: String
   public var file: ByteSource
   public var format: String
@@ -18786,50 +18797,6 @@ public struct PutBinaryRequest: Codable, Sendable, Hashable {
     self.cloneToken = cloneToken
     self.archiveOriginal = archiveOriginal
   }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(
-      [
-        "name", "file", "format", "storageUri", "language", "entityTypes", "sourceAnnotationId",
-        "sourceResourceId", "generationPrompt", "generator", "jobId", "isDraft", "cloneToken",
-        "archiveOriginal",
-      ], in: "PutBinaryRequest")
-    self.name = try c.value("name")
-    self.file = try c.value("file")
-    self.format = try c.value("format")
-    self.storageUri = try c.value("storageUri")
-    self.language = try c.ifPresent("language")
-    self.entityTypes = try c.ifPresent("entityTypes")
-    self.sourceAnnotationId = try c.ifPresent("sourceAnnotationId")
-    self.sourceResourceId = try c.ifPresent("sourceResourceId")
-    self.generationPrompt = try c.ifPresent("generationPrompt")
-    self.generator = try c.ifPresent("generator")
-    self.jobId = try c.ifPresent("jobId")
-    self.isDraft = try c.ifPresent("isDraft")
-    self.cloneToken = try c.ifPresent("cloneToken")
-    self.archiveOriginal = try c.ifPresent("archiveOriginal")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.name, as: "name")
-    try c.encode(self.file, as: "file")
-    try c.encode(self.format, as: "format")
-    try c.encode(self.storageUri, as: "storageUri")
-    try c.encodeIfPresent(self.language, as: "language")
-    try c.encodeIfPresent(self.entityTypes, as: "entityTypes")
-    try c.encodeIfPresent(self.sourceAnnotationId, as: "sourceAnnotationId")
-    try c.encodeIfPresent(self.sourceResourceId, as: "sourceResourceId")
-    try c.encodeIfPresent(self.generationPrompt, as: "generationPrompt")
-    try c.encodeIfPresent(self.generator, as: "generator")
-    try c.encodeIfPresent(self.jobId, as: "jobId")
-    try c.encodeIfPresent(self.isDraft, as: "isDraft")
-    try c.encodeIfPresent(self.cloneToken, as: "cloneToken")
-    try c.encodeIfPresent(self.archiveOriginal, as: "archiveOriginal")
-  }
-}
-
-extension PutBinaryRequest: Held {
-  public static var heldShape: Shape { Shape(ref: "PutBinaryRequest") }
 }
 
 public struct QdrantVectorsConfig: Codable, Sendable, Hashable {
@@ -19382,6 +19349,38 @@ public struct RepresentationRemovedPayload: Codable, Sendable, Hashable {
 
 extension RepresentationRemovedPayload: Held {
   public static var heldShape: Shape { Shape(ref: "RepresentationRemovedPayload") }
+}
+
+public enum RequestFailureCode: Codable, Sendable, Hashable {
+  case busRequest(BusRequestErrorCode)
+  case transport(TransportErrorCode)
+  public init(_ code: BusRequestErrorCode) { self = .busRequest(code) }
+  public init(_ code: TransportErrorCode) { self = .transport(code) }
+  public var code: String {
+    switch self {
+    case .busRequest(let code): return code.rawValue
+    case .transport(let code): return code.rawValue
+    }
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    let text = try c.decode(String.self)
+    if let code = BusRequestErrorCode(rawValue: text) {
+      self = .busRequest(code)
+    } else if let code = TransportErrorCode(rawValue: text) {
+      self = .transport(code)
+    } else {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: "RequestFailureCode")
+    }
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(code)
+  }
+}
+
+extension RequestFailureCode: Held {
+  public static var heldShape: Shape { Shape(ref: "RequestFailureCode") }
 }
 
 public indirect enum RequestId: Codable, Sendable, Hashable {
@@ -20328,24 +20327,28 @@ public struct RetryRules: Codable, Sendable, Hashable {
   public var job: RetryRulesJob
   public var transport: RetryRulesTransport
   public var refresh: RetryRulesRefresh
+  public var follow: RetryRulesFollow
   public init(
     comment: String, boot: RetryRulesBoot, job: RetryRulesJob, transport: RetryRulesTransport,
-    refresh: RetryRulesRefresh
+    refresh: RetryRulesRefresh, follow: RetryRulesFollow
   ) {
     self.comment = comment
     self.boot = boot
     self.job = job
     self.transport = transport
     self.refresh = refresh
+    self.follow = follow
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["$comment", "boot", "job", "transport", "refresh"], in: "RetryRules")
+    try c.refuseUnknown(
+      ["$comment", "boot", "job", "transport", "refresh", "follow"], in: "RetryRules")
     self.comment = try c.value("$comment")
     self.boot = try c.value("boot")
     self.job = try c.value("job")
     self.transport = try c.value("transport")
     self.refresh = try c.value("refresh")
+    self.follow = try c.value("follow")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -20354,6 +20357,7 @@ public struct RetryRules: Codable, Sendable, Hashable {
     try c.encode(self.job, as: "job")
     try c.encode(self.transport, as: "transport")
     try c.encode(self.refresh, as: "refresh")
+    try c.encode(self.follow, as: "follow")
   }
 }
 
@@ -20370,6 +20374,22 @@ public struct RetryRulesBoot: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.statuses, as: "statuses")
+  }
+}
+
+public struct RetryRulesFollow: Codable, Sendable, Hashable {
+  public var codes: [RequestFailureCode]
+  public init(codes: [RequestFailureCode]) {
+    self.codes = codes
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["codes"], in: "RetryRulesFollow")
+    self.codes = try c.value("codes")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.codes, as: "codes")
   }
 }
 
@@ -27736,7 +27756,8 @@ public let telemetrySpans: [SpecTelemetrySpansItem] = [
   SpecTelemetrySpansItem(
     attributes: [
       SpecTelemetrySpansItemAttributesItem(key: "content.format"),
-      SpecTelemetrySpansItemAttributesItem(key: "content.size_bytes"),
+      SpecTelemetrySpansItemAttributesItem(
+        key: "content.size_bytes", only: "when the upload's ByteSource states its length"),
       SpecTelemetrySpansItemAttributesItem(
         key: "thread.id",
         only: "when the host OpenTelemetry API supplies its runtime thread identity"),
@@ -29755,7 +29776,7 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "entries": Shape(kinds: [.array], items: Shape(ref: "DirectoryEntry")),
       "path": Shape(kinds: [.string]),
-    ])
+    ], closed: ["entries", "path"])
   shapes["BrowseEnginesRequest"] = Shape(kinds: [.object])
   shapes["BrowseEnginesResult"] = Shape(
     kinds: [.object], required: ["response"],
@@ -29782,12 +29803,6 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["BrowseExternalNavigateEvent"] = Shape(
     kinds: [.object], required: ["url"],
     members: ["resourceId": Shape(ref: "ResourceId"), "url": Shape(kinds: [.string])])
-  shapes["BrowseFilesResponse"] = Shape(
-    kinds: [.object], required: ["path", "entries"],
-    members: [
-      "entries": Shape(kinds: [.array], items: Shape(ref: "DirectoryEntry")),
-      "path": Shape(kinds: [.string]),
-    ], closed: ["entries", "path"])
   shapes["BrowseKbRequest"] = Shape(kinds: [.object])
   shapes["BrowseKbResult"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "KbDescription")])
@@ -29797,8 +29812,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["BrowsePanelOpenEvent"] = Shape(
     kinds: [.object], required: ["panel"],
     members: [
-      "motivation": Shape(ref: "Motivation"), "panel": Shape(kinds: [.string]),
-      "scrollToAnnotationId": Shape(ref: "AnnotationId"),
+      "anchorRect": Shape(ref: "AnchorRect"), "motivation": Shape(ref: "Motivation"),
+      "panel": Shape(kinds: [.string]), "scrollToAnnotationId": Shape(ref: "AnnotationId"),
     ])
   shapes["BrowsePanelToggleEvent"] = Shape(
     kinds: [.object], required: ["panel"], members: ["panel": Shape(kinds: [.string])])
@@ -29931,7 +29946,6 @@ internal let requiredSchemas: [String: Shape] = {
             "lastEventId": Shape(kinds: [.string]), "scope": Shape(ref: "ResourceId"),
           ], closed: ["channels", "lastEventId", "scope"])),
     ], closed: ["clientId", "global", "pendingReplies", "scoped"])
-  shapes["ByteSource"] = Shape(kinds: [.string])
   shapes["CacheStatus"] = Shape(
     kinds: [.string], enumeration: [.string("pending"), .string("ready"), .string("failed")])
   shapes["Cancelled"] = Shape(
@@ -31428,6 +31442,16 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["CreateResourceResponse"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
   shapes["CursorsPath"] = Shape(kinds: [.string], minLength: 1)
+  shapes["DelegationFailureCode"] = Shape(
+    kinds: [.string],
+    enumeration: [
+      .string("job.failed"), .string("job.cancelled"), .string("job.stalled"),
+      .string("bus.timeout"), .string("bus.rejected"), .string("bus.closed"),
+      .string("bus.not-found"), .string("bus.unsubscribed"), .string("bus.peer-unavailable"),
+      .string("bus.unauthorized"), .string("bus.none-pending"), .string("unauthorized"),
+      .string("forbidden"), .string("not-found"), .string("conflict"), .string("bad-request"),
+      .string("unprocessable"), .string("rate-limited"), .string("unavailable"), .string("error"),
+    ])
   shapes["Delivered"] = Shape(
     kinds: [.object], required: ["payload"],
     members: [
@@ -34140,23 +34164,6 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object],
     members: ["apiKey": Shape(ref: "SecretRef"), "baseURL": Shape(kinds: [.string], minLength: 1)],
     closed: ["apiKey", "baseURL"])
-  shapes["PutBinaryRequest"] = Shape(
-    kinds: [.object], required: ["name", "file", "format", "storageUri"],
-    members: [
-      "archiveOriginal": Shape(kinds: [.boolean]), "cloneToken": Shape(kinds: [.string]),
-      "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "file": Shape(ref: "ByteSource"), "format": Shape(kinds: [.string]),
-      "generationPrompt": Shape(kinds: [.string]), "generator": Shape(ref: "OneOrMoreAgents"),
-      "isDraft": Shape(kinds: [.boolean]), "jobId": Shape(ref: "JobId"),
-      "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
-      "sourceAnnotationId": Shape(ref: "AnnotationId"),
-      "sourceResourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
-    ],
-    closed: [
-      "archiveOriginal", "cloneToken", "entityTypes", "file", "format", "generationPrompt",
-      "generator", "isDraft", "jobId", "language", "name", "sourceAnnotationId", "sourceResourceId",
-      "storageUri",
-    ])
   shapes["QdrantVectorsConfig"] = Shape(
     kinds: [.object], required: ["type", "host", "port", "tokenEnv"],
     members: [
@@ -34255,6 +34262,15 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["RepresentationRemovedPayload"] = Shape(
     kinds: [.object], required: ["checksum"], members: ["checksum": Shape(kinds: [.string])])
+  shapes["RequestFailureCode"] = Shape(
+    kinds: [.string],
+    enumeration: [
+      .string("bus.timeout"), .string("bus.rejected"), .string("bus.closed"),
+      .string("bus.not-found"), .string("bus.unsubscribed"), .string("bus.peer-unavailable"),
+      .string("bus.unauthorized"), .string("bus.none-pending"), .string("unauthorized"),
+      .string("forbidden"), .string("not-found"), .string("conflict"), .string("bad-request"),
+      .string("unprocessable"), .string("rate-limited"), .string("unavailable"), .string("error"),
+    ])
   shapes["RequestId"] = Shape(kinds: [.string, .integer])
   shapes["ResourceAnnotations"] = Shape(
     kinds: [.object], required: ["resourceId", "annotations", "version", "updatedAt"],

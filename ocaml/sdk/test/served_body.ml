@@ -18,3 +18,6 @@ let create () : string Eio.Stream.t = Eio.Stream.create max_int
 
 let source stream : Eio.Flow.source_ty Eio.Resource.t =
   Eio.Resource.T ((stream, ref ""), Eio.Flow.Pi.source (module Source))
+
+(* A request body, read whole. *)
+let text body = Eio.Buf_read.(take_all (of_flow ~max_size:max_int body))

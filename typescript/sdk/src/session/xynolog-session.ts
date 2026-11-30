@@ -69,7 +69,7 @@ import {
   HttpTransport,
   HttpContentTransport,
 } from '../client';
-import type { XynologError } from '@xynolog/core';
+import type { TransportError } from '@xynolog/core';
 import { watched, type Watched } from '@xynolog/core';
 import type { ConnectionState } from '@xynolog/core';
 import type { KbTarget } from '@xynolog/core';
@@ -243,7 +243,7 @@ export class XynologSession implements StateUnit {
    * says before then, and what the client meets after is said nowhere. What
    * is still kept then is dropped: a reader that comes after is given nothing.
    */
-  readonly errors$: Observable<XynologError>;
+  readonly errors$: Observable<XynologSessionError | TransportError>;
 
   /** Resolves after the initial validation round-trip completes (success or failure). */
   readonly ready: Promise<void>;
@@ -251,7 +251,9 @@ export class XynologSession implements StateUnit {
   readonly #heldToken$: BehaviorSubject<AccessToken | null>;
   readonly #heldUser$: BehaviorSubject<UserInfo | null>;
   /** What the session says on `errors$`: its own errors and its transport's failures. */
-  readonly #said = new KeptForFirstReader<XynologError>();
+  readonly #said = new KeptForFirstReader<
+    XynologSessionError | TransportError
+  >();
   readonly #transportFailures: Subscription;
   /**
    * The token the session held last, or found stored at its start though it

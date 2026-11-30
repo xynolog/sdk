@@ -95,7 +95,7 @@ Xynolog's terms, and names no span, kind or attribute of its own:
 
 ```rust
 // The span's name, its kind and its attributes are the table's.
-let created = content_put("image/png", 256, upload).await;
+let created = content_put("image/png", Some(256), upload).await;
 ```
 
 The SDK's `xynolog::trace::active_trace()` is the trace context of the span

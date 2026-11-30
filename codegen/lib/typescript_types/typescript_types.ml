@@ -91,21 +91,25 @@ let generic name (parameters : Typing.parameter list) : T.type_ =
 (* A type's TypeScript type, each schema it names and each type of its own in
    place by its name in [names], any other written in place as the schema
    states it: the SDK's own error an [Error], what the SDK's caches hold of
-   whatever a fetch threw, and a read-once stream a [ReadableStream] of
-   bytes. *)
+   whatever a fetch threw, a read-once stream a [ReadableStream] of bytes,
+   and a source of bytes one the host holds or one the SDK opens
+   ([source]). *)
 let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
   match ty with
   | Typing.Named name -> names.named name
   | Parameter p -> T_name p.name
   | Sdk_error -> T_name "Error"
   | Stream -> T_generic ("ReadableStream", [ T_name "Uint8Array" ])
+  | Source -> source ~names
   | Null -> T_name "null"
   | Any -> unknown
   | Nothing -> T_name "never"
   | Nullable ty -> union [ type_of ~names ty; T_name "null" ]
   | Scalar (Text { binary = true; _ }) -> T_name "Blob"
   | Scalar (Text _) -> T_name "string"
-  | Scalar (Code vocabulary) -> T_name (fst (Code_names.named vocabulary))
+  | Scalar (Code vocabularies) ->
+      union
+        (List.map (fun v -> T.T_name (fst (Code_names.named v))) vocabularies)
   | Scalar (Integer _ | Number) -> T_name "number"
   | Scalar Boolean -> T_name "boolean"
   | List items ->
@@ -119,6 +123,50 @@ let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
              (form_of ~names i.form i.composition)));
       generic i.name i.parameters
   | Inline i -> form_of ~names i.form i.composition
+
+(* A source of bytes, of one of two kinds, told apart by who reads them. A
+   [Blob] (a [File] among them) is held by the host, and the host's own
+   network stack sends it: the one body [XMLHttpRequest] sends with its
+   progress, uncopied. Any other is produced: the SDK opens it, as a stream
+   of the bytes, and reads it. *)
+and source ~names : T.type_ =
+  T_cases
+    [
+      T.case
+        ~about:
+          [
+            Doc
+              "Bytes the host holds, which its own network stack reads as it \
+               sends them. Their length is their size.";
+          ]
+        (T_name "Blob");
+      T.case
+        ~about:
+          [
+            Doc
+              "Bytes the SDK opens and reads, from the first byte, each time \
+               they are sent.";
+          ]
+        (T_object
+           ( Rows,
+             [
+               T.member (Ident "open")
+                 (T_function ([], type_of ~names Stream))
+                 ~about:
+                   [
+                     Doc
+                       "Opens the bytes afresh, at the first byte: whoever \
+                        calls it releases what it returns.";
+                   ];
+               T.member (Ident "length") (T_name "number") ~optional:true
+                 ~about:
+                   [
+                     Doc
+                       "How many bytes an opening reads: absent where that is \
+                        not known.";
+                   ];
+             ] ));
+    ]
 
 (* Type parameters, each bounded by the type its schema says a value of it
    always is. *)

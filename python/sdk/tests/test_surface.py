@@ -83,10 +83,10 @@ def numbers(value: JsonValue) -> JsonValue:
 def content_call(call: ContentCall) -> tuple[str, JsonObject]:
     """A call of the content transport, as the table names it and states what it was given."""
     match call:
-        case PutBinary(request=request):
+        case PutBinary(request=request, data=data):
             given: JsonObject = {
                 "name": request.name,
-                "content": request.file.decode(),
+                "content": data.decode(),
                 "format": request.format,
                 "storageUri": request.storage_uri,
             }

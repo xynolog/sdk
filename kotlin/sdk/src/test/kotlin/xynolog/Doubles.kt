@@ -10,6 +10,14 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import xynolog.bus.OPERATIONS
+import xynolog.errors.BusRequestError
+import xynolog.errors.IdentityUnverifiableError
+import xynolog.errors.JobError
+import xynolog.errors.SessionError
+import xynolog.errors.SignInError
+import xynolog.errors.SpanRefusedError
+import xynolog.errors.TransportError
+import xynolog.errors.UnknownKbError
 import xynolog.errors.XynologError
 import xynolog.identifiers.ResourceId
 import xynolog.transport.Broadcast
@@ -143,7 +151,7 @@ internal class Recording :
             "putBinary",
             obj(
                 "name" to JsonPrimitive(request.name),
-                "content" to JsonPrimitive(request.file.value.toString(Charsets.UTF_8)),
+                "content" to JsonPrimitive(request.file.open().use { it.readAllBytes() }.toString(Charsets.UTF_8)),
                 "format" to JsonPrimitive(request.format),
                 "storageUri" to JsonPrimitive(request.storageUri),
                 *listOfNotNull(request.cloneToken?.let { "cloneToken" to JsonPrimitive(it) }, request.archiveOriginal?.let { "archiveOriginal" to JsonPrimitive(it) }).toTypedArray(),
@@ -171,4 +179,16 @@ internal class Recording :
     override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = asked("content", "getAnchoredText", resource(resourceId))
 
     override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = unasked()
+}
+
+/** The code `error` carries, as a case states it, or none for a caller's mistake, which carries none. */
+internal fun codeOf(error: XynologError): String? = when (error) {
+    is TransportError -> error.code
+    is BusRequestError -> error.code
+    is SignInError -> error.code
+    is SessionError -> error.code
+    is JobError -> error.code
+    is IdentityUnverifiableError -> error.code
+    is SpanRefusedError -> error.code
+    is UnknownKbError -> null
 }

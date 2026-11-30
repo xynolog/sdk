@@ -5,8 +5,10 @@ import {
 } from '../../__tests__/fixtures/gathered-context';
 import { mockResource } from '../../__tests__/fixtures/resource';
 import {
+  BusRequestError,
   EventBus,
   Refused,
+  byteSourceOf,
   resourceId,
   annotationId,
   jobId,
@@ -21,7 +23,7 @@ import { MatchNamespace } from '../match';
 import { YieldNamespace } from '../yield';
 import { JobNamespace } from '../job';
 import { JobFailedError } from '../job-status-poll';
-import type { UploadProgress } from '@xynolog/core';
+import type { PutBinaryProgress, UploadProgress } from '@xynolog/core';
 import type { JobEvent } from '@xynolog/core';
 import type { JobCompletion } from '../../awaitable';
 import type {
@@ -35,6 +37,7 @@ import {
   inMemoryTransport,
   gatewayOperationSpies,
 } from '../../__tests__/helpers/in-memory-transport';
+import { inMemoryContent } from '../../testing';
 
 const RID = resourceId('res-1');
 const AID = annotationId('ann-1');
@@ -944,14 +947,17 @@ describe('MarkNamespace', () => {
     vi.useRealTimers();
   });
 
-  it('delegate() asks again at the next poll for a status that could not be had', async () => {
+  it('delegate() asks again at the next poll for a status the follow rule asks again for', async () => {
     vi.useFakeTimers();
     const bus = new EventBus();
     const mock = createMockTransport({
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
       'job:status-requested': (reply) =>
-        reply('job:status-failed', { message: 'the queue is not answering' }),
+        reply('job:status-failed', {
+          message: 'the queue is not answering',
+          code: 'peer-unavailable',
+        }),
     });
     const m = new MarkNamespace(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
@@ -971,13 +977,49 @@ describe('MarkNamespace', () => {
     await vi.advanceTimersByTimeAsync(100);
     await vi.advanceTimersByTimeAsync(16_000);
 
-    // A refused ask is a XynologError: the job is still followed, and asked about again.
+    // `bus.peer-unavailable` is a code of the follow rule: the job is still followed, and asked about again.
     expect(
       mock.emitSpy.mock.calls.filter(
         ([channel]) => channel === 'job:status-requested',
       ),
     ).toHaveLength(2);
     expect(ended).toBe(false);
+    bus.destroy();
+    vi.useRealTimers();
+  });
+
+  it('delegate() ends with what a status ask failed with when the follow rule does not ask again for its code, and cancels nothing', async () => {
+    vi.useFakeTimers();
+    const bus = new EventBus();
+    const mock = createMockTransport({
+      'job:create': (reply) =>
+        reply('job:created', { response: { jobId: JID } }),
+      // A refusal that states no code: a job's record deleted among them.
+      'job:status-requested': (reply) =>
+        reply('job:status-failed', { message: 'no such job' }),
+    });
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
+
+    let failure: unknown;
+    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
+      error: (e) => {
+        failure = e;
+      },
+    });
+    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(16_000);
+
+    expect(failure).toBeInstanceOf(BusRequestError);
+    expect((failure as BusRequestError).code).toBe('bus.rejected');
+    const asked = (name: string) =>
+      mock.emitSpy.mock.calls.filter(([channel]) => channel === name);
+    // Asked about once: the follower ended there, and the job was left alone.
+    expect(asked('job:status-requested')).toHaveLength(1);
+    expect(asked('job:cancel-requested')).toHaveLength(0);
     bus.destroy();
     vi.useRealTimers();
   });
@@ -1020,7 +1062,7 @@ describe('MarkNamespace', () => {
     vi.useRealTimers();
   });
 
-  it('delegate() ends with what a status ask failed with when that is no XynologError', async () => {
+  it('delegate() ends with what a status ask failed with when that is no failed request', async () => {
     vi.useFakeTimers();
     const bus = new EventBus();
     const broken = new TypeError('the transport broke');
@@ -1448,10 +1490,8 @@ describe('YieldNamespace', () => {
     expect(events.filter((e) => e.phase === 'progress')).toHaveLength(2);
   });
 
-  it('resource() falls back to pre-flight totalBytes when the transport reports total=0', async () => {
-    let captured: {
-      onProgress?: (e: { bytesUploaded: number; totalBytes: number }) => void;
-    } = {};
+  it("resource() states no total where its source states no length, and passes on the transport's report as it is", async () => {
+    let captured: { onProgress?: PutBinaryProgress } = {};
     (content.putBinary as ReturnType<typeof vi.fn>).mockImplementation(
       (_req: unknown, opts: typeof captured) => {
         captured = opts ?? {};
@@ -1462,22 +1502,53 @@ describe('YieldNamespace', () => {
     );
 
     const events: UploadProgress[] = [];
+    const { open } = byteSourceOf(new Uint8Array(2048));
     yld
       .resource({
         name: 'doc',
-        file: new Blob([new Uint8Array(2048)]),
+        file: { open },
         format: 'text/plain',
         storageUri: 'file://x',
       })
       .subscribe({ next: (e) => events.push(e) });
 
-    captured.onProgress?.({ bytesUploaded: 256, totalBytes: 0 });
+    captured.onProgress?.({ bytesUploaded: 256 });
 
-    expect(events.at(-1)).toEqual({
-      phase: 'progress',
-      bytesUploaded: 256,
-      totalBytes: 2048,
-    });
+    expect(events).toEqual([
+      { phase: 'started' },
+      { phase: 'progress', bytesUploaded: 256 },
+    ]);
+  });
+
+  it('resource() of an empty source over the in-memory content says started, then none of it sent, then finished', async () => {
+    const inMemory = new YieldNamespace(
+      new Bus(createMockTransport({}).transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      inMemoryContent(),
+      DEFAULT_CLIENT_TIMING,
+    );
+    const events: UploadProgress[] = [];
+
+    await new Promise<void>((done, failed) =>
+      inMemory
+        .resource({
+          name: 'empty',
+          file: byteSourceOf(new Uint8Array(0)),
+          format: 'text/plain',
+          storageUri: 'file://empty.txt',
+        })
+        .subscribe({
+          next: (e) => events.push(e),
+          error: failed,
+          complete: done,
+        }),
+    );
+
+    expect(events).toEqual([
+      { phase: 'started', totalBytes: 0 },
+      { phase: 'progress', bytesUploaded: 0, totalBytes: 0 },
+      { phase: 'finished', resourceId: expect.any(String) },
+    ]);
   });
 
   it('resource() aborts the in-flight upload when the subscriber unsubscribes', () => {

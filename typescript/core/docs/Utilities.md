@@ -53,7 +53,7 @@ const span = reconcile(rightText, { exact: 'café' });
 - With no charset stated, UTF-8.
 - Bytes that begin with the byte-order mark of UTF-8, UTF-16BE or UTF-16LE are in that encoding, whatever charset was stated, and the mark is not part of the text.
 - What the encoding does not have is U+FFFD.
-- A charset that is no label of the standard, or that the platform's `TextDecoder` does not decode, throws a `XynologError` whose `code` is `error` and whose message names the charset. Nothing is read as UTF-8 in its place.
+- A charset that is no label of the standard, or that the platform's `TextDecoder` does not decode, throws a `TransportError` whose `code` is `error` and whose message names the charset. Nothing is read as UTF-8 in its place.
 
 The cases are [`protocol/specs/src/text/decode-cases.json`](https://github.com/xynolog/protocol/blob/main/specs/src/text/decode-cases.json) and [`protocol/specs/src/text/encoding-cases.json`](https://github.com/xynolog/protocol/blob/main/specs/src/text/encoding-cases.json), which the Rust, Python, Go and Kotlin SDKs' readers run too.
 
@@ -342,7 +342,7 @@ const id = getResourceId(resource);
 // Get primary representation: the only one, or the first of the list;
 // undefined for an empty list. A resource whose `representations` is neither
 // one representation nor a list of them is no ResourceDescriptor, and is
-// refused with a XynologError whose code is 'error'.
+// refused with a TransportError whose code is 'error'.
 const rep = getPrimaryRepresentation(resource);
 console.log(rep?.mediaType); // "text/plain"
 console.log(rep?.checksum); // "sha256:..."
@@ -373,7 +373,7 @@ const buffer: Buffer = /* raw bytes from storage */;
 // Get media type with charset
 const mediaType = getPrimaryMediaType(resource) || 'text/plain';
 
-// Throws a XynologError whose code is 'error' for a media type whose bytes
+// Throws a TransportError whose code is 'error' for a media type whose bytes
 // are not its text (a PDF, an image), and for a charset that is not decoded
 const content = decodeRepresentation(buffer, mediaType);
 ```

@@ -36,6 +36,7 @@ module T = Typing
 let refuse = Names.refuse
 let types_package = "xynolog.types"
 let identifiers_package = "xynolog.identifiers"
+let errors_package = "xynolog.errors"
 
 (* The generator's own declaration, written when a schema needs it, and the
    SDK's, written by hand beside the generated ones. *)
@@ -127,6 +128,21 @@ let is_identifier spec name =
   List.mem name spec.names
   && match (spec.find name).form with T.Identifier _ -> true | _ -> false
 
+(* A code of several vocabularies, by its name, its vocabularies and what it
+   is. The error codes declare it in [errors_package], beside its
+   vocabularies' types, which are each a member of it (error_codes/kotlin.ml). *)
+type several_vocabularies = {
+  code : string;
+  vocabularies : string list;
+  about : K.doc option;
+}
+
+let several_vocabularies_of (d : T.declaration) =
+  match d.form with
+  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
+      Some vocabularies
+  | _ -> None
+
 type form = Stated_nullable | Single of Schema.literal | Required | Optional
 
 (* One property of an object, as its class and its builder have it. *)
@@ -180,6 +196,18 @@ let doc = function
         (if String.contains text '\n' then (K.Block text : K.doc)
          else K.Doc text)
   | _ -> None
+
+(* The codes of several vocabularies among the schemas, in the order of their
+   names. *)
+let several_vocabularies spec =
+  List.filter_map
+    (fun code ->
+      let d = spec.find code in
+      Option.map
+        (fun vocabularies ->
+          { code; vocabularies; about = doc d.node_description })
+        (several_vocabularies_of d))
+    spec.names
 
 let public_val = K.Bound { visibility = K.Public; mutable_ = false }
 let serializable = K.annotation "Serializable"
@@ -265,9 +293,11 @@ let signatures (branches : T.branch list) =
    schema refers to without its arguments. *)
 let rec named st name =
   declare_named st name;
-  if (st.spec.find name).parameters <> [] then
+  let d = st.spec.find name in
+  if d.parameters <> [] then
     refuse "%s is generic, and named with no type arguments" name;
-  name
+  if Option.is_some (several_vocabularies_of d) then errors_package ^ "." ^ name
+  else name
 
 (* The declaration of a schema of the generation: written once, here. *)
 and declare_named st name =
@@ -277,6 +307,7 @@ and declare_named st name =
       if not (Hashtbl.mem st.identifiers_written name) then
         Hashtbl.replace st.identifiers_written name
           (identifier name pattern d.node_description)
+  | _ when Option.is_some (several_vocabularies_of d) -> ()
   | form ->
       if not (Hashtbl.mem st.written name) then (
         Hashtbl.replace st.written name Pending;
@@ -303,12 +334,21 @@ and type_of st what (ty : T.ty) =
   | T.Parameter p -> K.Type_parameter p.name
   | T.Sdk_error -> t "Exception"
   | T.Stream -> K.Generic ("xynolog.transport.Events", [ t "ByteArray" ])
+  | T.Source ->
+      refuse "%s: a source of bytes in place, which no schema names a type of"
+        what
   | T.Any -> t "JsonElement"
   | T.Nullable inner -> type_of st what inner
   | T.Scalar (T.Text { binary = true; _ }) -> t "ByteArray"
   | T.Scalar (T.Text _) -> t "String"
-  | T.Scalar (T.Code vocabulary) ->
+  | T.Scalar (T.Code [ vocabulary ]) ->
       t ("xynolog.errors." ^ snd (Code_names.named vocabulary))
+  | T.Scalar (T.Code vocabularies) ->
+      refuse
+        "%s: a code of several vocabularies (%s) in place, which no schema \
+         names a type of"
+        what
+        (String.concat ", " vocabularies)
   | T.Scalar T.Boolean -> t "Boolean"
   | T.Scalar T.Number -> t "Double"
   | T.Scalar (T.Integer _) -> t "Long"
@@ -396,6 +436,7 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
   | T.Alias (T.Scalar T.Number) -> holding (t "Double")
   | T.Alias (T.Scalar T.Boolean) -> holding (t "Boolean")
   | T.Alias T.Stream -> holding (type_of st name T.Stream)
+  | T.Alias T.Source -> source_declaration name about
   | T.Map { key; value } -> holding (map_of st name key value)
   | T.Alias (T.List (Some items)) -> holding (list_of (type_of st name items))
   | T.Empty { rest = T.Open; _ } -> holding (t "JsonObject")
@@ -414,6 +455,36 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
           ])
   | T.Alias _ | T.Identifier _ | T.Json ->
       refuse "%s: a schema shape the generator does not know" name
+
+(* A source of bytes: a class of the function that opens them afresh and the
+   length it states, if any. Its empty companion is where the hand-written
+   constructor from whole bytes attaches. *)
+and source_declaration name about : written =
+  Declared
+    (fun unions ->
+      [
+        K.class_ ?about ~visibility:K.Public ~supers:(supers unions)
+          ~constructor:
+            (K.constructor
+               [
+                 K.param
+                   ~about:
+                     (K.Doc
+                        "Opens the bytes afresh, at the first byte: whoever \
+                         calls it closes what it returns.")
+                   ~binding:public_val "open"
+                   (K.Function_type ([], t "java.io.InputStream"));
+                 K.param
+                   ~about:
+                     (K.Doc
+                        "How many bytes an opening reads: null where it is not \
+                         known.") ~binding:public_val "length"
+                   (K.Nullable (t "Long"));
+               ])
+          ~members:
+            [ K.class_ ~visibility:K.Public K.Companion_object "Companion" ]
+          K.Class name;
+      ])
 
 (* A type that holds a value of [type_], written and read as the value: a
    value class, which Java reads boxed; but bytes, which a ByteArray compares

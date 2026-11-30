@@ -50,12 +50,12 @@ let coded (vocabularies : Error_codes.Table.vocabulary list) =
     ~schema:(fun (layer : Schema.schema) ->
       match layer.codes with
       | None -> Schema.Schema layer
-      | Some member -> (
-          match Error_codes.Table.enum vocabularies member with
-          | None ->
+      | Some members -> (
+          match Error_codes.Table.enum vocabularies members with
+          | Error member ->
               invalid_arg
                 ("Companions: errors/codes.json has no vocabulary " ^ member)
-          | Some codes -> (
+          | Ok codes -> (
               let enum = Some codes in
               match layer.type_ with
               | Some [ Schema.String ] -> Schema.Schema { layer with enum }
@@ -79,7 +79,7 @@ let coded (vocabularies : Error_codes.Table.vocabulary list) =
                     }
               | _ ->
                   invalid_arg
-                    ("Companions: a code of " ^ member
+                    ("Companions: a code of " ^ String.concat ", " members
                    ^ " is neither text nor text or null"))))
 
 let schemas_module ~banner ~vocabularies definitions =

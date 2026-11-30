@@ -245,7 +245,7 @@ def test_a_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_an
 
         # The paper was uploaded as it was given, under the name and the place the program states.
         [uploaded] = [call for call in made.content.calls if isinstance(call, PutBinary)]
-        assert (uploaded.request.file, uploaded.request.format) == (paper, "application/pdf")
+        assert (uploaded.data, uploaded.request.format) == (paper, "application/pdf")
         assert uploaded.request.storage_uri == "file://papers/attention-is-all-you-need.pdf"
         # It asked for concepts to be linked in that paper, gathered around it, and asked for a summary of what it gathered.
         assert (linking.payload["jobType"], linking.payload["resourceId"]) == ("mark", "test-content-1")

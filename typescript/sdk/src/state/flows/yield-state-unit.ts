@@ -32,7 +32,7 @@ export interface YieldStateUnit extends StateUnit {
   outcome$: Watched<YieldJobDone | null>;
   /**
    * Why the last run ended without a result: it failed, stalled or was
-   * cancelled. A `XynologError`'s `code` says which. Null while a run is
+   * cancelled. Its `code` (`errorCodeOf`) says which. Null while a run is
    * under way, after one that completed, and once dismissed. A stall is said
    * nowhere else.
    */

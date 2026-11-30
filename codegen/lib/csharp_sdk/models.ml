@@ -2,7 +2,8 @@
    reads them: a record of its properties per object, an enum per string
    enumeration, a closed record of a case per member per union, each with
    the converter System.Text.Json reads and writes it with; a schema of
-   plain text is a string, and a kind of id is Xynolog.Identifiers'. What a
+   plain text is a string, a kind of id is Xynolog.Identifiers', and a code
+   of several vocabularies is Xynolog.Errors' (csharp_sdk.ml). What a
    schema states in place is a model of its own, named as [Typing] names it.
    Every schema the models are made from, those made in place too, is what
    the SDK validates a value against (WireSchemas), read at the place
@@ -10,7 +11,10 @@
    ([Typing.has_wire_form]) is no model System.Text.Json reads or writes: it
    names no converter, and is no WireSchemas schema. The SDK's own error is
    System.Exception, and a read-once stream System.IO.Stream: C# exports no
-   alias, so a schema of a stream is the stream.
+   alias, so a schema of a stream is the stream. A schema of a source of
+   bytes is a partial record of the function that opens them as a stream and
+   their length, where it is known; the SDK writes its constructor from whole
+   bytes.
 
    A schema that states an allOf is validated as what its validated parts
    merge to ([Normalize]). An object's properties are in order of name. One
@@ -30,6 +34,17 @@ let refuse fmt = Printf.ksprintf (fun m -> raise (Refused m)) fmt
 let types = "global::Xynolog.Types."
 let json name = Csharp_converter.json name
 let element = C.T (json "JsonElement")
+
+(* The vocabularies of a code of several vocabularies [form] is. *)
+let several_vocabularies (form : T.form) =
+  match form with
+  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
+      Some vocabularies
+  | _ -> None
+
+(* The type of the code of several vocabularies [name], which the error
+   codes declare beside its vocabularies. *)
+let several_code name = C.T ("global::Xynolog.Errors." ^ name)
 
 let generic name args =
   C.Generic ("global::System.Collections.Generic." ^ name, args)
@@ -144,6 +159,9 @@ let referenced state (r : Decode.reference) =
    number or a boolean, which is no model of its own. *)
 let rec plain state (form : T.form) =
   match form with
+  | T.Alias (T.Named name)
+    when Option.is_some (several_vocabularies (state.find name).form) ->
+      Some (several_code name)
   | T.Alias (T.Named name) -> plain state (state.find name).form
   | T.Alias T.Stream -> Some stream
   | T.Alias (T.Scalar (T.Text { binary = true; _ })) ->
@@ -193,6 +211,7 @@ and declare_named state name =
         [ type_of state name "Item" (items, items_of (validated state name)) ]
   | T.Map { key; value } ->
       map_of state name "" key value (validated state name)
+  | form when Option.is_some (several_vocabularies form) -> several_code name
   | form -> (
       match plain state form with
       | Some type_ -> type_
@@ -239,8 +258,17 @@ and type_of state owner property ((ty : T.ty), validated) =
   | T.Parameter p -> C.T p.name
   | T.Sdk_error -> sdk_error
   | T.Stream -> stream
+  | T.Source ->
+      refuse "%s.%s: a source of bytes in place, which no schema names" owner
+        property
   | T.Inline i -> in_place state owner property i validated
   | T.Scalar (T.Text { binary = true; _ }) -> C.Array (T "byte")
+  | T.Scalar (T.Code (_ :: _ :: _ as vocabularies)) ->
+      refuse
+        "%s.%s: a code of several vocabularies (%s) in place, which no schema \
+         names"
+        owner property
+        (String.concat ", " vocabularies)
   | T.Scalar (T.Text _ | T.Code _) -> T "string"
   | T.Scalar (T.Integer _) -> T "long"
   | T.Scalar T.Number -> T "double"
@@ -306,8 +334,36 @@ and declare state name ~wired ~parameters (form : T.form) composition validated
   | T.Empty { rest; _ } ->
       object_ state name ~wired ~parameters:[]
         ~attributes:(read_as "WireObject") [] rest validated
+  | T.Alias T.Source -> source name
   | T.Map _ | T.Alias _ | T.Identifier _ | T.Json ->
       refuse "%s is not an object schema." name
+
+(* A source of bytes: a record of the function that opens them afresh, as a
+   stream, and their length where it is known. It is partial, so the SDK
+   adds its constructor from whole bytes. *)
+and source name =
+  [
+    C.Type
+      {
+        attributes = [];
+        modifiers = [ Public; Sealed; Partial ];
+        kind = Record;
+        name;
+        generics = [];
+        params =
+          Some
+            [
+              {
+                by = `Value;
+                type_ = C.Generic ("global::System.Func", [ stream ]);
+                name = "Open";
+              };
+              { by = `Value; type_ = C.Nullable (T "long"); name = "Length" };
+            ];
+        base = None;
+        body = None;
+      };
+  ]
 
 (* [name]'s validated [schema] with its allOf merged ([Normalize]). *)
 and merged state name schema =
@@ -654,6 +710,9 @@ type t = {
           against it, in the order each was named. *)
   member_type : string -> string -> string option;
       (** The model of its own a member of a model is made as. *)
+  several_codes : (string * string list) list;
+      (** Each code of several vocabularies among the schemas the models are
+          made from, with its vocabularies, by name. *)
 }
 
 (* The models of [typings]' schemas: [roots] are the schemas the models are
@@ -712,6 +771,14 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
           (fun owner property ->
             Hashtbl.find_opt state.inlined
               (owner ^ "." ^ field_name owner property));
+        several_codes =
+          List.filter_map
+            (fun name ->
+              Option.map
+                (fun vocabularies -> (name, vocabularies))
+                (several_vocabularies (state.find name).form))
+            (List.sort String.compare
+               (List.map (fun (name, _, _) -> name) roots));
       }
   with
   | Refused message -> Error message

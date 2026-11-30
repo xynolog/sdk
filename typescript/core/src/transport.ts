@@ -23,19 +23,20 @@
 
 import type { Observable } from 'rxjs';
 
-import type { ResourceRepresentationStream, components } from './types';
 import type {
-  ConnectionState,
   PutBinaryRequest,
-  ResourceRepresentation,
-} from './payload-types';
+  ResourceRepresentationStream,
+  UploadProgressProgress,
+  components,
+} from './types';
+import type { ConnectionState, ResourceRepresentation } from './payload-types';
 import type { AccessToken, BaseUrl } from './branded-types';
 import type { ResourceId } from './identifiers';
 import type { EventMap } from './bus-protocol';
 import type { BusEnvelope, BusFrame } from './event-bus';
 import type { EventBus } from './event-bus';
 import type { Refused } from './bus';
-import type { XynologError } from './errors';
+import type { TransportError } from './errors';
 import type { AnchoredTextAnswer } from './pdf-anchoring';
 
 type GetResourceResponse = components['schemas']['GetResourceResponse'];
@@ -175,7 +176,7 @@ export interface ITransport {
    * Stream of transport-level errors surfaced from typed-wire methods or
    * other transport-mediated round-trips, just before they're thrown to
    * the caller, and of each line the stream carried that names no reader.
-   * Each emission is a `XynologError` (or subclass — HTTP emits `APIError`
+   * Each emission is a `TransportError` (or subclass — HTTP emits `APIError`
    * for a refusal, other transports emit whatever subclass is
    * appropriate). Consumers can subscribe for global error handling
    * (e.g. surfacing 401/403 as modals, logging) without wrapping every
@@ -185,7 +186,7 @@ export interface ITransport {
    * `ERRORS_KEPT_FOR_FIRST_READER_COUNT` are kept for it, in the order met
    * (protocol/contract/TRANSPORT-CONTRACT.md § Failures).
    */
-  readonly errors$: Observable<XynologError>;
+  readonly errors$: Observable<TransportError>;
 
   dispose(): void;
 }
@@ -221,24 +222,22 @@ export interface IGatewayOperations {
 // ── IContentTransport ───────────────────────────────────────────────────
 
 /**
- * Optional byte-progress hook for `putBinary`. Receives raw byte counts;
- * derived shapes (percentage, ETA) are the caller's responsibility.
- *
- * `totalBytes` may be 0 when the underlying transport can't determine it
- * (chunked encoding, indeterminate streams). Consumers should render an
- * indeterminate state in that case.
+ * Optional byte-progress hook for `putBinary`: how many of the source's bytes
+ * are sent so far, and how many it states there are, as `UploadProgress`'s
+ * `progress` phase says them. Derived shapes (percentage, ETA) are the
+ * caller's responsibility. A source that states no length is reported with
+ * no `totalBytes`.
  */
-export type PutBinaryProgress = (event: {
-  bytesUploaded: number;
-  totalBytes: number;
-}) => void;
+export type PutBinaryProgress = (
+  event: Omit<UploadProgressProgress, 'phase'>,
+) => void;
 
 export interface PutBinaryOptions {
   auth?: AccessToken;
   /**
-   * Called as the bytes are sent: how much has gone and how much there is,
-   * never less than it last said. A transport with no wire to send them
-   * over never calls it.
+   * Called as the source's bytes are sent: how much has gone and how much
+   * there is, never less than it last said, and all of it by the time the
+   * upload resolves. An empty source is reported once, as none sent.
    */
   onProgress?: PutBinaryProgress;
   /**

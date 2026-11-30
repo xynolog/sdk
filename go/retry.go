@@ -32,6 +32,9 @@ type RetryFacts struct {
 	Method *string
 	// Keyed is whether the request carries an Idempotency-Key.
 	Keyed bool
+	// Code is the code the request failed with, as its RequestFailure carries
+	// it; nil when the context states none. Only RetryRuleFollow asks it.
+	Code *api.RequestFailureCode
 }
 
 // RetryRule is which failures one context tries again: one rule of
@@ -93,11 +96,21 @@ var (
 		status := api.HttpStatus(*facts.Status)
 		return slices.Contains(rule.Statuses, status) || status >= rule.StatusFrom
 	}}
+
+	// RetryRuleFollow is a job's follower's ask for the job's status, asked
+	// about the code the ask failed with. Asking again is how a follower that
+	// heard nothing learns how its job ended, so a failure that may pass is
+	// asked again at the next poll. Any other ends the follower with its code,
+	// never the job: asking again cannot mend it, and a follower that asked
+	// forever would never say so.
+	RetryRuleFollow = RetryRule{Name: "follow", retryable: func(facts RetryFacts) bool {
+		return facts.Code != nil && slices.Contains(retryRules.Follow.Codes, *facts.Code)
+	}}
 )
 
 // RetryRules is every rule of retry/rules.json.
 func RetryRules() []RetryRule {
-	return []RetryRule{RetryRuleBoot, RetryRuleJob, RetryRuleTransport, RetryRuleRefresh}
+	return []RetryRule{RetryRuleBoot, RetryRuleJob, RetryRuleTransport, RetryRuleRefresh, RetryRuleFollow}
 }
 
 // readTable is a table of protocol/specs/src, as text, read as its schema's

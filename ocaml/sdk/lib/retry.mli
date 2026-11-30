@@ -1,7 +1,15 @@
-type rule = Boot | Job | Transport | Refresh
+type rule = Boot | Job | Transport | Refresh | Follow
 
 val retryable :
-  rule -> ?status:int -> ?meth:string -> ?keyed:bool -> unit -> bool
+  rule ->
+  ?status:int ->
+  ?meth:string ->
+  ?keyed:bool ->
+  ?code:Error_codes.Request_failure_code.t ->
+  unit ->
+  bool
+(** Whether [rule] asks again: [Follow] about the [code] a follower's ask for
+    its job's status failed with, the others about a [status]. *)
 
 val retry_after_ms : string -> int option
 val sleep_ms : Clock.t -> float -> unit

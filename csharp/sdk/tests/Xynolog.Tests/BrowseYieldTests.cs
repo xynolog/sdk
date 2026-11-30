@@ -255,7 +255,7 @@ public sealed partial class TransportTests
             using var upload = client.Yield.Resource(new PutBinaryRequest
             {
                 Name = Text(data, "name"),
-                File = bytes,
+                File = ByteSource.FromBytes(bytes),
                 Format = Text(data, "format"),
                 StorageUri = Text(data, "storageUri"),
             }, deadline.Token);
@@ -288,7 +288,7 @@ public sealed partial class TransportTests
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellation);
             return new HttpResponseMessage(HttpStatusCode.Accepted);
         };
-        using var upload = client.Yield.Resource(new PutBinaryRequest { Name = "Notes", File = [1], Format = "text/plain", StorageUri = "file://notes.txt" });
+        using var upload = client.Yield.Resource(new PutBinaryRequest { Name = "Notes", File = ByteSource.FromBytes([1]), Format = "text/plain", StorageUri = "file://notes.txt" });
         await sent.Task.WaitAsync(deadline.Token);
         upload.Dispose();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => upload.CompleteAsync().WaitAsync(deadline.Token));

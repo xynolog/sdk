@@ -80,7 +80,7 @@ import {
 import { IdentityUnverifiableError } from '../connect';
 import { mockResource } from '../../__tests__/fixtures/resource';
 import { sayOn, type XynologSession } from '../xynolog-session';
-import { XynologSessionError } from '../errors';
+import { UnknownKbError, XynologSessionError } from '../errors';
 import {
   ACTIVE_KEY,
   BusRequestError,
@@ -1570,6 +1570,40 @@ describe('XynologBrowser — signOut', () => {
     await browser.signOut(KB_A.id);
     expect(browser.activeSession$.getValue()).toBeNull();
     expect(storage.get(storageKey(KB_A.id))).toBeNull();
+
+    await browser.dispose();
+  });
+});
+
+describe('XynologBrowser — signIn', () => {
+  it('refuses an id the registry holds no entry of, before it saves anything', async () => {
+    seedStoredSession(storage, KB_A.id, freshJwt(), 'r');
+    storage.set(STORAGE_KEY, JSON.stringify([KB_A]));
+    storage.set(ACTIVE_KEY, KB_A.id);
+    const browser = makeBrowser();
+    const live = await firstValueFrom(
+      browser.activeSession$.pipe(
+        filter((s) => s !== null),
+        take(1),
+      ),
+    );
+    const kept = storage.get(storageKey(KB_A.id));
+
+    const refusal = await browser
+      .signIn('kb-gone', testSession(freshJwt(), 'r'))
+      .then(
+        () => undefined,
+        (error: unknown) => error,
+      );
+
+    expect(refusal).toBeInstanceOf(UnknownKbError);
+    expect(refusal).toMatchObject({ kbId: 'kb-gone' });
+    expect(storage.get(storageKey('kb-gone'))).toBeNull();
+    expect(storage.get(storageKey(KB_A.id))).toBe(kept);
+    expect(storage.get(ACTIVE_KEY)).toBe(KB_A.id);
+    expect(browser.activeKbId$.getValue()).toBe(KB_A.id);
+    expect(browser.activeSession$.getValue()).toBe(live);
+    expect(browser.kbs$.getValue().map((kb) => kb.id)).toEqual([KB_A.id]);
 
     await browser.dispose();
   });

@@ -4,6 +4,7 @@
 
 use serde_json::Value;
 use xynolog::retry::{RETRY_RULES, RetryFacts, retry_after};
+use xynolog::types::RequestFailureCode;
 
 fn table() -> Value {
     serde_json::from_str(include_str!("../specs/retry/cases.json")).expect("the table is JSON")
@@ -50,6 +51,11 @@ fn rules() {
                 Some(Value::Bool(keyed)) => *keyed,
                 Some(other) => panic!("{name}: keyed is not a boolean: {other}"),
             },
+            code: row.get("code").map(|code| {
+                serde_json::from_value::<RequestFailureCode>(code.clone()).unwrap_or_else(|error| {
+                    panic!("{name}: {code} is no RequestFailureCode: {error}")
+                })
+            }),
         };
         assert_eq!(
             rule.retryable(&facts),

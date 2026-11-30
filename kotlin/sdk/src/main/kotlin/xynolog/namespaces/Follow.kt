@@ -27,11 +27,14 @@ import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.JobError
 import xynolog.errors.JobErrorCode
+import xynolog.errors.RequestFailureCode
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.errors.XynologError
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.retry.FOLLOW
+import xynolog.retry.RetryFacts
 import xynolog.telemetry.callersTrace
 import xynolog.transport.Carried
 import xynolog.transport.Heard
@@ -121,6 +124,8 @@ private sealed interface Woke {
  * then handled in the order they came. Having heard nothing of its job for
  * the client's `jobSilenceMs`, it asks for the job's status, and again every
  * `jobStatusPollMs`, until the job says something or its status is an end.
+ * An ask that fails is asked again at the next poll when `FOLLOW` names its
+ * code, and any other failure ends the follower with it.
  */
 private class Follower<C : JobCompleteCommand>(
     private val links: Links,
@@ -184,8 +189,11 @@ private class Follower<C : JobCompleteCommand>(
                         asking = null
                         when (val failure = answered.getCompletionExceptionOrNull()) {
                             null -> ended(answered.getCompleted())?.let { return it }
-                            // A status that could not be had is asked for again at the next poll.
-                            is XynologError -> Unit
+                            // A status that could not be had is asked for again at the next poll when the follow rule
+                            // names its code. Any other failure ends the follower with its code, and the job is not
+                            // cancelled: the follower is what ends.
+                            is BusRequestError -> askedAgain(failure, failure.reason)
+                            is TransportError -> askedAgain(failure, failure.reason)
                             else -> throw failure
                         }
                     }
@@ -239,6 +247,11 @@ private class Follower<C : JobCompleteCommand>(
             arriving.cancel()
             frames.close()
         }
+    }
+
+    /** Go on to the next poll after an ask for the status that failed with `code`, when the follow rule says to; else end with `failure`. */
+    private fun askedAgain(failure: XynologError, code: RequestFailureCode) {
+        if (!FOLLOW.retryable(RetryFacts(keyed = false, code = code))) throw failure
     }
 
     /**

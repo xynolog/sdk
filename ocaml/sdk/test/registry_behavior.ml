@@ -242,7 +242,7 @@ let controlled () =
           in
           let never, _ = Promise.create () in
           let source = Served_body.source (Served_body.create ()) in
-          let call ~sw ~meth:_ ~path ~headers:_ ~body:_ ~progress:_ =
+          let call ~sw ~meth:_ ~path ~headers:_ ~body:_ =
             assert (path = "/bus/subscribe");
             if subject = Clock_cases.Handoff_linger then
               Switch.on_release sw (fun () -> incr count)
@@ -333,14 +333,14 @@ let controlled () =
               ^ "\n\n")
           in
           let read = Yojson.Safe.from_string in
-          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body ~progress:_ =
+          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body =
             if path = "/bus/subscribe" then (
               let queue = Served_body.create () in
               newest := Some queue;
               (200, [], Served_body.source queue))
             else (
               assert (path = "/bus/emit");
-              let envelope = read body in
+              let envelope = read (Served_body.text body) in
               let correlation_id = field "correlationId" envelope in
               let answer = frame ~correlation_id in
               (match string "channel" envelope with
@@ -399,7 +399,9 @@ let controlled () =
                 Client.Mark.delegate (Client.delegation client) ~resource
                   ~params ~on_report:ignore
                   ~on_failure:(fun failure ->
-                    failwith (Delegation.failure_code failure.Delegation.code))
+                    failwith
+                      (Error_codes.Delegation_failure_code.code
+                         failure.Delegation.code))
                   ~on_close:ignore ()
               in
               act :=
@@ -424,7 +426,7 @@ let controlled () =
                       Error
                         {
                           Request_failure.code =
-                            Bus Error_codes.Bus_request.Timeout;
+                            `Bus_request Error_codes.Bus_request.Timeout;
                           _;
                         } ) ->
                       incr count
@@ -470,13 +472,13 @@ let controlled () =
           in
           let fallback = Testing.call transport in
           let retry_after = Option.get (given ()).retry_after_seconds in
-          let call ~sw ~meth ~path ~headers ~body ~progress =
+          let call ~sw ~meth ~path ~headers ~body =
             if path = "/bus/emit" then (
               if count_attempts then incr count;
               ( 503,
                 [ ("retry-after", string_of_int retry_after) ],
                 Eio.Flow.string_source "{}" ))
-            else fallback ~sw ~meth ~path ~headers ~body ~progress
+            else fallback ~sw ~meth ~path ~headers ~body
           in
           let client =
             Client.connect ~client_timing:Client_timing.client_defaults
@@ -515,7 +517,7 @@ let controlled () =
           in
           let never, _ = Promise.create () in
           let attempts = ref 0 in
-          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ ~progress:_ =
+          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
             assert (path = if emit then "/bus/emit" else "/api/health");
             incr attempts;
             if emit then incr count;
@@ -614,7 +616,7 @@ let controlled () =
                   {|{"access_token":"agent-token","token_type":"Bearer","expires_in":3600}|}
                 )
           in
-          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ ~progress:_ =
+          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
             assert (path = "/api/users/me");
             incr count;
             match subject with
@@ -740,10 +742,7 @@ let sign_in () =
   assert (R.active_id browser = None && R.stored_session storage "kb-3" = None);
   assert (
     record 4012 "" "no-domain"
-    = Error (R.Identity Error_codes.Kb_identity.Not_reported));
-  serial := 1;
-  assert (record 4012 "third.example" "taken-id" = Error R.Id_conflict);
-  assert (R.activate browser "kb-unknown" = Error R.Unknown_kb)
+    = Error (R.Identity Error_codes.Kb_identity.Not_reported))
 
 let redirect () =
   Eio_mock.Backend.run @@ fun () ->
@@ -1027,7 +1026,7 @@ let session_unit startup () =
   in
   let credentials = R.start_kept_session browser ~sw ~http:issuer "kb" in
   let asks = ref 0 in
-  let call ~sw:_ ~meth:_ ~path ~headers ~body:_ ~progress:_ =
+  let call ~sw:_ ~meth:_ ~path ~headers ~body:_ =
     match path with
     | "/bus/subscribe" ->
         (* The stream opener waits here while the test drives credential changes. *)
@@ -1120,7 +1119,8 @@ let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms ?trace
       ~key:(fun () ->
         incr serial;
         "claims-" ^ string_of_int !serial)
-      ~call:(fun ~sw ~meth ~path ~headers ~body ~progress ->
+      ~call:(fun ~sw ~meth ~path ~headers ~body ->
+        let body = Eio.Buf_read.(take_all (of_flow ~max_size:max_int body)) in
         let channel =
           match Yojson.Safe.from_string body with
           | `Assoc members -> (
@@ -1135,7 +1135,9 @@ let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms ?trace
           channel;
         if Option.fold ~none:false ~some:refuses channel then
           (400, [], Eio.Flow.string_source "{}")
-        else Testing.call testing ~sw ~meth ~path ~headers ~body ~progress)
+        else
+          Testing.call testing ~sw ~meth ~path ~headers
+            ~body:(Eio.Flow.string_source body))
       ~global:Claims.job_claim_channels ~on_event:ignore ()
   in
   let filter =
@@ -1173,6 +1175,89 @@ let pass mono clock elapsed_ms =
   for _ = 1 to 20 do
     Fiber.yield ()
   done
+
+(* A follower whose ask for its job's status is refused with [failure]: it
+   asks again at its next poll when the follow rule names the code, and
+   otherwise ends with the code, [ends]; either way its job is not cancelled
+   (contract/JOBS.md, Following a job). *)
+let follower_refused ~failure ~ends () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let mono, clock = mock_clock () in
+  let session =
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let stream = ref None in
+  let frame ~correlation_id channel payload =
+    Eio.Stream.add (Option.get !stream)
+      ("event: bus-event\ndata: "
+      ^ Yojson.Safe.to_string
+          (`Assoc
+             [
+               ("channel", text channel);
+               ("payload", payload);
+               ("correlationId", correlation_id);
+             ])
+      ^ "\n\n")
+  in
+  let asks = ref 0 and cancels = ref 0 in
+  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body =
+    if path = "/bus/subscribe" then (
+      let queue = Served_body.create () in
+      stream := Some queue;
+      (200, [], Served_body.source queue))
+    else (
+      assert (path = "/bus/emit");
+      let envelope = Yojson.Safe.from_string (Served_body.text body) in
+      let correlation_id = field "correlationId" envelope in
+      (match string "channel" envelope with
+      | "job:create" ->
+          frame ~correlation_id "job:created"
+            (`Assoc [ ("response", `Assoc [ ("jobId", text "job-1") ]) ])
+      | "job:status-requested" ->
+          incr asks;
+          frame ~correlation_id "job:status-failed" failure
+      | "job:cancel-requested" -> incr cancels
+      | other -> Alcotest.fail ("unexpected follower request " ^ other));
+      (202, [], Eio.Flow.string_source "{}"))
+  in
+  let client =
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"follow-test"
+      ~key:(fun () -> "follow-key")
+      ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+  in
+  let ended = ref None in
+  let _release =
+    Client.Mark.delegate (Client.delegation client)
+      ~resource:(Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+      ~params:
+        (Result.get_ok
+           (Models.decode Models.mark_job_params
+              {|{"motivation":"highlighting"}|}))
+      ~on_report:ignore
+      ~on_failure:(fun failure -> ended := Some failure.Delegation.code)
+      ~on_close:ignore ()
+  in
+  let timing = Client_timing.client_defaults in
+  pass mono clock 0;
+  pass mono clock timing.job_silence_ms;
+  Alcotest.(check int) "asked after the job's silence" 1 !asks;
+  pass mono clock timing.job_status_poll_ms;
+  let code = Option.map Error_codes.Delegation_failure_code.code in
+  Alcotest.(check (option string))
+    "how the follower ended" (code ends) (code !ended);
+  Alcotest.(check int)
+    "asked again at the next poll only when the rule names the code"
+    (if ends = None then 2 else 1)
+    !asks;
+  Alcotest.(check int) "the job was not cancelled" 0 !cancels;
+  Client.close client;
+  Session.close session
 
 (* client/timing.json, errorsKeptForFirstReaderCount: how many of what a stream
    said before its first reader came that reader is given, the oldest dropped. *)
@@ -1223,7 +1308,7 @@ let query_refused () =
   let resource = Result.get_ok (Identifiers.Resource_id.of_string "res-1") in
   assert (
     Client.fresh (Client.Browse.resource client resource)
-    = Error (Request_code.Bus Error_codes.Bus_request.Not_found));
+    = Error (`Bus_request Error_codes.Bus_request.Not_found));
   Client.close client
 
 (* A claim's answer: job [id], of [job_type], running on res-1 with the
@@ -1833,7 +1918,9 @@ let job_cancel_failed () =
              {|{"jobId":"job-1"}|}))
    with
   | Error { Request_failure.code; message; _ } ->
-      Alcotest.(check string) "its code" "bus.rejected" (Request_code.code code);
+      Alcotest.(check string)
+        "its code" "bus.rejected"
+        (Error_codes.Request_failure_code.code code);
       Alcotest.(check string) "its words" "the store is read-only" message
   | Ok _ -> Alcotest.fail "the cancel did not fail");
   Client.close client
@@ -1941,6 +2028,7 @@ let saying : Errors_cases.said_item -> Client.said = function
           code = Option.get (Error_codes.Transport.of_code code);
           status = None;
           message;
+          cause = None;
         }
 
 let registry_errors_case (row : Errors_cases.cases_item) () =
@@ -2096,6 +2184,94 @@ let registry_closed_activation () =
   | _ -> Alcotest.fail "an activation after the registry closed was not over");
   Alcotest.(check bool) "a session built after the close" false !built
 
+(* session/registry-cases.json's activations: an id the registry holds an
+   entry of is activated and kept as the active one; any other is refused,
+   naming it, and nothing the registry holds or keeps changes. *)
+let registry_activation (row : Registry_cases.activations_item) () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let why = row.why in
+  let did id = "did:web:kb.example.org:" ^ id in
+  let kb id =
+    decode Models.knowledge_base
+      (`Assoc
+         [
+           ("id", text id);
+           ("label", text id);
+           ("did", text (did id));
+           ( "endpoint",
+             `Assoc
+               [
+                 ("kind", text "http");
+                 ("host", text "kb.example.org");
+                 ("port", `Int 443);
+                 ("protocol", text "https");
+               ] );
+         ])
+  in
+  let values = Hashtbl.create 4 in
+  let storage : R.storage =
+    {
+      read = Hashtbl.find_opt values;
+      write = Hashtbl.replace values;
+      remove = Hashtbl.remove values;
+    }
+  in
+  R.save_knowledge_bases storage (List.map kb row.registered);
+  Option.iter (storage.write R.active_key) row.active;
+  let kept = List.sort compare (List.of_seq (Hashtbl.to_seq values)) in
+  let built = ref [] in
+  let factory (options : R.session_factory_options) =
+    let id = (Records.Knowledge_base.of_model options.kb).id in
+    let session = scripted_session ~sw ~clock ~handed:(ref []) options in
+    built := session :: !built;
+    Ok
+      ( session,
+        {
+          errors_identity with
+          did = Result.get_ok (Identifiers.User_id.of_string (did id));
+        } )
+  in
+  let browser =
+    R.new_xynolog_browser
+      {
+        storage;
+        clock;
+        transport_timing = Client_timing.transport_defaults;
+        fresh_id = (fun () -> "kb-fresh");
+        factory;
+      }
+  in
+  (match (R.activate browser row.activates, row.refused) with
+  | Ok _, false -> ()
+  | Error (R.Unknown_kb { kb_id }), true ->
+      Alcotest.(check string) (why ^ ": the id refused") row.activates kb_id
+  | Ok _, true -> Alcotest.fail (why ^ ": the id was activated")
+  | Error _, _ -> Alcotest.fail (why ^ ": the activation failed otherwise"));
+  Alcotest.(check (option string))
+    (why ^ ": the active id after")
+    row.active_after (R.active_id browser);
+  Alcotest.(check (list string))
+    (why ^ ": the knowledge bases held")
+    row.registered
+    (List.map
+       (fun held -> (Records.Knowledge_base.of_model held).id)
+       (R.knowledge_bases browser));
+  if row.refused then (
+    Alcotest.(check (list string))
+      (why ^ ": the factory built nothing")
+      []
+      (List.map (fun _ -> "a session") !built);
+    Alcotest.(check bool)
+      (why ^ ": what the registry keeps is as it was")
+      true
+      (List.sort compare (List.of_seq (Hashtbl.to_seq values)) = kept));
+  R.close browser;
+  List.iter
+    (fun session -> Client.await_closed (State_units.Session.client session))
+    !built
+
 let refusal index = "refusal " ^ string_of_int index
 
 (* A client's errors keep the latest failures of its transport for their first
@@ -2145,8 +2321,12 @@ let client_errors_kept () =
   let heard said =
     match (said : Client.said) with
     | Transport_failure
-        { code = Error_codes.Transport.Forbidden; status = Some 403; message }
-      ->
+        {
+          code = Error_codes.Transport.Forbidden;
+          status = Some 403;
+          message;
+          _;
+        } ->
         message
     | Transport_failure _ ->
         Alcotest.fail "a refusal was said as other than a lack of permission"
@@ -2338,6 +2518,23 @@ let () =
             `Quick unanswered_discovery;
           Alcotest.test_case "shared clock" `Quick controlled;
         ] );
+      ( "following a job",
+        [
+          Alcotest.test_case "an ask the bus found no peer for is asked again"
+            `Quick
+            (follower_refused
+               ~failure:
+                 (`Assoc
+                    [
+                      ("code", text "peer-unavailable");
+                      ("message", text "no peer");
+                    ])
+               ~ends:None);
+          Alcotest.test_case "an ask the bus refused ends the follower" `Quick
+            (follower_refused
+               ~failure:(`Assoc [ ("message", text "refused") ])
+               ~ends:(Some (`Bus_request Error_codes.Bus_request.Rejected)));
+        ] );
       ( "queries",
         [ Alcotest.test_case "refused by the bus" `Quick query_refused ] );
       ( "claims",
@@ -2379,4 +2576,9 @@ let () =
             Alcotest.test_case "an activation after the registry closed" `Quick
               registry_closed_activation;
           ] );
+      ( "registry activations",
+        List.map
+          (fun (row : Registry_cases.activations_item) ->
+            Alcotest.test_case row.why `Quick (registry_activation row))
+          Registry_cases.table.activations );
     ]

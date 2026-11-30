@@ -1,24 +1,43 @@
 import Foundation
 
-public struct TransportError: Error, Sendable, CustomStringConvertible {
+/// An error a request of a client fails with (a live query, a cache's load, a read asked afresh),
+/// read as Protocol's `RequestFailureCode`: a `BusRequestError` or a `TransportError`.
+public protocol RequestFailure: Error, Sendable {
+  var requestFailureCode: RequestFailureCode { get }
+}
+/// An error a delegated job's follower ends with, without its result, read as Protocol's
+/// `DelegationFailureCode`: how the job ended (a `JobError`), or why a request of the follower
+/// failed (a `BusRequestError` or a `TransportError`).
+public protocol DelegationFailure: Error, Sendable {
+  var delegationFailureCode: DelegationFailureCode { get }
+}
+public struct TransportError: RequestFailure, DelegationFailure, CustomStringConvertible {
   public let reason: TransportErrorCode
   public let status: Int?
   public let description: String
   public let retryAfterMs: Int?
+  /// The error it was caused by, where one caused it: an upload's source's own error.
+  public let cause: (any Error)?
   public var code: String { reason.rawValue }
+  public var requestFailureCode: RequestFailureCode { RequestFailureCode(reason) }
+  public var delegationFailureCode: DelegationFailureCode { DelegationFailureCode(reason) }
   init(
-    _ reason: TransportErrorCode, _ message: String, status: Int? = nil, retryAfterMs: Int? = nil
+    _ reason: TransportErrorCode, _ message: String, status: Int? = nil, retryAfterMs: Int? = nil,
+    cause: (any Error)? = nil
   ) {
     self.reason = reason
     self.description = message
     self.status = status
     self.retryAfterMs = retryAfterMs
+    self.cause = cause
   }
 }
-public struct BusRequestError: Error, Sendable, CustomStringConvertible {
+public struct BusRequestError: RequestFailure, DelegationFailure, CustomStringConvertible {
   public let reason: BusRequestErrorCode
   public let description: String
   public var code: String { reason.rawValue }
+  public var requestFailureCode: RequestFailureCode { RequestFailureCode(reason) }
+  public var delegationFailureCode: DelegationFailureCode { DelegationFailureCode(reason) }
   package init(_ reason: BusRequestErrorCode, _ message: String) {
     self.reason = reason
     self.description = message
@@ -33,11 +52,14 @@ extension ConnectionState {
   }
 }
 
-/// The four retry rules of `retryRules`, each asked whether it retries an answer: its status, or
-/// nil when there was no answer; the request's method; and whether it carries an `Idempotency-Key`.
+/// The five retry rules of `retryRules`, each asked whether it retries an answer: its status, or
+/// nil when there was no answer; the request's method; whether it carries an `Idempotency-Key`; and
+/// the code it failed with, or nil when it states none.
 public enum RetryContext: String, CaseIterable, Sendable {
-  case boot, transport, refresh, job
-  public func retryable(status: Int?, method: String?, keyed: Bool) -> Bool {
+  case boot, transport, refresh, job, follow
+  public func retryable(
+    status: Int?, method: String?, keyed: Bool, code: RequestFailureCode?
+  ) -> Bool {
     let status = status.map(HttpStatus.init)
     switch self {
     case .boot:
@@ -54,6 +76,8 @@ public enum RetryContext: String, CaseIterable, Sendable {
       let rule = retryRules.job
       guard let status else { return false }
       return rule.statuses.contains(status) || status.value >= rule.statusFrom.value
+    case .follow:
+      return code.map(retryRules.follow.codes.contains) == true
     }
   }
 }

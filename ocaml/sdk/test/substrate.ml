@@ -65,6 +65,286 @@ let owned_fibers () =
       Eio.Fiber.yield ());
   Alcotest.(check bool) "scope joins child cleanup" true !finalized
 
+(* One request as a gateway on the other end of a socket reads it: its head,
+   and its body, of its Content-Length or chunked. *)
+let read_request flow =
+  let input = Eio.Buf_read.of_flow ~max_size:max_int flow in
+  let rec head lines =
+    match Eio.Buf_read.line input with
+    | "" -> List.rev lines
+    | line -> head (String.lowercase_ascii line :: lines)
+  in
+  let head = head [] in
+  let header name =
+    List.find_map
+      (fun line ->
+        let prefix = name ^ ": " in
+        if String.starts_with ~prefix line then
+          Some
+            (String.sub line (String.length prefix)
+               (String.length line - String.length prefix))
+        else None)
+      head
+  in
+  let body =
+    match (header "content-length", header "transfer-encoding") with
+    | Some length, None -> Eio.Buf_read.take (int_of_string length) input
+    | None, Some "chunked" ->
+        let rec chunks taken =
+          match int_of_string ("0x" ^ Eio.Buf_read.line input) with
+          | 0 ->
+              ignore (Eio.Buf_read.line input);
+              String.concat "" (List.rev taken)
+          | size ->
+              let chunk = Eio.Buf_read.take size input in
+              ignore (Eio.Buf_read.line input);
+              chunks (chunk :: taken)
+        in
+        chunks []
+    | _ -> Alcotest.fail "a request with no length and no chunks"
+  in
+  (header, body)
+
+let upload file : Xynolog.Records.Put_binary_request.t =
+  {
+    name = "Streamed";
+    file;
+    format = "text/plain";
+    storage_uri = "file://streamed.txt";
+    language = None;
+    entity_types = None;
+    source_annotation_id = None;
+    source_resource_id = None;
+    generation_prompt = None;
+    generator = None;
+    job_id = None;
+    is_draft = None;
+    clone_token = None;
+    archive_original = None;
+  }
+
+(* Uploads [file] through cohttp-eio, as the conformance driver's adapter
+   makes it, to a gateway on a socket that [serve]s each connection: what the
+   upload ends with, each failure on the error stream, and how many
+   connections the gateway accepted. *)
+let through_cohttp ~serve file =
+  Eio_main.run @@ fun env ->
+  Eio.Switch.run @@ fun sw ->
+  let net = Eio.Stdenv.net env in
+  let socket =
+    Eio.Net.listen ~sw ~backlog:4 net (`Tcp (Eio.Net.Ipaddr.V4.loopback, 0))
+  in
+  let port =
+    match Eio.Net.listening_addr socket with
+    | `Tcp (_, port) -> port
+    | _ -> Alcotest.fail "the socket is no TCP socket"
+  in
+  let accepted = ref 0 in
+  Eio.Fiber.fork_daemon ~sw (fun () ->
+      let rec accept () =
+        Eio.Net.accept_fork ~sw socket ~on_error:ignore (fun flow _ ->
+            incr accepted;
+            serve flow);
+        accept ()
+      in
+      accept ());
+  let gateway = Uri.of_string ("http://127.0.0.1:" ^ string_of_int port) in
+  let http = Cohttp_eio.Client.make ~https:None net in
+  let call ~sw ~meth ~path ~headers ~body =
+    let response, body =
+      try
+        Cohttp_eio.Client.call http ~sw
+          ~headers:(Cohttp.Header.of_list headers)
+          ~body
+          (Cohttp.Code.method_of_string meth)
+          (Uri.with_path gateway path)
+      with Failure message when message = "connection closed by peer" ->
+        raise End_of_file
+    in
+    ( Cohttp.Code.code_of_status (Cohttp.Response.status response),
+      Cohttp.Header.to_list (Cohttp.Response.headers response),
+      (body :> Eio.Flow.source_ty Eio.Resource.t) )
+  in
+  let clock =
+    Xynolog.Clock.make
+      ~monotonic:(Eio.Stdenv.mono_clock env)
+      ~wall:(Eio.Stdenv.clock env)
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let session =
+    Xynolog.Session.start ~timing:Xynolog.Client_timing.transport_defaults ~sw
+      ~clock ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Xynolog.Session.Refused)
+      ()
+  in
+  let failures = ref [] in
+  let wire =
+    Xynolog.Http_wire.make ~timing:Xynolog.Client_timing.transport_defaults
+      ~clock ~session
+      ~key:(fun () -> "key")
+      ~on_error:(fun failure -> failures := !failures @ [ failure ])
+      ~call ()
+  in
+  let ended =
+    match Xynolog.Http_wire.put wire (upload file) ~on_progress:ignore with
+    | answered -> Ok answered
+    | exception Xynolog.Http_wire.Failed failure -> Error failure
+  in
+  Xynolog.Session.close session;
+  (ended, !failures, !accepted)
+
+(* A source of a stated length is streamed with its Content-Length, one of
+   none chunked, each with every byte. *)
+let streamed_upload ~length () =
+  let seen, see = Eio.Promise.create () in
+  let serve flow =
+    Eio.Promise.resolve see (read_request flow);
+    Eio.Flow.copy_string
+      "HTTP/1.1 202 Accepted\r\n\
+       content-length: 25\r\n\
+       connection: close\r\n\
+       \r\n\
+       {\"resourceId\":\"uploaded\"}"
+      flow
+  in
+  let bytes = String.make 100_000 'x' in
+  let ended, _, _ =
+    through_cohttp ~serve
+      {
+        open_ = (fun () -> Eio.Flow.string_source bytes);
+        length = (if length then Some (String.length bytes) else None);
+      }
+  in
+  let header, body = Eio.Promise.peek seen |> Option.get in
+  (match ended with
+  | Ok answered ->
+      Alcotest.(check string)
+        "it resolves with the answer" {|{"resourceId":"uploaded"}|} answered
+  | Error (failure : Xynolog.Http_wire.failure) -> Alcotest.fail failure.message);
+  if length then (
+    Alcotest.(check (option string))
+      "it carries its Content-Length"
+      (Some (string_of_int (String.length body)))
+      (header "content-length");
+    Alcotest.(check (option string))
+      "it is not chunked" None
+      (header "transfer-encoding"))
+  else (
+    Alcotest.(check (option string))
+      "it carries no Content-Length" None (header "content-length");
+    Alcotest.(check (option string))
+      "it is chunked" (Some "chunked")
+      (header "transfer-encoding"));
+  Alcotest.(check bool)
+    "every byte is sent" true
+    (let part = "\r\n\r\n" ^ bytes ^ "\r\n" in
+     let rec at i =
+       i + String.length part <= String.length body
+       && (String.sub body i (String.length part) = part || at (i + 1))
+     in
+     at 0)
+
+type Eio.Exn.Backend.t += Disk
+
+let unreadable = Eio.Net.err (Eio.Net.Connection_reset Disk)
+
+(* [bytes], read in pieces of at most 4096, then [unreadable] when it
+   [fails]; counting each release. *)
+module Failing = struct
+  type t = {
+    bytes : string;
+    mutable at : int;
+    fails : bool;
+    released : int ref;
+  }
+
+  let read_methods = []
+
+  let single_read t buffer =
+    if t.at = String.length t.bytes then
+      if t.fails then raise unreadable else raise End_of_file
+    else
+      let length =
+        min 4096 (min (Cstruct.length buffer) (String.length t.bytes - t.at))
+      in
+      Cstruct.blit_from_string t.bytes t.at buffer 0 length;
+      t.at <- t.at + length;
+      length
+
+  let close t = incr t.released
+end
+
+let failing =
+  Eio.Resource.handler
+    (H (Eio.Resource.Close, Failing.close)
+    :: Eio.Resource.bindings (Eio.Flow.Pi.source (module Failing)))
+
+(* A source that fails partway, through cohttp-eio's own writer: the upload
+   fails as error with the source's cause, on one connection, its opening
+   released. A gateway that never answers reads what it is sent. *)
+let failing_upload ~fails ~stated () =
+  let bytes = String.make 100_000 'x' in
+  let released = ref 0 in
+  let file : Xynolog.Records.Byte_source.t =
+    {
+      open_ =
+        (fun () ->
+          Eio.Resource.T ({ Failing.bytes; at = 0; fails; released }, failing));
+      length = stated (String.length bytes);
+    }
+  in
+  let serve flow =
+    ignore Eio.Buf_read.(take_all (of_flow ~max_size:max_int flow))
+  in
+  let ended, failures, accepted = through_cohttp ~serve file in
+  (match ended with
+  | Ok _ -> Alcotest.fail "an upload whose source failed resolves"
+  | Error (failure : Xynolog.Http_wire.failure) ->
+      Alcotest.(check bool)
+        "it fails as error" true
+        (failure.code = Xynolog.Error_codes.Transport.Error);
+      Alcotest.(check bool)
+        "it carries the source's cause" true
+        (failure.cause = if fails then Some unreadable else None));
+  Alcotest.(check int)
+    "it is reported on the error stream" 1 (List.length failures);
+  Alcotest.(check int) "it is sent on one connection" 1 accepted;
+  Alcotest.(check int) "its opening is released" 1 !released
+
+(* A gateway that hangs up partway through each upload's body: the network's
+   failure, not the source's, so it is sent again on a fresh opening, then
+   unavailable, each opening released. *)
+let dropped_upload () =
+  let released = ref 0 and opened = ref 0 in
+  let bytes = String.make 100_000 'x' in
+  let file : Xynolog.Records.Byte_source.t =
+    {
+      open_ =
+        (fun () ->
+          incr opened;
+          Eio.Resource.T
+            ({ Failing.bytes; at = 0; fails = false; released }, failing));
+      length = Some (String.length bytes);
+    }
+  in
+  let serve flow =
+    let input = Eio.Buf_read.of_flow ~max_size:max_int flow in
+    ignore (Eio.Buf_read.take 4096 input);
+    Eio.Flow.shutdown flow `All
+  in
+  let ended, failures, accepted = through_cohttp ~serve file in
+  (match ended with
+  | Ok _ -> Alcotest.fail "an upload the gateway hung up on resolves"
+  | Error (failure : Xynolog.Http_wire.failure) ->
+      Alcotest.(check bool)
+        "it fails as unavailable" true
+        (failure.code = Xynolog.Error_codes.Transport.Unavailable));
+  Alcotest.(check int)
+    "it is reported on the error stream" 1 (List.length failures);
+  Alcotest.(check int) "it is sent on two connections" 2 accepted;
+  Alcotest.(check int) "each sending opens the source" 2 !opened;
+  Alcotest.(check int) "each opening is released" 2 !released
+
 let () =
   Alcotest.run "OCaml substrate"
     [
@@ -76,4 +356,18 @@ let () =
         ] );
       ( "ownership",
         [ Alcotest.test_case "owned fiber cleanup" `Quick owned_fibers ] );
+      ( "adapter",
+        [
+          Alcotest.test_case "a stated length is streamed with it" `Quick
+            (streamed_upload ~length:true);
+          Alcotest.test_case "no length is streamed chunked" `Quick
+            (streamed_upload ~length:false);
+          Alcotest.test_case "a source that cannot be read" `Quick
+            (failing_upload ~fails:true ~stated:(fun length -> Some length));
+          Alcotest.test_case "a source shorter than it states" `Quick
+            (failing_upload ~fails:false ~stated:(fun length ->
+                 Some (length + 10)));
+          Alcotest.test_case "a gateway that hangs up mid-body" `Quick
+            dropped_upload;
+        ] );
     ]

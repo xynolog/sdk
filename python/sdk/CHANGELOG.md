@@ -342,6 +342,66 @@ the coming release's, and gathers its changes as they land.
 - Each rule of `xynolog.retry` reads Protocol's `retry/rules.json`, which
   the package carries as the generated `xynolog.types.RetryRules`, where it
   restated the table's statuses and methods.
+- Protocol is pinned at protocol#134:
+  - `xynolog.types.RequestFailureCode` (a `BusRequestErrorCode` or a
+    `TransportErrorCode`) is why a request failed, and
+    `DelegationFailureCode` (one of those, or a `JobErrorCode`) is why a
+    delegated job's follower ended without its result. The `code` of the
+    failure a `Delegation` raises is a `DelegationFailureCode`.
+  - `xynolog.retry.FOLLOW`, the table's `follow` rule, which
+    `RETRY_RULES` holds, is asked about a `RetryFacts`'s new `code`.
+    `RetryRules` requires `follow`.
+  - **Breaking:** a follower whose ask for its job's status fails asks
+    again at its next `job_status_poll_ms` only when `FOLLOW` names the
+    code (`bus.timeout`, `bus.peer-unavailable`, `rate-limited`,
+    `unavailable`). Any other failure ends it with that `BusRequestError`
+    or `TransportError`, and the job is not cancelled. It used to ask again
+    after any failure.
+  - **Breaking:** `XynologBrowser.set_active_kb` and `sign_in` raise
+    `xynolog.errors.UnknownKbError`, which names the id (`kb_id`), for an
+    id the registry holds no entry of, and change nothing it holds or keeps.
+    `set_active_kb` used to store the id as the active one and build no
+    session, and `sign_in` kept tokens for it.
+  - **Breaking:** `XynologError` carries no `code`: each class of a
+    vocabulary carries its own (`TransportError`, `BusRequestError`,
+    `JobError`, `SignInError`, `SessionError`, `IdentityUnverifiableError`,
+    `SpanRefusedError`), and `UnknownKbError`, a caller's mistake, carries
+    none. Read `code` from the class that has it.
+  - **Breaking:** `xynolog.types.BrowseFilesResponse` is gone, as it is
+    from Protocol. `browse.files` returns `BrowseDirectoryResultResponse`,
+    which now refuses a member its schema does not state.
+  - **Breaking:** an upload's bytes are a `xynolog.types.ByteSource`: its
+    `open`, which opens them afresh as a generator of bytes, and its
+    `length`, or `None` where it is not stated. `put_binary` and
+    `yield_.resource` take no whole bytes: `xynolog.transport.byte_source_of`
+    makes a source of them. Each sending opens the source again (a resend
+    after no answer, and after a renewed token, included), and each opening
+    is closed however its sending ends. A source that states no length is
+    sent in chunks, with no `Content-Length`. `PutBinaryRequest` is a frozen
+    dataclass, no longer a `WireModel`.
+  - **Breaking:** an upload's size is its source's length, and its
+    progress counts the source's bytes; both used to be the whole request's.
+    An upload whose source states no length reports no `total_bytes`, and
+    its span and bus log line carry no size.
+  - **Breaking:** `xynolog.http.content.form_of` gives the upload's fields
+    as text by their names in `ResourceUpload`, without its bytes, in place
+    of a `ResourceUpload`. The testing double's `PutBinary` holds the bytes
+    the source gave as `data`.
+  - **Breaking:** an upload whose source cannot be opened, fails as it is
+    read, or gives more or fewer bytes than the length it states ends with a
+    `TransportError` of code `error`, reported on the failures stream, its
+    cause the source's own error. It is not sent again. Whatever the source
+    raised used to escape unconverted, and a length it broke was refused by
+    the HTTP library and retried as a dropped connection.
+  - An opening of an upload's source that fails to close no longer changes
+    how the upload ends: one the gateway made resolves with its resource, and
+    a failed one fails as it did. The failure to close is reported on the
+    failures stream as a `TransportError` of code `error`, its cause the
+    source's own error. It used to escape from the upload.
+  - An upload of no bytes reports, after its start, that 0 are sent.
+  - The conformance driver takes `upload-unsized`: `upload`, its bytes a
+    source that states no length.
+  - `BrowsePanelOpenEvent` carries an optional `anchor_rect`.
 
 ## 0.8.1
 

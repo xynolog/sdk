@@ -8,13 +8,36 @@ import kotlinx.serialization.Serializable
 import xynolog.Generated
 import xynolog.types.CommandErrorCode
 
+/** Why a delegated job's follower ended without its result: how the job ended (`job`, contract/JOBS.md § Following a job), or why a request of the follower failed (`busRequest`, `transport`). Each SDK's errors of those vocabularies carry it, as each states them. */
+@Generated
+@Serializable(with = DelegationFailureCodeSerializer::class)
+public sealed interface DelegationFailureCode {
+    /** The code as the wire and every SDK spell it. */
+    public val code: String
+}
+
+/** How a `DelegationFailureCode` reads and writes: as the code's text, which is one of its vocabularies' codes. */
+internal object DelegationFailureCodeSerializer : CodeTextSerializer<DelegationFailureCode>(DelegationFailureCode::class, JobErrorCode.entries + BusRequestErrorCode.entries + TransportErrorCode.entries, DelegationFailureCode::code)
+
+/** Why a request of a client failed: a live query, a cache's load, or a read asked afresh. A request over the bus fails with a code of `busRequest`; one its transport could not carry, or one over HTTP, with a code of `transport`. Each SDK's errors of those two vocabularies carry it, as each states them. */
+@Generated
+@Serializable(with = RequestFailureCodeSerializer::class)
+public sealed interface RequestFailureCode {
+    /** The code as the wire and every SDK spell it. */
+    public val code: String
+}
+
+/** How a `RequestFailureCode` reads and writes: as the code's text, which is one of its vocabularies' codes. */
+internal object RequestFailureCodeSerializer : CodeTextSerializer<RequestFailureCode>(RequestFailureCode::class, BusRequestErrorCode.entries + TransportErrorCode.entries, RequestFailureCode::code)
+
 /** Why a transport failed a request: what a server refused, or that none answered. */
 @Generated
 @Serializable
 public enum class TransportErrorCode(
     /** The code as the wire and every SDK spell it. */
-    public val code: String,
-) {
+    override val code: String,
+) : DelegationFailureCode,
+    RequestFailureCode {
     /**
      * Authentication is required: the token is missing, expired, or refused. A refusal of `limitRefusals` refuses the token too (contract/TRANSPORT-CONTRACT.md § A refused credential), and is reported as this code with its own status.
      */
@@ -75,8 +98,9 @@ public enum class TransportErrorCode(
 @Serializable
 public enum class BusRequestErrorCode(
     /** The code as the wire and every SDK spell it. */
-    public val code: String,
-) {
+    override val code: String,
+) : DelegationFailureCode,
+    RequestFailureCode {
     /**
      * No reply arrived within the time the request allowed.
      */
@@ -131,8 +155,8 @@ public enum class BusRequestErrorCode(
 @Serializable
 public enum class JobErrorCode(
     /** The code as the wire and every SDK spell it. */
-    public val code: String,
-) {
+    override val code: String,
+) : DelegationFailureCode {
     /**
      * The job failed and will not be tried again: the failure its worker reported, or the one its status states.
      */

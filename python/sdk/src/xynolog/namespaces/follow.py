@@ -18,6 +18,12 @@ until the job has its id, and is no word of the job. It starts neither the
 silence nor a stall deadline again, so a follower whose job's end was refused
 learns the end from the job's status.
 
+An ask for the job's status that fails is asked again at the next
+`job_status_poll_ms` when the retry table's `follow` rule names its code
+(`xynolog.retry.FOLLOW`). Any other failure ends the follower with it, a
+`BusRequestError` or a `TransportError` under its `RequestFailureCode`, and the
+job is not cancelled: the follower is what ends.
+
 A failure the queue will retry is reported and followed past: the job is not
 over. A failure it will not retry ends the follower with `job.failed`. A
 follower given a stall deadline that hears nothing for that long asks for the
@@ -48,6 +54,7 @@ from xynolog.model import WireModel, written
 from xynolog.namespaces.links import Links
 from xynolog.operations import JOB_CANCEL_REQUESTED, JOB_CREATE, JOB_STATUS_REQUESTED
 from xynolog.required import UNDECODED, as_read, said
+from xynolog.retry import FOLLOW, RetryFacts
 from xynolog.running import Running
 from xynolog.transport import Frame
 from xynolog.types import (
@@ -70,6 +77,7 @@ from xynolog.types import (
     JobStatusResponse,
     JobStoredResultEmpty,
     JobType,
+    RequestFailureCode,
 )
 
 __all__ = ["Delegation", "follow"]
@@ -89,7 +97,8 @@ class Delegation[C: JobCompleteCommand]:
       completion's the last of them, and ends.
 
     A job that does not complete is a failure, raised where the completion
-    would have been given. Nothing is sent until it is first awaited or
+    would have been given: a `JobError`, a `BusRequestError` or a
+    `TransportError`, whose `code` is a `DelegationFailureCode`. Nothing is sent until it is first awaited or
     iterated, and its caller abandons it by cancelling the task that awaits it
     or reads it: the job goes on, and is followed no more.
     """
@@ -245,10 +254,15 @@ async def _followed[C: JobCompleteCommand](
             if asking is not None and asking in done:
                 answered, asking = asking, None
                 failure = answered.exception()
-                # A status that could not be had is asked for again at the next poll.
-                if failure is not None and not isinstance(failure, XynologError):
-                    raise failure
-                if failure is None:
+                if failure is not None:
+                    # A status that could not be had is asked for again at the next poll when the follow rule says so.
+                    # Any other failure ends the follower with its code, and the job is not cancelled.
+                    if not isinstance(failure, BusRequestError | TransportError):
+                        raise failure
+                    code: RequestFailureCode = failure.code
+                    if not FOLLOW.retryable(RetryFacts(code=code)):
+                        raise failure
+                else:
                     status = answered.result()
                     match status.status:
                         case "complete":

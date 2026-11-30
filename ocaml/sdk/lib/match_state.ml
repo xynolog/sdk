@@ -25,7 +25,8 @@ let make client =
               (`Assoc
                  [
                    ("referenceId", reference);
-                   ("message", `String (Request_code.code code));
+                   ( "message",
+                     `String (Error_codes.Request_failure_code.code code) );
                  ])
           in
           match B.decode B.Channels.match_search_failed body with
@@ -51,7 +52,7 @@ let make client =
                       | Error error ->
                           rejected (Request_failure.of_error error).code
                     with Http_wire.Failed failure ->
-                      rejected (Request_code.Transport failure.code))
+                      rejected (`Transport failure.code))
                   (fun () -> Promise.await closed);
                 `Stop_daemon))
     | _ -> ()

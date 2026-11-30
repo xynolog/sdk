@@ -9,6 +9,12 @@
 //! A reader that fell behind missed an unknown set of frames, which is the
 //! same loss, and it asks at once.
 //!
+//! An ask for the job's status that fails is asked again at the next
+//! `job_status_poll` when the retry table's `follow` rule names its code
+//! (`crate::retry::FOLLOW`). Any other failure ends the follower with it, a
+//! bus or transport error whose code is a `DelegationFailureCode`, and the
+//! job is not cancelled: the follower is what ends.
+//!
 //! The follower listens before it creates the job: a frame of the job can be
 //! read from the stream beside the reply that names it. Frames that arrive
 //! before the job's id is known are held, and the job's are then handled in
@@ -43,6 +49,7 @@ use crate::errors::{
     TransportErrorCode, XynologError,
 };
 use crate::required::{Held, read_as};
+use crate::retry::{FOLLOW, RetryFacts};
 use crate::running::{Reporter, Running};
 use crate::transport::BoxFuture;
 use crate::types::FrameRefusal;
@@ -301,36 +308,43 @@ async fn followed<C: Completion>(
                     }));
                 }
             }
-            Step::Status(status) => {
+            Step::Status(Err(failure)) => {
                 asking = None;
-                // A status that could not be had is asked for again at the next poll.
-                if let Ok(status) = status {
-                    match status.status {
-                        JobStatusResponseStatus::Complete => {
-                            let job_id = status.job_id.clone();
-                            return C::of_status(status, resource_id)
-                                .ok_or_else(|| not_the_verbs(&job_id, "The status"));
-                        }
-                        JobStatusResponseStatus::Failed => {
-                            return Err(failed(
-                                &status.job_id,
-                                status.error.unwrap_or_else(|| "Job failed".to_owned()),
-                                status.failure_class,
-                            ));
-                        }
-                        // Nothing announces a cancellation: this is where
-                        // its follower learns of one.
-                        JobStatusResponseStatus::Cancelled => {
-                            return Err(JobError {
-                                code: JobErrorCode::Cancelled,
-                                job_id: Some(status.job_id),
-                                message: "The job was cancelled".to_owned(),
-                                failure_class: None,
-                            }
-                            .into());
-                        }
-                        JobStatusResponseStatus::Pending | JobStatusResponseStatus::Running => {}
+                let facts = RetryFacts {
+                    code: failure.request_failure_code(),
+                    ..RetryFacts::default()
+                };
+                if !FOLLOW.retryable(&facts) {
+                    return Err(failure);
+                }
+            }
+            Step::Status(Ok(status)) => {
+                asking = None;
+                match status.status {
+                    JobStatusResponseStatus::Complete => {
+                        let job_id = status.job_id.clone();
+                        return C::of_status(status, resource_id)
+                            .ok_or_else(|| not_the_verbs(&job_id, "The status"));
                     }
+                    JobStatusResponseStatus::Failed => {
+                        return Err(failed(
+                            &status.job_id,
+                            status.error.unwrap_or_else(|| "Job failed".to_owned()),
+                            status.failure_class,
+                        ));
+                    }
+                    // Nothing announces a cancellation: this is where
+                    // its follower learns of one.
+                    JobStatusResponseStatus::Cancelled => {
+                        return Err(JobError {
+                            code: JobErrorCode::Cancelled,
+                            job_id: Some(status.job_id),
+                            message: "The job was cancelled".to_owned(),
+                            failure_class: None,
+                        }
+                        .into());
+                    }
+                    JobStatusResponseStatus::Pending | JobStatusResponseStatus::Running => {}
                 }
             }
             Step::Stalled => {

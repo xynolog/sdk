@@ -390,7 +390,7 @@ class SessionFromKeptTest {
                 }
             }
             withTimeout(5_000) { listening.join() }
-            assertEquals(listOf(SessionErrorCode.SaveRefused.code), said.filter { refusal in it.message }.map { it.code }, "$said")
+            assertEquals(listOf(SessionErrorCode.SaveRefused.code), said.filter { refusal in it.message }.map { (it as SessionError).code }, "$said")
             assertEquals(emptyList<Throwable>(), uncaught.toList())
         }
     }

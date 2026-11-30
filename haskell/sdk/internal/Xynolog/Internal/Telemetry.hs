@@ -2,7 +2,7 @@
 
 module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, traceCarrier, outgoingHeaders) where
 
-import Control.Exception (bracket, finally)
+import Control.Exception (bracket)
 import Data.Aeson (Result (..), Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
@@ -46,7 +46,8 @@ withSpan kind name attributes action = do
       }
     (const action)
 
-withUpload :: Text -> IO Integer -> IO result -> IO result
+-- | An upload's span states its size only when its source states one.
+withUpload :: Text -> Maybe Int64 -> IO result -> IO result
 withUpload format size action = do
   provider <- Trace.getGlobalTracerProvider
   tracer <- Trace.getTracer provider scope Trace.tracerOptions
@@ -55,14 +56,9 @@ withUpload format size action = do
     spanContentPut
     Trace.defaultSpanArguments
       { Trace.kind = Trace.Client,
-        Trace.attributes = HashMap.singleton attributeContentFormat (toAttribute format)
+        Trace.attributes = HashMap.fromList ((attributeContentFormat, toAttribute format) : [(attributeContentSizeBytes, toAttribute stated) | Just stated <- [size]])
       }
-    $ \activeSpan ->
-      action `finally` (size >>= Trace.addAttribute activeSpan attributeContentSizeBytes . sizeAttribute)
-  where
-    sizeAttribute value
-      | value >= toInteger (minBound :: Int64) && value <= toInteger (maxBound :: Int64) = toAttribute (fromInteger value :: Int64)
-      | otherwise = toAttribute (Text.pack (show value))
+    (const action)
 
 sending :: BusFrame -> IO result -> IO result
 sending frame action = do
