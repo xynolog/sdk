@@ -19,7 +19,7 @@ let client_types (spec : Spec.t) =
       | Some (Schema.Schema { type_ = Some [ String ]; enum = Some _; _ }) ->
           true
       | _ -> false)
-    (Definitions.generated_client_types spec)
+    (Definitions.client_types spec)
 
 type enum = { module_ : string; variants : (string * string) list }
 (** Each variant: its constructor, and its member. *)

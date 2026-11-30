@@ -19,7 +19,7 @@
    reads a member otherwise than [Typing] does, it is [Deviations].
 
    And every record Protocol states in a table ([Table_records]) and every
-   client type the SDK generates ([Definitions.generated_client_types]), but a
+   client type the SDK generates ([Definitions.client_types]), but a
    string enum ([Enums]), as the SDK builds it and hands it its callers: an
    object as a record of its members, and a union as a variant, a constructor
    per value of its tag carrying an inline branch's other members or the
@@ -700,7 +700,7 @@ let derive (spec : Spec.t) (typing : T.t) table =
             if is_record name then
               Some (Roots.client_types ^ name ^ ".json", name)
             else None)
-          (Definitions.generated_client_types spec)
+          (Definitions.client_types spec)
     in
     let tabled_records = tabled typing ~written ~enum_of ~rooted in
     let tabled_module name =

@@ -229,7 +229,7 @@ let text (spec : Spec.t) =
       (fun name -> not (List.mem name components))
       (Typing.reached typing.find
          (List.map (fun (_, name, _) -> name) (Definitions.records spec)
-         @ Definitions.generated_client_types spec))
+         @ Definitions.client_types spec))
   in
   let table_names =
     List.filter

@@ -59,8 +59,8 @@ let components (spec : Spec.t) =
     (Roots.all spec)
 
 (* Each table record ([Table_records]), by its title, read where the table
-   states it; each client type every SDK generates
-   ([Definitions.generated_client_types]), by its file's stem; and the
+   states it; each client type ([Definitions.client_types]) a value of which
+   is JSON ([Typing.has_wire_form]), by its file's stem; and the
    sign-in store's entry ([Roots.sign_in_entry]), by its stem, which each
    SDK's sign-in store holds what it reads to. *)
 let records (spec : Spec.t) =
@@ -75,13 +75,16 @@ let records (spec : Spec.t) =
     | None -> key
   in
   let client_types =
+    let typing = Typing.of_spec spec ~tables:[] in
     List.map
       (fun name ->
         let file = Roots.client_types ^ name ^ ".json" in
         match List.assoc_opt file spec.schemas with
         | Some schema -> read (name, file, schema)
         | None -> Error (refusal file "" "is no JSON Schema"))
-      (Definitions.generated_client_types spec)
+      (List.filter
+         (fun name -> Typing.has_wire_form typing (Named name))
+         (Definitions.client_types spec))
   in
   let sign_in =
     let file = Roots.sign_in_entry in

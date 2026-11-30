@@ -139,7 +139,7 @@ let adapter ~whole name =
 let adapted spec =
   List.filter
     (fun n -> not (List.mem n [ "PendingAnnotation"; "UploadProgress" ]))
-    (Definitions.generated_client_types spec)
+    (Definitions.client_types spec)
 
 (* A client type of [spec] as a writer of types reads it ([Definitions.typed]), by its name. *)
 let whole (spec : Spec.t) =
