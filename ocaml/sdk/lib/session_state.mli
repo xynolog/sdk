@@ -2,6 +2,7 @@ type t
 
 val make :
   ?on_auth_failed:(Enums.Session_end_reason.t -> unit) ->
+  ?named:(token:string -> [ `UserResponse ] Models.t -> unit) ->
   ?validate:bool ->
   id:string ->
   kb:Records.Kb_target.t ->
@@ -10,7 +11,9 @@ val make :
 (** Takes ownership of the client's credentials. The caller still owns the
     client. [validate] is whether the gateway is asked who the token is, at the
     start and after each renewal a refusal asked for; left out,
-    [Option_defaults.kept_sign_in_session_from_kept_validate]. *)
+    [Option_defaults.kept_sign_in_session_from_kept_validate]. [named] is told
+    who the gateway says each token it was asked about is, before the session is
+    ready and before the answer is taken. *)
 
 val id : t -> string
 val kb : t -> Records.Kb_target.t

@@ -303,13 +303,7 @@ let kept_renewal_runs_to_its_end () =
     known Models.kb_description {|{"name":"KB","domain":"kb.example"}|}
   in
   let storage_data = Hashtbl.create 4 in
-  let storage : Registry.storage =
-    {
-      read = Hashtbl.find_opt storage_data;
-      write = Hashtbl.replace storage_data;
-      remove = Hashtbl.remove storage_data;
-    }
-  in
+  let storage = Table_storage.make storage_data in
   let browser =
     Registry.new_xynolog_browser
       {
@@ -352,9 +346,11 @@ let kept_renewal_runs_to_its_end () =
   let session =
     Session.start ~timing:Xynolog.Client_timing.transport_defaults
       ~keep_on_unavailable:true
-      ~on_rejected:(Registry.forget_rejected browser "kb")
+      ~on_rejected:(fun token -> kept.forget ~holding:token)
       ~sw ~clock ~initial_token:(Some "original")
-      ~renew:(Registry.renew_kept browser ~http:issuer "kb")
+      ~renew:
+        (Registry.renew_kept kept ~clock
+           ~timing:Xynolog.Client_timing.transport_defaults ~http:issuer)
       ()
   in
   let refused =
@@ -414,13 +410,7 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
     known Models.kb_description {|{"name":"KB","domain":"kb.example"}|}
   in
   let storage_data = Hashtbl.create 4 in
-  let storage : Registry.storage =
-    {
-      read = Hashtbl.find_opt storage_data;
-      write = Hashtbl.replace storage_data;
-      remove = Hashtbl.remove storage_data;
-    }
-  in
+  let storage = Table_storage.make storage_data in
   let browser =
     Registry.new_xynolog_browser
       {
@@ -464,7 +454,7 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
     | C.None -> true
     | Expired | Unexpired -> false
   in
-  if absent then kept.forget ();
+  if absent then kept.forget ~holding:original;
   let asked = ref 0
   and renewed = ref 0
   and started = ref (Option.is_none refusal) in
@@ -485,7 +475,7 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
   let credentials =
     Session.start ~timing:Xynolog.Client_timing.transport_defaults
       ~keep_on_unavailable:true
-      ~on_rejected:(Registry.forget_rejected browser "kb")
+      ~on_rejected:(fun token -> kept.forget ~holding:token)
       ~sw ~clock
       ~initial_token:
         (Option.map
@@ -493,7 +483,8 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
            (kept.held ()))
       ~renew:(fun ~holding ->
         handed := holding :: !handed;
-        Registry.renew_kept browser ~http:issuer "kb" ~holding)
+        Registry.renew_kept kept ~clock
+          ~timing:Xynolog.Client_timing.transport_defaults ~http:issuer ~holding)
       ()
   in
   let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =

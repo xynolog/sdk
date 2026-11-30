@@ -675,13 +675,7 @@ let sign_in () =
       ~jitter:(Random.State.make [| 1 |])
   in
   let values = Hashtbl.create 8 in
-  let storage : R.storage =
-    {
-      read = Hashtbl.find_opt values;
-      write = Hashtbl.replace values;
-      remove = Hashtbl.remove values;
-    }
-  in
+  let storage = Table_storage.make values in
   let serial = ref 0 in
   let browser =
     R.new_xynolog_browser
@@ -753,22 +747,15 @@ let redirect () =
       ~jitter:(Random.State.make [| 1 |])
   in
   let data = Hashtbl.create 4 in
-  let storage : R.storage =
-    {
-      read = Hashtbl.find_opt data;
-      write = Hashtbl.replace data;
-      remove = Hashtbl.remove data;
-    }
-  in
   let takes = ref 0 in
-  let atomic_storage =
-    Storage.make ~get:storage.read
+  let storage =
+    Storage.make ~get:(Hashtbl.find_opt data)
       ~update:(fun key change ->
-        match change (storage.read key) with
-        | Some value -> storage.write key value
+        match change (Hashtbl.find_opt data key) with
+        | Some value -> Hashtbl.replace data key value
         | None ->
             if key = R.pending_authorization_key then incr takes;
-            storage.remove key)
+            Hashtbl.remove data key)
       ()
   in
   let config : R.xynolog_browser_config =
@@ -815,7 +802,7 @@ let redirect () =
       String.make length (Char.chr !count)
     in
     R.begin_sign_in
-      (R.new_xynolog_browser ~storage:atomic_storage config)
+      (R.new_xynolog_browser config)
       ~http ~issuer:"https://issuer.example" ~random ~redirect_uri:origin
       ~target:
         (decode Models.http_endpoint
@@ -828,9 +815,7 @@ let redirect () =
     Ok description
   in
   let complete ?(describe = described) callback =
-    R.complete_sign_in
-      (R.new_xynolog_browser ~storage:atomic_storage config)
-      ~http ~callback ~describe
+    R.complete_sign_in (R.new_xynolog_browser config) ~http ~callback ~describe
   in
   let location = begin_ () in
   let state = Option.get (Uri.get_query_param location "state") in
@@ -883,13 +868,7 @@ let census ~what schema written reads =
         (reads (List.remove_assoc member written)))
     members
 
-let hashtable_storage () : R.storage =
-  let values = Hashtbl.create 4 in
-  {
-    read = Hashtbl.find_opt values;
-    write = Hashtbl.replace values;
-    remove = Hashtbl.remove values;
-  }
+let hashtable_storage () = Table_storage.make (Hashtbl.create 4)
 
 let stored_session_census () =
   let storage = hashtable_storage () in
@@ -904,11 +883,11 @@ let stored_session_census () =
     };
   let key = R.session_key "kb-1" in
   let written =
-    J.to_assoc (Yojson.Safe.from_string (Option.get (storage.read key)))
+    J.to_assoc (Yojson.Safe.from_string (Option.get (Storage.get storage key)))
   in
   census ~what:"a stored session"
     Protocol_cases.Session_stored_session_schema.schema written (fun fields ->
-      storage.write key (Yojson.Safe.to_string (`Assoc fields));
+      Storage.set storage key (Yojson.Safe.to_string (`Assoc fields));
       R.stored_session storage "kb-1" <> None)
 
 let open_resource_census () =
@@ -942,14 +921,15 @@ let open_resource_census () =
   let key = R.open_resources_by_kb_key in
   let written =
     match
-      field "kb-1" (Yojson.Safe.from_string (Option.get (storage.read key)))
+      field "kb-1"
+        (Yojson.Safe.from_string (Option.get (Storage.get storage key)))
     with
     | `List [ `Assoc fields ] -> fields
     | _ -> Alcotest.fail "the open resource is not written as one object"
   in
   census ~what:"an open resource"
     Protocol_cases.Session_open_resource_schema.schema written (fun fields ->
-      storage.write key
+      Storage.set storage key
         (Yojson.Safe.to_string (`Assoc [ ("kb-1", `List [ `Assoc fields ]) ]));
       R.open_resources browser ~kb_id:"kb-1" <> [])
 
@@ -963,13 +943,7 @@ let session_unit startup () =
       ~jitter:(Random.State.make [| 1 |])
   in
   let data = Hashtbl.create 4 in
-  let storage : R.storage =
-    {
-      read = Hashtbl.find_opt data;
-      write = Hashtbl.replace data;
-      remove = Hashtbl.remove data;
-    }
-  in
+  let storage = Table_storage.make data in
   let browser =
     R.new_xynolog_browser
       {
@@ -1024,7 +998,10 @@ let session_unit startup () =
       assert (List.assoc "refresh_token" request.form = "rotated");
       (400, {|{"error":"invalid_grant"}|}))
   in
-  let credentials = R.start_kept_session browser ~sw ~http:issuer "kb" in
+  let credentials =
+    R.start_kept_session kept ~sw ~clock
+      ~timing:Client_timing.transport_defaults ~http:issuer
+  in
   let asks = ref 0 in
   let call ~sw:_ ~meth:_ ~path ~headers ~body:_ =
     match path with
@@ -1959,13 +1936,7 @@ let errors_identity : Records.Connection_identity.t =
 
 let errors_browser ~clock factory =
   let values = Hashtbl.create 4 in
-  let storage : R.storage =
-    {
-      read = Hashtbl.find_opt values;
-      write = Hashtbl.replace values;
-      remove = Hashtbl.remove values;
-    }
-  in
+  let storage = Table_storage.make values in
   R.save_knowledge_bases storage [ errors_kb ];
   R.new_xynolog_browser
     {
@@ -2211,15 +2182,9 @@ let registry_activation (row : Registry_cases.activations_item) () =
          ])
   in
   let values = Hashtbl.create 4 in
-  let storage : R.storage =
-    {
-      read = Hashtbl.find_opt values;
-      write = Hashtbl.replace values;
-      remove = Hashtbl.remove values;
-    }
-  in
+  let storage = Table_storage.make values in
   R.save_knowledge_bases storage (List.map kb row.registered);
-  Option.iter (storage.write R.active_key) row.active;
+  Option.iter (Storage.set storage R.active_key) row.active;
   let kept = List.sort compare (List.of_seq (Hashtbl.to_seq values)) in
   let built = ref [] in
   let factory (options : R.session_factory_options) =

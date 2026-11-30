@@ -258,7 +258,27 @@ let run mode env =
         (Some sink, flush)
   in
   let client = ref None in
+  (* What a client given [persist] keeps, across the close and the open that
+     follows, as a storage keeps it across a reload: for the one person every
+     SDK's driver keeps for, on a knowledge base the drivers call
+     conformance. *)
   let persisted = Hashtbl.create 8 in
+  let kept_for =
+    {
+      Xynolog.Storage_persister.storage =
+        Xynolog.Storage.make
+          ~get:(Hashtbl.find_opt persisted)
+          ~update:(fun key change ->
+            match change (Hashtbl.find_opt persisted key) with
+            | Some value -> Hashtbl.replace persisted key value
+            | None -> Hashtbl.remove persisted key)
+          ();
+      kb_id = "conformance";
+      person_key =
+        Xynolog.Storage_persister.person_key
+          "did:web:conformance.example:users:driver";
+    }
+  in
   let persist = ref false in
   let live = ref None in
   let observers = Hashtbl.create 8 in
@@ -377,18 +397,11 @@ let run mode env =
     let http, subscription =
       match mode with
       | Worker | Live ->
-          let restore key =
-            if !persist then Hashtbl.find_opt persisted key else None
-          in
-          let save key = function
-            | Some value when !persist -> Hashtbl.replace persisted key value
-            | None when !persist -> Hashtbl.remove persisted key
-            | _ -> ()
-          in
           let facade =
             Xynolog.Client.connect ~client_timing:timing.client
-              ~transport_timing:timing.transport ?telemetry ~restore ~save ~sw
-              ~clock ~session ~client_id ~key ~call ~global ~on_event ()
+              ~transport_timing:timing.transport ?telemetry
+              ?persistence:(if !persist then Some kept_for else None)
+              ~sw ~clock ~session ~client_id ~key ~call ~global ~on_event ()
           in
           let _release =
             Xynolog.Client.errors facade

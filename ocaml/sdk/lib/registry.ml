@@ -3,15 +3,9 @@ module J = Yojson.Safe.Util
 type endpoint = [ `KbEndpoint ] Models.t
 type knowledge_base = [ `KnowledgeBase ] Models.t
 
-type storage = {
-  read : string -> string option;
-  write : string -> string -> unit;
-  remove : string -> unit;
-}
-
 type session_factory_options = {
   kb : knowledge_base;
-  storage : storage;
+  storage : Storage.t;
   signals : State_units.Session_signals.t;
 }
 
@@ -22,7 +16,7 @@ type session_factory =
   result
 
 type xynolog_browser_config = {
-  storage : storage;
+  storage : Storage.t;
   clock : Clock.t;
   transport_timing : Client_timing.transport;
   fresh_id : unit -> string;
@@ -37,7 +31,6 @@ type connection = {
 type xynolog_browser = {
   config : xynolog_browser_config;
   lock : Eio.Mutex.t;
-  atomic_storage : Storage.t option;
   said : Client.session_error Kept_for_first_reader.t;
   mutable connected : connection option;
   mutable generation : unit ref;
@@ -94,17 +87,43 @@ let decode_session source =
 
 let encode_session session = json (Records.Stored_session.to_json session)
 
-let stored_session (storage : storage) id =
-  Option.bind (storage.read (session_key id)) decode_session
+let stored_session storage id =
+  Option.bind (Storage.get storage (session_key id)) decode_session
 
-let store_session (storage : storage) id session =
-  storage.write (session_key id) (encode_session session)
+(* Puts [next] in place of a knowledge base's stored sign-in, or nothing for
+   None, as one step with reading the one it replaced. *)
+let swap_stored_session storage id next =
+  let replaced = ref None in
+  Storage.update storage (session_key id) (fun stored ->
+      replaced := Option.bind stored decode_session;
+      Option.map encode_session next);
+  !replaced
 
-let clear_stored_session (storage : storage) id =
-  storage.remove (session_key id)
+(* Deletes what a client kept, on a knowledge base, of the person a forgotten
+   sign-in named: the stream's places and every persisted query's key, whether
+   or not each holds anything. A sign-in that named nobody deletes nothing.
+   Every delete of what forgetting a sign-in deletes goes through it. *)
+let forget_kept storage id (forgotten : Records.Stored_session.t option) =
+  Option.iter
+    (fun person_key ->
+      let persistence = { Storage_persister.storage; kb_id = id; person_key } in
+      Storage.delete storage (Storage_persister.last_event_id_key persistence);
+      List.iter
+        (fun (Kept_queries.Kept kept) ->
+          Storage.delete storage
+            (Storage_persister.cache_key persistence kept.name))
+        Kept_queries.all)
+    (Option.bind forgotten (fun (session : Records.Stored_session.t) ->
+         session.person_key))
 
-let load_knowledge_bases (storage : storage) =
-  match Option.bind (storage.read knowledge_bases_key) parse with
+let store_session storage id session =
+  forget_kept storage id (swap_stored_session storage id (Some session))
+
+let clear_stored_session storage id =
+  forget_kept storage id (swap_stored_session storage id None)
+
+let load_knowledge_bases storage =
+  match Option.bind (Storage.get storage knowledge_bases_key) parse with
   | Some (`List values) ->
       List.filter_map
         (fun value ->
@@ -112,8 +131,8 @@ let load_knowledge_bases (storage : storage) =
         values
   | _ -> []
 
-let save_knowledge_bases (storage : storage) values =
-  storage.write knowledge_bases_key
+let save_knowledge_bases storage values =
+  Storage.set storage knowledge_bases_key
     ("[" ^ String.concat "," (List.map Models.encode values) ^ "]")
 
 let same_place a b =
@@ -140,24 +159,9 @@ let apply_tab_checks tabs checks =
       | _ -> Some tab)
     tabs
 
-let new_xynolog_browser ?storage config =
-  let config =
-    match storage with
-    | None -> config
-    | Some store ->
-        {
-          config with
-          storage =
-            {
-              read = Storage.get store;
-              write = Storage.set store;
-              remove = Storage.delete store;
-            };
-        }
-  in
+let new_xynolog_browser config =
   {
     config;
-    atomic_storage = storage;
     lock = Eio.Mutex.create ();
     said = Kept_for_first_reader.make ();
     connected = None;
@@ -166,7 +170,7 @@ let new_xynolog_browser ?storage config =
   }
 
 let knowledge_bases browser = load_knowledge_bases browser.config.storage
-let active_id browser = browser.config.storage.read active_key
+let active_id browser = Storage.get browser.config.storage active_key
 let locked browser f = Eio.Mutex.use_rw ~protect:false browser.lock f
 let errors browser = Kept_for_first_reader.read browser.said
 
@@ -283,48 +287,58 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
           description = signed.description;
         }
       in
-      locked browser (fun () ->
-          let values = knowledge_bases browser in
-          let verified =
-            List.filter
-              (fun kb ->
-                same_place (endpoint kb) signed.endpoint
-                && did kb = Identifiers.User_id.to_string identity.did)
-              values
-          in
-          let prior =
-            match
-              List.find_opt (fun kb -> Some (id kb) = signed.kb_id) verified
-            with
-            | Some _ as match_ -> match_
-            | None -> List.nth_opt verified 0
-          in
-          let key =
-            match prior with
-            | Some kb -> id kb
-            | None -> browser.config.fresh_id ()
-          in
-          let kb = with_identity ~id:key ~endpoint:signed.endpoint identity in
-          let values =
-            match prior with
-            | None -> values @ [ kb ]
-            | Some _ ->
-                List.map
-                  (fun prior -> if id prior = key then kb else prior)
-                  values
-          in
-          let storage = browser.config.storage in
-          store_session storage key signed.session;
-          save_knowledge_bases storage values;
-          storage.write active_key key;
-          browser.generation <- ref ();
-          disconnect browser;
-          let expected =
-            Option.map
-              (fun did -> { Records.Expected.did; name = signed.expected_name })
-              signed.expected_did
-          in
-          Ok { Records.Sign_in_outcome.kb; expected })
+      let storage = browser.config.storage in
+      let key, replaced, outcome =
+        locked browser (fun () ->
+            let values = knowledge_bases browser in
+            let verified =
+              List.filter
+                (fun kb ->
+                  same_place (endpoint kb) signed.endpoint
+                  && did kb = Identifiers.User_id.to_string identity.did)
+                values
+            in
+            let prior =
+              match
+                List.find_opt (fun kb -> Some (id kb) = signed.kb_id) verified
+              with
+              | Some _ as match_ -> match_
+              | None -> List.nth_opt verified 0
+            in
+            let key =
+              match prior with
+              | Some kb -> id kb
+              | None -> browser.config.fresh_id ()
+            in
+            let kb = with_identity ~id:key ~endpoint:signed.endpoint identity in
+            let values =
+              match prior with
+              | None -> values @ [ kb ]
+              | Some _ ->
+                  List.map
+                    (fun prior -> if id prior = key then kb else prior)
+                    values
+            in
+            let replaced =
+              swap_stored_session storage key (Some signed.session)
+            in
+            save_knowledge_bases storage values;
+            Storage.set storage active_key key;
+            browser.generation <- ref ();
+            disconnect browser;
+            let expected =
+              Option.map
+                (fun did ->
+                  { Records.Expected.did; name = signed.expected_name })
+                signed.expected_did
+            in
+            (key, replaced, { Records.Sign_in_outcome.kb; expected }))
+      in
+      (* A new sign-in names nobody until its gateway names them: the person
+         the one it replaced named is forgotten, once the client is closed, so
+         nothing its closing writes is left. *)
+      forget_kept storage key replaced;
+      Ok outcome
 
 let activate browser key =
   let begun =
@@ -381,7 +395,7 @@ let activate browser key =
               else (
                 disconnect browser;
                 browser.connected <- Some connection;
-                storage.write active_key key;
+                Storage.set storage active_key key;
                 Ok session)))
 
 let session_status browser key =
@@ -394,34 +408,20 @@ let session_status browser key =
       | _ -> Authenticated)
 
 let sign_out browser key =
-  locked browser (fun () ->
-      let storage = browser.config.storage in
-      browser.generation <- ref ();
-      clear_stored_session storage key;
-      if active_id browser = Some key then (
-        storage.remove active_key;
-        disconnect browser))
-
-let http_session_factory connect options =
-  match connect options with
-  | Error _ as failure -> failure
-  | Ok session -> (
-      let client = State_units.Session.client session in
-      match describe_connection client with
-      | Ok identity -> Ok (session, identity)
-      | Error unverifiable ->
-          Fun.protect
-            ~finally:(fun () -> State_units.Session.dispose session)
-            (fun () -> Client.close client);
-          Error
-            {
-              Client.code = Error_codes.Session.Construct_failed;
-              message = Error_codes.Kb_identity.code unverifiable;
-            })
+  let storage = browser.config.storage in
+  let forgotten =
+    locked browser (fun () ->
+        browser.generation <- ref ();
+        let forgotten = swap_stored_session storage key None in
+        if active_id browser = Some key then (
+          Storage.delete storage active_key;
+          disconnect browser);
+        forgotten)
+  in
+  forget_kept storage key forgotten
 
 let by_kb browser key =
-  let storage = browser.config.storage in
-  match storage.read key with
+  match Storage.get browser.config.storage key with
   | None -> []
   | Some value -> (
       match parse value with
@@ -445,7 +445,7 @@ let set_by_kb browser key kb_id value =
   let fields =
     Option.fold ~none:prior ~some:(fun value -> (kb_id, value) :: prior) value
   in
-  browser.config.storage.write key (json (`Assoc fields))
+  Storage.set browser.config.storage key (json (`Assoc fields))
 
 let set_open_resources browser ~kb_id tabs =
   let encode tab =
@@ -464,50 +464,95 @@ let set_last_viewed browser ~kb_id resource =
       set_by_kb browser last_viewed_resource_by_kb_key kb_id
         (Option.map text resource))
 
+let remove browser key =
+  let storage = browser.config.storage in
+  let forgotten =
+    locked browser (fun () ->
+        browser.generation <- ref ();
+        let forgotten = swap_stored_session storage key None in
+        List.iter
+          (fun document ->
+            if List.mem_assoc key (by_kb browser document) then
+              set_by_kb browser document key None)
+          [ open_resources_by_kb_key; last_viewed_resource_by_kb_key ];
+        let rest =
+          List.filter (fun kb -> id kb <> key) (knowledge_bases browser)
+        in
+        save_knowledge_bases storage rest;
+        if active_id browser = Some key then (
+          (match rest with
+          | next :: _ -> Storage.set storage active_key (id next)
+          | [] -> Storage.delete storage active_key);
+          disconnect browser);
+        forgotten)
+  in
+  forget_kept storage key forgotten
+
 let pending_authorization_key = Registry_facts.pending_authorization_key
 
 type kept_sign_in = {
   held : unit -> Records.Stored_session.t option;
   keep : Records.Stored_session.t -> unit;
-  forget : unit -> unit;
+  renewed :
+    Records.Stored_session.t -> access:string -> refresh:string -> string option;
+  record_person_key : access:string -> person_key:string -> bool;
+  forget : holding:string -> unit;
 }
 
 let kept_in storage id =
+  let key = session_key id in
   {
     held = (fun () -> stored_session storage id);
     keep = store_session storage id;
-    forget = (fun () -> clear_stored_session storage id);
+    renewed =
+      (fun read ~access ~refresh ->
+        let kept = ref None in
+        Storage.update storage key (fun stored ->
+            match Option.bind stored decode_session with
+            | None -> stored
+            | Some current
+              when current.access <> read.access
+                   || current.refresh <> read.refresh ->
+                kept := Some current.access;
+                stored
+            | Some current ->
+                kept := Some access;
+                Some (encode_session { current with access; refresh }));
+        !kept);
+    record_person_key =
+      (fun ~access ~person_key ->
+        let names = ref false in
+        Storage.update storage key (fun stored ->
+            match Option.bind stored decode_session with
+            | Some current when current.access = access -> (
+                match current.person_key with
+                | Some named ->
+                    names := named = person_key;
+                    stored
+                | None ->
+                    names := true;
+                    Some
+                      (encode_session
+                         { current with person_key = Some person_key }))
+            | _ -> stored);
+        !names);
+    forget =
+      (fun ~holding ->
+        let forgotten = ref None in
+        Storage.update storage key (fun stored ->
+            match Option.bind stored decode_session with
+            | Some current when current.access = holding ->
+                forgotten := Some current;
+                None
+            | _ -> stored);
+        forget_kept storage id !forgotten);
   }
 
-let change_kept browser id change =
-  locked browser (fun () ->
-      let key = session_key id in
-      match browser.atomic_storage with
-      | Some store ->
-          let result = ref None in
-          Storage.update store key (fun raw ->
-              let current = Option.bind raw decode_session in
-              let next, value = change current in
-              result := Some value;
-              if next = current then raw else Option.map encode_session next);
-          Option.get !result
-      | None ->
-          let storage = browser.config.storage in
-          let current = stored_session storage id in
-          let next, value = change current in
-          (if next <> current then
-             match next with
-             | None -> clear_stored_session storage id
-             | Some next -> store_session storage id next);
-          value)
-
-let renew_kept browser ~http id ~holding =
-  match stored_session browser.config.storage id with
+let renew_kept kept ~clock ~timing ~http ~holding =
+  match kept.held () with
   | None -> Session.Refused
   | Some before
-    when Kept_renewal.renewed_elsewhere
-           ~now:(Clock.wall_now browser.config.clock)
-           ~holding
+    when Kept_renewal.renewed_elsewhere ~now:(Clock.wall_now clock) ~holding
            ~expiry:(Tokens.token_expiry before.access)
            before.access ->
       Session.Renewed before.access
@@ -517,47 +562,172 @@ let renew_kept browser ~http id ~holding =
          end, whoever stops waiting. *)
       Eio.Cancel.protect (fun () ->
           let issued =
-            Oauth.refresh_kept ~clock:browser.config.clock
-              ~timing:browser.config.transport_timing http
+            Oauth.refresh_kept ~clock ~timing http
               ~token_endpoint:before.token_endpoint ~client_id:before.client_id
               ~refresh_token:before.refresh
           in
-          change_kept browser id (function
-            | None -> (None, Session.Refused)
-            | Some current when current <> before ->
-                (Some current, Session.Renewed current.access)
-            | Some current -> (
-                match issued with
-                | Ok tokens ->
-                    let next =
-                      {
-                        before with
-                        access = tokens.access_token;
-                        refresh =
-                          Option.value tokens.refresh_token
-                            ~default:before.refresh;
-                      }
-                    in
-                    (Some next, Session.Renewed next.access)
-                | Error failure when Oauth.refresh_refused failure ->
-                    (None, Session.Refused)
-                | Error _ -> (Some current, Session.Unavailable))))
+          (* What is kept once the renewal is over: one renewed or replaced
+             meanwhile stands, and is given. *)
+          let kept_now ~otherwise =
+            match kept.held () with
+            | None -> Session.Refused
+            | Some current when current.access <> before.access ->
+                Session.Renewed current.access
+            | Some _ -> otherwise
+          in
+          match issued with
+          | Ok tokens -> (
+              match
+                kept.renewed before ~access:tokens.access_token
+                  ~refresh:
+                    (Option.value tokens.refresh_token ~default:before.refresh)
+              with
+              | Some access -> Session.Renewed access
+              | None -> Session.Refused)
+          | Error failure when Oauth.refresh_refused failure ->
+              kept.forget ~holding:before.access;
+              kept_now ~otherwise:Session.Refused
+          | Error _ -> kept_now ~otherwise:Session.Unavailable)
 
-let forget_rejected browser id token =
-  change_kept browser id (function
-    | Some current when current.access = token -> (None, ())
-    | current -> (current, ()))
-
-let start_kept_session browser ~sw ~http id =
+let start_kept_session kept ~sw ~clock ~timing ~http =
   Session.start ~keep_on_unavailable:true
-    ~on_rejected:(forget_rejected browser id)
-    ~sw ~clock:browser.config.clock ~timing:browser.config.transport_timing
+    ~on_rejected:(fun token -> kept.forget ~holding:token)
+    ~sw ~clock ~timing
     ~initial_token:
       (Option.map
          (fun (session : Records.Stored_session.t) -> session.access)
-         (stored_session browser.config.storage id))
-    ~renew:(renew_kept browser ~http id)
+         (kept.held ()))
+    ~renew:(renew_kept kept ~clock ~timing ~http)
     ()
+
+(* What a session's client keeps for the person its gateway names: nothing
+   until it is attached for them. Each write is made only while the kept
+   sign-in names that person, checked and made as one step under [lock]. Once
+   a write finds it forgotten, or naming nobody or another person, or the
+   session has stopped it, that write and every one after it are dropped. *)
+type keeping = {
+  lock : Eio.Mutex.t;
+  mutable stopped : bool;
+  mutable attached : bool;
+}
+
+let while_named storage kept keeping ~person_key =
+  let update key change =
+    Eio.Mutex.use_rw ~protect:true keeping.lock (fun () ->
+        if not keeping.stopped then
+          match kept.held () with
+          | Some { person_key = Some named; _ } when named = person_key ->
+              Storage.update storage key change
+          | _ -> keeping.stopped <- true)
+  in
+  Storage.make ~get:(Storage.get storage) ~update ()
+
+let http_session_factory ~sw ~clock ~client_timing ~transport_timing ~http ~call
+    ~fresh_id ({ kb; storage; signals } : session_factory_options) =
+  let registered = Records.Knowledge_base.of_model kb in
+  let refused message =
+    Error { Client.code = Error_codes.Session.Construct_failed; message }
+  in
+  match registered.endpoint with
+  | LocalEndpoint _ -> refused "The knowledge base is not reached over HTTP"
+  | HttpEndpoint reached -> (
+      match
+        Option.bind
+          (Result.to_option (Records.Http_endpoint.to_model reached))
+          Host_name.gateway_url
+      with
+      | None -> refused "The knowledge base's host is no host's name"
+      | Some gateway -> (
+          let held = kept_in storage registered.id in
+          let keeping =
+            { lock = Eio.Mutex.create (); stopped = false; attached = false }
+          in
+          let stop () =
+            Eio.Mutex.use_rw ~protect:true keeping.lock (fun () ->
+                keeping.stopped <- true)
+          in
+          (* The session's own forget of its sign-in, its expiry or its
+             refusal, stops what its client keeps first: a write that passed
+             its check lands before what was kept of the person is deleted,
+             and none is made after. *)
+          let kept =
+            {
+              held with
+              forget =
+                (fun ~holding ->
+                  stop ();
+                  held.forget ~holding);
+            }
+          in
+          let credentials =
+            start_kept_session kept ~sw ~clock ~timing:transport_timing ~http
+          in
+          let client =
+            Client.connect ~client_timing ~transport_timing ~sw ~clock
+              ~session:credentials ~client_id:(fresh_id ()) ~key:fresh_id
+              ~call:(call ~gateway) ~global:Bus_registry.bridged_channels
+              ~on_event:ignore ()
+          in
+          let attach person_key =
+            Eio.Mutex.use_rw ~protect:true keeping.lock (fun () ->
+                if not (keeping.stopped || keeping.attached) then (
+                  keeping.attached <- true;
+                  client.Client_record.keep
+                    {
+                      Storage_persister.storage =
+                        while_named storage kept keeping ~person_key;
+                      kb_id = registered.id;
+                      person_key;
+                    }))
+          in
+          Option.iter attach
+            (Option.bind (kept.held ())
+               (fun (session : Records.Stored_session.t) -> session.person_key));
+          (* The person the gateway names is recorded on the sign-in while it
+             still holds the token asked about and names nobody else, and what
+             was kept for them is attached before the answer is taken. A
+             sign-in that cannot record them is not known to name anyone: the
+             client keeps nothing more, and that is said. *)
+          let named ~token user =
+            let person_key =
+              Storage_persister.person_key
+                (Records.User_response.of_model user).did
+            in
+            match kept.record_person_key ~access:token ~person_key with
+            | true -> attach person_key
+            | false -> ()
+            | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
+            | exception failure ->
+                stop ();
+                Kept_for_first_reader.say client.Client_record.said
+                  (Client.Own
+                     {
+                       code = Error_codes.Session.Keep_failed;
+                       message =
+                         "Who the gateway named could not be recorded on the \
+                          sign-in: " ^ Printexc.to_string failure;
+                     })
+          in
+          let session =
+            State_units.Session.make
+              ~on_auth_failed:(fun reason ->
+                State_units.Session_signals.notify_session_ended signals ~reason)
+              ~named ~id:(fresh_id ())
+              ~kb:
+                {
+                  id = registered.id;
+                  label = registered.label;
+                  endpoint = registered.endpoint;
+                }
+              client
+          in
+          match describe_connection client with
+          | Ok identity -> Ok (session, identity)
+          | Error unverifiable ->
+              Fun.protect
+                ~finally:(fun () -> State_units.Session.dispose session)
+                (fun () -> Client.close client);
+              refused (Error_codes.Kb_identity.code unverifiable)))
 
 let begin_sign_in browser ~http ~issuer ~random ~redirect_uri ~target ?kb_id
     ?expected_did ?expected_name () =
@@ -574,7 +744,7 @@ let begin_sign_in browser ~http ~issuer ~random ~redirect_uri ~target ?kb_id
           }
       in
       locked browser (fun () ->
-          browser.config.storage.write pending_authorization_key
+          Storage.set browser.config.storage pending_authorization_key
             (json (Records.Pending_authorization.to_json pending)));
       Oauth.url pending)
     (Oauth.discover ~clock:browser.config.clock
@@ -583,20 +753,12 @@ let begin_sign_in browser ~http ~issuer ~random ~redirect_uri ~target ?kb_id
 let complete_sign_in browser ~http ~callback ~describe =
   let pending =
     locked browser (fun () ->
-        let storage = browser.config.storage in
-        let value =
-          match browser.atomic_storage with
-          | Some store ->
-              let taken = ref None in
-              Storage.update store pending_authorization_key (fun value ->
-                  taken := value;
-                  None);
-              !taken
-          | None ->
-              let value = storage.read pending_authorization_key in
-              storage.remove pending_authorization_key;
-              value
-        in
+        let value = ref None in
+        Storage.update browser.config.storage pending_authorization_key
+          (fun stored ->
+            value := stored;
+            None);
+        let value = !value in
         Option.bind value (fun source ->
             Option.bind (parse source) (fun body ->
                 Result.to_option (Records.Pending_authorization.of_json body))))

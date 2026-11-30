@@ -44,7 +44,7 @@ let refresh t ?refused () =
   State_value.set (snd t.user) (if held = None then None else t.confirmed);
   result
 
-let make ?(on_auth_failed = ignore)
+let make ?(on_auth_failed = ignore) ?(named = fun ~token:_ _ -> ())
     ?validate:(asks = Option_defaults.kept_sign_in_session_from_kept_validate)
     ~id ~kb client =
   let session = Client.session client in
@@ -94,6 +94,7 @@ let make ?(on_auth_failed = ignore)
         match check token with
         | _ when not (current ()) -> outcome
         | `Confirmed user ->
+            named ~token user;
             t.confirmed <- Some user;
             outcome
         | `Unavailable ->
@@ -146,7 +147,9 @@ let make ?(on_auth_failed = ignore)
         | Some _ when not asks -> ()
         | Some token -> (
             match check token with
-            | `Confirmed user -> t.confirmed <- Some user
+            | `Confirmed user ->
+                named ~token user;
+                t.confirmed <- Some user
             | `Unavailable -> auth_failed ()
             | `Refused ->
                 ignore (Session.refresh_refused session ~refused:token)));

@@ -18,8 +18,6 @@ val connect :
   client_timing:Client_timing.client ->
   transport_timing:Client_timing.transport ->
   ?telemetry:Telemetry.t ->
-  ?restore:(Live_query.key -> Yojson.Safe.t option) ->
-  ?save:(Live_query.key -> Yojson.Safe.t option -> unit) ->
   ?persistence:Storage_persister.persistence ->
   sw:Eio.Switch.t ->
   clock:Clock.t ->
@@ -42,9 +40,9 @@ val connect :
     read; [headers] carry its Content-Length when its length is stated, and a
     body of none is sent with no length. [global] is every channel the bus
     subscribes to: a full client passes [Bus_registry.bridged_channels].
-    [restore] and [save] see each value as the cache holds it, a resource's
-    annotations as the GetAnnotationsResponse of them; [persistence] keeps the
-    queries {!Kept_queries} names. *)
+    [persistence] keeps the queries {!Kept_queries} names, each held to the
+    Required table as its persister types it, and the stream's places; left out,
+    the client keeps nothing. *)
 
 val switch : t -> Eio.Switch.t
 val client_id : t -> string
