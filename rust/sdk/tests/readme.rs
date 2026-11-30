@@ -11,7 +11,7 @@ use xynolog::annotations::{annotation_of_span, reconcile};
 use xynolog::bus::{operation, reply_names};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::{Held, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, Mark};
-use xynolog::client::XynologClient;
+use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
 use xynolog::session::{
     SessionFactory, SessionFactoryOptions, XynologBrowser, XynologBrowserConfig, XynologSession,
@@ -25,6 +25,7 @@ use xynolog::testing::{
     ContentCall, FaultAction, FaultyTransport, RequestLogEntry, ScriptedSessions, SharedStorage,
     TestClientOptions, create_test_client,
 };
+use xynolog::timing::TransportTiming;
 use xynolog::transport::{BoxFuture, Frame};
 use xynolog::types::StoredSession;
 use xynolog::types::{
@@ -209,7 +210,7 @@ async fn an_application(
 async fn a_test() -> Result<(), XynologError> {
     // <readme:testing>
     // A real client over doubles: script the transport, observe the client.
-    let test = create_test_client(TestClientOptions::default());
+    let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
     test.transport.queue_reply(
         "browse:kb-requested",
         [Some(
@@ -272,7 +273,7 @@ async fn the_script_asks_reads_and_awaits_a_job_to_its_completion() {
             vec![],
             a_knowledge_base,
         )),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     });
     let (client, script) = (test.client.clone(), test.client.clone());
     let running = tokio::spawn(async move { a_script(&script, as_id("res-1")).await });
@@ -351,7 +352,7 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
             vec![FaultAction::DropReply],
             |_, _| Ok(None),
         )),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     });
     let (client, program) = (test.client.clone(), test.client.clone());
     let paper = Bytes::from_static(b"%PDF-1.7 the paper");
@@ -471,7 +472,7 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
 
 #[tokio::test(start_paused = true)]
 async fn the_daemon_is_given_each_completion_until_the_client_closes() {
-    let test = create_test_client(TestClientOptions::default());
+    let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
     let (client, daemon) = (test.client.clone(), test.client.clone());
     let seen: Arc<Mutex<Vec<String>>> = Arc::default();
     let recording = seen.clone();
@@ -552,7 +553,7 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
     });
     let test = create_test_client(TestClientOptions {
         transport: Some(transport.clone()),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     });
     let highlighting = serde_json::from_value(
         json!({ "jobType": "mark", "params": { "motivation": "highlighting" } }),
@@ -663,6 +664,8 @@ async fn the_application_renders_the_annotation_being_composed_in_the_active_kno
         sessions: ScriptedSessions::answering(
             |_, operation, payload| a_knowledge_base(operation, payload),
             None,
+            ClientTiming::default(),
+            TransportTiming::default(),
         ),
         clients: clients.clone(),
     };

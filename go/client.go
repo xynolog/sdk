@@ -205,13 +205,13 @@ func (l *links) close() {
 // how many of them the gateway reached, or counted false when it kept no
 // count.
 func drive[P any](ctx context.Context, l *links, c bus.Emittable[P], payload P) (subscribers int, counted bool, err error) {
-	return Emit(ctx, l.wire, c, payload, Envelope{})
+	return Emit(ctx, l.wire, c, payload, api.Envelope{})
 }
 
 // signal is a signal to the client's own parts. It never reaches the wire.
 // A payload of the registry's types always encodes, so it is always
 // published.
-func signal[P any](l *links, c bus.Global[P], payload P, envelope Envelope) {
+func signal[P any](l *links, c bus.Global[P], payload P, envelope api.Envelope) {
 	_ = Publish(l.own, c, payload, envelope)
 }
 
@@ -220,6 +220,6 @@ func signal[P any](l *links, c bus.Global[P], payload P, envelope Envelope) {
 // this one is heard.
 func report[P any](l *links, c bus.Emittable[P], payload P) {
 	l.run(func(ctx context.Context) {
-		_, _, _ = Emit(ctx, l.wire, c, payload, Envelope{})
+		_, _, _ = Emit(ctx, l.wire, c, payload, api.Envelope{})
 	})
 }

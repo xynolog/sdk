@@ -4,7 +4,7 @@
 //! at the URL is not JSON, which is what a server that answers every path
 //! with its own page gives.
 
-use crate::transport::{TransportTiming, locked};
+use crate::transport::{Deadline, TransportTiming, Unanswered, locked};
 use std::sync::Mutex;
 use xynolog::discovery::{DiscoveryTransport, parse_discovery_document};
 use xynolog::transport::BoxFuture;
@@ -27,6 +27,21 @@ fn absent(reason: DiscoveryAbsentReason, diagnostic: String) -> DiscoveryRead {
     })
 }
 
+/// A document that was not read: one not served by the deadline, or what
+/// kept it from being served, a timeout of the caller's own client among it.
+fn unreadable(why: Unanswered) -> DiscoveryRead {
+    absent(
+        DiscoveryAbsentReason::Unreadable,
+        match why {
+            Unanswered::Late(within) => format!(
+                "the document was not served within {}ms",
+                within.as_millis()
+            ),
+            Unanswered::Failed(error) => error.to_string(),
+        },
+    )
+}
+
 impl DiscoveryTransport for HttpDiscovery {
     fn read(&self) -> BoxFuture<'_, DiscoveryRead> {
         Box::pin(async move {
@@ -36,21 +51,10 @@ impl DiscoveryTransport for HttpDiscovery {
             }
             // With a deadline: a read that is never answered would hold the
             // poll that awaits it, and every poll after it, for good.
-            let deadline = self.timing.http_request_timeout;
-            let response = match request.timeout(deadline).send().await {
+            let deadline = Deadline::from_now(self.timing.http_request_timeout);
+            let response = match deadline.met(request.send()).await {
                 Ok(response) => response,
-                Err(error) if error.is_timeout() => {
-                    return absent(
-                        DiscoveryAbsentReason::Unreadable,
-                        format!(
-                            "the document was not served within {}ms",
-                            deadline.as_millis()
-                        ),
-                    );
-                }
-                Err(error) => {
-                    return absent(DiscoveryAbsentReason::Unreadable, error.to_string());
-                }
+                Err(why) => return unreadable(why),
             };
             let status = response.status();
             if status.as_u16() == 304 {
@@ -77,11 +81,9 @@ impl DiscoveryTransport for HttpDiscovery {
                 );
             }
             let etag = header("etag");
-            let text = match response.text().await {
+            let text = match deadline.met(response.text()).await {
                 Ok(text) => text,
-                Err(error) => {
-                    return absent(DiscoveryAbsentReason::Unreadable, error.to_string());
-                }
+                Err(why) => return unreadable(why),
             };
             let state = parse_discovery_document(&text);
             // Only a good document's tag is kept: one kept for a document

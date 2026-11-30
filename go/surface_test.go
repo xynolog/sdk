@@ -62,6 +62,14 @@ type surfaceTable struct {
 	} `json:"namespaces"`
 }
 
+// keyOf is a correlation id, quoted, or "none".
+func keyOf(correlationID *string) string {
+	if correlationID == nil {
+		return "none"
+	}
+	return fmt.Sprintf("%q", *correlationID)
+}
+
 func readSurface(t *testing.T) surfaceTable {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("..", "protocol", "specs", "src", "client", "surface.json"))
@@ -625,8 +633,8 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 		if !reflect.DeepEqual(normal(t, sent.Payload), sends) {
 			t.Fatalf("%s: what was sent\n got: %v\nwant: %v", why, normal(t, sent.Payload), sends)
 		}
-		if !sent.Scope.IsZero() {
-			t.Fatalf("%s: it is sent globally, and went on %s's scope", why, sent.Scope)
+		if sent.Scope != nil {
+			t.Fatalf("%s: it is sent globally, and went on %s's scope", why, *sent.Scope)
 		}
 	case "emit":
 		sent := eventually(t, why+": a frame on "+named, func() (xynolog.Frame, bool) {
@@ -642,8 +650,8 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 		if !reflect.DeepEqual(normal(t, sent.Payload), sends) {
 			t.Fatalf("%s: what was sent\n got: %v\nwant: %v", why, normal(t, sent.Payload), sends)
 		}
-		if !sent.Scope.IsZero() {
-			t.Fatalf("%s: it is sent globally, and went on %s's scope", why, sent.Scope)
+		if sent.Scope != nil {
+			t.Fatalf("%s: it is sent globally, and went on %s's scope", why, *sent.Scope)
 		}
 	case "content":
 		made := eventually(t, why+": a call of the content transport", func() (xynologtest.ContentCall, bool) {
@@ -761,7 +769,7 @@ func TestAMethodDoesWhatItsRowSays(t *testing.T) {
 				if !ok {
 					t.Fatalf("this runner has no call of %s", rc.name)
 				}
-				published := w.client.Bus.FramesOn(context.Background(), bus.Channel(channel), api.ResourceId{})
+				published := w.client.Bus.FramesOn(context.Background(), bus.Channel(channel), nil)
 				w.start(func(ctx context.Context) { run(ctx, w.client, a) })
 				frame := within(t, why+": a frame published on "+channel, func() xynolog.Frame {
 					for frame := range published {
@@ -772,12 +780,8 @@ func TestAMethodDoesWhatItsRowSays(t *testing.T) {
 				if !reflect.DeepEqual(normal(t, frame.Payload), sends) {
 					t.Fatalf("%s: what was published\n got: %v\nwant: %v", why, normal(t, frame.Payload), sends)
 				}
-				var correlationID string
-				if rc.c.CorrelationID != nil {
-					correlationID = *rc.c.CorrelationID
-				}
-				if frame.CorrelationID != correlationID {
-					t.Fatalf("%s: the key on its envelope is %q, the case says %q", why, frame.CorrelationID, correlationID)
+				if !reflect.DeepEqual(frame.CorrelationId, rc.c.CorrelationID) {
+					t.Fatalf("%s: the key on its envelope is %s, the case says %s", why, keyOf(frame.CorrelationId), keyOf(rc.c.CorrelationID))
 				}
 				time.Sleep(20 * time.Millisecond)
 				if sent := w.transport.Emitted(); len(sent) > 0 {

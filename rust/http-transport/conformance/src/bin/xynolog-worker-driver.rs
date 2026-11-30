@@ -22,7 +22,6 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::watch;
 use tokio::task::JoinSet;
 use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
-use xynolog::types::{JobCheckpoint, JobFailure, JobReached};
 use xynolog::client::{ClientOptions, ClientTiming, XynologClient};
 use xynolog::transport::{ResourceHold, Transport};
 use xynolog::types::ConnectionState;
@@ -32,6 +31,7 @@ use xynolog::types::{
     ConformanceDriverLineStalled, ConformanceDriverLineState, ConformanceFailure, JobProgress,
     ResourceId,
 };
+use xynolog::types::{JobCheckpoint, JobFailure, JobReached};
 use xynolog_conformance_drivers::{
     Arguments, Driver, Ended, Running, client_row, count, failure, identifier, locked, read_timing,
     say, serve, text, texts, transport_row,
@@ -283,9 +283,7 @@ impl Worker {
                         let span = span_of(&job);
                         *driver.held.lock().await = Some((job, span));
                         say(ConformanceDriverLine::Claimed(
-                            ConformanceDriverLineClaimed {
-                                claimed,
-                            },
+                            ConformanceDriverLineClaimed { claimed },
                         ));
                     }
                     Err(refusal) => {
@@ -419,8 +417,7 @@ impl Worker {
                 settled(span, async { Ok(job.cancel(Some(reached)).await?) }).await
             }
             "vitals" => {
-                Ok(serde_json::to_value(self.claiming()?.vitals())
-                    .expect("vitals are JSON"))
+                Ok(serde_json::to_value(self.claiming()?.vitals()).expect("vitals are JSON"))
             }
             // Answers after everything the worker reported before it.
             "sync" => Ok(Value::Null),

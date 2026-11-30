@@ -18,24 +18,12 @@ import (
 	"github.com/xynolog/sdk/go/internal/kept"
 )
 
-// Envelope is the routing beside a payload, never inside it: the correlation
-// id that pairs a reply with its request, and the resource scope of a
-// resource-bound broadcast.
-type Envelope struct {
-	// CorrelationID pairs a request with its reply; empty for a frame that is
-	// neither.
-	CorrelationID string
-	// Scope is the resource whose scope the frame is broadcast on; the zero
-	// ResourceId for a frame on no scope.
-	Scope api.ResourceId
-}
-
 // Frame is a frame as a transport delivers it: its channel, its envelope, its
 // payload, and the trace it was sent under. The payload carries no routing,
 // and not the trace.
 type Frame struct {
 	Channel bus.Channel
-	Envelope
+	api.Envelope
 	Payload json.RawMessage
 	// Trace is the trace the work done for the frame continues (Continuing);
 	// nil when it was sent under none.
@@ -63,26 +51,15 @@ func frameRefusal(frame Frame, fault api.Fault) *api.FrameRefusal {
 	if frame.Payload != nil {
 		refusal.Payload = frame.Payload
 	}
-	if !frame.Scope.IsZero() {
-		refusal.Scope = &frame.Scope
-	}
-	if frame.CorrelationID != "" {
-		refusal.CorrelationId = &frame.CorrelationID
-	}
+	refusal.Scope = frame.Scope
+	refusal.CorrelationId = frame.CorrelationId
 	return refusal
 }
 
 // refusedFrame is the frame refusal names: its channel and envelope, and no
 // payload.
 func refusedFrame(refusal *api.FrameRefusal) Frame {
-	frame := Frame{Channel: bus.Channel(refusal.Channel)}
-	if refusal.Scope != nil {
-		frame.Scope = *refusal.Scope
-	}
-	if refusal.CorrelationId != nil {
-		frame.CorrelationID = *refusal.CorrelationId
-	}
-	return frame
+	return Frame{Channel: bus.Channel(refusal.Channel), Envelope: api.Envelope{CorrelationId: refusal.CorrelationId, Scope: refusal.Scope}}
 }
 
 // arrival is what a channel's readers are given: a frame, or the refusal of
@@ -186,7 +163,7 @@ func (h *FrameHub) Bridge(sink FrameSink) {
 func (h *FrameHub) Deliver(frame Frame) {
 	bridged, listening := h.listeners(frame.Channel)
 	everyone := frame
-	everyone.Scope = api.ResourceId{}
+	everyone.Scope = nil
 	for _, sink := range bridged {
 		sink.Deliver(everyone)
 	}

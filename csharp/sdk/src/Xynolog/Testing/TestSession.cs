@@ -8,18 +8,18 @@ using Xynolog.Types;
 
 namespace Xynolog.Testing;
 
-/// <summary>What <see cref="TestSessions.CreateTestSessionAsync"/> builds a session on; each part left out takes a
-/// default.</summary>
+/// <summary>What <see cref="TestSessions.CreateTestSessionAsync"/> builds a session on: the timing the caller states,
+/// as a real client and session take it, and each other part left out takes a default.</summary>
+/// <param name="ClientTiming">The timing the client keeps.</param>
+/// <param name="TransportTiming">The timing the transport and the session keep.</param>
 /// <param name="Transport">The scripted transport the client talks to, which stays the caller's; a fresh one when null.</param>
 /// <param name="Kb">The knowledge base the session is to; <see cref="OptionDefaults.TestingCreateTestSessionKb"/> when null.</param>
 /// <param name="Kept">Where the sign-in is kept; in memory when null.</param>
 /// <param name="TimeProvider">The clock the session keeps; the system's when null.</param>
-/// <param name="ClientTiming">The timing the client keeps; the default record when null.</param>
-/// <param name="TransportTiming">The timing the transport and the session keep; the default record when null.</param>
 /// <param name="Random">What the session's jitter is drawn from; the shared generator when null.</param>
-public sealed record TestSessionOptions(FaultyTransport? Transport = null, KbTarget? Kb = null,
-    ISignInKept? Kept = null, TimeProvider? TimeProvider = null, ClientTiming? ClientTiming = null,
-    TransportTiming? TransportTiming = null, Random? Random = null);
+public sealed record TestSessionOptions(ClientTiming ClientTiming, TransportTiming TransportTiming,
+    FaultyTransport? Transport = null, KbTarget? Kb = null, ISignInKept? Kept = null, TimeProvider? TimeProvider = null,
+    Random? Random = null);
 
 /// <summary>An offline session over a real SDK client, which keeps nothing. Disposal closes the client, then the session.</summary>
 public sealed class TestSession : IDisposable
@@ -67,9 +67,8 @@ public sealed class TestSession : IDisposable
 public static class TestSessions
 {
     /// <summary>Starts from the kept token without validating or renewing it. A supplied transport remains caller-owned.</summary>
-    public static async Task<TestSession> CreateTestSessionAsync(TestSessionOptions? options = null, CancellationToken cancellation = default)
+    public static async Task<TestSession> CreateTestSessionAsync(TestSessionOptions options, CancellationToken cancellation = default)
     {
-        options ??= new();
         var kb = options.Kb ?? OptionDefaults.TestingCreateTestSessionKb;
         if (kb.Endpoint is not KbEndpoint.HttpEndpoint(var endpoint))
             throw new SessionError(SessionErrorCode.ConstructFailed, "The test session requires an HTTP endpoint.");
@@ -79,7 +78,7 @@ public static class TestSessions
         var transport = options.Transport ?? new FaultyTransport(timeProvider: clock);
         var http = new HttpClient(transport, disposeHandler: options.Transport is null) { Timeout = Timeout.InfiniteTimeSpan };
         var kept = options.Kept ?? new MemorySignIn();
-        var transportTiming = options.TransportTiming ?? new TransportTiming();
+        var transportTiming = options.TransportTiming;
         var credentials = new KeptSession(kept, transportTiming,
             (_, _) => throw new InvalidOperationException("An offline session does not renew."),
             (_, _) => throw new InvalidOperationException("An offline session does not validate."),
@@ -91,7 +90,7 @@ public static class TestSessions
             var bus = new HttpTransport(origin, credentials.State.Token,
                 BusRegistry.BridgedChannels,
                 transportTiming, refresher: credentials.RefreshAsync, httpClient: http, timeProvider: clock, random: random);
-            client = new XynologClient(bus, options.ClientTiming ?? new ClientTiming());
+            client = new XynologClient(bus, options.ClientTiming);
             return new TestSession(new XynologSession(kb, client, credentials), transport, kept, credentials, http);
         }
         catch

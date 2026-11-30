@@ -50,8 +50,10 @@ type Renewal struct {
 // ScriptedSessions is a SessionFactory of sessions over scripted transports:
 // see the file's documentation.
 type ScriptedSessions struct {
-	answer Answer
-	random *rand.Rand
+	answer          Answer
+	random          *rand.Rand
+	clientTiming    xynolog.ClientTiming
+	transportTiming xynolog.TransportTiming
 
 	mu             sync.Mutex
 	refuse         Refusal
@@ -73,13 +75,15 @@ var _ registry.SessionFactory = (*ScriptedSessions)(nil)
 
 // NewScriptedSessions is sessions of knowledge bases whose gateways answer as
 // answer says, the jitter of each session's renewals tried again drawn from
-// random as xynolog.EqualJitter draws it. With no answer, every request is
-// refused, naming its operation and its knowledge base.
-func NewScriptedSessions(answer Answer, random *rand.Rand) *ScriptedSessions {
+// random as xynolog.EqualJitter draws it, each session's client waiting as
+// clientTiming states and its transport as transportTiming does. With no
+// answer, every request is refused, naming its operation and its knowledge
+// base.
+func NewScriptedSessions(answer Answer, random *rand.Rand, clientTiming xynolog.ClientTiming, transportTiming xynolog.TransportTiming) *ScriptedSessions {
 	if answer == nil {
 		answer = refuseUnscripted
 	}
-	return &ScriptedSessions{answer: answer, random: random}
+	return &ScriptedSessions{answer: answer, random: random, clientTiming: clientTiming, transportTiming: transportTiming}
 }
 
 // refuseUnscripted is what answers a request of a knowledge base nothing was
@@ -179,7 +183,7 @@ func (s *ScriptedSessions) Session(ctx context.Context, options registry.Session
 		}
 		return refuse(kbID, operation, payload)
 	})
-	client := NewTestClient(TestClientConfig{Transport: transport, Timing: xynolog.DefaultClientTiming()}).Client
+	client := NewTestClient(TestClientConfig{Transport: transport, Timing: s.clientTiming}).Client
 
 	s.mu.Lock()
 	s.built = append(s.built, builtFor{kbID: kbID, transport: transport})
@@ -217,7 +221,7 @@ func (s *ScriptedSessions) Session(ctx context.Context, options registry.Session
 			return *user, nil
 		},
 		OnAuthFailed: options.Signals.NotifySessionEnded,
-		Timing:       xynolog.DefaultTransportTiming(),
+		Timing:       s.transportTiming,
 		Random:       s.random,
 	})
 	if err != nil {

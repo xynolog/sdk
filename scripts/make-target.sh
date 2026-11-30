@@ -165,6 +165,7 @@ case "${1:-}" in
       cargo fmt --all --check
       rustfmt --edition 2024 --check sdk/src/generated/*.rs
       cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
       # cargo-llvm-cov runs every test but the doctests, which it measures on
       # nightly alone: they run apart, unmeasured.
       rustup component add llvm-tools

@@ -34,7 +34,7 @@ func goodToken() string {
 
 func TestATestSessionIsReadyAtOnceAndSignedInAsNobody(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		test, err := xynologtest.NewTestSession(xynologtest.TestSessionConfig{Client: xynologtest.TestClientConfig{Timing: xynolog.DefaultClientTiming()}})
+		test, err := xynologtest.NewTestSession(xynologtest.TestSessionConfig{Client: xynologtest.TestClientConfig{Timing: xynolog.DefaultClientTiming()}, Timing: xynolog.DefaultTransportTiming()})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -76,7 +76,7 @@ func TestATestSessionHoldsTheTokenItsSignInHeldAndThenTheOneTheTestSets(t *testi
 			t.Fatal(err)
 		}
 
-		test, err := xynologtest.NewTestSession(xynologtest.TestSessionConfig{Client: xynologtest.TestClientConfig{Timing: xynolog.DefaultClientTiming()}, Kb: &kb, Kept: kept})
+		test, err := xynologtest.NewTestSession(xynologtest.TestSessionConfig{Client: xynologtest.TestClientConfig{Timing: xynolog.DefaultClientTiming()}, Timing: xynolog.DefaultTransportTiming(), Kb: &kb, Kept: kept})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -201,7 +201,7 @@ func TestScriptedSessionsAnswerWhatEachKnowledgeBaseWasToldToAndRefuseTheRestByN
 				return json.RawMessage(`{"name":"A","domain":"a.example"}`), nil
 			}
 			return nil, fmt.Errorf("%s does not answer %s", kbID, operation)
-		}, nil)
+		}, nil, xynolog.DefaultClientTiming(), xynolog.DefaultTransportTiming())
 		a := newAsked()
 		ofA, ofB := a.built(t, sessions, "kb-a"), a.built(t, sessions, "kb-b")
 
@@ -217,7 +217,7 @@ func TestScriptedSessionsAnswerWhatEachKnowledgeBaseWasToldToAndRefuseTheRestByN
 		}
 
 		// One built with nothing to answer refuses everything, naming both.
-		silent := xynologtest.NewScriptedSessions(nil, nil)
+		silent := xynologtest.NewScriptedSessions(nil, nil, xynolog.DefaultClientTiming(), xynolog.DefaultTransportTiming())
 		ofC := a.built(t, silent, "kb-c")
 		if _, err := ofC.Client().Browse.Kb(context.Background()); err == nil || !strings.Contains(message(err), `No response scripted for "browse:kb-requested" of knowledge base "kb-c"`) {
 			t.Errorf("C: %v", err)
@@ -238,7 +238,7 @@ func TestScriptedSessionsAnswerWhatEachKnowledgeBaseWasToldToAndRefuseTheRestByN
 
 func TestScriptedSessionsSayWhoATokenIsOnlyWhenToldAndAfterAsLongAsTold(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		sessions := xynologtest.NewScriptedSessions(nil, nil)
+		sessions := xynologtest.NewScriptedSessions(nil, nil, xynolog.DefaultClientTiming(), xynolog.DefaultTransportTiming())
 		a := newAsked()
 		a.signedIn(t, "kb-a")
 
@@ -266,7 +266,7 @@ func TestScriptedSessionsSayWhoATokenIsOnlyWhenToldAndAfterAsLongAsTold(t *testi
 
 func TestScriptedSessionsRenewAsToldInOrderAndRefuseARenewalNobodyScripted(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		sessions := xynologtest.NewScriptedSessions(nil, nil)
+		sessions := xynologtest.NewScriptedSessions(nil, nil, xynolog.DefaultClientTiming(), xynolog.DefaultTransportTiming())
 		sessions.SaysWho(alice())
 		a := newAsked()
 		a.signedIn(t, "kb-a")
@@ -318,7 +318,7 @@ func TestScriptedSessionsRenewalsFailWithTheSignInErrorTheyWereGiven(t *testing.
 	} {
 		t.Run(row.why, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				sessions := xynologtest.NewScriptedSessions(nil, nil)
+				sessions := xynologtest.NewScriptedSessions(nil, nil, xynolog.DefaultClientTiming(), xynolog.DefaultTransportTiming())
 				sessions.SaysWho(alice())
 				a := newAsked()
 				a.signedIn(t, "kb-a")
@@ -342,7 +342,7 @@ func TestScriptedSessionsRenewalsFailWithTheSignInErrorTheyWereGiven(t *testing.
 
 func TestScriptedSessionsCanRefuseToBuildAndKeepWhatWasRevoked(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		sessions := xynologtest.NewScriptedSessions(nil, nil)
+		sessions := xynologtest.NewScriptedSessions(nil, nil, xynolog.DefaultClientTiming(), xynolog.DefaultTransportTiming())
 		a := newAsked()
 
 		sessions.RefuseToBuild("this knowledge base cannot be reached")

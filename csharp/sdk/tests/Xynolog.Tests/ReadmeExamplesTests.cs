@@ -74,7 +74,7 @@ public sealed partial class TransportTests
             Assert.Equal(BusOperations.BrowseResourceRequested.Request.Name, operation);
             return JsonSerializer.SerializeToElement(new { resource, lastSequence = 1 });
         });
-        using var session = await TestSessions.CreateTestSessionAsync(new(Transport: gateway), deadline.Token);
+        using var session = await TestSessions.CreateTestSessionAsync(new(new ClientTiming(), new TransportTiming(), Transport: gateway), deadline.Token);
         session.SetToken("test");
         using var writer = new LineWriter();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);

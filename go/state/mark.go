@@ -196,7 +196,7 @@ func (u *MarkStateUnit) create(submission api.MarkSubmitEvent) {
 		return
 	}
 	if err != nil {
-		_ = xynolog.Publish(u.client.Bus, bus.MarkCreateError, api.ResourceErrorEvent{ResourceId: u.resourceID, Message: err.Error()}, xynolog.Envelope{})
+		_ = xynolog.Publish(u.client.Bus, bus.MarkCreateError, api.ResourceErrorEvent{ResourceId: u.resourceID, Message: err.Error()}, api.Envelope{})
 		return
 	}
 	u.pending.Set(nil)
@@ -311,7 +311,7 @@ func (u *MarkStateUnit) goneQuiet(motivation api.Motivation) {
 	if u.progress.Value() == nil {
 		u.progress.Set(&api.JobProgress{Percentage: 0})
 	}
-	_ = xynolog.Publish(u.client.Bus, bus.MarkDelegateTimeout, api.MarkDelegateTimeoutEvent{ResourceId: u.resourceID, Motivation: motivation}, xynolog.Envelope{})
+	_ = xynolog.Publish(u.client.Bus, bus.MarkDelegateTimeout, api.MarkDelegateTimeoutEvent{ResourceId: u.resourceID, Motivation: motivation}, api.Envelope{})
 }
 
 // Close ends the unit: what it had running stops, the delegated job it was

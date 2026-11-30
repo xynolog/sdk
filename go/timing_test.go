@@ -1,14 +1,15 @@
 package xynolog_test
 
 // A timing record is the caller's to state, and every maker takes it: a
-// record left out, the zero record, is refused where it is made, and the
-// record stated is what each request waits.
+// record left out, or a member of one left out, is zero and refused where it
+// is made, and the record stated is what each request waits.
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -43,6 +44,25 @@ func TestAMakerThatGivesNoErrorPanicsAtAZeroTimingRecord(t *testing.T) {
 	refusesAZeroRecord(t, "NewServiceToken", func() {
 		xynolog.NewServiceToken(xynolog.SecretCredential{Issuer: "http://issuer.test", ClientID: "agent", ClientSecret: "secret"}, xynolog.Issuer{HTTP: http.DefaultClient})
 	})
+}
+
+func TestATimingRecordWithAMemberLeftOutIsRefusedNamingEachMemberLeftOut(t *testing.T) {
+	if err := errors.Join(xynolog.DefaultClientTiming().Refused(), xynolog.DefaultTransportTiming().Refused()); err != nil {
+		t.Fatalf("the table's records are refused: %v", err)
+	}
+	client := xynolog.DefaultClientTiming()
+	client.JobSilence = 0
+	transport := xynolog.DefaultTransportTiming()
+	transport.EmitRetry.MaxDelayMs = 0
+	transport.Linger = 0
+	for record, refused := range map[string]error{"ClientTiming.JobSilence zero": client.Refused(), "TransportTiming.EmitRetry.MaxDelayMs, TransportTiming.Linger zero": transport.Refused()} {
+		if refused == nil || !strings.Contains(refused.Error(), record) {
+			t.Errorf("a record that leaves %s is refused with %v", record, refused)
+		}
+	}
+	wire := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{})
+	defer wire.Close()
+	refusesAZeroRecord(t, "NewWire", func() { xynolog.NewWire(wire, client) })
 }
 
 func TestAMakerThatGivesAnErrorRefusesAZeroTimingRecordBeforeAnythingIsAsked(t *testing.T) {

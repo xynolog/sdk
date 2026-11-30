@@ -141,7 +141,8 @@ func (c *annotatedContent) GetAnnotations(ctx context.Context, _ api.ResourceId)
 // liveSetup is how a live world's knowledge base answers, and the waits its
 // client keeps.
 type liveSetup struct {
-	// window is the B19 window.
+	// window is the B19 window. Left out, it is the shortest Protocol's
+	// timing table allows, a millisecond: a refetch it owes runs at once.
 	window time.Duration
 	// persistence is where the client keeps its queries; nil for a client
 	// that keeps nothing.
@@ -182,7 +183,7 @@ func newLiveWorld(t *testing.T, setup liveSetup) *liveWorld {
 	}
 	content := &annotatedContent{InMemoryContent: xynologtest.NewInMemoryContent(), silent: setup.silent}
 	timing := xynolog.DefaultClientTiming()
-	timing.InvalidationWindow = setup.window
+	timing.InvalidationWindow = max(setup.window, time.Millisecond)
 	client := xynolog.NewClient(xynolog.ClientConfig{Transport: transport, Content: content, Gateway: &xynologtest.StubGateway{}, Timing: timing, Persistence: setup.persistence})
 	w := &liveWorld{transport: transport, content: content, client: client, refused: map[bus.Channel]bool{}}
 	transport.RefuseWhen(func(operation bus.Channel, _ json.RawMessage) json.RawMessage {
@@ -279,13 +280,13 @@ func (w *liveWorld) reopen() {
 // would.
 func answerRequest(fake *xynologtest.FaultyTransport, request xynologtest.RequestLogEntry, response string) {
 	replies := bus.Operations[request.Channel]
-	fake.Deliver(xynolog.Frame{Channel: replies.Result, Envelope: xynolog.Envelope{CorrelationID: request.CorrelationID}, Payload: json.RawMessage(`{"response":` + response + `}`)})
+	fake.Deliver(xynolog.Frame{Channel: replies.Result, Envelope: api.Envelope{CorrelationId: request.CorrelationId}, Payload: json.RawMessage(`{"response":` + response + `}`)})
 }
 
 // refuseRequest answers request with a failure.
 func refuseRequest(fake *xynologtest.FaultyTransport, request xynologtest.RequestLogEntry) {
 	replies := bus.Operations[request.Channel]
-	fake.Deliver(xynolog.Frame{Channel: replies.Failure, Envelope: xynolog.Envelope{CorrelationID: request.CorrelationID}, Payload: refusal(request.Channel)})
+	fake.Deliver(xynolog.Frame{Channel: replies.Failure, Envelope: api.Envelope{CorrelationId: request.CorrelationId}, Payload: refusal(request.Channel)})
 }
 
 // aState is a state of a live query, whatever it shows.

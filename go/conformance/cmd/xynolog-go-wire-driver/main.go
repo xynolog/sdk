@@ -267,13 +267,7 @@ func (w *wire) listen(args protocol.Arguments) (any, error) {
 				refusal := refused.(*api.FrameRefusal)
 				panic(fmt.Sprintf("the transport refused a frame on %s: %s, at its `%s`", channel, refusal.Reason, refusal.Member))
 			}
-			line := api.ConformanceDriverLineFrameFrame{Channel: string(channel), Payload: frame.Payload}
-			if frame.CorrelationID != "" {
-				line.CorrelationId = &frame.CorrelationID
-			}
-			if !frame.Scope.IsZero() {
-				line.Scope = &frame.Scope
-			}
+			line := api.ConformanceDriverLineFrameFrame{Channel: string(channel), Payload: frame.Payload, CorrelationId: frame.CorrelationId, Scope: frame.Scope}
 			protocol.Say(api.ConformanceDriverLineFrame{Frame: line})
 		}
 	}()
@@ -293,11 +287,11 @@ func (w *wire) emit(ctx context.Context, args protocol.Arguments) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var envelope xynolog.Envelope
+	var envelope api.Envelope
 	if correlationID, ok, err := protocol.OptionalText(args, "correlationId"); err != nil {
 		return nil, err
 	} else if ok {
-		envelope.CorrelationID = correlationID
+		envelope.CorrelationId = &correlationID
 	}
 	if scope, ok, err := protocol.OptionalText(args, "scope"); err != nil {
 		return nil, err
@@ -306,7 +300,7 @@ func (w *wire) emit(ctx context.Context, args protocol.Arguments) (any, error) {
 		if err != nil {
 			return nil, protocol.Misused("scope: %v", err)
 		}
-		envelope.Scope = resource
+		envelope.Scope = &resource
 	}
 	subscribers, counted, err := c.transport.Emit(ctx, bus.Channel(channel), payload, envelope)
 	if err != nil {

@@ -447,7 +447,7 @@ func TestFramesThatArriveBeforeTheJobsIdIsKnownAreKeptAndHandledInTheOrderTheyCa
 		t.Fatalf("the follower ended before its job was named: %v", got.kinds)
 	default:
 	}
-	fake.Deliver(xynolog.Frame{Channel: bus.JobCreate.Result().Channel(), Envelope: xynolog.Envelope{CorrelationID: request.CorrelationID}, Payload: json.RawMessage(`{"response":{"jobId":"job-1"}}`)})
+	fake.Deliver(xynolog.Frame{Channel: bus.JobCreate.Result().Channel(), Envelope: api.Envelope{CorrelationId: request.CorrelationId}, Payload: json.RawMessage(`{"response":{"jobId":"job-1"}}`)})
 	if got := followedWithin(t, followed, time.Second); !slices.Equal(got.kinds, []string{"created job-1", "progress 10", "complete"}) {
 		t.Fatalf("the follower gave %v", got.kinds)
 	}
@@ -886,7 +886,7 @@ func TestARefusedFrameOfTheLifecycleIsReportedOnceTheJobIsNamedInTheOrderItCame(
 		t.Fatalf("the follower ended before its job was named: %v", got.kinds)
 	default:
 	}
-	fake.Deliver(xynolog.Frame{Channel: bus.JobCreate.Result().Channel(), Envelope: xynolog.Envelope{CorrelationID: request.CorrelationID}, Payload: json.RawMessage(`{"response":{"jobId":"job-1"}}`)})
+	fake.Deliver(xynolog.Frame{Channel: bus.JobCreate.Result().Channel(), Envelope: api.Envelope{CorrelationId: request.CorrelationId}, Payload: json.RawMessage(`{"response":{"jobId":"job-1"}}`)})
 	say(t, c, jobComplete, "job-1", "mark", nil)
 	c.Bus.DeliverRefusal(&api.FrameRefusal{Channel: string(jobComplete), Member: "payload.jobId", Reason: api.FrameRefusalReasonLacks})
 	got := followedWithin(t, followed, time.Second)

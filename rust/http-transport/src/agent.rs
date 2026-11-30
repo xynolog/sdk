@@ -19,7 +19,7 @@
 
 use crate::service_account::{ServiceToken, SignInError};
 use crate::transport::{
-    TokenRefresher, TransportTiming, declared, refuses_credential, why_unanswered,
+    Deadline, TokenRefresher, TransportTiming, Unanswered, declared, refuses_credential,
 };
 use rand_core::Rng;
 use serde_json::Value;
@@ -179,29 +179,27 @@ async fn named(
     deadline: Duration,
 ) -> Result<UserId, AgentSignInError> {
     let url = format!("{gateway}{}", GET_CURRENT_USER.path);
-    let unanswered = |e: reqwest::Error| {
-        AgentSignInError::Unreachable(format!(
-            "{url} got no answer{}",
-            why_unanswered(&e, deadline)
-        ))
-    };
-    let response = http
-        .get(&url)
-        .header("authorization", format!("Bearer {token}"))
-        .timeout(deadline)
-        .send()
+    let unanswered =
+        |why: Unanswered| AgentSignInError::Unreachable(format!("{url} got no answer{why}"));
+    let deadline = Deadline::from_now(deadline);
+    let response = deadline
+        .met(
+            http.get(&url)
+                .header("authorization", format!("Bearer {token}"))
+                .send(),
+        )
         .await
         .map_err(unanswered)?;
     if !response.status().is_success() {
         let status = response.status().as_u16();
-        let said = response.json::<Value>().await.ok();
+        let said = deadline.met(response.json::<Value>()).await.ok();
         return Err(if refuses_credential(status, said.as_ref()) {
             AgentSignInError::CredentialRefused { status }
         } else {
             AgentSignInError::Refused { status }
         });
     }
-    let body = response.bytes().await.map_err(unanswered)?;
+    let body = deadline.met(response.bytes()).await.map_err(unanswered)?;
     let user: UserResponse = declared(&body).map_err(|said| {
         AgentSignInError::Malformed(format!("{url} did not answer who the agent is: {said}"))
     })?;

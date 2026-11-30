@@ -24,11 +24,11 @@ func (n *BindNamespace) Body(ctx context.Context, resourceID api.ResourceId, ann
 
 // Initiate signals that the linking of a reference is begun.
 func (n *BindNamespace) Initiate(input api.BindInitiateCommand) {
-	signal(n.links, bus.BindInitiate, input, Envelope{})
+	signal(n.links, bus.BindInitiate, input, api.Envelope{})
 }
 
 // ReportBodyError signals that a body's update failed where nothing could
 // show it. Said by whoever waited for Body, which knows the resource.
 func (n *BindNamespace) ReportBodyError(input api.ResourceErrorEvent) {
-	signal(n.links, bus.BindBodyError, input, Envelope{})
+	signal(n.links, bus.BindBodyError, input, api.Envelope{})
 }

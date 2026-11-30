@@ -16,7 +16,7 @@ public sealed partial class TransportTests
     {
         var stored = RegistryTokens();
         var kept = new MemorySignIn(stored);
-        using var session = await TestSessions.CreateTestSessionAsync(new(Kept: kept));
+        using var session = await TestSessions.CreateTestSessionAsync(new(new ClientTiming(), new TransportTiming(), Kept: kept));
         Assert.Equal(stored.Access, session.Session.Token.Value);
         Assert.Null(session.Session.User.Value);
         Assert.Empty(session.Transport.RequestLog);
@@ -35,7 +35,7 @@ public sealed partial class TransportTests
         var storage = new SharedStorage();
         var stored = RegistryTokens();
         RegistryStorage.StoreSession(storage, kb.Id, stored);
-        var factory = new ScriptedSessions((id, operation, _) =>
+        var factory = new ScriptedSessions(new ClientTiming(), new TransportTiming(), (id, operation, _) =>
         {
             Assert.Equal(kb.Id, id);
             Assert.Equal(BusOperations.BrowseKbRequested.Request.Name, operation);
@@ -94,7 +94,7 @@ public sealed partial class TransportTests
     {
         FaultAction[] schedule = [new FaultAction.DropReply(), new FaultAction.RejectEmit(), new FaultAction.Delay(TimeSpan.FromMilliseconds(1)), new FaultAction.DuplicateReply()];
         using var gateway = new FaultyTransport(schedule, (_, _) => JsonSerializer.SerializeToElement(new { value = 42 }));
-        using var session = await TestSessions.CreateTestSessionAsync(new(Transport: gateway));
+        using var session = await TestSessions.CreateTestSessionAsync(new(new ClientTiming(), new TransportTiming(), Transport: gateway));
         session.SetToken("test");
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(session.Client.Transport);

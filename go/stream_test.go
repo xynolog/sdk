@@ -573,7 +573,7 @@ func TestATransportMakesItsStreamItsEmitsItsRequestsAndItsContentWithItsCallersC
 	defer transport.Close()
 
 	until(t, "the stream to open", func() bool { return transport.State().Value() == api.ConnectionStateOpen })
-	if _, _, err := transport.Emit(context.Background(), bus.BeckonFocus.Channel(), map[string]any{}, Envelope{}); err != nil {
+	if _, _, err := transport.Emit(context.Background(), bus.BeckonFocus.Channel(), map[string]any{}, api.Envelope{}); err != nil {
 		t.Fatalf("emit: %v", err)
 	}
 	if _, err := transport.GetCurrentUser(context.Background()); err != nil {
@@ -627,7 +627,7 @@ func TestAnAcceptedEmitWhoseBodyIsNoBusEmitAcceptedHasNoCount(t *testing.T) {
 			transport, _ := transportTo(gateway.URL, NewVariable(signedToken(1)), nil)
 			defer transport.Close()
 
-			count, counted, err := transport.Emit(context.Background(), bus.BeckonFocus.Channel(), map[string]any{}, Envelope{})
+			count, counted, err := transport.Emit(context.Background(), bus.BeckonFocus.Channel(), map[string]any{}, api.Envelope{})
 			if err != nil {
 				t.Fatalf("emit: %v", err)
 			}
@@ -644,7 +644,7 @@ func TestARefusedEmitTellsItsRefresherTheTokenItSent(t *testing.T) {
 	transport, _ := transportTo(gateway.URL, gateway.token, refresher)
 	defer transport.Close()
 
-	if _, _, err := transport.Emit(context.Background(), bus.BeckonFocus.Channel(), map[string]any{}, Envelope{}); err != nil {
+	if _, _, err := transport.Emit(context.Background(), bus.BeckonFocus.Channel(), map[string]any{}, api.Envelope{}); err != nil {
 		t.Fatalf("the emit sent again with the renewed token failed: %v", err)
 	}
 	if told := refresher.told(); !slices.Equal(told, []string{tokenSent}) {
@@ -653,7 +653,7 @@ func TestARefusedEmitTellsItsRefresherTheTokenItSent(t *testing.T) {
 	if sent := gateway.sentOn("/bus/emit"); !slices.Equal(sent, []string{tokenSent, tokenRenewed}) {
 		t.Errorf("the emits carried %q, want [%q %q]", sent, tokenSent, tokenRenewed)
 	}
-	if _, _, err := transport.Emit(context.Background(), bus.BeckonFocus.Channel(), map[string]any{}, Envelope{}); err != nil {
+	if _, _, err := transport.Emit(context.Background(), bus.BeckonFocus.Channel(), map[string]any{}, api.Envelope{}); err != nil {
 		t.Fatalf("a second emit: %v", err)
 	}
 	if keys := gateway.keysOn("/bus/emit"); len(keys) != 3 || keys[0] == "" || keys[1] != keys[0] || keys[2] == "" || keys[2] == keys[0] {

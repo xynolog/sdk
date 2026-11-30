@@ -120,6 +120,8 @@ impl Factory {
                 }
             },
             None,
+            ClientTiming::default(),
+            TransportTiming::default(),
         );
         sessions.refuse_when(move |kb_id, operation, payload| {
             let behind = refusing.lock().expect("behind");
@@ -1951,7 +1953,7 @@ impl Tabled {
                 }),
                 timing: ClientTiming::default(),
             },
-            ..TestClientOptions::default()
+            ..TestClientOptions::new(ClientTiming::default())
         })
         .client;
         let handed: Arc<Mutex<Vec<Option<String>>>> = Arc::default();

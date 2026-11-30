@@ -413,7 +413,7 @@ public sealed partial class TransportTests
         var resource = SourceResource();
         var tab = new OpenResource { Id = resource.Id, Name = "Old tab", OpenedAt = 0, Order = 0 };
         store.Set(RegistryStorage.OpenResourcesByKbKey, RegistryStorage.Write(new Dictionary<string, OpenResource[]> { [kb.Id] = [tab] }));
-        var factory = new ScriptedSessions((_, operation, _) => operation == BusOperations.BrowseResourceRequested.Request.Name
+        var factory = new ScriptedSessions(new ClientTiming(), new TransportTiming(), (_, operation, _) => operation == BusOperations.BrowseResourceRequested.Request.Name
             ? JsonSerializer.SerializeToElement(new { resource, lastSequence = 1 })
             : throw new TransportError(TransportErrorCode.Unavailable, "the knowledge base does not answer"));
         factory.SaysWho(Required<UserResponse>(JsonSerializer.Deserialize<JsonElement>(

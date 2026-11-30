@@ -26,7 +26,7 @@ func TestARequiredListLeftNilIsPublishedOnTheClientsOwnBusAsTheEmptyList(t *test
 	b := xynolog.NewEventBus()
 	channel := bus.MarkUpdateEntityTypes.Request()
 	read := xynolog.Published(context.Background(), b, channel)
-	if err := xynolog.Publish(b, channel, api.MarkUpdateEntityTypesCommand{ResourceId: resource}, xynolog.Envelope{}); err != nil {
+	if err := xynolog.Publish(b, channel, api.MarkUpdateEntityTypesCommand{ResourceId: resource}, api.Envelope{}); err != nil {
 		t.Fatal(err)
 	}
 	b.Close()
@@ -59,7 +59,7 @@ func TestARequiredListLeftNilIsEmittedAsTheEmptyList(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := xynolog.Emit(ctx, w, bus.BindInitiate, api.BindInitiateCommand{AnnotationId: annotation, ResourceId: resource, DefaultTitle: "A title"}, xynolog.Envelope{}); err != nil {
+	if _, _, err := xynolog.Emit(ctx, w, bus.BindInitiate, api.BindInitiateCommand{AnnotationId: annotation, ResourceId: resource, DefaultTitle: "A title"}, api.Envelope{}); err != nil {
 		t.Fatal(err)
 	}
 	want := api.BindInitiateCommand{AnnotationId: annotation, ResourceId: resource, DefaultTitle: "A title", EntityTypes: []string{}}

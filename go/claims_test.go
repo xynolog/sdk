@@ -63,28 +63,28 @@ func newWorkerWire() *workerWire {
 
 func (w *workerWire) BaseURL() string { return "http://worker.test" }
 
-func (w *workerWire) Emit(_ context.Context, channel bus.Channel, payload map[string]any, envelope Envelope) (int, bool, error) {
+func (w *workerWire) Emit(_ context.Context, channel bus.Channel, payload map[string]any, envelope api.Envelope) (int, bool, error) {
 	encoded, err := json.Marshal(payload)
 	if err != nil {
 		return 0, false, err
 	}
 	w.mu.Lock()
 	sent := sentFrame{channel, string(encoded)}
-	if envelope.CorrelationID == "" {
+	if envelope.CorrelationId == nil {
 		w.said = append(w.said, sent)
 	} else {
 		w.asked = append(w.asked, sent)
 	}
 	w.mu.Unlock()
 	replies, isRequest := bus.Operations[channel]
-	if envelope.CorrelationID == "" || !isRequest {
+	if envelope.CorrelationId == nil || !isRequest {
 		return 0, false, nil
 	}
 	reply, refused, answered := w.answer(channel, payload)
 	if !answered {
 		return 0, false, nil
 	}
-	frame := Frame{Channel: replies.Result, Envelope: Envelope{CorrelationID: envelope.CorrelationID}, Payload: json.RawMessage(reply), Trace: w.replyTrace}
+	frame := Frame{Channel: replies.Result, Envelope: api.Envelope{CorrelationId: envelope.CorrelationId}, Payload: json.RawMessage(reply), Trace: w.replyTrace}
 	if refused {
 		frame.Channel = replies.Failure
 	}

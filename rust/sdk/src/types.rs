@@ -108,7 +108,7 @@ macro_rules! constant {
 }
 
 /// `$union` is decoded as the one of its variants, in the order of
-/// `$union::MEMBERS`, that [`member`] finds: one that admits the value is
+/// `$union::MEMBERS`, that [`member()`] finds: one that admits the value is
 /// read as it, and one that only names it says what is wrong with it.
 /// Exported as `schema!` is.
 #[macro_export]
@@ -241,7 +241,7 @@ impl Signature {
     }
 }
 
-/// How [`member`] found a union's member.
+/// How [`member()`] found a union's member.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Found {
     /// It admits the value.

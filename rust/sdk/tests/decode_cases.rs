@@ -18,6 +18,7 @@
 //! from another implementation, against that one.
 
 use serde_json::Value;
+use xynolog::client::ClientTiming;
 use xynolog::errors::{TransportErrorCode, XynologError};
 use xynolog::media_types::{TextSource, text_source_of};
 use xynolog::testing::{InMemoryContent, TestClientOptions, as_id, create_test_client};
@@ -57,7 +58,7 @@ async fn read(content_type: &str, bytes: Vec<u8>) -> Result<String, XynologError
     );
     let test = create_test_client(TestClientOptions {
         content: Some(content),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     });
     test.client.browse.resource_content(&resource_id).await
 }

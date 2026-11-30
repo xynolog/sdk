@@ -287,14 +287,18 @@ fn every_wait_is_on_the_runtimes_clock_and_every_jitter_drawn_from_the_callers_s
     assert!(found.is_empty(), "off the clock: {found:#?}");
 }
 
-/// What `text` says with its comment lines and its `#[cfg(test)] mod tests`
-/// left out: the module begins at a line `mod tests {` and ends at the line
-/// `}` that rustfmt closes it with.
+/// What `text` says with its comment lines and each `#[cfg(test)]` module
+/// left out, whatever its name: the module begins at a line `mod <name> {`
+/// and ends at the line `}` that rustfmt closes it with.
 fn library_code(text: &str) -> String {
     let mut code = Vec::new();
     let mut lines = text.lines().peekable();
     while let Some(line) = lines.next() {
-        if line == "#[cfg(test)]" && lines.peek() == Some(&"mod tests {") {
+        if line == "#[cfg(test)]"
+            && lines
+                .peek()
+                .is_some_and(|next| next.starts_with("mod ") && next.ends_with(" {"))
+        {
             lines.by_ref().find(|line| *line == "}");
         } else if !line.trim_start().starts_with("//") {
             code.push(line);
@@ -394,7 +398,7 @@ fn the_timing_gate_reads_what_it_is_shown() {
         ]
     );
 
-    let builds_none = "// ClientTiming::default() said in a comment\nfn of(timing: &TransportTiming) -> Duration { timing.reconnect }\nfn and() -> Renewing { Renewing::default() }\nfn test() -> TestClientOptions { TestClientOptions::default() }\n#[derive(Default)]\nstruct Held {\n    timing: Option<String>,\n}\n#[cfg(test)]\nmod tests {\n    fn of() -> ClientTiming { ClientTiming::default() }\n}\n";
+    let builds_none = "// ClientTiming::default() said in a comment\nfn of(timing: &TransportTiming) -> Duration { timing.reconnect }\nfn and() -> Renewing { Renewing::default() }\nfn test() -> TestClientOptions { TestClientOptions::default() }\n#[derive(Default)]\nstruct Held {\n    timing: Option<String>,\n}\n#[cfg(test)]\nmod tests {\n    fn of() -> ClientTiming { ClientTiming::default() }\n}\n#[cfg(test)]\nmod kept {\n    fn of() -> TransportTiming { TransportTiming::default() }\n}\n";
     assert_eq!(default_records(builds_none), Vec::<String>::new());
 }
 
@@ -403,7 +407,7 @@ fn no_library_source_builds_a_default_timing_record() {
     let found: Vec<String> = sources("src")
         .into_iter()
         .chain(sources("../http-transport/src"))
-        .filter(|(file, _)| !file.starts_with("src/testing/") && !file.ends_with("/tests.rs"))
+        .filter(|(file, _)| !file.ends_with("/tests.rs"))
         .flat_map(|(file, text)| {
             default_records(&text)
                 .into_iter()

@@ -23,7 +23,7 @@ use crate::locked;
 use crate::session::{
     SessionFactory, SessionFactoryOptions, XynologSession, XynologSessionConfig, kept_in,
 };
-use crate::timing::TransportTiming;
+use crate::timing::{ClientTiming, TransportTiming};
 use crate::transport::BoxFuture;
 use crate::types::{StoredSession, UserResponse};
 use rand_core::Rng;
@@ -59,6 +59,8 @@ struct Inner {
     answer: Arc<Answer>,
     scripted: Mutex<Scripted>,
     random: Option<Arc<Mutex<dyn Rng + Send>>>,
+    client_timing: ClientTiming,
+    transport_timing: TransportTiming,
 }
 
 /// See the module's documentation.
@@ -71,8 +73,13 @@ impl ScriptedSessions {
     /// Sessions of knowledge bases that answer nothing: every request is
     /// refused, naming its operation and its knowledge base. Each session's
     /// renewal retry draws its jitter from `random`, the system's source
-    /// when it is `None`.
-    pub fn new(random: Option<Arc<Mutex<dyn Rng + Send>>>) -> ScriptedSessions {
+    /// when it is `None`; its client keeps `client_timing`, and its
+    /// transport and the session keep `transport_timing`.
+    pub fn new(
+        random: Option<Arc<Mutex<dyn Rng + Send>>>,
+        client_timing: ClientTiming,
+        transport_timing: TransportTiming,
+    ) -> ScriptedSessions {
         ScriptedSessions::answering(
             |kb_id, operation, _| {
                 Err(format!(
@@ -80,23 +87,31 @@ impl ScriptedSessions {
                 ))
             },
             random,
+            client_timing,
+            transport_timing,
         )
     }
 
     /// Sessions of knowledge bases whose gateways answer as `answer` says,
-    /// each drawing its renewal retry's jitter from `random`.
+    /// each drawing its renewal retry's jitter from `random`, its client
+    /// keeping `client_timing`, and its transport and the session
+    /// `transport_timing`.
     pub fn answering(
         answer: impl Fn(&str, &str, &Map<String, Value>) -> Result<Option<Value>, String>
         + Send
         + Sync
         + 'static,
         random: Option<Arc<Mutex<dyn Rng + Send>>>,
+        client_timing: ClientTiming,
+        transport_timing: TransportTiming,
     ) -> ScriptedSessions {
         ScriptedSessions {
             inner: Arc::new(Inner {
                 answer: Arc::new(answer),
                 scripted: Mutex::new(Scripted::default()),
                 random,
+                client_timing,
+                transport_timing,
             }),
         }
     }
@@ -182,7 +197,7 @@ impl SessionFactory for ScriptedSessions {
         });
         let client = create_test_client(TestClientOptions {
             transport: Some(transport.clone()),
-            ..TestClientOptions::default()
+            ..TestClientOptions::new(self.inner.client_timing)
         })
         .client;
 
@@ -235,7 +250,7 @@ impl SessionFactory for ScriptedSessions {
                 signals.notify_session_ended(reason);
             })),
             random: self.inner.random.clone(),
-            transport_timing: TransportTiming::default(),
+            transport_timing: self.inner.transport_timing.clone(),
         }))
     }
 

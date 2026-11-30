@@ -734,7 +734,7 @@ mod tests {
                 endpoint: KbEndpoint::LocalEndpoint(LocalEndpoint::new("here")),
             },
             kept: Arc::new(MemorySignIn::new()),
-            client: create_test_client(TestClientOptions::default()).client,
+            client: create_test_client(TestClientOptions::new(ClientTiming::default())).client,
             token: watch::channel(None).0,
             refresh: Some(Arc::new(move |_| {
                 asked.fetch_add(1, Ordering::SeqCst);

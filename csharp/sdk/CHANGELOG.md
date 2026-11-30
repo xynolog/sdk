@@ -58,6 +58,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `Xynolog.Testing` builds no timing record of its own: a
+  caller states it, as a real client and session take it.
+  `TestSessionOptions(ClientTiming, TransportTiming, …)` takes both first and
+  requires them, and `TestSessions.CreateTestSessionAsync` requires its
+  options; `new ScriptedSessions(clientTiming, transportTiming, …)` takes
+  both first. Each was the default record.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
