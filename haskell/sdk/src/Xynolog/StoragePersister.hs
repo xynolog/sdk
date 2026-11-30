@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE ScopedTypeVariables #-}
 
 -- | A kept query's cache document, session/stored.json's @cacheDocument@, over
 -- the host's atomic storage. A document larger than @maxStoredBytesCount@ bytes
@@ -13,9 +14,12 @@ import Data.List (sortOn)
 import Data.Map.Strict qualified as Map
 import Data.Scientific (Scientific)
 import Data.Text (Text)
+import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
+import Data.Typeable (Proxy (..), Typeable, typeRep)
 import Xynolog.Internal.Cache qualified as Cache
 import Xynolog.Internal.CacheDocument (CacheDocument (..))
+import Xynolog.Internal.Required qualified as Required
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Timing qualified as Timing
 
@@ -31,12 +35,18 @@ data StoragePersister = StoragePersister
 
 -- | A restored key may need a routing hint from its value. For ordinary keys
 -- pass @\key _ -> parseJSON key@. A document whose structure is not a cache
--- document's keeps nothing; an entry whose key or value does not decode is
--- skipped.
+-- document's keeps nothing. Each stored value is held to the Required table
+-- as its type's shape states it, and its read decoded; an entry whose value
+-- has a fault, or whose key or value does not decode, is skipped. A value
+-- type is a shape of the protocol: a type generated from a component schema,
+-- an id among them, a list of one, or a text, a boolean, an integer or a
+-- number. Any other is refused, by an 'IOError', when the persister is made.
 newStoragePersister ::
-  (ToJSON key, ToJSON value, FromJSON value) =>
+  forall key value.
+  (ToJSON key, ToJSON value, FromJSON value, Typeable value) =>
   StoragePersister -> (Value -> value -> Parser key) -> IO (Cache.CachePersister key value)
 newStoragePersister options decodeKey = do
+  shape <- either (ioError . userError . Text.unpack) pure (Required.shapeOf (typeRep (Proxy :: Proxy value)))
   stamps <- newMVar Map.empty
   let keyId = decodeUtf8 . Lazy.toStrict . Cache.canonical
       entriesOf raw = case eitherDecodeStrict' (encodeUtf8 raw) of
@@ -44,7 +54,8 @@ newStoragePersister options decodeKey = do
         Right (CacheDocument entries) ->
           [ (identity, parsed, key, value, at)
           | (key, value, at) <- entries,
-            Success parsed <- [fromJSON value],
+            Right held <- [Required.readAs shape value],
+            Success parsed <- [fromJSON held],
             Right identity <- [parseEither (decodeKey key) parsed]
           ]
       load = modifyMVar stamps $ \_ -> do

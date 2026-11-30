@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"reflect"
 	"sort"
 	"sync"
 	"time"
@@ -154,8 +155,15 @@ type StoragePersister[K comparable, V any] struct {
 
 var _ CachePersister[string, string] = (*StoragePersister[string, string])(nil)
 
-// NewStoragePersister keeps a cache's values in storage under key.
+// NewStoragePersister keeps a cache's values in storage under key. Each
+// value is held to the Required table as it is loaded, so V is a shape of the
+// protocol (required.IsShape): a type of package api's, a slice of one, or a
+// text, a number or a boolean. Any other V is a fault of the SDK's, which
+// panics.
 func NewStoragePersister[K comparable, V any](storage SessionStorage, key string) *StoragePersister[K, V] {
+	if value := reflect.TypeFor[V](); !required.IsShape(value) {
+		panic(value.String() + " is no shape of the protocol")
+	}
 	return &StoragePersister[K, V]{storage: storage, key: key}
 }
 

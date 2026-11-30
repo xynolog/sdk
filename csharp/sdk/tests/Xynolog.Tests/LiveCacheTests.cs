@@ -457,6 +457,55 @@ public sealed partial class TransportTests
         Assert.Equal("fetched", Assert.IsType<CacheState<ResourceDescriptor>.Ready>(observer.Current).Value.Value.Name);
     }
 
+    [Fact]
+    public void AStoredValueWithAFaultIsSkippedAndTheOneBesideItKept()
+    {
+        var store = new MemoryStorage();
+        store.Set(RegistryStorage.CacheKey("kb-1", KeptPersonKey, "resource"), """
+            {"version":1,"entries":[
+              ["res-1",{"@context":"https://schema.org/","@id":"res-1","name":"faulty","representations":[],"description":null},1000],
+              ["res-2",{"@context":"https://schema.org/","@id":"res-2","name":"kept","representations":[]},1000]]}
+            """);
+        using var storage = new LiveCacheStorage(new CachePersistence(store, "kb-1", KeptPersonKey), TimeProvider.System, () => false);
+        var never = new TaskCompletionSource<ResourceDescriptor>();
+        using var cache = new Cache<ResourceId, ResourceDescriptor>((_, cancellation) => never.Task.WaitAsync(cancellation), null,
+            TimeProvider.System, TimeSpan.Zero, storage.Changed("resource"));
+        storage.Start([storage.Keep("resource", cache, KeptKeys.ByResource<ResourceDescriptor>())], _ => { });
+
+        Assert.Null(cache.Get(ResourceId.Parse("res-1")));
+        Assert.Equal("kept", cache.Get(ResourceId.Parse("res-2"))?.Value.Name);
+    }
+
+    [Theory]
+    [InlineData("""["Person","Place"]""", true)]
+    [InlineData("""["Person",5]""", false)]
+    [InlineData("""["Person",null]""", false)]
+    [InlineData("\"Person\"", false)]
+    public void AStoredListIsHeldItemByItem(string value, bool kept)
+    {
+        var store = new MemoryStorage();
+        store.Set(RegistryStorage.CacheKey("kb-1", KeptPersonKey, "entityTypes"),
+            $$"""{"version":1,"entries":[["_",{{value}},1000]]}""");
+        using var storage = new LiveCacheStorage(new CachePersistence(store, "kb-1", KeptPersonKey), TimeProvider.System, () => false);
+        var never = new TaskCompletionSource<IReadOnlyList<string>>();
+        using var cache = new Cache<bool, IReadOnlyList<string>>((_, cancellation) => never.Task.WaitAsync(cancellation), null,
+            TimeProvider.System, TimeSpan.Zero, storage.Changed("entityTypes"));
+        storage.Start([storage.Keep("entityTypes", cache, KeptKeys.Whole<IReadOnlyList<string>>())], _ => { });
+
+        Assert.Equal(kept, cache.Get(true) is not null);
+    }
+
+    [Fact]
+    public void AValueTypeThatIsNoShapeOfTheProtocolIsRefusedWhenKept()
+    {
+        using var storage = new LiveCacheStorage(new CachePersistence(new MemoryStorage(), "kb-1", KeptPersonKey), TimeProvider.System, () => false);
+        using var cache = new Cache<bool, Dictionary<string, int>>((_, _) => Task.FromResult(new Dictionary<string, int>()), null,
+            TimeProvider.System, TimeSpan.Zero, storage.Changed("entityTypes"));
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => storage.Keep("entityTypes", cache, KeptKeys.Whole<Dictionary<string, int>>()));
+        Assert.Contains("is no shape of the protocol", refusal.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>A storage that runs <see cref="During"/> at its first write after it is set: within a flush, after the
     /// flush has read its gate.</summary>
     private sealed class FlushingStorage(MemoryStorage store) : ISessionStorage
