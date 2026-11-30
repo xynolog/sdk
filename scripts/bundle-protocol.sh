@@ -79,7 +79,7 @@ fi
 echo "Building protocol bundles from pinned revision $revision…"
 RUNTIME="$(detect_container_runtime)"
 run_container_quietly bash "$ROOT/build-tools/ocaml/toolchain-image.sh" "$ROOT/codegen"
-ocaml_dune_cache_options codegen
+ocaml_dune_options codegen
 mkdir -p "$(dirname "$store")"
 staging="$(mktemp -d "$store.XXXXXX")"
 tar_excludes=()
@@ -90,7 +90,7 @@ run_container_quietly "$RUNTIME" run --rm \
   --volume "$ROOT/codegen:/source/codegen:ro" \
   --volume "$ROOT/protocol:/source/protocol:ro" \
   --volume "$staging:/bundles" \
-  --workdir /tmp --memory 4g "${OCAML_DUNE_CACHE_OPTIONS[@]}" \
+  --workdir /tmp --memory 4g "${OCAML_DUNE_OPTIONS[@]}" \
   xynolog-ocaml-toolchain bash -euc '
     mkdir /tmp/sdk
     tar -C /source "$@" -cf - codegen protocol | tar -C /tmp/sdk -xf -

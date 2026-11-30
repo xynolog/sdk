@@ -8,6 +8,11 @@
 # package built later reads that path. So each workspace has a cache of its
 # own, and every container builds a workspace at /tmp/sdk/<its path>. CI
 # caches each directory (.github/actions/restore-ocaml-dune-cache).
+#
+# The cache cannot spare every fetch. Dune 3.24 does not keep menhir's archive
+# in it, the one locked archive that holds symlinks, so every build of a
+# workspace that locks menhir fetches it again, cache or no cache. The
+# containers' curl retries a fetch that fails (scripts/ocaml-toolchain.curlrc).
 
 # ocaml_dune_cache_dir WORKSPACE: the host directory of the dune workspace's
 # cache, WORKSPACE being its path from the checkout's root.
@@ -15,15 +20,17 @@ ocaml_dune_cache_dir() {
   printf '%s\n' "$HOME/.cache/xynolog/ocaml-dune/$1"
 }
 
-# ocaml_dune_cache_options WORKSPACE: set OCAML_DUNE_CACHE_OPTIONS to the
-# options a container that builds the workspace runs with.
-ocaml_dune_cache_options() {
+# ocaml_dune_options WORKSPACE: set OCAML_DUNE_OPTIONS to the options a
+# container that builds the workspace runs with: the workspace's cache, and
+# curl's retries for the fetches dune makes.
+ocaml_dune_options() {
   local cache
   cache="$(ocaml_dune_cache_dir "$1")"
   mkdir -p "$cache"
-  OCAML_DUNE_CACHE_OPTIONS=(
+  OCAML_DUNE_OPTIONS=(
     --volume "$cache:/home/opam/.cache/dune"
     --env DUNE_CACHE=enabled
     --env DUNE_CACHE_STORAGE_MODE=copy
+    --volume "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/ocaml-toolchain.curlrc:/home/opam/.curlrc:ro"
   )
 }
