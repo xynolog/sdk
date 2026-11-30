@@ -348,29 +348,6 @@ and class_ name ~parameters ~bases ~extra ~doc body =
       body = (if body = [] && doc = None then [ P.Pass ] else body);
     }
 
-(* A frozen dataclass, as the SDK's own rows are: built by keyword, never
-   changed, and closed to subclasses. *)
-and dataclass_ name ~parameters ~doc body =
-  P.Class
-    {
-      decorators =
-        [
-          P.Name "final";
-          P.call "dataclass"
-            [
-              P.keyword "frozen" (Name "True");
-              P.keyword "slots" (Name "True");
-              P.keyword "kw_only" (Name "True");
-            ];
-        ];
-      name;
-      params = type_params parameters;
-      bases = [];
-      doc;
-      spacing = P.Packed;
-      body = (if body = [] && doc = None then [ P.Pass ] else body);
-    }
-
 and object_class st name ~parameters (form : T.form) ~doc =
   let members =
     match form with T.Record { members; _ } -> members | _ -> []
@@ -378,7 +355,9 @@ and object_class st name ~parameters (form : T.form) ~doc =
   if st.wire then
     class_ name ~parameters ~bases:[ "WireModel" ] ~extra:(extra form) ~doc
       (fields st name members)
-  else dataclass_ name ~parameters ~doc (fields st name members)
+  else
+    P.frozen_dataclass name ~params:(type_params parameters) ?doc
+      (fields st name members)
 
 (* A schema declared by [name]. *)
 and declaration st name ~parameters (form : T.form)
@@ -616,14 +595,14 @@ let module_ (typing : T.t) =
           @ (if dataclasses then [ P.From ("dataclasses", [ "dataclass" ]) ]
              else [])
           @ [
-             P.From
-               ( "typing",
-                 [ "Annotated"; "Literal" ]
-                 @ if dataclasses then [ "final" ] else [] );
-             P.From ("pydantic", [ "JsonValue"; "Field" ]);
-             P.From ("xynolog.model", [ "WireModel" ]);
-             P.From ("xynolog.identifiers", kinds);
-           ]
+              P.From
+                ( "typing",
+                  [ "Annotated"; "Literal" ]
+                  @ if dataclasses then [ "final" ] else [] );
+              P.From ("pydantic", [ "JsonValue"; "Field" ]);
+              P.From ("xynolog.model", [ "WireModel" ]);
+              P.From ("xynolog.identifiers", kinds);
+            ]
           @
           match T.codes typing with
           | [] -> []
@@ -898,8 +877,10 @@ let locales_text (t : L.t) =
                  "The code of every supported language, in the registry's \
                   order.");
           P.frozen_dataclass "LocaleInfo"
-            "A supported language: its code, what it calls itself, and its \
-             name in English."
+            ~doc:
+              (P.As_is
+                 "A supported language: its code, what it calls itself, and \
+                  its name in English.")
             [
               P.field "code" (P.Name "LocaleCode");
               P.field "native_name" (P.Name "str");
@@ -1078,8 +1059,10 @@ let archivist_text (spec : Spec.t) =
                                  archivist_route_name r.operation.operation_id)
                                operations)))));
           P.frozen_dataclass "ArchivistRoute"
-            "An operation of the Archivist: its method, and its path, a \
-             `{name}` for each parameter, which the caller fills."
+            ~doc:
+              (P.As_is
+                 "An operation of the Archivist: its method, and its path, a \
+                  `{name}` for each parameter, which the caller fills.")
             [ P.field "method" (P.Name "str"); P.field "path" (P.Name "str") ];
         ]
         @ List.map

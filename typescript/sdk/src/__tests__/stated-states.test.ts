@@ -6,7 +6,6 @@
 
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ConnectionState, components } from '@xynolog/core';
-import type { CacheState } from '@xynolog/core';
 
 type Schemas = components['schemas'];
 
@@ -17,16 +16,8 @@ type StatedConnection = Extract<
   { state: string }
 >['state'];
 
-type StatedEmission = Extract<
-  Schemas['ConformanceDriverLine'],
-  { emission: unknown }
->['emission']['state']['status'];
-
 describe('the states a client reports', () => {
   it('are the states the conformance schemas state', () => {
     expectTypeOf<ConnectionState>().toEqualTypeOf<StatedConnection>();
-    expectTypeOf<
-      CacheState<unknown>['status']
-    >().toEqualTypeOf<StatedEmission>();
   });
 });

@@ -103,7 +103,7 @@ let member_types =
 
 let record records n =
   let (r : T.records_item), typed = Table.record n records in
-  P.frozen_dataclass r.name r.docs
+  P.frozen_dataclass r.name ~doc:(P.As_is r.docs)
     (List.map
        (fun (member, (type_, default, doc)) ->
          P.field ~doc ?default (Text.snake member) type_)

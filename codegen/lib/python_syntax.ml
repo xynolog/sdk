@@ -137,10 +137,10 @@ let field ?doc ?default name type_ =
 
 (* A frozen dataclass of [fields], as the SDK's rows are: built by keyword,
    never changed, and closed to subclasses. *)
-let frozen_dataclass name doc fields =
+let frozen_dataclass ?(params = []) ?doc name fields =
   Class
     {
-      params = [];
+      params;
       decorators =
         [
           Name "final";
@@ -153,9 +153,9 @@ let frozen_dataclass name doc fields =
         ];
       name;
       bases = [];
-      doc = Some (As_is doc);
+      doc;
       spacing = Packed;
-      body = fields;
+      body = (if fields = [] && doc = None then [ Pass ] else fields);
     }
 
 let is_word = function

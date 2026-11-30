@@ -250,8 +250,7 @@ let text (spec : Spec.t) =
   let generic name = (typing.find name).parameters <> [] in
   let generics, records = List.partition generic stated_records in
   let named name =
-    if List.mem name generics || (List.mem name unwritten && generic name)
-    then
+    if List.mem name generics || (List.mem name unwritten && generic name) then
       Definitions.refuse "%s is generic, and named with no type arguments" name
     else if List.mem name records then record name
     else if List.mem name unwritten then T.T_name name
@@ -265,7 +264,7 @@ let text (spec : Spec.t) =
       ~params:(type_params ~names d.parameters)
       (declared ~names d)
   in
-  let generics = List.map declare (generics @ unwritten) in
+  let declarations = List.map declare (generics @ unwritten) in
   let schema name =
     let d = typing.find name in
     T.member (key name) (declared ~names d) ~about:(about d.description)
@@ -357,7 +356,7 @@ let text (spec : Spec.t) =
                   (List.map (fun v -> fst (Code_names.named v)) vocabularies)
                   "./error-codes";
               ])
-        @ interfaces @ generics @ aliases names;
+        @ interfaces @ declarations @ aliases names;
     }
 
 (* The launcher's control API as the TypeScript SDK reads it
