@@ -158,8 +158,8 @@ writes:
 - `job-storage`: the stream, subjects, consumer and bucket jobs are kept in,
   from `jobs/storage.json`, with the `JobType` enum and the motivations
   `MarkJobParams` is told apart by, for the TypeScript SDK; and each job
-  type's params schema, from `JobCreateCommand`'s branches, for the Haskell
-  SDK's worker.
+  type's params schema, from `JobCreateCommand`'s branches, for the
+  TypeScript and Haskell SDKs' workers.
 - `limits`: each gateway operation's `x-xynolog-limits` and each component
   property's `maxItems`, from `openapi.json`, for the TypeScript SDK.
 - `client-assertion`: the type and lifetime of the assertion a service
@@ -171,8 +171,8 @@ writes:
 - `retry-rules`: `retry/rules.json`, one of the clients' tables
   (`Roots.client_tables`), as the Go, Rust and Python SDKs carry it: a value
   of its schema's type, `RetryRules`, read from the table's JSON, which each
-  SDK's retry rules ask. The `typescript-types`, `swift-sdk`, `kotlin-sdk`
-  and `haskell-sdk` groups carry it among their other tables, and every
+  SDK's retry rules ask. The `typescript-types`, `swift-sdk`, `kotlin-sdk`,
+  `csharp-sdk` and `haskell-sdk` groups carry it among their other tables, and every
   SDK's types hold `RetryRules` because the clients' tables are typed as the
   services' are.
 - `worker-channels`: each constant of `client/surface.json` that is the

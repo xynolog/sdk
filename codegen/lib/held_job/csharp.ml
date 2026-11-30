@@ -13,7 +13,7 @@ let path = "csharp/sdk/src/Xynolog/Generated/HeldJobRecordMembers.g.cs"
 let held = function "heldJob" -> Some ("IHeldJob", "HeldJob") | _ -> None
 
 let file spec (records : Table.t list) =
-  let typing = Typing.of_spec spec ~tables:(Roots.service_tables spec) in
+  let typing = Typing.of_spec spec ~tables:(Roots.carried_tables spec) in
   let decls (t : Table.t) =
     let interface, class_ = Table.types ~sdk:"C#" held t in
     let said =

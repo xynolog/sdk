@@ -189,7 +189,9 @@ let wire_schemas ids records (models : Models.t) =
     ]
 
 (* The tables the SDK reads as their schemas' types ([Roots.all] roots each
-   one's schema), each named as its type is. *)
+   one's schema), each named as its type is. The client tables
+   ([Roots.client_tables]), whose schemas the models type as they type the
+   services' tables, are read so too. *)
 let typed_tables =
   [
     "client/refresh.json";
@@ -205,7 +207,6 @@ let tables =
   [
     ("Registry", "bus/registry.json");
     ("Timing", "client/timing.json");
-    ("RetryRules", "retry/rules.json");
     ("Log", "bus/log-cases.json");
     ("ClientAssertion", "session/client-assertion-cases.json");
     ("Principals", "principals/cases.json");
@@ -250,14 +251,15 @@ let protocol_tables ~root (spec : Spec.t) =
     (file ~namespace:"Xynolog.Protocol"
        ~from_:
          ("protocol/specs/src: "
-         ^ String.concat ", " (typed_tables @ List.map snd tables)
+         ^ String.concat ", "
+             (typed_tables @ Roots.client_tables @ List.map snd tables)
          ^ " and " ^ Sign_in.Contract.file)
        (generated ^ "ProtocolTables.g.cs")
        [
          static_class "ProtocolTables"
            (List.map
               (Services.table ~modifiers:[ Internal; Static ] ~root)
-              typed_tables
+              (typed_tables @ Roots.client_tables)
            @ List.map
                (fun (name, path) -> constant "string" name (Str (text path)))
                tables
@@ -716,7 +718,7 @@ let models (spec : Spec.t) =
            made
        in
        match
-         ( Typing.of_spec spec ~tables:(Roots.service_tables spec),
+         ( Typing.of_spec spec ~tables:(Roots.carried_tables spec),
            Typing.make
              {
                Definitions.names = bundle.definitions.names @ List.map fst made;

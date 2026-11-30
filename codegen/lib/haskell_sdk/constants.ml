@@ -102,7 +102,6 @@ let modules (spec : Spec.t) =
             module_ ~from_:"session/client-assertion-cases.json"
               "ClientAssertion"
               [
-                text "grantType" assertion.grant_type;
                 text "assertionType" assertion.assertion_type;
                 H.value "lifetimeSeconds" (T_name "Integer")
                   (Int assertion.lifetime_seconds);

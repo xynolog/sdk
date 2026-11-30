@@ -23,6 +23,7 @@ import Data.X509.Memory (readKeyFileFromMemory)
 import Xynolog.ErrorCodes (SignInCode (SignInExchange))
 import Xynolog.Errors (SignInError (..))
 import Xynolog.Internal.Generated.ClientAssertion qualified as Policy
+import Xynolog.Types (ClientSecretFormGrantType (..), clientSecretFormGrantTypeText)
 
 privateKeyFromPem :: Bytes.ByteString -> Either Text PrivateKey
 privateKeyFromPem bytes = case pemParseBS bytes of
@@ -70,4 +71,4 @@ clientAssertion key identity endpoint issued nonce = do
 assertionForm :: PrivateKey -> Text -> Text -> Integer -> Text -> IO [(Text, Text)]
 assertionForm key identity endpoint issued nonce = do
   proof <- clientAssertion key identity endpoint issued nonce
-  pure [("grant_type", Policy.grantType), ("client_assertion_type", Policy.assertionType), ("client_assertion", proof)]
+  pure [("grant_type", clientSecretFormGrantTypeText ClientSecretFormGrantTypeClientCredentials), ("client_assertion_type", Policy.assertionType), ("client_assertion", proof)]
