@@ -175,19 +175,6 @@ pub fn on_the_bus(channel: &str, scope: Option<&str>) -> Vec<KeyValue> {
     attributes
 }
 
-// ── Trace context ────────────────────────────────────────────────────────
-
-/// The active span's trace id, when a span is active: what the bus log's
-/// `trace=` field reads (`xynolog::bus_log::set_trace_id_provider`).
-pub fn active_trace_id() -> Option<String> {
-    let context = Context::current();
-    let span = context.span();
-    let span_context = span.span_context();
-    span_context
-        .is_valid()
-        .then(|| span_context.trace_id().to_string())
-}
-
 fn started(name: String, kind: SpanKind, attributes: Vec<KeyValue>, parent: &Context) -> Context {
     let tracer = global::tracer(SCOPE);
     let span = tracer

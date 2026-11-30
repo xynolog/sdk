@@ -83,9 +83,11 @@ the coming release's, and gathers its changes as they land.
   It sends no `job:start`, hands the job to no one, and claims again
   (Protocol's WORKER-CONTRACT R3). A `yield` job's `annotation_id` is read
   from its `GenerationJobParams`, not from a `context` member by name.
-- **Breaking:** `continued`, `continuing` and `active_trace` are the SDK's
-  own, in `xynolog::trace`, as Go's, Kotlin's and Python's are;
-  `xynolog_telemetry` no longer has them. The `xynolog` crate depends on the
+- **Breaking:** `continued`, `continuing`, `active_trace` and
+  `active_trace_id` are the SDK's own, in `xynolog::trace`, as Go's,
+  Kotlin's and Python's are; `xynolog_telemetry` no longer has them.
+  `bus_log::set_trace_id_provider` is gone: the bus log's `trace=` is the
+  active span's trace without it. The `xynolog` crate depends on the
   OpenTelemetry API (`opentelemetry`, its traces only) for them.
   `FaultyTransport` emits each frame in the trace of the span it was sent
   from, as a wire transport does. The `job:fail` that `Claims` sends

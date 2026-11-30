@@ -47,8 +47,6 @@ An application installs its own OpenTelemetry as the process's, once:
 global::set_text_map_propagator(TraceContextPropagator::new());
 global::set_tracer_provider(tracer_provider);
 global::set_meter_provider(meter_provider.clone());
-// The bus log's `trace=` field is the active span's trace.
-xynolog::bus_log::set_trace_id_provider(xynolog_telemetry::active_trace_id);
 ```
 
 - The application's `opentelemetry` is the version this crate is built with.

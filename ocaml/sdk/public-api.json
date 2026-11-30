@@ -213,7 +213,7 @@
     "lib/records.ml": "d8805975ae32e192e440a2cdd8d5c9ad0bb0d6404df328897d6a62b72c79eb48",
     "lib/records.mli": "0ed6076eba991308f45ab2433fb74b9b04c9e11a5802022060116699b6f4c965",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
-    "lib/refusals.ml": "b4b6618e21e7191cd186fdb36847992a2d6dddcb0e8ada2c42db11caaea9df4b",
+    "lib/refusals.ml": "ff036b40da6d39862eaee1c8e0d2c1e6fcab52df71f4b987331c15bbc85f52c1",
     "lib/registry.ml": "9be59ad430e14fbd4af3ac5a894964a883ea16224d389016e1967cdffaa5562d",
     "lib/registry.mli": "317d4a22f49a4e42f2ae3ddde1e2d30b0fd6186f3c6e3ba6693f28515588191e",
     "lib/registry_facts.ml": "ad2d706c130785002585a0797b2ec8a070790257bd364a85b34f51f839dfcd63",
@@ -42522,11 +42522,6 @@
       "kind": "value",
       "path": "Xynolog.Refusals.of_error",
       "declaration": "val of_error : Xynolog__.Models.decode_error -> Xynolog__.Fault.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Refusals.fault_of",
-      "declaration": "val fault_of :\n  'a Xynolog__.Models.descriptor -> string -> Xynolog__.Fault.t option"
     },
     {
       "kind": "value",

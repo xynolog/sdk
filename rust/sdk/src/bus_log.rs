@@ -5,8 +5,7 @@
 //! with `scope=`, `cid=` and `trace=` each written where there is one.
 //! On stderr, so the log lines on stdout stay one format.
 //!
-//! The trace is the active span's, when a telemetry layer has said how to read
-//! it (`set_trace_id_provider`).
+//! The trace is the active span's, when one is active.
 //!
 //! No line holds a credential. The value of a member whose whole name is one
 //! a credential goes by (`token`, which is what a payload names the token a
@@ -17,8 +16,9 @@ use serde_json::Value;
 use std::io::Write;
 use std::sync::OnceLock;
 
+use crate::trace::active_trace_id;
+
 static ENABLED: OnceLock<bool> = OnceLock::new();
-static TRACE_ID: OnceLock<fn() -> Option<String>> = OnceLock::new();
 
 include!("generated/bus_log_credentials.rs");
 
@@ -68,11 +68,6 @@ fn write(line: String) {
     let _ = writeln!(stderr, "{line}");
 }
 
-/// How to read the active span's trace id, for the `trace=` field.
-pub fn set_trace_id_provider(provider: fn() -> Option<String>) {
-    let _ = TRACE_ID.set(provider);
-}
-
 /// A line about a channel that is not a frame: `[bus <op>] <channel> <note>`.
 pub fn bus_note(op: &str, channel: &str, note: &str) {
     if enabled() {
@@ -118,7 +113,7 @@ pub fn bus_log(
     if let Some(cid) = correlation_id.filter(|c| !c.is_empty()) {
         tag.push_str(&format!(" cid={}", cid.chars().take(8).collect::<String>()));
     }
-    if let Some(trace) = TRACE_ID.get().and_then(|provider| provider()) {
+    if let Some(trace) = active_trace_id() {
         tag.push_str(&format!(
             " trace={}",
             trace.chars().take(8).collect::<String>()

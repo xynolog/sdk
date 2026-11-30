@@ -365,6 +365,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Removed
 
+- `Refusals.fault_of`, which nothing called.
 - `Subscription.timing`, `Subscription.default_timing`, `Http_wire.timing` and
   `Http_wire.default_timing`. `max_reconnect_ms`, `degraded_threshold_ms`,
   `reconnect_debounce_ms` and `emit_timeout_ms` cannot be set: each is
