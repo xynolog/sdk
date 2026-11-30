@@ -668,6 +668,48 @@ let in_process (row : T.in_process_item) () =
             (sign_in ~access:(unexpired 6) ~refresh:"refresh-held" person_key));
   check (row.why ^ ": saved") row.saved (saved_res_1 here)
 
+(* A write the storage refuses leaves what the session keeps working: the
+   save stays owed and the next one makes it, and the session's forget of its
+   sign-in, on a refused renewal, still forgets it and deletes the person's
+   keys. *)
+let refused_write () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let mono, clock = mock_clock () in
+  let values = Hashtbl.create 8 in
+  let table = Table_storage.make values in
+  let refused = ref 0 in
+  let storage =
+    Storage.make ~get:(Storage.get table)
+      ~update:(fun key change ->
+        if key = jo_resource && !refused = 0 then (
+          incr refused;
+          failwith "full")
+        else Storage.update table key change)
+      ()
+  in
+  store_signed_in storage Named (unexpired 1);
+  let gateway = gateway ~sw ~clock ~who_is:(fun _ -> names) in
+  let ((session, client) as made) =
+    session_over ~sw ~clock ~gateway ~issuer:refuses storage
+  in
+  State_units.Session.ready session;
+  let _, release_first = first_name client "res-1" in
+  until ~mono "the write refused" (fun () -> !refused = 1);
+  let _, release_then = first_name client "res-2" in
+  until ~mono "the owed write made" (fun () -> saved_res_1 storage);
+  ignore
+    (State_units.Session.refresh session ~refused:(unexpired 1) ()
+      : string option);
+  check "the sign-in forgotten" true (R.stored_session storage "kb-a" = None);
+  List.iter
+    (fun key ->
+      Alcotest.(check (option string)) key None (Hashtbl.find_opt values key))
+    (keys_of "kb-a" jo.person_key);
+  release_first ();
+  release_then ();
+  finish made
+
 (* ---- resumeFrom ---- *)
 
 let res_1 = Result.get_ok (Identifiers.Resource_id.of_string "res-1")
@@ -776,4 +818,9 @@ let () =
       cases "crossTab" T.table.cross_tab cross_tab (fun row -> row.why);
       cases "inProcess" T.table.in_process in_process (fun row -> row.why);
       cases "resumeFrom" T.table.resume_from resume_from (fun row -> row.why);
+      ( "refused write",
+        [
+          Alcotest.test_case "leaves the keeping and its forget working" `Quick
+            refused_write;
+        ] );
     ]

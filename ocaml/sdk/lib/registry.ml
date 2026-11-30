@@ -611,9 +611,21 @@ type keeping = {
   mutable attached : bool;
 }
 
+(* A storage's refusal is said by raising, and is retried later: it is
+   raised outside [lock], since a raise inside it disables it for good. *)
+let holding keeping f =
+  match
+    Eio.Mutex.use_rw ~protect:true keeping.lock (fun () ->
+        match f () with
+        | made -> Ok made
+        | exception failure -> Error (failure, Printexc.get_raw_backtrace ()))
+  with
+  | Ok made -> made
+  | Error (failure, trace) -> Printexc.raise_with_backtrace failure trace
+
 let while_named storage kept keeping ~person_key =
   let update key change =
-    Eio.Mutex.use_rw ~protect:true keeping.lock (fun () ->
+    holding keeping (fun () ->
         if not keeping.stopped then
           match kept.held () with
           | Some { person_key = Some named; _ } when named = person_key ->
@@ -642,10 +654,7 @@ let http_session_factory ~sw ~clock ~client_timing ~transport_timing ~http ~call
           let keeping =
             { lock = Eio.Mutex.create (); stopped = false; attached = false }
           in
-          let stop () =
-            Eio.Mutex.use_rw ~protect:true keeping.lock (fun () ->
-                keeping.stopped <- true)
-          in
+          let stop () = holding keeping (fun () -> keeping.stopped <- true) in
           (* The session's own forget of its sign-in, its expiry or its
              refusal, stops what its client keeps first: a write that passed
              its check lands before what was kept of the person is deleted,
@@ -669,7 +678,7 @@ let http_session_factory ~sw ~clock ~client_timing ~transport_timing ~http ~call
               ~on_event:ignore ()
           in
           let attach person_key =
-            Eio.Mutex.use_rw ~protect:true keeping.lock (fun () ->
+            holding keeping (fun () ->
                 if not (keeping.stopped || keeping.attached) then (
                   keeping.attached <- true;
                   client.Client_record.keep
