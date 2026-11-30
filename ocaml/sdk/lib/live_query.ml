@@ -12,8 +12,7 @@ type 'value entry = {
   mutable state : 'value Records.Cache_state.t;
   mutable observers : 'value observer list;
   mutable release : unit -> unit;
-  mutable in_flight :
-    ('value, Error_codes.Request_failure_code.t) result Promise.t option;
+  mutable in_flight : ('value, Request_failure.t) result Promise.t option;
   mutable patches : ('value -> 'value) list;
   mutable invalidated : bool;
   mutable trailing : bool ref option;
@@ -23,7 +22,7 @@ type ('key, 'value) t = {
   sw : Switch.t;
   clock : Clock.t;
   window_ms : int;
-  load : 'key -> ('value, Error_codes.Request_failure_code.t) result;
+  load : 'key -> ('value, Request_failure.t) result;
   hold : 'key -> unit -> unit;
   restore : 'key -> 'value option;
   save : 'key -> 'value option -> unit;
@@ -47,6 +46,9 @@ let make ~window_ms ~sw ~clock ~load ?(restore = fun _ -> None)
     stopped;
     stop;
   }
+
+(* What a fetch of a cache that is closed fails with. *)
+let closed = Request_outcome.of_error Subscription.Transport_closed
 
 let entry t key =
   match Hashtbl.find_opt t.entries key with
@@ -103,9 +105,10 @@ let rec fetch ?(force = false) ?(retry = true) t key entry =
             Fiber.first
               (fun () ->
                 match t.load key with
-                | Error code
+                | Error (failure : Request_failure.t)
                   when retry
-                       && code <> `Bus_request Error_codes.Bus_request.Closed
+                       && failure.code
+                          <> `Bus_request Error_codes.Bus_request.Closed
                        && current () ->
                     (* The patches kept with the failed ask go with it; the
                        retry is asked after their events (B13b). *)
@@ -114,7 +117,7 @@ let rec fetch ?(force = false) ?(retry = true) t key entry =
                 | result -> result)
               (fun () ->
                 Promise.await t.stopped;
-                Error (`Bus_request Error_codes.Bus_request.Closed))
+                Error closed)
           in
           let result =
             if Promise.is_resolved t.stopped || not (current ()) then result
@@ -169,8 +172,7 @@ let observe t key ~on_state ~on_close =
         entry.release <- Fun.id)
 
 let fresh t key =
-  if Promise.is_resolved t.stopped then
-    Error (`Bus_request Error_codes.Bus_request.Closed)
+  if Promise.is_resolved t.stopped then Error closed
   else Promise.await (fetch ~retry:false t key (entry t key))
 
 let refetch_held t key =
@@ -370,7 +372,13 @@ let refetch t ~on ~payload =
               in
               if applies then (
                 if List.mem query removes then
-                  remove t key (`Bus_request Error_codes.Bus_request.Not_found);
+                  remove t key
+                    {
+                      code = `Bus_request Error_codes.Bus_request.Not_found;
+                      message = "What " ^ query ^ " holds was removed.";
+                      status = None;
+                      cause = None;
+                    };
                 (if List.mem query writes then
                    let value = at carries payload in
                    if query = Live_facts.Query.annotation then set t key value

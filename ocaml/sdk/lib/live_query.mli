@@ -2,11 +2,14 @@
 
 type ('key, 'value) t
 
+val closed : Request_failure.t
+(** What a fetch of a cache that is closed fails with. *)
+
 val make :
   window_ms:int ->
   sw:Eio.Switch.t ->
   clock:Clock.t ->
-  load:('key -> ('value, Error_codes.Request_failure_code.t) result) ->
+  load:('key -> ('value, Request_failure.t) result) ->
   ?restore:('key -> 'value option) ->
   ?save:('key -> 'value option -> unit) ->
   hold:('key -> unit -> unit) ->
@@ -21,11 +24,7 @@ val observe :
   unit ->
   unit
 
-val fresh :
-  ('key, 'value) t ->
-  'key ->
-  ('value, Error_codes.Request_failure_code.t) result
-
+val fresh : ('key, 'value) t -> 'key -> ('value, Request_failure.t) result
 val invalidate : ('key, 'value) t -> 'key -> unit
 
 type key = string * string option * string option
@@ -42,10 +41,7 @@ val keys : ('key, 'value) t -> 'key list
 val in_flight : ('key, 'value) t -> bool
 val invalidate_all : ('key, 'value) t -> unit
 val set : ('key, 'value) t -> 'key -> 'value -> unit
-
-val remove :
-  ('key, 'value) t -> 'key -> Error_codes.Request_failure_code.t -> unit
-
+val remove : ('key, 'value) t -> 'key -> Request_failure.t -> unit
 val patch : ('key, 'value) t -> 'key -> ('value -> 'value) -> unit
 
 val quiet : (key, 'value) t -> kept:(string -> bool) -> bool

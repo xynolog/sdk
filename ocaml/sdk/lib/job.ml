@@ -21,7 +21,7 @@ let poll_until_complete client ?(every_ms = Client_timing.job_poll_ms)
     |> Option.value ~default:Mtime.max_stamp
   in
   let deadline = after (Clock.monotonic_now clock) within_ms in
-  let timeout = Error (Request_failure.of_error Subscription.Timeout) in
+  let timeout = Error (Request_outcome.of_error Subscription.Timeout) in
   let rec poll () =
     if Mtime.compare (Clock.monotonic_now clock) deadline >= 0 then timeout
     else
