@@ -8,17 +8,12 @@ secret is sent. The assertion's shape is `protocol/specs/src/session/client-asse
 import base64
 import json
 from collections.abc import Mapping
-from typing import Final
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey, RSAPublicKey
 
-JWT_BEARER: Final = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
-"""The grant's `client_assertion_type` for an assertion that is a JWT."""
-
-LIFETIME_SECONDS: Final = 60
-"""How long after it is made an assertion is good for."""
+from xynolog.http._client_assertion_facts import LIFETIME_SECONDS
 
 
 def _base64url(data: bytes) -> str:

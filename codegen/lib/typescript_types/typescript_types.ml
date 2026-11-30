@@ -218,11 +218,10 @@ let record name = T.T_index (T_name "records", T_str name)
    schema only such tables reach. *)
 let table name = T.T_index (T_name "tables", T_str name)
 
-(* The tables the SDK carries as values (Table_modules.tables): the services'
-   (Roots.service_tables) and the retry rules. Each table's schema is a
-   record, named as its file is ([Places.schema_of]). *)
+(* The tables the SDK carries as values ([Roots.carried_tables]). Each
+   table's schema is a record, named as its file is ([Places.schema_of]). *)
 let text (spec : Spec.t) =
-  let tables = Table_modules.tables spec in
+  let tables = Roots.carried_tables spec in
   let typing = Typing.of_spec spec ~tables in
   let components = typing.gateway in
   let records =

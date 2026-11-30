@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.future.await
+import xynolog.Tables
 import xynolog.errors.XynologError
 import xynolog.telemetry.futureOf
 import xynolog.types.RetryBudget
@@ -38,10 +39,7 @@ public class RetryRule internal constructor(
  * the statuses that say "up, but not now". A 500 is not among them: replaying
  * it re-runs whatever broke it.
  */
-public val BOOT: RetryRule = RetryRule("boot") { it.status in setOf(429, 503, 504) }
-
-// Repeating these cannot cause a second effect upstream (RFC 9110 §9.2.2).
-private val idempotent = setOf("GET", "HEAD", "PUT", "DELETE", "OPTIONS", "TRACE")
+public val BOOT: RetryRule = RetryRule("boot") { it.status?.toLong() in Tables.RETRY_RULES.boot.statuses }
 
 /**
  * An HTTP client's request: a retryable status, when a repeat cannot cause a
@@ -50,7 +48,8 @@ private val idempotent = setOf("GET", "HEAD", "PUT", "DELETE", "OPTIONS", "TRACE
  * 502 may already have been processed.
  */
 public val TRANSPORT: RetryRule = RetryRule("transport") {
-    it.status != null && (it.keyed || it.method?.uppercase() in idempotent) && it.status in setOf(408, 413, 429, 500, 502, 503, 504)
+    val rule = Tables.RETRY_RULES.transport
+    it.status != null && (it.keyed || it.method?.uppercase() in rule.idempotentMethods) && it.status.toLong() in rule.statuses
 }
 
 /**
@@ -58,7 +57,10 @@ public val TRANSPORT: RetryRule = RetryRule("transport") {
  * absence never is: no answer, or one saying "not now", is transient; a
  * refused grant, and any fault this rule does not name, is final.
  */
-public val REFRESH: RetryRule = RetryRule("refresh") { it.status == null || it.status == 408 || it.status == 429 || it.status >= 500 }
+public val REFRESH: RetryRule = RetryRule("refresh") {
+    val rule = Tables.RETRY_RULES.refresh
+    if (it.status == null) rule.noResponse else it.status.toLong() in rule.statuses || it.status >= rule.statusFrom
+}
 
 /** Every rule this SDK keeps, by its name in the table. */
 public val RETRY_RULES: Map<String, RetryRule> = listOf(BOOT, REFRESH, TRANSPORT).associateBy { it.name }

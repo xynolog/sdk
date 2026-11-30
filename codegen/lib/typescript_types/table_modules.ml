@@ -15,9 +15,6 @@ let retry_path = "typescript/core/src/retry-sets.ts"
 let elements = "librarian/elements"
 let elements_path = "typescript/core/src/librarian-elements.ts"
 let archivist_path = "typescript/core/src/archivist-http.ts"
-
-(* Every table whose schema types.ts declares in [tables] for this writer. *)
-let tables spec = Roots.service_tables spec @ [ retry_table ]
 let refusal file message = { Decode.file; pointer = ""; message }
 
 (* [service-environment/variables.json] is [SERVICE_ENVIRONMENT_VARIABLES]. *)

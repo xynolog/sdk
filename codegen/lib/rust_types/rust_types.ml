@@ -19,7 +19,7 @@ let table_type table = Definitions.stem (Places.schema_of table)
 
 let items (spec : Spec.t) =
   Generate.items
-    (Typing.of_spec spec ~tables:(Roots.service_tables spec))
+    (Typing.of_spec spec ~tables:(Roots.carried_tables spec))
     ~accessors
 
 let types (spec : Spec.t) =
@@ -88,44 +88,48 @@ let ascii_json text =
    names [types] and serde_json's [Error]): each table's text as protocol/specs/src holds it, read as its schema's type by
    a function named as the type is, and every table by its file, read
    through its type as a JSON value. *)
+let text_constant table = Text.upper_snake (table_type table) ^ "_TEXT"
+let reader table = Text.snake (table_type table)
+let error = R.named "Error"
+
+(* A table's text as protocol/specs/src holds it, and a function of [vis]
+   named as the table's type is that reads the text as that type of
+   [types], or serde_json's [Error]: the module that includes it names
+   both. *)
+let read ~root ~vis table =
+  let ty = table_type table in
+  [
+    R.Const
+      {
+        doc = [];
+        attrs = [];
+        vis = Private;
+        name = text_constant table;
+        ty = R.str_ty;
+        value =
+          R.Str
+            (ascii_json
+               (Yojson.Safe.to_string
+                  (Yojson.Safe.from_file
+                     (Filename.concat root ("protocol/specs/src/" ^ table)))));
+      };
+    R.Blank;
+    R.Fn
+      (R.fn_
+         ~doc:[ "protocol/specs/src/" ^ table ^ ", read as `" ^ ty ^ "`." ]
+         ~vis
+         ~ret:(R.named ~args:[ R.Named ([ "types"; ty ], []); error ] "Result")
+         (reader table)
+         [
+           R.Tail
+             (R.Call (R.p "serde_json::from_str", [ R.p (text_constant table) ]));
+         ]);
+    R.Blank;
+  ]
+
 let service_tables ~root (spec : Spec.t) =
   let tables = Roots.service_tables spec in
-  let text_constant table = Text.upper_snake (table_type table) in
-  let reader table = Text.snake (table_type table) in
-  let error = R.named "Error" in
-  let read table =
-    let ty = table_type table in
-    [
-      R.Const
-        {
-          doc = [];
-          attrs = [];
-          vis = Private;
-          name = text_constant table;
-          ty = R.str_ty;
-          value =
-            R.Str
-              (ascii_json
-                 (Yojson.Safe.to_string
-                    (Yojson.Safe.from_file
-                       (Filename.concat root ("protocol/specs/src/" ^ table)))));
-        };
-      R.Blank;
-      R.Fn
-        (R.fn_
-           ~doc:[ "protocol/specs/src/" ^ table ^ ", read as `" ^ ty ^ "`." ]
-           ~vis:Pub
-           ~ret:
-             (R.named ~args:[ R.Named ([ "types"; ty ], []); error ] "Result")
-           (reader table)
-           [
-             R.Tail
-               (R.Call
-                  (R.p "serde_json::from_str", [ R.p (text_constant table) ]));
-           ]);
-      R.Blank;
-    ]
-  in
+  let read = read ~root ~vis:Pub in
   {
     Output.path = "rust/sdk/src/generated/service_tables.rs";
     text =

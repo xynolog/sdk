@@ -242,6 +242,9 @@ the coming release's, and gathers its changes as they land.
 - `XynologClient.fromHttp`, `sessionFromKept` and `HttpSessionFactory` take
   `clientTiming:` and `transportTiming:`, what the client and the transport of
   each keep.
+- The client assertion's type and lifetime, which a service token's
+  assertion carries, are generated from Protocol's
+  `session/client-assertion-cases.json`. Their values are unchanged.
 
 ### Fixed
 

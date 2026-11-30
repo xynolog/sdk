@@ -259,6 +259,10 @@ the coming release's, and gathers its changes as they land.
   client and the transport of each session they build keep.
 - `subscribeDiscovery`'s `intervalMs` and `HoverDwell`'s `delayMs` may be left
   out, and are then the table's `discoveryIntervalMs` and `hoverDelayMs`.
+- `BOOT`, `TRANSPORT` and `REFRESH` read Protocol's `retry/rules.json`,
+  which `xynolog.Tables.RETRY_RULES` carries as the generated
+  `xynolog.types.RetryRules`, where each restated the table's statuses and
+  methods.
 
 ### Removed
 

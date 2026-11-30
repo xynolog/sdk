@@ -13,14 +13,8 @@
  */
 
 import { base64url } from './base64url';
+import { LIFETIME_SECONDS } from './client-assertion-facts';
 import { sha256 } from './sha256';
-
-/** The grant's `client_assertion_type` for an assertion that is a JWT. */
-export const JWT_BEARER =
-  'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
-
-/** How long after it is made an assertion is good for. */
-export const LIFETIME_SECONDS = 60;
 
 /** An RSA key's public members as a JWK states them: base64url, unpadded, of the unsigned big-endian bytes. */
 export interface RsaPublicMembers {

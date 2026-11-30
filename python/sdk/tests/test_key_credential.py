@@ -23,7 +23,8 @@ from tokens import token
 
 from xynolog.errors import SignInError
 from xynolog.http import KeyCredential, NotAnRsaKey, ServiceToken, UnreadableKey, private_key_from_pem
-from xynolog.http._client_assertion import JWT_BEARER, LIFETIME_SECONDS, thumbprint
+from xynolog.http._client_assertion import thumbprint
+from xynolog.http._client_assertion_facts import JWT_BEARER, LIFETIME_SECONDS
 
 _JSON = TypeAdapter[JsonValue](JsonValue)
 TABLE = read(SPEC / "session/client-assertion-cases.json")

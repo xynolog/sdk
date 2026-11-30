@@ -9,9 +9,7 @@
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::Value;
-use xynolog_http_transport::client_assertion::{
-    JWT_BEARER, LIFETIME_SECONDS, claims, header, thumbprint,
-};
+use xynolog_http_transport::client_assertion::{claims, header, thumbprint};
 
 fn table() -> Value {
     serde_json::from_str(include_str!(
@@ -77,12 +75,4 @@ fn an_assertion_carries_the_header_and_claims_the_table_states() {
         );
         assert_eq!(stated, case["claims"], "{}", case["why"]);
     }
-}
-
-#[test]
-fn an_assertion_is_of_the_tables_type_and_lives_as_long_as_it_says() {
-    // The form a grant posts is held where a grant is made, in sign_in.rs.
-    let table = table();
-    assert_eq!(table["assertionType"], JWT_BEARER);
-    assert_eq!(table["lifetimeSeconds"], LIFETIME_SECONDS);
 }

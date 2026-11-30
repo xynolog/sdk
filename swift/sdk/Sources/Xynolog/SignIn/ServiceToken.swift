@@ -34,7 +34,8 @@ func assertionClaims(clientId: String, tokenEndpoint: String, issuedAt: Int, jti
 {
   [
     "iss": .string(clientId), "sub": .string(clientId), "aud": .string(tokenEndpoint),
-    "iat": .number(Double(issuedAt)), "exp": .number(Double(issuedAt + 60)), "jti": .string(jti),
+    "iat": .number(Double(issuedAt)),
+    "exp": .number(Double(issuedAt + clientAssertionLifetimeSeconds)), "jti": .string(jti),
   ]
 }
 func clientAssertion(
@@ -56,7 +57,7 @@ func clientProof(_ credential: Credential, endpoint: String) throws -> [(String,
   case .key(_, let clientId, let key):
     return [
       ("grant_type", "client_credentials"),
-      ("client_assertion_type", "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"),
+      ("client_assertion_type", clientAssertionType),
       (
         "client_assertion",
         try clientAssertion(

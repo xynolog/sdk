@@ -11,12 +11,8 @@
 import { generateKeyPairSync, verify, type KeyObject } from 'node:crypto';
 import util from 'node:util';
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import {
-  JWT_BEARER,
-  LIFETIME_SECONDS,
-  privateKeyFromPem,
-  thumbprint,
-} from '../client-assertion';
+import { privateKeyFromPem, thumbprint } from '../client-assertion';
+import { JWT_BEARER, LIFETIME_SECONDS } from '../client-assertion-facts';
 import { ServiceToken, type KeyCredential } from '../service-account';
 import { SignInError } from '../sign-in-error';
 import { isObject } from '../type-guards';

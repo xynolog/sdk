@@ -10,8 +10,6 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-  JWT_BEARER,
-  LIFETIME_SECONDS,
   assertionClaims,
   assertionHeader,
   thumbprint,
@@ -52,11 +50,5 @@ describe("a service account's assertion (protocol/specs/src/session/client-asser
         ).toEqual(claims);
       });
     }
-  });
-
-  it("an assertion is of the table's type and lives as long as it says", () => {
-    // The form a grant posts is held where a grant is made, in key-credential.test.ts.
-    expect(JWT_BEARER).toBe(table.assertionType);
-    expect(LIFETIME_SECONDS).toBe(table.lifetimeSeconds);
   });
 });
