@@ -26,6 +26,12 @@ import xynolog.identifiers.ResourceId
 import xynolog.transport.Frame
 import xynolog.transport.Refused
 import xynolog.transport.ResourceHold
+import xynolog.types.ConformanceDriverLineErrorStream
+import xynolog.types.ConformanceDriverLineFrame
+import xynolog.types.ConformanceDriverLineFrameFrame
+import xynolog.types.ConformanceDriverLineProgress
+import xynolog.types.ConformanceDriverLineProgressProgress
+import xynolog.types.ConformanceDriverLineState
 import xynolog.types.ConnectionState
 import xynolog.types.PutBinaryRequest
 import xynolog.types.UploadProgressProgress
@@ -77,7 +83,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             if (reported == state) return
             reported = state
         }
-        Say.line(Say.of("state" to JsonPrimitive(state.value)))
+        Say.line(ConformanceDriverLineState(state.value))
     }
 
     override suspend fun run(id: Long, op: String, args: JsonObject): JsonElement = when (op) {
@@ -128,7 +134,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         val failures = transport.failures()
         synchronized(this) { client = Client(token, transport, HttpContentTransport(transport)) }
         reporters += reporting.launch { transport.state.collect { report(it) } }
-        reporters += reporting.launch { failures.collect { Say.line(Say.of("error" to failure(it))) } }
+        reporters += reporting.launch { failures.collect { Say.line(ConformanceDriverLineErrorStream(failure(it))) } }
         return JsonNull
     }
 
@@ -146,10 +152,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
                         exitProcess(1)
                     }
                 }
-                val line = mutableMapOf<String, JsonElement>("channel" to JsonPrimitive(channel), "payload" to frame.payload)
-                frame.correlationId?.let { line["correlationId"] = JsonPrimitive(it) }
-                frame.scope?.let { line["scope"] = JsonPrimitive(it.value) }
-                Say.line(Say.of("frame" to JsonObject(line)))
+                Say.line(ConformanceDriverLineFrame(ConformanceDriverLineFrameFrame(channel, frame.payload, frame.correlationId, frame.scope)))
             }
         }
         return JsonNull
@@ -158,7 +161,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
     private suspend fun emit(args: JsonObject): JsonElement {
         val scope = args.optionalText("scope")?.let { resource(it, "scope") }
         val subscribers = current().transport.emit(args.text("channel"), args.obj("payload"), scope, args.optionalText("correlationId"))
-        return if (subscribers == null) JsonObject(emptyMap()) else Say.of("subscribers" to JsonPrimitive(subscribers))
+        return if (subscribers == null) JsonObject(emptyMap()) else JsonObject(mapOf("subscribers" to JsonPrimitive(subscribers)))
     }
 
     private suspend fun request(args: JsonObject): JsonElement {
@@ -166,7 +169,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         val operation = OPERATIONS[name] ?: throw Misuse("$name is not an operation of the registry")
         val result = request(current().transport, operation, args.obj("payload"), args.count("timeoutMs"))
         val response = result["response"]
-        return if (response == null) JsonObject(emptyMap()) else Say.of("response" to response)
+        return if (response == null) JsonObject(emptyMap()) else JsonObject(mapOf("response" to response))
     }
 
     private suspend fun put(id: Long, args: JsonObject, reporting: Boolean): JsonElement {
@@ -194,12 +197,11 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
                 upload.progress.collect { progress ->
                     // The driver protocol reports the bytes sent: the upload's start and its end are its answer's.
                     if (progress is UploadProgressProgress) {
-                        val report = listOfNotNull("upload" to JsonPrimitive(id), "bytesUploaded" to JsonPrimitive(progress.bytesUploaded), progress.totalBytes?.let { "totalBytes" to JsonPrimitive(it) })
-                        Say.line(Say.of("progress" to JsonObject(report.toMap())))
+                        Say.line(ConformanceDriverLineProgress(ConformanceDriverLineProgressProgress(id, progress.bytesUploaded, progress.totalBytes)))
                     }
                 }
             }
-            return Say.of("resourceId" to JsonPrimitive(upload.await().resourceId.value))
+            return JsonObject(mapOf("resourceId" to JsonPrimitive(upload.await().resourceId.value)))
         } finally {
             // An upload its caller gave up is closed with it.
             upload.close()
@@ -217,7 +219,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             val content = current().content.getBinary(id)
             content.contentType to content.data
         }
-        return Say.of("contentType" to JsonPrimitive(contentType), "bytes" to JsonPrimitive(Base64.getEncoder().encodeToString(bytes)))
+        return JsonObject(mapOf("contentType" to JsonPrimitive(contentType), "bytes" to JsonPrimitive(Base64.getEncoder().encodeToString(bytes))))
     }
 
     override fun finish() {

@@ -4,14 +4,9 @@
 type 'schema t = Yojson.Raw.t
 type 'schema descriptor = string
 
-type fault = Schema_codec.fault = {
-  member : string;
-  reason : Enums.Frame_refusal_reason.t;
-}
-
 type decode_error = Schema_codec.error =
   | Invalid_json of string
-  | Invalid_payload of fault
+  | Invalid_payload of Fault.t
 
 let decode name = Schema_codec.decode (Schema_shape.reference name)
 let encode value = Yojson.Raw.to_string value

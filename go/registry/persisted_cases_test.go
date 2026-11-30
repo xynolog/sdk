@@ -1,9 +1,3 @@
-//go:build go1.27
-
-// Built by Go 1.27 and later only: rows of it run on bubbledStage, whose
-// network is httptest.NewTestServer's, which is new in 1.27, while the module
-// admits 1.26.
-
 package registry_test
 
 // protocol/specs/src/session/persisted-cases.json: what a client keeps of one

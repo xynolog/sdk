@@ -72,14 +72,13 @@ let on_frame t event =
   | Ok (Wire_stream.Frame { route; payload = Ok value; _ })
     when job_channel route.channel ->
       dispatch route.channel (Ok (Yojson.Safe.from_string (B.encode value)))
-  | Error { route = Some route; member; reason } when job_channel route.channel
-    ->
-      dispatch route.channel
+  | Error (Wire_stream.Refused refusal) when job_channel refusal.channel ->
+      dispatch refusal.channel
         (Error
            {
-             Records.Job_event_refused_data.channel = route.channel;
-             member;
-             reason;
+             Records.Job_event_refused_data.channel = refusal.channel;
+             member = refusal.member;
+             reason = refusal.reason;
            })
   | _ -> ()
 

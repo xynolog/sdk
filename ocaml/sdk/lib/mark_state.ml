@@ -96,8 +96,7 @@ let make client ~resource =
                     Client.request client operation payload
                     |> Result.map_error (fun _ ->
                         "Annotation submission failed")
-              with Http_wire.Failed failure ->
-                Error (Error_codes.Transport.code failure.code)
+              with Http_wire.Failed failure -> Error failure.message
             in
             if current () then
               match result with

@@ -56,7 +56,7 @@ func clientProof(_ credential: Credential, endpoint: String) throws -> [(String,
     return clientSecretForm(clientId: clientId, clientSecret: secret)
   case .key(_, let clientId, let key):
     return [
-      ("grant_type", "client_credentials"),
+      ("grant_type", ClientSecretFormGrantType.clientCredentials.rawValue),
       ("client_assertion_type", clientAssertionType),
       (
         "client_assertion",

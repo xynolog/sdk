@@ -27,6 +27,14 @@ val record : ((string * Yojson.Raw.t) list -> 'a) -> Yojson.Raw.t -> 'a
 val map : (Yojson.Raw.t -> 'a) -> Yojson.Raw.t -> (string * 'a) list
 (** An object of members each of whose values [read] reads, by name. *)
 
+val enum_map :
+  (string -> 'key option) ->
+  (Yojson.Raw.t -> 'a) ->
+  Yojson.Raw.t ->
+  ('key * 'a) list
+(** An object of members each of whose values [read] reads, by the enum's value
+    its name is. *)
+
 val tabled : (Yojson.Safe.t -> ('a, 'error) result) -> Yojson.Raw.t -> 'a
 (** A table record, which its own reader reads. *)
 
@@ -51,6 +59,10 @@ val json_list : ('a -> Yojson.Raw.t) -> 'a list -> Yojson.Raw.t
 val json_nullable : ('a -> Yojson.Raw.t) -> 'a option -> Yojson.Raw.t
 val json_raw : Yojson.Raw.t -> Yojson.Raw.t
 val json_map : ('a -> Yojson.Raw.t) -> (string * 'a) list -> Yojson.Raw.t
+
+val json_enum_map :
+  ('key -> string) -> ('a -> Yojson.Raw.t) -> ('key * 'a) list -> Yojson.Raw.t
+
 val json_tabled : ('a -> Yojson.Safe.t) -> 'a -> Yojson.Raw.t
 val present : ('a -> Yojson.Raw.t) -> 'a Types.presence -> Yojson.Raw.t option
 

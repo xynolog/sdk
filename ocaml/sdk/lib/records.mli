@@ -10,7 +10,7 @@ module Pending_authorization_issuer : sig
     revocation : string option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -21,7 +21,7 @@ module Job_event_refused_data : sig
     reason : Enums.Frame_refusal_reason.t;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -31,14 +31,14 @@ module Connection_identity : sig
     description : [ `KbDescription ] Models.t;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Expected : sig
   type t = { did : string; name : string option }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -48,7 +48,7 @@ module Kb_read_verdict : sig
     | Conflict of { observed_did : string; observed_name : string }
     | NoVerdict
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -58,7 +58,7 @@ module Tab_check : sig
     | Ready of { name : string; media_type : string option }
     | Unknown
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -72,14 +72,14 @@ module Stored_session : sig
     person_key : string option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Last_event_ids : sig
   type t = (string * string) list
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -92,7 +92,7 @@ module Begin_authorization_options : sig
     expected_name : string option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -116,14 +116,14 @@ module Claim_options : sig
     mark_commit_timeout_ms : int option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Claim_refusal : sig
   type t = { code : Error_codes.Bus_request.t option; message : string }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -135,7 +135,7 @@ module Create_from_token_options : sig
     archive_original : bool option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -147,7 +147,7 @@ module Device_code : sig
     expires_in : int;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -157,21 +157,21 @@ module Discovery_absent : sig
     diagnostic : string option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Discovery_managed : sig
   type t = { kbs : [ `DiscoveredKB ] Models.t list }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Discovery_unchanged : sig
   type t = unit
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -182,7 +182,7 @@ module Engine_with_limits : sig
     limits : [ `InferenceLimits ] Models.t option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -192,14 +192,7 @@ module Envelope : sig
     scope : Identifiers.Resource_id.t option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
-  val to_json : t -> Yojson.Safe.t
-end
-
-module Fault : sig
-  type t = { member : string; reason : Enums.Frame_refusal_reason.t }
-
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -213,7 +206,7 @@ module Frame_refusal : sig
     correlation_id : string option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -226,7 +219,7 @@ module Gather_resource_options : sig
     exclude_entity_types : string list option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -242,7 +235,7 @@ module Held_job_record : sig
     max_retries : int;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -256,14 +249,14 @@ module Held_job_stall : sig
     threshold_ms : int;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Issued_tokens : sig
   type t = { access : string; refresh : string }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -273,7 +266,7 @@ module Job_checkpoint : sig
     unit_cursors : (string * [ `UnitCursor ] Models.t) list option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -284,14 +277,14 @@ module Job_failure : sig
     failure_class : Enums.Failure_class.t option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Job_poll_options : sig
   type t = { every_ms : int option; within_ms : int option }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -301,28 +294,28 @@ module Job_reached : sig
     unit_cursors : (string * [ `UnitCursor ] Models.t) list option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Kb_identity_conflict : sig
   type t = { expected_did : string; observed_did : string }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Match_search_options : sig
   type t = { limit : int option; use_semantic_scoring : bool option }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Pdf_coordinate : sig
   type t = { page : int; x : float; y : float; width : float; height : float }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -332,14 +325,14 @@ module Pending_annotation : sig
     motivation : Enums.Motivation.t;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Permission_denied : sig
   type t = { detail : string option }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -361,14 +354,14 @@ module Put_binary_request : sig
     archive_original : bool option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Quoted_text : sig
   type t = { exact : string; prefix : string option; suffix : string option }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -404,14 +397,14 @@ module Reconciled_span : sig
         match_quality : Enums.Match_quality.t;
       }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Resource_representation : sig
   type t = { data : string; content_type : string }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -423,7 +416,7 @@ module Resource_search_filters : sig
     limit : int option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -431,9 +424,9 @@ module Search_state : sig
   type 'r t = { results : 'r list; is_searching : bool }
 
   val of_json :
-    (Yojson.Safe.t -> ('r, Models.fault) result) ->
+    (Yojson.Safe.t -> ('r, Fault.t) result) ->
     Yojson.Safe.t ->
-    ('r t, Models.fault) result
+    ('r t, Fault.t) result
 
   val to_json : ('r -> Yojson.Safe.t) -> 'r t -> Yojson.Safe.t
 end
@@ -441,7 +434,7 @@ end
 module Session_ended : sig
   type t = { reason : Enums.Session_end_reason.t }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -454,14 +447,14 @@ module Text_span : sig
     suffix : string option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Trace_carrier : sig
   type t = { traceparent : string; tracestate : string option }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -471,7 +464,7 @@ module Upload_progress : sig
     | Progress of { bytes_uploaded : int; total_bytes : int option }
     | Finished of { resource_id : Identifiers.Resource_id.t }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -485,7 +478,7 @@ module Worker_vitals : sig
     jobs_completed : int;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -499,14 +492,14 @@ module Signed_in : sig
     expected_name : string option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Sign_in_outcome : sig
   type t = { kb : [ `KnowledgeBase ] Models.t; expected : Expected.t option }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -522,7 +515,7 @@ module Pending_authorization : sig
     expected_name : string option;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -536,9 +529,9 @@ module Delivered : sig
   }
 
   val of_json :
-    (Yojson.Safe.t -> ('p, Models.fault) result) ->
+    (Yojson.Safe.t -> ('p, Fault.t) result) ->
     Yojson.Safe.t ->
-    ('p t, Models.fault) result
+    ('p t, Fault.t) result
 
   val to_json : ('p -> Yojson.Safe.t) -> 'p t -> Yojson.Safe.t
 end
@@ -549,21 +542,21 @@ module Discovery_read : sig
     | Managed of Discovery_managed.t
     | Unchanged
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Discovery_state : sig
   type t = Absent of Discovery_absent.t | Managed of Discovery_managed.t
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
 module Engines_with_limits : sig
   type t = Engine_with_limits.t list
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -576,9 +569,9 @@ module Job_event : sig
     | Complete of { data : 'c }
 
   val of_json :
-    (Yojson.Safe.t -> ('c, Models.fault) result) ->
+    (Yojson.Safe.t -> ('c, Fault.t) result) ->
     Yojson.Safe.t ->
-    ('c t, Models.fault) result
+    ('c t, Fault.t) result
 
   val to_json : ('c -> Yojson.Safe.t) -> 'c t -> Yojson.Safe.t
 end
@@ -596,7 +589,7 @@ module Discovery_diff : sig
     duplicated : string list;
   }
 
-  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
 end
 
@@ -8225,7 +8218,7 @@ end
 
 module Inference_spec : sig
   type t = {
-    providers : (string * Provider.t) list;
+    providers : (Enums.Inference_provider.t * Provider.t) list;
     engines : Archivist_engines.t;
   }
 

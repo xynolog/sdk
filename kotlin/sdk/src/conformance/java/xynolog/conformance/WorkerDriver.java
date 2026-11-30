@@ -22,7 +22,6 @@ import kotlin.Unit;
 import kotlinx.coroutines.flow.StateFlowKt;
 import kotlinx.serialization.json.JsonArray;
 import kotlinx.serialization.json.JsonElement;
-import kotlinx.serialization.json.JsonElementKt;
 import kotlinx.serialization.json.JsonNull;
 import kotlinx.serialization.json.JsonObject;
 import kotlinx.serialization.json.JsonPrimitive;
@@ -40,6 +39,12 @@ import xynolog.transport.ResourceHold;
 import xynolog.types.ClaimOptions;
 import xynolog.types.ClaimRefusal;
 import xynolog.types.ConformanceDriverLineClaimed;
+import xynolog.types.ConformanceDriverLineErrorStream;
+import xynolog.types.ConformanceDriverLineRefused;
+import xynolog.types.ConformanceDriverLineSignalled;
+import xynolog.types.ConformanceDriverLineStalled;
+import xynolog.types.ConformanceDriverLineState;
+import xynolog.types.ConformanceFailure;
 import xynolog.types.ConnectionState;
 import xynolog.types.FailureClass;
 import xynolog.types.HeldJobStall;
@@ -85,22 +90,6 @@ public final class WorkerDriver {
     private final List<Flow.Subscription> telling = new ArrayList<>();
 
     // ── What it writes ──────────────────────────────────────────────
-
-    private static JsonElement text(String value) {
-        return JsonElementKt.JsonPrimitive(value);
-    }
-
-    /** An object of these members, in this order. */
-    @SafeVarargs
-    private static JsonObject fields(Map.Entry<String, JsonElement>... members) {
-        Map<String, JsonElement> written = new LinkedHashMap<>();
-        for (Map.Entry<String, JsonElement> member : members) written.put(member.getKey(), member.getValue());
-        return new JsonObject(written);
-    }
-
-    private static void say(String name, JsonElement value) {
-        Say.line(fields(Map.entry(name, value)));
-    }
 
     // ── What it reads ───────────────────────────────────────────────
 
@@ -175,7 +164,7 @@ public final class WorkerDriver {
     private synchronized void report(ConnectionState state) {
         if (state == reported) return;
         reported = state;
-        say("state", text(state.getValue()));
+        Say.line(ConformanceDriverLineState.builder(state.getValue()).build());
     }
 
     // ── The held job and its span ───────────────────────────────────
@@ -271,7 +260,7 @@ public final class WorkerDriver {
         if (commits) channels.addAll(WorkerChannelsKt.getJOB_COMMIT_CHANNELS());
         HttpTransport made = new HttpTransport(text(args, "baseUrl"), StateFlowKt.MutableStateFlow(text(args, "token")), channels, timing.getTransport());
         // Taken at once, so every failure from the first request on is heard.
-        reading(made.failures().asPublisher(), (XynologError error) -> say("error", ProtocolKt.failure(error)));
+        reading(made.failures().asPublisher(), (XynologError error) -> Say.line(ConformanceDriverLineErrorStream.builder(ProtocolKt.failure(error)).build()));
         reading(made.getState().asPublisher(), (Optional<ConnectionState> state) -> state.ifPresent(this::report));
         synchronized (this) {
             transport = made;
@@ -328,12 +317,12 @@ public final class WorkerDriver {
             claims = made;
         }
         reading(made.refused().asPublisher(), (ClaimRefusal refused) -> {
-            Map<String, JsonElement> said = new LinkedHashMap<>();
-            if (refused.getCode() != null) said.put("code", text(refused.getCode().getCode()));
-            said.put("detail", text(refused.getMessage()));
-            say("refused", new JsonObject(said));
+            ConformanceFailure failure = ConformanceFailure.builder(refused.getMessage())
+                    .code(refused.getCode() == null ? null : refused.getCode().getCode())
+                    .build();
+            Say.line(ConformanceDriverLineRefused.builder(failure).build());
         });
-        reading(made.stalled().asPublisher(), (HeldJobStall stall) -> say("stalled", text(stall.getJobId().getValue())));
+        reading(made.stalled().asPublisher(), (HeldJobStall stall) -> Say.line(ConformanceDriverLineStalled.builder(stall.getJobId().getValue()).build()));
         Thread reader = new Thread(() -> handOut(made), "claims");
         reader.setDaemon(true);
         reader.start();
@@ -352,9 +341,9 @@ public final class WorkerDriver {
             if (handed == null) return;
             hold(handed);
             reading(handed.getCancelled().asPublisher(), (Optional<Boolean> cancelled) -> {
-                if (cancelled.orElse(false)) say("signalled", text(handed.getJobId().getValue()));
+                if (cancelled.orElse(false)) Say.line(ConformanceDriverLineSignalled.builder(handed.getJobId().getValue()).build());
             });
-            Say.line(Stated.written(ConformanceDriverLineClaimed.builder(handed.getRecord()).build()));
+            Say.line(ConformanceDriverLineClaimed.builder(handed.getRecord()).build());
         }
     }
 

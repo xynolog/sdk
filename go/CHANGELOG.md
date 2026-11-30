@@ -60,6 +60,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** The module requires Go 1.27, the Go its tests are built and
+  run with. Its tests of a faked network use `httptest.NewTestServer`, which
+  is new in 1.27, so 1.26 was claimed and never tested.
 - **Breaking:** `Wire` is typed alone. `Wire.EmitOn` and `Wire.FramesOn` are
   gone: a channel named at run time is emitted on and read with the
   transport's own `Emit` and `Frames`. `Wire.RequestOf` is

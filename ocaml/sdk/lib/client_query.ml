@@ -52,30 +52,44 @@ let join_limits engines limits =
          | _ -> engine)
        (list engines))
 
+type asked =
+  | Annotations of Identifiers.Resource_id.t
+  | Operation of Bus_registry.packed_operation
+
+(* What a live query's key asks: a resource's annotations, or one bus
+   operation's answer. A name no query has, or annotations of a resource whose
+   id does not read, asks nothing: the caller's misuse, refused where the
+   query is made. *)
+let asked (name, resource, _) =
+  match List.assoc_opt name Live_query.operations with
+  | Some operation -> Some (Operation operation)
+  | None when name = Live_facts.Query.annotations ->
+      Option.bind resource (fun id ->
+          Result.to_option (Identifiers.Resource_id.of_string id))
+      |> Option.map (fun id -> Annotations id)
+  | None -> None
+
+let misused (name, resource, _) =
+  "no live query asks " ^ name
+  ^ Option.fold ~none:"" ~some:(fun id -> " of " ^ id) resource
+
 let listing name =
   name = Live_facts.Query.resources || name = Live_facts.Query.matched_resources
 
 let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
     ~client_id ~key () =
   let timeout_ms = timing.bus_request_timeout_ms in
-  let load (name, resource, argument) =
-    match List.assoc_opt name Live_query.operations with
-    | None when name = Live_facts.Query.annotations -> (
-        match
-          Option.bind resource (fun id ->
-              Result.to_option (Identifiers.Resource_id.of_string id))
-        with
-        | None ->
-            Error (Request_code.Transport Error_codes.Transport.Bad_request)
-        | Some id -> (
-            try
-              Ok
-                (J.member "annotations"
-                   (Yojson.Safe.from_string (Http_wire.annotations http id)))
-            with Http_wire.Failed failure ->
-              Error (Request_code.Transport failure.code)))
-    | None -> Error (Request_code.Transport Error_codes.Transport.Bad_request)
-    | Some (B.Operation operation) ->
+  let load ((name, resource, argument) as query) =
+    match asked query with
+    | None -> invalid_arg (misused query)
+    | Some (Annotations id) -> (
+        try
+          Ok
+            (J.member "annotations"
+               (Yojson.Safe.from_string (Http_wire.annotations http id)))
+        with Http_wire.Failed failure ->
+          Error (Request_code.Transport failure.code))
+    | Some (Operation (B.Operation operation)) ->
         let field name = Option.map (fun value -> (name, `String value)) in
         let payload =
           match argument with
@@ -146,6 +160,6 @@ let on_frame cache = function
         |> Option.map (fun value -> Yojson.Safe.from_string (B.encode value))
       in
       Live_query.refetch cache ~on:route.channel ~payload
-  | Error (Wire_stream.Invalid_frame (Some route, _)) ->
+  | Error (Wire_stream.Invalid_frame { route = Some route; _ }) ->
       Live_query.refetch cache ~on:route.channel ~payload:None
   | _ -> ()

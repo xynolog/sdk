@@ -71,6 +71,9 @@ type held =
   | Tabled of string  (** the module of the table record it is *)
   | List_of of held
   | Map_of of held  (** each member's value, the member named as it is *)
+  | Enum_map_of of string * held
+      (** each member's value, the member named by a value of the enum of
+          [Enums] its module names *)
   | Nullable of held  (** null, or the value *)
   | Raw  (** its JSON, numbers exactly: a schema that constrains nothing *)
 
@@ -98,6 +101,12 @@ and shape =
   | Members of held_branch list
 
 exception Refused of Decode.error
+
+(* The record every codec's read fails with, Protocol's Fault: a module of its
+   own (ocaml/sdk/lib/fault.ml), its type alone, below the codecs that build it
+   (schema_codec.ml, table_codec.ml). So it has no codec, and no record may
+   hold it. *)
+let codec_fault = "Fault"
 
 let refuse file pointer message =
   raise (Refused { Decode.file; pointer; message })
@@ -154,13 +163,13 @@ let stated_enum module_ values =
 (* The modules a value held so names. *)
 let rec modules_of = function
   | Record m | Union m -> [ m ]
-  | List_of h | Map_of h | Nullable h -> modules_of h
+  | List_of h | Map_of h | Enum_map_of (_, h) | Nullable h -> modules_of h
   | Text | Bool | Int | Float | Enum _ | Stated _ | Tabled _ | Raw -> []
 
 (* The enums a value held so states in place. *)
 let rec stated_of = function
   | Stated e -> [ e ]
-  | List_of h | Map_of h | Nullable h -> stated_of h
+  | List_of h | Map_of h | Enum_map_of (_, h) | Nullable h -> stated_of h
   | Text | Bool | Int | Float | Enum _ | Record _ | Union _ | Tabled _ | Raw ->
       []
 
@@ -244,8 +253,7 @@ let components spec (typing : T.t) ~tabled ~enum_of =
     | None, None, T.Enum { base = Some s; _ } -> scalar_of s
     | None, None, T.Alias ty -> held_of ~stated_in:module_ ty
     | None, None, T.Identifier _ -> Text
-    | None, None, T.Map { value; _ } ->
-        Map_of (held_of ~stated_in:module_ value)
+    | None, None, T.Map { key; value } -> map_of ~stated_in:module_ key value
     | None, None, (T.Empty _ | T.Json | T.Enum { base = None; _ }) -> Raw
     | None, None, T.Record { members = []; _ } -> Raw
   and inline ~stated_in (i : T.inline) =
@@ -263,13 +271,24 @@ let components spec (typing : T.t) ~tabled ~enum_of =
         | Some e -> Stated e
         | None -> Text)
     | T.Enum { base = Some s; _ } -> scalar_of s
-    | T.Map { value; _ } -> Map_of (held_of ~stated_in value)
+    | T.Map { key; value } -> map_of ~stated_in key value
     (* Deviations: an object in place that names no member and says nothing
        of others holds whatever members it is given. *)
     | T.Empty _ -> Map_of Raw
     | T.Alias ty -> held_of ~stated_in ty
     | T.Identifier _ -> Text
     | T.Json | T.Enum { base = None; _ } | T.Record { members = []; _ } -> Raw
+  (* A map whose members' names are an enum's values is keyed by the enum. *)
+  and map_of ~stated_in key value =
+    let value = held_of ~stated_in value in
+    match Option.map (held_of ~stated_in) key with
+    | None | Some Text -> Map_of value
+    | Some (Enum m) -> Enum_map_of (m, value)
+    | Some _ ->
+        Definitions.refuse
+          "%s is a map whose members' names are neither text nor an enum's \
+           values, which this writer does not write"
+          stated_in
   and declare module_ build =
     if not (Hashtbl.mem found module_) then (
       Hashtbl.replace found module_ None;
@@ -745,6 +764,38 @@ let derive (spec : Spec.t) (typing : T.t) table =
     in
     if List.length (List.sort_uniq compare modules) <> List.length modules then
       refuse "protocol/specs/src" "" "names two records one module";
+    if
+      not
+        (List.exists
+           (fun (t : tabled) -> t.module_ = codec_fault)
+           tabled_records)
+    then refuse "protocol/specs/src" "" ("states no " ^ codec_fault);
+    let rec holds_fault = function
+      | Tabled m -> m = codec_fault
+      | List_of h | Map_of h | Enum_map_of (_, h) | Nullable h -> holds_fault h
+      | Text | Bool | Int | Float | Enum _ | Stated _ | Record _ | Union _ | Raw
+        ->
+          false
+    in
+    List.iter
+      (fun (t : tabled) ->
+        if List.mem codec_fault t.needs then
+          refuse "protocol/specs/src" ""
+            (t.module_ ^ " holds " ^ codec_fault ^ ", which has no codec"))
+      tabled_records;
+    List.iter
+      (fun (e : entry) ->
+        let held =
+          match e.shape with
+          | Object { members; _ } ->
+              List.map (fun (f : held_member) -> f.held) members
+          | Members branches ->
+              List.map (fun (b : held_branch) -> b.held) branches
+        in
+        if List.exists holds_fault held then
+          refuse e.file ""
+            (e.module_ ^ " holds " ^ codec_fault ^ ", which has no codec"))
+      entries;
     Ok (entries, tabled_records)
   with
   | Refused e -> Error [ e ]
@@ -802,6 +853,9 @@ let rec held_type = function
   | List_of h -> O.type_ "list" ~args:[ held_type h ]
   | Map_of h ->
       O.type_ "list" ~args:[ O.type_tuple [ O.type_ "string"; held_type h ] ]
+  | Enum_map_of (m, h) ->
+      O.type_ "list"
+        ~args:[ O.type_tuple [ O.type_ ("Enums." ^ m ^ ".t"); held_type h ] ]
   | Nullable h -> O.type_ "option" ~args:[ held_type h ]
   | Raw -> O.type_ "Yojson.Raw.t"
 
@@ -817,6 +871,8 @@ let rec held_reader = function
   | Tabled m -> O.call "tabled" [ O.ident (m ^ ".of_json") ]
   | List_of h -> O.call "list" [ held_reader h ]
   | Map_of h -> O.call "map" [ held_reader h ]
+  | Enum_map_of (m, h) ->
+      O.call "enum_map" [ O.ident ("Enums." ^ m ^ ".of_string"); held_reader h ]
   | Nullable h -> O.call "nullable" [ held_reader h ]
   | Raw -> O.ident "raw"
 
@@ -831,6 +887,9 @@ let rec held_writer = function
   | Tabled m -> O.call "json_tabled" [ O.ident (m ^ ".to_json") ]
   | List_of h -> O.call "json_list" [ held_writer h ]
   | Map_of h -> O.call "json_map" [ held_writer h ]
+  | Enum_map_of (m, h) ->
+      O.call "json_enum_map"
+        [ O.ident ("Enums." ^ m ^ ".to_string"); held_writer h ]
   | Nullable h -> O.call "json_nullable" [ held_writer h ]
   | Raw -> O.ident "json_raw"
 
@@ -1170,43 +1229,46 @@ let written_fields value fields =
         ])
     fields
 
+(* A table record's type. *)
+let declaration t =
+  match t.form with
+  | Fields { fields = []; _ } ->
+      O.type_declaration "t" O.Abstract ~manifest:(O.type_ "unit")
+  | Fields { fields; _ } ->
+      O.type_declaration ~params:t.parameters "t"
+        (O.Record (List.map (fun f -> (f.label, field_type f)) fields))
+  | Map base ->
+      O.type_declaration "t" O.Abstract
+        ~manifest:
+          (O.type_ "list"
+             ~args:[ O.type_tuple [ O.type_ "string"; base_type base ] ])
+  | Items base ->
+      O.type_declaration "t" O.Abstract ~manifest:(base_type (List_base base))
+  | Alias base -> O.type_declaration "t" O.Abstract ~manifest:(base_type base)
+  | Variants { variants; _ } ->
+      O.type_declaration ~params:t.parameters "t"
+        (Variant
+           (List.map
+              (fun v ->
+                match v.body with
+                | Stated [] -> O.constructor v.constructor
+                | Stated fields ->
+                    O.record_constructor v.constructor
+                      (List.map (fun f -> (f.label, field_type f)) fields)
+                | Branch { unit = true; _ } -> O.constructor v.constructor
+                | Branch { module_; unit = false } ->
+                    O.constructor v.constructor
+                      ~args:[ O.type_ (module_ ^ ".t") ])
+              variants))
+
 let files (entries, tabled) =
+  let fault, tabled =
+    List.partition (fun t -> t.module_ = codec_fault) tabled
+  in
   let table t =
     let params = List.map O.type_var t.parameters in
     let self = O.type_ "t" ~args:params in
-    let declaration =
-      match t.form with
-      | Fields { fields = []; _ } ->
-          O.type_declaration "t" O.Abstract ~manifest:(O.type_ "unit")
-      | Fields { fields; _ } ->
-          O.type_declaration ~params:t.parameters "t"
-            (O.Record (List.map (fun f -> (f.label, field_type f)) fields))
-      | Map base ->
-          O.type_declaration "t" O.Abstract
-            ~manifest:
-              (O.type_ "list"
-                 ~args:[ O.type_tuple [ O.type_ "string"; base_type base ] ])
-      | Items base ->
-          O.type_declaration "t" O.Abstract
-            ~manifest:(base_type (List_base base))
-      | Alias base ->
-          O.type_declaration "t" O.Abstract ~manifest:(base_type base)
-      | Variants { variants; _ } ->
-          O.type_declaration ~params:t.parameters "t"
-            (Variant
-               (List.map
-                  (fun v ->
-                    match v.body with
-                    | Stated [] -> O.constructor v.constructor
-                    | Stated fields ->
-                        O.record_constructor v.constructor
-                          (List.map (fun f -> (f.label, field_type f)) fields)
-                    | Branch { unit = true; _ } -> O.constructor v.constructor
-                    | Branch { module_; unit = false } ->
-                        O.constructor v.constructor
-                          ~args:[ O.type_ (module_ ^ ".t") ])
-                  variants))
-    in
+    let declaration = declaration t in
     let built constructor fields =
       let record =
         O.record (List.map (fun f -> (f.label, O.ident f.label)) fields)
@@ -1283,7 +1345,7 @@ let files (entries, tabled) =
                     ]))
     in
     let json = O.type_ "Yojson.Safe.t" in
-    let result held = O.type_ "result" ~args:[ held; O.type_ "Models.fault" ] in
+    let result held = O.type_ "result" ~args:[ held; O.type_ "Fault.t" ] in
     (* Each type parameter's reader or writer, which the caller passes
        first, and then [last]. *)
     let taking each last =
@@ -1412,6 +1474,13 @@ let files (entries, tabled) =
   in
   let modules = List.map table tabled @ List.map entry entries in
   [
+    O.implementation ~path:"ocaml/sdk/lib/fault.ml"
+      ~banner:
+        (Banner.ocaml
+           ~from_:
+             ("protocol/specs/src/" ^ Roots.client_types ^ codec_fault ^ ".json")
+           __FILE__)
+      (List.map (fun t -> O.type_item (declaration t)) fault);
     O.implementation ~path:"ocaml/sdk/lib/records.ml" ~banner
       (O.open_ "Record_reader" :: List.map fst modules);
     O.interface ~path:"ocaml/sdk/lib/records.mli" ~banner (List.map snd modules);

@@ -3,8 +3,7 @@
 
 type 'schema t
 type 'schema descriptor
-type fault = { member : string; reason : Enums.Frame_refusal_reason.t }
-type decode_error = Invalid_json of string | Invalid_payload of fault
+type decode_error = Invalid_json of string | Invalid_payload of Fault.t
 
 val decode : 'schema descriptor -> string -> ('schema t, decode_error) result
 val encode : 'schema t -> string

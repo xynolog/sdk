@@ -1,10 +1,5 @@
-type fault = Models.fault = {
-  member : string;
-  reason : Enums.Frame_refusal_reason.t;
-}
-
 let of_error = function
-  | Models.Invalid_json _ -> { member = ""; reason = Malformed }
+  | Models.Invalid_json _ -> { Fault.member = ""; reason = Malformed }
   | Invalid_payload fault -> fault
 
 let fault_of descriptor source =
@@ -12,7 +7,7 @@ let fault_of descriptor source =
   | Ok _ -> None
   | Error error -> Some (of_error error)
 
-let said fault =
+let said (fault : Fault.t) =
   match (fault.member, fault.reason) with
   | member, Enums.Frame_refusal_reason.Lacks -> "it has no `" ^ member ^ "`"
   | "", Malformed -> "it is malformed"
