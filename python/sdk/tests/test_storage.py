@@ -124,6 +124,11 @@ def test_an_entry_that_is_not_this_caches_shape_is_one_it_never_kept() -> None:
     assert persister(storage).load() == {RESOURCE: ResourceDescriptor.model_validate(descriptor(RESOURCE))}
 
 
+def test_a_value_that_is_no_shape_of_the_protocol_is_refused_as_the_persister_is_made() -> None:
+    with pytest.raises(TypeError):
+        StoragePersister(MemoryStorage(), KEY, key=ResourceId, value=dict[str, int])
+
+
 def test_a_document_too_large_loses_the_entries_received_longest_ago_until_it_fits(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

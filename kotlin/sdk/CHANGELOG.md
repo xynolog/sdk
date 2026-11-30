@@ -64,12 +64,13 @@ the coming release's, and gathers its changes as they land.
   read gives a `Heard.Delivered` in its place, whose `frame` is the
   `Delivered`: Kotlin matches `is Heard.Delivered`, and Java
   `instanceof Heard.Delivered` and `getFrame()`. `Heard.status` is unchanged.
-- `StoragePersister` holds each stored value to the Required table before it
-  decodes it, as Go's does: one with a fault there, such as a null where its
-  schema allows only a text, is an entry the cache never kept, where the
-  decoder read the null as absent. Its `value` is a type of `xynolog.types`,
-  a kind of id, a list of one, or a text, a number or a boolean; any other
-  is refused, with an `IllegalArgumentException`, as the persister is made.
+- **Breaking:** `StoragePersister` holds each stored value to the Required
+  table before it decodes it, as Go's does: one with a fault there, such as
+  a null where its schema allows only a text, is an entry the cache never
+  kept, where the decoder read the null as absent. Its `value` is a type of
+  `xynolog.types`, a kind of id, a list of one, or a text, a number or a
+  boolean; any other is refused, with an `IllegalArgumentException`, as the
+  persister is made.
 - The sign-in store holds each entry to the Required table's `SignIn`, as
   every SDK does: an entry with a fault as Protocol's `SignIn` states it, such
   as an empty access token (an `AccessToken` is at least one character), is no
