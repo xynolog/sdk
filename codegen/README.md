@@ -169,8 +169,8 @@ writes:
 - `retry-rules`: `retry/rules.json`, one of the clients' tables
   (`Roots.client_tables`), as the Go, Rust and Python SDKs carry it: a value
   of its schema's type, `RetryRules`, read from the table's JSON, which each
-  SDK's retry rules ask. The `typescript-types`, `swift-sdk`, `kotlin-sdk`
-  and `haskell-sdk` groups carry it among their other tables, and every
+  SDK's retry rules ask. The `typescript-types`, `swift-sdk`, `kotlin-sdk`,
+  `csharp-sdk` and `haskell-sdk` groups carry it among their other tables, and every
   SDK's types hold `RetryRules` because the clients' tables are typed as the
   services' are.
 - `worker-channels`: each constant of `client/surface.json` that is the
