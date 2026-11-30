@@ -27561,7 +27561,8 @@ public let telemetrySpans: [SpecTelemetrySpansItem] = [
   SpecTelemetrySpansItem(
     attributes: [
       SpecTelemetrySpansItemAttributesItem(key: "content.format"),
-      SpecTelemetrySpansItemAttributesItem(key: "content.size_bytes"),
+      SpecTelemetrySpansItemAttributesItem(
+        key: "content.size_bytes", only: "when the upload's ByteSource states its length"),
       SpecTelemetrySpansItemAttributesItem(
         key: "thread.id",
         only: "when the host OpenTelemetry API supplies its runtime thread identity"),
