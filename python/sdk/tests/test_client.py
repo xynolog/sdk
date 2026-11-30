@@ -116,7 +116,7 @@ class Down(Transport):
 
 def world(transport: FaultyTransport | None = None) -> tuple[Client, FaultyTransport]:
     """A client over a gateway that answers each operation what the test queues for it, and refuses what it queued nothing for."""
-    made = create_test_client(transport=transport)
+    made = create_test_client(timing=ClientTiming(), transport=transport)
     return made.client, made.transport
 
 
@@ -379,7 +379,7 @@ def test_a_resources_representation_is_its_bytes_as_stored_whatever_text_they_ar
     data, content_type = b"\xff\xfeh\x00i\x00", "text/plain; charset=utf-8"
 
     async def scenario() -> None:
-        made = create_test_client()
+        made = create_test_client(timing=ClientTiming())
         made.content.seed(RESOURCE, ResourceRepresentation(data=data, content_type=content_type))
         client = made.client
         try:
@@ -397,7 +397,7 @@ def test_a_resources_anchored_text_is_what_the_content_transport_answers_and_is_
     not_yet = AnchoredTextAbsent(kind="not-yet")
 
     async def scenario() -> None:
-        made = create_test_client()
+        made = create_test_client(timing=ClientTiming())
         made.content.seed_anchored_text(RESOURCE, not_yet)
         client = made.client
         try:

@@ -54,8 +54,8 @@ function formatRelativeTime(isoString: string): string {
 }
 
 /**
- * @emits browse:click - This entry clicked. Payload: { annotationId: string }
- * @emits bind:update-body - Save an edit: replace the comment body item with one holding the edited text. Payload: BindUpdateBodyCommand
+ * @emits browse:click - This entry clicked
+ * @emits bind:update-body - Save an edit: replace the comment body item with one holding the edited text
  */
 export function CommentEntry({
   session,

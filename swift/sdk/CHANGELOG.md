@@ -70,6 +70,13 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the testing kit builds no timing record of its own.
+  `TestSessionOptions` takes the caller's `clientTiming` and
+  `transportTiming`, with no default, as `HttpSessionFactory` does, and
+  `ScriptedSessions` takes both ahead of `clock`. A test session's client
+  keeps `clientTiming`, and its renewals back off by `transportTiming`'s
+  `reconnectMs`. The timing census holds the testing kit to this as it holds
+  the library.
 - Protocol is pinned at protocol#134:
   - `RequestFailureCode` (a `BusRequestErrorCode` or a `TransportErrorCode`)
     is why a request failed, and `DelegationFailureCode` (one of those, or a
@@ -370,6 +377,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- A worker holds a claim's reply to the table before reading it, as every
+  reply is held. A reply that names no job is refused by its first fault
+  (`a payload on job:claimed is not that channel's: …`). It used to be
+  refused with the decoder's own words.
 - An annotation's `created`, a knowledge base's `KbRead.at` and the worker
   driver's vitals are RFC 3339 date-times in UTC. `created` lacked its `Z`,
   and `at` and the vitals carried a time with no date.

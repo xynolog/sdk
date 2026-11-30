@@ -260,8 +260,14 @@ public actor Claims: AsyncSequence {
         let frame = try await resultOf(
           Operations.jobClaim.request.name, wirePayload(command), over: transport,
           timeoutMs: options.claimTimeoutMs, clock: clock, parent: [:])
-        let answer = try JSONDecoder().decode(
-          JobClaimedResult.self, from: JSONEncoder().encode(frame.payload))
+        let claimed = Operations.jobClaim.result
+        let answer: JobClaimedResult
+        do throws(Fault) {
+          answer = try Xynolog.held(
+            JobClaimedResult.self, frame.payload, on: claimed.name, stamps: claimed.stamps)
+        } catch {
+          throw TransportError(.error, notTheChannels(claimed.name, error))
+        }
         await self?.take(answer.response, trace: frame.trace)
       } catch {
         if !Task.isCancelled { await self?.refuse(error) }

@@ -12,6 +12,7 @@ from xynolog.identifiers import ResourceId
 from xynolog.state import MarkStateUnit
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
+from xynolog.timing import ClientTiming
 from xynolog.types import HighlightingJobParams
 
 PARAMS = HighlightingJobParams(motivation="highlighting")
@@ -23,7 +24,7 @@ class Marks(AxiomSubject[MarkStateUnit]):
 
     @override
     def setup(self) -> Fresh[MarkStateUnit]:
-        made = create_test_client(transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
+        made = create_test_client(timing=ClientTiming(), transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
         return Fresh(MarkStateUnit(made.client, ResourceId("res-1"))).given(made.client)
 
     @override

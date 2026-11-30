@@ -137,7 +137,8 @@ tasks.jacocoTestReport {
  * value each, the default record's, and the library makes neither record,
  * `ClientTiming` nor `TransportTiming`: each request reads the record its
  * caller passed, so what a caller states is never lost to one the library
- * made. The testing module is a caller, and makes them for a test.
+ * made. Its testing module takes them from its caller too, as the client it
+ * builds on does.
  */
 abstract class Census : DefaultTask() {
     @get:InputFiles
@@ -181,7 +182,7 @@ abstract class Census : DefaultTask() {
                         form.find(said)?.let { failures += "$at ${it.value.trim()} $why" }
                     }
                 }
-                if (path.startsWith("main/") && !path.startsWith("main/kotlin/xynolog/testing/")) {
+                if (path.startsWith("main/")) {
                     defaultRecord.find(line)?.let { failures += "$at ${it.value} makes a default timing record: take the caller's, which the library never makes" }
                 }
             }

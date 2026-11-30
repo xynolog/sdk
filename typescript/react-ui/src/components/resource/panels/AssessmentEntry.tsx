@@ -70,7 +70,7 @@ function getAssessmentText(annotation: Annotation): string | null {
 }
 
 /**
- * @emits browse:click - This entry clicked. Payload: { annotationId: string }
+ * @emits browse:click - This entry clicked
  */
 export function AssessmentEntry({
   session,

@@ -19,7 +19,7 @@ thread (`time`), starts no thread's timer, makes no generator of its own, and
 builds no httpx client with a timeout of its own. A reading of the wall clock,
 `time.time()`, is no wait, and is allowed.
 
-Nothing in `src` but the testing kit builds a `ClientTiming` or a
+Nothing in `src`, the testing kit included, builds a `ClientTiming` or a
 `TransportTiming`: every request waits the record its caller resolved, and a
 record the package built for itself would be the table's, whatever the caller
 set.
@@ -400,9 +400,11 @@ def test_the_timing_gate_reads_what_it_is_shown() -> None:
     ]
 
 
-def test_nothing_in_the_package_but_the_testing_kit_builds_a_timing_record() -> None:
-    testing = PACKAGE / "src/xynolog/testing"
-    library = [path for path in SOURCES if path.is_relative_to(PACKAGE / "src") and not path.is_relative_to(testing)]
+def test_nothing_in_the_package_builds_a_timing_record() -> None:
+    library = [path for path in SOURCES if path.is_relative_to(PACKAGE / "src")]
     assert any(path.name == "transport.py" for path in library), "the walk found no library source: this gate reads nothing"
+    assert any(path.is_relative_to(PACKAGE / "src/xynolog/testing") for path in library), (
+        "the walk found no testing kit: this gate reads too little"
+    )
     found = [f"{path.relative_to(PACKAGE)}:{built}" for path in library for built in timing_records_built(path.read_text(encoding="utf-8"))]
     assert found == [], f"a timing record the library built for itself, where its caller's is to be waited: {found}"

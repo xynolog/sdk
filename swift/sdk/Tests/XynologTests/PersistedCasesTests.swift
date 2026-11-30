@@ -199,7 +199,9 @@ private final class Observed<Value: Sendable>: Sendable {
 /// person `person` closing with a save pending could. A session is kept for them only when its
 /// knowledge base's stored sign-in names them as it opens.
 private final class ClosingWrites: SessionFactory {
-  private let scripted = ScriptedSessions { _, channel, _ in
+  private let scripted = ScriptedSessions(
+    clientTiming: ClientTiming(), transportTiming: TransportTiming()
+  ) { _, channel, _ in
     guard channel == Channels.browseKbRequested.name else {
       throw BusRequestError(.busNotFound, "\(channel) is not scripted")
     }

@@ -94,8 +94,8 @@ interface PdfPageViewProps {
  * holds it once for the document and hands it to each page with the drawing
  * mode.
  *
- * @emits browse:click - Annotation clicked on the page. Payload: { annotationId: string, anchorRect?: AnchorRect }
- * @emits mark:requested - New annotation drawn on the page. Payload: { source: ResourceId, selector: [FragmentSelector, TextQuoteSelector?], motivation: Motivation } — the quote is the text under the rectangle, omitted when there is none
+ * @emits browse:click - Annotation clicked on the page
+ * @emits mark:requested - New annotation drawn on the page
  */
 export function PdfPageView({
   doc,

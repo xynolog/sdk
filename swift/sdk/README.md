@@ -300,6 +300,8 @@ or derived. Shared annotation, offset and media-type cases run in the unit suite
 Link `XynologTesting` in a test target. Use `ScriptedTransport` for typed
 requests and frames, `createTestSession` for a real session over a scripted
 transport, and `ScriptedSessions` with `SharedStorage` for registry tests.
+Each takes the test's `ClientTiming` and `TransportTiming`, as the real
+session factory does: the testing kit builds no timing of its own.
 `assertLivenessAxioms` checks outputs, settlements, and retry budgets over
 repeatable fault schedules. `assertExactlyOnceDelivery` checks event order
 and count across interleaved writes and connection transitions.

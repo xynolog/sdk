@@ -160,7 +160,7 @@ class ClosingWrites(SessionFactory):
     """
 
     def __init__(self) -> None:
-        self._sessions: Final = ScriptedSessions()
+        self._sessions: Final = ScriptedSessions(client_timing=ClientTiming(), transport_timing=TransportTiming())
         self._sessions.says_who(jo())
 
     @override

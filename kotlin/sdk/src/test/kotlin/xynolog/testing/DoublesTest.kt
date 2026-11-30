@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import xynolog.ClientTiming
 import xynolog.bus.OPERATIONS
 import xynolog.bus.Operations
 import xynolog.bus.request
@@ -275,7 +276,7 @@ class DoublesTest {
         val transport = faulty(BRIDGED_CHANNELS)
         val content = InMemoryContent()
         val gateway = StubGateway()
-        val made = TestClient(StandardTestDispatcher(testScheduler), testScheduler.timeSource, transport, content, gateway)
+        val made = TestClient(ClientTiming(), StandardTestDispatcher(testScheduler), testScheduler.timeSource, transport, content, gateway)
         assertSame(transport, made.client.transport)
         assertSame(transport, made.transport)
         assertSame(content, made.content)
@@ -286,7 +287,7 @@ class DoublesTest {
         made.client.close()
         transport.close()
         // Given nothing, it makes doubles that answer nothing.
-        val bare = TestClient()
+        val bare = TestClient(ClientTiming())
         assertTrue(bare.transport.requestLog.isEmpty() && bare.content.calls.isEmpty() && bare.gateway.calls.isEmpty())
         bare.client.close()
         bare.transport.close()

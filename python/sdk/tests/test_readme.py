@@ -49,7 +49,7 @@ from xynolog.sign_in_store import FILE_NAME, SignInStore, state_dir, this_system
 from xynolog.state import BeckonStateUnit
 from xynolog.storage import MemoryStorage
 from xynolog.testing import InMemoryContent, PutBinary, ScriptedSessions, create_test_client
-from xynolog.timing import TransportTiming
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Frame
 from xynolog.types import (
     AgentSoftware,
@@ -217,7 +217,7 @@ def test_a_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_an
 
     async def scenario() -> None:
         # The test answers each request itself, so it says when each step is allowed to end.
-        made = create_test_client(transport=silent())
+        made = create_test_client(timing=ClientTiming(), transport=silent())
 
         async def asked(operation: str, count: int) -> Frame:
             await until(f"request {count} of {operation}", lambda: len(asked_for(made.transport, operation)) == count)
@@ -278,7 +278,7 @@ def test_the_client_annotates_over_the_doubles_and_over_http(capsys: pytest.Capt
     }
 
     async def over_the_doubles() -> None:
-        made = create_test_client()
+        made = create_test_client(timing=ClientTiming())
         made.transport.queue_reply("browse:resource-requested", [DESCRIBED])
         made.transport.queue_reply("job:create", [{"jobId": "job-1"}])
         made.content.seed(RESOURCE, ResourceRepresentation(data=b"some text", content_type="text/plain"))
@@ -327,7 +327,7 @@ def test_the_client_annotates_over_the_doubles_and_over_http(capsys: pytest.Capt
 
 def test_live_queries_shows_each_state_of_a_watched_query_until_its_client_closes(capsys: pytest.CaptureFixture[str]) -> None:
     async def watched(content: InMemoryContent) -> None:
-        made = create_test_client(content=content)
+        made = create_test_client(timing=ClientTiming(), content=content)
         async with made.client as client:
             watching = asyncio.ensure_future(live_queries.watch(client, RESOURCE))
             await until("the query's read", lambda: len(content.calls) >= 1)
@@ -350,7 +350,7 @@ def test_live_queries_shows_each_state_of_a_watched_query_until_its_client_close
 
 def test_state_units_shows_what_is_hovered_as_it_changes_until_the_unit_is_disposed(capsys: pytest.CaptureFixture[str]) -> None:
     async def watched() -> None:
-        made = create_test_client()
+        made = create_test_client(timing=ClientTiming())
         async with made.client as client:
             beckon = BeckonStateUnit(client, RESOURCE)
             watching = asyncio.ensure_future(state_units.show_hover(beckon))
@@ -565,7 +565,7 @@ def test_several_knowledge_bases_lists_what_is_registered_brings_up_the_active_o
         assert operation == "browse:resource-requested"
         return {"resource": {"@context": "https://schema.org", "@id": "res-1", "name": "Notes", "representations": []}, "lastSequence": 1}
 
-    sessions = ScriptedSessions(answer=answering)
+    sessions = ScriptedSessions(client_timing=ClientTiming(), transport_timing=TransportTiming(), answer=answering)
     sessions.says_who(UserResponse.model_validate(ALICE))
     run(several_knowledge_bases.pick_up_where_i_was(storage, sessions))
     assert capsys.readouterr().out.splitlines() == ["KB A did:web:kb-a.example authenticated", "['Notes']"]

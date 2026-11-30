@@ -162,7 +162,7 @@ class Scripted(SessionFactory):
     @asynccontextmanager
     async def session(self, options: SessionFactoryOptions) -> AsyncGenerator[XynologSession[FaultyTransport]]:
         transport = FaultyTransport(channels=BRIDGED_CHANNELS)
-        client = create_test_client(transport=transport).client
+        client = create_test_client(timing=ClientTiming(), transport=transport).client
         keeping = Broadcast[SessionError]()
 
         async def renew(holding: str | None) -> str | None:

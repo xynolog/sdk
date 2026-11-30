@@ -336,7 +336,7 @@ class HttpTransport(Transport, GatewayOperations):
                     },
                 )
         except TimeoutError:
-            raise TransportError.without_response(f"{EMIT_ON_BUS.path} got no answer within {EMIT_TIMEOUT_MS // 1000}s") from None
+            raise TransportError.without_response(f"{EMIT_ON_BUS.path} got no answer within {EMIT_TIMEOUT_MS}ms") from None
         except httpx.HTTPError as error:
             raise TransportError.without_response(f"{EMIT_ON_BUS.path} got no answer: {why_unanswered(error)}") from None
         if not response.is_success:

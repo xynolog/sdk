@@ -28,7 +28,7 @@ from xynolog.registry import SessionFactory, SessionFactoryOptions, kept_in
 from xynolog.session import XynologSession
 from xynolog.testing.client import create_test_client
 from xynolog.testing.transport import FaultyTransport
-from xynolog.timing import TransportTiming
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import KbTarget, StoredSession, UserResponse
 from xynolog.watched import Variable
 
@@ -47,10 +47,20 @@ class ScriptedSessions(SessionFactory):
     `answer` is given the knowledge base's id, the operation and the payload,
     and gives the response, or nothing for a reply that carries none, or
     raises the refusal. With none, every request is refused, naming its
-    operation and its knowledge base.
+    operation and its knowledge base. The client of each session keeps
+    `client_timing`, and the session keeps `transport_timing`, as a real
+    factory's do: the records its caller resolved.
     """
 
-    def __init__(self, *, answer: Callable[[str, str, Mapping[str, JsonValue]], JsonValue | None] = _refuse_unscripted) -> None:
+    def __init__(
+        self,
+        *,
+        client_timing: ClientTiming,
+        transport_timing: TransportTiming,
+        answer: Callable[[str, str, Mapping[str, JsonValue]], JsonValue | None] = _refuse_unscripted,
+    ) -> None:
+        self._client_timing: Final = client_timing
+        self._transport_timing: Final = transport_timing
         self._answer: Final = answer
         self._refuse: Callable[[str, str, Mapping[str, JsonValue]], Mapping[str, JsonValue] | None] | None = None
         self._refuses_to_build: str | None = None
@@ -120,7 +130,7 @@ class ScriptedSessions(SessionFactory):
 
         transport = FaultyTransport(channels=BRIDGED_CHANNELS, make_response=answer)
         transport.refuse_when(refuse)
-        client = create_test_client(transport=transport).client
+        client = create_test_client(timing=self._client_timing, transport=transport).client
         self._built.append((kb_id, transport))
         user, wait = self._user, self._answers_after
 
@@ -144,7 +154,7 @@ class ScriptedSessions(SessionFactory):
             client=client,
             token=Variable[str | None](None),
             kept=kept_in(options.storage, kb_id),
-            transport_timing=TransportTiming(),
+            transport_timing=self._transport_timing,
             refresh=renew,
             validate=validate,
             on_auth_failed=options.signals.notify_session_ended,

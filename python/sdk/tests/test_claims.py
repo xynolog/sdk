@@ -11,7 +11,7 @@ a filter, and whether a failed job is retried.
 
 import asyncio
 from collections import deque
-from collections.abc import AsyncGenerator, Generator, Mapping, Sequence
+from collections.abc import AsyncGenerator, Collection, Generator, Mapping, Sequence
 from contextlib import asynccontextmanager, contextmanager
 from typing import Final
 
@@ -34,7 +34,8 @@ from xynolog.claims import (
     will_retry_after,
 )
 from xynolog.client import XynologClient
-from xynolog.errors import BusRequestError, TransportError
+from xynolog.errors import BusRequestError, TransportError, XynologError
+from xynolog.events import Events
 from xynolog.identifiers import ResourceId
 from xynolog.job_filter import job_matches_filter
 from xynolog.testing import (
@@ -49,7 +50,7 @@ from xynolog.testing import (
     StubGateway,
 )
 from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MARK_COMMIT_TIMEOUT_MS, ClientTiming
-from xynolog.transport import Frame
+from xynolog.transport import ConnectionState, Frame, FrameSink, PendingReply, ResourceHold, Transport
 from xynolog.types import (
     Annotation,
     ClaimOptions,
@@ -169,6 +170,51 @@ def made(annotation_id: str) -> Annotation:
     return Annotation.model_validate(annotation(annotation_id))
 
 
+class NotTaking:
+    """`transport`, but for what is said on `refused`: each is sent, and the gateway does not take it, so its emit raises."""
+
+    def __init__(self, transport: FaultyTransport, refused: Collection[str]) -> None:
+        self._transport: Final = transport
+        self._refused: Final = frozenset(refused)
+
+    @property
+    def base_url(self) -> str:
+        return self._transport.base_url
+
+    async def emit(
+        self, channel: str, payload: Mapping[str, JsonValue], *, scope: ResourceId | None = None, correlation_id: str | None = None
+    ) -> int | None:
+        sent = await self._transport.emit(channel, payload, scope=scope, correlation_id=correlation_id)
+        if channel in self._refused:
+            raise TransportError("error", f"the gateway did not take {channel}")
+        return sent
+
+    def frames(self, channel: str) -> Events[Frame | FrameRefusal]:
+        return self._transport.frames(channel)
+
+    def is_subscribed(self, channel: str) -> bool:
+        return self._transport.is_subscribed(channel)
+
+    def subscribe_to_resource(self, resource_id: ResourceId) -> ResourceHold:
+        return self._transport.subscribe_to_resource(resource_id)
+
+    @property
+    def state(self) -> Watched[ConnectionState]:
+        return self._transport.state
+
+    def failures(self) -> Events[XynologError]:
+        return self._transport.failures()
+
+    def bridge_into(self, bus: FrameSink) -> None:
+        self._transport.bridge_into(bus)
+
+    def track_reply(self, correlation_id: str, reply_channels: Collection[str]) -> PendingReply:
+        return self._transport.track_reply(correlation_id, reply_channels)
+
+    async def close(self) -> None:
+        await self._transport.close()
+
+
 class World:
     """A client, a stand-in dispatcher that answers its claims, and a stand-in record that answers its commits.
 
@@ -176,10 +222,11 @@ class World:
     annotation with that annotation, unless a test has it do otherwise. Its
     stream names `channels`: a worker's, `WORKER`, or what a test names. What
     the `wire` does to each request in turn is the transport's schedule: a
-    reply it drops is an answer nobody receives.
+    reply it drops is an answer nobody receives. What is said on a channel of
+    `not_taken` is sent, and the gateway does not take it.
     """
 
-    def __init__(self, *, channels: tuple[str, ...], wire: Sequence[FaultAction] = ()) -> None:
+    def __init__(self, *, channels: tuple[str, ...], wire: Sequence[FaultAction] = (), not_taken: Collection[str] = ()) -> None:
         self.offered: Final[deque[JsonObject]] = deque()
         self.refusals: Final[deque[JsonObject]] = deque()
         self.refusing_commits = False
@@ -190,7 +237,8 @@ class World:
         """The trace each claim was made in, in order: its id, or nothing for a claim made in none."""
         self.transport: Final = FaultyTransport(wire, make_response=self._answer, channels=channels)
         self.transport.refuse_when(self._refusal)
-        self.client: Final = XynologClient(self.transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
+        over: Transport = NotTaking(self.transport, not_taken) if not_taken else self.transport
+        self.client: Final = XynologClient(over, InMemoryContent(), StubGateway(), timing=ClientTiming())
 
     def _refusal(self, operation: str, payload: Mapping[str, JsonValue]) -> JsonObject | None:
         match operation:
@@ -659,6 +707,72 @@ def test_a_job_whose_params_are_not_its_job_types_is_failed_at_once_and_never_ha
                 ),
             ], "no job:start for any"
             await finish(job)
+        await w.over()
+
+    run(scenario())
+
+
+def test_a_job_whose_params_are_not_its_job_types_is_failed_in_the_trace_its_reply_arrived_in() -> None:
+    async def scenario() -> None:
+        # The first claim's own answer is lost on the wire, and the test answers it by hand.
+        w = World(channels=WORKER, wire=[DropReply(), Deliver()])
+        arrived_in = TraceCarrier(traceparent="00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
+            reading = asyncio.ensure_future(held(claims))
+            await turns()
+            (claim,) = w.requested("job:claim")
+            # What the claim its failure makes is answered with.
+            w.offered.append(running("job-2", params=highlighting()))
+            w.transport.deliver(
+                Frame(
+                    channel="job:claimed",
+                    payload={"response": running("job-1", params={"motivation": "highlighting", "density": "many"})},
+                    correlation_id=claim.correlation_id,
+                    trace=arrived_in,
+                )
+            )
+            job = await reading
+            assert job.job_id == "job-2"
+            (failed,) = [frame for frame in w.transport.emitted if frame.channel == "job:fail"]
+            assert failed.payload["jobId"] == "job-1"
+            assert failed.trace is not None, "its failure was sent in no trace"
+            assert failed.trace.traceparent.split("-")[1] == "0af7651916cd43dd8448eb211c80319c"
+            await finish(job)
+        await w.over()
+
+    run(scenario())
+
+
+def test_a_job_whose_params_are_not_its_job_types_is_settled_here_even_when_the_gateway_does_not_take_its_failure() -> None:
+    async def scenario() -> None:
+        w = World(channels=WORKER, not_taken=("job:fail",))
+        w.offered.extend(
+            [
+                running("job-1", metadata={"retryCount": 1, "maxRetries": 3}, params={"motivation": "highlighting", "density": "many"}),
+                running("job-2", params=highlighting()),
+            ]
+        )
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
+            job = await held(claims)
+            assert job.job_id == "job-2", "the job whose failure was not taken is never handed out"
+            assert [channel for channel, _ in w.said()] == ["job:fail"]
+            assert len(w.sent("job:claim")) == 2, "the worker goes on claiming"
+            await finish(job)
+        await w.over()
+
+    run(scenario())
+
+
+def test_a_stop_whose_failure_the_gateway_does_not_take_still_stops() -> None:
+    async def scenario() -> None:
+        w = World(channels=WORKER, not_taken=("job:fail",))
+        w.offered.append(running("job-1", params=highlighting()))
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
+            held_when_stopped = await held(claims)
+        assert held_when_stopped.settled
+        assert [said["error"] for said in w.sent("job:fail")] == ["The worker stopped while it held the job"]
+        with pytest.raises(StopAsyncIteration):
+            await anext(claims)
         await w.over()
 
     run(scenario())

@@ -96,7 +96,7 @@ private final class SayingSessions: SessionFactory {
     let opened = try await createTestSession(
       TestSessionOptions(
         kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: kept,
-        transport: transport,
+        transport: transport, clientTiming: ClientTiming(), transportTiming: TransportTiming(),
         renew: { [self] holding in
           handed.withLock { $0.append(holding) }
           guard let read = try await kept.held() else { return nil }

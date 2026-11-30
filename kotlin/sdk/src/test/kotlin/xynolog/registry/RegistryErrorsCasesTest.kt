@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
+import xynolog.ClientTiming
 import xynolog.Spec
 import xynolog.TransportTiming
 import xynolog.codeOf
@@ -79,7 +80,7 @@ private class Recording(private val saying: Saying, private val opening: Boolean
 
     override suspend fun session(options: SessionFactoryOptions): OpenedSession {
         val kbId = options.kb.id
-        val made = TestClient()
+        val made = TestClient(ClientTiming())
         transports += made.transport
         val session = XynologSession(
             KbTarget(kbId, options.kb.label, options.kb.endpoint),

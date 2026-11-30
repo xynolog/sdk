@@ -71,8 +71,8 @@ interface CommentsPanelProps {
 /**
  * Panel for managing comment annotations with text input
  *
- * @emits mark:submit - Create new comment annotation. Payload: MarkSubmitEvent with motivation 'commenting' and the comment as a TextualBody
- * @subscribes browse:click - Annotation clicked. Payload: { annotationId: string }
+ * @emits mark:submit - Create new comment annotation
+ * @subscribes browse:click - Annotation clicked
  */
 export function CommentsPanel({
   session,

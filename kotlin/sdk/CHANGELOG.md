@@ -55,6 +55,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the testing kit builds no default timing record: it takes
+  the caller's, as the client and its sessions do. `TestClient` takes its
+  `ClientTiming` first, with no default; `TestSessionOptions` takes its
+  `client` and a `TransportTiming`, both required, ahead of `kb`; and
+  `ScriptedSessions` takes a `ClientTiming` and a `TransportTiming` ahead of
+  `answer`, for the clients and the sessions it builds. The census now holds
+  the testing module to making neither record.
+- A `FaultyTransport`'s `emitted` frames carry the trace each emit was made
+  in, as a gateway stamps the trace its request's headers carry, and the
+  frame it echoes to its stream carries it too: a test reads which trace a
+  worker said a `job:fail` in.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. The claims fail
