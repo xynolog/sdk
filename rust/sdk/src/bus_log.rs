@@ -6,7 +6,7 @@
 //! On stderr, so the log lines on stdout stay one format.
 //!
 //! The trace is the active span's, when a telemetry layer has said how to read
-//! it (`set_trace_id_provider`); this crate depends on none.
+//! it (`set_trace_id_provider`).
 //!
 //! No line holds a credential. The value of a member whose whole name is one
 //! a credential goes by (`token`, which is what a payload names the token a

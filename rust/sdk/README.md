@@ -362,7 +362,9 @@ builders to the same answers.
   `work` opens, and what the job sends from inside it, continue that trace.
   The failures `Claims` sends for the job itself, when its params are not
   its job type's, when the worker stops while holding it, or when it is
-  dropped unsettled, are in that trace too, whoever stopped or dropped it.
+  dropped unsettled, are in its reply's trace too, not the stopper's or the
+  dropper's. A job whose reply arrived in no trace is failed at a stop in
+  the stopper's trace.
   The carrier is a value: it can be handed to whatever else the worker
   starts for the job.
 - **`claims.vitals()`** is what the worker can say of itself: when it last

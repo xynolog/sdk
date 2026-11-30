@@ -2210,6 +2210,18 @@ async fn a_job_its_worker_stops_holding_is_failed_in_its_own_trace_not_the_stopp
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_job_whose_reply_arrived_in_no_trace_is_failed_at_a_stop_in_the_stoppers() {
+    let w = world();
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    let claims = w.claims(everything());
+    let _job = held(&claims).await;
+
+    claims.stop().with_context(in_span('9')).await;
+
+    assert_eq!(w.made_in("job:fail"), [Some("9".repeat(32))]);
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_job_dropped_unsettled_is_failed_in_its_own_trace() {
     let w = world_meeting(vec![FaultAction::DropReply]);
     let claims = Arc::new(w.claims(everything()));

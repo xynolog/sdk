@@ -20,7 +20,8 @@
 //! (`claims`); the readers of an annotation, and the builders of the ones a
 //! worker commits (`annotations`);
 //! how a knowledge base names its principals and the realm's roles; and the
-//! bus log. It does no HTTP and links no telemetry:
+//! bus log; and a trace as the wire carries one and as the OpenTelemetry API
+//! runs work in it (`trace`). It does no HTTP and records no span:
 //! `xynolog-http-transport` carries it over a gateway.
 
 // No unsafe code, but on Windows the one call that gives the sign-in store's
