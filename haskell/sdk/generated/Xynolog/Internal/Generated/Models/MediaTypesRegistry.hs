@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.SupportedMediaType
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MediaTypesRegistry = MediaTypesRegistry
   { mediaTypesRegistryComment :: Text,
@@ -23,6 +24,8 @@ data MediaTypesRegistry = MediaTypesRegistry
 instance FromJSON MediaTypesRegistry where parseJSON = checked "MediaTypesRegistry" $ withObject "MediaTypesRegistry" (\fields -> MediaTypesRegistry <$> (fields .: "$comment") <*> (fields .: "render") <*> (fields .: "anchoring") <*> (fields .: "textSource") <*> (fields .: "extensionAliases") <*> (fields .: "mediaTypes"))
 
 instance ToJSON MediaTypesRegistry where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (mediaTypesRegistryComment value))], [("render", toJSON (mediaTypesRegistryRender value))], [("anchoring", toJSON (mediaTypesRegistryAnchoring value))], [("textSource", toJSON (mediaTypesRegistryTextSource value))], [("extensionAliases", toJSON (mediaTypesRegistryExtensionAliases value))], [("mediaTypes", toJSON (mediaTypesRegistryMediaTypes value))]]))
+
+instance Held MediaTypesRegistry where heldAs _ = Component "MediaTypesRegistry"
 
 data MediaTypesRegistryMediaTypesItem = MediaTypesRegistryMediaTypesItem
   { mediaTypesRegistryMediaTypesItemMediaType :: SupportedMediaType,

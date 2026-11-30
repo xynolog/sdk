@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data FrameAddEntityTypeCommand = FrameAddEntityTypeCommand
   { frameAddEntityTypeCommandTag :: Text,
@@ -19,3 +20,5 @@ data FrameAddEntityTypeCommand = FrameAddEntityTypeCommand
 instance FromJSON FrameAddEntityTypeCommand where parseJSON = checked "FrameAddEntityTypeCommand" $ withObject "FrameAddEntityTypeCommand" (\fields -> FrameAddEntityTypeCommand <$> (fields .: "tag") <*> optional fields "_userId")
 
 instance ToJSON FrameAddEntityTypeCommand where toJSON value = Object (KM.fromList (concat [[("tag", toJSON (frameAddEntityTypeCommandTag value))], optionalPair "_userId" (frameAddEntityTypeCommandUserId value)]))
+
+instance Held FrameAddEntityTypeCommand where heldAs _ = Component "FrameAddEntityTypeCommand"

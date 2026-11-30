@@ -64,6 +64,8 @@ type state = {
           names. *)
   identifiers : Names.t;
   keys : Names.t;  (** The types a map's members are named by. *)
+  held : Names.t;
+      (** The schemas the Required table holds a value to, by their names. *)
   mutable enumerations : (string * Schema.literal list) list;
       (** Every enumeration declared, and its values. *)
   mutable union_members : Names.t;
@@ -702,9 +704,36 @@ and declare state name original ~parameters (form : T.form) =
               else newtype state name value_type
           | _ -> newtype state name value_type)
     in
+    let decls =
+      decls
+      @ held_as state name
+          ~params:(List.map (fun (p : T.parameter) -> lower p.name) parameters)
+          decls
+    in
     state.declarations <-
       Named.add name (Some { owner; decls }) state.declarations;
     Ok ())
+
+(* A type of its own of a schema the Required table holds a value to is Held
+   as that schema; a type synonym is held as what it names. *)
+and held_as state name ~params decls =
+  let synonym =
+    List.exists
+      (function H.Alias { name = a; _ } -> a = name | _ -> false)
+      decls
+  in
+  if synonym || not (Names.mem name state.held) then []
+  else
+    [
+      H.instance "Held" (applied name params)
+        [
+          ( "heldAs",
+            {
+              H.patterns = [ H.Otherwise ];
+              body = H.Apply (Name "Component", [ Str name ]);
+            } );
+        ];
+    ]
 
 and union state name original (u : T.union) =
   let* parts = union_parts state name original in
@@ -913,6 +942,8 @@ let imports body dependencies =
            "withoutFields";
          ])
       (H.import "Xynolog.Internal.Codec")
+  @ when_ (type_ "Held")
+      (H.import "Xynolog.Internal.Held" ~items:[ All "Held"; All "HeldAs" ])
   @ (match
        List.filter type_
          (List.map
@@ -979,7 +1010,7 @@ let typing ~ids ~sources ~referred ~identifiers ~value_docs definitions =
   | typing -> Ok typing
   | exception T.D.Refused message -> Error message
 
-let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs
+let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs ~held
     definitions =
   let* typing =
     typing ~ids ~sources ~referred ~identifiers ~value_docs definitions
@@ -994,6 +1025,7 @@ let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs
       sources;
       identifiers = Names.of_list identifiers;
       keys = Names.of_list (T.keys typing);
+      held = Names.of_list held;
       enumerations = [];
       union_members = Names.empty;
       unions = [];

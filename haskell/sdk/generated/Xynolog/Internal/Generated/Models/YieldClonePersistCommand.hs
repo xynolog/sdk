@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ContentFormat
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data YieldClonePersistCommand = YieldClonePersistCommand
   { yieldClonePersistCommandUserId :: Maybe UserId,
@@ -28,3 +29,5 @@ data YieldClonePersistCommand = YieldClonePersistCommand
 instance FromJSON YieldClonePersistCommand where parseJSON = checked "YieldClonePersistCommand" $ withObject "YieldClonePersistCommand" (\fields -> YieldClonePersistCommand <$> optional fields "_userId" <*> (fields .: "name") <*> (fields .: "storageUri") <*> (fields .: "contentChecksum") <*> (fields .: "byteSize") <*> (fields .: "format") <*> optional fields "language" <*> optional fields "entityTypes" <*> (fields .: "parentResourceId"))
 
 instance ToJSON YieldClonePersistCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (yieldClonePersistCommandUserId value), [("name", toJSON (yieldClonePersistCommandName value))], [("storageUri", toJSON (yieldClonePersistCommandStorageUri value))], [("contentChecksum", toJSON (yieldClonePersistCommandContentChecksum value))], [("byteSize", toJSON (yieldClonePersistCommandByteSize value))], [("format", toJSON (yieldClonePersistCommandFormat value))], optionalPair "language" (yieldClonePersistCommandLanguage value), optionalPair "entityTypes" (yieldClonePersistCommandEntityTypes value), [("parentResourceId", toJSON (yieldClonePersistCommandParentResourceId value))]]))
+
+instance Held YieldClonePersistCommand where heldAs _ = Component "YieldClonePersistCommand"

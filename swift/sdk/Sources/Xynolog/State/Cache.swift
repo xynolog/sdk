@@ -49,7 +49,7 @@ public final class Cache<Key: Hashable & Sendable, Value: Sendable>: StateUnit {
   public convenience init(
     persister: StoragePersister<Key, Value>, clock: any Clock<Duration> = ContinuousClock(),
     fetch: @escaping @Sendable (Key) async throws -> Value
-  ) where Key: Codable, Value: Codable {
+  ) where Key: Codable, Value: Codable & Held {
     let life = Lifetime()
     life.onEnd { persister.close() }
     self.init(

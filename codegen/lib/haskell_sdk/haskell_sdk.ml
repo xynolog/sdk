@@ -126,13 +126,16 @@ let files ~root (spec : Spec.t) =
       (fun (k : Tables.Identifiers_kinds.kinds_item) -> k.schema)
       spec.tables.identifiers_kinds.kinds
   in
+  let* derivation = Required.derive spec in
   let* models =
     within "openapi.json"
       (Result.bind (Schema_names.referred_places spec) (fun referred ->
            Models.generate
              ~banner:(banner "protocol/specs/src")
              ~ids:spec.ids ~sources:spec.schemas ~referred ~identifiers
-             ~value_docs:(Typing.D.value_docs spec) definitions))
+             ~value_docs:(Typing.D.value_docs spec)
+             ~held:(List.map fst derivation.shapes)
+             definitions))
   in
   let* () =
     within "openapi.json"

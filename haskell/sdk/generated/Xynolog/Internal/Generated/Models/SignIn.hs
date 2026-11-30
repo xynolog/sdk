@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AccessToken
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SignIn = SignIn
   { signInToken :: AccessToken,
@@ -25,3 +26,5 @@ data SignIn = SignIn
 instance FromJSON SignIn where parseJSON = checked "SignIn" $ withObject "SignIn" (\fields -> SignIn <$> (fields .: "token") <*> optional fields "refreshToken" <*> optional fields "email" <*> (fields .: "obtainedAt") <*> optional fields "expiresAt" <*> (fields .: "issuer") <*> (fields .: "tokenEndpoint") <*> optional fields "revocationEndpoint")
 
 instance ToJSON SignIn where toJSON value = Object (KM.fromList (concat [[("token", toJSON (signInToken value))], optionalPair "refreshToken" (signInRefreshToken value), optionalPair "email" (signInEmail value), [("obtainedAt", toJSON (signInObtainedAt value))], optionalPair "expiresAt" (signInExpiresAt value), [("issuer", toJSON (signInIssuer value))], [("tokenEndpoint", toJSON (signInTokenEndpoint value))], optionalPair "revocationEndpoint" (signInRevocationEndpoint value)]))
+
+instance Held SignIn where heldAs _ = Component "SignIn"

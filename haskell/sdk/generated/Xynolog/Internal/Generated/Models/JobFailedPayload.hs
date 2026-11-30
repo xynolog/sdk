@@ -13,6 +13,7 @@ import Xynolog.Internal.Generated.Models.DurabilityEvidence
 import Xynolog.Internal.Generated.Models.FailureClass
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.JobType
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobFailedPayload = JobFailedPayload
   { jobFailedPayloadJobId :: JobId,
@@ -29,3 +30,5 @@ data JobFailedPayload = JobFailedPayload
 instance FromJSON JobFailedPayload where parseJSON = checked "JobFailedPayload" $ withObject "JobFailedPayload" (\fields -> JobFailedPayload <$> (fields .: "jobId") <*> (fields .: "jobType") <*> optional fields "attempt" <*> optional fields "annotationId" <*> (fields .: "error") <*> optional fields "failureClass" <*> optional fields "willRetry" <*> optional fields "durability")
 
 instance ToJSON JobFailedPayload where toJSON value = Object (KM.fromList (concat [[("jobId", toJSON (jobFailedPayloadJobId value))], [("jobType", toJSON (jobFailedPayloadJobType value))], optionalPair "attempt" (jobFailedPayloadAttempt value), optionalPair "annotationId" (jobFailedPayloadAnnotationId value), [("error", toJSON (jobFailedPayloadError value))], optionalPair "failureClass" (jobFailedPayloadFailureClass value), optionalPair "willRetry" (jobFailedPayloadWillRetry value), optionalPair "durability" (jobFailedPayloadDurability value)]))
+
+instance Held JobFailedPayload where heldAs _ = Component "JobFailedPayload"

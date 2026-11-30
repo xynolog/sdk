@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Annotation
 import Xynolog.Internal.Generated.Models.AnnotationId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GraphAnnotationNode = GraphAnnotationNode
   { graphAnnotationNodeId :: AnnotationId,
@@ -24,6 +25,8 @@ data GraphAnnotationNode = GraphAnnotationNode
 instance FromJSON GraphAnnotationNode where parseJSON = checked "GraphAnnotationNode" $ withObject "GraphAnnotationNode" (\fields -> GraphAnnotationNode <$> (fields .: "id") <*> (fields .: "type") <*> (fields .: "label") <*> optional fields "entityTypes" <*> (fields .: "annotation") <*> optional fields "metadata")
 
 instance ToJSON GraphAnnotationNode where toJSON value = Object (KM.fromList (concat [[("id", toJSON (graphAnnotationNodeId value))], [("type", toJSON (graphAnnotationNodeType value))], [("label", toJSON (graphAnnotationNodeLabel value))], optionalPair "entityTypes" (graphAnnotationNodeEntityTypes value), [("annotation", toJSON (graphAnnotationNodeAnnotation value))], optionalPair "metadata" (graphAnnotationNodeMetadata value)]))
+
+instance Held GraphAnnotationNode where heldAs _ = Component "GraphAnnotationNode"
 
 data GraphAnnotationNodeType = GraphAnnotationNodeTypeAnnotation deriving (Eq, Show)
 

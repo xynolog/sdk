@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobMetadata
 import Xynolog.Internal.Generated.Models.JobParams
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobPending = JobPending
   { jobPendingStatus :: JobPendingStatus,
@@ -21,6 +22,8 @@ data JobPending = JobPending
 instance FromJSON JobPending where parseJSON = checked "JobPending" $ withObject "JobPending" (\fields -> JobPending <$> (fields .: "status") <*> (fields .: "metadata") <*> (fields .: "params"))
 
 instance ToJSON JobPending where toJSON value = Object (KM.fromList (concat [[("status", toJSON (jobPendingStatus value))], [("metadata", toJSON (jobPendingMetadata value))], [("params", toJSON (jobPendingParams value))]]))
+
+instance Held JobPending where heldAs _ = Component "JobPending"
 
 data JobPendingStatus = JobPendingStatusPending deriving (Eq, Show)
 

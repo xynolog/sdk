@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RootsInitResult = RootsInitResult
   { rootsInitResultPath :: Text
@@ -17,3 +18,5 @@ data RootsInitResult = RootsInitResult
 instance FromJSON RootsInitResult where parseJSON = checked "RootsInitResult" $ withObject "RootsInitResult" (\fields -> RootsInitResult <$> (fields .: "path"))
 
 instance ToJSON RootsInitResult where toJSON value = Object (KM.fromList (concat [[("path", toJSON (rootsInitResultPath value))]]))
+
+instance Held RootsInitResult where heldAs _ = Component "RootsInitResult"

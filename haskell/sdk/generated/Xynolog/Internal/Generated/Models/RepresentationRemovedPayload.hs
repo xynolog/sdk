@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RepresentationRemovedPayload = RepresentationRemovedPayload
   { representationRemovedPayloadChecksum :: Text
@@ -17,3 +18,5 @@ data RepresentationRemovedPayload = RepresentationRemovedPayload
 instance FromJSON RepresentationRemovedPayload where parseJSON = checked "RepresentationRemovedPayload" $ withObject "RepresentationRemovedPayload" (\fields -> RepresentationRemovedPayload <$> (fields .: "checksum"))
 
 instance ToJSON RepresentationRemovedPayload where toJSON value = Object (KM.fromList (concat [[("checksum", toJSON (representationRemovedPayloadChecksum value))]]))
+
+instance Held RepresentationRemovedPayload where heldAs _ = Component "RepresentationRemovedPayload"

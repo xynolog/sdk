@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.System (System (..), systemText) where
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data System = SystemMacos | SystemWindows | SystemOther deriving (Eq, Show)
 
@@ -21,3 +22,5 @@ systemText :: System -> Text
 systemText SystemMacos = "macos"
 systemText SystemWindows = "windows"
 systemText SystemOther = "other"
+
+instance Held System where heldAs _ = Component "System"

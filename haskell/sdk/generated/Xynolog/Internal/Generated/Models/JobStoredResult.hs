@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject)
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobResult
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobStoredResult = JobStoredResultJobResult JobResult | JobStoredResultEmpty JobStoredResultEmpty deriving (Eq, Show)
 
@@ -16,6 +17,8 @@ instance FromJSON JobStoredResult where parseJSON = checked "JobStoredResult" $ 
 instance ToJSON JobStoredResult where
   toJSON (JobStoredResultJobResult value) = toJSON value
   toJSON (JobStoredResultEmpty value) = toJSON value
+
+instance Held JobStoredResult where heldAs _ = Component "JobStoredResult"
 
 data JobStoredResultEmpty = MkJobStoredResultEmpty
   { jobStoredResultEmptyAdditionalProperties :: KM.KeyMap Value

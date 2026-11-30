@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ConformanceFailure
 import Xynolog.Internal.Generated.Models.HeldJobRecord
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ConformanceDriverLine = ConformanceDriverLineReady ConformanceDriverLineReady | ConformanceDriverLineOk ConformanceDriverLineOk | ConformanceDriverLineFailed ConformanceDriverLineFailed | ConformanceDriverLineAbandoned ConformanceDriverLineAbandoned | ConformanceDriverLineUnsupported ConformanceDriverLineUnsupported | ConformanceDriverLineMisuse ConformanceDriverLineMisuse | ConformanceDriverLineState ConformanceDriverLineState | ConformanceDriverLineFrame ConformanceDriverLineFrame | ConformanceDriverLineErrorStream ConformanceDriverLineErrorStream | ConformanceDriverLineProgress ConformanceDriverLineProgress | ConformanceDriverLineEmission ConformanceDriverLineEmission | ConformanceDriverLineCompleted ConformanceDriverLineCompleted | ConformanceDriverLineClaimed ConformanceDriverLineClaimed | ConformanceDriverLineRefused ConformanceDriverLineRefused | ConformanceDriverLineSignalled ConformanceDriverLineSignalled | ConformanceDriverLineStalled ConformanceDriverLineStalled deriving (Eq, Show)
 
@@ -33,6 +34,8 @@ instance ToJSON ConformanceDriverLine where
   toJSON (ConformanceDriverLineRefused value) = toJSON value
   toJSON (ConformanceDriverLineSignalled value) = toJSON value
   toJSON (ConformanceDriverLineStalled value) = toJSON value
+
+instance Held ConformanceDriverLine where heldAs _ = Component "ConformanceDriverLine"
 
 data ConformanceDriverLineAbandoned = MkConformanceDriverLineAbandoned
   { conformanceDriverLineAbandonedId :: Integer,

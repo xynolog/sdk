@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ArchivistStream = ArchivistStream
   { archivistStreamResourceId :: ResourceId,
@@ -18,3 +19,5 @@ data ArchivistStream = ArchivistStream
 instance FromJSON ArchivistStream where parseJSON = checked "ArchivistStream" $ withObject "ArchivistStream" (\fields -> ArchivistStream <$> (fields .: "resourceId") <*> (fields .: "lastSequence"))
 
 instance ToJSON ArchivistStream where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (archivistStreamResourceId value))], [("lastSequence", toJSON (archivistStreamLastSequence value))]]))
+
+instance Held ArchivistStream where heldAs _ = Component "ArchivistStream"

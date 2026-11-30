@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.GatherResourceRequestOptions
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GatherResourceRequest = GatherResourceRequest
   { gatherResourceRequestResourceId :: ResourceId,
@@ -19,3 +20,5 @@ data GatherResourceRequest = GatherResourceRequest
 instance FromJSON GatherResourceRequest where parseJSON = checked "GatherResourceRequest" $ withObject "GatherResourceRequest" (\fields -> GatherResourceRequest <$> (fields .: "resourceId") <*> (fields .: "options"))
 
 instance ToJSON GatherResourceRequest where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (gatherResourceRequestResourceId value))], [("options", toJSON (gatherResourceRequestOptions value))]]))
+
+instance Held GatherResourceRequest where heldAs _ = Component "GatherResourceRequest"

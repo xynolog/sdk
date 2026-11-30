@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data StatusResponse = StatusResponse
   { statusResponseStatus :: Text,
@@ -21,6 +22,8 @@ data StatusResponse = StatusResponse
 instance FromJSON StatusResponse where parseJSON = checked "StatusResponse" $ withObject "StatusResponse" (\fields -> StatusResponse <$> (fields .: "status") <*> (fields .: "version") <*> (fields .: "features") <*> (fields .: "message") <*> optional fields "authenticatedAs")
 
 instance ToJSON StatusResponse where toJSON value = Object (KM.fromList (concat [[("status", toJSON (statusResponseStatus value))], [("version", toJSON (statusResponseVersion value))], [("features", toJSON (statusResponseFeatures value))], [("message", toJSON (statusResponseMessage value))], optionalPair "authenticatedAs" (statusResponseAuthenticatedAs value)]))
+
+instance Held StatusResponse where heldAs _ = Component "StatusResponse"
 
 data StatusResponseFeatures = StatusResponseFeatures
   { statusResponseFeaturesSemanticContent :: Text,

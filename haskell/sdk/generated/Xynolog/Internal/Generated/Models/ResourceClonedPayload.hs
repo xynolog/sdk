@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.Agent
 import Xynolog.Internal.Generated.Models.ContentFormat
 import Xynolog.Internal.Generated.Models.OneOrMoreAgents
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ResourceClonedPayload = ResourceClonedPayload
   { resourceClonedPayloadName :: Text,
@@ -30,3 +31,5 @@ data ResourceClonedPayload = ResourceClonedPayload
 instance FromJSON ResourceClonedPayload where parseJSON = checked "ResourceClonedPayload" $ withObject "ResourceClonedPayload" (\fields -> ResourceClonedPayload <$> (fields .: "name") <*> (fields .: "format") <*> (fields .: "contentChecksum") <*> optional fields "contentByteSize" <*> optional fields "storageUri" <*> (fields .: "parentResourceId") <*> optional fields "entityTypes" <*> optional fields "language" <*> optional fields "creator" <*> optional fields "wasAttributedTo")
 
 instance ToJSON ResourceClonedPayload where toJSON value = Object (KM.fromList (concat [[("name", toJSON (resourceClonedPayloadName value))], [("format", toJSON (resourceClonedPayloadFormat value))], [("contentChecksum", toJSON (resourceClonedPayloadContentChecksum value))], optionalPair "contentByteSize" (resourceClonedPayloadContentByteSize value), optionalPair "storageUri" (resourceClonedPayloadStorageUri value), [("parentResourceId", toJSON (resourceClonedPayloadParentResourceId value))], optionalPair "entityTypes" (resourceClonedPayloadEntityTypes value), optionalPair "language" (resourceClonedPayloadLanguage value), optionalPair "creator" (resourceClonedPayloadCreator value), optionalPair "wasAttributedTo" (resourceClonedPayloadWasAttributedTo value)]))
+
+instance Held ResourceClonedPayload where heldAs _ = Component "ResourceClonedPayload"

@@ -13,6 +13,7 @@ import Xynolog.Internal.Generated.Models.FollowerFollowing
 import Xynolog.Internal.Generated.Models.KbDid
 import Xynolog.Internal.Generated.Models.SmelterChunking
 import Xynolog.Internal.Generated.Models.SmelterReconcileSummary
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SmelterHealth = SmelterHealth
   { smelterHealthStatus :: SmelterHealthStatus,
@@ -28,6 +29,8 @@ data SmelterHealth = SmelterHealth
 instance FromJSON SmelterHealth where parseJSON = checked "SmelterHealth" $ withObject "SmelterHealth" (\fields -> SmelterHealth <$> (fields .: "status") <*> (fields .: "kb") <*> (fields .: "stream") <*> (fields .: "following") <*> (fields .: "eventsProcessed") <*> (fields .: "reconcile") <*> (fields .: "index"))
 
 instance ToJSON SmelterHealth where toJSON value = Object (KM.fromList (concat [[("status", toJSON (smelterHealthStatus value))], [("kb", toJSON (smelterHealthKb value))], [("stream", toJSON (smelterHealthStream value))], [("following", toJSON (smelterHealthFollowing value))], [("eventsProcessed", toJSON (smelterHealthEventsProcessed value))], [("reconcile", toJSON (smelterHealthReconcile value))], [("index", toJSON (smelterHealthIndex value))]]))
+
+instance Held SmelterHealth where heldAs _ = Component "SmelterHealth"
 
 data SmelterHealthIndex = SmelterHealthIndex
   { smelterHealthIndexStamp :: SmelterHealthIndexStamp,

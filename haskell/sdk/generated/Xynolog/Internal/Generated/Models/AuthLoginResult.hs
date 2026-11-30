@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AuthLoginResult = AuthLoginResult
   { authLoginResultKey :: Text,
@@ -19,3 +20,5 @@ data AuthLoginResult = AuthLoginResult
 instance FromJSON AuthLoginResult where parseJSON = checked "AuthLoginResult" $ withObject "AuthLoginResult" (\fields -> AuthLoginResult <$> (fields .: "key") <*> (fields .: "who") <*> (fields .: "issuer"))
 
 instance ToJSON AuthLoginResult where toJSON value = Object (KM.fromList (concat [[("key", toJSON (authLoginResultKey value))], [("who", toJSON (authLoginResultWho value))], [("issuer", toJSON (authLoginResultIssuer value))]]))
+
+instance Held AuthLoginResult where heldAs _ = Component "AuthLoginResult"

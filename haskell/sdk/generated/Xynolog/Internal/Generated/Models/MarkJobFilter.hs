@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Motivation
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkJobFilter = MarkJobFilter
   { markJobFilterJobType :: MarkJobFilterJobType,
@@ -19,6 +20,8 @@ data MarkJobFilter = MarkJobFilter
 instance FromJSON MarkJobFilter where parseJSON = checked "MarkJobFilter" $ withObject "MarkJobFilter" (\fields -> MarkJobFilter <$> (fields .: "jobType") <*> (fields .: "params"))
 
 instance ToJSON MarkJobFilter where toJSON value = Object (KM.fromList (concat [[("jobType", toJSON (markJobFilterJobType value))], [("params", toJSON (markJobFilterParams value))]]))
+
+instance Held MarkJobFilter where heldAs _ = Component "MarkJobFilter"
 
 data MarkJobFilterJobType = MarkJobFilterJobTypeMark deriving (Eq, Show)
 

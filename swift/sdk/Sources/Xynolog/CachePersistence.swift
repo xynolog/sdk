@@ -65,7 +65,7 @@ struct KeptValue<Value: Sendable>: Sendable {
   /// Keeps nothing of its key, whose value is gone.
   let forget: @Sendable () -> Void
 
-  init<Key>(book: StoragePersister<Key, Value>, key: Key) where Value: Codable {
+  init<Key>(book: StoragePersister<Key, Value>, key: Key) where Value: Codable & Held {
     underway = book.underway
     load = { book.load(key) }
     store = { book.store(key, $0) }
@@ -85,11 +85,9 @@ struct KeptValue<Value: Sendable>: Sendable {
 /// protocol/specs/src/session/stored.json's `cacheDocument` gives: a new value is written
 /// `saveDebounceMs` after the last, by `clock`, and what is not yet written when it is closed. It
 /// skips an entry kept under a key that is not a `Key`, or with a value that is not a `Value` as
-/// the Required table holds one. `Value` is a shape of the protocol: a type generated from a
-/// component schema, an id among them, an array of one, or a text, a boolean, an integer or a
-/// `Double`. Making it with any other `Value` is a programming error, and traps.
+/// the Required table holds one (``Held``).
 public final class StoragePersister<Key, Value>: Sendable
-where Key: Codable & Hashable & Sendable, Value: Codable & Sendable {
+where Key: Codable & Hashable & Sendable, Value: Codable & Sendable & Held {
   private struct State: Sendable {
     var document: KeptDocument
     var owed = false
@@ -581,10 +579,10 @@ struct KeptDocument: Sendable {
   /// none or its structure is not a cache document's (not JSON, not an object, of another version,
   /// its entries no list, or an entry not a key, a value and a whole-number stamp of at least 0),
   /// and otherwise each entry whose key is a `Key` and value a `Value`: its value held to the shape
-  /// the table holds a `Value` to (``held(_:)``, which traps for a type that has none), and decoded
-  /// as it is read. A number is read by its value, however it is written.
-  init<Key: Codable, Value: Codable>(_ text: String?, keys: Key.Type, values: Value.Type) {
-    let shape = held(values)
+  /// the table holds a `Value` to (``Held``), and decoded as it is read. A number is read by its
+  /// value, however it is written.
+  init<Key: Codable, Value: Codable & Held>(_ text: String?, keys: Key.Type, values: Value.Type) {
+    let shape = values.heldShape
     guard case .object(let document)? = decodedStorage(JSONValue.self, text),
       document["version"] == .number(Double(cacheDocumentVersion)),
       case .array(let listed)? = document["entries"]

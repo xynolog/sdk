@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.DirectoryEntry
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseFilesResponse = BrowseFilesResponse
   { browseFilesResponsePath :: Text,
@@ -19,3 +20,5 @@ data BrowseFilesResponse = BrowseFilesResponse
 instance FromJSON BrowseFilesResponse where parseJSON = checked "BrowseFilesResponse" $ withObject "BrowseFilesResponse" (\fields -> BrowseFilesResponse <$> (fields .: "path") <*> (fields .: "entries"))
 
 instance ToJSON BrowseFilesResponse where toJSON value = Object (KM.fromList (concat [[("path", toJSON (browseFilesResponsePath value))], [("entries", toJSON (browseFilesResponseEntries value))]]))
+
+instance Held BrowseFilesResponse where heldAs _ = Component "BrowseFilesResponse"

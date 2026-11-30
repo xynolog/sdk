@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BusPingMessage = BusPingMessage
   { busPingMessageEvent :: BusPingMessageEvent,
@@ -18,6 +19,8 @@ data BusPingMessage = BusPingMessage
 instance FromJSON BusPingMessage where parseJSON = checked "BusPingMessage" $ withObject "BusPingMessage" (\fields -> BusPingMessage <$> (fields .: "event") <*> (fields .: "data"))
 
 instance ToJSON BusPingMessage where toJSON value = Object (KM.fromList (concat [[("event", toJSON (busPingMessageEvent value))], [("data", toJSON (busPingMessageData value))]]))
+
+instance Held BusPingMessage where heldAs _ = Component "BusPingMessage"
 
 data BusPingMessageEvent = BusPingMessageEventPing deriving (Eq, Show)
 

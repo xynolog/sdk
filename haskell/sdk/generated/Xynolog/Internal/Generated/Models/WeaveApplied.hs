@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data WeaveApplied = WeaveApplied
   { weaveAppliedResourceId :: ResourceId,
@@ -18,3 +19,5 @@ data WeaveApplied = WeaveApplied
 instance FromJSON WeaveApplied where parseJSON = checked "WeaveApplied" $ withObject "WeaveApplied" (\fields -> WeaveApplied <$> (fields .: "resourceId") <*> (fields .: "sequenceNumber"))
 
 instance ToJSON WeaveApplied where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (weaveAppliedResourceId value))], [("sequenceNumber", toJSON (weaveAppliedSequenceNumber value))]]))
+
+instance Held WeaveApplied where heldAs _ = Component "WeaveApplied"

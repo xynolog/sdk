@@ -9,6 +9,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobDeclined
 import Xynolog.Internal.Generated.Models.MarkJobDone
 import Xynolog.Internal.Generated.Models.YieldJobDone
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobResult = JobResultMarkJobDone MarkJobDone | JobResultYieldJobDone YieldJobDone | JobResultJobDeclined JobDeclined deriving (Eq, Show)
 
@@ -18,3 +19,5 @@ instance ToJSON JobResult where
   toJSON (JobResultMarkJobDone value) = toJSON value
   toJSON (JobResultYieldJobDone value) = toJSON value
   toJSON (JobResultJobDeclined value) = toJSON value
+
+instance Held JobResult where heldAs _ = Component "JobResult"

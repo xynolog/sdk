@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JanusGraphConfig = JanusGraphConfig
   { janusGraphConfigType :: JanusGraphConfigType,
@@ -19,6 +20,8 @@ data JanusGraphConfig = JanusGraphConfig
 instance FromJSON JanusGraphConfig where parseJSON = checked "JanusGraphConfig" $ withObject "JanusGraphConfig" (\fields -> JanusGraphConfig <$> (fields .: "type") <*> (fields .: "host") <*> (fields .: "port"))
 
 instance ToJSON JanusGraphConfig where toJSON value = Object (KM.fromList (concat [[("type", toJSON (janusGraphConfigType value))], [("host", toJSON (janusGraphConfigHost value))], [("port", toJSON (janusGraphConfigPort value))]]))
+
+instance Held JanusGraphConfig where heldAs _ = Component "JanusGraphConfig"
 
 data JanusGraphConfigType = JanusGraphConfigTypeJanusgraph deriving (Eq, Show)
 

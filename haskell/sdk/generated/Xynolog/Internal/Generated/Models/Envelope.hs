@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Envelope = Envelope
   { envelopeCorrelationId :: Maybe Text,
@@ -19,3 +20,5 @@ data Envelope = Envelope
 instance FromJSON Envelope where parseJSON = checked "Envelope" $ withObject "Envelope" (\fields -> Envelope <$> optional fields "correlationId" <*> optional fields "scope")
 
 instance ToJSON Envelope where toJSON value = Object (KM.fromList (concat [optionalPair "correlationId" (envelopeCorrelationId value), optionalPair "scope" (envelopeScope value)]))
+
+instance Held Envelope where heldAs _ = Component "Envelope"

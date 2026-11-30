@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Session = Session
   { sessionState :: SessionState,
@@ -18,6 +19,8 @@ data Session = Session
 instance FromJSON Session where parseJSON = checked "Session" $ withObject "Session" (\fields -> Session <$> (fields .: "state") <*> optional fields "email")
 
 instance ToJSON Session where toJSON value = Object (KM.fromList (concat [[("state", toJSON (sessionState value))], optionalPair "email" (sessionEmail value)]))
+
+instance Held Session where heldAs _ = Component "Session"
 
 data SessionState = SessionStateValid | SessionStateExpired | SessionStateUnverified | SessionStateNone deriving (Eq, Show)
 

@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.WorkerKnowledgeBaseHealth
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data WorkerHealth = WorkerHealth
   { workerHealthStatus :: WorkerHealthStatus,
@@ -19,6 +20,8 @@ data WorkerHealth = WorkerHealth
 instance FromJSON WorkerHealth where parseJSON = checked "WorkerHealth" $ withObject "WorkerHealth" (\fields -> WorkerHealth <$> (fields .: "status") <*> (fields .: "knowledgeBases"))
 
 instance ToJSON WorkerHealth where toJSON value = Object (KM.fromList (concat [[("status", toJSON (workerHealthStatus value))], [("knowledgeBases", toJSON (workerHealthKnowledgeBases value))]]))
+
+instance Held WorkerHealth where heldAs _ = Component "WorkerHealth"
 
 data WorkerHealthStatus = WorkerHealthStatusOk deriving (Eq, Show)
 

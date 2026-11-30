@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GetReferencedByResponseReferencedByItem = GetReferencedByResponseReferencedByItem
   { getReferencedByResponseReferencedByItemId :: AnnotationId,
@@ -21,6 +22,8 @@ data GetReferencedByResponseReferencedByItem = GetReferencedByResponseReferenced
 instance FromJSON GetReferencedByResponseReferencedByItem where parseJSON = checked "GetReferencedByResponseReferencedByItem" $ withObject "GetReferencedByResponseReferencedByItem" (\fields -> GetReferencedByResponseReferencedByItem <$> (fields .: "id") <*> optional fields "resourceName" <*> (fields .: "target"))
 
 instance ToJSON GetReferencedByResponseReferencedByItem where toJSON value = Object (KM.fromList (concat [[("id", toJSON (getReferencedByResponseReferencedByItemId value))], optionalPair "resourceName" (getReferencedByResponseReferencedByItemResourceName value), [("target", toJSON (getReferencedByResponseReferencedByItemTarget value))]]))
+
+instance Held GetReferencedByResponseReferencedByItem where heldAs _ = Component "GetReferencedByResponseReferencedByItem"
 
 data GetReferencedByResponseReferencedByItemTarget = GetReferencedByResponseReferencedByItemTarget
   { getReferencedByResponseReferencedByItemTargetSource :: ResourceId,

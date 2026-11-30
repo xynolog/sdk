@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data VoyageEmbeddingConfig = VoyageEmbeddingConfig
   { voyageEmbeddingConfigType :: VoyageEmbeddingConfigType,
@@ -20,6 +21,8 @@ data VoyageEmbeddingConfig = VoyageEmbeddingConfig
 instance FromJSON VoyageEmbeddingConfig where parseJSON = checked "VoyageEmbeddingConfig" $ withObject "VoyageEmbeddingConfig" (\fields -> VoyageEmbeddingConfig <$> (fields .: "type") <*> (fields .: "model") <*> (fields .: "endpoint") <*> (fields .: "apiKeyEnv"))
 
 instance ToJSON VoyageEmbeddingConfig where toJSON value = Object (KM.fromList (concat [[("type", toJSON (voyageEmbeddingConfigType value))], [("model", toJSON (voyageEmbeddingConfigModel value))], [("endpoint", toJSON (voyageEmbeddingConfigEndpoint value))], [("apiKeyEnv", toJSON (voyageEmbeddingConfigApiKeyEnv value))]]))
+
+instance Held VoyageEmbeddingConfig where heldAs _ = Component "VoyageEmbeddingConfig"
 
 data VoyageEmbeddingConfigType = VoyageEmbeddingConfigTypeVoyage deriving (Eq, Show)
 

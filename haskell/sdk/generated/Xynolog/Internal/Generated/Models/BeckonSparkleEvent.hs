@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BeckonSparkleEvent = BeckonSparkleEvent
   { beckonSparkleEventAnnotationId :: AnnotationId
@@ -17,3 +18,5 @@ data BeckonSparkleEvent = BeckonSparkleEvent
 instance FromJSON BeckonSparkleEvent where parseJSON = checked "BeckonSparkleEvent" $ withObject "BeckonSparkleEvent" (\fields -> BeckonSparkleEvent <$> (fields .: "annotationId"))
 
 instance ToJSON BeckonSparkleEvent where toJSON value = Object (KM.fromList (concat [[("annotationId", toJSON (beckonSparkleEventAnnotationId value))]]))
+
+instance Held BeckonSparkleEvent where heldAs _ = Component "BeckonSparkleEvent"

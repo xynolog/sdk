@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.KbEndpoint
 import Xynolog.Internal.Generated.Models.KbRead
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data NewKnowledgeBase = NewKnowledgeBase
   { newKnowledgeBaseLabel :: Text,
@@ -22,3 +23,5 @@ data NewKnowledgeBase = NewKnowledgeBase
 instance FromJSON NewKnowledgeBase where parseJSON = checked "NewKnowledgeBase" $ withObject "NewKnowledgeBase" (\fields -> NewKnowledgeBase <$> (fields .: "label") <*> (fields .: "endpoint") <*> (fields .: "did") <*> optional fields "lastRead")
 
 instance ToJSON NewKnowledgeBase where toJSON value = Object (KM.fromList (concat [[("label", toJSON (newKnowledgeBaseLabel value))], [("endpoint", toJSON (newKnowledgeBaseEndpoint value))], [("did", toJSON (newKnowledgeBaseDid value))], optionalPair "lastRead" (newKnowledgeBaseLastRead value)]))
+
+instance Held NewKnowledgeBase where heldAs _ = Component "NewKnowledgeBase"

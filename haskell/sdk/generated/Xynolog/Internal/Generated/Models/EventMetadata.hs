@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.EventMetadata (EventMetadata (..)) wher
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data EventMetadata = EventMetadata
   { eventMetadataSequenceNumber :: Integer
@@ -16,3 +17,5 @@ data EventMetadata = EventMetadata
 instance FromJSON EventMetadata where parseJSON = checked "EventMetadata" $ withObject "EventMetadata" (\fields -> EventMetadata <$> (fields .: "sequenceNumber"))
 
 instance ToJSON EventMetadata where toJSON value = Object (KM.fromList (concat [[("sequenceNumber", toJSON (eventMetadataSequenceNumber value))]]))
+
+instance Held EventMetadata where heldAs _ = Component "EventMetadata"

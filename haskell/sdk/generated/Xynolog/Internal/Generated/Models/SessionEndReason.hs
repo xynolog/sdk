@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.SessionEndReason (SessionEndReason (..)
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SessionEndReason = SessionEndReasonExpired | SessionEndReasonRefused deriving (Eq, Show)
 
@@ -19,3 +20,5 @@ instance ToJSON SessionEndReason where
 sessionEndReasonText :: SessionEndReason -> Text
 sessionEndReasonText SessionEndReasonExpired = "expired"
 sessionEndReasonText SessionEndReasonRefused = "refused"
+
+instance Held SessionEndReason where heldAs _ = Component "SessionEndReason"

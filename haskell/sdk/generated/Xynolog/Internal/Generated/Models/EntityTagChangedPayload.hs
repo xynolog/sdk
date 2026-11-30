@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data EntityTagChangedPayload = EntityTagChangedPayload
   { entityTagChangedPayloadEntityType :: Text
@@ -17,3 +18,5 @@ data EntityTagChangedPayload = EntityTagChangedPayload
 instance FromJSON EntityTagChangedPayload where parseJSON = checked "EntityTagChangedPayload" $ withObject "EntityTagChangedPayload" (\fields -> EntityTagChangedPayload <$> (fields .: "entityType"))
 
 instance ToJSON EntityTagChangedPayload where toJSON value = Object (KM.fromList (concat [[("entityType", toJSON (entityTagChangedPayloadEntityType value))]]))
+
+instance Held EntityTagChangedPayload where heldAs _ = Component "EntityTagChangedPayload"

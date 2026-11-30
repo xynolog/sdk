@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.ApiVersion (ApiVersion (..), apiVersion
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ApiVersion = ApiVersionControlXynologOrgV1alpha1 deriving (Eq, Show)
 
@@ -16,3 +17,5 @@ instance ToJSON ApiVersion where toJSON ApiVersionControlXynologOrgV1alpha1 = St
 
 apiVersionText :: ApiVersion -> Text
 apiVersionText ApiVersionControlXynologOrgV1alpha1 = "control.xynolog.org/v1alpha1"
+
+instance Held ApiVersion where heldAs _ = Component "ApiVersion"

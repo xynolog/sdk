@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.HttpEndpoint
 import Xynolog.Internal.Generated.Models.LocalEndpoint
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data KbEndpoint = KbEndpointHttpEndpoint HttpEndpoint | KbEndpointLocalEndpoint LocalEndpoint deriving (Eq, Show)
 
@@ -16,3 +17,5 @@ instance FromJSON KbEndpoint where parseJSON = checked "KbEndpoint" $ \value -> 
 instance ToJSON KbEndpoint where
   toJSON (KbEndpointHttpEndpoint value) = toJSON value
   toJSON (KbEndpointLocalEndpoint value) = toJSON value
+
+instance Held KbEndpoint where heldAs _ = Component "KbEndpoint"

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data IdentifiersKinds = IdentifiersKinds
   { identifiersKindsComment :: Text,
@@ -19,6 +20,8 @@ data IdentifiersKinds = IdentifiersKinds
 instance FromJSON IdentifiersKinds where parseJSON = checked "IdentifiersKinds" $ withObject "IdentifiersKinds" (\fields -> IdentifiersKinds <$> (fields .: "$comment") <*> (fields .: "kinds") <*> (fields .: "others"))
 
 instance ToJSON IdentifiersKinds where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (identifiersKindsComment value))], [("kinds", toJSON (identifiersKindsKinds value))], [("others", toJSON (identifiersKindsOthers value))]]))
+
+instance Held IdentifiersKinds where heldAs _ = Component "IdentifiersKinds"
 
 data IdentifiersKindsKindsItem = IdentifiersKindsKindsItem
   { identifiersKindsKindsItemSchema :: Text,

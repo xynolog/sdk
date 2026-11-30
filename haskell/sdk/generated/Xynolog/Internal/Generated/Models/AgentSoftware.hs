@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AgentSoftware = AgentSoftware
   { agentSoftwareType :: AgentSoftwareType,
@@ -23,6 +24,8 @@ data AgentSoftware = AgentSoftware
 instance FromJSON AgentSoftware where parseJSON = checked "AgentSoftware" $ withObject "AgentSoftware" (\fields -> AgentSoftware <$> (fields .: "@type") <*> optional fields "@id" <*> optional fields "name" <*> optional fields "provider" <*> optional fields "model" <*> optional fields "parameters" <*> traverse parseJSON (withoutFields ["@type", "@id", "name", "provider", "model", "parameters"] fields))
 
 instance ToJSON AgentSoftware where toJSON value = Object (KM.fromList (concat [[("@type", toJSON (agentSoftwareType value))], optionalPair "@id" (agentSoftwareId value), optionalPair "name" (agentSoftwareName value), optionalPair "provider" (agentSoftwareProvider value), optionalPair "model" (agentSoftwareModel value), optionalPair "parameters" (agentSoftwareParameters value)]) <> fmap toJSON (withoutFields ["@type", "@id", "name", "provider", "model", "parameters"] (agentSoftwareAdditionalProperties value)))
+
+instance Held AgentSoftware where heldAs _ = Component "AgentSoftware"
 
 data AgentSoftwareParameters = AgentSoftwareParameters
   { agentSoftwareParametersAdditionalProperties :: KM.KeyMap Value

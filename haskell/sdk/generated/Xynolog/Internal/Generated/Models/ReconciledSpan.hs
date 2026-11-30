@@ -10,6 +10,7 @@ import Xynolog.Internal.Generated.Models.ReconciledSpanContextRecovered
 import Xynolog.Internal.Generated.Models.ReconciledSpanFirstOfMany
 import Xynolog.Internal.Generated.Models.ReconciledSpanFuzzyMatch
 import Xynolog.Internal.Generated.Models.ReconciledSpanUniqueMatch
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ReconciledSpan = ReconciledSpanReconciledSpanUniqueMatch ReconciledSpanUniqueMatch | ReconciledSpanReconciledSpanContextRecovered ReconciledSpanContextRecovered | ReconciledSpanReconciledSpanFirstOfMany ReconciledSpanFirstOfMany | ReconciledSpanReconciledSpanFuzzyMatch ReconciledSpanFuzzyMatch deriving (Eq, Show)
 
@@ -20,3 +21,5 @@ instance ToJSON ReconciledSpan where
   toJSON (ReconciledSpanReconciledSpanContextRecovered value) = toJSON value
   toJSON (ReconciledSpanReconciledSpanFirstOfMany value) = toJSON value
   toJSON (ReconciledSpanReconciledSpanFuzzyMatch value) = toJSON value
+
+instance Held ReconciledSpan where heldAs _ = Component "ReconciledSpan"

@@ -10,6 +10,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationSelector
 import Xynolog.Internal.Generated.Models.Motivation
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkRequestedEvent = MarkRequestedEvent
   { markRequestedEventSource :: ResourceId,
@@ -21,3 +22,5 @@ data MarkRequestedEvent = MarkRequestedEvent
 instance FromJSON MarkRequestedEvent where parseJSON = checked "MarkRequestedEvent" $ withObject "MarkRequestedEvent" (\fields -> MarkRequestedEvent <$> (fields .: "source") <*> (fields .: "selector") <*> (fields .: "motivation"))
 
 instance ToJSON MarkRequestedEvent where toJSON value = Object (KM.fromList (concat [[("source", toJSON (markRequestedEventSource value))], [("selector", toJSON (markRequestedEventSelector value))], [("motivation", toJSON (markRequestedEventMotivation value))]]))
+
+instance Held MarkRequestedEvent where heldAs _ = Component "MarkRequestedEvent"

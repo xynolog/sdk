@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.JobType
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data WorkerActiveJob = WorkerActiveJob
   { workerActiveJobJobId :: JobId,
@@ -21,3 +22,5 @@ data WorkerActiveJob = WorkerActiveJob
 instance FromJSON WorkerActiveJob where parseJSON = checked "WorkerActiveJob" $ withObject "WorkerActiveJob" (\fields -> WorkerActiveJob <$> (fields .: "jobId") <*> (fields .: "type") <*> (fields .: "since"))
 
 instance ToJSON WorkerActiveJob where toJSON value = Object (KM.fromList (concat [[("jobId", toJSON (workerActiveJobJobId value))], [("type", toJSON (workerActiveJobType value))], [("since", toJSON (workerActiveJobSince value))]]))
+
+instance Held WorkerActiveJob where heldAs _ = Component "WorkerActiveJob"

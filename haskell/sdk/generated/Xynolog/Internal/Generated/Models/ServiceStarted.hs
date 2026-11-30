@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.RequestId
 import Xynolog.Internal.Generated.Models.RunInstance
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ServiceStarted = ServiceStarted
   { serviceStartedRequestId :: RequestId,
@@ -23,3 +24,5 @@ data ServiceStarted = ServiceStarted
 instance FromJSON ServiceStarted where parseJSON = checked "ServiceStarted" $ withObject "ServiceStarted" (\fields -> ServiceStarted <$> (fields .: "requestId") <*> (fields .: "instance") <*> (fields .: "container") <*> optional fields "documentPath" <*> (fields .: "address"))
 
 instance ToJSON ServiceStarted where toJSON value = Object (KM.fromList (concat [[("requestId", toJSON (serviceStartedRequestId value))], [("instance", toJSON (serviceStartedInstance value))], [("container", toJSON (serviceStartedContainer value))], optionalPair "documentPath" (serviceStartedDocumentPath value), [("address", toJSON (serviceStartedAddress value))]]))
+
+instance Held ServiceStarted where heldAs _ = Component "ServiceStarted"

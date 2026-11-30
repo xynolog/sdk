@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Metadata = Metadata
   { metadataName :: Text,
@@ -20,3 +21,5 @@ data Metadata = Metadata
 instance FromJSON Metadata where parseJSON = checked "Metadata" $ withObject "Metadata" (\fields -> Metadata <$> (fields .: "name") <*> optional fields "namespace" <*> optional fields "labels" <*> optional fields "annotations")
 
 instance ToJSON Metadata where toJSON value = Object (KM.fromList (concat [[("name", toJSON (metadataName value))], optionalPair "namespace" (metadataNamespace value), optionalPair "labels" (metadataLabels value), optionalPair "annotations" (metadataAnnotations value)]))
+
+instance Held Metadata where heldAs _ = Component "Metadata"

@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ArchivistMessages
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GatherResourceFailed = GatherResourceFailed
   { gatherResourceFailedCode :: Maybe CommandErrorCode,
@@ -22,3 +23,5 @@ data GatherResourceFailed = GatherResourceFailed
 instance FromJSON GatherResourceFailed where parseJSON = checked "GatherResourceFailed" $ withObject "GatherResourceFailed" (\fields -> GatherResourceFailed <$> optional fields "code" <*> (fields .: "message") <*> optional fields "details" <*> (fields .: "resourceId"))
 
 instance ToJSON GatherResourceFailed where toJSON value = Object (KM.fromList (concat [optionalPair "code" (gatherResourceFailedCode value), [("message", toJSON (gatherResourceFailedMessage value))], optionalPair "details" (gatherResourceFailedDetails value), [("resourceId", toJSON (gatherResourceFailedResourceId value))]]))
+
+instance Held GatherResourceFailed where heldAs _ = Component "GatherResourceFailed"

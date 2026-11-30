@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ApiVersion
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RootsInitParams = RootsInitParams
   { rootsInitParamsApiVersion :: ApiVersion,
@@ -30,6 +31,8 @@ data RootsInitParams = RootsInitParams
 instance FromJSON RootsInitParams where parseJSON = checked "RootsInitParams" $ withObject "RootsInitParams" (\fields -> RootsInitParams <$> (fields .: "apiVersion") <*> (fields .: "path") <*> (fields .: "domain") <*> optional fields "name" <*> optional fields "siteName" <*> optional fields "inference" <*> optional fields "model" <*> optional fields "modelLight" <*> optional fields "embedding" <*> optional fields "configName" <*> optional fields "anthropicEndpoint" <*> optional fields "ollamaBase" <*> optional fields "ollamaRegistry")
 
 instance ToJSON RootsInitParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (rootsInitParamsApiVersion value))], [("path", toJSON (rootsInitParamsPath value))], [("domain", toJSON (rootsInitParamsDomain value))], optionalPair "name" (rootsInitParamsName value), optionalPair "siteName" (rootsInitParamsSiteName value), optionalPair "inference" (rootsInitParamsInference value), optionalPair "model" (rootsInitParamsModel value), optionalPair "modelLight" (rootsInitParamsModelLight value), optionalPair "embedding" (rootsInitParamsEmbedding value), optionalPair "configName" (rootsInitParamsConfigName value), optionalPair "anthropicEndpoint" (rootsInitParamsAnthropicEndpoint value), optionalPair "ollamaBase" (rootsInitParamsOllamaBase value), optionalPair "ollamaRegistry" (rootsInitParamsOllamaRegistry value)]))
+
+instance Held RootsInitParams where heldAs _ = Component "RootsInitParams"
 
 data RootsInitParamsInference = RootsInitParamsInferenceAnthropic | RootsInitParamsInferenceOllama deriving (Eq, Show)
 

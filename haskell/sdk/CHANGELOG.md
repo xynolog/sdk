@@ -304,11 +304,13 @@ the coming release's, and gathers its changes as they land.
   it: a stored `ResourceDescriptor` whose `description` is null, which its
   schema allows only as a text, is an entry the cache never kept, as is a list
   with an item of the wrong kind.
-- **Breaking:** `StoragePersister.newStoragePersister` takes a `Typeable`
-  value type, and refuses with an `IOError`, when it is made, one that is no
-  shape of the protocol: a value type is a type generated from a component
-  schema, an id among them, a list of one, or a `Text`, `Bool`, `Int`,
-  `Integer`, `Double` or `Scientific`.
+- **Breaking:** `StoragePersister.newStoragePersister` takes a `Held` value
+  type, a shape of the protocol, and a persister of any other value type does
+  not compile, as in Rust: every type generated from a component schema, an
+  id among them, is `Held` as that schema, a list as an array of its item's
+  shape, and `Text`, `Bool`, `Int`, `Integer`, `Double` and `Scientific` as
+  only that kind. A schema generated as a type synonym is held as what it
+  names. `Xynolog.StoragePersister` exports the class.
 
 ### Removed
 

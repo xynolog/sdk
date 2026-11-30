@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data QdrantVectorsConfig = QdrantVectorsConfig
   { qdrantVectorsConfigType :: QdrantVectorsConfigType,
@@ -20,6 +21,8 @@ data QdrantVectorsConfig = QdrantVectorsConfig
 instance FromJSON QdrantVectorsConfig where parseJSON = checked "QdrantVectorsConfig" $ withObject "QdrantVectorsConfig" (\fields -> QdrantVectorsConfig <$> (fields .: "type") <*> (fields .: "host") <*> (fields .: "port") <*> (fields .: "tokenEnv"))
 
 instance ToJSON QdrantVectorsConfig where toJSON value = Object (KM.fromList (concat [[("type", toJSON (qdrantVectorsConfigType value))], [("host", toJSON (qdrantVectorsConfigHost value))], [("port", toJSON (qdrantVectorsConfigPort value))], [("tokenEnv", toJSON (qdrantVectorsConfigTokenEnv value))]]))
+
+instance Held QdrantVectorsConfig where heldAs _ = Component "QdrantVectorsConfig"
 
 data QdrantVectorsConfigType = QdrantVectorsConfigTypeQdrant deriving (Eq, Show)
 
