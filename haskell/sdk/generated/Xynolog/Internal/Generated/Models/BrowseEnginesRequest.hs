@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.BrowseEnginesRequest (BrowseEnginesRequ
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject)
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseEnginesRequest = BrowseEnginesRequest
   { browseEnginesRequestAdditionalProperties :: KM.KeyMap Value
@@ -16,3 +17,5 @@ data BrowseEnginesRequest = BrowseEnginesRequest
 instance FromJSON BrowseEnginesRequest where parseJSON = checked "BrowseEnginesRequest" $ withObject "BrowseEnginesRequest" (\fields -> BrowseEnginesRequest <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON BrowseEnginesRequest where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (browseEnginesRequestAdditionalProperties value)))
+
+instance Held BrowseEnginesRequest where heldAs _ = Component "BrowseEnginesRequest"

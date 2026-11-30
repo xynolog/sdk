@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LimitRefusal = LimitRefusal
   { limitRefusalError :: Text,
@@ -20,6 +21,8 @@ data LimitRefusal = LimitRefusal
 instance FromJSON LimitRefusal where parseJSON = checked "LimitRefusal" $ withObject "LimitRefusal" (\fields -> LimitRefusal <$> (fields .: "error") <*> (fields .: "code") <*> optional fields "hint" <*> optional fields "details")
 
 instance ToJSON LimitRefusal where toJSON value = Object (KM.fromList (concat [[("error", toJSON (limitRefusalError value))], [("code", toJSON (limitRefusalCode value))], optionalPair "hint" (limitRefusalHint value), optionalPair "details" (limitRefusalDetails value)]))
+
+instance Held LimitRefusal where heldAs _ = Component "LimitRefusal"
 
 data LimitRefusalCode = LimitRefusalCodeStreams | LimitRefusalCodeEmitRate | LimitRefusalCodeUnansweredRequests | LimitRefusalCodeCapacity | LimitRefusalCodeRefusalRate deriving (Eq, Show)
 

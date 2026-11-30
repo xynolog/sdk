@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobMetadata
 import Xynolog.Internal.Generated.Models.JobParams
 import Xynolog.Internal.Generated.Models.JobStoredProgress
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobRunning = JobRunning
   { jobRunningStatus :: JobRunningStatus,
@@ -24,6 +25,8 @@ data JobRunning = JobRunning
 instance FromJSON JobRunning where parseJSON = checked "JobRunning" $ withObject "JobRunning" (\fields -> JobRunning <$> (fields .: "status") <*> (fields .: "metadata") <*> (fields .: "params") <*> (fields .: "startedAt") <*> (fields .: "progress"))
 
 instance ToJSON JobRunning where toJSON value = Object (KM.fromList (concat [[("status", toJSON (jobRunningStatus value))], [("metadata", toJSON (jobRunningMetadata value))], [("params", toJSON (jobRunningParams value))], [("startedAt", toJSON (jobRunningStartedAt value))], [("progress", toJSON (jobRunningProgress value))]]))
+
+instance Held JobRunning where heldAs _ = Component "JobRunning"
 
 data JobRunningStatus = JobRunningStatusRunning deriving (Eq, Show)
 

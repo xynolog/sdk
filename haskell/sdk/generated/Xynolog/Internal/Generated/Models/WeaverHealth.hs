@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.FollowerFollowing
 import Xynolog.Internal.Generated.Models.KbDid
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data WeaverHealth = WeaverHealth
   { weaverHealthStatus :: WeaverHealthStatus,
@@ -22,6 +23,8 @@ data WeaverHealth = WeaverHealth
 instance FromJSON WeaverHealth where parseJSON = checked "WeaverHealth" $ withObject "WeaverHealth" (\fields -> WeaverHealth <$> (fields .: "status") <*> (fields .: "kb") <*> (fields .: "following") <*> (fields .: "reconcile"))
 
 instance ToJSON WeaverHealth where toJSON value = Object (KM.fromList (concat [[("status", toJSON (weaverHealthStatus value))], [("kb", toJSON (weaverHealthKb value))], [("following", toJSON (weaverHealthFollowing value))], [("reconcile", toJSON (weaverHealthReconcile value))]]))
+
+instance Held WeaverHealth where heldAs _ = Component "WeaverHealth"
 
 data WeaverHealthReconcile = WeaverHealthReconcile
   { weaverHealthReconcilePhase :: WeaverHealthReconcilePhase,

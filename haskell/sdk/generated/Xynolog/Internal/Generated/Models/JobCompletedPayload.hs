@@ -13,6 +13,7 @@ import Xynolog.Internal.Generated.Models.DurabilityEvidence
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.JobType
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobCompletedPayload = JobCompletedPayload
   { jobCompletedPayloadJobId :: JobId,
@@ -31,6 +32,8 @@ data JobCompletedPayload = JobCompletedPayload
 instance FromJSON JobCompletedPayload where parseJSON = checked "JobCompletedPayload" $ withObject "JobCompletedPayload" (\fields -> JobCompletedPayload <$> (fields .: "jobId") <*> (fields .: "jobType") <*> optional fields "attempt" <*> optional fields "annotationId" <*> optional fields "totalSteps" <*> optional fields "foundCount" <*> optional fields "resultResourceId" <*> optional fields "annotationUri" <*> optional fields "result" <*> optional fields "durability")
 
 instance ToJSON JobCompletedPayload where toJSON value = Object (KM.fromList (concat [[("jobId", toJSON (jobCompletedPayloadJobId value))], [("jobType", toJSON (jobCompletedPayloadJobType value))], optionalPair "attempt" (jobCompletedPayloadAttempt value), optionalPair "annotationId" (jobCompletedPayloadAnnotationId value), optionalPair "totalSteps" (jobCompletedPayloadTotalSteps value), optionalPair "foundCount" (jobCompletedPayloadFoundCount value), optionalPair "resultResourceId" (jobCompletedPayloadResultResourceId value), optionalPair "annotationUri" (jobCompletedPayloadAnnotationUri value), optionalPair "result" (jobCompletedPayloadResult value), optionalPair "durability" (jobCompletedPayloadDurability value)]))
+
+instance Held JobCompletedPayload where heldAs _ = Component "JobCompletedPayload"
 
 data JobCompletedPayloadResult = JobCompletedPayloadResult
   { jobCompletedPayloadResultAdditionalProperties :: KM.KeyMap Value

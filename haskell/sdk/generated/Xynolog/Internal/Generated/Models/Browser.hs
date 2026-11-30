@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.Image
 import Xynolog.Internal.Generated.Models.Metadata
 import Xynolog.Internal.Generated.Models.Resources
 import Xynolog.Internal.Generated.Models.StackApiVersion
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Browser = Browser
   { browserApiVersion :: StackApiVersion,
@@ -24,6 +25,8 @@ data Browser = Browser
 instance FromJSON Browser where parseJSON = checked "Browser" $ withObject "Browser" (\fields -> Browser <$> (fields .: "apiVersion") <*> (fields .: "kind") <*> (fields .: "metadata") <*> (fields .: "spec"))
 
 instance ToJSON Browser where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (browserApiVersion value))], [("kind", toJSON (browserKind value))], [("metadata", toJSON (browserMetadata value))], [("spec", toJSON (browserSpec value))]]))
+
+instance Held Browser where heldAs _ = Component "Browser"
 
 data BrowserKind = BrowserKindBrowser deriving (Eq, Show)
 

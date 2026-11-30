@@ -6,10 +6,10 @@ import Data.Aeson (FromJSON, ToJSON, Value)
 import Data.Aeson.Types (Parser)
 import Data.Scientific (Scientific)
 import Data.Text (Text)
-import Data.Typeable (Typeable)
 import Xynolog.Cache qualified as Cache
 import Xynolog.Internal.Coupled qualified as Coupled
 import Xynolog.Internal.Generated.CachePersistence (KeptQuery)
+import Xynolog.Internal.Held (Held)
 import Xynolog.Internal.Kept (cacheKey)
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.StoragePersister qualified as Stored
@@ -26,7 +26,7 @@ data CachePersistence = CachePersistence
 
 -- | A kept query's persister, whose every recorded save writes the places noted.
 persister ::
-  (ToJSON key, ToJSON value, FromJSON value, Typeable value) =>
+  (ToJSON key, ToJSON value, FromJSON value, Held value) =>
   CachePersistence ->
   Coupled.Coupled ->
   KeptQuery ->

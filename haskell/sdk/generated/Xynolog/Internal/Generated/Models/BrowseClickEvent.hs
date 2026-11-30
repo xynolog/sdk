@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnchorRect
 import Xynolog.Internal.Generated.Models.AnnotationId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseClickEvent = BrowseClickEvent
   { browseClickEventAnnotationId :: AnnotationId,
@@ -19,3 +20,5 @@ data BrowseClickEvent = BrowseClickEvent
 instance FromJSON BrowseClickEvent where parseJSON = checked "BrowseClickEvent" $ withObject "BrowseClickEvent" (\fields -> BrowseClickEvent <$> (fields .: "annotationId") <*> optional fields "anchorRect")
 
 instance ToJSON BrowseClickEvent where toJSON value = Object (KM.fromList (concat [[("annotationId", toJSON (browseClickEventAnnotationId value))], optionalPair "anchorRect" (browseClickEventAnchorRect value)]))
+
+instance Held BrowseClickEvent where heldAs _ = Component "BrowseClickEvent"

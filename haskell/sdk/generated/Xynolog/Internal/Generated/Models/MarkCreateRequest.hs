@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.CreateAnnotationRequest
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkCreateRequest = MarkCreateRequest
   { markCreateRequestResourceId :: ResourceId,
@@ -19,3 +20,5 @@ data MarkCreateRequest = MarkCreateRequest
 instance FromJSON MarkCreateRequest where parseJSON = checked "MarkCreateRequest" $ withObject "MarkCreateRequest" (\fields -> MarkCreateRequest <$> (fields .: "resourceId") <*> (fields .: "request"))
 
 instance ToJSON MarkCreateRequest where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (markCreateRequestResourceId value))], [("request", toJSON (markCreateRequestRequest value))]]))
+
+instance Held MarkCreateRequest where heldAs _ = Component "MarkCreateRequest"

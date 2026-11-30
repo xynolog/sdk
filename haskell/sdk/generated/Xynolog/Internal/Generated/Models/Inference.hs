@@ -14,6 +14,7 @@ import Xynolog.Internal.Generated.Models.InferenceProvider
 import Xynolog.Internal.Generated.Models.Metadata
 import Xynolog.Internal.Generated.Models.Provider
 import Xynolog.Internal.Generated.Models.StackApiVersion
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Inference = Inference
   { inferenceApiVersion :: StackApiVersion,
@@ -26,6 +27,8 @@ data Inference = Inference
 instance FromJSON Inference where parseJSON = checked "Inference" $ withObject "Inference" (\fields -> Inference <$> (fields .: "apiVersion") <*> (fields .: "kind") <*> (fields .: "metadata") <*> (fields .: "spec"))
 
 instance ToJSON Inference where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (inferenceApiVersion value))], [("kind", toJSON (inferenceKind value))], [("metadata", toJSON (inferenceMetadata value))], [("spec", toJSON (inferenceSpec value))]]))
+
+instance Held Inference where heldAs _ = Component "Inference"
 
 data InferenceKind = InferenceKindInference deriving (Eq, Show)
 

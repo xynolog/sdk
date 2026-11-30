@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.DurabilityEvidence (DurabilityEvidence 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DurabilityEvidence = DurabilityEvidenceAcknowledged | DurabilityEvidenceProbeConfirmed | DurabilityEvidenceProbeRefused | DurabilityEvidenceProbeUnreachable deriving (Eq, Show)
 
@@ -23,3 +24,5 @@ durabilityEvidenceText DurabilityEvidenceAcknowledged = "acknowledged"
 durabilityEvidenceText DurabilityEvidenceProbeConfirmed = "probe-confirmed"
 durabilityEvidenceText DurabilityEvidenceProbeRefused = "probe-refused"
 durabilityEvidenceText DurabilityEvidenceProbeUnreachable = "probe-unreachable"
+
+instance Held DurabilityEvidence where heldAs _ = Component "DurabilityEvidence"

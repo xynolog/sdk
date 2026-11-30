@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), FromJSONKey (..), FromJSONKeyFunction (..), To
 import Data.Aeson.Types (parseEither, toJSONKeyText)
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 newtype ResourceId = ResourceId Text deriving (Eq, Ord, Show)
 
@@ -24,3 +25,5 @@ resourceIdValue (ResourceId value) = value
 
 mkResourceId :: Text -> Either String ResourceId
 mkResourceId value = parseEither parseJSON (toJSON value)
+
+instance Held ResourceId where heldAs _ = Component "ResourceId"

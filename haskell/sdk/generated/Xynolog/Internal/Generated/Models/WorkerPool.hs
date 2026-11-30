@@ -13,6 +13,7 @@ import Xynolog.Internal.Generated.Models.LogLevel
 import Xynolog.Internal.Generated.Models.Metadata
 import Xynolog.Internal.Generated.Models.Resources
 import Xynolog.Internal.Generated.Models.StackApiVersion
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data WorkerPool = WorkerPool
   { workerPoolApiVersion :: StackApiVersion,
@@ -25,6 +26,8 @@ data WorkerPool = WorkerPool
 instance FromJSON WorkerPool where parseJSON = checked "WorkerPool" $ withObject "WorkerPool" (\fields -> WorkerPool <$> (fields .: "apiVersion") <*> (fields .: "kind") <*> (fields .: "metadata") <*> (fields .: "spec"))
 
 instance ToJSON WorkerPool where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (workerPoolApiVersion value))], [("kind", toJSON (workerPoolKind value))], [("metadata", toJSON (workerPoolMetadata value))], [("spec", toJSON (workerPoolSpec value))]]))
+
+instance Held WorkerPool where heldAs _ = Component "WorkerPool"
 
 data WorkerPoolKind = WorkerPoolKindWorkerPool deriving (Eq, Show)
 

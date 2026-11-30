@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.DiscoveryAbsentReason (DiscoveryAbsentR
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DiscoveryAbsentReason
   = -- | There is no document where it was looked for: no file, an HTTP status that is not success, or a page that is not JSON.
@@ -36,3 +37,5 @@ discoveryAbsentReasonText DiscoveryAbsentReasonNotJson = "not-json"
 discoveryAbsentReasonText DiscoveryAbsentReasonInvalid = "invalid"
 discoveryAbsentReasonText DiscoveryAbsentReasonUnsupportedVersion = "unsupported-version"
 discoveryAbsentReasonText DiscoveryAbsentReasonUnreadable = "unreadable"
+
+instance Held DiscoveryAbsentReason where heldAs _ = Component "DiscoveryAbsentReason"

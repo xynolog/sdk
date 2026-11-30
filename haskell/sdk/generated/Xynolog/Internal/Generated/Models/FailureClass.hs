@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.FailureClass (FailureClass (..), failur
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data FailureClass = FailureClassTransient | FailureClassDeterministic | FailureClassWithheld deriving (Eq, Show)
 
@@ -21,3 +22,5 @@ failureClassText :: FailureClass -> Text
 failureClassText FailureClassTransient = "transient"
 failureClassText FailureClassDeterministic = "deterministic"
 failureClassText FailureClassWithheld = "withheld"
+
+instance Held FailureClass where heldAs _ = Component "FailureClass"

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data PermissionDenied = PermissionDenied
   { permissionDeniedDetail :: Maybe Text
@@ -17,3 +18,5 @@ data PermissionDenied = PermissionDenied
 instance FromJSON PermissionDenied where parseJSON = checked "PermissionDenied" $ withObject "PermissionDenied" (\fields -> PermissionDenied <$> (fields .: "detail"))
 
 instance ToJSON PermissionDenied where toJSON value = Object (KM.fromList (concat [[("detail", toJSON (permissionDeniedDetail value))]]))
+
+instance Held PermissionDenied where heldAs _ = Component "PermissionDenied"

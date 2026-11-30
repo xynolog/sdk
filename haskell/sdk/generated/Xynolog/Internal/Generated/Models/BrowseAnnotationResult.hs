@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.GetAnnotationResponse
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseAnnotationResult = BrowseAnnotationResult
   { browseAnnotationResultResponse :: GetAnnotationResponse
@@ -17,3 +18,5 @@ data BrowseAnnotationResult = BrowseAnnotationResult
 instance FromJSON BrowseAnnotationResult where parseJSON = checked "BrowseAnnotationResult" $ withObject "BrowseAnnotationResult" (\fields -> BrowseAnnotationResult <$> (fields .: "response"))
 
 instance ToJSON BrowseAnnotationResult where toJSON value = Object (KM.fromList (concat [[("response", toJSON (browseAnnotationResultResponse value))]]))
+
+instance Held BrowseAnnotationResult where heldAs _ = Component "BrowseAnnotationResult"

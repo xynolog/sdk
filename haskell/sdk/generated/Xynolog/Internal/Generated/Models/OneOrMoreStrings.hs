@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.OneOrMoreStrings (OneOrMoreStrings (..)
 import Data.Aeson (FromJSON (..), ToJSON (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data OneOrMoreStrings = OneOrMoreStringsText Text | OneOrMoreStringsList [Text] deriving (Eq, Show)
 
@@ -15,3 +16,5 @@ instance FromJSON OneOrMoreStrings where parseJSON = checked "OneOrMoreStrings" 
 instance ToJSON OneOrMoreStrings where
   toJSON (OneOrMoreStringsText value) = toJSON value
   toJSON (OneOrMoreStringsList value) = toJSON value
+
+instance Held OneOrMoreStrings where heldAs _ = Component "OneOrMoreStrings"

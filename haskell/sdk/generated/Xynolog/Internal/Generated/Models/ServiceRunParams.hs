@@ -13,6 +13,7 @@ import Xynolog.Internal.Generated.Models.LocalTarget
 import Xynolog.Internal.Generated.Models.RunInstance
 import Xynolog.Internal.Generated.Models.RunService
 import Xynolog.Internal.Generated.Models.Runtime
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ServiceRunParams = ServiceRunParams
   { serviceRunParamsApiVersion :: ApiVersion,
@@ -32,3 +33,5 @@ data ServiceRunParams = ServiceRunParams
 instance FromJSON ServiceRunParams where parseJSON = checked "ServiceRunParams" $ withObject "ServiceRunParams" (\fields -> ServiceRunParams <$> (fields .: "apiVersion") <*> (fields .: "target") <*> optional fields "runtime" <*> (fields .: "service") <*> (fields .: "instance") <*> optional fields "document" <*> optional fields "args" <*> (fields .: "environment") <*> (fields .: "mounts") <*> (fields .: "pathFirst") <*> (fields .: "ports"))
 
 instance ToJSON ServiceRunParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (serviceRunParamsApiVersion value))], [("target", toJSON (serviceRunParamsTarget value))], optionalPair "runtime" (serviceRunParamsRuntime value), [("service", toJSON (serviceRunParamsService value))], [("instance", toJSON (serviceRunParamsInstance value))], optionalPair "document" (serviceRunParamsDocument value), optionalPair "args" (serviceRunParamsArgs value), [("environment", toJSON (serviceRunParamsEnvironment value))], [("mounts", toJSON (serviceRunParamsMounts value))], [("pathFirst", toJSON (serviceRunParamsPathFirst value))], [("ports", toJSON (serviceRunParamsPorts value))]]))
+
+instance Held ServiceRunParams where heldAs _ = Component "ServiceRunParams"

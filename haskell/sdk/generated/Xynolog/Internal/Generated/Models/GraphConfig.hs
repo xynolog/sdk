@@ -10,6 +10,7 @@ import Xynolog.Internal.Generated.Models.JanusGraphConfig
 import Xynolog.Internal.Generated.Models.MemoryGraphConfig
 import Xynolog.Internal.Generated.Models.Neo4jGraphConfig
 import Xynolog.Internal.Generated.Models.NeptuneGraphConfig
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GraphConfig = GraphConfigNeo4jGraphConfig Neo4jGraphConfig | GraphConfigJanusGraphConfig JanusGraphConfig | GraphConfigNeptuneGraphConfig NeptuneGraphConfig | GraphConfigMemoryGraphConfig MemoryGraphConfig deriving (Eq, Show)
 
@@ -20,3 +21,5 @@ instance ToJSON GraphConfig where
   toJSON (GraphConfigJanusGraphConfig value) = toJSON value
   toJSON (GraphConfigNeptuneGraphConfig value) = toJSON value
   toJSON (GraphConfigMemoryGraphConfig value) = toJSON value
+
+instance Held GraphConfig where heldAs _ = Component "GraphConfig"

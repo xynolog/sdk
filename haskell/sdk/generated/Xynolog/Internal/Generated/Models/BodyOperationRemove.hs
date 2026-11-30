@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationBody
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BodyOperationRemove = BodyOperationRemove
   { bodyOperationRemoveOp :: BodyOperationRemoveOp,
@@ -19,6 +20,8 @@ data BodyOperationRemove = BodyOperationRemove
 instance FromJSON BodyOperationRemove where parseJSON = checked "BodyOperationRemove" $ withObject "BodyOperationRemove" (\fields -> BodyOperationRemove <$> (fields .: "op") <*> (fields .: "item"))
 
 instance ToJSON BodyOperationRemove where toJSON value = Object (KM.fromList (concat [[("op", toJSON (bodyOperationRemoveOp value))], [("item", toJSON (bodyOperationRemoveItem value))]]))
+
+instance Held BodyOperationRemove where heldAs _ = Component "BodyOperationRemove"
 
 data BodyOperationRemoveOp = BodyOperationRemoveOpRemove deriving (Eq, Show)
 

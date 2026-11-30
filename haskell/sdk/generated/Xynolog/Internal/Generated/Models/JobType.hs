@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.JobType (JobType (..), jobTypeText) whe
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobType = JobTypeMark | JobTypeYield deriving (Eq, Show)
 
@@ -19,3 +20,5 @@ instance ToJSON JobType where
 jobTypeText :: JobType -> Text
 jobTypeText JobTypeMark = "mark"
 jobTypeText JobTypeYield = "yield"
+
+instance Held JobType where heldAs _ = Component "JobType"

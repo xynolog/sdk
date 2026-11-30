@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.ApiVersion
 import Xynolog.Internal.Generated.Models.LocalTarget
 import Xynolog.Internal.Generated.Models.RunInstance
 import Xynolog.Internal.Generated.Models.Runtime
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ServiceSignalParams = ServiceSignalParams
   { serviceSignalParamsApiVersion :: ApiVersion,
@@ -25,6 +26,8 @@ data ServiceSignalParams = ServiceSignalParams
 instance FromJSON ServiceSignalParams where parseJSON = checked "ServiceSignalParams" $ withObject "ServiceSignalParams" (\fields -> ServiceSignalParams <$> (fields .: "apiVersion") <*> (fields .: "target") <*> optional fields "runtime" <*> (fields .: "instance") <*> (fields .: "signal"))
 
 instance ToJSON ServiceSignalParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (serviceSignalParamsApiVersion value))], [("target", toJSON (serviceSignalParamsTarget value))], optionalPair "runtime" (serviceSignalParamsRuntime value), [("instance", toJSON (serviceSignalParamsInstance value))], [("signal", toJSON (serviceSignalParamsSignal value))]]))
+
+instance Held ServiceSignalParams where heldAs _ = Component "ServiceSignalParams"
 
 data ServiceSignalParamsSignal = ServiceSignalParamsSignalTerm | ServiceSignalParamsSignalKill deriving (Eq, Show)
 

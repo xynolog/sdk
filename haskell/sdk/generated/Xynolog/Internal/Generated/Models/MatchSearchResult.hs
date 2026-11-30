@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.ScoredResource
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MatchSearchResult = MatchSearchResult
   { matchSearchResultReferenceId :: AnnotationId,
@@ -19,3 +20,5 @@ data MatchSearchResult = MatchSearchResult
 instance FromJSON MatchSearchResult where parseJSON = checked "MatchSearchResult" $ withObject "MatchSearchResult" (\fields -> MatchSearchResult <$> (fields .: "referenceId") <*> (fields .: "response"))
 
 instance ToJSON MatchSearchResult where toJSON value = Object (KM.fromList (concat [[("referenceId", toJSON (matchSearchResultReferenceId value))], [("response", toJSON (matchSearchResultResponse value))]]))
+
+instance Held MatchSearchResult where heldAs _ = Component "MatchSearchResult"

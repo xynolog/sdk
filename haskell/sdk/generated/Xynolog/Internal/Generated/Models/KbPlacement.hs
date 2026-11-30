@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.KbPlacement (KbPlacement (..), kbPlacem
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data KbPlacement = KbPlacementLocal | KbPlacementCodespace deriving (Eq, Show)
 
@@ -19,3 +20,5 @@ instance ToJSON KbPlacement where
 kbPlacementText :: KbPlacement -> Text
 kbPlacementText KbPlacementLocal = "local"
 kbPlacementText KbPlacementCodespace = "codespace"
+
+instance Held KbPlacement where heldAs _ = Component "KbPlacement"

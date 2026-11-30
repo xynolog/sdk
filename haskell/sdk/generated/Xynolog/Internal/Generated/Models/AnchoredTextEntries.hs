@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnchoredTextEntries = AnchoredTextEntries
   { anchoredTextEntriesChecksums :: [Text]
@@ -17,3 +18,5 @@ data AnchoredTextEntries = AnchoredTextEntries
 instance FromJSON AnchoredTextEntries where parseJSON = checked "AnchoredTextEntries" $ withObject "AnchoredTextEntries" (\fields -> AnchoredTextEntries <$> (fields .: "checksums"))
 
 instance ToJSON AnchoredTextEntries where toJSON value = Object (KM.fromList (concat [[("checksums", toJSON (anchoredTextEntriesChecksums value))]]))
+
+instance Held AnchoredTextEntries where heldAs _ = Component "AnchoredTextEntries"

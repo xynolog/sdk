@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.InferenceLimitsRequest (InferenceLimits
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject)
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data InferenceLimitsRequest = InferenceLimitsRequest
   { inferenceLimitsRequestAdditionalProperties :: KM.KeyMap Value
@@ -16,3 +17,5 @@ data InferenceLimitsRequest = InferenceLimitsRequest
 instance FromJSON InferenceLimitsRequest where parseJSON = checked "InferenceLimitsRequest" $ withObject "InferenceLimitsRequest" (\fields -> InferenceLimitsRequest <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON InferenceLimitsRequest where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (inferenceLimitsRequestAdditionalProperties value)))
+
+instance Held InferenceLimitsRequest where heldAs _ = Component "InferenceLimitsRequest"

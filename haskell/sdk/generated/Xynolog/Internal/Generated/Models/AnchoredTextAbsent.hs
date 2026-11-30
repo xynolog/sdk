@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnchoredTextAbsent = AnchoredTextAbsent
   { anchoredTextAbsentKind :: AnchoredTextAbsentKind
@@ -17,6 +18,8 @@ data AnchoredTextAbsent = AnchoredTextAbsent
 instance FromJSON AnchoredTextAbsent where parseJSON = checked "AnchoredTextAbsent" $ withObject "AnchoredTextAbsent" (\fields -> AnchoredTextAbsent <$> (fields .: "kind"))
 
 instance ToJSON AnchoredTextAbsent where toJSON value = Object (KM.fromList (concat [[("kind", toJSON (anchoredTextAbsentKind value))]]))
+
+instance Held AnchoredTextAbsent where heldAs _ = Component "AnchoredTextAbsent"
 
 data AnchoredTextAbsentKind = AnchoredTextAbsentKindNotYet | AnchoredTextAbsentKindNoMap | AnchoredTextAbsentKindUnknown deriving (Eq, Show)
 

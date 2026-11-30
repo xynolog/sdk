@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ConformanceStep
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ConformanceCase = ConformanceCase
   { conformanceCaseAbout :: Text,
@@ -23,6 +24,8 @@ data ConformanceCase = ConformanceCase
 instance FromJSON ConformanceCase where parseJSON = checked "ConformanceCase" $ withObject "ConformanceCase" (\fields -> ConformanceCase <$> (fields .: "about") <*> (fields .: "source") <*> optional fields "planes" <*> optional fields "tier" <*> optional fields "telemetry" <*> (fields .: "steps"))
 
 instance ToJSON ConformanceCase where toJSON value = Object (KM.fromList (concat [[("about", toJSON (conformanceCaseAbout value))], [("source", toJSON (conformanceCaseSource value))], optionalPair "planes" (conformanceCasePlanes value), optionalPair "tier" (conformanceCaseTier value), optionalPair "telemetry" (conformanceCaseTelemetry value), [("steps", toJSON (conformanceCaseSteps value))]]))
+
+instance Held ConformanceCase where heldAs _ = Component "ConformanceCase"
 
 data ConformanceCaseTelemetry = ConformanceCaseTelemetryTrue deriving (Eq, Show)
 

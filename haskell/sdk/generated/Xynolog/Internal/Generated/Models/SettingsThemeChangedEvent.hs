@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SettingsThemeChangedEvent = SettingsThemeChangedEvent
   { settingsThemeChangedEventTheme :: SettingsThemeChangedEventTheme
@@ -17,6 +18,8 @@ data SettingsThemeChangedEvent = SettingsThemeChangedEvent
 instance FromJSON SettingsThemeChangedEvent where parseJSON = checked "SettingsThemeChangedEvent" $ withObject "SettingsThemeChangedEvent" (\fields -> SettingsThemeChangedEvent <$> (fields .: "theme"))
 
 instance ToJSON SettingsThemeChangedEvent where toJSON value = Object (KM.fromList (concat [[("theme", toJSON (settingsThemeChangedEventTheme value))]]))
+
+instance Held SettingsThemeChangedEvent where heldAs _ = Component "SettingsThemeChangedEvent"
 
 data SettingsThemeChangedEventTheme = SettingsThemeChangedEventThemeLight | SettingsThemeChangedEventThemeDark | SettingsThemeChangedEventThemeSystem deriving (Eq, Show)
 

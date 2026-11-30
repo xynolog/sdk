@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseDirectoryRequest = BrowseDirectoryRequest
   { browseDirectoryRequestPath :: Text,
@@ -18,6 +19,8 @@ data BrowseDirectoryRequest = BrowseDirectoryRequest
 instance FromJSON BrowseDirectoryRequest where parseJSON = checked "BrowseDirectoryRequest" $ withObject "BrowseDirectoryRequest" (\fields -> BrowseDirectoryRequest <$> (fields .: "path") <*> optional fields "sort")
 
 instance ToJSON BrowseDirectoryRequest where toJSON value = Object (KM.fromList (concat [[("path", toJSON (browseDirectoryRequestPath value))], optionalPair "sort" (browseDirectoryRequestSort value)]))
+
+instance Held BrowseDirectoryRequest where heldAs _ = Component "BrowseDirectoryRequest"
 
 data BrowseDirectoryRequestSort = BrowseDirectoryRequestSortName | BrowseDirectoryRequestSortMtime | BrowseDirectoryRequestSortAnnotationCount deriving (Eq, Show)
 

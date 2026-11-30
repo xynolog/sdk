@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Root
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RootsListResult = RootsListResult
   { rootsListResultRoots :: [Root],
@@ -19,3 +20,5 @@ data RootsListResult = RootsListResult
 instance FromJSON RootsListResult where parseJSON = checked "RootsListResult" $ withObject "RootsListResult" (\fields -> RootsListResult <$> (fields .: "roots") <*> optional fields "warnings")
 
 instance ToJSON RootsListResult where toJSON value = Object (KM.fromList (concat [[("roots", toJSON (rootsListResultRoots value))], optionalPair "warnings" (rootsListResultWarnings value)]))
+
+instance Held RootsListResult where heldAs _ = Component "RootsListResult"

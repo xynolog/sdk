@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Annotation
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnnotationAddedPayload = AnnotationAddedPayload
   { annotationAddedPayloadAnnotation :: Annotation,
@@ -19,3 +20,5 @@ data AnnotationAddedPayload = AnnotationAddedPayload
 instance FromJSON AnnotationAddedPayload where parseJSON = checked "AnnotationAddedPayload" $ withObject "AnnotationAddedPayload" (\fields -> AnnotationAddedPayload <$> (fields .: "annotation") <*> optional fields "contentChecksum")
 
 instance ToJSON AnnotationAddedPayload where toJSON value = Object (KM.fromList (concat [[("annotation", toJSON (annotationAddedPayloadAnnotation value))], optionalPair "contentChecksum" (annotationAddedPayloadContentChecksum value)]))
+
+instance Held AnnotationAddedPayload where heldAs _ = Component "AnnotationAddedPayload"

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ConformanceHttpFetch = ConformanceHttpFetch
   { conformanceHttpFetchFetch :: Text,
@@ -18,3 +19,5 @@ data ConformanceHttpFetch = ConformanceHttpFetch
 instance FromJSON ConformanceHttpFetch where parseJSON = checked "ConformanceHttpFetch" $ withObject "ConformanceHttpFetch" (\fields -> ConformanceHttpFetch <$> (fields .: "fetch") <*> optional fields "params")
 
 instance ToJSON ConformanceHttpFetch where toJSON value = Object (KM.fromList (concat [[("fetch", toJSON (conformanceHttpFetchFetch value))], optionalPair "params" (conformanceHttpFetchParams value)]))
+
+instance Held ConformanceHttpFetch where heldAs _ = Component "ConformanceHttpFetch"

@@ -11,6 +11,7 @@ import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.BodyOperation
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkUpdateBodyCommand = MarkUpdateBodyCommand
   { markUpdateBodyCommandUserId :: Maybe UserId,
@@ -23,3 +24,5 @@ data MarkUpdateBodyCommand = MarkUpdateBodyCommand
 instance FromJSON MarkUpdateBodyCommand where parseJSON = checked "MarkUpdateBodyCommand" $ withObject "MarkUpdateBodyCommand" (\fields -> MarkUpdateBodyCommand <$> optional fields "_userId" <*> (fields .: "annotationId") <*> (fields .: "resourceId") <*> (fields .: "operations"))
 
 instance ToJSON MarkUpdateBodyCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (markUpdateBodyCommandUserId value), [("annotationId", toJSON (markUpdateBodyCommandAnnotationId value))], [("resourceId", toJSON (markUpdateBodyCommandResourceId value))], [("operations", toJSON (markUpdateBodyCommandOperations value))]]))
+
+instance Held MarkUpdateBodyCommand where heldAs _ = Component "MarkUpdateBodyCommand"

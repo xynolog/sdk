@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.RunService (RunService (..), runService
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RunService = RunServiceArchivist | RunServiceDispatcher | RunServiceGateway | RunServiceLibrarian | RunServiceSmelter | RunServiceWeaver | RunServiceWorker deriving (Eq, Show)
 
@@ -29,3 +30,5 @@ runServiceText RunServiceLibrarian = "librarian"
 runServiceText RunServiceSmelter = "smelter"
 runServiceText RunServiceWeaver = "weaver"
 runServiceText RunServiceWorker = "worker"
+
+instance Held RunService where heldAs _ = Component "RunService"

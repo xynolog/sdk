@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkUpdateEntityTypesCommand = MarkUpdateEntityTypesCommand
   { markUpdateEntityTypesCommandResourceId :: ResourceId,
@@ -22,3 +23,5 @@ data MarkUpdateEntityTypesCommand = MarkUpdateEntityTypesCommand
 instance FromJSON MarkUpdateEntityTypesCommand where parseJSON = checked "MarkUpdateEntityTypesCommand" $ withObject "MarkUpdateEntityTypesCommand" (\fields -> MarkUpdateEntityTypesCommand <$> (fields .: "resourceId") <*> optional fields "_userId" <*> (fields .: "currentEntityTypes") <*> (fields .: "updatedEntityTypes"))
 
 instance ToJSON MarkUpdateEntityTypesCommand where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (markUpdateEntityTypesCommandResourceId value))], optionalPair "_userId" (markUpdateEntityTypesCommandUserId value), [("currentEntityTypes", toJSON (markUpdateEntityTypesCommandCurrentEntityTypes value))], [("updatedEntityTypes", toJSON (markUpdateEntityTypesCommandUpdatedEntityTypes value))]]))
+
+instance Held MarkUpdateEntityTypesCommand where heldAs _ = Component "MarkUpdateEntityTypesCommand"

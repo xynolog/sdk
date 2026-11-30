@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.MemoryVectorsConfig
 import Xynolog.Internal.Generated.Models.QdrantVectorsConfig
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data VectorsConfig = VectorsConfigQdrantVectorsConfig QdrantVectorsConfig | VectorsConfigMemoryVectorsConfig MemoryVectorsConfig deriving (Eq, Show)
 
@@ -16,3 +17,5 @@ instance FromJSON VectorsConfig where parseJSON = checked "VectorsConfig" $ \val
 instance ToJSON VectorsConfig where
   toJSON (VectorsConfigQdrantVectorsConfig value) = toJSON value
   toJSON (VectorsConfigMemoryVectorsConfig value) = toJSON value
+
+instance Held VectorsConfig where heldAs _ = Component "VectorsConfig"

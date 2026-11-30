@@ -21,7 +21,6 @@ import Data.Scientific (floatingOrInteger)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
-import Data.Typeable (Typeable)
 import System.FilePath ((</>))
 import System.Timeout (timeout)
 import Xynolog.Cache qualified as Cache
@@ -29,6 +28,7 @@ import Xynolog.Internal.CacheDocument (Whole)
 import Xynolog.Internal.Coupled qualified as Coupled
 import Xynolog.Internal.Generated.CachePersistence (KeptQuery (..), keptQueryName)
 import Xynolog.Internal.Generated.CacheRefresh qualified as Fact
+import Xynolog.Internal.Held (Held)
 import Xynolog.Internal.Kept qualified as Kept
 import Xynolog.Internal.Persistence qualified as Persistence
 import Xynolog.SessionStorage qualified as Storage
@@ -36,7 +36,7 @@ import Xynolog.Types (AnnotationId, ResourceId, resourceIdValue)
 
 type Using result =
   forall key value.
-  (ToJSON key, FromJSON key, ToJSON value, FromJSON value, Eq value, Typeable value) =>
+  (ToJSON key, FromJSON key, ToJSON value, FromJSON value, Eq value, Held value) =>
   Proxy key -> Proxy value -> IO result
 
 -- | What each kept query's cache is keyed by and holds.
@@ -103,7 +103,7 @@ queryOf name row = do
 
 -- | The persister the client gives a kept query; its host's clock is not in whole milliseconds.
 persisterOf ::
-  (ToJSON key, FromJSON key, ToJSON value, FromJSON value, Typeable value) =>
+  (ToJSON key, FromJSON key, ToJSON value, FromJSON value, Held value) =>
   Storage.SessionStorage -> KeptQuery -> IO (Cache.CachePersister key value)
 persisterOf storage query = do
   coupled <- Coupled.newCoupled storage (Kept.lastEventIdKey kb person)

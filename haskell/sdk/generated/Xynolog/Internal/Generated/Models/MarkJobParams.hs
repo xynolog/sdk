@@ -11,6 +11,7 @@ import Xynolog.Internal.Generated.Models.CommentingJobParams
 import Xynolog.Internal.Generated.Models.HighlightingJobParams
 import Xynolog.Internal.Generated.Models.LinkingJobParams
 import Xynolog.Internal.Generated.Models.TaggingJobParams
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkJobParams = MarkJobParamsHighlightingJobParams HighlightingJobParams | MarkJobParamsCommentingJobParams CommentingJobParams | MarkJobParamsAssessingJobParams AssessingJobParams | MarkJobParamsLinkingJobParams LinkingJobParams | MarkJobParamsTaggingJobParams TaggingJobParams deriving (Eq, Show)
 
@@ -22,3 +23,5 @@ instance ToJSON MarkJobParams where
   toJSON (MarkJobParamsAssessingJobParams value) = toJSON value
   toJSON (MarkJobParamsLinkingJobParams value) = toJSON value
   toJSON (MarkJobParamsTaggingJobParams value) = toJSON value
+
+instance Held MarkJobParams where heldAs _ = Component "MarkJobParams"

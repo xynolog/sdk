@@ -40,6 +40,7 @@ with tempfile.TemporaryDirectory() as output:
         "ClientRecordUpdate": "GHC-22385",
         "IncompleteCacheState": "non-exhaustive",
         "IncompleteFrameRefusalReason": "non-exhaustive",
+        "PersisterValue": "Held Value",
     }
     actual = {path.stem for path in Path("test/refusals").glob("*.hs")}
     if actual != set(expected) | {"Valid"}:
