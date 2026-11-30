@@ -129,7 +129,7 @@ let listen t =
                 Worker.accepts ~filters:t.accepts
                   ~announcement:(Yojson.Safe.from_string (B.encode value))
               then wake t)
-      | Error (Wire_stream.Invalid_frame (Some route, _))
+      | Error (Wire_stream.Invalid_frame { route = Some route; _ })
         when route.channel = queued ->
           queued_seen ();
           wake t

@@ -18,8 +18,7 @@ type payload =
   | Void
 
 type 'a decoded
-type fault = { member : string; reason : Enums.Frame_refusal_reason.t }
-type decode_error = Invalid_json of string | Invalid_payload of fault
+type decode_error = Invalid_json of string | Invalid_payload of Fault.t
 
 val encode : 'a decoded -> string
 val json : 'a decoded -> Yojson.Raw.t

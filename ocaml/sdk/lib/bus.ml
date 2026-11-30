@@ -6,13 +6,10 @@ let request client ?timeout_ms operation payload =
   Client_core.request client ?timeout_ms ~normalize_refusals:true operation
     payload
 
-type frame_refusal_reason = Enums.Frame_refusal_reason.t
-type frame_refusal = Wire_stream.frame_refusal
-
 let frames client ?(on_unroutable = ignore) receive =
   Client_core.on_frame client (fun event ->
       match Wire_stream.normalized event with
-      | Error ({ route = None; _ } as fault) -> on_unroutable fault
+      | Error (Wire_stream.Not_a_frame fault) -> on_unroutable fault
       | event -> receive event)
 
 let reply_channels_for operation =

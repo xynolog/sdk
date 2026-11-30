@@ -20,12 +20,7 @@ type t =
   | SvgSelector of svg_selector
   | FragmentSelector of fragment_selector
 
-type fault = Schema_codec.fault = {
-  member : string;
-  reason : Enums.Frame_refusal_reason.t;
-}
-
-let of_json : Yojson.Safe.t -> (t, fault) result = function
+let of_json : Yojson.Safe.t -> (t, Fault.t) result = function
   | `Assoc fields -> (
       let reader = start fields in
       let* tag = required reader string "type" in

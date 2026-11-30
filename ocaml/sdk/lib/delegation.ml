@@ -72,16 +72,8 @@ let on_frame t event =
   | Ok (Wire_stream.Frame { route; payload = Ok value; _ })
     when job_channel route.channel ->
       dispatch route.channel (Ok (Yojson.Safe.from_string (B.encode value)))
-  | Error { route = Some route; member; reason } when job_channel route.channel
-    ->
-      dispatch route.channel
-        (Error
-           (`Assoc
-              [
-                ("channel", text route.channel);
-                ("member", text member);
-                ("reason", text (Enums.Frame_refusal_reason.to_string reason));
-              ]))
+  | Error (Wire_stream.Refused refusal) when job_channel refusal.channel ->
+      dispatch refusal.channel (Error (Records.Frame_refusal.to_json refusal))
   | _ -> ()
 
 let send t ~correlation_id channel payload =

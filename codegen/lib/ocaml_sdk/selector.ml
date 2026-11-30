@@ -154,11 +154,6 @@ let derive (spec : Spec.t) =
   in
   Ok (tag, variants)
 
-let fault =
-  O.type_declaration "fault"
-    ~manifest:(O.type_ "Schema_codec.fault")
-    Required.Ocaml.fault
-
 let files (tag, variants) =
   let types =
     List.map
@@ -179,7 +174,6 @@ let files (tag, variants) =
                 (fun v ->
                   O.constructor v.constructor ~args:[ O.type_ v.record ])
                 variants));
-        fault;
       ]
   in
   let read f = O.call (if f.optional then "optional" else "required") in
@@ -207,7 +201,8 @@ let files (tag, variants) =
   let of_json =
     O.let_ "of_json"
       ~type_:
-        (O.arrow json (O.type_ "result" ~args:[ O.type_ "t"; O.type_ "fault" ]))
+        (O.arrow json
+           (O.type_ "result" ~args:[ O.type_ "t"; O.type_ "Fault.t" ]))
       (O.function_
          [
            O.case

@@ -23,12 +23,12 @@ let connect ?(client_timing = Client_timing.client_defaults) ?transport_timing
   let listeners = ref [] in
   let deliver frame =
     (match Wire_stream.normalized frame with
-    | Error { route = None; _ } ->
+    | Error (Wire_stream.Not_a_frame _ as refused) ->
         report
           {
             Http_wire.code = Error_codes.Transport.Error;
             status = None;
-            message = "The stream carried a line that names no reader";
+            message = Wire_stream.refusal_message refused;
           }
     | _ -> ());
     List.iter (fun handler -> !handler frame) (List.rev !listeners);
@@ -224,6 +224,7 @@ let publish t ?correlation_id channel payload =
                 };
               trace = None;
               channel;
+              source = Yojson.Safe.from_string (Bus_registry.encode payload);
               payload = Ok payload;
             }))
 
@@ -250,7 +251,10 @@ type query = {
   query_key : Live_query.key;
 }
 
-let query (t : t) query_key = { cache = t.cache; query_key }
+let query (t : t) query_key =
+  match Client_query.asked query_key with
+  | None -> invalid_arg (Client_query.misused query_key)
+  | Some _ -> { cache = t.cache; query_key }
 
 let observe query ~on_state ~on_close =
   Live_query.observe query.cache query.query_key ~on_state ~on_close

@@ -51,5 +51,4 @@ let files ~root (spec : Spec.t) =
                Ocaml_syntax.module_alias m m)
              (Roots.service_tables spec))
       in
-      if refused = [] then Ok (written @ [ aliases ])
-      else Error refused
+      if refused = [] then Ok (written @ [ aliases ]) else Error refused
