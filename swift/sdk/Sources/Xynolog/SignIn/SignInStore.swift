@@ -67,7 +67,7 @@ private struct StoreEntry: SignInKept {
   /// to (an empty token, a member it lacks).
   private func decoded(_ value: JSONValue?) -> SignIn? {
     guard let value else { return nil }
-    return readAs(SignIn.self, value)
+    return try? readAs(SignIn.self, value)
   }
   func held() async throws -> StoredSession? {
     try await spawnDetached { try self.heldNow() }.value

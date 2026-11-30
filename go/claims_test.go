@@ -252,6 +252,17 @@ func running(jobID, jobType, metadata, params string) string {
 		"params": {"resourceId": "res-1"` + params + `}, "startedAt": "2026-01-01T00:00:01.000Z", "progress": {}}`
 }
 
+// highlighting is a highlighting job's params, as running adds them.
+const highlighting = `"motivation": "highlighting"`
+
+// tagging is a tagging job's params, as the caller sent them.
+const tagging = `"motivation": "tagging", "schemaId": "legal-irac", "categories": ["Issue"]`
+
+// generation is a yield job's params: what it makes, and the gathered context it is made from.
+func generation(gathered string) string {
+	return `"title": "A summary", "storageUri": "file://summary.md", "context": ` + gathered
+}
+
 // queuedOf is an announcement of a mark job of motivation. It states less
 // than the spec has a job state, on purpose: an announcement is compared with
 // a claim as it came.
@@ -493,7 +504,7 @@ func TestClaimsNothingUntilRangedThenHoldsTheJobAsTheRecordStatesIt(t *testing.T
 
 func TestClaimsAgainWhenAJobIsSettledAndAnAnnouncementWhileOneIsHeldIsIgnored(t *testing.T) {
 	w := newClaimWorld(t)
-	w.offer(running("job-1", "mark", "", ""), running("job-2", "mark", "", ""), running("job-3", "mark", "", ""))
+	w.offer(running("job-1", "mark", "", highlighting), running("job-2", "mark", "", highlighting), running("job-3", "mark", "", highlighting))
 	claims := w.client.Job.Claim(claiming(t, everything))
 	defer claims.Close()
 	pull := pulling(t, claims)
@@ -536,7 +547,7 @@ func TestAMatchingAnnouncementClaimsAndOneThatMatchesNoFilterDoesNot(t *testing.
 	if claimsSent() != 1 {
 		t.Fatal("a round trip for a job this worker does not take")
 	}
-	w.offer(running("job-1", "mark", "", `"motivation": "tagging"`))
+	w.offer(running("job-1", "mark", "", tagging))
 	w.wire.relay(bus.JobQueued.Channel(), queuedOf("tagging"))
 	select {
 	case job := <-reading:
@@ -560,7 +571,7 @@ func TestARefusedAnnouncementIsStampedAndClaimsForAnIdleWorker(t *testing.T) {
 	if stamped := claims.Vitals().LastQueuedEventAt; stamped != nil {
 		t.Fatalf("stamped %s before any announcement", *stamped)
 	}
-	w.offer(running("job-1", "mark", "", `"motivation": "tagging"`))
+	w.offer(running("job-1", "mark", "", tagging))
 	w.wire.refuse(bus.JobQueued.Channel())
 	one := cameWithin(t, came)
 	if !one.ok || one.err != nil {
@@ -598,7 +609,7 @@ func TestARefusedAnnouncementClaimsOnceMoreAfterAClaimInFlightAndNotWhileAJobIsH
 	if claimsSent() != 2 {
 		t.Fatalf("%d claims, and one more was owed", claimsSent())
 	}
-	w.offer(running("job-1", "mark", "", ""))
+	w.offer(running("job-1", "mark", "", highlighting))
 	w.wire.refuse(bus.JobQueued.Channel())
 	eventually(t, "the claim of an idle worker", func() bool { return claimsSent() == 3 })
 	turns <- struct{}{}
@@ -658,7 +669,7 @@ func TestARefusalIsHandedOutWithItsCodeAndAReplyThatNamesNoJobIsRefusedHere(t *t
 	if one := pull.take(t); !errors.As(one.err, &refused) || refused.Code != nil {
 		t.Fatalf("a reply that names no job was handed out as %+v", one)
 	}
-	w.offer(running("job-1", "mark", "", ""))
+	w.offer(running("job-1", "mark", "", highlighting))
 	w.wire.relay(bus.JobQueued.Channel(), queuedOf("highlighting"))
 	finish(t, pull.held(t))
 }
@@ -681,7 +692,7 @@ func TestAStreamThatDoesNotNameWhatClaimingReadsCannotCarryAWorkersClaims(t *tes
 
 func TestAHeldJobSaysItsWholeLifecycleItself(t *testing.T) {
 	w := newClaimWorld(t)
-	w.offer(running("job-1", "mark", `"retryCount": 1`, ""))
+	w.offer(running("job-1", "mark", `"retryCount": 1`, highlighting))
 	cursor := `{"next": 1200, "size": 800, "found": 4, "emitted": 3, "errors": 0}`
 	claims := w.client.Job.Claim(claiming(t, everything))
 	job, ok := pulling(t, claims).held(t).(*HeldMarkJob)
@@ -728,9 +739,9 @@ func TestAHeldJobSaysItsWholeLifecycleItself(t *testing.T) {
 
 func TestAYieldJobFocusedOnAnAnnotationIsAnchoredToItAndSaysSo(t *testing.T) {
 	w := newClaimWorld(t)
-	w.offer(running("job-1", "yield", `"maxRetries": 0`, `"context": {"focus": {"kind": "annotation", "annotation": `+annotationJSON("ann-7")+`,
+	w.offer(running("job-1", "yield", `"maxRetries": 0`, generation(`{"focus": {"kind": "annotation", "annotation": `+annotationJSON("ann-7")+`,
 		"sourceResource": {"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "representations": []}},
-		"graph": {"nodes": [], "edges": []}, "metadata": {}}`))
+		"graph": {"nodes": [], "edges": []}, "metadata": {}}`)))
 	claims := w.client.Job.Claim(claiming(t, everything))
 	defer claims.Close()
 	job, ok := pulling(t, claims).held(t).(*HeldYieldJob)
@@ -762,29 +773,52 @@ func TestAYieldJobFocusedOnAnAnnotationIsAnchoredToItAndSaysSo(t *testing.T) {
 	}
 }
 
-// A yield job whose context is no GatheredContext, as the table holds it, is
-// anchored to nothing: a null where the context allows none is refused, not
-// read as absent.
-func TestAYieldJobWhoseContextIsNoGatheredContextIsAnchoredToNothing(t *testing.T) {
+// WORKER-CONTRACT R3: a job whose params are not its job type's is failed at
+// once, as deterministic, and never run; the worker goes on claiming. A null
+// where the context allows none is a fault, not an absence.
+func TestAJobWhoseParamsAreNotItsJobTypesIsFailedAtOnceAndNeverHandedOut(t *testing.T) {
 	w := newClaimWorld(t)
-	w.offer(running("job-1", "yield", `"maxRetries": 0`, `"context": {"focus": {"kind": "annotation", "annotation": `+annotationJSON("ann-7")+`,
-		"sourceResource": {"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "representations": []}},
-		"graph": {"nodes": [], "edges": []}, "metadata": {}, "semanticContext": null}`))
+	resource := `{"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "representations": []}`
+	w.offer(running("job-1", "yield", `"maxRetries": 3`, `"storageUri": "file://generated/one.md", "context": {"focus": {"kind": "resource", "resource": `+resource+`},
+		"graph": {"nodes": [], "edges": []}, "metadata": {}}`),
+		running("job-2", "mark", `"retryCount": 1, "maxRetries": 3`, `"motivation": "highlighting", "density": "many"`),
+		running("job-3", "yield", "", generation(`{"focus": {"kind": "annotation", "annotation": `+annotationJSON("ann-7")+`, "sourceResource": `+resource+`},
+		"graph": {"nodes": [], "edges": []}, "metadata": {}, "semanticContext": null}`)),
+		running("job-4", "mark", "", highlighting))
 	claims := w.client.Job.Claim(claiming(t, everything))
 	defer claims.Close()
-	job, ok := pulling(t, claims).held(t).(*HeldYieldJob)
-	if !ok {
-		t.Fatal("a yield job is held as a *HeldYieldJob")
+	job := pulling(t, claims).held(t)
+	if job.JobId().String() != "job-4" {
+		t.Fatalf("handed out %s", job.JobId())
 	}
-	if !job.AnnotationId().IsZero() {
-		t.Fatalf("anchored to %q by a context with a null semanticContext", job.AnnotationId())
+	if sent := w.wire.sent(bus.JobClaim.Request().Channel()); len(sent) != 4 {
+		t.Fatalf("%d claims, and it goes on claiming after each", len(sent))
 	}
+	failed := func(id, jobType string, attempt int, fault string) sentFrame {
+		return sentFrame{"job:fail", fmt.Sprintf(`{"resourceId": "res-1", "jobId": %q, "jobType": %q, "attempt": %d, "error": %q, "failureClass": "deterministic", "willRetry": false}`,
+			id, jobType, attempt, fault)}
+	}
+	want := []sentFrame{
+		failed("job-1", "yield", 1, "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`"),
+		failed("job-2", "mark", 2, "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed"),
+		failed("job-3", "yield", 1, "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed"),
+	}
+	said := w.wire.lifecycle()
+	if len(said) != len(want) {
+		t.Fatalf("said %v, and no job:start for any", said)
+	}
+	for i := range want {
+		if said[i].channel != want[i].channel || !sameJSON(t, said[i].payload, want[i].payload) {
+			t.Errorf("said %s %s, not %s %s", said[i].channel, said[i].payload, want[i].channel, want[i].payload)
+		}
+	}
+	finish(t, job)
 }
 
 func TestAFailureSaysWhetherItWillBeRetriedAndACancelSaysOnlyWhatItsCommandNames(t *testing.T) {
 	w := newClaimWorld(t)
-	w.offer(running("job-1", "mark", `"retryCount": 0, "maxRetries": 1`, ""), running("job-2", "mark", `"retryCount": 1, "maxRetries": 1`, ""),
-		running("job-3", "mark", "", ""))
+	w.offer(running("job-1", "mark", `"retryCount": 0, "maxRetries": 1`, highlighting), running("job-2", "mark", `"retryCount": 1, "maxRetries": 1`, highlighting),
+		running("job-3", "mark", "", highlighting))
 	claims := w.client.Job.Claim(claiming(t, everything))
 	pull := pulling(t, claims)
 	ctx := context.Background()
@@ -813,7 +847,7 @@ func TestAFailureSaysWhetherItWillBeRetriedAndACancelSaysOnlyWhatItsCommandNames
 
 func TestACancellationThatNamesTheHeldJobIsSignalledAndAnyOtherIsNot(t *testing.T) {
 	w := newClaimWorld(t)
-	w.offer(running("job-1", "mark", "", ""))
+	w.offer(running("job-1", "mark", "", highlighting))
 	claims := w.client.Job.Claim(claiming(t, everything))
 	defer claims.Close()
 	job := pulling(t, claims).held(t)
@@ -835,7 +869,7 @@ func TestACancellationThatNamesTheHeldJobIsSignalledAndAnyOtherIsNot(t *testing.
 // WORKER-CONTRACT L8.
 func TestAWorkerThatClosesFailsTheJobItHoldsAndClaimsNothingMore(t *testing.T) {
 	w := newClaimWorld(t)
-	w.offer(running("job-1", "mark", "", ""))
+	w.offer(running("job-1", "mark", "", highlighting))
 	claims := w.client.Job.Claim(claiming(t, everything))
 	pull := pulling(t, claims)
 	job := pull.held(t)
@@ -873,7 +907,7 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 		return []api.Annotation{readJSON[api.Annotation](t, annotationJSON("ann-0")), readJSON[api.Annotation](t, annotationJSON("ann-1"))}
 	}
 	held := func(t *testing.T, w *claimWorld) (*HeldMarkJob, *Claims) {
-		w.offer(running("job-1", "mark", "", ""))
+		w.offer(running("job-1", "mark", "", highlighting))
 		// With a commit's wait a test can sit out.
 		options := claiming(t, everything)
 		options.MarkCommitTimeoutMs = new(100)
@@ -1000,7 +1034,7 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 
 func TestVitalsSayWhatTheWorkerHoldsAndHasDoneAndASilentHeldJobIsStalled(t *testing.T) {
 	w := newClaimWorld(t)
-	w.offer(running("job-1", "mark", "", ""))
+	w.offer(running("job-1", "mark", "", highlighting))
 	options := claiming(t, everything)
 	options.HeldJobStallMs, options.HeldJobStallCheckMs = new(50), new(10)
 	claims := w.client.Job.Claim(options)
@@ -1089,7 +1123,7 @@ func TestAReaderRangingOverTheClaimsIsHandedEveryRefusalHoweverSlowlyItTakesThem
 
 	// The reader's loop is still under way, in the body that took refusal 0.
 	w.claimEachAnnounced(t, untaken)
-	w.offer(running("job-1", "mark", "", ""))
+	w.offer(running("job-1", "mark", "", highlighting))
 	w.claimEachAnnounced(t, 1)
 
 	for n := 1; n <= untaken; n++ {
@@ -1118,7 +1152,7 @@ func TestClaimsNobodyRangesOverKeepTheLatestRefusalsAndTheJobClaimedAfterThem(t 
 	first.stop()
 
 	w.claimEachAnnounced(t, unread)
-	w.offer(running("job-1", "mark", "", ""))
+	w.offer(running("job-1", "mark", "", highlighting))
 	w.claimEachAnnounced(t, 1)
 
 	next := pulling(t, claims)
@@ -1163,7 +1197,7 @@ func (w *claimWorld) claimEachAnnounced(t *testing.T, count int) {
 func TestAHeldJobStatesTheTraceItsReplyArrivedIn(t *testing.T) {
 	w := newClaimWorld(t)
 	w.wire.replyTrace = &api.TraceCarrier{Traceparent: "00-11111111111111111111111111111111-1111111111111111-01"}
-	w.offer(running("job-1", "mark", "", ""))
+	w.offer(running("job-1", "mark", "", highlighting))
 	claims := w.client.Job.Claim(claiming(t, everything))
 	defer claims.Close()
 	if job := pulling(t, claims).held(t); !reflect.DeepEqual(job.Trace(), w.wire.replyTrace) {

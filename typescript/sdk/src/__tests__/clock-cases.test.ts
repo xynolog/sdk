@@ -780,7 +780,7 @@ const CLAIMED: EventMap['job:claimed']['response'] = {
     retryCount: 0,
     maxRetries: 1,
   },
-  params: { resourceId: RESOURCE },
+  params: { resourceId: RESOURCE, motivation: 'highlighting' },
   startedAt: '2026-10-01T00:00:01.000Z',
   progress: {},
 };

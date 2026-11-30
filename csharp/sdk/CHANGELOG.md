@@ -58,6 +58,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** A claimed job whose params are not its job type's is
+  never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
+  with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
+  it at once with `job:fail`, as `Deterministic`, with "the params of a
+  `<jobType>` job are not `<schema>`'s: " and the first fault as its error.
+  It sends no `job:start`, hands the job to no one, and claims again
+  (Protocol's WORKER-CONTRACT R3). A `yield` job's `AnnotationId` is read
+  from its `GenerationJobParams`, not from a `context` member by name.
 - **Breaking:** every request waits the timing its caller resolved. The
   generated constants of the 11 rows of `client/timing.json` whose home is
   the client or the transport (`busRequestTimeoutMs`, `invalidationWindowMs`,

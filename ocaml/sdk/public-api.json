@@ -132,7 +132,7 @@
     "lib/bus_reply_bounds.ml": "f2b227aadf8284d8a8060f036e4d159f057d26f7ee21dc97af938c699b53d66c",
     "lib/cache_state.ml": "0b00f0d4561973a8c898c7bf6c70240c7bf10ba3f0015c21aace8733d727492c",
     "lib/cache_state.mli": "b2c46773ac14b2864b1b0ab36ce3ab9ef15db582c2b8ef9bc5b48a4bab09e87c",
-    "lib/claims.ml": "2d608ffa74f24bf688f106408e03caff5b031b0f36b810b12f020a40f26a445e",
+    "lib/claims.ml": "395932a55013466e64eed1bac2d14d59e4bf5a178b2407b6b2667553c37a1321",
     "lib/claims.mli": "4996e729b6dc400b97b4854e7f00e3b07e8a5a956d67441d2bd6f54d0250cf2d",
     "lib/client.ml": "bd8b8934d2931bd1037c34763287324828ae26e726ecaa832e3e11cbc91340ad",
     "lib/client.mli": "6e08b6b7851820acced98ca320e6ec093455f2d0340828149b2f43e255d30e39",
@@ -216,7 +216,7 @@
     "lib/records.ml": "89c0e447826f33c015264d124f8108d70981a221f2a247f78bed8d8846ab381b",
     "lib/records.mli": "b9bcd4dd8920de260bd489a612ce29ea03d09d2c1ee76c4387ca88d142215b0c",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
-    "lib/refusals.ml": "b4b6618e21e7191cd186fdb36847992a2d6dddcb0e8ada2c42db11caaea9df4b",
+    "lib/refusals.ml": "ff036b40da6d39862eaee1c8e0d2c1e6fcab52df71f4b987331c15bbc85f52c1",
     "lib/registry.ml": "9d0c135090623e10fc2c64ad10de27d55287005a42b4841d3a998bb9e49560b1",
     "lib/registry.mli": "98ab1b15643f8f1f84d1358f4dd497a1ddf8f6d7556e07ff78f0d928017c6c07",
     "lib/registry_facts.ml": "c50d0adbf3eed8e39d53eeb455bc8ce522ca077a891f1a707b05be459c3d66e3",
@@ -291,8 +291,8 @@
     "lib/upload.mli": "2834a065ceda2509317fdda95b19ba79ba9814f39dad9988953c6111a6eb799c",
     "lib/wire_stream.ml": "81de5d5e2e288d0eda577a1eea480e4599b88019c2bed59209071761597da1f4",
     "lib/wire_stream.mli": "7ce0f79568ca6c33097f06716bfc84e2c86983f8614bb3f6d089b0aeb859b37c",
-    "lib/worker.ml": "3229c480469ee69ba6f3668e76d4c88890714e1dd15d69e8369f59f123a9f160",
-    "lib/worker.mli": "d176fcb4df531bffa2512a3628e5bcfbaa1ff1a59e67ceb3026b7417fa569e3e",
+    "lib/worker.ml": "033778eb6b187aad60ddbcbf579d624584383c9abbc73f6ac2966abe00806ac6",
+    "lib/worker.mli": "7ddde0aec867c4d287cc6109a81df04d5d31390ee3c9977f95d44ae5c326bf47",
     "lib/worker_answer_formats.ml": "da2a821edb0788848608a6195f7fb7f2109cdeac8e29223064da7fcba0efaebe",
     "lib/worker_facts.ml": "2d7077df05d7d6f8099e878b30a29fefadb5d78f4078a57e9aa878cacb81557e",
     "lib/worker_messages.ml": "f1afd7b85f6a93528e39a878d15d51c8047c00320f07417fd85ccef28554cfc7",
@@ -36588,10 +36588,11 @@
     {
       "kind": "type",
       "path": "Xynolog.Worker.claim",
-      "declaration": "type claim =\n    Held of held\n  | Empty\n  | Refused of Xynolog__.Records.Claim_refusal.t",
+      "declaration": "type claim =\n    Held of held\n  | Failed\n  | Empty\n  | Refused of Xynolog__.Records.Claim_refusal.t",
       "representation": "variant",
       "constructors": [
         "Held",
+        "Failed",
         "Empty",
         "Refused"
       ],
@@ -36600,6 +36601,11 @@
           "name": "Held",
           "fields": [],
           "unit": false
+        },
+        {
+          "name": "Failed",
+          "fields": [],
+          "unit": true
         },
         {
           "name": "Empty",
@@ -42617,11 +42623,6 @@
       "kind": "value",
       "path": "Xynolog.Refusals.of_error",
       "declaration": "val of_error : Xynolog__.Models.decode_error -> Xynolog__.Fault.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Refusals.fault_of",
-      "declaration": "val fault_of :\n  'a Xynolog__.Models.descriptor -> string -> Xynolog__.Fault.t option"
     },
     {
       "kind": "value",

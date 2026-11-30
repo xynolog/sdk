@@ -323,6 +323,11 @@ builders to the same answers.
   before `complete`, since a completion carries what its verb reports.
   `start` comes first, and `progress` and `checkpoint` as often as there is
   something to say.
+- **A job whose params are not its verb's is never held.** Its params are
+  read as `MarkJobParams` or `GenerationJobParams`, and one with a fault is
+  failed at once as `Deterministic`, its fault as the error, and the worker
+  claims again. A held `yield` job's `annotation_id` is the annotation its
+  `GenerationJobParams`' context is focused on.
 - **A held job commits for itself.** `job.commit(&resource_id, annotations)`
   sends the batch as `mark:commit`, citing the job, and returns once the
   record has it. When no acknowledgement arrives it asks whether the batch's
@@ -353,8 +358,13 @@ builders to the same answers.
   claim's: a `TraceCarrier` (`traceparent`, and `tracestate` when there is
   one), or `None` for a reply that arrived in none. A worker that exports
   telemetry runs the job in it with one call,
-  `xynolog_telemetry::continuing(job.trace(), work).await`, and the spans
+  `xynolog::trace::continuing(job.trace(), work).await`, and the spans
   `work` opens, and what the job sends from inside it, continue that trace.
+  The failures `Claims` sends for the job itself, when its params are not
+  its job type's, when the worker stops while holding it, or when it is
+  dropped unsettled, are in its reply's trace too, not the stopper's or the
+  dropper's. A job whose reply arrived in no trace is failed at a stop in
+  the stopper's trace.
   The carrier is a value: it can be handed to whatever else the worker
   starts for the job.
 - **`claims.vitals()`** is what the worker can say of itself: when it last

@@ -1,7 +1,14 @@
 (** A claimed job and its serialized lifecycle over the typed wire. *)
 
 type held
-type claim = Held of held | Empty | Refused of Records.Claim_refusal.t
+
+type claim =
+  | Held of held
+  | Failed
+      (** A job whose params are not its job type's, failed at once and never
+          run (WORKER-CONTRACT R3). *)
+  | Empty
+  | Refused of Records.Claim_refusal.t
 
 include Held_job_members.Held_job_record.S with type held := held
 (** A held job's record, and each of its members. *)
@@ -59,8 +66,9 @@ val is_settled : held -> bool
 val attempt : held -> int
 
 val annotation_id : held -> Identifiers.Annotation_id.t option
-(** The annotation the job is anchored to: the one a yield job's context focuses
-    on, when it focuses on one. A mark job is anchored to none. *)
+(** The annotation a yield job's context is focused on; none for a yield job
+    focused on a resource, and none for a mark job. Each message the job sends
+    but its checkpoint names it. *)
 
 val cancelled : held -> bool
 val notify_cancelled : held -> unit

@@ -13,10 +13,11 @@ use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use serde_json::Value;
 use xynolog::testing::examples::assert_readme_shows;
+use xynolog::trace::{active_trace, active_trace_id, continued, continuing};
 use xynolog::types::TraceCarrier;
 use xynolog_telemetry::{
-    active_trace, active_trace_id, bus_emit, bus_recv, content_get, content_get_anchored_text,
-    content_get_annotations, content_get_graph, content_put, continued, continuing, in_span_now,
+    bus_emit, bus_recv, content_get, content_get_anchored_text, content_get_annotations,
+    content_get_graph, content_put, in_span_now,
 };
 
 const SENDER: &str = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
@@ -87,8 +88,6 @@ async fn every_row_of_the_sdk_telemetry_table_is_what_a_function_here_records() 
     global::set_text_map_propagator(TraceContextPropagator::new());
     global::set_tracer_provider(tracer_provider);
     global::set_meter_provider(meter_provider.clone());
-    // The bus log's `trace=` field is the active span's trace.
-    xynolog::bus_log::set_trace_id_provider(xynolog_telemetry::active_trace_id);
     // </readme:install>
 
     // Each function, with and without what its row lists as conditional.

@@ -35,13 +35,44 @@ public protocol HeldYieldJob: HeldJob {
   func complete(_ result: YieldJobResult) async throws
 }
 
+/// A claimed job's span, `job:<jobType>`, a child of the trace its claim's reply arrived in: every
+/// message the job sends is sent in it (WORKER-CONTRACT T1).
+func jobSpan(jobId: JobId, jobType: JobType, trace: TraceCarrier?) -> any Span {
+  let builder = OpenTelemetry.instance.tracerProvider.get(instrumentationName: "Xynolog")
+    .spanBuilder(spanName: "job:\(jobType.rawValue)")
+    .setAttribute(key: "job.id", value: jobId.value)
+  if let trace,
+    let parent = OpenTelemetry.instance.propagators.textMapPropagator.extract(
+      carrier: propagated(trace), getter: TraceMap())
+  {
+    builder.setParent(parent)
+  }
+  return builder.startSpan()
+}
+
+/// Say `payload` on `channel`, a job's message, over `transport` in the job's trace `parent`.
+func sayAsJob<Payload>(
+  _ channel: Channel<Payload>, _ payload: Payload, over transport: any Transport,
+  in parent: [String: String]
+) async throws {
+  let payload = try wirePayload(payload)
+  if let http = transport as? HttpTransport {
+    let emission = await http.enqueueEmission(
+      channel: channel.name, payload: payload, correlationId: nil, parent: parent)
+    _ = try await http.awaitEmission(emission)
+  } else {
+    _ = try await transport.emit(
+      channel: channel.name, payload: payload, scope: nil, correlationId: nil)
+  }
+}
+
 protocol WorkerLease: HeldJob, AnyObject {
   func signalCancellation() async
 }
 
 actor HeldWork<Result: Sendable>: WorkerLease {
   nonisolated let record: HeldJobRecord
-  nonisolated var attempt: Int { record.retryCount + 1 }
+  nonisolated var attempt: Int { attemptAfter(retryCount: record.retryCount) }
   nonisolated let annotationId: AnnotationId?
   nonisolated let trace: TraceCarrier?
   nonisolated let cancelled = Watched(false)
@@ -59,8 +90,8 @@ actor HeldWork<Result: Sendable>: WorkerLease {
   private var durability: DurabilityEvidence?
 
   init(
-    record: JobRunning, trace: TraceCarrier?, transport: any Transport, owner: Claims,
-    options: ClaimOptions, clock: any Clock<Duration>
+    record: JobRunning, annotationId: AnnotationId?, trace: TraceCarrier?,
+    transport: any Transport, owner: Claims, options: ClaimOptions, clock: any Clock<Duration>
   ) {
     let metadata = record.metadata
     self.record = HeldJobRecord(
@@ -68,13 +99,13 @@ actor HeldWork<Result: Sendable>: WorkerLease {
       params: record.params, completedUnits: metadata.completedUnits ?? [],
       unitCursors: metadata.unitCursors ?? [:], retryCount: metadata.retryCount,
       maxRetries: metadata.maxRetries)
-    annotationId = Self.anchor(record)
+    self.annotationId = annotationId
     self.trace = trace
     self.transport = transport
     self.owner = owner
     self.options = options
     self.clock = clock
-    let span = Self.startSpan(jobId: metadata.id, jobType: metadata.type, trace: trace)
+    let span = jobSpan(jobId: metadata.id, jobType: metadata.type, trace: trace)
     workingTrace = traceCarrier(span)
     self.span = Mutex(span)
   }
@@ -84,35 +115,11 @@ actor HeldWork<Result: Sendable>: WorkerLease {
     cancelled.finish()
   }
 
-  private static func startSpan(jobId: JobId, jobType: JobType, trace: TraceCarrier?)
-    -> any Span
-  {
-    let builder = OpenTelemetry.instance.tracerProvider.get(instrumentationName: "Xynolog")
-      .spanBuilder(spanName: "job:\(jobType.rawValue)")
-      .setAttribute(key: "job.id", value: jobId.value)
-    if let trace,
-      let parent = OpenTelemetry.instance.propagators.textMapPropagator.extract(
-        carrier: propagated(trace), getter: TraceMap())
-    {
-      builder.setParent(parent)
-    }
-    return builder.startSpan()
-  }
-
   private nonisolated func endSpan() {
     span.withLock {
       $0?.end()
       $0 = nil
     }
-  }
-
-  private static func anchor(_ record: JobRunning) -> AnnotationId? {
-    guard record.metadata.type == .yield, let context = record.params.rest["context"],
-      let data = try? JSONEncoder().encode(context),
-      let decoded = try? JSONDecoder().decode(GatheredContext.self, from: data),
-      case .annotation(let focus) = decoded.focus
-    else { return nil }
-    return focus.annotation.id
   }
 
   func signalCancellation() {
@@ -142,30 +149,18 @@ actor HeldWork<Result: Sendable>: WorkerLease {
     }
   }
 
-  private func say<Payload>(_ channel: Channel<Payload>, _ payload: Payload) async throws {
-    let payload = try wirePayload(payload)
-    if let http = transport as? HttpTransport {
-      let emission = await http.enqueueEmission(
-        channel: channel.name, payload: payload, correlationId: nil, parent: workingTrace)
-      _ = try await http.awaitEmission(emission)
-    } else {
-      _ = try await transport.emit(
-        channel: channel.name, payload: payload, scope: nil, correlationId: nil)
-    }
-  }
-
   func start() async throws {
     await enter()
     defer { leave() }
     try requireUnsettled()
     guard !begun else { throw BusRequestError(.busRejected, "Job start is its first message") }
     begun = true
-    try await say(
+    try await sayAsJob(
       Channels.jobStart,
       JobStartCommand(
         resourceId: record.resourceId, jobId: record.jobId, jobType: record.jobType,
         annotationId: annotationId,
-        attempt: attempt))
+        attempt: attempt), over: transport, in: workingTrace)
   }
 
   func progress(_ progress: JobProgress) async throws {
@@ -176,12 +171,13 @@ actor HeldWork<Result: Sendable>: WorkerLease {
     await owner?.active()
     var progress = progress
     if let annotationId { progress.annotationId = annotationId }
-    try await say(
+    try await sayAsJob(
       Channels.jobReportProgress,
       JobReportProgressCommand(
         resourceId: record.resourceId, jobId: record.jobId, jobType: record.jobType,
         attempt: attempt,
-        annotationId: annotationId, percentage: progress.percentage, progress: progress))
+        annotationId: annotationId, percentage: progress.percentage, progress: progress),
+      over: transport, in: workingTrace)
   }
 
   func checkpoint(_ checkpoint: JobCheckpoint) async throws {
@@ -190,11 +186,11 @@ actor HeldWork<Result: Sendable>: WorkerLease {
     try requireUnsettled()
     begun = true
     await owner?.active()
-    try await say(
+    try await sayAsJob(
       Channels.jobCheckpoint,
       JobCheckpointCommand(
         jobId: record.jobId, completedUnits: checkpoint.completedUnits,
-        unitCursors: checkpoint.unitCursors))
+        unitCursors: checkpoint.unitCursors), over: transport, in: workingTrace)
   }
 
   func commit(resourceId: ResourceId, annotations: [Annotation]) async throws {
@@ -244,7 +240,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
     try requireUnsettled()
     settled = true
     do {
-      try await say(channel, payload)
+      try await sayAsJob(channel, payload, over: transport, in: workingTrace)
     } catch {
       await release(completed: completed)
       throw error

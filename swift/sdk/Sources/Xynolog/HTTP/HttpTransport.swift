@@ -306,7 +306,9 @@ public actor HttpTransport: Transport, GatewayOperations {
   private func deliver(_ allowed: BusFrame, id eventId: String?) {
     var wire = allowed
     var payload = wire.payload
-    let trace = payload.removeValue(forKey: traceField).flatMap { readAs(TraceCarrier.self, $0) }
+    let trace = payload.removeValue(forKey: traceField).flatMap {
+      try? readAs(TraceCarrier.self, $0)
+    }
     let received = transportSpan(
       .busRecvChannel, channel: wire.channel, scope: wire.scope, parent: trace.map(propagated))
     defer { received.end() }

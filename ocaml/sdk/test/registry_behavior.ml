@@ -1094,8 +1094,12 @@ let session_unit startup () =
   Client.await_closed client
 
 (* A worker's claims over the testing transport. [answer] answers each request
-   the claims make, handed the transport so it can announce the queue. *)
-let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms answer =
+   the claims make, handed the transport so it can announce the queue,
+   [heard] hears each frame emitted with the traceparent it carries, and a
+   frame on a channel [refuses] names is refused. *)
+let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms ?trace
+    ?(heard = fun ~channel:_ ~traceparent:_ -> ()) ?(refuses = fun _ -> false)
+    answer =
   let transport = ref None in
   let testing =
     Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel payload ->
@@ -1116,8 +1120,23 @@ let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms answer =
       ~key:(fun () ->
         incr serial;
         "claims-" ^ string_of_int !serial)
-      ~call:(Testing.call testing) ~global:Claims.job_claim_channels
-      ~on_event:ignore ()
+      ~call:(fun ~sw ~meth ~path ~headers ~body ~progress ->
+        let channel =
+          match Yojson.Safe.from_string body with
+          | `Assoc members -> (
+              match List.assoc_opt "channel" members with
+              | Some (`String channel) -> Some channel
+              | _ -> None)
+          | _ | (exception Yojson.Json_error _) -> None
+        in
+        Option.iter
+          (fun channel ->
+            heard ~channel ~traceparent:(List.assoc_opt "traceparent" headers))
+          channel;
+        if Option.fold ~none:false ~some:refuses channel then
+          (400, [], Eio.Flow.string_source "{}")
+        else Testing.call testing ~sw ~meth ~path ~headers ~body ~progress)
+      ~global:Claims.job_claim_channels ~on_event:ignore ()
   in
   let filter =
     decode Models.job_filter
@@ -1128,7 +1147,8 @@ let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms answer =
          ])
   in
   ( client,
-    Client.Job.claim client ?timeout_ms ?stall_ms ?stall_check_ms [ filter ] )
+    Client.Job.claim client ?timeout_ms ?stall_ms ?stall_check_ms ?trace
+      [ filter ] )
 
 let queued =
   `Assoc
@@ -1205,6 +1225,33 @@ let query_refused () =
     Client.fresh (Client.Browse.resource client resource)
     = Error (Request_code.Bus Error_codes.Bus_request.Not_found));
   Client.close client
+
+(* A claim's answer: job [id], of [job_type], running on res-1 with the
+   caller's [params]. *)
+let running ?(retry_count = 0) id job_type params =
+  `Assoc
+    [
+      ( "response",
+        `Assoc
+          [
+            ("status", text "running");
+            ( "metadata",
+              `Assoc
+                [
+                  ("id", text id);
+                  ("type", text job_type);
+                  ("userId", text "did:web:kb.example:users:one");
+                  ("created", text "2026-01-01T00:00:00Z");
+                  ("retryCount", `Int retry_count);
+                  ("maxRetries", `Int 3);
+                ] );
+            ("params", `Assoc (("resourceId", text "res-1") :: params));
+            ("startedAt", text "2026-01-01T00:00:01Z");
+            ("progress", `Assoc []);
+          ] );
+    ]
+
+let highlighting = [ ("motivation", text "highlighting") ]
 
 let claims_refused () =
   Eio_mock.Backend.run @@ fun () ->
@@ -1298,40 +1345,14 @@ let claims_stalled () =
   let mono, clock = mock_clock () in
   let stall_ms = 10 in
   let claimed = ref 0 in
-  let held_job id =
-    `Assoc
-      [
-        ( "response",
-          `Assoc
-            [
-              ("status", text "running");
-              ( "metadata",
-                `Assoc
-                  [
-                    ("id", text id);
-                    ("type", text "mark");
-                    ("userId", text "did:web:kb.example:users:one");
-                    ("created", text "2026-01-01T00:00:00Z");
-                    ("retryCount", `Int 0);
-                    ("maxRetries", `Int 3);
-                  ] );
-              ( "params",
-                `Assoc
-                  [
-                    ("resourceId", text "res-1");
-                    ("motivation", text "highlighting");
-                  ] );
-              ("startedAt", text "2026-01-01T00:00:01Z");
-              ("progress", `Assoc []);
-            ] );
-      ]
-  in
   let client, claims =
     claims_over ~sw ~clock ~stall_ms ~stall_check_ms:1 (fun _ ~channel _ ->
         match channel with
         | "job:claim" ->
             incr claimed;
-            Some ("job:claimed", held_job ("job-" ^ string_of_int !claimed))
+            Some
+              ( "job:claimed",
+                running ("job-" ^ string_of_int !claimed) "mark" highlighting )
         | _ -> None)
   in
   let held = Eio.Stream.create max_int in
@@ -1392,6 +1413,65 @@ let claims_stalled () =
     "a reader after the end hears only the end" true !told_end;
   Client.close client
 
+let annotated id =
+  `Assoc
+    [
+      ("@context", text "http://www.w3.org/ns/anno.jsonld");
+      ("type", text "Annotation");
+      ("id", text id);
+      ("motivation", text "highlighting");
+      ( "target",
+        `Assoc
+          [
+            ("source", text "res-1");
+            ( "selector",
+              `Assoc
+                [
+                  ("type", text "TextQuoteSelector");
+                  ("exact", text ("the words of " ^ id));
+                ] );
+          ] );
+      ("created", text "2026-01-01T00:00:00.000Z");
+    ]
+
+let described id =
+  `Assoc
+    [
+      ("@context", text "https://schema.org");
+      ("@id", text id);
+      ("name", text "A resource");
+      ("representations", `List [ `Assoc [ ("mediaType", text "text/plain") ] ]);
+    ]
+
+(* A context gathered for [focus], as a yield job's params carry one. *)
+let gathered ?(more = []) focus =
+  `Assoc
+    ([
+       ("focus", focus);
+       ("graph", `Assoc [ ("nodes", `List []); ("edges", `List []) ]);
+       ("metadata", `Assoc []);
+     ]
+    @ more)
+
+let on_resource =
+  `Assoc [ ("kind", text "resource"); ("resource", described "res-1") ]
+
+let on_annotation id =
+  `Assoc
+    [
+      ("kind", text "annotation");
+      ("annotation", annotated id);
+      ("sourceResource", described "res-1");
+    ]
+
+(* A yield job's params: what it makes, and from [context]. *)
+let generation context =
+  [
+    ("title", text "A summary");
+    ("storageUri", text "file://summary.md");
+    ("context", context);
+  ]
+
 (* Each command a held job settles or checkpoints with carries every member
    of the record it is given, as the record writes it; and each lifecycle
    message of a yield job whose context focuses on an annotation names it
@@ -1401,75 +1481,17 @@ let held_job_commands () =
   Switch.run @@ fun sw ->
   let _, clock = mock_clock () in
   let claimed = ref 0 and sent = ref [] in
-  let resource =
-    `Assoc
-      [
-        ("@context", text "https://schema.org");
-        ("@id", text "res-1");
-        ("name", text "A resource");
-        ( "representations",
-          `List [ `Assoc [ ("mediaType", text "text/plain") ] ] );
-      ]
-  in
-  let anchored_context =
-    `Assoc
-      [
-        ( "focus",
-          `Assoc
-            [
-              ("kind", text "annotation");
-              ( "annotation",
-                `Assoc
-                  [
-                    ("@context", text "http://www.w3.org/ns/anno.jsonld");
-                    ("type", text "Annotation");
-                    ("id", text "ann-1");
-                    ("motivation", text "linking");
-                    ("target", text "res-1");
-                    ("created", text "2026-01-01T00:00:00Z");
-                  ] );
-              ("sourceResource", resource);
-            ] );
-        ("graph", `Assoc [ ("nodes", `List []); ("edges", `List []) ]);
-        ("metadata", `Assoc []);
-      ]
-  in
-  let held_job id =
-    `Assoc
-      [
-        ( "response",
-          `Assoc
-            [
-              ("status", text "running");
-              ( "metadata",
-                `Assoc
-                  [
-                    ("id", text id);
-                    ("type", text "yield");
-                    ("userId", text "did:web:kb.example:users:one");
-                    ("created", text "2026-01-01T00:00:00Z");
-                    ("retryCount", `Int 0);
-                    ("maxRetries", `Int 3);
-                  ] );
-              ( "params",
-                `Assoc
-                  [
-                    ("resourceId", text "res-1");
-                    ("title", text "A summary");
-                    ("storageUri", text "file://summary.md");
-                    ("context", anchored_context);
-                  ] );
-              ("startedAt", text "2026-01-01T00:00:01Z");
-              ("progress", `Assoc []);
-            ] );
-      ]
-  in
   let client, claims =
     claims_over ~sw ~clock (fun _ ~channel payload ->
         match channel with
         | "job:claim" ->
             incr claimed;
-            Some ("job:claimed", held_job ("job-" ^ string_of_int !claimed))
+            Some
+              ( "job:claimed",
+                running
+                  ("job-" ^ string_of_int !claimed)
+                  "yield"
+                  (generation (gathered (on_annotation "ann-1"))) )
         | channel ->
             sent := (channel, payload) :: !sent;
             None)
@@ -1552,6 +1574,223 @@ let held_job_commands () =
   Worker.cancel (Eio.Stream.take held) ~reached;
   carries "job:cancel" (Records.Job_reached.to_json reached);
   carries "job:cancel" anchored;
+  Claims.stop claims;
+  Client.close client
+
+(* Claims that answer each claim with the next of [answers], and keep every
+   other frame sent, in order, and the traceparent of every frame emitted. *)
+let claims_answering ~sw ~clock ?trace ?refuses answers =
+  let answers = ref answers and claimed = ref 0 and sent = ref [] in
+  let traced = ref [] in
+  let heard ~channel ~traceparent =
+    traced := (channel, traceparent) :: !traced
+  in
+  let client, claims =
+    claims_over ~sw ~clock ?trace ~heard ?refuses (fun _ ~channel payload ->
+        match (channel, !answers) with
+        | "job:claim", answer :: rest ->
+            incr claimed;
+            answers := rest;
+            Some ("job:claimed", answer)
+        | "job:claim", [] ->
+            incr claimed;
+            None
+        | channel, _ ->
+            sent := (channel, payload) :: !sent;
+            None)
+  in
+  ( client,
+    claims,
+    claimed,
+    (fun () -> List.rev !sent),
+    fun () -> List.rev !traced )
+
+(* A yield job is anchored to the annotation its context is focused on, and
+   says so in each message it sends; one focused on a resource is anchored to
+   none and says none. *)
+let claims_anchor () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let client, claims, _, sent, _ =
+    claims_answering ~sw ~clock
+      [
+        running "job-1" "yield" (generation (gathered (on_annotation "ann-7")));
+        running "job-2" "yield" (generation (gathered on_resource));
+      ]
+  in
+  let anchor job =
+    Option.map Identifiers.Annotation_id.to_string (Worker.annotation_id job)
+  in
+  let lifecycle job =
+    Worker.start job;
+    Worker.progress job
+      (Records.Job_progress.of_model
+         (decode Models.job_progress (`Assoc [ ("percentage", `Int 10) ])));
+    Worker.Yield.complete job
+      (decode Models.yield_job_result
+         (`Assoc
+            [
+              ("resourceId", text "res-2");
+              ("resourceName", text "A summary");
+              ("truncated", `Bool false);
+            ]))
+  in
+  let first = Option.get (Claims.next claims) in
+  Alcotest.(check (option string))
+    "anchored to its focus" (Some "ann-7") (anchor first);
+  lifecycle first;
+  let second = Option.get (Claims.next claims) in
+  Alcotest.(check (option string)) "anchored to none" None (anchor second);
+  lifecycle second;
+  let named value =
+    match J.member "annotationId" value with
+    | `String anchor -> Some anchor
+    | _ -> None
+  in
+  let ann = Some "ann-7" in
+  Alcotest.(check (list (triple string (option string) (option string))))
+    "each message names the annotation, and its progress does too"
+    [
+      ("job:start", ann, None);
+      ("job:report-progress", ann, ann);
+      ("job:complete", ann, None);
+      ("job:start", None, None);
+      ("job:report-progress", None, None);
+      ("job:complete", None, None);
+    ]
+    (List.map
+       (fun (channel, payload) ->
+         ( channel,
+           named payload,
+           match J.member "progress" payload with
+           | `Null -> None
+           | progress -> named progress ))
+       (sent ()));
+  Claims.stop claims;
+  Client.close client
+
+(* WORKER-CONTRACT R3: a claimed job whose params are not its job type's is
+   failed at once, never handed out and never started, and the worker claims
+   again. *)
+let claims_malformed_params () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let untitled =
+    [
+      ("storageUri", text "file://generated/one.md");
+      ("context", gathered on_resource);
+    ]
+  in
+  let traceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01" in
+  let client, claims, claimed, sent, traced =
+    claims_answering ~sw ~clock
+      ~trace:(fun () -> Some { traceparent; tracestate = None })
+      [
+        running "job-1" "yield" untitled;
+        running ~retry_count:1 "job-2" "mark"
+          (highlighting @ [ ("density", text "many") ]);
+        running "job-3" "yield"
+          (generation
+             (gathered
+                ~more:[ ("semanticContext", `Null) ]
+                (on_annotation "ann-7")));
+        running "job-4" "mark" highlighting;
+      ]
+  in
+  let job = Option.get (Claims.next claims) in
+  Alcotest.(check string) "the fourth is handed out" "job-4" (Worker.id job);
+  Alcotest.(check int) "it goes on claiming after each" 4 !claimed;
+  let failed id job_type attempt error =
+    ( "job:fail",
+      `Assoc
+        (List.sort compare
+           [
+             ("resourceId", text "res-1");
+             ("jobId", text id);
+             ("jobType", text job_type);
+             ("attempt", `Int attempt);
+             ("error", text error);
+             ("failureClass", text "deterministic");
+             ("willRetry", `Bool false);
+           ]) )
+  in
+  let sorted = function
+    | channel, `Assoc members -> (channel, `Assoc (List.sort compare members))
+    | frame -> frame
+  in
+  Alcotest.(check (list (pair string string)))
+    "a job:fail for each, and no job:start"
+    (List.map
+       (fun (channel, payload) -> (channel, Yojson.Safe.to_string payload))
+       [
+         failed "job-1" "yield" 1
+           "the params of a `yield` job are not `GenerationJobParams`'s: it \
+            has no `title`";
+         failed "job-2" "mark" 2
+           "the params of a `mark` job are not `MarkJobParams`'s: its \
+            `density` is malformed";
+         failed "job-3" "yield" 1
+           "the params of a `yield` job are not `GenerationJobParams`'s: its \
+            `context.semanticContext` is malformed";
+       ])
+    (List.map
+       (fun frame ->
+         let channel, payload = sorted frame in
+         (channel, Yojson.Safe.to_string payload))
+       (sent ()));
+  Alcotest.(check (list (pair string (option string))))
+    "each job:fail in the trace of the claim that held it, as a held job's"
+    (List.map
+       (fun channel -> (channel, Some traceparent))
+       [
+         "job:claim";
+         "job:fail";
+         "job:claim";
+         "job:fail";
+         "job:claim";
+         "job:fail";
+         "job:claim";
+       ])
+    (traced ());
+  let _release =
+    Claims.refused claims
+      ~on_value:(fun _ -> Alcotest.fail "a failed job was said as a refusal")
+      ~on_close:ignore
+  in
+  Claims.stop claims;
+  Client.close client
+
+(* A job:fail for params not the job type's that cannot be sent is the
+   dispatcher's sweep's to conclude: the worker claims again all the same, and
+   says no refusal. *)
+let claims_unsent_failure () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let client, claims, claimed, _, traced =
+    claims_answering ~sw ~clock
+      ~refuses:(fun channel -> channel = "job:fail")
+      [
+        running "job-1" "mark" [ ("motivation", text "tagging") ];
+        running "job-2" "mark" highlighting;
+      ]
+  in
+  let job = Option.get (Claims.next claims) in
+  Alcotest.(check string) "the next is handed out" "job-2" (Worker.id job);
+  Alcotest.(check int) "it claims again" 2 !claimed;
+  Alcotest.(check (list string))
+    "the failure was sent, and refused"
+    [ "job:claim"; "job:fail"; "job:claim" ]
+    (List.map fst (traced ()));
+  let _release =
+    Claims.refused claims
+      ~on_value:(fun _ ->
+        Alcotest.fail "an unsent failure was said as a refusal")
+      ~on_close:ignore
+  in
+  Worker.cancel job;
   Claims.stop claims;
   Client.close client
 
@@ -2107,6 +2346,12 @@ let () =
             claims_refused;
           Alcotest.test_case "stalls kept for the first reader" `Quick
             claims_stalled;
+          Alcotest.test_case "a yield job is anchored to its focus" `Quick
+            claims_anchor;
+          Alcotest.test_case "a job whose params are not its job type's" `Quick
+            claims_malformed_params;
+          Alcotest.test_case "a failure that cannot be sent" `Quick
+            claims_unsent_failure;
           Alcotest.test_case "commands carry every member of their record"
             `Quick held_job_commands;
           Alcotest.test_case "a cancel the store fails keeps its words" `Quick

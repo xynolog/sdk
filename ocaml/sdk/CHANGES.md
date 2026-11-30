@@ -90,6 +90,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** A claimed job whose params are not its job type's is
+  never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
+  with the dispatcher's `resourceId` and `schema` left out. `Worker.claim`
+  answers `Failed` for it: the job is failed at once with `job:fail`, as
+  `Deterministic`, with "the params of a `<jobType>` job are not
+  `<schema>`'s: " and the first fault as its error. It sends no
+  `job:start`, and `Claims.next` hands the job to no one and claims again
+  (Protocol's WORKER-CONTRACT R3).
 - **Breaking:** `Http_wire.request_code`, what a request over the bus fails
   with, is `Request_code.t`, its `Bus` and `Transport` as they were, and
   `Http_wire.request_code` the function is `Request_code.code`. It sits below
@@ -481,6 +489,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Removed
 
+- `Refusals.fault_of`, which nothing called.
 - **Breaking:** `Storage_persister.restore`, `positions`, `save_batch` and
   `save_covered`, and `make`'s `~version`: a document's version is
   Protocol's.

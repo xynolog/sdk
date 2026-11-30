@@ -14,11 +14,15 @@ import Control.Exception (IOException, bracket, try)
 import Control.Monad (forM_, unless, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, toJSON)
+import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
+import OpenTelemetry.Context qualified as Context
+import OpenTelemetry.Context.ThreadLocal (getContext)
+import OpenTelemetry.Propagator qualified as Propagator
 import Streaming.Prelude qualified as Stream
 import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
@@ -29,6 +33,7 @@ import Xynolog.Errors (BusRequestError (..))
 import Xynolog.Timing (errorsKeptForFirstReaderCount)
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
+import Xynolog.Transport.Facts (traceField)
 import Xynolog.Types
 import Xynolog.Worker qualified as Worker
 
@@ -41,7 +46,9 @@ decode value = case fromJSON value of Error message -> ioError (userError messag
 fixture :: (FromJSON value) => Map.Map Text Value -> Text -> IO value
 fixture values name = maybe (ioError (userError ("missing schema fixture " ++ T.unpack name))) decode (Map.lookup name values)
 
-data Rig = Rig Worker.Claims Transport.TransportInput (TQueue BusFrame) (TVar Integer) (TVar Bool)
+-- | The worker, its transport's input, each frame it sent with the context it sent it in, the bus clock, and whether
+-- sending fails.
+data Rig = Rig Worker.Claims Transport.TransportInput (TQueue (BusFrame, Context.Context)) (TVar Integer) (TVar Bool)
 
 rig :: Map.Map Text Value -> (Rig -> IO result) -> IO result
 rig fixtures action = do
@@ -53,7 +60,8 @@ rig fixtures action = do
   let send frame = do
         broken <- readTVarIO failEmission
         when (broken && busFrameChannel frame /= channelName JobClaim) (ioError (userError "send refused"))
-        atomically (writeTQueue sent frame)
+        context <- getContext
+        atomically (writeTQueue sent (frame, context))
         pure Nothing
       clockOptions =
         Bus.BusOptions
@@ -69,20 +77,75 @@ rig fixtures action = do
       bracket (Worker.newClaims carrier clockOptions Settings.protocolClientTiming (ClaimOptions {claimOptionsAccepts = [filterValue], claimOptionsHeldJobStallCheckMs = Just 100, claimOptionsHeldJobStallMs = Just 1000, claimOptionsJobClaimTimeoutMs = Just 100, claimOptionsMarkCommitTimeoutMs = Just 10})) Worker.stop $ \worker -> action (Rig worker input sent clock failEmission)
 
 outgoing :: Rig -> Text -> IO BusFrame
-outgoing (Rig _ _ sent _ _) expected = do
-  frame <- atomically (readTQueue sent)
+outgoing rigValue expected = fst <$> outgoingIn rigValue expected
+
+-- | The next frame the worker sent, which is on the channel expected, and the context it was sent in.
+outgoingIn :: Rig -> Text -> IO (BusFrame, Context.Context)
+outgoingIn (Rig _ _ sent _ _) expected = do
+  (frame, context) <- atomically (readTQueue sent)
   require ("unexpected worker channel: " ++ T.unpack (busFrameChannel frame)) (busFrameChannel frame == expected)
-  pure frame
+  pure (frame, context)
 
 reply :: Rig -> BusFrame -> Channel 'Global payload -> payload -> IO ()
-reply (Rig _ input _ _ _) request channel payload = case encodePayload channel payload of
-  Object fields -> Transport.receive input (BusFrame (channelName channel) (busFrameCorrelationId request) (BusFramePayload fields) Nothing)
+reply rigValue = replyIn rigValue Nothing
+
+-- | A reply carried in the trace given.
+replyIn :: Rig -> Maybe TraceCarrier -> BusFrame -> Channel 'Global payload -> payload -> IO ()
+replyIn (Rig _ input _ _ _) carrier request channel payload = case encodePayload channel payload of
+  Object fields -> Transport.receive input (BusFrame (channelName channel) (busFrameCorrelationId request) (BusFramePayload (maybe fields (\value -> KM.insert (Key.fromText traceField) (toJSON value) fields) carrier)) Nothing)
   _ -> ioError (userError "reply fixture is no object")
 
 record :: Map.Map Text Value -> IO JobRunning
 record fixtures = do
   value <- fixture fixtures "JobRunning"
-  pure value {jobRunningMetadata = (jobRunningMetadata value) {jobMetadataType = JobTypeMark, jobMetadataRetryCount = 1, jobMetadataMaxRetries = 3}}
+  pure
+    value
+      { jobRunningMetadata = (jobRunningMetadata value) {jobMetadataType = JobTypeMark, jobMetadataRetryCount = 1, jobMetadataMaxRetries = 3},
+        jobRunningParams = (jobRunningParams value) {jobParamsAdditionalProperties = highlighting}
+      }
+
+-- | A highlighting job's params, as the caller sent them.
+highlighting :: KM.KeyMap Value
+highlighting = KM.singleton "motivation" (String "highlighting")
+
+-- | A yield job's params: what it makes, from a context gathered for focus.
+generation :: Map.Map Text Value -> Value -> IO (KM.KeyMap Value)
+generation fixtures focus = do
+  context <- fixture fixtures "GatheredContext"
+  case context of
+    Object fields -> pure (KM.fromList [("title", String "A summary"), ("storageUri", String "file://summary.md"), ("context", Object (KM.insert "focus" focus fields))])
+    _ -> ioError (userError "gathered context fixture is no object")
+
+-- | A gathered context's focus on the fixture resource.
+onResource :: Map.Map Text Value -> IO Value
+onResource fixtures = do
+  resource <- fixture fixtures "ResourceDescriptor" :: IO Value
+  pure (Object (KM.fromList [("kind", String "resource"), ("resource", resource)]))
+
+-- | A gathered context's focus on the fixture annotation, and that annotation's id.
+onAnnotation :: Map.Map Text Value -> IO (Value, AnnotationId)
+onAnnotation fixtures = do
+  annotation <- fixture fixtures "Annotation"
+  resource <- fixture fixtures "ResourceDescriptor" :: IO Value
+  pure (Object (KM.fromList [("kind", String "annotation"), ("annotation", toJSON (annotation :: Annotation)), ("sourceResource", resource)]), annotationId annotation)
+
+-- | The claim the worker asks answered, in the trace given, with job, of type kind and budget retryCount of
+-- maxRetries, and params.
+answerClaim :: Rig -> Maybe TraceCarrier -> JobRunning -> Text -> JobType -> Integer -> Integer -> KM.KeyMap Value -> IO ()
+answerClaim rigValue carrier running identity kind retries budget sent = do
+  asked <- outgoing rigValue (channelName JobClaim)
+  named <- decode (String identity)
+  replyIn
+    rigValue
+    carrier
+    asked
+    JobClaimed
+    ( JobClaimedResult
+        running
+          { jobRunningMetadata = (jobRunningMetadata running) {jobMetadataId = named, jobMetadataType = kind, jobMetadataRetryCount = retries, jobMetadataMaxRetries = budget},
+            jobRunningParams = (jobRunningParams running) {jobParamsAdditionalProperties = sent}
+          }
+    )
 
 acquire :: Map.Map Text Value -> Rig -> IO (Worker.HeldJob MarkJobResult)
 acquire fixtures rigValue@(Rig worker _ _ _ _) = do
@@ -112,6 +175,7 @@ heldCases fixtures = do
           >> stopping fixtures
           >> idleAndStalled fixtures
           >> yieldJob fixtures
+          >> malformedParams fixtures
           >> refusalsKept fixtures
           >> stallsKept fixtures
       )
@@ -304,22 +368,80 @@ stallsKept fixtures = do
     afterStop <- Worker.stalled worker Stream.toList_
     require "a reader who came after the stop was given the stall kept" (null afterStop)
 
+-- | A yield job focused on a resource is anchored to none, and one focused on an annotation to it.
 yieldJob :: Map.Map Text Value -> IO ()
-yieldJob fixtures = rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
-  reader <- async (Worker.next worker)
-  asked <- outgoing rigValue (channelName JobClaim)
+yieldJob fixtures = do
+  resource <- onResource fixtures
+  (annotation, identity) <- onAnnotation fixtures
+  forM_ [(resource, Nothing), (annotation, Just identity)] $ \(focus, anchor) -> rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
+    reader <- async (Worker.next worker)
+    running <- record fixtures
+    generation fixtures focus >>= answerClaim rigValue Nothing running "job-1" JobTypeYield 0 3
+    received <- wait reader
+    case received of
+      Just (Worker.HeldYield job) -> do
+        require "yield job was not anchored as its context's focus says" (Worker.annotationId job == anchor)
+        value <- fixture fixtures "YieldJobResult"
+        Worker.complete job value
+        _ <- outgoing rigValue (channelName Ch.JobComplete)
+        pure ()
+      _ -> ioError (userError "yield job was not handed over with its own result type")
+
+-- | A job whose params are not its job type's is failed at once, in the trace its claim's reply arrived in, said by its
+-- first fault, never handed out, and the worker claims again (WORKER-CONTRACT R3).
+malformedParams :: Map.Map Text Value -> IO ()
+malformedParams fixtures = do
+  carriedKey <- Context.newKey "carried trace"
+  carrier <- fixture fixtures "TraceCarrier"
+  let carrierPairs = case toJSON (carrier :: TraceCarrier) of
+        Object fields -> [(Key.toText key, value) | (key, String value) <- KM.toList fields]
+        _ -> []
+      -- A host's propagator: what it extracts is the context the carrier's fields name.
+      propagator = Propagator.Propagator (map fst carrierPairs) (\fields context -> pure (Context.insert carriedKey (Propagator.textMapToList fields) context)) (\_ fields -> pure fields)
+  require "the trace carrier fixture names no field" (not (null carrierPairs))
+  bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
+    Propagator.setGlobalTextMapPropagator propagator
+    malformedParamsIn fixtures carrier (\context -> Context.lookup carriedKey context == Just carrierPairs)
+
+malformedParamsIn :: Map.Map Text Value -> TraceCarrier -> (Context.Context -> Bool) -> IO ()
+malformedParamsIn fixtures carrier inCarriedTrace = rig fixtures $ \rigValue@(Rig worker _ sent _ _) -> do
   running <- record fixtures
-  let asYield = running {jobRunningMetadata = (jobRunningMetadata running) {jobMetadataType = JobTypeYield}}
-  reply rigValue asked JobClaimed (JobClaimedResult asYield)
+  resource <- onResource fixtures
+  (annotation, _) <- onAnnotation fixtures
+  untitled <- KM.delete "title" <$> generation fixtures resource
+  anchored <- generation fixtures annotation
+  noSemantics <- case KM.lookup "context" anchored of
+    Just (Object fields) -> pure (KM.insert "context" (Object (KM.insert "semanticContext" Null fields)) anchored)
+    _ -> ioError (userError "generation params have no context")
+  let failed identity kind attemptNumber message =
+        Object
+          ( KM.fromList
+              [ ("resourceId", toJSON (jobParamsResourceId (jobRunningParams running))),
+                ("jobId", String identity),
+                ("jobType", String kind),
+                ("attempt", Number attemptNumber),
+                ("error", String message),
+                ("failureClass", String "deterministic"),
+                ("willRetry", Bool False)
+              ]
+          )
+      saysFailed traced expected = do
+        (said, context) <- outgoingIn rigValue (channelName JobFail)
+        let payload = Object (busFramePayloadAdditionalProperties (busFramePayload said))
+        require ("a malformed job's failure was not said as R3 says it: " ++ show payload) (payload == expected)
+        require "a malformed job's failure was not sent in the trace its claim's reply arrived in" (inCarriedTrace context == traced)
+  reader <- async (Worker.next worker)
+  answerClaim rigValue (Just carrier) running "job-1" JobTypeYield 0 3 untitled
+  saysFailed True (failed "job-1" "yield" 1 "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`")
+  answerClaim rigValue Nothing running "job-2" JobTypeMark 1 3 (KM.fromList [("motivation", String "highlighting"), ("density", String "many")])
+  saysFailed False (failed "job-2" "mark" 2 "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed")
+  answerClaim rigValue Nothing running "job-3" JobTypeYield 0 3 noSemantics
+  saysFailed False (failed "job-3" "yield" 1 "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed")
+  answerClaim rigValue Nothing running "job-4" JobTypeMark 0 3 highlighting
   received <- wait reader
-  case received of
-    Just (Worker.HeldYield job) -> do
-      require "yield record had a spurious annotation anchor" (Worker.annotationId job == Nothing)
-      value <- fixture fixtures "YieldJobResult"
-      Worker.complete job value
-      _ <- outgoing rigValue (channelName Ch.JobComplete)
-      pure ()
-    _ -> ioError (userError "yield job was not handed over with its own result type")
+  job <- case received of Just (Worker.HeldMark value) -> pure value; _ -> ioError (userError "the well-formed job was not handed over")
+  require "a job other than the well-formed one was handed over" (toJSON (Worker.jobId job) == String "job-4")
+  atomically (isEmptyTQueue sent) >>= require "a malformed job was started or the worker said more than its failures"
 
 -- Public worker owner for the heldJobStall subjects of client/clock-cases.json.
 heldClockCases :: FilePath -> Map.Map Text Value -> IO [Text]

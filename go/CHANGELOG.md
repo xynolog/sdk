@@ -60,6 +60,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** A claimed job whose params are not its job type's is
+  never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
+  with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
+  it at once with `job:fail`, as `api.FailureClassDeterministic`, with "the
+  params of a `<jobType>` job are not `<schema>`'s: " and the first fault as
+  its error.
+  It sends no `job:start`, hands the job to no one, and claims again
+  (Protocol's WORKER-CONTRACT R3). A `yield` job's `AnnotationId()` is read
+  from its `GenerationJobParams`, not from a `context` member by name.
 - **Breaking:** a component schema whose value is a text, a number, bytes
   or a list is a defined type, no longer an alias of what it holds:
   `AccessToken`, `Binary`, `ByteSource`, `ContentFormat`, `CursorsPath`,

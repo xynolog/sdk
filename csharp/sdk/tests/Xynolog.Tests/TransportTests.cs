@@ -1059,6 +1059,7 @@ public sealed partial class TransportTests
         private int subscriptions;
         internal Channel<(JsonElement Body, string? Token)> Emits { get; } = Channel.CreateUnbounded<(JsonElement, string?)>();
         internal Channel<string> EmitKeys { get; } = Channel.CreateUnbounded<string>();
+        internal Channel<string?> EmitTraces { get; } = Channel.CreateUnbounded<string?>();
         internal Action<JsonElement>? Answer { get; set; }
         internal Func<JsonElement, CancellationToken, Task>? BeforeEmitReply { get; init; }
         internal Func<string?, HttpStatusCode>? EmitStatus { get; init; }
@@ -1083,6 +1084,7 @@ public sealed partial class TransportTests
                 var body = parsed.RootElement.Clone();
                 Emits.Writer.TryWrite((body, request.Headers.Authorization?.Parameter));
                 EmitKeys.Writer.TryWrite(Assert.Single(request.Headers.GetValues("Idempotency-Key")));
+                EmitTraces.Writer.TryWrite(request.Headers.TryGetValues("traceparent", out var traces) ? Assert.Single(traces) : null);
                 Answer?.Invoke(body);
                 if (BeforeEmitReply is { } wait) await wait(body, cancellationToken);
                 return new HttpResponseMessage(EmitStatus?.Invoke(request.Headers.Authorization?.Parameter) ?? HttpStatusCode.Accepted) { Content = new StringContent(EmitReply) };

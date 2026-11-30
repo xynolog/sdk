@@ -257,7 +257,7 @@ impl Shared {
             if let Some(TraceCarrier {
                 traceparent,
                 tracestate,
-            }) = xynolog_telemetry::active_trace()
+            }) = xynolog::trace::active_trace()
             {
                 request = request.header("traceparent", traceparent);
                 if let Some(tracestate) = tracestate {
@@ -424,7 +424,7 @@ impl Shared {
     /// `Idempotency-Key`.
     async fn emit(&self, body: &BusEmitRequest) -> Result<Option<u64>, TransportError> {
         let url = format!("{}{}", self.base_url, EMIT_ON_BUS.path);
-        let trace = xynolog_telemetry::active_trace();
+        let trace = xynolog::trace::active_trace();
         let key = idempotency_key();
         let mut token = self.current_token();
         let mut renewed = false;

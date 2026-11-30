@@ -19,14 +19,20 @@ func contextFixture() throws -> GatheredContext {
 func jobCreatedFixture(_ job: String = "job-1") throws -> [String: JSONValue] {
   try wirePayload(JobCreatedResult(response: JobCreatedResultResponse(jobId: JobId(job))))
 }
-func jobClaimedFixture(_ job: String = "job-1") throws -> [String: JSONValue] {
+/// A highlighting job's params, as the caller sent them.
+let highlightingParams: [String: JSONValue] = ["motivation": .string("highlighting")]
+/// A claim's reply of `job`, a job of `type` on res-1 with the params its caller sent `params`.
+func jobClaimedFixture(
+  _ job: String = "job-1", type: JobType = .mark, retryCount: Int = 0, maxRetries: Int = 1,
+  params: [String: JSONValue] = highlightingParams
+) throws -> [String: JSONValue] {
   try wirePayload(
     JobClaimedResult(
       response: JobRunning(
         metadata: JobMetadata(
-          id: JobId(job), type: .mark, userId: UserId("did:web:kb.test:users:person"),
-          created: "2026-11-04T00:00:00Z", retryCount: 0, maxRetries: 1),
-        params: JobParams(resourceId: ResourceId("res-1")),
+          id: JobId(job), type: type, userId: UserId("did:web:kb.test:users:person"),
+          created: "2026-11-04T00:00:00Z", retryCount: retryCount, maxRetries: maxRetries),
+        params: JobParams(resourceId: ResourceId("res-1"), rest: params),
         startedAt: "2026-11-04T00:00:00Z", progress: .empty(JobStoredProgressEmpty()))))
 }
 func completionFixture(_ create: JobCreateCommand, job: String = "job-1") throws
