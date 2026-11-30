@@ -7,6 +7,6 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record ErrorsCodesTransportCodesItemStatusLimitRefusalsItem
 {
-    [global::Xynolog.Serialization.Wire("status")] public required long Status { get; init; }
+    [global::Xynolog.Serialization.Wire("status")] public required global::Xynolog.Types.HttpStatus Status { get; init; }
     [global::Xynolog.Serialization.Wire("code")] public required global::Xynolog.Types.LimitRefusalValueCode Code { get; init; }
 }

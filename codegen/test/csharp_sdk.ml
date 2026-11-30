@@ -73,6 +73,15 @@ let refusals =
       (refuses
          [ ("X", {|{"$ref":"./Absent.json"}|}) ]
          "$ref ./Absent.json names no schema");
+    case "a schema that holds a value of another type and keys a map is refused"
+      (refuses
+         [
+           ("Key", {|{"type":"string","minLength":1}|});
+           ( "Where",
+             {|{"type":"object","propertyNames":{"$ref":"./Key.json"},"additionalProperties":{"type":"integer"}}|}
+           );
+         ]
+         "Key holds a value of another type, and keys a map");
     case "a member of no type it can be is refused"
       (refuses
          [ ("X", object_ {|"a":{"type":"array"}|}) ]
@@ -226,6 +235,32 @@ let several_code code =
 let writings =
   [
     case
+      "a schema that holds a value of another type is a record that holds it, \
+       read as its value" (fun () ->
+        let t =
+          models
+            [
+              ( "Holder",
+                {|{"type":"object","properties":{"token":{"$ref":"./Token.json"}},"required":["token"]}|}
+              );
+              ("Token", {|{"type":"string","minLength":1}|});
+            ]
+        in
+        Alcotest.(check string)
+          "member" "global::Xynolog.Types.Token"
+          (Csharp_syntax.type_text (property_type t "Holder" "Token"));
+        Fixture.has
+          (Csharp_syntax.text
+             {
+               header = [];
+               nullable = true;
+               usings = [];
+               namespace = "X";
+               decls = List.assoc "Token" t.models;
+             })
+          "[global::Xynolog.Serialization.WireValue]\n\
+           public sealed record Token(string Value);");
+    case
       "a code of several vocabularies is made from a code of each, and reads \
        any of theirs" (fun () ->
         let text = several_code ("Failed", [ "busRequest"; "transport" ]) in
@@ -323,9 +358,10 @@ let readings =
           (match property_type t "X" "C" with
           | Csharp_syntax.Nullable (T name) -> name
           | _ -> "another type"));
-    case "a plain text and an identifier are no models of their own" (fun () ->
+    case "a plain text is a record of its own, an identifier no model"
+      (fun () ->
         Alcotest.(check (list string))
-          "models" [ "X" ]
+          "models" [ "Text"; "X" ]
           (List.map fst
              (match
                 made ~identifiers:[ "XId" ]
@@ -409,9 +445,9 @@ let readings =
                ("Y", object_ {|"b":{"type":"string"}|});
              ]
              ()));
-    case "a named list is no model of its own" (fun () ->
+    case "a named list is a record of its own" (fun () ->
         Alcotest.(check (list string))
-          "models" [ "Thing"; "X" ]
+          "models" [ "Thing"; "Things"; "X" ]
           (names
              [
                ("Thing", object_ {|"a":{"type":"string"}|});
