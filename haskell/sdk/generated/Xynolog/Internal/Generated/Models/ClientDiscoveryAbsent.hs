@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.DiscoveryAbsentReason
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ClientDiscoveryAbsent = ClientDiscoveryAbsent
   { clientDiscoveryAbsentComment :: Text,
@@ -19,6 +20,8 @@ data ClientDiscoveryAbsent = ClientDiscoveryAbsent
 instance FromJSON ClientDiscoveryAbsent where parseJSON = checked "ClientDiscoveryAbsent" $ withObject "ClientDiscoveryAbsent" (\fields -> ClientDiscoveryAbsent <$> (fields .: "$comment") <*> (fields .: "reasons"))
 
 instance ToJSON ClientDiscoveryAbsent where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (clientDiscoveryAbsentComment value))], [("reasons", toJSON (clientDiscoveryAbsentReasons value))]]))
+
+instance Held ClientDiscoveryAbsent where heldAs _ = Component "ClientDiscoveryAbsent"
 
 data ClientDiscoveryAbsentReasonsItem = ClientDiscoveryAbsentReasonsItem
   { clientDiscoveryAbsentReasonsItemReason :: DiscoveryAbsentReason,

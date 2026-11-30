@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.EngineLimits
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data InferenceLimitsResult = InferenceLimitsResult
   { inferenceLimitsResultResponse :: InferenceLimitsResultResponse
@@ -17,6 +18,8 @@ data InferenceLimitsResult = InferenceLimitsResult
 instance FromJSON InferenceLimitsResult where parseJSON = checked "InferenceLimitsResult" $ withObject "InferenceLimitsResult" (\fields -> InferenceLimitsResult <$> (fields .: "response"))
 
 instance ToJSON InferenceLimitsResult where toJSON value = Object (KM.fromList (concat [[("response", toJSON (inferenceLimitsResultResponse value))]]))
+
+instance Held InferenceLimitsResult where heldAs _ = Component "InferenceLimitsResult"
 
 data InferenceLimitsResultResponse = InferenceLimitsResultResponse
   { inferenceLimitsResultResponseLimits :: [EngineLimits]

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.MarkJobCompleteCommand
 import Xynolog.Internal.Generated.Models.YieldJobCompleteCommand
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobCompleteCommand = JobCompleteCommandMarkJobCompleteCommand MarkJobCompleteCommand | JobCompleteCommandYieldJobCompleteCommand YieldJobCompleteCommand deriving (Eq, Show)
 
@@ -16,3 +17,5 @@ instance FromJSON JobCompleteCommand where parseJSON = checked "JobCompleteComma
 instance ToJSON JobCompleteCommand where
   toJSON (JobCompleteCommandMarkJobCompleteCommand value) = toJSON value
   toJSON (JobCompleteCommandYieldJobCompleteCommand value) = toJSON value
+
+instance Held JobCompleteCommand where heldAs _ = Component "JobCompleteCommand"

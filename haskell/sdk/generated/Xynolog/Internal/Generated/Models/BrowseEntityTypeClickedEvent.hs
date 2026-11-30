@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseEntityTypeClickedEvent = BrowseEntityTypeClickedEvent
   { browseEntityTypeClickedEventEntityType :: Text
@@ -17,3 +18,5 @@ data BrowseEntityTypeClickedEvent = BrowseEntityTypeClickedEvent
 instance FromJSON BrowseEntityTypeClickedEvent where parseJSON = checked "BrowseEntityTypeClickedEvent" $ withObject "BrowseEntityTypeClickedEvent" (\fields -> BrowseEntityTypeClickedEvent <$> (fields .: "entityType"))
 
 instance ToJSON BrowseEntityTypeClickedEvent where toJSON value = Object (KM.fromList (concat [[("entityType", toJSON (browseEntityTypeClickedEventEntityType value))]]))
+
+instance Held BrowseEntityTypeClickedEvent where heldAs _ = Component "BrowseEntityTypeClickedEvent"

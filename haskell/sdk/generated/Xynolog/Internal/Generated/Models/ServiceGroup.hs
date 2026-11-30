@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.ServiceGroup (ServiceGroup (..), servic
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ServiceGroup = ServiceGroupRecord | ServiceGroupIndex | ServiceGroupIssuer | ServiceGroupKnowledgeWorkers | ServiceGroupProviders | ServiceGroupTelemetry deriving (Eq, Show)
 
@@ -27,3 +28,5 @@ serviceGroupText ServiceGroupIssuer = "issuer"
 serviceGroupText ServiceGroupKnowledgeWorkers = "knowledge-workers"
 serviceGroupText ServiceGroupProviders = "providers"
 serviceGroupText ServiceGroupTelemetry = "telemetry"
+
+instance Held ServiceGroup where heldAs _ = Component "ServiceGroup"

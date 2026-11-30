@@ -82,6 +82,7 @@ library internal
     Xynolog.Bus
     Xynolog.Internal.Schema
     Xynolog.Internal.Codec
+    Xynolog.Internal.Held
     Xynolog.Internal.Required
     Xynolog.Internal.Cache
     Xynolog.Internal.CacheDocument

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.BusEventMessage
 import Xynolog.Internal.Generated.Models.BusPingMessage
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BusStreamMessage = BusStreamMessageBusEventMessage BusEventMessage | BusStreamMessageBusPingMessage BusPingMessage deriving (Eq, Show)
 
@@ -16,3 +17,5 @@ instance FromJSON BusStreamMessage where parseJSON = checked "BusStreamMessage" 
 instance ToJSON BusStreamMessage where
   toJSON (BusStreamMessageBusEventMessage value) = toJSON value
   toJSON (BusStreamMessageBusPingMessage value) = toJSON value
+
+instance Held BusStreamMessage where heldAs _ = Component "BusStreamMessage"

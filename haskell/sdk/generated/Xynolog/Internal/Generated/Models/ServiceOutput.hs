@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.OutputStream
 import Xynolog.Internal.Generated.Models.RequestId
 import Xynolog.Internal.Generated.Models.RunInstance
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ServiceOutput = ServiceOutput
   { serviceOutputRequestId :: RequestId,
@@ -23,3 +24,5 @@ data ServiceOutput = ServiceOutput
 instance FromJSON ServiceOutput where parseJSON = checked "ServiceOutput" $ withObject "ServiceOutput" (\fields -> ServiceOutput <$> (fields .: "requestId") <*> (fields .: "instance") <*> (fields .: "stream") <*> (fields .: "line"))
 
 instance ToJSON ServiceOutput where toJSON value = Object (KM.fromList (concat [[("requestId", toJSON (serviceOutputRequestId value))], [("instance", toJSON (serviceOutputInstance value))], [("stream", toJSON (serviceOutputStream value))], [("line", toJSON (serviceOutputLine value))]]))
+
+instance Held ServiceOutput where heldAs _ = Component "ServiceOutput"

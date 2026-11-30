@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.Image
 import Xynolog.Internal.Generated.Models.Metadata
 import Xynolog.Internal.Generated.Models.Resources
 import Xynolog.Internal.Generated.Models.StackApiVersion
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data VectorStore = VectorStore
   { vectorStoreApiVersion :: StackApiVersion,
@@ -24,6 +25,8 @@ data VectorStore = VectorStore
 instance FromJSON VectorStore where parseJSON = checked "VectorStore" $ withObject "VectorStore" (\fields -> VectorStore <$> (fields .: "apiVersion") <*> (fields .: "kind") <*> (fields .: "metadata") <*> (fields .: "spec"))
 
 instance ToJSON VectorStore where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (vectorStoreApiVersion value))], [("kind", toJSON (vectorStoreKind value))], [("metadata", toJSON (vectorStoreMetadata value))], [("spec", toJSON (vectorStoreSpec value))]]))
+
+instance Held VectorStore where heldAs _ = Component "VectorStore"
 
 data VectorStoreKind = VectorStoreKindVectorStore deriving (Eq, Show)
 

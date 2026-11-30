@@ -39,7 +39,7 @@ let fixture_declaration () =
         Typing.make definitions ~roots:[ "FidelityFixture" ] ~identifiers:[]
           ~value_docs:[];
       ]
-      ~schema:definitions.schema
+      ~schema:definitions.schema ~held:[]
   in
   M.generate models;
   M.declarations models

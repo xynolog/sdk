@@ -11,6 +11,7 @@ import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.JobType
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobAssignedPayload = JobAssignedPayload
   { jobAssignedPayloadJobId :: JobId,
@@ -24,3 +25,5 @@ data JobAssignedPayload = JobAssignedPayload
 instance FromJSON JobAssignedPayload where parseJSON = checked "JobAssignedPayload" $ withObject "JobAssignedPayload" (\fields -> JobAssignedPayload <$> (fields .: "jobId") <*> (fields .: "jobType") <*> (fields .: "resourceId") <*> (fields .: "holder") <*> (fields .: "requester"))
 
 instance ToJSON JobAssignedPayload where toJSON value = Object (KM.fromList (concat [[("jobId", toJSON (jobAssignedPayloadJobId value))], [("jobType", toJSON (jobAssignedPayloadJobType value))], [("resourceId", toJSON (jobAssignedPayloadResourceId value))], [("holder", toJSON (jobAssignedPayloadHolder value))], [("requester", toJSON (jobAssignedPayloadRequester value))]]))
+
+instance Held JobAssignedPayload where heldAs _ = Component "JobAssignedPayload"

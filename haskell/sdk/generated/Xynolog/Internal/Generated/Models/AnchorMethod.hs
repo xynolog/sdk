@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.AnchorMethod (AnchorMethod (..), anchor
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnchorMethod = AnchorMethodUniqueMatch | AnchorMethodContextRecovered | AnchorMethodFirstOfMany | AnchorMethodFuzzyMatch deriving (Eq, Show)
 
@@ -23,3 +24,5 @@ anchorMethodText AnchorMethodUniqueMatch = "unique-match"
 anchorMethodText AnchorMethodContextRecovered = "context-recovered"
 anchorMethodText AnchorMethodFirstOfMany = "first-of-many"
 anchorMethodText AnchorMethodFuzzyMatch = "fuzzy-match"
+
+instance Held AnchorMethod where heldAs _ = Component "AnchorMethod"

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data KbIdentityConflict = KbIdentityConflict
   { kbIdentityConflictExpectedDid :: Text,
@@ -18,3 +19,5 @@ data KbIdentityConflict = KbIdentityConflict
 instance FromJSON KbIdentityConflict where parseJSON = checked "KbIdentityConflict" $ withObject "KbIdentityConflict" (\fields -> KbIdentityConflict <$> (fields .: "expectedDid") <*> (fields .: "observedDid"))
 
 instance ToJSON KbIdentityConflict where toJSON value = Object (KM.fromList (concat [[("expectedDid", toJSON (kbIdentityConflictExpectedDid value))], [("observedDid", toJSON (kbIdentityConflictObservedDid value))]]))
+
+instance Held KbIdentityConflict where heldAs _ = Component "KbIdentityConflict"

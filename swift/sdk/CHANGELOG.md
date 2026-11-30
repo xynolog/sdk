@@ -111,8 +111,15 @@ the coming release's, and gathers its changes as they land.
   or an empty `identifier` list, which its decoder took, is an entry the cache
   never kept. What is decoded is the value as the table reads it. A value's
   shape is its type's component schema (an id among them), an array of its
-  item's shape, or only a text, a boolean, an integer or a `Double`; making a
-  `StoragePersister` whose `Value` is any other type traps.
+  item's shape, or only a text, a boolean, an integer or a `Double`.
+- **Breaking:** `StoragePersister`'s `Value` is `Held`, a shape of the
+  protocol, and a persister of any other value type does not compile, as in
+  Rust: every type generated from a component schema, an id among them, is
+  `Held` as that schema, an array as an array of its item's shape, and
+  `String`, `Bool`, the integers and `Double` as only that kind. A schema
+  generated as a typealias is held as what it names. `Shape`, what a `Held`
+  type is held to, is public, and only the SDK makes one. The persister no
+  longer reads a type's name to find its shape, and no longer traps.
 - A map whose schema names its keys by a schema of their own is keyed by that
   schema's type: `InferenceSpec.providers` is a
   `[InferenceProvider: Provider]`, and `ServiceTelemetryTelemetry.sdk` is

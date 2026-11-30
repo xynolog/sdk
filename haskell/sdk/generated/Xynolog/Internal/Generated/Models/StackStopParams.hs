@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.ApiVersion
 import Xynolog.Internal.Generated.Models.Runtime
 import Xynolog.Internal.Generated.Models.ServiceGroup
 import Xynolog.Internal.Generated.Models.Target
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data StackStopParams = StackStopParams
   { stackStopParamsApiVersion :: ApiVersion,
@@ -28,3 +29,5 @@ data StackStopParams = StackStopParams
 instance FromJSON StackStopParams where parseJSON = checked "StackStopParams" $ withObject "StackStopParams" (\fields -> StackStopParams <$> (fields .: "apiVersion") <*> optional fields "target" <*> optional fields "runtime" <*> optional fields "service" <*> optional fields "group" <*> optional fields "delete" <*> optional fields "deleteConfirmed" <*> optional fields "dryRun")
 
 instance ToJSON StackStopParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (stackStopParamsApiVersion value))], optionalPair "target" (stackStopParamsTarget value), optionalPair "runtime" (stackStopParamsRuntime value), optionalPair "service" (stackStopParamsService value), optionalPair "group" (stackStopParamsGroup value), optionalPair "delete" (stackStopParamsDelete value), optionalPair "deleteConfirmed" (stackStopParamsDeleteConfirmed value), optionalPair "dryRun" (stackStopParamsDryRun value)]))
+
+instance Held StackStopParams where heldAs _ = Component "StackStopParams"

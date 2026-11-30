@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ClientOptionDefaults = ClientOptionDefaults
   { clientOptionDefaultsComment :: Text,
@@ -18,6 +19,8 @@ data ClientOptionDefaults = ClientOptionDefaults
 instance FromJSON ClientOptionDefaults where parseJSON = checked "ClientOptionDefaults" $ withObject "ClientOptionDefaults" (\fields -> ClientOptionDefaults <$> (fields .: "$comment") <*> (fields .: "defaults"))
 
 instance ToJSON ClientOptionDefaults where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (clientOptionDefaultsComment value))], [("defaults", toJSON (clientOptionDefaultsDefaults value))]]))
+
+instance Held ClientOptionDefaults where heldAs _ = Component "ClientOptionDefaults"
 
 data ClientOptionDefaultsDefaultsItem = ClientOptionDefaultsDefaultsItem
   { clientOptionDefaultsDefaultsItemMethod :: Text,

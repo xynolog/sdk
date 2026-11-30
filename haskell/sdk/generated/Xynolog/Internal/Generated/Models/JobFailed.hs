@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.FailureClass
 import Xynolog.Internal.Generated.Models.JobMetadata
 import Xynolog.Internal.Generated.Models.JobParams
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobFailed = JobFailed
   { jobFailedStatus :: JobFailedStatus,
@@ -26,6 +27,8 @@ data JobFailed = JobFailed
 instance FromJSON JobFailed where parseJSON = checked "JobFailed" $ withObject "JobFailed" (\fields -> JobFailed <$> (fields .: "status") <*> (fields .: "metadata") <*> (fields .: "params") <*> optional fields "startedAt" <*> (fields .: "completedAt") <*> (fields .: "error") <*> optional fields "failureClass")
 
 instance ToJSON JobFailed where toJSON value = Object (KM.fromList (concat [[("status", toJSON (jobFailedStatus value))], [("metadata", toJSON (jobFailedMetadata value))], [("params", toJSON (jobFailedParams value))], optionalPair "startedAt" (jobFailedStartedAt value), [("completedAt", toJSON (jobFailedCompletedAt value))], [("error", toJSON (jobFailedError value))], optionalPair "failureClass" (jobFailedFailureClass value)]))
+
+instance Held JobFailed where heldAs _ = Component "JobFailed"
 
 data JobFailedStatus = JobFailedStatusFailed deriving (Eq, Show)
 

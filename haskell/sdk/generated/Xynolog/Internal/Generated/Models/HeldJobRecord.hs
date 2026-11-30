@@ -13,6 +13,7 @@ import Xynolog.Internal.Generated.Models.JobParams
 import Xynolog.Internal.Generated.Models.JobType
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UnitCursor
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data HeldJobRecord = HeldJobRecord
   { heldJobRecordJobId :: JobId,
@@ -29,3 +30,5 @@ data HeldJobRecord = HeldJobRecord
 instance FromJSON HeldJobRecord where parseJSON = checked "HeldJobRecord" $ withObject "HeldJobRecord" (\fields -> HeldJobRecord <$> (fields .: "jobId") <*> (fields .: "jobType") <*> (fields .: "resourceId") <*> (fields .: "params") <*> (fields .: "completedUnits") <*> (fields .: "unitCursors") <*> (fields .: "retryCount") <*> (fields .: "maxRetries"))
 
 instance ToJSON HeldJobRecord where toJSON value = Object (KM.fromList (concat [[("jobId", toJSON (heldJobRecordJobId value))], [("jobType", toJSON (heldJobRecordJobType value))], [("resourceId", toJSON (heldJobRecordResourceId value))], [("params", toJSON (heldJobRecordParams value))], [("completedUnits", toJSON (heldJobRecordCompletedUnits value))], [("unitCursors", toJSON (heldJobRecordUnitCursors value))], [("retryCount", toJSON (heldJobRecordRetryCount value))], [("maxRetries", toJSON (heldJobRecordMaxRetries value))]]))
+
+instance Held HeldJobRecord where heldAs _ = Component "HeldJobRecord"

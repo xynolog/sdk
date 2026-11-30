@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.BodyOperation
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnnotationBodyUpdatedPayload = AnnotationBodyUpdatedPayload
   { annotationBodyUpdatedPayloadAnnotationId :: AnnotationId,
@@ -19,3 +20,5 @@ data AnnotationBodyUpdatedPayload = AnnotationBodyUpdatedPayload
 instance FromJSON AnnotationBodyUpdatedPayload where parseJSON = checked "AnnotationBodyUpdatedPayload" $ withObject "AnnotationBodyUpdatedPayload" (\fields -> AnnotationBodyUpdatedPayload <$> (fields .: "annotationId") <*> (fields .: "operations"))
 
 instance ToJSON AnnotationBodyUpdatedPayload where toJSON value = Object (KM.fromList (concat [[("annotationId", toJSON (annotationBodyUpdatedPayloadAnnotationId value))], [("operations", toJSON (annotationBodyUpdatedPayloadOperations value))]]))
+
+instance Held AnnotationBodyUpdatedPayload where heldAs _ = Component "AnnotationBodyUpdatedPayload"

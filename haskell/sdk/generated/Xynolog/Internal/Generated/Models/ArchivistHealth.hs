@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ArchivistHealth = ArchivistHealth
   { archivistHealthStatus :: ArchivistHealthStatus,
@@ -18,6 +19,8 @@ data ArchivistHealth = ArchivistHealth
 instance FromJSON ArchivistHealth where parseJSON = checked "ArchivistHealth" $ withObject "ArchivistHealth" (\fields -> ArchivistHealth <$> (fields .: "status") <*> (fields .: "actors"))
 
 instance ToJSON ArchivistHealth where toJSON value = Object (KM.fromList (concat [[("status", toJSON (archivistHealthStatus value))], [("actors", toJSON (archivistHealthActors value))]]))
+
+instance Held ArchivistHealth where heldAs _ = Component "ArchivistHealth"
 
 data ArchivistHealthActorsItem = ArchivistHealthActorsItemStower | ArchivistHealthActorsItemBrowser | ArchivistHealthActorsItemCloneTokenManager deriving (Eq, Show)
 

@@ -133,11 +133,14 @@ type t = {
   keys : string list;  (** The types a map's members are named by. *)
   wire : T.ty -> bool;
       (** Whether a value of a type is ever JSON ([Typing.has_wire_form]). *)
+  held : string list;
+      (** The schemas the Required table holds a value to, by their names. *)
 }
 
 (* The declarations of [typings], the first of which types what a writer of
-   tables states, and [schema], which it reads. *)
-let create (typings : T.t list) ~schema =
+   tables states, [schema], which it reads, and [held], the names of the
+   schemas the Required table holds a value to. *)
+let create (typings : T.t list) ~schema ~held =
   match typings with
   | [] -> refuse "no schemas to declare"
   | first :: _ ->
@@ -171,6 +174,7 @@ let create (typings : T.t list) ~schema =
                     | None -> true)
                 | leaf -> T.has_wire_form first leaf)
               (T.leaves_of_ty ty));
+        held;
       }
 
 (* The one schema an [allOf] names, which Swift holds as that schema, what
@@ -241,10 +245,49 @@ and declare_named t n =
   if not (Hashtbl.mem t.written n) then (
     Hashtbl.replace t.written n None;
     let d = t.find n in
-    Hashtbl.replace t.written n
-      (Some
-         (declaration t ~modifiers:[ "public" ] ~parameters:d.parameters
-            ~wire:(t.wire (T.Named n)) n d.form d.composition)))
+    let declared =
+      declaration t ~modifiers:[ "public" ] ~parameters:d.parameters
+        ~wire:(t.wire (T.Named n)) n d.form d.composition
+    in
+    Hashtbl.replace t.written n (Some (declared @ held_as t n declared)))
+
+(* A type of its own of a schema the Required table holds a value to is Held
+   as that schema; a typealias is held as what it names. *)
+and held_as t n declared =
+  let alias =
+    List.exists
+      (function
+        | { S.body = S.Typealias { name = a; _ }; _ } -> a = n | _ -> false)
+      declared
+  in
+  if alias || not (List.mem n t.held) then []
+  else
+    [
+      decl []
+        (S.Extension
+           {
+             name = n;
+             inherits = [ S.Named "Held" ];
+             where_ = [];
+             layout = S.Lines;
+             members =
+               [
+                 decl [ "public"; "static" ]
+                   (S.Computed
+                      {
+                        name = "heldShape";
+                        type_ = S.Named "Shape";
+                        body =
+                          inline_block
+                            [
+                              S.Expr
+                                (labelled (name "Shape")
+                                   [ arg "ref" (S.String n) ]);
+                            ];
+                      });
+               ];
+           });
+    ]
 
 (* A type of its own written in place, declared by the name [Typing] gives
    it. *)

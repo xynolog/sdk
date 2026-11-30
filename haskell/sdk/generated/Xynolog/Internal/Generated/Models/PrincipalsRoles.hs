@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data PrincipalsRoles = PrincipalsRoles
   { principalsRolesComment :: Text,
@@ -21,6 +22,8 @@ data PrincipalsRoles = PrincipalsRoles
 instance FromJSON PrincipalsRoles where parseJSON = checked "PrincipalsRoles" $ withObject "PrincipalsRoles" (\fields -> PrincipalsRoles <$> (fields .: "$comment") <*> (fields .: "rolesClaim") <*> (fields .: "roles") <*> (fields .: "kindClaim") <*> (fields .: "agentKind"))
 
 instance ToJSON PrincipalsRoles where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (principalsRolesComment value))], [("rolesClaim", toJSON (principalsRolesRolesClaim value))], [("roles", toJSON (principalsRolesRoles value))], [("kindClaim", toJSON (principalsRolesKindClaim value))], [("agentKind", toJSON (principalsRolesAgentKind value))]]))
+
+instance Held PrincipalsRoles where heldAs _ = Component "PrincipalsRoles"
 
 data PrincipalsRolesRolesItem = PrincipalsRolesRolesItem
   { principalsRolesRolesItemRole :: Text,

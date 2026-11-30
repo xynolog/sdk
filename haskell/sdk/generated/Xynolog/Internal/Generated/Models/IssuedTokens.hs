@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data IssuedTokens = IssuedTokens
   { issuedTokensAccess :: Text,
@@ -18,3 +19,5 @@ data IssuedTokens = IssuedTokens
 instance FromJSON IssuedTokens where parseJSON = checked "IssuedTokens" $ withObject "IssuedTokens" (\fields -> IssuedTokens <$> (fields .: "access") <*> (fields .: "refresh"))
 
 instance ToJSON IssuedTokens where toJSON value = Object (KM.fromList (concat [[("access", toJSON (issuedTokensAccess value))], [("refresh", toJSON (issuedTokensRefresh value))]]))
+
+instance Held IssuedTokens where heldAs _ = Component "IssuedTokens"

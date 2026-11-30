@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.OperationName (OperationName (..), oper
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data OperationName = OperationNameBindUpdateBody | OperationNameBrowseResourceRequested | OperationNameBrowseResourcesRequested | OperationNameBrowseAnnotationRequested | OperationNameBrowseAnnotationHistoryRequested | OperationNameBrowseEventsRequested | OperationNameBrowseEntityTypesRequested | OperationNameBrowseTagSchemasRequested | OperationNameBrowseEnginesRequested | OperationNameBrowseProfilesRequested | OperationNameBrowseKbRequested | OperationNameBrowseDirectoryRequested | OperationNameFrameAddEntityType | OperationNameFrameAddTagSchema | OperationNameGatherRequested | OperationNameGatherResourceRequested | OperationNameGatherSummaryRequested | OperationNameGatherReferencedByRequested | OperationNameGatherLimitsRequested | OperationNameJobCreate | OperationNameJobStatusRequested | OperationNameJobLimitsRequested | OperationNameJobCancelRequested | OperationNameJobClaim | OperationNameMarkCreateRequest | OperationNameMarkCommit | OperationNameMarkDelete | OperationNameMarkArchive | OperationNameMarkUnarchive | OperationNameMarkUpdateEntityTypes | OperationNameMatchSearchRequested | OperationNameMatchResourcesRequested | OperationNameMatchLimitsRequested | OperationNameWeaveRebuild | OperationNameSmeltRebuildAnchors | OperationNameYieldCreate | OperationNameYieldClonePersist | OperationNameYieldUpdate | OperationNameYieldCloneCreate | OperationNameYieldCloneResourceRequested | OperationNameYieldCloneTokenRequested deriving (Eq, Show)
 
@@ -97,3 +98,5 @@ operationNameText OperationNameYieldUpdate = "yield:update"
 operationNameText OperationNameYieldCloneCreate = "yield:clone-create"
 operationNameText OperationNameYieldCloneResourceRequested = "yield:clone-resource-requested"
 operationNameText OperationNameYieldCloneTokenRequested = "yield:clone-token-requested"
+
+instance Held OperationName where heldAs _ = Component "OperationName"

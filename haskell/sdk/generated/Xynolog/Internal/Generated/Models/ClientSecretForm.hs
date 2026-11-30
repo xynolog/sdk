@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ClientSecretForm = ClientSecretForm
   { clientSecretFormGrantType :: ClientSecretFormGrantType,
@@ -19,6 +20,8 @@ data ClientSecretForm = ClientSecretForm
 instance FromJSON ClientSecretForm where parseJSON = checked "ClientSecretForm" $ withObject "ClientSecretForm" (\fields -> ClientSecretForm <$> (fields .: "grant_type") <*> (fields .: "client_id") <*> (fields .: "client_secret"))
 
 instance ToJSON ClientSecretForm where toJSON value = Object (KM.fromList (concat [[("grant_type", toJSON (clientSecretFormGrantType value))], [("client_id", toJSON (clientSecretFormClientId value))], [("client_secret", toJSON (clientSecretFormClientSecret value))]]))
+
+instance Held ClientSecretForm where heldAs _ = Component "ClientSecretForm"
 
 data ClientSecretFormGrantType = ClientSecretFormGrantTypeClientCredentials deriving (Eq, Show)
 

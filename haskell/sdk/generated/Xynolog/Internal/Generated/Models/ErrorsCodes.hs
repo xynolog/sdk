@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ArchivistMessages
 import Xynolog.Internal.Generated.Models.HttpStatus
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ErrorsCodes = ErrorsCodes
   { errorsCodesComment :: Text,
@@ -27,6 +28,8 @@ data ErrorsCodes = ErrorsCodes
 instance FromJSON ErrorsCodes where parseJSON = checked "ErrorsCodes" $ withObject "ErrorsCodes" (\fields -> ErrorsCodes <$> (fields .: "$comment") <*> (fields .: "busRequest") <*> (fields .: "transport") <*> (fields .: "job") <*> (fields .: "session") <*> (fields .: "signIn") <*> (fields .: "kbIdentity") <*> (fields .: "spanRefusal") <*> (fields .: "control"))
 
 instance ToJSON ErrorsCodes where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (errorsCodesComment value))], [("busRequest", toJSON (errorsCodesBusRequest value))], [("transport", toJSON (errorsCodesTransport value))], [("job", toJSON (errorsCodesJob value))], [("session", toJSON (errorsCodesSession value))], [("signIn", toJSON (errorsCodesSignIn value))], [("kbIdentity", toJSON (errorsCodesKbIdentity value))], [("spanRefusal", toJSON (errorsCodesSpanRefusal value))], [("control", toJSON (errorsCodesControl value))]]))
+
+instance Held ErrorsCodes where heldAs _ = Component "ErrorsCodes"
 
 data ErrorsCodesBusRequest = ErrorsCodesBusRequest
   { errorsCodesBusRequestDocs :: Text,

@@ -13,6 +13,7 @@ import Xynolog.Internal.Generated.Models.EventMetadata
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.StoredEventResponse
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data EnrichedResourceEvent = EnrichedResourceEvent
   { enrichedResourceEventId :: Text,
@@ -30,3 +31,5 @@ data EnrichedResourceEvent = EnrichedResourceEvent
 instance FromJSON EnrichedResourceEvent where parseJSON = checked "EnrichedResourceEvent" $ withObject "EnrichedResourceEvent" (\fields -> EnrichedResourceEvent <$> (fields .: "id") <*> (fields .: "type") <*> (fields .: "timestamp") <*> (fields .: "userId") <*> optional fields "resourceId" <*> (fields .: "version") <*> (fields .: "payload") <*> (fields .: "metadata") <*> optional fields "annotation")
 
 instance ToJSON EnrichedResourceEvent where toJSON value = Object (KM.fromList (concat [[("id", toJSON (enrichedResourceEventId value))], [("type", toJSON (enrichedResourceEventType value))], [("timestamp", toJSON (enrichedResourceEventTimestamp value))], [("userId", toJSON (enrichedResourceEventUserId value))], optionalPair "resourceId" (enrichedResourceEventResourceId value), [("version", toJSON (enrichedResourceEventVersion value))], [("payload", toJSON (enrichedResourceEventPayload value))], [("metadata", toJSON (enrichedResourceEventMetadata value))], optionalPair "annotation" (enrichedResourceEventAnnotation value)]))
+
+instance Held EnrichedResourceEvent where heldAs _ = Component "EnrichedResourceEvent"

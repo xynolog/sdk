@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RepresentationNotFound = RepresentationNotFound
   { representationNotFoundError :: Text,
@@ -20,6 +21,8 @@ data RepresentationNotFound = RepresentationNotFound
 instance FromJSON RepresentationNotFound where parseJSON = checked "RepresentationNotFound" $ withObject "RepresentationNotFound" (\fields -> RepresentationNotFound <$> (fields .: "error") <*> (fields .: "code") <*> optional fields "hint" <*> optional fields "details")
 
 instance ToJSON RepresentationNotFound where toJSON value = Object (KM.fromList (concat [[("error", toJSON (representationNotFoundError value))], [("code", toJSON (representationNotFoundCode value))], optionalPair "hint" (representationNotFoundHint value), optionalPair "details" (representationNotFoundDetails value)]))
+
+instance Held RepresentationNotFound where heldAs _ = Component "RepresentationNotFound"
 
 data RepresentationNotFoundCode = RepresentationNotFoundCodeResource | RepresentationNotFoundCodeRepresentation deriving (Eq, Show)
 

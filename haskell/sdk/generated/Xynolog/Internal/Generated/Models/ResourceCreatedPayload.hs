@@ -14,6 +14,7 @@ import Xynolog.Internal.Generated.Models.ContentFormat
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.OneOrMoreAgents
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ResourceCreatedPayload = ResourceCreatedPayload
   { resourceCreatedPayloadName :: Text,
@@ -36,6 +37,8 @@ data ResourceCreatedPayload = ResourceCreatedPayload
 instance FromJSON ResourceCreatedPayload where parseJSON = checked "ResourceCreatedPayload" $ withObject "ResourceCreatedPayload" (\fields -> ResourceCreatedPayload <$> (fields .: "name") <*> (fields .: "format") <*> (fields .: "contentChecksum") <*> optional fields "contentByteSize" <*> optional fields "entityTypes" <*> optional fields "storageUri" <*> optional fields "language" <*> optional fields "isDraft" <*> optional fields "jobId" <*> optional fields "generatedFrom" <*> optional fields "generationPrompt" <*> optional fields "generator" <*> optional fields "creator" <*> optional fields "wasAttributedTo")
 
 instance ToJSON ResourceCreatedPayload where toJSON value = Object (KM.fromList (concat [[("name", toJSON (resourceCreatedPayloadName value))], [("format", toJSON (resourceCreatedPayloadFormat value))], [("contentChecksum", toJSON (resourceCreatedPayloadContentChecksum value))], optionalPair "contentByteSize" (resourceCreatedPayloadContentByteSize value), optionalPair "entityTypes" (resourceCreatedPayloadEntityTypes value), optionalPair "storageUri" (resourceCreatedPayloadStorageUri value), optionalPair "language" (resourceCreatedPayloadLanguage value), optionalPair "isDraft" (resourceCreatedPayloadIsDraft value), optionalPair "jobId" (resourceCreatedPayloadJobId value), optionalPair "generatedFrom" (resourceCreatedPayloadGeneratedFrom value), optionalPair "generationPrompt" (resourceCreatedPayloadGenerationPrompt value), optionalPair "generator" (resourceCreatedPayloadGenerator value), optionalPair "creator" (resourceCreatedPayloadCreator value), optionalPair "wasAttributedTo" (resourceCreatedPayloadWasAttributedTo value)]))
+
+instance Held ResourceCreatedPayload where heldAs _ = Component "ResourceCreatedPayload"
 
 data ResourceCreatedPayloadGeneratedFrom = ResourceCreatedPayloadGeneratedFrom
   { resourceCreatedPayloadGeneratedFromResourceId :: ResourceId,

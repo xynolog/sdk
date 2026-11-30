@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AgentOrganization = AgentOrganization
   { agentOrganizationType :: AgentOrganizationType,
@@ -21,6 +22,8 @@ data AgentOrganization = AgentOrganization
 instance FromJSON AgentOrganization where parseJSON = checked "AgentOrganization" $ withObject "AgentOrganization" (\fields -> AgentOrganization <$> (fields .: "@type") <*> optional fields "@id" <*> (fields .: "name") <*> optional fields "homepage" <*> traverse parseJSON (withoutFields ["@type", "@id", "name", "homepage"] fields))
 
 instance ToJSON AgentOrganization where toJSON value = Object (KM.fromList (concat [[("@type", toJSON (agentOrganizationType value))], optionalPair "@id" (agentOrganizationId value), [("name", toJSON (agentOrganizationName value))], optionalPair "homepage" (agentOrganizationHomepage value)]) <> fmap toJSON (withoutFields ["@type", "@id", "name", "homepage"] (agentOrganizationAdditionalProperties value)))
+
+instance Held AgentOrganization where heldAs _ = Component "AgentOrganization"
 
 data AgentOrganizationType = AgentOrganizationTypeOrganization deriving (Eq, Show)
 

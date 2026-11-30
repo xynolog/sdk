@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.DirEntry
 import Xynolog.Internal.Generated.Models.FileEntry
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DirectoryEntry = DirectoryEntryFileEntry FileEntry | DirectoryEntryDirEntry DirEntry deriving (Eq, Show)
 
@@ -16,3 +17,5 @@ instance FromJSON DirectoryEntry where parseJSON = checked "DirectoryEntry" $ \v
 instance ToJSON DirectoryEntry where
   toJSON (DirectoryEntryFileEntry value) = toJSON value
   toJSON (DirectoryEntryDirEntry value) = toJSON value
+
+instance Held DirectoryEntry where heldAs _ = Component "DirectoryEntry"

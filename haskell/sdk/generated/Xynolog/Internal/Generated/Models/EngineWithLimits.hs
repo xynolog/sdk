@@ -10,6 +10,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Engine
 import Xynolog.Internal.Generated.Models.InferenceLimits
 import Xynolog.Internal.Generated.Models.JobFilter
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data EngineWithLimits = EngineWithLimits
   { engineWithLimitsEngine :: Engine,
@@ -21,3 +22,5 @@ data EngineWithLimits = EngineWithLimits
 instance FromJSON EngineWithLimits where parseJSON = checked "EngineWithLimits" $ withObject "EngineWithLimits" (\fields -> EngineWithLimits <$> (fields .: "engine") <*> optional fields "jobs" <*> optional fields "limits")
 
 instance ToJSON EngineWithLimits where toJSON value = Object (KM.fromList (concat [[("engine", toJSON (engineWithLimitsEngine value))], optionalPair "jobs" (engineWithLimitsJobs value), optionalPair "limits" (engineWithLimitsLimits value)]))
+
+instance Held EngineWithLimits where heldAs _ = Component "EngineWithLimits"

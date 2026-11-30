@@ -9,6 +9,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.DiscoveryAbsent
 import Xynolog.Internal.Generated.Models.DiscoveryManaged
 import Xynolog.Internal.Generated.Models.DiscoveryUnchanged
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DiscoveryRead = DiscoveryReadDiscoveryAbsent DiscoveryAbsent | DiscoveryReadDiscoveryManaged DiscoveryManaged | DiscoveryReadDiscoveryUnchanged DiscoveryUnchanged deriving (Eq, Show)
 
@@ -18,3 +19,5 @@ instance ToJSON DiscoveryRead where
   toJSON (DiscoveryReadDiscoveryAbsent value) = toJSON value
   toJSON (DiscoveryReadDiscoveryManaged value) = toJSON value
   toJSON (DiscoveryReadDiscoveryUnchanged value) = toJSON value
+
+instance Held DiscoveryRead where heldAs _ = Component "DiscoveryRead"

@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Engine
 import Xynolog.Internal.Generated.Models.JobFilter
 import Xynolog.Internal.Generated.Models.WorkerActiveJob
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data WorkerEngineHealth = WorkerEngineHealth
   { workerEngineHealthEngine :: Engine,
@@ -27,3 +28,5 @@ data WorkerEngineHealth = WorkerEngineHealth
 instance FromJSON WorkerEngineHealth where parseJSON = checked "WorkerEngineHealth" $ withObject "WorkerEngineHealth" (\fields -> WorkerEngineHealth <$> (fields .: "engine") <*> (fields .: "jobs") <*> (fields .: "lastQueuedEventAt") <*> (fields .: "lastClaimAt") <*> (fields .: "lastFinishedAt") <*> (fields .: "lastActivityAt") <*> (fields .: "activeJob") <*> (fields .: "jobsCompleted"))
 
 instance ToJSON WorkerEngineHealth where toJSON value = Object (KM.fromList (concat [[("engine", toJSON (workerEngineHealthEngine value))], [("jobs", toJSON (workerEngineHealthJobs value))], [("lastQueuedEventAt", toJSON (workerEngineHealthLastQueuedEventAt value))], [("lastClaimAt", toJSON (workerEngineHealthLastClaimAt value))], [("lastFinishedAt", toJSON (workerEngineHealthLastFinishedAt value))], [("lastActivityAt", toJSON (workerEngineHealthLastActivityAt value))], [("activeJob", toJSON (workerEngineHealthActiveJob value))], [("jobsCompleted", toJSON (workerEngineHealthJobsCompleted value))]]))
+
+instance Held WorkerEngineHealth where heldAs _ = Component "WorkerEngineHealth"

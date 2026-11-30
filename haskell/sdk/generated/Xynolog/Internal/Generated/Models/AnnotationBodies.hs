@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.AnnotationBodies (AnnotationBodies (..)
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationBody
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnnotationBodies = AnnotationBodiesAnnotationBody AnnotationBody | AnnotationBodiesList [AnnotationBody] deriving (Eq, Show)
 
@@ -15,3 +16,5 @@ instance FromJSON AnnotationBodies where parseJSON = checked "AnnotationBodies" 
 instance ToJSON AnnotationBodies where
   toJSON (AnnotationBodiesAnnotationBody value) = toJSON value
   toJSON (AnnotationBodiesList value) = toJSON value
+
+instance Held AnnotationBodies where heldAs _ = Component "AnnotationBodies"

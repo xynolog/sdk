@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.ApiVersion
 import Xynolog.Internal.Generated.Models.Runtime
 import Xynolog.Internal.Generated.Models.ServiceGroup
 import Xynolog.Internal.Generated.Models.Target
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data StackStartParams = StackStartParams
   { stackStartParamsApiVersion :: ApiVersion,
@@ -33,6 +34,8 @@ data StackStartParams = StackStartParams
 instance FromJSON StackStartParams where parseJSON = checked "StackStartParams" $ withObject "StackStartParams" (\fields -> StackStartParams <$> (fields .: "apiVersion") <*> optional fields "target" <*> optional fields "runtime" <*> optional fields "config" <*> optional fields "service" <*> optional fields "group" <*> optional fields "codespaceName" <*> optional fields "machine" <*> optional fields "idleTimeout" <*> optional fields "retentionPeriod" <*> optional fields "observe" <*> optional fields "ollamaCache" <*> optional fields "dryRun")
 
 instance ToJSON StackStartParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (stackStartParamsApiVersion value))], optionalPair "target" (stackStartParamsTarget value), optionalPair "runtime" (stackStartParamsRuntime value), optionalPair "config" (stackStartParamsConfig value), optionalPair "service" (stackStartParamsService value), optionalPair "group" (stackStartParamsGroup value), optionalPair "codespaceName" (stackStartParamsCodespaceName value), optionalPair "machine" (stackStartParamsMachine value), optionalPair "idleTimeout" (stackStartParamsIdleTimeout value), optionalPair "retentionPeriod" (stackStartParamsRetentionPeriod value), optionalPair "observe" (stackStartParamsObserve value), optionalPair "ollamaCache" (stackStartParamsOllamaCache value), optionalPair "dryRun" (stackStartParamsDryRun value)]))
+
+instance Held StackStartParams where heldAs _ = Component "StackStartParams"
 
 data StackStartParamsOllamaCache = StackStartParamsOllamaCacheHost | StackStartParamsOllamaCacheVolume deriving (Eq, Show)
 

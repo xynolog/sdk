@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MediaTokenResponse = MediaTokenResponse
   { mediaTokenResponseToken :: Text
@@ -17,3 +18,5 @@ data MediaTokenResponse = MediaTokenResponse
 instance FromJSON MediaTokenResponse where parseJSON = checked "MediaTokenResponse" $ withObject "MediaTokenResponse" (\fields -> MediaTokenResponse <$> (fields .: "token"))
 
 instance ToJSON MediaTokenResponse where toJSON value = Object (KM.fromList (concat [[("token", toJSON (mediaTokenResponseToken value))]]))
+
+instance Held MediaTokenResponse where heldAs _ = Component "MediaTokenResponse"

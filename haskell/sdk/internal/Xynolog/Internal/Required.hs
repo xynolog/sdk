@@ -1,7 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
-module Xynolog.Internal.Required (Shape, walk, shapeOf, readAs, faultOf, faultChannel, faultSaid, undecoded, channelValue, channelRead, faultHttp) where
+module Xynolog.Internal.Required (Shape, walk, heldShape, readAs, faultOf, faultChannel, faultSaid, undecoded, channelValue, channelRead, faultHttp) where
 
 import Control.Applicative ((<|>))
 import Control.Monad (unless)
@@ -18,11 +18,11 @@ import Data.Scientific (Scientific, floatingOrInteger)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
-import Data.Typeable (Proxy (..), TypeRep, splitTyConApp, tyConModule, tyConName, typeRep, typeRepTyCon)
 import Data.Vector qualified as Vector
 import Xynolog.Internal.Generated.Models.Fault (Fault (..))
 import Xynolog.Internal.Generated.Models.FrameRefusalReason (FrameRefusalReason (..))
 import Xynolog.Internal.Generated.Required (shapesJSON)
+import Xynolog.Internal.Held (HeldAs (..))
 
 undecoded :: Fault
 undecoded = Fault "" FrameRefusalReasonMalformed
@@ -246,55 +246,40 @@ walk original value way
                 | any (== Nothing) faults -> Nothing
                 | otherwise -> case mapMaybe id faults of fault : _ -> Just fault; [] -> error "union fault disappeared"
 
--- | The shape a value of a type is held to, as every SDK's cache persister
--- holds its values: a type generated from a component schema, an id among
--- them, is that schema; a list is an array of what its item is; and a text,
--- a boolean, an integer or a number is only that kind. Any other type is no
--- shape of the protocol.
-shapeOf :: TypeRep -> Either Text Shape
-shapeOf held = case splitTyConApp held of
-  (constructor, [item]) | constructor == typeRepTyCon (typeRep (Proxy :: Proxy [()])) -> (\inner -> (ofKinds ["array"]) {items = Just inner}) <$> shapeOf item
-  (constructor, [])
-    | Text.isPrefixOf "Xynolog.Internal.Generated.Models." (Text.pack (tyConModule constructor)),
-      Just shape <- Map.lookup (Text.pack (tyConName constructor)) schemas ->
-        Right shape
-  _ | Just kind <- lookup held primitiveKinds -> Right (ofKinds [kind])
-  _ -> Left (Text.pack (show held) <> " is no shape of the protocol")
-  where
-    Tables schemas _ _ = tables
-    primitiveKinds =
-      [ (typeRep (Proxy :: Proxy Text), "string"),
-        (typeRep (Proxy :: Proxy Bool), "boolean"),
-        (typeRep (Proxy :: Proxy Int), "integer"),
-        (typeRep (Proxy :: Proxy Integer), "integer"),
-        (typeRep (Proxy :: Proxy Double), "number"),
-        (typeRep (Proxy :: Proxy Scientific), "number")
-      ]
-    ofKinds kinds =
-      Shape
-        { shapeRef = Nothing,
-          shapeKinds = Just kinds,
-          shapeEnum = Nothing,
-          recognized = Nothing,
-          shapePattern = Nothing,
-          minLength = Nothing,
-          maxLength = Nothing,
-          minimumValue = Nothing,
-          maximumValue = Nothing,
-          minItems = Nothing,
-          maxItems = Nothing,
-          required = [],
-          members = [],
-          closed = Nothing,
-          items = Nothing,
-          values = Nothing,
-          oneOf = Nothing,
-          discriminator = Nothing,
-          allOf = [],
-          notAll = [],
-          minMembers = Nothing,
-          shapeNames = Nothing
-        }
+-- | The shape a value of a 'Xynolog.Internal.Held.Held' type is held to, as
+-- every SDK's cache persister holds its values.
+heldShape :: HeldAs -> Shape
+heldShape (Component name) = statesNothing {shapeRef = Just name}
+heldShape (ArrayOf item) = statesNothing {shapeKinds = Just ["array"], items = Just (heldShape item)}
+heldShape (OfKind kind) = statesNothing {shapeKinds = Just [kind]}
+
+-- | The shape that states nothing.
+statesNothing :: Shape
+statesNothing =
+  Shape
+    { shapeRef = Nothing,
+      shapeKinds = Nothing,
+      shapeEnum = Nothing,
+      recognized = Nothing,
+      shapePattern = Nothing,
+      minLength = Nothing,
+      maxLength = Nothing,
+      minimumValue = Nothing,
+      maximumValue = Nothing,
+      minItems = Nothing,
+      maxItems = Nothing,
+      required = [],
+      members = [],
+      closed = Nothing,
+      items = Nothing,
+      values = Nothing,
+      oneOf = Nothing,
+      discriminator = Nothing,
+      allOf = [],
+      notAll = [],
+      minMembers = Nothing,
+      shapeNames = Nothing
+    }
 
 -- | A value as a reader of its shape reads it (each member holding a text its
 -- shape does not recognize left out), or its first fault.
