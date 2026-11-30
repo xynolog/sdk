@@ -82,7 +82,7 @@ val await_closed : t -> unit
 
 type error =
   | Transport of Subscription.request_error
-  | Refused of Http_wire.request_code
+  | Refused of Request_code.t
   | Http of Http_wire.failure
 
 val ask :
@@ -118,12 +118,12 @@ val query : t -> Live_query.key -> query
 
 val observe :
   query ->
-  on_state:(Yojson.Safe.t Live_query.cache_state -> unit) ->
+  on_state:(Yojson.Safe.t Records.Cache_state.t -> unit) ->
   on_close:(unit -> unit) ->
   unit ->
   unit
 
-val fresh : query -> (Yojson.Safe.t, Http_wire.request_code) result
+val fresh : query -> (Yojson.Safe.t, Request_code.t) result
 val invalidate : query -> unit
 
 type unsubscribe = unit -> unit

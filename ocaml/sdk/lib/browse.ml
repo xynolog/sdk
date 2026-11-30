@@ -19,7 +19,9 @@ let resource_content client id =
 
 let resource_representation_stream client id read =
   Client_core.content (fun () ->
-      Http_wire.with_content (Client_core.http client) ~streaming:true id read)
+      Http_wire.with_content (Client_core.http client) ~streaming:true id
+        (fun ~content_type stream ->
+          read { Records.Resource_representation_stream.stream; content_type }))
 
 let resource_graph client id =
   Client_core.content (fun () -> Http_wire.graph (Client_core.http client) id)

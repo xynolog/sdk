@@ -286,7 +286,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | "browse.resourceRepresentationStream" ->
         ignore
           (C.Browse.resource_representation_stream client (resource ())
-             (fun ~content_type:_ _ -> ()))
+             (fun _ -> ()))
     | "gather.annotation" ->
         ignore
           (Running.await

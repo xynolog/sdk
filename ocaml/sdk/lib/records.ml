@@ -37,6 +37,38 @@ module Pending_authorization_issuer = struct
         ]
 end
 
+module Job_event_refused_data = struct
+  type t = {
+    channel : string;
+    member : string;
+    reason : Enums.Frame_refusal_reason.t;
+  }
+
+  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* channel = required string "channel" members in
+        let* member = required string "member" members in
+        let* reason =
+          required (enum Enums.Frame_refusal_reason.of_string) "reason" members
+        in
+        Ok { channel; member; reason }
+    | _ -> malformed ""
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("channel", Some (json_string value.channel));
+          ("member", Some (json_string value.member));
+          ( "reason",
+            Some ((json_enum Enums.Frame_refusal_reason.to_string) value.reason)
+          );
+        ]
+end
+
 module Connection_identity = struct
   type t = {
     did : Identifiers.User_id.t;
@@ -250,6 +282,17 @@ module Begin_authorization_options = struct
           ("expectedDid", Option.map json_string value.expected_did);
           ("expectedName", Option.map json_string value.expected_name);
         ]
+end
+
+module Byte_stream = struct
+  type t = Eio.Flow.source_ty Eio.Resource.t
+end
+
+module Cache_state = struct
+  type 'v t =
+    | Pending
+    | Ready of { value : 'v }
+    | Failed of { error : Request_code.t }
 end
 
 module Claim_options = struct
@@ -1788,6 +1831,88 @@ module Engines_with_limits = struct
   let to_json : t -> Yojson.Safe.t =
     let open Table_codec in
     json_list Engine_with_limits.to_json
+end
+
+module Job_event = struct
+  type 'c t =
+    | Created of { data : [ `JobCreatedResultResponse ] Models.t }
+    | Progress of { data : [ `JobProgress ] Models.t }
+    | Failed of { data : [ `JobFailCommand ] Models.t }
+    | Refused of { data : Job_event_refused_data.t }
+    | Complete of { data : 'c }
+
+  let of_json :
+      (Yojson.Safe.t -> ('c, Models.fault) result) ->
+      Yojson.Safe.t ->
+      ('c t, Models.fault) result =
+   fun read_c ->
+    let open Table_codec in
+    function
+    | `Assoc members -> (
+        let* tag = required string "kind" members in
+        match tag with
+        | "created" ->
+            let* data =
+              required (model Models.job_created_result_response) "data" members
+            in
+            Ok (Created { data })
+        | "progress" ->
+            let* data = required (model Models.job_progress) "data" members in
+            Ok (Progress { data })
+        | "failed" ->
+            let* data =
+              required (model Models.job_fail_command) "data" members
+            in
+            Ok (Failed { data })
+        | "refused" ->
+            let* data =
+              required (record Job_event_refused_data.of_json) "data" members
+            in
+            Ok (Refused { data })
+        | "complete" ->
+            let* data = required (record read_c) "data" members in
+            Ok (Complete { data })
+        | _ -> malformed "kind")
+    | _ -> malformed ""
+
+  let to_json : ('c -> Yojson.Safe.t) -> 'c t -> Yojson.Safe.t =
+   fun write_c ->
+    let open Table_codec in
+    function
+    | Created value ->
+        write
+          [
+            ("kind", Some (json_string "created"));
+            ("data", Some (json_model value.data));
+          ]
+    | Progress value ->
+        write
+          [
+            ("kind", Some (json_string "progress"));
+            ("data", Some (json_model value.data));
+          ]
+    | Failed value ->
+        write
+          [
+            ("kind", Some (json_string "failed"));
+            ("data", Some (json_model value.data));
+          ]
+    | Refused value ->
+        write
+          [
+            ("kind", Some (json_string "refused"));
+            ("data", Some (Job_event_refused_data.to_json value.data));
+          ]
+    | Complete value ->
+        write
+          [
+            ("kind", Some (json_string "complete"));
+            ("data", Some (write_c value.data));
+          ]
+end
+
+module Resource_representation_stream = struct
+  type t = { stream : Byte_stream.t; content_type : string }
 end
 
 module Discovery_diff = struct

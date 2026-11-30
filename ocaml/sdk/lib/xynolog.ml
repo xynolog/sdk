@@ -11,6 +11,7 @@ module Wire_stream = Wire_stream
 module Subscription = Subscription
 module Session = Session
 module Http_wire = Http_wire
+module Request_code = Request_code
 module Error_codes = Error_codes
 module Telemetry = Telemetry
 module Live_query = Live_query

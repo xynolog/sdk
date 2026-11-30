@@ -6,11 +6,11 @@ module J = Yojson.Safe.Util
 
 type release = unit -> unit
 type report_kind = Created | Progress | Complete | Retrying | Refused
-type failure_code = Job of Error_codes.Job.t | Request of H.request_code
+type failure_code = Job of Error_codes.Job.t | Request of Request_code.t
 
 let failure_code = function
   | Job code -> Error_codes.Job.code code
-  | Request code -> H.request_code code
+  | Request code -> Request_code.code code
 
 type failure = {
   code : failure_code;
@@ -99,14 +99,17 @@ let request t operation payload =
     with
     | Ok (S.Result value) ->
         Ok (Yojson.Safe.from_string (B.encode value) |> field "response")
-    | Ok (S.Failure value) -> Error (H.Bus (H.bus_failure value))
-    | Error S.Timeout -> Error (H.Bus Error_codes.Bus_request.Timeout)
-    | Error S.Transport_closed -> Error (H.Bus Error_codes.Bus_request.Closed)
-    | Error S.Unsubscribed -> Error (H.Bus Error_codes.Bus_request.Unsubscribed)
+    | Ok (S.Failure value) -> Error (Request_code.Bus (H.bus_failure value))
+    | Error S.Timeout ->
+        Error (Request_code.Bus Error_codes.Bus_request.Timeout)
+    | Error S.Transport_closed ->
+        Error (Request_code.Bus Error_codes.Bus_request.Closed)
+    | Error S.Unsubscribed ->
+        Error (Request_code.Bus Error_codes.Bus_request.Unsubscribed)
     | Error S.Unrecognized_failure ->
-        Error (H.Bus Error_codes.Bus_request.Rejected)
-    | Error _ -> Error (H.Transport Error_codes.Transport.Error)
-  with H.Failed failure -> Error (H.Transport failure.code)
+        Error (Request_code.Bus Error_codes.Bus_request.Rejected)
+    | Error _ -> Error (Request_code.Transport Error_codes.Transport.Error)
+  with H.Failed failure -> Error (Request_code.Transport failure.code)
 
 let start_open t ~verb ?resource ?stall_ms ~params ~on_report ~on_failure
     ~on_close () =
@@ -293,7 +296,7 @@ let start t ~verb ?resource ?stall_ms ~params ~on_report ~on_failure ~on_close
   if t.closed then (
     on_failure
       {
-        code = Request (H.Bus Error_codes.Bus_request.Closed);
+        code = Request (Request_code.Bus Error_codes.Bus_request.Closed);
         message = None;
         failure_class = None;
       };

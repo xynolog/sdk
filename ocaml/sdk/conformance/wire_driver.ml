@@ -4,7 +4,8 @@ module S = Xynolog.Subscription
 module Session = Xynolog.Session
 module J = Yojson.Safe.Util
 module H = Xynolog.Http_wire
-module L = Xynolog.Live_query
+module Request_code = Xynolog.Request_code
+module Cache_state = Xynolog.Records.Cache_state
 module D = Xynolog.Delegation
 module W = Xynolog.Worker
 module C = Xynolog.Error_codes
@@ -470,10 +471,10 @@ let run mode env =
   let emission_state :
       _ -> Xynolog.Records.Conformance_driver_line_emission_emission_state.t =
     function
-    | L.Pending -> Pending { status = Pending }
-    | L.Ready value -> Ready { status = Ready; value = raw value }
-    | L.Failed code ->
-        Failed { status = Failed; error = error (H.request_code code) }
+    | Cache_state.Pending -> Pending { status = Pending }
+    | Cache_state.Ready { value } -> Ready { status = Ready; value = raw value }
+    | Cache_state.Failed { error = code } ->
+        Failed { status = Failed; error = error (Request_code.code code) }
   in
   let delegate ~verb input =
     let follower = Option.get !delegation in
@@ -493,7 +494,8 @@ let run mode env =
       in
       output
         (emission_state
-           (L.Ready (`Assoc [ ("kind", text kind); ("data", data) ])))
+           (Cache_state.Ready
+              { value = `Assoc [ ("kind", text kind); ("data", data) ] }))
     in
     let on_failure (failure : D.failure) =
       output
@@ -710,7 +712,7 @@ let run mode env =
         match Xynolog.Client.Mark.delete (facade ()) payload with
         | Ok _ -> done_
         | Error (Xynolog.Client.Refused code) ->
-            failed (error (H.request_code code))
+            failed (error (Request_code.code code))
         | Error (Xynolog.Client.Http failure) ->
             failed
               (error ?status:failure.status (C.Transport.code failure.code))
@@ -753,7 +755,7 @@ let run mode env =
     | "fresh" when mode = Live -> (
         match Xynolog.Client.fresh (live_query (field "query" input)) with
         | Ok value -> ok (`Assoc [ ("value", value) ])
-        | Error code -> failed (error (H.request_code code)))
+        | Error code -> failed (error (Request_code.code code)))
     | "invalidate" when mode = Live ->
         Xynolog.Client.invalidate (live_query (field "query" input));
         done_

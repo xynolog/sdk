@@ -14,6 +14,17 @@ module Pending_authorization_issuer : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Job_event_refused_data : sig
+  type t = {
+    channel : string;
+    member : string;
+    reason : Enums.Frame_refusal_reason.t;
+  }
+
+  val of_json : Yojson.Safe.t -> (t, Models.fault) result
+  val to_json : t -> Yojson.Safe.t
+end
+
 module Connection_identity : sig
   type t = {
     did : Identifiers.User_id.t;
@@ -83,6 +94,17 @@ module Begin_authorization_options : sig
 
   val of_json : Yojson.Safe.t -> (t, Models.fault) result
   val to_json : t -> Yojson.Safe.t
+end
+
+module Byte_stream : sig
+  type t = Eio.Flow.source_ty Eio.Resource.t
+end
+
+module Cache_state : sig
+  type 'v t =
+    | Pending
+    | Ready of { value : 'v }
+    | Failed of { error : Request_code.t }
 end
 
 module Claim_options : sig
@@ -543,6 +565,26 @@ module Engines_with_limits : sig
 
   val of_json : Yojson.Safe.t -> (t, Models.fault) result
   val to_json : t -> Yojson.Safe.t
+end
+
+module Job_event : sig
+  type 'c t =
+    | Created of { data : [ `JobCreatedResultResponse ] Models.t }
+    | Progress of { data : [ `JobProgress ] Models.t }
+    | Failed of { data : [ `JobFailCommand ] Models.t }
+    | Refused of { data : Job_event_refused_data.t }
+    | Complete of { data : 'c }
+
+  val of_json :
+    (Yojson.Safe.t -> ('c, Models.fault) result) ->
+    Yojson.Safe.t ->
+    ('c t, Models.fault) result
+
+  val to_json : ('c -> Yojson.Safe.t) -> 'c t -> Yojson.Safe.t
+end
+
+module Resource_representation_stream : sig
+  type t = { stream : Byte_stream.t; content_type : string }
 end
 
 module Discovery_diff : sig

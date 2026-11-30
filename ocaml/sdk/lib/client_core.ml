@@ -197,7 +197,7 @@ let await_closed t = Subscription.await_closed t.bus
 
 type error =
   | Transport of Subscription.request_error
-  | Refused of Http_wire.request_code
+  | Refused of Request_code.t
   | Http of Http_wire.failure
 
 let ask t operation payload =
@@ -205,7 +205,7 @@ let ask t operation payload =
     match request t operation payload with
     | Ok (Subscription.Result reply) -> Ok reply
     | Ok (Subscription.Failure failure) ->
-        Error (Refused (Http_wire.Bus (Http_wire.bus_failure failure)))
+        Error (Refused (Request_code.Bus (Http_wire.bus_failure failure)))
     | Error error -> Error (Transport error)
   with Http_wire.Failed failure -> Error (Http failure)
 
