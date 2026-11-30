@@ -36,13 +36,26 @@ func writeOpen(known any, rest map[string]any) ([]byte, error) {
 }
 
 // writeTold writes known, an object of a member of a union told apart by
-// property, with the value it states of it.
+// property, with the value it states of it first and known's members after
+// it in their order.
 func writeTold(known any, property, value string) ([]byte, error) {
 	raw, err := json.Marshal(known)
 	if err != nil {
 		return nil, err
 	}
-	return withProperty(raw, property, value)
+	name, err := json.Marshal(property)
+	if err != nil {
+		return nil, err
+	}
+	text, err := json.Marshal(value)
+	if err != nil {
+		return nil, err
+	}
+	told := append(append(append([]byte("{"), name...), ':'), text...)
+	if string(raw) == "{}" {
+		return append(told, '}'), nil
+	}
+	return append(append(told, ','), raw[1:]...), nil
 }
 
 // readOpen reads raw into known, a pointer to a struct of the members its
