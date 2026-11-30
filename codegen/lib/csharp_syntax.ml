@@ -151,8 +151,9 @@ and decl =
       attributes : attribute list;
       modifiers : modifier list;
       name : string;
-      members : (attribute list * string) list;
-          (** Each with its attributes on its own line. *)
+      members : (string option * attribute list * string) list;
+          (** Each with what it means, where that is said, as its summary, and
+              its attributes on its own line. *)
     }
 
 type file = {
@@ -662,10 +663,11 @@ and decl ~depth = function
           indent depth ^ "{";
         ]
       @ List.concat_map
-          (fun (attributes, m) ->
-            line ~depth:(depth + 1)
-              (attributes_before ~depth:(depth + 1) attributes
-              ^^ [ checked m ^ "," ]))
+          (fun (doc, attributes, m) ->
+            Option.fold ~none:[] ~some:(summary ~depth:(depth + 1)) doc
+            @ line ~depth:(depth + 1)
+                (attributes_before ~depth:(depth + 1) attributes
+                ^^ [ checked m ^ "," ]))
           members
       @ [ indent depth ^ "}" ]
 
