@@ -127,17 +127,17 @@ let scalar_of (s : T.scalar) =
 let stated_enum module_ values =
   match values with
   | [ Schema.String_literal value ] when not (Enums.is_member value) ->
-      Some { Enums.module_; variants = [ (module_, value) ] }
+      Some { Enums.module_; variants = [ (module_, value, None) ] }
   | values ->
       let variants =
         List.filter_map
           (function
             | Schema.String_literal value when Enums.is_member value ->
-                Some (Enums.constructor value, value)
+                Some (Enums.constructor value, value, None)
             | _ -> None)
           values
       in
-      let constructors = List.map fst variants in
+      let constructors = List.map (fun (c, _, _) -> c) variants in
       if
         variants <> []
         && List.length variants = List.length values
@@ -670,18 +670,11 @@ let derive (spec : Spec.t) (typing : T.t) table =
     let enums = Enums.tabled spec.ids table in
     let client_enums = Enums.client_types spec in
     let enum_of name =
-      match
-        List.find_map
-          (fun (key, m, _) ->
-            if List.exists (fun (k, title, _) -> k = key && title = name) table
-            then Some m
-            else None)
-          enums
-      with
-      | Some m -> Some m
-      | None ->
-          if List.mem name client_enums then Some (Enums.module_name name)
-          else None
+      if
+        List.exists (fun (_, title, _) -> title = name) enums
+        || List.mem name client_enums
+      then Some (Enums.module_name name)
+      else None
     in
     (* A string enum is its Enums type, and a scalar its OCaml one: neither
        is a record. *)

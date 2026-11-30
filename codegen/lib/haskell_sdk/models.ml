@@ -157,9 +157,10 @@ let words values =
   in
   if List.length words = List.length values then Some words else None
 
-(* An enumeration, ordered and read and written as a map's keys where it is
-   a map's [key]. *)
-let enumeration name values ~key =
+(* An enumeration, each constructor with what it means where a table says
+   ([docs]), ordered and read and written as a map's keys where it is a map's
+   [key]. *)
+let enumeration name values ~docs ~key =
   let members =
     List.map
       (fun (v : Schema.literal) -> (constructor name v, literal_value v))
@@ -226,7 +227,14 @@ let enumeration name values ~key =
       ([
          H.data name
            ~deriving:(if key then [ "Eq"; "Ord"; "Show" ] else [ "Eq"; "Show" ])
-           (List.map (fun c -> H.constructor c) constructors);
+           (List.mapi
+              (fun i c ->
+                H.constructor c
+                  ~about:
+                    (Option.fold ~none:[]
+                       ~some:(fun docs -> [ List.nth docs i ])
+                       docs))
+              constructors);
          instance_from name (Lambda ("value", chain));
          to_json
            (List.map
@@ -655,12 +663,12 @@ and declare state name original ~parameters (form : T.form) =
       | Alias (Nullable _) ->
           Error
             (name ^ ": nullable named schemas need an explicit representation")
-      | Enum { values; _ }
+      | Enum { values; docs; _ }
         when Result.fold ~ok:Deviations.haskell_enumeration
                ~error:(fun _ -> false)
                (normalize state original) ->
           state.enumerations <- (name, values) :: state.enumerations;
-          enumeration name values ~key:(Names.mem name state.keys)
+          enumeration name values ~docs ~key:(Names.mem name state.keys)
       | Union u -> union state name original u
       (* Deviations: an object that names no member and says nothing of
          others holds whatever members it is given. *)
@@ -672,6 +680,8 @@ and declare state name original ~parameters (form : T.form) =
             let* held = map_of state name original key value in
             Ok [ H.alias name held ]
           else object_ state name original [] (Of value) ~params:[] ~open_:true
+      | Enum { docs = Some _; _ } ->
+          Error (name ^ ": a newtype, whose values a table says the meaning of")
       | Enum { base; _ } -> (
           match base with
           | Some s -> newtype state name (scalar_of s)
