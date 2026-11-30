@@ -12,6 +12,7 @@ import xynolog.mediatypes.storageUri
 import xynolog.resources.primaryMediaType
 import xynolog.transport.ContentTransport
 import xynolog.transport.Upload
+import xynolog.types.ByteSource
 import xynolog.types.CloneResourceWithTokenResponse
 import xynolog.types.CreateFromTokenOptions
 import xynolog.types.CreateResourceResponse
@@ -86,7 +87,7 @@ public class YieldNamespace internal constructor(private val links: Links, priva
         val format = cloneFormat(primaryMediaType(fromToken(options.token)))
         val clone = PutBinaryRequest(
             name = options.name,
-            file = options.content.toByteArray(),
+            file = ByteSource(options.content.toByteArray()),
             format = format.mediaType,
             storageUri = storageUri(options.name, format),
             cloneToken = options.token,

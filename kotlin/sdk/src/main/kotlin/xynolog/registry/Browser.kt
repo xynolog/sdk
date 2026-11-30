@@ -320,7 +320,7 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
     /** What the credential stored for a knowledge base says, read without asking anyone. */
     public fun kbSessionStatus(kbId: String): KbSessionStatus {
         val stored = storedSession(storage, kbId) ?: return KbSessionStatus.SignedOut
-        return if (isTokenExpired(stored.access, System.currentTimeMillis() / 1000.0)) KbSessionStatus.Expired else KbSessionStatus.Authenticated
+        return if (isTokenExpired(stored.access.value, System.currentTimeMillis() / 1000.0)) KbSessionStatus.Expired else KbSessionStatus.Authenticated
     }
 
     /** Make a knowledge base the active one, or none. Returns once its session is up, or once it is known there will be none. */

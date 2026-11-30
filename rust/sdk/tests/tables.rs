@@ -8,7 +8,7 @@ use xynolog::identity;
 use xynolog::refresh::CacheQuery;
 use xynolog::session::{cache_key, last_event_id_key, person_key, session_key};
 use xynolog::testing::as_id;
-use xynolog::types::{OpenResource, StoredSession};
+use xynolog::types::{AccessToken, OpenResource, StoredSession};
 
 fn table(text: &str) -> Value {
     serde_json::from_str(text).expect("the table is JSON")
@@ -154,7 +154,7 @@ fn what_a_registry_keeps_is_the_tables() {
         .collect();
 
     let whole = StoredSession {
-        access: "a".to_owned(),
+        access: AccessToken("a".to_owned()),
         refresh: "r".to_owned(),
         client_id: "xynolog-browser".to_owned(),
         token_endpoint: "https://issuer.test/token".to_owned(),

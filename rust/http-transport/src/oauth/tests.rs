@@ -27,7 +27,7 @@ use xynolog::sign_in_store::{FILE_NAME, SignInStore};
 use xynolog::storage::{InMemorySessionStorage, SessionStorage};
 use xynolog::timing::{HTTP_REQUEST_TIMEOUT, REFRESH_RETRY};
 use xynolog::transport::BoxFuture;
-use xynolog::types::StoredSession;
+use xynolog::types::{AccessToken, StoredSession};
 
 const ALICE: &str = "did:web:example.org:users:alice";
 
@@ -144,7 +144,7 @@ impl Issuer {
 
     fn stored(&self, access: &str, refresh: &str) -> StoredSession {
         StoredSession {
-            access: access.to_owned(),
+            access: AccessToken(access.to_owned()),
             refresh: refresh.to_owned(),
             client_id: "xynolog-browser".to_owned(),
             token_endpoint: self.token_endpoint(),
@@ -458,7 +458,7 @@ fn stated_sign_in(
     stated: &Value,
 ) -> StoredSession {
     StoredSession {
-        access: token(stated["token"].as_str().expect("a token")),
+        access: AccessToken(token(stated["token"].as_str().expect("a token"))),
         refresh: stated["refreshToken"]
             .as_str()
             .expect("a refresh token")
@@ -502,7 +502,7 @@ fn judged(
         }
         Err(failed) => wrong.push(format!("the renewal failed: {failed}")),
     }
-    let left = left.map(|left| (named(&left.access), left.refresh));
+    let left = left.map(|left| (named(&left.access.0), left.refresh));
     let leaves = row["leaves"].as_object().map(|leaves| {
         (
             leaves["token"].as_str().expect("a token").to_owned(),

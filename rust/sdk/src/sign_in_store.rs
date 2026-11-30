@@ -37,7 +37,7 @@ use crate::rfc3339;
 use crate::schema;
 use crate::session::{SCRIPT_CLIENT_ID, SignInKept, text_claim, token_expiry};
 use crate::transport::BoxFuture;
-use crate::types::{StoredSession, System, held};
+use crate::types::{AccessToken, StoredSession, System, held};
 use serde_json::{Map, Value};
 use std::error::Error;
 use std::fs::{self, OpenOptions};
@@ -290,7 +290,7 @@ fn sign_in_of(member: &Value) -> Option<SignIn> {
 /// access token.
 fn session_of(sign_in: &SignIn) -> Option<StoredSession> {
     Some(StoredSession {
-        access: sign_in.token.clone(),
+        access: AccessToken(sign_in.token.clone()),
         refresh: sign_in
             .refresh_token
             .clone()
@@ -320,11 +320,11 @@ fn entry_of(
 ) -> Value {
     // A struct of strings always serializes to an object.
     serde_json::to_value(SignIn {
-        token: session.access.clone(),
+        token: session.access.0.clone(),
         refresh_token: Some(session.refresh.clone()),
         email,
         obtained_at: rfc3339::to_the_second(now),
-        expires_at: token_expiry(&session.access).map(rfc3339::to_the_second),
+        expires_at: token_expiry(&session.access.0).map(rfc3339::to_the_second),
         issuer,
         token_endpoint: session.token_endpoint.clone(),
         revocation_endpoint: session.revocation_endpoint.clone(),
@@ -490,7 +490,7 @@ impl SignInKept for Entry {
                 )
                 .into());
             }
-            let (email, issuer) = named_by(&sign_in.access).map_err(|lacking| {
+            let (email, issuer) = named_by(&sign_in.access.0).map_err(|lacking| {
                 SignInError::new(
                     SignInErrorCode::Exchange,
                     format!("The sign-in to {key} was not kept: {lacking}"),
@@ -524,10 +524,10 @@ impl SignInKept for Entry {
                     return (false, None);
                 };
                 if kept.access != read.access || kept.refresh != read.refresh {
-                    return (false, Some(kept.access));
+                    return (false, Some(kept.access.0));
                 }
                 let renewed = StoredSession {
-                    access: access.clone(),
+                    access: AccessToken(access.clone()),
                     refresh,
                     ..kept
                 };

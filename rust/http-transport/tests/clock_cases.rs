@@ -63,11 +63,11 @@ use xynolog::session::{XynologSession, XynologSessionConfig, kept_in, store_sess
 use xynolog::storage::InMemorySessionStorage;
 use xynolog::testing::{FaultyTransport, TestClientOptions, as_id, create_test_client};
 use xynolog::transport::{BoxFuture, Frame, GatewayOperations, ResourceHold, Transport};
+use xynolog::types::{AccessToken, ClaimOptions, StoredSession};
 use xynolog::types::{
     BusFrame, DiscoveredKB, HighlightingJobParams, HttpEndpoint, HttpEndpointProtocol, JobFilter,
     JobPollOptions, JobProgress, JobStatusResponse, KbTarget, UserResponse,
 };
-use xynolog::types::{ClaimOptions, StoredSession};
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
 use xynolog_http_transport::agent::AgentToken;
@@ -897,7 +897,7 @@ fn renewal(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
             storage.as_ref(),
             KB,
             &StoredSession {
-                access: token(lifetime, 0),
+                access: AccessToken(token(lifetime, 0)),
                 refresh: "a-refresh-token".to_owned(),
                 client_id: "xynolog-cli".to_owned(),
                 token_endpoint: "http://issuer.test/realms/xynolog/token".to_owned(),

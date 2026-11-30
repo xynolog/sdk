@@ -37,7 +37,7 @@ use xynolog::testing::{
 };
 use xynolog::timing::SAVE_DEBOUNCE;
 use xynolog::transport::{BoxFuture, Events, Transport};
-use xynolog::types::ConnectionState;
+use xynolog::types::{AccessToken, ConnectionState};
 use xynolog::types::{
     Expected, KbIdentityConflict, KbReadVerdict, KbReadVerdictConflict, KbReadVerdictNoVerdict,
     KbReadVerdictRecorded, KbSessionStatus, OpenResource, PermissionDenied, SessionEnded, SignedIn,
@@ -217,7 +217,7 @@ fn jwt(expires_in: i64) -> String {
 
 fn tokens(refresh: &str) -> StoredSession {
     StoredSession {
-        access: jwt(3600),
+        access: AccessToken(jwt(3600)),
         refresh: refresh.to_owned(),
         client_id: "xynolog-browser".to_owned(),
         token_endpoint: "https://issuer.test/token".to_owned(),
@@ -462,7 +462,7 @@ async fn a_stored_credential_says_whether_it_is_good_expired_or_not_there() {
         world.storage.as_ref(),
         B,
         &StoredSession {
-            access: jwt(-60),
+            access: AccessToken(jwt(-60)),
             ..tokens("r")
         },
     )

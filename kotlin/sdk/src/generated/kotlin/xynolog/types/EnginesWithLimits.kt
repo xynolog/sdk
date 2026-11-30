@@ -1,7 +1,15 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
+import kotlinx.serialization.Serializable
+
 /** The knowledge base's engines, in the order `browse:engines-result` names them, each with the limits reported for it. */
-public typealias EnginesWithLimits = kotlin.collections.List<EngineWithLimits>
+@Serializable
+@JvmExposeBoxed
+@JvmInline
+public value class EnginesWithLimits(
+    public val value: kotlin.collections.List<EngineWithLimits>,
+)

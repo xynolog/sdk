@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -8,6 +9,7 @@ import kotlinx.serialization.Serializable
 /** The Weaver: it writes the graph. */
 @Serializable
 public data class KnowledgeIndexSpecWeaver(
+    @get:JvmExposeBoxed
     public val image: Image,
     public val resources: Resources,
 ) {
@@ -22,6 +24,7 @@ public data class KnowledgeIndexSpecWeaver(
     public companion object {
         /** A builder of a `KnowledgeIndexSpecWeaver` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(image: Image, resources: Resources): Builder = Builder(image, resources)
     }
 }

@@ -84,9 +84,9 @@ func (m *MemorySignIn) Renewed(_ context.Context, read api.StoredSession, access
 		return "", false, nil
 	}
 	if m.signIn.Access != read.Access || m.signIn.Refresh != read.Refresh {
-		return m.signIn.Access, true, nil
+		return string(m.signIn.Access), true, nil
 	}
-	m.signIn.Access, m.signIn.Refresh = access, refresh
+	m.signIn.Access, m.signIn.Refresh = api.AccessToken(access), refresh
 	return access, true, nil
 }
 
@@ -95,7 +95,7 @@ func (m *MemorySignIn) Renewed(_ context.Context, read api.StoredSession, access
 func (m *MemorySignIn) RecordPersonKey(_ context.Context, access, personKey string) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if !m.has || m.signIn.Access != access {
+	if !m.has || string(m.signIn.Access) != access {
 		return false, nil
 	}
 	if m.signIn.PersonKey == nil {
@@ -224,9 +224,9 @@ func startSession(ctx context.Context, config SessionConfig, failures *kept.Stre
 	if err != nil {
 		return nil, err
 	}
-	keepsKept := has && !IsTokenExpired(kept.Access, time.Now()) && config.Token.Value() == ""
+	keepsKept := has && !IsTokenExpired(string(kept.Access), time.Now()) && config.Token.Value() == ""
 	if keepsKept && config.Validate == nil {
-		config.Token.Set(kept.Access)
+		config.Token.Set(string(kept.Access))
 	}
 	alive, cancel := context.WithCancel(context.Background())
 	s := &Session{config: config, alive: alive, cancel: cancel, ready: make(chan struct{}), id: "session-" + uuid.NewString(), user: NewVariable[*api.UserResponse](nil), unanswered: NewVariable(false), failures: failures}
@@ -572,8 +572,8 @@ func (s *Session) start(kept api.StoredSession, has, withheld bool) {
 	if !has {
 		return
 	}
-	justIssued := IsTokenExpired(kept.Access, time.Now())
-	token := kept.Access
+	token := string(kept.Access)
+	justIssued := IsTokenExpired(token, time.Now())
 	if justIssued {
 		renewed, failure := s.tryRefresh(token)
 		if renewed == "" {

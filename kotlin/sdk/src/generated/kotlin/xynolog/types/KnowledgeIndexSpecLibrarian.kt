@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -8,6 +9,7 @@ import kotlinx.serialization.Serializable
 /** The Librarian: it answers gathers and searches from the indexes. */
 @Serializable
 public data class KnowledgeIndexSpecLibrarian(
+    @get:JvmExposeBoxed
     public val image: Image,
     public val resources: Resources,
     /** How a gather waits. */
@@ -28,6 +30,7 @@ public data class KnowledgeIndexSpecLibrarian(
     public companion object {
         /** A builder of a `KnowledgeIndexSpecLibrarian` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(image: Image, resources: Resources, gather: KnowledgeIndexSpecLibrarianGather, search: KnowledgeIndexSpecLibrarianSearch): Builder = Builder(image, resources, gather, search)
     }
 }

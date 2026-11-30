@@ -32,6 +32,8 @@ import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
 import xynolog.transport.Carried
 import xynolog.transport.Frame
+import xynolog.types.Binary
+import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
 import xynolog.types.PutBinaryRequest
 import xynolog.types.ResourceRepresentation
@@ -226,15 +228,15 @@ class DoublesTest {
     @Test
     fun contentInMemoryKeepsWhatItIsGivenGivesItBackAndRefusesWhatNobodyStored() = runTest(timeout = 10.seconds) {
         val content = InMemoryContent()
-        val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = "the words".toByteArray(), format = "text/plain", storageUri = "file://a.txt"))
+        val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = ByteSource("the words".toByteArray()), format = "text/plain", storageUri = "file://a.txt"))
         val made = upload.await().resourceId
         assertEquals("test-content-1", made.value)
         assertEquals(
             listOf(UploadProgressStarted(totalBytes = 9), UploadProgressProgress(bytesUploaded = 9, totalBytes = 9), UploadProgressFinished(resourceId = made)),
             upload.progress.toList(),
         )
-        assertEquals("the words", String(content.getBinary(made).data))
-        content.seed(RESOURCE, ResourceRepresentation(data = "seeded".toByteArray(), contentType = "text/plain"))
+        assertEquals("the words", String(content.getBinary(made).data.value))
+        content.seed(RESOURCE, ResourceRepresentation(data = Binary("seeded".toByteArray()), contentType = "text/plain"))
         assertEquals("seeded", String(content.getBinaryStream(RESOURCE).stream.toList().single()))
         val missing = assertThrows<TransportError> { content.getAnnotations(ResourceId("res-9")) }
         assertEquals(TransportErrorCode.NotFound, missing.reason)

@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -13,6 +14,7 @@ public data class ArchivistMessagesHttpItem(
     public val method: ArchivistMessagesHttpItemMethod,
     /** The route, as the Archivist's API names its path. */
     public val route: String,
+    @get:JvmExposeBoxed
     public val status: HttpStatus,
     /** The body's `code`, where it carries one. */
     public val code: String? = null,
@@ -40,6 +42,7 @@ public data class ArchivistMessagesHttpItem(
     public companion object {
         /** A builder of a `ArchivistMessagesHttpItem` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(name: String, method: ArchivistMessagesHttpItemMethod, route: String, status: HttpStatus, situation: String, error: String): Builder = Builder(name, method, route, status, situation, error)
     }
 }

@@ -168,10 +168,10 @@ func (k keptIn) Renewed(_ context.Context, read api.StoredSession, access, refre
 		}
 		kept = true
 		if session.Access != read.Access || session.Refresh != read.Refresh {
-			current = session.Access
+			current = string(session.Access)
 			return stored, true
 		}
-		session.Access, session.Refresh = access, refresh
+		session.Access, session.Refresh = api.AccessToken(access), refresh
 		current = access
 		return writtenSession(session), true
 	})
@@ -185,7 +185,7 @@ func (k keptIn) RecordPersonKey(_ context.Context, access, personKey string) (bo
 	var names bool
 	err := k.storage.Update(SessionKey(k.kbID), func(stored string, has bool) (string, bool) {
 		session, ok := readStoredSession(stored)
-		if !has || !ok || session.Access != access {
+		if !has || !ok || string(session.Access) != access {
 			return stored, has
 		}
 		if session.PersonKey != nil {

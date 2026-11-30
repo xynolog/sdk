@@ -18,6 +18,7 @@ import xynolog.transport.Events
 import xynolog.transport.GatewayOperations
 import xynolog.transport.Upload
 import xynolog.types.AnchoredTextAnswer
+import xynolog.types.Binary
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
@@ -104,11 +105,11 @@ public class InMemoryContent : ContentTransport {
     override fun putBinary(request: PutBinaryRequest): Upload {
         val created = synchronized(this) {
             val resourceId = ResourceId("test-content-${stored.size + 1}")
-            stored[resourceId] = ResourceRepresentation(data = request.file, contentType = request.format)
+            stored[resourceId] = ResourceRepresentation(data = Binary(request.file.value), contentType = request.format)
             made += PutBinary(request)
             CreateResourceResponse(resourceId = resourceId)
         }
-        val length = request.file.size.toLong()
+        val length = request.file.value.size.toLong()
         val progress = Channel<UploadProgress>(3)
         progress.trySend(UploadProgressStarted(totalBytes = length))
         progress.trySend(UploadProgressProgress(bytesUploaded = length, totalBytes = length))
@@ -124,7 +125,7 @@ public class InMemoryContent : ContentTransport {
 
     override suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream {
         val content = called(GetBinaryStream(resourceId)) { stored[resourceId] ?: throw notFound("content", resourceId) }
-        return ResourceRepresentationStream(stream = Events(flowOf(content.data)) {}, contentType = content.contentType)
+        return ResourceRepresentationStream(stream = Events(flowOf(content.data.value)) {}, contentType = content.contentType)
     }
 
     @JvmExposeBoxed

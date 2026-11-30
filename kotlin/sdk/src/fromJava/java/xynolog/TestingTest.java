@@ -43,6 +43,7 @@ import xynolog.transport.Carried;
 import xynolog.transport.Frame;
 import xynolog.transport.PendingReply;
 import xynolog.transport.ResourceHold;
+import xynolog.types.Binary;
 import xynolog.types.ResourceRepresentation;
 
 /**
@@ -141,8 +142,8 @@ final class TestingTest {
     void theDoublesTwinsAreCalledFromJava() throws Exception {
         ResourceId resource = new ResourceId("res-1");
         InMemoryContent content = new InMemoryContent();
-        content.seed(resource, new ResourceRepresentation("the bytes".getBytes(java.nio.charset.StandardCharsets.UTF_8), "text/plain"));
-        assertArrayEquals("the bytes".getBytes(java.nio.charset.StandardCharsets.UTF_8), content.getBinaryFuture(resource).get(10, SECONDS).getData());
+        content.seed(resource, new ResourceRepresentation(new Binary("the bytes".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "text/plain"));
+        assertArrayEquals("the bytes".getBytes(java.nio.charset.StandardCharsets.UTF_8), content.getBinaryFuture(resource).get(10, SECONDS).getData().getValue());
         assertEquals("text/plain", content.getBinaryStreamFuture(resource).get(10, SECONDS).getContentType());
         // What nobody stored is not found, never read as nothing.
         assertThrows(ExecutionException.class, () -> content.getBinaryFuture(new ResourceId("res-2")).get(10, SECONDS));

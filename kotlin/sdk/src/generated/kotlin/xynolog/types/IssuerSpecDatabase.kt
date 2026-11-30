@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -14,6 +15,7 @@ public data class IssuerSpecDatabase(
     public val name: String,
     /** The user the issuer signs in as. */
     public val user: String,
+    @get:JvmExposeBoxed
     public val image: Image? = null,
     public val resources: Resources? = null,
     /** The port a PostgreSQL the launcher runs is published on, on this machine, where the issuer reaches it. One somebody else runs is reached at `external`. */
@@ -32,7 +34,9 @@ public data class IssuerSpecDatabase(
         private var port: Long? = null
         private var external: IssuerSpecDatabaseExternal? = null
 
+        @JvmExposeBoxed
         public fun image(image: Image?): Builder = apply { this.image = image }
+
         public fun resources(resources: Resources?): Builder = apply { this.resources = resources }
         public fun port(port: Long?): Builder = apply { this.port = port }
         public fun external(external: IssuerSpecDatabaseExternal?): Builder = apply { this.external = external }

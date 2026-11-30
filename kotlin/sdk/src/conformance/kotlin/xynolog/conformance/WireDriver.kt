@@ -26,6 +26,7 @@ import xynolog.identifiers.ResourceId
 import xynolog.transport.Frame
 import xynolog.transport.Refused
 import xynolog.transport.ResourceHold
+import xynolog.types.ByteSource
 import xynolog.types.ConformanceDriverLineErrorStream
 import xynolog.types.ConformanceDriverLineFrame
 import xynolog.types.ConformanceDriverLineFrameFrame
@@ -180,7 +181,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         }
         val request = PutBinaryRequest(
             name = args.text("name"),
-            file = bytes,
+            file = ByteSource(bytes),
             format = args.text("format"),
             storageUri = args.text("storageUri"),
             entityTypes = if ("entityTypes" in args) args.texts("entityTypes") else null,
@@ -217,7 +218,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             stream.contentType to read.toByteArray()
         } else {
             val content = current().content.getBinary(id)
-            content.contentType to content.data
+            content.contentType to content.data.value
         }
         return JsonObject(mapOf("contentType" to JsonPrimitive(contentType), "bytes" to JsonPrimitive(Base64.getEncoder().encodeToString(bytes))))
     }

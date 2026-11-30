@@ -10,9 +10,9 @@ use crate::errors::TransportError;
 use crate::locked;
 use crate::transport::{BoxFuture, ContentTransport, Upload};
 use crate::types::{
-    AnchoredTextAnswer, CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse,
-    PutBinaryRequest, ResourceId, ResourceRepresentation, ResourceRepresentationStream,
-    UploadProgress, UploadProgressProgress, UploadProgressStarted,
+    AnchoredTextAnswer, Binary, CreateResourceResponse, GetAnnotationsResponse,
+    GetResourceResponse, PutBinaryRequest, ResourceId, ResourceRepresentation,
+    ResourceRepresentationStream, UploadProgress, UploadProgressProgress, UploadProgressStarted,
 };
 use std::collections::HashMap;
 use std::pin::Pin;
@@ -111,7 +111,7 @@ impl ContentTransport for InMemoryContent {
         Upload::new(
             reported,
             Box::pin(async move {
-                let total_bytes = request.file.len() as u64;
+                let total_bytes = request.file.0.len() as u64;
                 let _ = progress.send(UploadProgress::Started(UploadProgressStarted {
                     total_bytes: Some(total_bytes),
                     ..UploadProgressStarted::new()
@@ -123,7 +123,7 @@ impl ContentTransport for InMemoryContent {
                     stored.insert(
                         resource_id.clone(),
                         ResourceRepresentation {
-                            data: request.file.clone(),
+                            data: Binary(request.file.0.clone()),
                             content_type: request.format.clone(),
                         },
                     );
@@ -157,7 +157,7 @@ impl ContentTransport for InMemoryContent {
             locked(&self.inner.calls).push(ContentCall::GetBinaryStream(resource_id.clone()));
             let content = self.read(resource_id)?;
             Ok(ResourceRepresentationStream {
-                stream: Box::pin(Once(Some(content.data))),
+                stream: Box::pin(Once(Some(content.data.0))),
                 content_type: content.content_type,
             })
         })

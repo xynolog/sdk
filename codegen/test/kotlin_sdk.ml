@@ -44,14 +44,43 @@ let says ~what expected said =
 
 let cases =
   [
-    case "a named list is an alias of its list" (fun () ->
-        says ~what:"alias"
-          "public typealias Things = kotlin.collections.List<Thing>"
+    case "a named list is a value class that holds its list" (fun () ->
+        says ~what:"value class"
+          "@Serializable\n\
+           @JvmExposeBoxed\n\
+           @JvmInline\n\
+           public value class Things(\n\
+          \    public val value: kotlin.collections.List<Thing>,\n\
+           )"
           (generated
              [
                ("Things", {|{"type":"array","items":{"$ref":"Thing.json"}}|});
                ("Thing", {|{"type":"string"}|});
              ]));
+    case "a member of a value class Java reads boxed" (fun () ->
+        says ~what:"getter" "@get:JvmExposeBoxed\n    public val token: Token,"
+          (generated
+             [
+               ( "Holder",
+                 {|{"type":"object","required":["token"],"properties":{"token":{"$ref":"Token.json"}}}|}
+               );
+               ("Token", {|{"type":"string","minLength":1}|});
+             ]));
+    case "named bytes are a class that compares them by what they hold"
+      (fun () ->
+        let code =
+          generated [ ("Blob", {|{"type":"string","format":"binary"}|}) ]
+        in
+        says ~what:"class"
+          "@Serializable(with = Blob.Serializer::class)\n\
+           public class Blob(\n\
+          \    public val value: ByteArray,\n\
+           )"
+          code;
+        says ~what:"equals"
+          "override fun equals(other: Any?): Boolean = other is Blob && \
+           value.contentEquals(other.value)"
+          code);
     case "bytes are a ByteArray, which a record compares by what it holds"
       (fun () ->
         let code =

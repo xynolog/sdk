@@ -194,7 +194,9 @@ func newStream(shared *transportShared, state *Variable[api.ConnectionState], bo
 	ctx, cancel := context.WithCancel(context.Background())
 	watermarks := map[api.ResourceId]string{}
 	if bookmarks != nil {
-		maps.Copy(watermarks, bookmarks.Load())
+		for scope, place := range bookmarks.Load() {
+			watermarks[scope] = string(place)
+		}
 	}
 	return &stream{
 		shared:      shared,
@@ -603,7 +605,7 @@ func (s *stream) command(c command) {
 	case commandTakeUpPlaces:
 		for scope, place := range c.bookmarks.Load() {
 			if _, held := s.watermarks[scope]; !held {
-				s.watermarks[scope] = place
+				s.watermarks[scope] = string(place)
 			}
 		}
 	case commandRemoveScope:

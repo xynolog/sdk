@@ -176,8 +176,8 @@ public class XynologSession internal constructor(
         check(work == null && !closing) { "a session is started once" }
         val found = kept.held()
         // The token found is the one its renewal is handed, though it has expired and the transport is never given it.
-        lastHeld = found?.access
-        if (found != null && !isTokenExpired(found.access, now()) && tokens.value == null) tokens.value = found.access
+        lastHeld = found?.access?.value
+        if (found != null && !isTokenExpired(found.access.value, now()) && tokens.value == null) tokens.value = found.access.value
         val scope = CoroutineScope(client.links.scope.coroutineContext.minusKey(Job) + SupervisorJob())
         work = scope
         scope.launch { renewWhenDue(tokens) { due -> renewDue(due) } }
@@ -353,8 +353,8 @@ public class XynologSession internal constructor(
      */
     private suspend fun begin(found: StoredSession?) {
         if (found == null) return
-        var justIssued = isTokenExpired(found.access, now())
-        var token = found.access
+        var justIssued = isTokenExpired(found.access.value, now())
+        var token = found.access.value
         if (justIssued) {
             val (renewed, failure) = tryRefresh(token)
             if (renewed == null) {

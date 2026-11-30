@@ -1,10 +1,10 @@
 (* Kotlin types from Protocol's schemas as [Typing] reads them: a data class
    per object, an enum class per string enumeration, a sealed interface per
-   union, an alias per named string, a value class per kind of id, a
-   property per member, optional where the schema does not require it. It
-   spells what [Typing] decides, and refuses a form Kotlin has no spelling
-   for, so a schema that grows a new shape stops the run rather than
-   generating something wrong.
+   union, a value class per kind of id and per schema whose value is a text,
+   a number, a list or a map, a property per member, optional where the
+   schema does not require it. It spells what [Typing] decides, and refuses
+   a form Kotlin has no spelling for, so a schema that grows a new shape
+   stops the run rather than generating something wrong.
 
    A property that is required and may be null is stated, as null or a
    value; and one that is optional is absent or a value. A property that
@@ -155,6 +155,8 @@ type state = {
   written : (string, written) Hashtbl.t;
   identifiers_written : (string, K.decl) Hashtbl.t;
   unions_of : (string, string list) Hashtbl.t;
+  value_classes : (string, unit) Hashtbl.t;
+      (** Each type that holds a value of another as a value class. *)
 }
 
 let state spec =
@@ -163,6 +165,7 @@ let state spec =
     written = Hashtbl.create 512;
     identifiers_written = Hashtbl.create 8;
     unions_of = Hashtbl.create 512;
+    value_classes = Hashtbl.create 16;
   }
 
 let t name = K.Type name
@@ -357,8 +360,13 @@ and the_empty_object st =
 
 (* The declaration of [name], of [form]. *)
 and declaration st name ~parameters ~wire (form : T.form) about : written =
-  let alias type_ =
-    Alias (K.Typealias { about; visibility = K.Public; name; type_ })
+  (* A schema whose value is a value of another type is a type of its own
+     that holds it, so a value of it is held to its own schema; one that is
+     never JSON, a read-once stream, states nothing to hold it to, and is the
+     type it names. *)
+  let holding ?(bytes = false) type_ =
+    if wire then holder st name ~bytes type_ about
+    else Alias (K.Typealias { about; visibility = K.Public; name; type_ })
   in
   match form with
   | T.Record { members; rest } ->
@@ -381,15 +389,16 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
       constant_declaration name v about
   | T.Enum _ ->
       refuse "%s: only string enumerations and constants are generated" name
-  | T.Alias (T.Scalar (T.Text { binary = true; _ })) -> alias (t "ByteArray")
-  | T.Alias (T.Scalar (T.Text _)) -> alias (t "String")
-  | T.Alias (T.Scalar (T.Integer _)) -> alias (t "Long")
-  | T.Alias (T.Scalar T.Number) -> alias (t "Double")
-  | T.Alias (T.Scalar T.Boolean) -> alias (t "Boolean")
-  | T.Alias T.Stream -> alias (type_of st name T.Stream)
-  | T.Map { key; value } -> alias (map_of st name key value)
-  | T.Alias (T.List (Some items)) -> alias (list_of (type_of st name items))
-  | T.Empty { rest = T.Open; _ } -> alias (t "JsonObject")
+  | T.Alias (T.Scalar (T.Text { binary = true; _ })) ->
+      holding ~bytes:true (t "ByteArray")
+  | T.Alias (T.Scalar (T.Text _)) -> holding (t "String")
+  | T.Alias (T.Scalar (T.Integer _)) -> holding (t "Long")
+  | T.Alias (T.Scalar T.Number) -> holding (t "Double")
+  | T.Alias (T.Scalar T.Boolean) -> holding (t "Boolean")
+  | T.Alias T.Stream -> holding (type_of st name T.Stream)
+  | T.Map { key; value } -> holding (map_of st name key value)
+  | T.Alias (T.List (Some items)) -> holding (list_of (type_of st name items))
+  | T.Empty { rest = T.Open; _ } -> holding (t "JsonObject")
   | T.Empty { rest; _ } ->
       (* An object with nothing to state is one value: the same [{}] every time. *)
       Declared
@@ -405,6 +414,54 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
           ])
   | T.Alias _ | T.Identifier _ | T.Json ->
       refuse "%s: a schema shape the generator does not know" name
+
+(* A type that holds a value of [type_], written and read as the value: a
+   value class, which Java reads boxed; but bytes, which a ByteArray compares
+   by which array holds them, are held by a class that compares them by what
+   they hold. *)
+and holder st name ~bytes type_ about : written =
+  let constructor =
+    K.constructor [ K.param ~binding:public_val "value" type_ ]
+  in
+  if bytes then
+    Declared
+      (fun unions ->
+        [
+          K.class_ ?about
+            ~annotations:[ serializable_with (name ^ ".Serializer") ]
+            ~visibility:K.Public ~constructor ~supers:(supers unions)
+            ~members:
+              (by_content name
+                 [
+                   {
+                     wire = "value";
+                     name = "value";
+                     type_;
+                     about = None;
+                     boxed = false;
+                     form = Required;
+                     bytes = true;
+                   };
+                 ]
+                 false
+              @ [ value_serializer name type_ ])
+            K.Class name;
+        ])
+  else (
+    Hashtbl.replace st.value_classes name ();
+    Declared
+      (fun unions ->
+        [
+          K.class_ ?about
+            ~annotations:
+              [
+                serializable;
+                K.annotation "JvmExposeBoxed";
+                K.annotation "JvmInline";
+              ]
+            ~visibility:K.Public ~constructor ~supers:(supers unions)
+            K.Value_class name;
+        ]))
 
 and enum_declaration name values docs about =
   let about_of i = Option.map (fun docs -> K.Doc (List.nth docs i)) docs in
@@ -447,7 +504,9 @@ and property st owner (m : T.member) =
   let type_ = type_of st (owner ^ "." ^ m.wire) m.ty in
   let nullable = match m.ty with T.Nullable _ -> true | _ -> false in
   let boxed =
-    match name_of type_ with Some k -> is_identifier st.spec k | None -> false
+    match name_of type_ with
+    | Some k -> is_identifier st.spec k || Hashtbl.mem st.value_classes k
+    | None -> false
   in
   let form =
     match (m.required, nullable, m.fixed) with
@@ -472,10 +531,6 @@ and holds_bytes st what (ty : T.ty) =
   match ty with
   | T.Nullable inner -> holds_bytes st what inner
   | T.Scalar (T.Text { binary = true; _ }) -> true
-  | T.Named name -> (
-      match (st.spec.find name).form with
-      | T.Alias inner -> holds_bytes st what inner
-      | _ -> false)
   | T.List (Some items) when holds_bytes st what items ->
       refuse "%s: a list of bytes, which Kotlin compares array by array" what
   | _ -> false
@@ -1165,26 +1220,26 @@ and wrapped union variant type_ =
       (K.constructor ~layout:K.Inline
          [ K.param ~binding:public_val "value" type_ ])
     ~supers:[ K.super (t union) ]
-    ~members:
-      [
-        K.class_ ~visibility:K.Internal
-          ~supers:
-            [
-              K.super
-                ~args:
-                  [
-                    K.arg (K.Class_literal variant);
-                    K.arg
-                      (K.call (K.Name "kotlinx.serialization.serializer") []);
-                    K.arg
-                      (K.Lambda ([], K.call (K.Name variant) [ K.Name "it" ]));
-                    K.arg (K.Reference (variant, "value"));
-                  ]
-                (K.Generic (wrapper_serializer, [ t variant; type_ ]));
-            ]
-          K.Object "Serializer";
-      ]
+    ~members:[ value_serializer variant type_ ]
     K.Data_class variant
+
+(* The serializer of [name], which holds a value of [type_], as the value
+   itself. *)
+and value_serializer name type_ =
+  K.class_ ~visibility:K.Internal
+    ~supers:
+      [
+        K.super
+          ~args:
+            [
+              K.arg (K.Class_literal name);
+              K.arg (K.call (K.Name "kotlinx.serialization.serializer") []);
+              K.arg (K.Lambda ([], K.call (K.Name name) [ K.Name "it" ]));
+              K.arg (K.Reference (name, "value"));
+            ]
+          (K.Generic (wrapper_serializer, [ t name; type_ ]));
+      ]
+    K.Object "Serializer"
 
 let sorted table =
   List.sort

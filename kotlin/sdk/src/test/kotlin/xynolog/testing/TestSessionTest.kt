@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test
 import xynolog.OptionDefaults
 import xynolog.session.token
 import xynolog.signin.MemorySignIn
+import xynolog.types.AccessToken
 import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
 import xynolog.types.KbTarget
@@ -36,7 +37,7 @@ class TestSessionTest {
         val client = TestClient()
         val kb = KbTarget(id = "kb-2", label = "Another", endpoint = HttpEndpoint(host = "example.org", port = 443, protocol = HttpEndpointProtocol.Https))
         val access = token(3600, 1)
-        val kept = MemorySignIn(StoredSession(access, "a-refresh-token", "xynolog-cli", "https://issuer.test/token", null, null))
+        val kept = MemorySignIn(StoredSession(AccessToken(access), "a-refresh-token", "xynolog-cli", "https://issuer.test/token", null, null))
         val given = createTestSession(TestSessionOptions(client, kb, kept))
         withTimeout(5_000) { given.session.ready() }
         assertSame(client.client, given.client)

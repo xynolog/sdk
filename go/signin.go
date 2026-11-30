@@ -513,7 +513,7 @@ func SignInWithDevice(ctx context.Context, issuer Issuer, baseURL string, kept S
 		return api.PendingAuthorizationIssuer{}, err
 	}
 	return endpoints, kept.Keep(ctx, api.StoredSession{
-		Access:             tokens.Access,
+		Access:             api.AccessToken(tokens.Access),
 		Refresh:            tokens.Refresh,
 		ClientId:           ScriptClientID,
 		TokenEndpoint:      endpoints.Token,

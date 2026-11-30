@@ -1,6 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class, kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -13,6 +13,7 @@ public data class WeaverHealth(
     @EncodeDefault
     public val status: WeaverHealthStatus = WeaverHealthStatus.Ok,
     /** The DID of the knowledge base it serves: the one its settings name, which that knowledge base said it is before the Weaver connected to the graph database. */
+    @get:JvmExposeBoxed
     public val kb: KbDid,
     public val following: FollowerFollowing,
     /** How far the reconcile its first sweep is followed by has got (WEAVER.md § Reconcile): the pass's `summary` when it is done, or its `error` when it failed. */
@@ -30,6 +31,7 @@ public data class WeaverHealth(
     public companion object {
         /** A builder of a `WeaverHealth` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(kb: KbDid, following: FollowerFollowing, reconcile: WeaverHealthReconcile): Builder = Builder(kb, following, reconcile)
     }
 }

@@ -22,7 +22,7 @@ use xynolog::gateway_http::UPLOAD_RESOURCE;
 use xynolog::timing::REQUEST_RETRY_PAUSE;
 use xynolog::transport::{BoxFuture, ContentTransport};
 use xynolog::types::{
-    PutBinaryRequest, UploadProgress, UploadProgressFinished, UploadProgressStarted,
+    ByteSource, PutBinaryRequest, UploadProgress, UploadProgressFinished, UploadProgressStarted,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{
@@ -97,7 +97,7 @@ async fn an_upload_sent_again_with_a_renewed_token_never_reports_less_than_it_la
     let content = HttpContentTransport::new(&transport);
     let mut sending = content.put_binary(PutBinaryRequest::new(
         "Every byte",
-        bytes.clone(),
+        ByteSource(bytes.clone()),
         "image/png",
         "file://uploads/every-byte.png",
     ));
@@ -112,7 +112,7 @@ async fn an_upload_sent_again_with_a_renewed_token_never_reports_less_than_it_la
     content
         .put_binary(PutBinaryRequest::new(
             "Another",
-            bytes,
+            ByteSource(bytes),
             "image/png",
             "file://uploads/another.png",
         ))
@@ -192,7 +192,7 @@ fn every_byte() -> PutBinaryRequest {
     let bytes: Bytes = (0..100 * 1024).map(|i| (i % 251) as u8).collect();
     PutBinaryRequest::new(
         "Every byte",
-        bytes,
+        ByteSource(bytes),
         "image/png",
         "file://uploads/every-byte.png",
     )

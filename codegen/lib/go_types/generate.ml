@@ -1,10 +1,10 @@
 (* Go types from Protocol's schemas as [Typing] reads them, for the Go SDK's
    package api: a struct per object, a named string, integer or boolean per
-   enumeration, with a constant per value, an alias per named string, list or
-   map, and a union per [oneOf] or [anyOf]. A field is a pointer where its
-   schema leaves it out or admits null, but one of any type, which holds nil
-   itself. It spells what [Typing] decides, and refuses a form Go has no
-   spelling for.
+   enumeration, with a constant per value, a defined type per named string,
+   number, list or map, and a union per [oneOf] or [anyOf]. A field is a
+   pointer where its schema leaves it out or admits null, but one of any
+   type, which holds nil itself. It spells what [Typing] decides, and refuses
+   a form Go has no spelling for.
 
    A union holds its value as the wire carries it, in the hand-written
    generic [union] (go/api/union.go), whose [From] and [As] take only one of
@@ -269,11 +269,15 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
       refuse "%s: a generic schema other than a struct of members" name
   | T.Union u -> union_declaration st name u doc
   | T.Enum { base; values; docs } -> enumeration name base values docs doc
-  | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as ty) ->
-      [ G.Aliases { doc; specs = [ (name, type_of st name ty) ] } ]
-  | T.Empty { rest = T.Open | T.Of _; none = false } ->
+  | T.Alias ((T.Scalar _ | T.List _) as ty) when wire ->
       (* A type of its own, not an alias: the required table holds a value
          of it to whatever rules its schema states. *)
+      [ G.Type { params = []; doc; name; def = G.Is (type_of st name ty) } ]
+  | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as ty) ->
+      (* Never JSON, a read-once stream: nothing to hold it to. *)
+      [ G.Aliases { doc; specs = [ (name, type_of st name ty) ] } ]
+  | T.Empty { rest = T.Open | T.Of _; none = false } ->
+      (* A type of its own too. *)
       [ G.Type { params = []; doc; name; def = G.Is (G.Map (string_, any)) } ]
   | T.Empty _ ->
       (* One that holds no member, or says nothing of the members it does
@@ -288,8 +292,7 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
           };
       ]
   | T.Map { key; value } ->
-      (* A type of its own too: an alias is read by its kind alone, and this
-         one states its keys and values. *)
+      (* A type of its own too. *)
       [
         G.Type { params = []; doc; name; def = G.Is (map_of st name key value) };
       ]

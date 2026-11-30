@@ -18,6 +18,7 @@ import xynolog.Timings
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
+import xynolog.types.ByteSource
 import xynolog.types.CreateResourceResponse
 import xynolog.types.PutBinaryRequest
 import xynolog.types.UploadProgress
@@ -96,7 +97,7 @@ private class UploadGateway(vararg replies: UploadReply) : AutoCloseable {
 
 private const val CREATED = """{"resourceId":"res-2"}"""
 
-private val request = PutBinaryRequest(name = "a.txt", file = "the words".toByteArray(), format = "text/plain", storageUri = "file://a.txt")
+private val request = PutBinaryRequest(name = "a.txt", file = ByteSource("the words".toByteArray()), format = "text/plain", storageUri = "file://a.txt")
 
 /** An upload sent once more under its key, when its attempt failed in a way a repeat cannot make worse; and never when it was refused or given up. */
 class HttpContentTransportTest {

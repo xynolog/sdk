@@ -35,8 +35,8 @@ use xynolog::testing::{
 };
 use xynolog::timing::{MAX_RECONNECT, RECONNECT};
 use xynolog::transport::{BoxFuture, Events};
+use xynolog::types::{AccessToken, SessionEndReason, StoredSession};
 use xynolog::types::{HttpEndpointProtocol, KbTarget, UserResponse};
-use xynolog::types::{SessionEndReason, StoredSession};
 
 const KB: &str = "kb-alpha";
 
@@ -70,7 +70,7 @@ fn expired() -> String {
 
 fn stored(access: &str) -> StoredSession {
     StoredSession {
-        access: access.to_owned(),
+        access: AccessToken(access.to_owned()),
         refresh: "a-refresh-token".to_owned(),
         client_id: "xynolog-browser".to_owned(),
         token_endpoint: "https://issuer.test/token".to_owned(),

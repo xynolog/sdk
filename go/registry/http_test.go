@@ -317,7 +317,7 @@ func (s *stage) registered(t *testing.T, kbID string) api.KnowledgeBase {
 }
 
 func (s *stage) stored(access, refresh string) api.StoredSession {
-	return api.StoredSession{Access: access, Refresh: refresh, ClientId: xynolog.BrowserClientID, TokenEndpoint: s.issuerURL + "/token", RevocationEndpoint: new(s.issuerURL + "/revoke")}
+	return api.StoredSession{Access: api.AccessToken(access), Refresh: refresh, ClientId: xynolog.BrowserClientID, TokenEndpoint: s.issuerURL + "/token", RevocationEndpoint: new(s.issuerURL + "/revoke")}
 }
 
 // alicesKey is the key of the person the stage's gateway says every token is,

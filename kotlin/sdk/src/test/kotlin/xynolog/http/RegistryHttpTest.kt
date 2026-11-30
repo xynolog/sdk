@@ -33,6 +33,7 @@ import xynolog.registry.storedSession
 import xynolog.session.XynologSession
 import xynolog.storage.MemoryStorage
 import xynolog.storage.SessionStorage
+import xynolog.types.AccessToken
 import xynolog.types.BeginAuthorizationOptions
 import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
@@ -64,7 +65,7 @@ private fun Realm.endpoint(): HttpEndpoint = HttpEndpoint(host = "127.0.0.1", po
 private fun Realm.registered(): KnowledgeBase = KnowledgeBase(KB_A, "KB A", endpoint(), DID_A)
 
 /** A session kept for the browser client, renewed and revoked at the realm's issuer. */
-private fun Realm.kept(access: String, refresh: String): StoredSession = StoredSession(access, refresh, "xynolog-browser", "$origin/token", "$origin/revoke")
+private fun Realm.kept(access: String, refresh: String): StoredSession = StoredSession(AccessToken(access), refresh, "xynolog-browser", "$origin/token", "$origin/revoke")
 
 /** The gateway says who a token is, as often as it is asked. */
 private fun Realm.knowsAlice() = repeat(10) { script("/api/users/me", Said(200, ALICE)) }

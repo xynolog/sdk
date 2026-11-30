@@ -1,6 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class, kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 @JsonIgnoreUnknownKeys
 public data class StoredSession(
     /** The access token: short-lived, sent as a Bearer token. */
+    @get:JvmExposeBoxed
     public val access: AccessToken,
     /** The refresh token: what renews the access token at the issuer without another sign-in. */
     public val refresh: String,
@@ -43,6 +44,7 @@ public data class StoredSession(
     public companion object {
         /** A builder of a `StoredSession` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(access: AccessToken, refresh: String, clientId: String, tokenEndpoint: String): Builder = Builder(access, refresh, clientId, tokenEndpoint)
     }
 }

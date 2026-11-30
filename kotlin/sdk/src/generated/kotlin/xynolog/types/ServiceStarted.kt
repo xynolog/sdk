@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -9,6 +10,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 public data class ServiceStarted(
     public val requestId: RequestId,
+    @get:JvmExposeBoxed
     public val instance: RunInstance,
     /** The runtime's name for the instance's container. */
     public val container: String,
@@ -34,6 +36,7 @@ public data class ServiceStarted(
     public companion object {
         /** A builder of a `ServiceStarted` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(requestId: RequestId, instance: RunInstance, container: String, address: String): Builder = Builder(requestId, instance, container, address)
     }
 }

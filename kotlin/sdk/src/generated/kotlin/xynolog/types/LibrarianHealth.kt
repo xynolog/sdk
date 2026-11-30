@@ -1,6 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class, kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -13,6 +13,7 @@ public data class LibrarianHealth(
     @EncodeDefault
     public val status: LibrarianHealthStatus = LibrarianHealthStatus.Ok,
     /** The DID of the knowledge base it serves: the one its document names, which that knowledge base said it is before the Librarian reached its stores. */
+    @get:JvmExposeBoxed
     public val kb: KbDid,
     /** The two actors it runs, `matcher` and `gatherer`. */
     public val actors: kotlin.collections.List<LibrarianHealthActorsItem>,
@@ -28,6 +29,7 @@ public data class LibrarianHealth(
     public companion object {
         /** A builder of a `LibrarianHealth` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(kb: KbDid, actors: kotlin.collections.List<LibrarianHealthActorsItem>): Builder = Builder(kb, actors)
     }
 }

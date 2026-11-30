@@ -69,6 +69,7 @@ import xynolog.testing.FaultyTransport
 import xynolog.testing.REFUSE_UNSCRIPTED
 import xynolog.testing.Respond
 import xynolog.transport.Frame
+import xynolog.types.AccessToken
 import xynolog.types.ClaimOptions
 import xynolog.types.ConnectionState
 import xynolog.types.DiscoveredKB
@@ -496,7 +497,7 @@ private suspend fun renewal(given: JsonObject, bench: Bench): Subject {
     var renewals = 0
     val gateway = Recording()
     val client = bench.held(XynologClient(gateway, gateway, gateway, ClientTiming(), null, bench.context, bench.clock))
-    val kept = MemorySignIn(StoredSession(token(lifetime, 0), "a-refresh-token", SCRIPT_CLIENT_ID, "$ISSUER/token", null, null))
+    val kept = MemorySignIn(StoredSession(AccessToken(token(lifetime, 0)), "a-refresh-token", SCRIPT_CLIENT_ID, "$ISSUER/token", null, null))
     val renew: suspend (String?) -> String? = {
         renewals += 1
         token(lifetime, renewals)

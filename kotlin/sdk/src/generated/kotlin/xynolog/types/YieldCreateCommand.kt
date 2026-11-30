@@ -29,6 +29,7 @@ public data class YieldCreateCommand(
     public val storageUri: String,
     public val contentChecksum: String,
     public val byteSize: Long,
+    @get:JvmExposeBoxed
     public val format: ContentFormat,
     public val language: String? = null,
     public val entityTypes: kotlin.collections.List<String>? = null,
@@ -77,6 +78,7 @@ public data class YieldCreateCommand(
     public companion object {
         /** A builder of a `YieldCreateCommand` that states these, and what its setters add. */
         @JvmStatic
+        @JvmExposeBoxed
         public fun builder(name: String, storageUri: String, contentChecksum: String, byteSize: Long, format: ContentFormat): Builder = Builder(name, storageUri, contentChecksum, byteSize, format)
     }
 }
