@@ -1,3 +1,8 @@
+(library
+ (name served_body)
+ (modules served_body)
+ (libraries eio cstruct))
+
 (test
  (name substrate)
  (modules substrate)
@@ -31,7 +36,7 @@
 (test
  (name session_renewal)
  (modules session_renewal)
- (libraries protocol_cases xynolog eio_main eio.mock mtime base64 yojson alcotest))
+ (libraries protocol_cases xynolog eio.mock mtime base64 yojson alcotest))
 
 (test
  (name worker_filters)
@@ -44,8 +49,8 @@
  (libraries
   protocol_cases
   xynolog
-  eio_main
   eio.mock
+  ptime
   uri
   base64
   yojson
@@ -57,22 +62,22 @@
 (test
  (name surface_behavior)
  (modules surface_behavior surface_dispatch)
- (libraries protocol_cases xynolog eio_main yojson alcotest))
+ (libraries protocol_cases xynolog served_body eio.mock yojson alcotest))
 
 (test
  (name registry_behavior)
  (modules registry_behavior)
- (libraries protocol_cases xynolog eio_main eio.mock mtime yojson base64 cstruct alcotest))
+ (libraries protocol_cases xynolog served_body eio.mock mtime yojson base64 alcotest))
 
 (test
  (name state_behavior)
  (modules state_behavior)
- (libraries protocol_cases xynolog eio_main eio.mock mtime yojson alcotest))
+ (libraries protocol_cases xynolog served_body eio.mock mtime yojson alcotest))
 
 (test
  (name helper_behavior)
  (modules helper_behavior annotation_id)
- (libraries protocol_cases xynolog eio_main eio.mock yojson alcotest base64 digestif zarith))
+ (libraries protocol_cases xynolog served_body eio.mock yojson alcotest base64 digestif zarith))
 
 (rule
  (target annotation_id.ml)
@@ -82,7 +87,7 @@
 (test
  (name completion_behavior)
  (modules completion_behavior)
- (libraries protocol_cases xynolog eio_main eio.mock yojson alcotest mtime uri))
+ (libraries protocol_cases xynolog eio.mock yojson alcotest mtime uri))
 
 (test
  (name closure_behavior)

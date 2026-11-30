@@ -48,11 +48,15 @@ export const schema = {
           enum: ['failed'],
         },
         error: {
-          $comment: "The failure: the SDK's own error, which no schema states.",
+          'x-xynolog-sdkError': true,
+          description: "The failure: the SDK's own error.",
         },
       },
       required: ['status', 'error'],
       additionalProperties: false,
     },
   ],
+  discriminator: {
+    propertyName: 'status',
+  },
 } as const;

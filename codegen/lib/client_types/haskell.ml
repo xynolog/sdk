@@ -6,11 +6,10 @@
 
    Haskell's own choices are this writer's rules: a scalar's type, a record's
    field names (the type's name, then the member's), an open list's items as
-   the record's one type variable, a member that names a union of branches
-   as the type variable each operation instantiates at its own branch, the
-   refused frame a report names as Xynolog.Types' FrameRefusal, and the
-   upload's events named UploadEvent, which leaves UploadProgress to be one of
-   them. *)
+   the record's one type variable, each type parameter as a type variable
+   named in lower case, the refused frame a report names as Xynolog.Types'
+   FrameRefusal, and the upload's events named UploadEvent, which leaves
+   UploadProgress to be one of them. *)
 
 module H = Haskell_syntax
 open Model
@@ -39,7 +38,7 @@ let found ~shape name =
 let adapter ~whole name =
   let rec held member = function
     | Scalar t -> Ok (Schema.Schema { Schema.empty with type_ = Some [ t ] })
-    | Named { name = n; union = false } ->
+    | Named n ->
         Ok
           (Schema.Schema
              {
@@ -52,7 +51,7 @@ let adapter ~whole name =
         Ok
           (Schema.Schema
              { Schema.empty with type_ = Some [ Array ]; items = Some items })
-    | Binary | Word _ | Named { union = true; _ } | Parameter _ | Inline _ ->
+    | Binary | Word _ | Parameter _ | Inline _ ->
         Error
           [ refusal name (member ^ " is no scalar, type, or list of either") ]
   in
@@ -201,7 +200,7 @@ let record_module ~shape name =
   in
   let rec type_of = function
     | Scalar t -> scalar name t
-    | Named { name = n; _ } -> Ok (H.T_name n)
+    | Named n -> Ok (H.T_name n)
     | Parameter p -> Ok (H.T_name (String.uncapitalize_ascii p))
     | List held -> Result.map (fun t -> H.T_list t) (type_of held)
     | _ ->
@@ -233,7 +232,7 @@ let record_module ~shape name =
       | vs -> H.T_apply (name, List.map (fun v -> H.T_name v) vs))
   in
   let rec names = function
-    | Named { name = n; _ } -> [ n ]
+    | Named n -> [ n ]
     | List held -> names held
     | _ -> []
   in
@@ -313,14 +312,13 @@ let report ~shape ~holds ~native ~prefix name =
     | Union { tag; branches } -> Ok (tag, branches)
     | _ -> Error [ refusal name "is no union" ]
   in
-  let completion = "completion" in
   let stated branch (m : member) :
       (H.type_ * (H.expr -> H.expr), Decode.error list) result =
     let plain t = Ok (t, fun v -> v) in
     match m.held with
     | Scalar t -> Result.bind (scalar name t) plain
-    | Named { name = _; union = true } -> plain (H.T_name completion)
-    | Named { name = n; union = false } -> plain (H.T_name n)
+    | Parameter p -> plain (H.T_name (String.uncapitalize_ascii p))
+    | Named n -> plain (H.T_name n)
     | Inline refused -> (
         let encoded =
           List.map
@@ -373,22 +371,25 @@ let report ~shape ~holds ~native ~prefix name =
            Ok (word, prefix ^ String.capitalize_ascii word, members, fields))
          branches)
   in
-  let generic =
-    List.exists
-      (fun (_, _, _, fields) ->
-        List.exists (fun (t, _) -> t = H.T_name completion) fields)
-      rows
+  let params =
+    List.sort_uniq String.compare
+      (List.concat_map
+         (fun (_, members) ->
+           List.filter_map
+             (fun (m : member) ->
+               match m.held with
+               | Parameter p -> Some (String.uncapitalize_ascii p)
+               | _ -> None)
+             members)
+         branches)
   in
-  let params = if generic then [ completion ] else [] in
   let value i = Printf.sprintf "value%d" i in
   let named =
     List.concat_map
       (fun (_, members) ->
         List.filter_map
           (fun (m : member) ->
-            match m.held with
-            | Named { name = n; union = false } -> Some n
-            | _ -> None)
+            match m.held with Named n -> Some n | _ -> None)
           members)
       branches
   in

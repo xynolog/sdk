@@ -15,8 +15,9 @@ let schema : Yojson.Safe.t =
            the job's that was refused, and last its completion. A failure the \
            queue will not try again is no event: the delegation ends with it, \
            as an error (contract/JOBS.md). Each operation that delegates \
-           completes with its own verb's completion, a branch of \
+           completes with its own verb's completion, a C, a branch of \
            JobCompleteCommand." );
+      ("x-xynolog-typeParameters", `List [ `String "C" ]);
       ( "oneOf",
         `List
           [
@@ -187,6 +188,11 @@ let schema : Yojson.Safe.t =
                               `String
                                 "https://xynolog.org/protocol/JobCompleteCommand.json"
                             );
+                            ("x-xynolog-typeParameter", `String "C");
+                            ( "description",
+                              `String
+                                "The completion, a C: the delegating verb's \
+                                 own branch of JobCompleteCommand." );
                           ] );
                     ] );
                 ("required", `List [ `String "kind"; `String "data" ]);

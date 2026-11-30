@@ -10240,7 +10240,7 @@ let table : t =
                    ({
                       member = "DiscoveryAbsentReason";
                       kind = "type";
-                      named = Some [ ("haskell", "DiscoveryAbsentCode") ];
+                      named = None;
                       fields_named = None;
                       fields = None;
                     }
@@ -10250,7 +10250,7 @@ let table : t =
                    ({
                       member = "DiscoveryRead";
                       kind = "type";
-                      named = Some [ ("typescript", "DiscoveryReadResult") ];
+                      named = None;
                       fields_named = None;
                       fields = None;
                     }
@@ -10268,7 +10268,7 @@ let table : t =
                   : modules_item_members_item);
                 (Type
                    ({
-                      member = "Absent";
+                      member = "DiscoveryAbsent";
                       kind = "type";
                       named = None;
                       fields_named = None;
@@ -10278,7 +10278,7 @@ let table : t =
                   : modules_item_members_item);
                 (Type
                    ({
-                      member = "Managed";
+                      member = "DiscoveryManaged";
                       kind = "type";
                       named = None;
                       fields_named = None;
@@ -10288,7 +10288,7 @@ let table : t =
                   : modules_item_members_item);
                 (Type
                    ({
-                      member = "Unchanged";
+                      member = "DiscoveryUnchanged";
                       kind = "type";
                       named = None;
                       fields_named = None;

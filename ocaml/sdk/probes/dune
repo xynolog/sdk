@@ -1,8 +1,8 @@
 (test
  (name transport)
  (modules transport)
- (libraries xynolog eio_main eio.mock cohttp-eio tls-eio mirage-crypto-rng.unix
-  x509 uri mtime ptime cstruct domain-name alcotest)
+ (libraries xynolog served_body eio_main eio.mock cohttp-eio tls-eio
+  mirage-crypto-rng.unix x509 uri mtime ptime cstruct domain-name alcotest)
  (deps peer-cert.pem peer-key.pem))
 
 ; The certificate expires two days after the rule runs, so no cache may keep it.

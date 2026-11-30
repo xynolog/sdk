@@ -213,10 +213,13 @@ let keywords =
     ("$defs", Said);
     ("x-xynolog-codes", Shape);
     (* A client type's type parameters, and a member that holds one: a type
-       its caller decides, which only the client types each SDK writes by
-       hand state ([Definitions.hand_written_client_types]). *)
+       its caller decides; the SDK's own error; and bytes read once as they
+       arrive, each SDK's own read-once stream. Only the client types each SDK
+       writes by hand state them ([Definitions.hand_written_client_types]). *)
     ("x-xynolog-typeParameters", Said);
     ("x-xynolog-typeParameter", Said);
+    ("x-xynolog-sdkError", Said);
+    ("x-xynolog-stream", Said);
   ]
 
 (* A keyword that constrains nothing, so a schema of these alone, as
