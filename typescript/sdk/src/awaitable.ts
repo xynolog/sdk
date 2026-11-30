@@ -23,13 +23,12 @@
 import { Observable, EmptyError, firstValueFrom, lastValueFrom } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import type {
-  FrameRefusal,
+  CacheState,
+  JobEvent,
   ResourceId,
   UploadProgress,
   components,
-  records,
 } from '@xynolog/core';
-import type { CacheState } from './cache';
 
 /**
  * Bounded Observable stream — emits zero-or-more progress values, then a
@@ -251,39 +250,6 @@ export type JobCompletion = components['schemas']['JobCompleteCommand'];
 export type MarkJobCompletion = components['schemas']['MarkJobCompleteCommand'];
 export type YieldJobCompletion =
   components['schemas']['YieldJobCompleteCommand'];
-
-/**
- * One event of a delegated job. The first is `created`: the queue's answer
- * to the job's creation, whose `jobId` names the job to `job.cancel` and
- * `job.status`. `progress` events come while the worker runs, and the last
- * event is `complete`, carrying the job's completion.
- *
- * `failed` is a failure the queue will try again: the job is not over, a
- * fresh attempt follows, and the stream stays open. Render it as a setback,
- * not an ending. A failure that is final is not an event: it errors the
- * stream.
- *
- * `refused` is a frame of a job's progress, completion or failure that was
- * refused, by its transport or as its channel's: its channel, and the member
- * and reason of its fault. It names no job, so it may be this job's or
- * another's, and it is no word of the job: the stream goes on, and its
- * silence goes on being counted. It comes only after `created`.
- */
-export type JobEvent<C extends JobCompletion = JobCompletion> =
-  | {
-      kind: Kind<'created'>;
-      data: components['schemas']['JobCreatedResult']['response'];
-    }
-  | { kind: Kind<'progress'>; data: components['schemas']['JobProgress'] }
-  | { kind: Kind<'failed'>; data: components['schemas']['JobFailCommand'] }
-  | {
-      kind: Kind<'refused'>;
-      data: Pick<FrameRefusal, 'channel' | 'member' | 'reason'>;
-    }
-  | { kind: Kind<'complete'>; data: C };
-
-/** The one of Protocol's `JobEventKind` an event is. */
-type Kind<K extends records['JobEventKind']> = K;
 
 /** The completion a delegated job's last event carries. */
 function completionOf<C extends JobCompletion>(

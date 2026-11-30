@@ -7101,8 +7101,8 @@ export interface components {
 }
 
 /**
- * The records Protocol states in its tables and the client types, which no wire
- * message carries, and what only they reach.
+ * The records Protocol states in its tables and the client types that are JSON,
+ * which no wire message carries, and what only they reach.
  */
 export interface records {
   /**
@@ -7668,6 +7668,16 @@ export interface records {
      */
     unitCursors?: { [key: string]: components['schemas']['UnitCursor'] };
   };
+  /**
+   * What a delegation reports as its job goes, told apart by `kind`,
+   * JobEventKind's: the queue's naming of the job first, then its progress,
+   * each failure the queue will try again, and each frame of the job's that was
+   * refused, and last its completion. A failure the queue will not try again is
+   * no event: the delegation ends with it, as an error (contract/JOBS.md). Each
+   * operation that delegates completes with its own verb's completion, a C, a
+   * branch of JobCompleteCommand.
+   */
+  JobEvent: JobEvent<components['schemas']['JobCompleteCommand']>;
   /**
    * What a delegation's event reports of its job (contract/JOBS.md): created,
    * the queue's naming of the job; progress; failed, a failure the queue will
@@ -8778,6 +8788,22 @@ export type Delivered<P> = {
 };
 
 /**
+ * What a delegation reports as its job goes, told apart by `kind`,
+ * JobEventKind's: the queue's naming of the job first, then its progress, each
+ * failure the queue will try again, and each frame of the job's that was
+ * refused, and last its completion. A failure the queue will not try again is
+ * no event: the delegation ends with it, as an error (contract/JOBS.md). Each
+ * operation that delegates completes with its own verb's completion, a C, a
+ * branch of JobCompleteCommand.
+ */
+export type JobEvent<C extends components['schemas']['JobCompleteCommand']> =
+  | JobEventCreated
+  | JobEventProgress
+  | JobEventFailed
+  | JobEventRefused
+  | JobEventComplete<C>;
+
+/**
  * A search pipeline's state: the results of the last query answered, and
  * whether a query is still on its way. What a result is, R, is the search's
  * source's.
@@ -8787,6 +8813,101 @@ export type SearchState<R> = {
   results: R[];
   /** Whether a query is on its way. */
   isSearching: boolean;
+};
+
+/**
+ * Bytes read once, in order, as they arrive, released by whoever holds them.
+ */
+export type ByteStream = ReadableStream<Uint8Array>;
+
+/**
+ * Where a live query's key stands, told apart by `status`, CacheStatus's
+ * (contract/CACHE-SEMANTICS.md): pending, with no value yet; ready, with its
+ * value, a V; or failed, with the SDK's error. A V is what the query holds, the
+ * cache's.
+ */
+export type CacheState<V> =
+  CacheStatePending | CacheStateReady<V> | CacheStateFailed;
+
+/**
+ * A resource's bytes as the content transport answers them, read as they
+ * arrive, with the media type it answered with.
+ */
+export type ResourceRepresentationStream = {
+  /** The bytes, in order, as they arrive: read once. */
+  stream: ByteStream;
+  /** The media type the content transport answered with. */
+  contentType: string;
+};
+
+/** The queue took the job. */
+export type JobEventCreated = {
+  kind: 'created';
+  data: components['schemas']['JobCreatedResultResponse'];
+};
+
+/** The job's progress. */
+export type JobEventProgress = {
+  kind: 'progress';
+  data: components['schemas']['JobProgress'];
+};
+
+/**
+ * The job failed, and the queue will try it again: its job:fail says
+ * `willRetry`. Any other failure ends the delegation instead, as job.failed
+ * (contract/JOBS.md).
+ */
+export type JobEventFailed = {
+  kind: 'failed';
+  data: components['schemas']['JobFailCommand'];
+};
+
+/**
+ * A frame of the job's was refused: its channel, the member at fault, and why.
+ */
+export type JobEventRefused = {
+  kind: 'refused';
+  data: JobEventRefusedData;
+};
+
+export type JobEventRefusedData = {
+  /** The channel the frame came on. */
+  channel: string;
+  /** The member at fault, named by its way from the frame. */
+  member: string;
+  /** Why it is at fault. */
+  reason: records['FrameRefusalReason'];
+};
+
+/** The job completed. */
+export type JobEventComplete<
+  C extends components['schemas']['JobCompleteCommand'],
+> = {
+  kind: 'complete';
+  /**
+   * The completion, a C: the delegating verb's own branch of
+   * JobCompleteCommand.
+   */
+  data: C;
+};
+
+/** No value yet. */
+export type CacheStatePending = {
+  status: 'pending';
+};
+
+/** The key holds a value. */
+export type CacheStateReady<V> = {
+  status: 'ready';
+  /** The value the key holds. */
+  value: V;
+};
+
+/** The key holds no value, and its fetch failed. */
+export type CacheStateFailed = {
+  status: 'failed';
+  /** The failure: the SDK's own error. */
+  error: Error;
 };
 
 /** A resource's event stream: a directory of event files. */

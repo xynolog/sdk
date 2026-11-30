@@ -19,8 +19,8 @@ import {
   isReady,
   type Cache,
   type CachePersister,
-  type CacheState,
 } from '../cache';
+import type { CacheState } from '@xynolog/core';
 
 /**
  * Collector projection for sequence assertions: pending → undefined,

@@ -6,7 +6,7 @@
 
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ConnectionState, components } from '@xynolog/core';
-import type { CacheState } from '../cache';
+import type { CacheState } from '@xynolog/core';
 
 type Schemas = components['schemas'];
 
