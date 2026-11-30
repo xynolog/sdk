@@ -47,7 +47,7 @@ func (n *JobNamespace) Fail(ctx context.Context) iter.Seq2[api.Delivered[api.Job
 
 // Status is a job's status, as the queue holds it.
 func (n *JobNamespace) Status(ctx context.Context, jobID api.JobId) (api.JobStatusResponse, error) {
-	status, err := ask(ctx, n.links, bus.JobStatusRequested, api.JobStatusRequest{JobId: jobID})
+	status, err := Request(ctx, n.links.wire, bus.JobStatusRequested, api.JobStatusRequest{JobId: jobID})
 	return status.Response, err
 }
 
@@ -103,7 +103,7 @@ func (n *JobNamespace) PollUntilComplete(ctx context.Context, jobID api.JobId, o
 // accepted, not stopped. False is a job the queue does not know, or one
 // already over.
 func (n *JobNamespace) Cancel(ctx context.Context, jobID api.JobId) (bool, error) {
-	answer, err := ask(ctx, n.links, bus.JobCancelRequested, api.JobCancelRequest{JobId: jobID})
+	answer, err := Request(ctx, n.links.wire, bus.JobCancelRequested, api.JobCancelRequest{JobId: jobID})
 	return answer.Response.Cancelled, err
 }
 

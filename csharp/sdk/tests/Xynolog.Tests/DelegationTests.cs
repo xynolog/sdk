@@ -12,8 +12,8 @@ public sealed partial class TransportTests
 {
     private static readonly JobId DelegatedJob = JobId.Parse("job-1");
     private static readonly ResourceId DelegatedResource = ResourceId.Parse("res-1");
-    private static readonly TimeSpan JobSilence = TimeSpan.FromMilliseconds(Timings.JobSilenceMs);
-    private static readonly TimeSpan JobPoll = TimeSpan.FromMilliseconds(Timings.JobStatusPollMs);
+    private static readonly TimeSpan JobSilence = TimeSpan.FromMilliseconds(new ClientTiming().JobSilenceMs);
+    private static readonly TimeSpan JobPoll = TimeSpan.FromMilliseconds(new ClientTiming().JobStatusPollMs);
 
     [Theory]
     [InlineData("mark")]
@@ -22,7 +22,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var row = SurfaceMethod(space, "delegate");
@@ -100,7 +100,7 @@ public sealed partial class TransportTests
         using var server = new Handler();
         using var http = new HttpClient(server);
         var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var following = client.Yield.Delegate(GenerationParameters()).CompleteAsync(deadline.Token);
@@ -153,7 +153,7 @@ public sealed partial class TransportTests
         using var server = new Handler();
         using var http = new HttpClient(server);
         var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         await using var reader = client.Mark.Delegate(DelegatedResource, Highlighting()).GetAsyncEnumerator(deadline.Token);
@@ -187,7 +187,7 @@ public sealed partial class TransportTests
         using var server = new Handler();
         using var http = new HttpClient(server);
         var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var stall = TimeSpan.FromMilliseconds(500);
@@ -221,7 +221,7 @@ public sealed partial class TransportTests
         using var server = new Handler();
         using var http = new HttpClient(server);
         var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         await using var reader = client.Mark.Delegate(DelegatedResource, Highlighting()).GetAsyncEnumerator(deadline.Token);
@@ -251,7 +251,7 @@ public sealed partial class TransportTests
         using var server = new Handler();
         using var http = new HttpClient(server);
         var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var delegation = client.Mark.Delegate(DelegatedResource, Highlighting());
@@ -285,7 +285,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         server.Answer = sent =>
@@ -322,7 +322,7 @@ public sealed partial class TransportTests
         using var server = new Handler();
         using var http = new HttpClient(server);
         var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         await using var reader = client.Mark.Delegate(DelegatedResource, Highlighting()).GetAsyncEnumerator(deadline.Token);
@@ -353,7 +353,7 @@ public sealed partial class TransportTests
         using var server = new Handler();
         using var http = new HttpClient(server);
         var clock = new TestClock();
-        using var client = new XynologClient("http://unit.test", "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var silence = TimeSpan.FromMilliseconds(Timings.DelegateSilenceMs);

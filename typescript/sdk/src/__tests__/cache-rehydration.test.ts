@@ -20,7 +20,12 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { map, firstValueFrom, filter, take } from 'rxjs';
-import { EventBus, resourceId as makeResourceId } from '@xynolog/core';
+import {
+  EventBus,
+  resourceId as makeResourceId,
+  Bus,
+  DEFAULT_CLIENT_TIMING,
+} from '@xynolog/core';
 import type {
   IContentTransport,
   ITransport,
@@ -79,12 +84,17 @@ describe('BrowseNamespace cache rehydration (B17)', () => {
     const emit = vi.fn<
       (channel: string, ...rest: unknown[]) => Promise<number>
     >(async () => 1);
+    const browseTransport = inertTransport(emit);
     const browse = new BrowseNamespace(
-      inertTransport(emit),
+      browseTransport,
+      new Bus(browseTransport, {
+        ...DEFAULT_CLIENT_TIMING,
+        busRequestTimeoutMs: 50,
+      }),
       new EventBus(),
       {} as unknown as IContentTransport,
       {
-        timing: { busRequestTimeoutMs: 50 },
+        timing: { ...DEFAULT_CLIENT_TIMING, busRequestTimeoutMs: 50 },
         cachePersistence: { storage, ...KEPT_FOR },
       },
     );
@@ -115,12 +125,17 @@ describe('BrowseNamespace cache rehydration (B17)', () => {
 
   it('persists what it fetches: a later construction rehydrates it', async () => {
     const storage = new TestStorage();
+    const firstTransport = inertTransport(async () => 1);
     const first = new BrowseNamespace(
-      inertTransport(async () => 1),
+      firstTransport,
+      new Bus(firstTransport, {
+        ...DEFAULT_CLIENT_TIMING,
+        busRequestTimeoutMs: 50,
+      }),
       new EventBus(),
       {} as unknown as IContentTransport,
       {
-        timing: { busRequestTimeoutMs: 50 },
+        timing: { ...DEFAULT_CLIENT_TIMING, busRequestTimeoutMs: 50 },
         cachePersistence: { storage, ...KEPT_FOR },
       },
     );
@@ -131,12 +146,17 @@ describe('BrowseNamespace cache rehydration (B17)', () => {
     first.dispose();
 
     const emit = vi.fn(async () => 1);
+    const secondTransport = inertTransport(emit);
     const second = new BrowseNamespace(
-      inertTransport(emit),
+      secondTransport,
+      new Bus(secondTransport, {
+        ...DEFAULT_CLIENT_TIMING,
+        busRequestTimeoutMs: 50,
+      }),
       new EventBus(),
       {} as unknown as IContentTransport,
       {
-        timing: { busRequestTimeoutMs: 50 },
+        timing: { ...DEFAULT_CLIENT_TIMING, busRequestTimeoutMs: 50 },
         cachePersistence: { storage, ...KEPT_FOR },
       },
     );
@@ -171,11 +191,16 @@ describe('BrowseNamespace cache rehydration (B17)', () => {
     const emit = vi.fn<
       (channel: string, ...rest: unknown[]) => Promise<number>
     >(async () => 1);
+    const browseTransport = inertTransport(emit);
     const browse = new BrowseNamespace(
-      inertTransport(emit),
+      browseTransport,
+      new Bus(browseTransport, {
+        ...DEFAULT_CLIENT_TIMING,
+        busRequestTimeoutMs: 50,
+      }),
       new EventBus(),
       {} as unknown as IContentTransport,
-      { timing: { busRequestTimeoutMs: 50 } },
+      { timing: { ...DEFAULT_CLIENT_TIMING, busRequestTimeoutMs: 50 } },
     );
     browse.resource(HELD);
     write(browse, String(HELD), mockResource(HELD, { name: 'Held' }));

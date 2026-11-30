@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import xynolog.ClientTiming
 import xynolog.channels.CHANNEL_NAMES
 import xynolog.channels.Channel
 import xynolog.channels.Channels
@@ -135,7 +136,7 @@ class BusTest {
     @Test
     fun anEmitSendsThePayloadAsTheWireCarriesIt() = runBlocking {
         val wire = Wire(emptySet())
-        val reached = Bus(wire).emit(Channels.FRAME_ADD_ENTITY_TYPE, added("Person"), scope = ONE, correlationId = "c-1")
+        val reached = Bus(wire, ClientTiming()).emit(Channels.FRAME_ADD_ENTITY_TYPE, added("Person"), scope = ONE, correlationId = "c-1")
         assertEquals(1L, reached)
         assertEquals(listOf(Emitted("frame:add-entity-type", json("""{"tag":"Person"}"""), ONE, "c-1")), wire.emitted)
     }
@@ -143,7 +144,7 @@ class BusTest {
     @Test
     fun aFrameIsGivenDecodedWithWhoEmittedItAndItsTrace() = runBlocking {
         val wire = Wire(emptySet())
-        val frames = Bus(wire).frames(Channels.FRAME_ADD_ENTITY_TYPE)
+        val frames = Bus(wire, ClientTiming()).frames(Channels.FRAME_ADD_ENTITY_TYPE)
         val trace = TraceCarrier("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
         wire.deliver(Frame("frame:add-entity-type", json("""{"tag":"Person","_userId":"$ALICE","$TRACE_FIELD":{"traceparent":"${trace.traceparent}"}}"""), "c-1", null, trace))
         val heard = withTimeout(5_000) { frames.first() }
@@ -161,7 +162,7 @@ class BusTest {
     @Test
     fun aStampItsPayloadDoesNotDeclareIsLeftOutBeforeItIsRead() = runBlocking {
         val wire = Wire(emptySet())
-        val frames = Bus(wire).frames(Channels.PANEL_CLOSE)
+        val frames = Bus(wire, ClientTiming()).frames(Channels.PANEL_CLOSE)
         wire.deliver(Frame("panel:close", json("""{"_userId":"$ALICE","$TRACE_FIELD":{"traceparent":"00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"}}""")))
         val delivered = withTimeout(5_000) { frames.first() }.delivered()
         assertEquals(EmptyObject, delivered.payload)
@@ -171,7 +172,7 @@ class BusTest {
     @Test
     fun aFrameThatIsNotTheChannelsIsToldTheReaderInItsPlaceAndTheNextFollows() = runBlocking {
         val wire = Wire(emptySet())
-        val frames = Bus(wire).frames(Channels.FRAME_ADD_ENTITY_TYPE)
+        val frames = Bus(wire, ClientTiming()).frames(Channels.FRAME_ADD_ENTITY_TYPE)
         val lacking = json("""{"_userId":"$ALICE"}""")
         val malformed = json("""{"tag":{"not":"a tag"}}""")
         wire.deliver(Frame("frame:add-entity-type", lacking))
@@ -189,7 +190,7 @@ class BusTest {
     @Test
     fun aFrameTheTransportRefusedIsToldTheReaderOfItsChannelAndScopeAsItCame() = runBlocking {
         val wire = Wire(emptySet())
-        val frames = Bus(wire).frames(Channels.JOB_STARTED, ONE)
+        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_STARTED, ONE)
         fun refused(resource: ResourceId) = Refused(FrameRefusal(channel = "job:started", member = "correlationId", reason = FrameRefusalReason.Malformed, payload = json("{}"), scope = resource))
         wire.deliver(refused(TWO))
         wire.deliver(refused(ONE))
@@ -314,7 +315,7 @@ class BusTest {
     @Test
     fun aFrameThatLacksAMemberDeepInsideItIsRefusedByTheWayToIt() = runBlocking {
         val wire = Wire(emptySet())
-        val frames = Bus(wire).frames(Channels.JOB_STARTED, ONE)
+        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_STARTED, ONE)
         val unsequenced = json(
             """{"id":"e-1","type":"job:started","timestamp":"2026-10-29T00:00:00Z","userId":"$ALICE","resourceId":"${ONE.value}","version":1,"payload":{},"metadata":{}}""",
         )
@@ -325,7 +326,7 @@ class BusTest {
     @Test
     fun aScopedChannelIsReadForOneResourceAndHoldsItsScopeWhileItIsRead() = runBlocking {
         val wire = Wire(emptySet())
-        val frames = Bus(wire).frames(Channels.JOB_STARTED, ONE)
+        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_STARTED, ONE)
         assertEquals(1, wire.holds[ONE])
         fun stored(resource: ResourceId) = json(
             """{"id":"e-1","type":"job:started","timestamp":"2026-10-29T00:00:00Z","userId":"$ALICE","resourceId":"${resource.value}","version":1,"payload":{},"metadata":{"sequenceNumber":1}}""",
@@ -342,7 +343,7 @@ class BusTest {
     @Test
     fun closingAReadEndsItAndLetsGoOfItsScope() = runBlocking {
         val wire = Wire(emptySet())
-        val frames = Bus(wire).frames(Channels.JOB_STARTED, ONE)
+        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_STARTED, ONE)
         frames.close()
         assertEquals(0, wire.holds[ONE])
         assertEquals(emptyList<Heard<*>>(), withTimeout(5_000) { frames.toList() })
@@ -352,7 +353,7 @@ class BusTest {
     fun aTypedRequestGivesItsOperationsResult() = runBlocking {
         val wire = Wire(replyChannelsFor(ADD).toSet())
         wire.answer = { sent -> wire.deliver(Frame("frame:entity-type-add-ok", json("{}"), sent.correlationId)) }
-        assertEquals(EmptyObject, Bus(wire).request(ADD, added("Person"), timeoutMs = 5_000))
+        assertEquals(EmptyObject, Bus(wire, ClientTiming()).request(ADD, added("Person"), timeoutMs = 5_000))
         assertEquals("frame:add-entity-type", wire.emitted.single().channel)
         assertEquals(json("""{"tag":"Person"}"""), wire.emitted.single().payload)
     }
@@ -361,7 +362,7 @@ class BusTest {
     fun aFailureReplyIsTheRequestsError() = runBlocking {
         val wire = Wire(replyChannelsFor(ADD).toSet())
         wire.answer = { sent -> wire.deliver(Frame("frame:entity-type-add-failed", json("""{"message":"no such thing"}"""), sent.correlationId)) }
-        val error = assertThrows(BusRequestError::class.java) { runBlocking { Bus(wire).request(ADD, added("Person"), timeoutMs = 5_000) } }
+        val error = assertThrows(BusRequestError::class.java) { runBlocking { Bus(wire, ClientTiming()).request(ADD, added("Person"), timeoutMs = 5_000) } }
         assertEquals("no such thing", error.message)
     }
 
@@ -369,7 +370,7 @@ class BusTest {
     fun aFailureWhoseCodeTheWireDoesNotListIsRejectedInItsOwnWords() = runBlocking {
         val wire = Wire(replyChannelsFor(ADD).toSet())
         wire.answer = { sent -> wire.deliver(Frame("frame:entity-type-add-failed", json("""{"message":"a code from a later peer","code":"not-a-code-yet"}"""), sent.correlationId)) }
-        val error = assertThrows(BusRequestError::class.java) { runBlocking { Bus(wire).request(ADD, added("Person"), timeoutMs = 5_000) } }
+        val error = assertThrows(BusRequestError::class.java) { runBlocking { Bus(wire, ClientTiming()).request(ADD, added("Person"), timeoutMs = 5_000) } }
         assertEquals(BusRequestErrorCode.Rejected, error.reason)
         assertEquals("a code from a later peer", error.message)
         // It fails with the failure as read: the code the wire does not list is no part of it.
@@ -388,7 +389,7 @@ class BusTest {
         )) {
             val wire = Wire(replyChannelsFor(ADD).toSet())
             wire.answer = { sent -> wire.deliver(Frame("frame:entity-type-add-failed", json(failure), sent.correlationId)) }
-            val error = assertThrows(TransportError::class.java) { runBlocking { Bus(wire).request(ADD, added("Person"), timeoutMs = 5_000) } }
+            val error = assertThrows(TransportError::class.java) { runBlocking { Bus(wire, ClientTiming()).request(ADD, added("Person"), timeoutMs = 5_000) } }
             assertEquals(TransportErrorCode.Error, error.reason)
             assertEquals("a payload on frame:entity-type-add-failed is not that channel's: $said", error.message)
         }
@@ -398,7 +399,7 @@ class BusTest {
     fun aResultThatIsNotTheOperationsIsATransportFailure() = runBlocking {
         val wire = Wire(replyChannelsFor(ADD).toSet())
         wire.answer = { sent -> wire.deliver(Frame("frame:entity-type-add-ok", json("""{"unasked":true,"_userId":"$ALICE"}"""), sent.correlationId)) }
-        val error = assertThrows(TransportError::class.java) { runBlocking { Bus(wire).request(ADD, added("Person"), timeoutMs = 5_000) } }
+        val error = assertThrows(TransportError::class.java) { runBlocking { Bus(wire, ClientTiming()).request(ADD, added("Person"), timeoutMs = 5_000) } }
         assertEquals(TransportErrorCode.Error, error.reason)
         // What it says names the channel, and none of what the payload held.
         assertTrue(error.message.contains("frame:entity-type-add-ok"), error.message)
@@ -413,16 +414,26 @@ class BusTest {
         }
         // Long before the request's own timeout.
         val error = assertThrows(TransportError::class.java) {
-            runBlocking { withTimeout(5_000) { Bus(wire).request(ADD, added("Person"), timeoutMs = 60_000) } }
+            runBlocking { withTimeout(5_000) { Bus(wire, ClientTiming()).request(ADD, added("Person"), timeoutMs = 60_000) } }
         }
         assertEquals(TransportErrorCode.Error, error.reason)
         assertEquals("a frame on frame:entity-type-add-ok is not that channel's: its `addedByALaterGateway` is malformed", error.message)
     }
 
     @Test
+    fun aRequestThatStatesNoDeadlineWaitsTheBussOwn() = runBlocking {
+        val wire = Wire(replyChannelsFor(ADD).toSet())
+        val error = assertThrows(BusRequestError::class.java) {
+            runBlocking { withTimeout(5_000) { Bus(wire, ClientTiming(busRequestTimeoutMs = 200)).request(ADD, added("Person")) } }
+        }
+        assertEquals(BusRequestErrorCode.Timeout, error.reason)
+        assertEquals("Bus request timed out after 200ms on frame:entity-type-add-ok", error.message)
+    }
+
+    @Test
     fun aRequestWhoseRepliesCannotArriveIsRefusedAndSendsNothing() = runBlocking {
         val wire = Wire(emptySet())
-        val error = assertThrows(BusRequestError::class.java) { runBlocking { Bus(wire).request(ADD, added("Person"), timeoutMs = 5_000) } }
+        val error = assertThrows(BusRequestError::class.java) { runBlocking { Bus(wire, ClientTiming()).request(ADD, added("Person"), timeoutMs = 5_000) } }
         assertEquals(BusRequestErrorCode.Unsubscribed, error.reason)
         assertTrue(wire.emitted.isEmpty())
     }

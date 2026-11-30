@@ -2,14 +2,11 @@ import util from 'node:util';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { firstValueFrom } from 'rxjs';
 import {
-  EMIT_RETRY,
   EMIT_TIMEOUT_MS,
-  HTTP_REQUEST_TIMEOUT_MS,
-  RECONNECT_MS,
-  STREAM_OPEN_TIMEOUT_MS,
   annotationId,
   resourceId,
   type XynologError,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { createActorStateUnit, type ActorStateUnit } from '../actor-state-unit';
 import { assertStateUnitAxioms } from '@xynolog/core/testing/axioms';
@@ -49,6 +46,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['gather:requested', 'match:requested'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     stateUnit.start();
@@ -89,6 +87,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['gather:requested'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const told: { code: string; message: string }[] = [];
     stateUnit.errors$.subscribe((error) =>
@@ -149,6 +148,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     stateUnit.start();
@@ -187,6 +187,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await stateUnit.emit('beckon:hover', { annotationId: annotationId('a-1') });
@@ -225,6 +226,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await stateUnit.emit('beckon:hover', { annotationId: annotationId('a-1') });
@@ -262,6 +264,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const rejects = expect(
@@ -270,10 +273,13 @@ describe('createActorStateUnit', () => {
     await vi.advanceTimersByTimeAsync(EMIT_TIMEOUT_MS - 1);
     expect(mockFetch).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(
-      EMIT_RETRY.attempts * (EMIT_TIMEOUT_MS + EMIT_RETRY.maxDelayMs),
+      DEFAULT_TRANSPORT_TIMING.emitRetry.attempts *
+        (EMIT_TIMEOUT_MS + DEFAULT_TRANSPORT_TIMING.emitRetry.maxDelayMs),
     );
     await rejects;
-    expect(mockFetch).toHaveBeenCalledTimes(EMIT_RETRY.attempts);
+    expect(mockFetch).toHaveBeenCalledTimes(
+      DEFAULT_TRANSPORT_TIMING.emitRetry.attempts,
+    );
 
     vi.useRealTimers();
     stateUnit.dispose();
@@ -288,6 +294,7 @@ describe('createActorStateUnit', () => {
       token: 'tok',
       channels: [],
       timing: {
+        ...DEFAULT_TRANSPORT_TIMING,
         emitRetry: { attempts: 2, initialDelayMs: 1, maxDelayMs: 1 },
       },
     });
@@ -316,6 +323,7 @@ describe('createActorStateUnit', () => {
       token: 'tok',
       channels: [],
       timing: {
+        ...DEFAULT_TRANSPORT_TIMING,
         emitRetry: { attempts: 2, initialDelayMs: 1, maxDelayMs: 1 },
       },
     });
@@ -355,6 +363,7 @@ describe('createActorStateUnit', () => {
       token: 'tok',
       channels: [],
       timing: {
+        ...DEFAULT_TRANSPORT_TIMING,
         emitRetry: { attempts: 2, initialDelayMs: 1, maxDelayMs: 1 },
       },
     });
@@ -388,6 +397,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: () => '', // the shape `token$.getValue() ?? ''` produces
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     stateUnit.start();
@@ -410,6 +420,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: () => token,
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     stateUnit.start();
@@ -448,6 +459,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'expired-but-real-tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const seen401: XynologError[] = [];
     rejected.errors$.subscribe((e) => seen401.push(e));
@@ -466,6 +478,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'fine-tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const seen500: XynologError[] = [];
     erroring.errors$.subscribe((e) => seen500.push(e));
@@ -495,7 +508,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: () => token,
       channels: ['beckon:hover'],
-      timing: { reconnectMs: 5_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, reconnectMs: 5_000 },
     });
     let lastState = '';
     stateUnit.state$.subscribe((s) => {
@@ -536,7 +549,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'fine-tok',
       channels: ['beckon:hover'],
-      timing: { reconnectMs: 5_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, reconnectMs: 5_000 },
     });
     let lastState = '';
     stateUnit.state$.subscribe((s) => {
@@ -589,7 +602,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: () => token,
       channels: ['beckon:hover'],
-      timing: { reconnectMs: 5_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, reconnectMs: 5_000 },
       tokenRefresher: refresher,
     });
     let lastState = '';
@@ -632,7 +645,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'revoked-tok',
       channels: ['beckon:hover'],
-      timing: { reconnectMs: 5_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, reconnectMs: 5_000 },
       tokenRefresher: refresher,
     });
     let lastState = '';
@@ -667,7 +680,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: () => token,
       channels: ['beckon:hover'],
-      timing: { reconnectMs: 5_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, reconnectMs: 5_000 },
       tokenRefresher: refresher,
     });
     let lastState = '';
@@ -697,6 +710,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await expect(
@@ -720,6 +734,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await expect(
@@ -746,6 +761,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await expect(
@@ -767,6 +783,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await expect(
@@ -794,6 +811,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await expect(
@@ -820,6 +838,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await expect(
@@ -847,6 +866,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await expect(
@@ -873,6 +893,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await expect(
@@ -890,6 +911,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     await stateUnit.emit('beckon:hover', { annotationId: annotationId('a-1') });
@@ -914,6 +936,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const states: string[] = [];
@@ -940,6 +963,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const states: string[] = [];
@@ -958,7 +982,7 @@ describe('createActorStateUnit', () => {
     stateUnit.dispose();
   });
 
-  it('a connect the gateway accepts and never answers fails at STREAM_OPEN_TIMEOUT_MS, and the stream is opened again on the backoff', async () => {
+  it('a connect the gateway accepts and never answers fails at streamOpenTimeoutMs, and the stream is opened again on the backoff', async () => {
     // A gateway that takes the connection and says nothing. Unbounded, the
     // connect is waited on for as long as the process lives and the stream
     // never reconnects. The double never answers and, as fetch does, rejects
@@ -978,6 +1002,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const states: string[] = [];
     stateUnit.state$.subscribe((s) => states.push(s));
@@ -985,14 +1010,16 @@ describe('createActorStateUnit', () => {
     stateUnit.errors$.subscribe((e) => refusals.push(e));
 
     stateUnit.start();
-    await vi.advanceTimersByTimeAsync(STREAM_OPEN_TIMEOUT_MS - 1);
+    await vi.advanceTimersByTimeAsync(
+      DEFAULT_TRANSPORT_TIMING.streamOpenTimeoutMs - 1,
+    );
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(states).not.toContain('reconnecting');
 
     await vi.advanceTimersByTimeAsync(1);
     expect(states).toContain('reconnecting');
-    // The backoff's first wait is at most `RECONNECT_MS`.
-    await vi.advanceTimersByTimeAsync(RECONNECT_MS);
+    // The backoff's first wait is at most `reconnectMs`.
+    await vi.advanceTimersByTimeAsync(DEFAULT_TRANSPORT_TIMING.reconnectMs);
     expect(mockFetch).toHaveBeenCalledTimes(2);
     // A connect that got no answer is a state, not a refusal.
     expect(refusals).toEqual([]);
@@ -1008,12 +1035,15 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const states: string[] = [];
     stateUnit.state$.subscribe((s) => states.push(s));
 
     stateUnit.start();
-    await vi.advanceTimersByTimeAsync(2 * STREAM_OPEN_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(
+      2 * DEFAULT_TRANSPORT_TIMING.streamOpenTimeoutMs,
+    );
     expect(conn.aborted).toBe(false);
     expect(states[states.length - 1]).toBe('open');
     expect(mockFetch).toHaveBeenCalledTimes(1);
@@ -1035,6 +1065,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const refusals: Array<{ message: string }> = [];
     stateUnit.errors$.subscribe((e) => refusals.push(e));
@@ -1048,7 +1079,7 @@ describe('createActorStateUnit', () => {
     stateUnit.dispose();
   });
 
-  it('a refused connect whose body never ends is reported at HTTP_REQUEST_TIMEOUT_MS with no words, and the stream is opened again', async () => {
+  it('a refused connect whose body never ends is reported at httpRequestTimeoutMs with no words, and the stream is opened again', async () => {
     // The refusal's head arrives and its body never finishes. Unbounded, the
     // read is waited on for as long as the process lives: nothing is
     // reported and the stream never reconnects. The double's body, as
@@ -1077,6 +1108,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const states: string[] = [];
     stateUnit.state$.subscribe((s) => states.push(s));
@@ -1084,15 +1116,17 @@ describe('createActorStateUnit', () => {
     stateUnit.errors$.subscribe((e) => refusals.push(e));
 
     stateUnit.start();
-    await vi.advanceTimersByTimeAsync(HTTP_REQUEST_TIMEOUT_MS - 1);
+    await vi.advanceTimersByTimeAsync(
+      DEFAULT_TRANSPORT_TIMING.httpRequestTimeoutMs - 1,
+    );
     expect(refusals).toEqual([]);
 
     await vi.advanceTimersByTimeAsync(1);
     expect(refusals).toMatchObject([
       { message: 'SSE connect failed: 503', status: 503 },
     ]);
-    // The backoff's first wait is at most `RECONNECT_MS`.
-    await vi.advanceTimersByTimeAsync(RECONNECT_MS);
+    // The backoff's first wait is at most `reconnectMs`.
+    await vi.advanceTimersByTimeAsync(DEFAULT_TRANSPORT_TIMING.reconnectMs);
     expect(mockFetch).toHaveBeenCalledTimes(2);
     await vi.waitFor(() => expect(states[states.length - 1]).toBe('open'));
     expect(conn.aborted).toBe(false);
@@ -1114,6 +1148,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const results: unknown[] = [];
@@ -1155,6 +1190,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const results: unknown[] = [];
@@ -1209,6 +1245,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['job:claimed', 'job:claim-failed'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     expect(stateUnit.isSubscribed('job:claimed')).toBe(true);
@@ -1234,6 +1271,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const results: unknown[] = [];
@@ -1266,7 +1304,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
-      timing: { reconnectMs: 100 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, reconnectMs: 100 },
     });
 
     stateUnit.start();
@@ -1295,7 +1333,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
-      timing: { lazyRemoveMs: 150, lingerMs: 20 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, lazyRemoveMs: 150, lingerMs: 20 },
     });
 
     stateUnit.start();
@@ -1324,7 +1362,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
-      timing: { reconnectMs: 20 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, reconnectMs: 20 },
     });
     const states: string[] = [];
     const failures: XynologError[] = [];
@@ -1363,7 +1401,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
-      timing: { reconnectMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, reconnectMs: 10_000 },
     });
     const states: string[] = [];
     stateUnit.state$.subscribe((s) => states.push(s));
@@ -1402,7 +1440,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
-      timing: { reconnectMs: 100 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, reconnectMs: 100 },
     });
 
     stateUnit.start();
@@ -1425,6 +1463,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const states: string[] = [];
@@ -1455,7 +1494,7 @@ describe('createActorStateUnit', () => {
         channels: ['beckon:hover'],
         // Long enough that the retry timer doesn't fire during the wait;
         // we want to stay in `reconnecting`.
-        timing: { reconnectMs: 10_000 },
+        timing: { ...DEFAULT_TRANSPORT_TIMING, reconnectMs: 10_000 },
       });
 
       const states: string[] = [];
@@ -1495,7 +1534,7 @@ describe('createActorStateUnit', () => {
         channels: ['beckon:hover'],
         // Long, so the retry timer doesn't fire during the wait — we want to
         // sit in `reconnecting` long enough to cross the degraded threshold.
-        timing: { reconnectMs: 10_000 },
+        timing: { ...DEFAULT_TRANSPORT_TIMING, reconnectMs: 10_000 },
       });
 
       const states: string[] = [];
@@ -1549,6 +1588,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     stateUnit.start();
     stateUnit.stop();
@@ -1578,6 +1618,7 @@ describe('createActorStateUnit', () => {
       token: 'tok',
       channels: ['mark:added'],
       saveLastEventId: () => order.push('stash'),
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     stateUnit.stream('mark:added').subscribe(() => order.push('apply'));
 
@@ -1606,7 +1647,7 @@ describe('createActorStateUnit', () => {
     // A scope-change reconnect that aborted the live connection up front
     // (break-before-make) would open a gap in which an in-flight ephemeral
     // result is dropped. The old connection stays live until the new
-    // fetch resolves, then LINGERS for LINGER_MS (draining buffered replies)
+    // fetch resolves, then LINGERS for `lingerMs` (draining buffered replies)
     // before being aborted — and rapid connects converge to a single
     // live stream (the orphan-stream guarantee).
     const c1 = mockConn();
@@ -1614,6 +1655,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     stateUnit.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -1648,6 +1690,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const states: string[] = [];
     stateUnit.state$.subscribe((s) => states.push(s));
@@ -1680,6 +1723,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['browse:events-result'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const received: unknown[] = [];
     stateUnit.stream('browse:events-result').subscribe((p) => received.push(p));
@@ -1724,6 +1768,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['browse:resource-result'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const received: unknown[] = [];
     stateUnit
@@ -1769,6 +1814,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['browse:resource-result'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const received: unknown[] = [];
     stateUnit
@@ -1808,6 +1854,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['browse:resource-result'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     stateUnit.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -1832,6 +1879,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['mark:added'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const received: unknown[] = [];
     stateUnit.stream('mark:added').subscribe((p) => received.push(p));
@@ -1878,6 +1926,7 @@ describe('createActorStateUnit', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['mark:added'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const received: unknown[] = [];
     stateUnit.stream('mark:added').subscribe((p) => received.push(p));
@@ -1916,6 +1965,7 @@ describe('ActorStateUnit — StateUnit axioms', () => {
           baseUrl: 'http://localhost:4000',
           token: 'tok',
           channels: ['gather:requested'],
+          timing: DEFAULT_TRANSPORT_TIMING,
         }),
       surfaces: (u) => [u.state$],
     });
@@ -1946,6 +1996,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['gather:requested'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalled());
@@ -1974,6 +2025,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['global:ch'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -2005,7 +2057,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['global:ch'],
-      timing: { lazyRemoveMs: 300 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, lazyRemoveMs: 300 },
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -2038,7 +2090,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['global:ch'],
-      timing: { lazyRemoveMs: 5_000 }, // far away — the fast flush must carry the removal
+      timing: { ...DEFAULT_TRANSPORT_TIMING, lazyRemoveMs: 5_000 }, // far away — the fast flush must carry the removal
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -2065,6 +2117,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['global:ch'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -2113,6 +2166,7 @@ describe('multi-scope subscription matrix', () => {
       token: 'tok',
       channels: ['global:ch'],
       loadLastEventIds: () => new Map([[resourceId('res-A'), 'p-res-A-9']]),
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -2135,6 +2189,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['global:ch'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -2185,6 +2240,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['global:ch'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -2221,6 +2277,7 @@ describe('multi-scope subscription matrix', () => {
       token: 'tok',
       channels: ['global:ch'],
       saveLastEventId: (scope, id) => saved.push([scope, id]),
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -2264,6 +2321,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['global:ch'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalled());
@@ -2278,6 +2336,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['global:ch'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -2300,6 +2359,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['global:ch'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     a.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
@@ -2307,6 +2367,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['global:ch'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     b.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2));
@@ -2322,6 +2383,7 @@ describe('multi-scope subscription matrix', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['global:ch'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     su.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));

@@ -39,7 +39,7 @@ import {
   createSSEStream,
   sseChunkId,
 } from './helpers/mock-conn';
-import { resourceId } from '@xynolog/core';
+import { resourceId, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
 
 const CHANNEL = 'browse:resource-result';
 
@@ -97,7 +97,7 @@ function abortAtHandoverSubject(): DeliverySubject {
 /**
  * Adapts the real `createActorStateUnit` + the mockConn harness to
  * `DeliverySubject`. Fake timers are mandatory: the actor waits out
- * `RECONNECT_DEBOUNCE_MS` (100) and, at its default here, `LINGER_MS` (1000),
+ * `RECONNECT_DEBOUNCE_MS` (100) and, at its default here, `lingerMs` (1000),
  * and fast-check runs many sequences.
  *
  * `write` pushes a deterministic-id frame to the newest OPENED connection —
@@ -123,6 +123,7 @@ function realActorSubject(): DeliverySubject {
     baseUrl: 'http://localhost:4000',
     token: 'tok',
     channels: [CHANNEL],
+    timing: DEFAULT_TRANSPORT_TIMING,
   });
   actor.start();
 
@@ -145,7 +146,7 @@ function realActorSubject(): DeliverySubject {
     transition: async () => {
       if (pendingIdx !== null) {
         // Complete the in-flight handover: the new connection opens; the old
-        // one is superseded and lingers (drains) until LINGER_MS.
+        // one is superseded and lingers (drains) until `lingerMs`.
         conns[pendingIdx].open();
         liveIdx = pendingIdx;
         pendingIdx = null;
@@ -171,7 +172,7 @@ function realActorSubject(): DeliverySubject {
         pendingIdx = null;
       }
       // Flush deliveries (reads are microtask-driven; advancing interleaves
-      // them). Stays well below LINGER_MS so no linger abort races the flush.
+      // them). Stays well below `lingerMs` so no linger abort races the flush.
       await vi.advanceTimersByTimeAsync(50);
     },
     teardown: () => actor.dispose(),
@@ -272,6 +273,7 @@ describe('L4 — [bus LINGER] fires for a superseded-connection delivery', () =>
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: [CHANNEL],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const received: unknown[] = [];
     actor.stream(CHANNEL).subscribe((p) => received.push(p));

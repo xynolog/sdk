@@ -117,14 +117,17 @@ signed in. The engine it runs is no part of it: each write names that.
 from xynolog.bus import reply_channels_for
 from xynolog.http import AgentToken, HttpTransport, SecretCredential, ServiceToken
 from xynolog.operations import JOB_CLAIM
+from xynolog.timing import TransportTiming
 from xynolog.watched import reached
 
 
 async def work(gateway: str, issuer: str, secret: str) -> None:
-    service = ServiceToken(SecretCredential(issuer=issuer, client_id="xynolog-smelter", client_secret=secret))
+    service = ServiceToken(SecretCredential(issuer=issuer, client_id="xynolog-smelter", client_secret=secret), timing=TransportTiming())
     async with (
-        AgentToken(gateway, service=service) as agent,
-        HttpTransport(gateway, token=agent.token, refresher=agent.refresh, channels=reply_channels_for(JOB_CLAIM)) as transport,
+        AgentToken(gateway, service=service, timing=TransportTiming()) as agent,
+        HttpTransport(
+            gateway, token=agent.token, refresher=agent.refresh, channels=reply_channels_for(JOB_CLAIM), timing=TransportTiming()
+        ) as transport,
     ):
         print(f"working as {agent.did}")  # who its work is attributed to: its account, as the gateway names it
         print(await reached(transport.state, lambda state: state == "open"))  # its stream is open, as the agent
@@ -154,6 +157,7 @@ from pathlib import Path
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.http import DeviceCode, session_from_kept, sign_in_device
 from xynolog.sign_in_store import FILE_NAME, SignInStore, state_dir, this_system
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import KbTarget
 
 
@@ -168,8 +172,10 @@ async def as_me(kb: KbTarget, home: str) -> None:
     # The sign-in of the stack `xynolog login` keys as the knowledge base's id.
     kept = SignInStore(Path(directory) / FILE_NAME).entry(kb.id)
     if await kept.held() is None:
-        await sign_in_device(kb, kept, show)
-    async with session_from_kept(kb, kept=kept, channels=BRIDGED_CHANNELS) as session:
+        await sign_in_device(kb, kept, show, timing=TransportTiming())
+    async with session_from_kept(
+        kb, kept=kept, channels=BRIDGED_CHANNELS, client_timing=ClientTiming(), transport_timing=TransportTiming()
+    ) as session:
         print(session.user.value, (await session.client.system.status()).version)
 ```
 
@@ -216,10 +222,16 @@ async def as_me(kb: KbTarget, home: str) -> None:
   ([Telemetry](#telemetry)). Everything else it needs, it is given: an
   application reads its own environment (`HOME`, a secret, an address) and
   says what it found.
-- **Its timing is the protocol's unless it is given another.**
-  `session_from_kept` and `HttpSessionFactory` take `client_timing`, a
-  `ClientTiming` for the client they build, and `transport_timing`, a
-  `TransportTiming` for its transport.
+- **Its timing is its caller's.** Every maker that makes a request takes the
+  record that bounds it, and it is required: `HttpTransport`, `ServiceToken`,
+  `AgentToken`, `http_discovery`, `sign_in_device`, `sign_out`,
+  `begin_sign_in` and `xynolog.http.oauth`'s functions take a
+  `TransportTiming`; `XynologClient` and `Bus` a `ClientTiming`; and
+  `session_from_kept`, `HttpSessionFactory`, `describe_connection` and
+  `complete_sign_in` take both, `client_timing` and `transport_timing`, and
+  pass them to everything they make, the issuer's requests among them.
+  `ClientTiming()` and `TransportTiming()` hold the protocol's table, and
+  the package builds neither itself.
 - **Its HTTP client can be the application's.** Everything that makes a
   request over HTTP takes `http=`, an `httpx.AsyncClient` the application
   builds: `HttpTransport`, `ServiceToken`, `AgentToken`, `session_from_kept`,
@@ -266,6 +278,7 @@ from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import XynologClient
 from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Transport
 from xynolog.types import HighlightingJobParams, JobEventComplete, JobEventCreated, JobEventFailed, JobEventProgress, JobEventRefused
 from xynolog.watched import Variable
@@ -296,8 +309,8 @@ async def annotate(client: XynologClient[Transport], resource: ResourceId, annot
 
 async def over_http(origin: str, token: str, resource: ResourceId, annotation: AnnotationId) -> None:
     async with (
-        HttpTransport(origin, token=Variable[str | None](token), channels=BRIDGED_CHANNELS) as transport,
-        XynologClient(transport, transport.content, transport) as client,
+        HttpTransport(origin, token=Variable[str | None](token), channels=BRIDGED_CHANNELS, timing=TransportTiming()) as transport,
+        XynologClient(transport, transport.content, transport, timing=ClientTiming()) as client,
     ):
         await annotate(client, resource, annotation)
 ```
@@ -487,6 +500,7 @@ from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, HeldMarkJob,
 from xynolog.client import XynologClient
 from xynolog.http import AgentToken, HttpTransport, KeyCredential, ServiceToken, private_key_from_pem
 from xynolog.identifiers import AnnotationId
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
     Agent,
     AgentSoftware,
@@ -528,15 +542,21 @@ async def highlight(client: XynologClient[HttpTransport], job: HeldMarkJob, gene
 
 async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
     # The process signs in at its issuer as its account, by its key: the agent its work is attributed to.
-    service = ServiceToken(KeyCredential(issuer=issuer, client_id=client_id, private_key=private_key_from_pem(key)))
+    service = ServiceToken(
+        KeyCredential(issuer=issuer, client_id=client_id, private_key=private_key_from_pem(key)), timing=TransportTiming()
+    )
     options = ClaimOptions(accepts=[MarkJobFilter(job_type="mark", params=MarkJobFilterParams(motivation="highlighting"))])
     async with (
-        AgentToken(gateway, service=service) as agent,
+        AgentToken(gateway, service=service, timing=TransportTiming()) as agent,
         # Its stream names what claiming and committing read. This worker awaits nothing else, so it names nothing else.
         HttpTransport(
-            gateway, token=agent.token, refresher=agent.refresh, channels=(*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS)
+            gateway,
+            token=agent.token,
+            refresher=agent.refresh,
+            channels=(*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS),
+            timing=TransportTiming(),
         ) as transport,
-        XynologClient(transport, transport.content, transport) as client,
+        XynologClient(transport, transport.content, transport, timing=ClientTiming()) as client,
     ):
         print(f"working as {agent.did}")
         # It says what it is called, as itself: here, its client id. Readers name it by the last name it said, as they name a person.
@@ -912,13 +932,14 @@ from xynolog.errors import BusRequestError
 from xynolog.http import HttpTransport
 from xynolog.identifiers import ResourceId
 from xynolog.operations import BROWSE_RESOURCE_REQUESTED
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import BrowseResourceRequest, Delivered, FrameRefusal
 from xynolog.watched import Variable
 
 
 async def read(origin: str, token: str, resource: ResourceId) -> None:
-    async with HttpTransport(origin, token=Variable[str | None](token), channels=BRIDGED_CHANNELS) as transport:
-        bus = Bus(transport)
+    async with HttpTransport(origin, token=Variable[str | None](token), channels=BRIDGED_CHANNELS, timing=TransportTiming()) as transport:
+        bus = Bus(transport, ClientTiming())
         try:
             reply = await bus.request(BROWSE_RESOURCE_REQUESTED, BrowseResourceRequest(resource_id=resource))
         except BusRequestError as error:
@@ -942,7 +963,9 @@ async def read(origin: str, token: str, resource: ResourceId) -> None:
   name, with JSON objects, it is `xynolog.bus.request` and the transport's
   own `emit` and `frames`.
 - **A request** waits for the stream to be open before it is sent, is answered
-  once, and is abandoned by cancelling the task that awaits it.
+  once, and is abandoned by cancelling the task that awaits it. It has the
+  bus's `bus_request_timeout_ms` to be answered, unless it states a
+  `timeout_ms` of its own; `xynolog.bus.request` states one always.
 - **A request is answered** with `bus.answer(operation, heard, handle)`, for
   each `heard` that `bus.frames(operation.request)` gives. `handle` is run in
   the trace the request was sent under, and what it answers goes back under

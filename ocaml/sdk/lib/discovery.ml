@@ -67,24 +67,30 @@ let file_discovery ~state_directory =
              (fun () -> In_channel.input_all stream))
       with Unix.Unix_error (Unix.ENOENT, _, _) -> None)
 
-let http_discovery fetch =
+let http_discovery ~clock ~(timing : Client_timing.transport) fetch =
   let etag = ref None in
+  let unreadable () =
+    etag := None;
+    read_of_state (absent Unreadable)
+  in
   fun () ->
     try
-      match fetch ~etag:!etag with
-      | 304, _, _ -> Records.Discovery_read.Unchanged
-      | 200, next, source ->
+      match
+        Fiber.first
+          (fun () -> Some (fetch ~etag:!etag))
+          (fun () ->
+            Retry.sleep_ms clock (float timing.http_request_timeout_ms);
+            None)
+      with
+      | Some (304, _, _) -> Records.Discovery_read.Unchanged
+      | Some (200, next, source) ->
           etag := next;
           read_of_state (parse_discovery_document source)
-      | 404, _, _ ->
+      | Some (404, _, _) ->
           etag := None;
           read_of_state (absent Not_found)
-      | _ ->
-          etag := None;
-          read_of_state (absent Unreadable)
-    with Eio.Io _ ->
-      etag := None;
-      read_of_state (absent Unreadable)
+      | Some _ | None -> unreadable ()
+    with Eio.Io _ -> unreadable ()
 
 let discovery_diff previous state =
   let entries = function

@@ -39,6 +39,8 @@ Connect to a knowledge base and say its name. Run it with the gateway's URL and 
 <!-- readme: a-first-program -->
 ```kotlin
 import kotlinx.coroutines.flow.MutableStateFlow
+import xynolog.ClientTiming
+import xynolog.TransportTiming
 import xynolog.XynologClient
 import xynolog.channels.BRIDGED_CHANNELS
 import xynolog.http.HttpContentTransport
@@ -46,8 +48,8 @@ import xynolog.http.HttpTransport
 
 suspend fun main(args: Array<String>) {
     val (baseUrl, token) = args
-    HttpTransport(baseUrl, MutableStateFlow(token), BRIDGED_CHANNELS).use { transport ->
-        XynologClient(transport, HttpContentTransport(transport), transport).use { client ->
+    HttpTransport(baseUrl, MutableStateFlow(token), BRIDGED_CHANNELS, TransportTiming()).use { transport ->
+        XynologClient(transport, HttpContentTransport(transport), transport, ClientTiming()).use { client ->
             println(client.browse.kb().name)
         }
     }
@@ -60,19 +62,21 @@ A client of a knowledge base, over HTTP, signed in with a token. A transport is 
 
 <!-- readme: connect -->
 ```kotlin
-val transport = HttpTransport(baseUrl, MutableStateFlow(token), BRIDGED_CHANNELS)
-val client = XynologClient(transport, HttpContentTransport(transport), transport)
+val transport = HttpTransport(baseUrl, MutableStateFlow(token), BRIDGED_CHANNELS, TransportTiming())
+val client = XynologClient(transport, HttpContentTransport(transport), transport, ClientTiming())
 ```
 
 In Java:
 
 <!-- readme: connect-java -->
 ```java
-HttpTransport transport = new HttpTransport(baseUrl, StateFlowKt.MutableStateFlow(token), ChannelsKt.getBRIDGED_CHANNELS());
-XynologClient client = new XynologClient(transport, new HttpContentTransport(transport), transport);
+HttpTransport transport = new HttpTransport(baseUrl, StateFlowKt.MutableStateFlow(token), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming());
+XynologClient client = new XynologClient(transport, new HttpContentTransport(transport), transport, new ClientTiming());
 ```
 
 Closing the client ends what it runs and its own bus; whoever made the transport closes it.
+
+A transport keeps a `TransportTiming` and a client a `ClientTiming`: the waits of client/timing.json that a caller may set, each the table's value unless the caller states another (`ClientTiming(busRequestTimeoutMs = 60_000)`). Each is required wherever it is taken, and the SDK makes neither, so what a caller states bounds every request the table says it bounds. Every part that makes a request takes the transport's: `HttpTransport`; `sessionFromKept` and `HttpSessionFactory`, with the client's; `signInDevice`, `signOut` and `renewKept`; `beginAuthorization`, `completeAuthorization` and `beginSignIn`; `completeSignIn` and `describeConnection`, with the client's; `ServiceToken` and `AgentToken`; and `httpDiscovery`. A bus takes the client's: a request of `client.wire`, or of a `Bus` made over a transport, waits its `busRequestTimeoutMs` unless the call states a deadline of its own.
 
 ## Signing in
 
@@ -83,8 +87,8 @@ Closing the client ends what it runs and its own bus; whoever made the transport
   java --enable-native-access=ALL-UNNAMED -jar app.jar
   ```
 
-- **A person** signs in from a process with no browser through the device grant: `signInDevice(kb, kept) { code -> ... }` shows the code, and keeps the sign-in once it is approved. `signOut(kept)` revokes it at the issuer and forgets it.
-- **A service** signs in as itself with `ServiceToken(credential)`, proving itself with its client secret (`SecretCredential`) or with a key (`KeyCredential`). With a key, each grant carries an assertion signed for it alone (RFC 7523, `private_key_jwt`), which the issuer checks with the public half registered on the client, and no secret is sent. A worker signs in by key: the launcher hands it its client id in `XYNOLOG_OIDC_CLIENT_ID` and its RSA key as PKCS#8 PEM in `XYNOLOG_OIDC_CLIENT_KEY`, and the worker reads them itself, into `ServiceToken(KeyCredential.fromPem(issuer, clientId, pem))`. A PEM that is not an RSA key in PKCS#8 throws `IllegalArgumentException`, which never says the key.
+- **A person** signs in from a process with no browser through the device grant: `signInDevice(kb, kept, timing) { code -> ... }` shows the code, and keeps the sign-in once it is approved. `signOut(kept, timing)` revokes it at the issuer and forgets it.
+- **A service** signs in as itself with `ServiceToken(credential, timing)`, proving itself with its client secret (`SecretCredential`) or with a key (`KeyCredential`). With a key, each grant carries an assertion signed for it alone (RFC 7523, `private_key_jwt`), which the issuer checks with the public half registered on the client, and no secret is sent. A worker signs in by key: the launcher hands it its client id in `XYNOLOG_OIDC_CLIENT_ID` and its RSA key as PKCS#8 PEM in `XYNOLOG_OIDC_CLIENT_KEY`, and the worker reads them itself, into `ServiceToken(KeyCredential.fromPem(issuer, clientId, pem), timing)`. A PEM that is not an RSA key in PKCS#8 throws `IllegalArgumentException`, which never says the key.
 - **An agent** is an account, as a person is: `AgentToken` signs it in with its account's token, learns the DID the gateway names it by from `GET /api/users/me`, and renews by a new grant at its issuer, when the token is due and at once when the gateway refuses it. A transport takes it as its token and its refresher. An agent whose renewal fails keeps the token it has and tries again.
 
 ## The verbs
@@ -181,9 +185,9 @@ A client given a `CachePersistence(storage, kbId, personKey(did))` keeps its sma
 
 A worker claims jobs from a knowledge base's queue, does each one, and says what became of it. `client.job.claim(ClaimOptions(accepts))` is its side of the queue, given what the worker accepts, each a `JobFilter`: the `mark` jobs of one motivation, or the `yield` jobs. `ClaimOptions` also takes the claim's waits, each client/timing.json's when left out. Its `Claims` hand out the jobs the worker comes to hold, one at a time: each `next()` the next, a `HeldMarkJob` or a `HeldYieldJob`.
 
-- **A worker is an agent.** Its process signs in at its issuer as its account, `AgentToken(gateway, ServiceToken(SecretCredential(...)))`, and the gateway names it by that account: `agent.did`, once `signIn()` has returned. The account needs two roles at the issuer: `xynolog-service`, which marks a service's account, and `xynolog-worker`, without which every claim is refused as `bus.unauthorized`.
+- **A worker is an agent.** Its process signs in at its issuer as its account, `AgentToken(gateway, ServiceToken(SecretCredential(...), timing), timing)`, and the gateway names it by that account: `agent.did`, once `signIn()` has returned. The account needs two roles at the issuer: `xynolog-service`, which marks a service's account, and `xynolog-worker`, without which every claim is refused as `bus.unauthorized`.
 - **It says what it is called**, as itself: `client.wire.emit(Channels.PRINCIPAL_PROFILE, PrincipalProfileCommand(name = clientId))`, here its client id. Readers name it by the last name it said, as they name a person.
-- **Its stream names `JOB_CLAIM_CHANNELS`**, and `JOB_COMMIT_CHANNELS` when it commits, and the reply channels of whatever else it awaits: `HttpTransport(gateway, agent.token, JOB_CLAIM_CHANNELS + JOB_COMMIT_CHANNELS, refresher = agent)`. The announcements that wake an idle worker reach only a stream that names them, so one whose stream does not is refused at its first claim, as `bus.unsubscribed`.
+- **Its stream names `JOB_CLAIM_CHANNELS`**, and `JOB_COMMIT_CHANNELS` when it commits, and the reply channels of whatever else it awaits: `HttpTransport(gateway, agent.token, JOB_CLAIM_CHANNELS + JOB_COMMIT_CHANNELS, timing, refresher = agent)`. The announcements that wake an idle worker reach only a stream that names them, so one whose stream does not is refused at its first claim, as `bus.unsubscribed`.
 - **What it commits names its generator**: an `AgentSoftware` whose `id` is the agent's DID (`agent.did.value`), with the engine it ran (`provider`, `model`). It carries no name: readers name the agent by what it said it is called.
 - **A held job settles once.** It says its own start, progress and checkpoints, commits its annotations (`commit(resourceId, annotations)` returns once the record has them), and settles with `complete`, `fail` or `cancel`. Closing one nobody settled fails it, and `stop()` fails the job held first. `fail` says whether the queue will run the job again, by the rule `willRetryAfter` states.
 - **A refused claim is told**, on `claims.refused()`, with its code. A claim answered with nothing pending is no refusal, and the worker waits. A held job silent for `heldJobStallMs` is told once, on `claims.stalled()`. The first reader of each is also given the latest `errorsKeptForFirstReaderCount` told before it read.
@@ -236,7 +240,7 @@ The SDK installs nothing and reads no setting of its own but `XYNOLOG_BUS_LOG`. 
 
 ## The JVM's settings
 
-Every part that makes requests takes the `java.net.http.HttpClient` it makes them with as `http`: `HttpTransport`, and with it `HttpContentTransport`; `sessionFromKept` and `HttpSessionFactory`; `signInDevice`, `signOut` and `renewKept`; `beginAuthorization`, `completeAuthorization`, `beginSignIn`, `completeSignIn` and `describeConnection`; `ServiceToken` and `AgentToken`; and `httpDiscovery`. An application that needs another trust store, a proxy of its own, or anything else a client is built with builds the client, `HttpClient.newBuilder().sslContext(sslContext).build()`, and passes it, `sessionFromKept(kb, kept, http = http)`: what that client trusts, and the proxy it goes through, are the SDK's requests'.
+Every part that makes requests takes the `java.net.http.HttpClient` it makes them with as `http`: `HttpTransport`, and with it `HttpContentTransport`; `sessionFromKept` and `HttpSessionFactory`; `signInDevice`, `signOut` and `renewKept`; `beginAuthorization`, `completeAuthorization`, `beginSignIn`, `completeSignIn` and `describeConnection`; `ServiceToken` and `AgentToken`; and `httpDiscovery`. An application that needs another trust store, a proxy of its own, or anything else a client is built with builds the client, `HttpClient.newBuilder().sslContext(sslContext).build()`, and passes it, `sessionFromKept(kb, kept, clientTiming, transportTiming, http = http)`: what that client trusts, and the proxy it goes through, are the SDK's requests'.
 
 Given none, a part uses the SDK's own client: the JDK's, with the JDK's default proxy selector and trust store, so it honours the system properties an application sets for them. The discovery reader's own client follows a redirect; a caller's client follows its own policy.
 

@@ -20,6 +20,8 @@ import {
   resourceId,
   type EventMap,
   type Heard,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { createActorStateUnit } from '../actor-state-unit';
 import { mockFetch, mockSSEResponse, sseChunk } from './helpers/mock-conn';
@@ -84,6 +86,7 @@ async function carrying() {
     baseUrl: 'http://localhost:4000',
     token: 'tok',
     channels: [READ, ...REPLIES, 'gather:failed'],
+    timing: DEFAULT_TRANSPORT_TIMING,
   });
   const told: { code: string; message: string }[] = [];
   stream.errors$.subscribe((error) =>
@@ -160,10 +163,13 @@ describe('frame-cases.json', () => {
           `this runner reads ${channel} by no type, and cannot hold what is read of it`,
         );
       const { sse, stream, told } = await carrying();
-      const bus = new Bus({
-        ...stream,
-        subscribeToResource: () => () => undefined,
-      });
+      const bus = new Bus(
+        {
+          ...stream,
+          subscribeToResource: () => () => undefined,
+        },
+        DEFAULT_CLIENT_TIMING,
+      );
       const delivering = firstValueFrom(stream.frames(channel));
       const heard =
         typed === undefined ? undefined : firstValueFrom(bus.frames(typed));
@@ -191,10 +197,13 @@ describe('frame-cases.json', () => {
     '%s',
     async (_why, stated) => {
       const { sse, stream, told } = await carrying();
-      const bus = new Bus({
-        ...stream,
-        subscribeToResource: () => () => undefined,
-      });
+      const bus = new Bus(
+        {
+          ...stream,
+          subscribeToResource: () => () => undefined,
+        },
+        DEFAULT_CLIENT_TIMING,
+      );
       const request =
         stated.request === undefined ? undefined : await asking(bus);
       const sent = 'frame' in stated ? stated.frame : undefined;

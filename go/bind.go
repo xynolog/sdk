@@ -18,7 +18,7 @@ type BindNamespace struct {
 // replacing what it links to. It returns when the knowledge base says the
 // body is recorded.
 func (n *BindNamespace) Body(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId, operations []api.BindBodyOperation) error {
-	_, err := ask(ctx, n.links, bus.BindUpdateBody, api.BindUpdateBodyCommand{AnnotationId: annotationID, ResourceId: resourceID, Operations: operations})
+	_, err := Request(ctx, n.links.wire, bus.BindUpdateBody, api.BindUpdateBodyCommand{AnnotationId: annotationID, ResourceId: resourceID, Operations: operations})
 	return err
 }
 

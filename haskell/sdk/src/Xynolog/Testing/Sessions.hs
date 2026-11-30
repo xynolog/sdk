@@ -121,7 +121,7 @@ factory (ScriptedSessions clock bus clientTiming transportTiming wall answer con
       Faulty.refuseWhen over (\operation payload -> readTVarIO refusal >>= \refuse -> refuse key operation payload)
       (contents, gateway) <- content key `onException` Transport.dispose (Faulty.carrier over)
       client <-
-        Client.newClient (Faulty.carrier over) contents gateway bus clientTiming Nothing
+        Client.newClient (Faulty.carrier over) contents gateway bus clientTiming transportTiming Nothing
           `onException` (Content.dispose contents `finally` Transport.dispose (Faulty.carrier over))
       atomically (modifyTVar' built (++ [(key, over)]))
       let kept = Stored.keptIn (Factory.sessionFactoryOptionsStorage inputs) key

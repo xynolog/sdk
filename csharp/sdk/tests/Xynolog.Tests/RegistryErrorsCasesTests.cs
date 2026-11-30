@@ -215,7 +215,7 @@ public sealed partial class TransportTests
             Reply(server, sent, BusOperations.BrowseResourceRequested.Result.Name,
                 new { response = new { resource = Described(Text(sent.GetProperty("payload"), "resourceId"), "fresh"), lastSequence = 1 } });
         };
-        var factory = new RegistryFactory((options, cancellation) => XynologSession.FromKeptAsync(Target(options.Kb), signIn,
+        var factory = new RegistryFactory((options, cancellation) => XynologSession.FromKeptAsync(Target(options.Kb), signIn, new ClientTiming(), new TransportTiming(),
             new RefusesEveryWrite(), http, clock, validate: false, cancellation: cancellation));
         await using var browser = new XynologBrowser(new XynologBrowserConfig(store, factory, clock));
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -271,7 +271,7 @@ public sealed partial class TransportTests
                 name = (string?)null,
                 image = (string?)null,
             }));
-            var kept = new KeptSession(new MemorySignIn(RegistryTokens() with { Access = access }), renew,
+            var kept = new KeptSession(new MemorySignIn(RegistryTokens() with { Access = access }), new TransportTiming(), renew,
                 (_, _) => Task.FromResult(user), clock, new ZeroRandom(), options.Signals.NotifySessionEnded);
             await kept.ReadyAsync(cancellation);
             var server = new Handler();
@@ -279,7 +279,7 @@ public sealed partial class TransportTests
             server.Answer = sent => Reply(server, sent, BusOperations.BrowseKbRequested.Result.Name,
                 new { response = new { domain, name = options.Kb.Label } });
             var client = new XynologClient(new HttpTransport("https://kb.test", kept.State.Token, BusRegistry.BridgedChannels,
-                httpClient: http, timeProvider: clock));
+                new TransportTiming(), httpClient: http, timeProvider: clock), new ClientTiming());
             var session = new XynologSession(Target(options.Kb), client, kept);
             built(options.Signals, kept);
             return new OpenedSession(client, async () =>

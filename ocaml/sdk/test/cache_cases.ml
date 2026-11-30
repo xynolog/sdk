@@ -221,12 +221,15 @@ let refused_write row () =
             (List.assoc_opt entry held))
   in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some "token")
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
       ~renew:(fun ~holding:_ -> Session.Refused)
       ()
   in
   let client =
-    Client.connect ~sw ~clock ~session ~client_id:"cases"
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"cases"
       ~key:(fun () -> "key")
       ~call:(Testing.call transport) ~persistence:(persistence storage)
       ~global:Bus_registry.bridged_channels ~on_event:ignore ()
@@ -273,12 +276,15 @@ let place (row : Cases.places_item) () =
         None)
   in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some "token")
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
       ~renew:(fun ~holding:_ -> Session.Refused)
       ()
   in
   let client =
-    Client.connect ~sw ~clock ~session ~client_id:"cases"
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"cases"
       ~key:(fun () -> "key")
       ~call:(Testing.call transport) ~persistence ~global:[] ~on_event:ignore ()
   in

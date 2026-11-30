@@ -37,7 +37,7 @@ public class XynologClient @JvmOverloads constructor(
     public val transport: Transport,
     content: ContentTransport,
     gateway: GatewayOperations,
-    public val timing: ClientTiming = ClientTiming(),
+    public val timing: ClientTiming,
     /** Where the client keeps what its queries hold, so the next client of the same knowledge base shows it at once: nowhere, when none. */
     persistence: CachePersistence? = null,
     /** Where the client's work runs, under the job it has when it has one. */
@@ -77,7 +77,7 @@ public class XynologClient @JvmOverloads constructor(
     internal var writes: KeptWrites? = null
 
     init {
-        wire = Bus(transport, context, clock)
+        wire = Bus(transport, timing, context, clock)
         links = Links(transport, wire, bus, timing, context, clock)
         transport.bridgeInto(bus)
         live = Live(links, content, persistence)

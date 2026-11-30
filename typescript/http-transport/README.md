@@ -24,14 +24,20 @@ The stack wired by hand. A session does this for you.
 ```typescript
 import { XynologClient } from '@xynolog/sdk';
 import { HttpTransport, HttpContentTransport } from '@xynolog/http-transport';
-import { BRIDGED_CHANNELS, baseUrl } from '@xynolog/core';
+import { BRIDGED_CHANNELS, DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING, baseUrl } from '@xynolog/core';
 
 // A full client's stream names every channel a client hears.
-const transport = new HttpTransport({ baseUrl: baseUrl('https://kb.example/'), channels: BRIDGED_CHANNELS });
+const transport = new HttpTransport({
+  baseUrl: baseUrl('https://kb.example/'),
+  channels: BRIDGED_CHANNELS,
+  timing: DEFAULT_TRANSPORT_TIMING,
+});
 
 // HttpTransport is also the gateway's plain operations: passed third, it
 // gives the client its `auth` and `system` namespaces.
-const client = new XynologClient(transport, new HttpContentTransport(transport), transport);
+const client = new XynologClient(transport, new HttpContentTransport(transport), transport, {
+  timing: DEFAULT_CLIENT_TIMING,
+});
 ```
 
 ## Who uses it
@@ -46,8 +52,8 @@ const client = new XynologClient(transport, new HttpContentTransport(transport),
 |---|---|
 | `HttpTransport` | The bus over a gateway: `POST /bus/emit` for what a client sends, one stream (`POST /bus/subscribe`) for what it receives, and the gateway's plain operations |
 | `HttpContentTransport` | A resource's bytes, up with progress and cancellation, and down whole or as a stream; its linked-data description; and its anchored text |
-| `HttpTransportConfig` | What a transport is given: the gateway's address, a token source, a `TokenRefresher`, the channels its stream names, the `fetch` it sends with, and what of its `timing` (`TransportTiming`) differs from the table's |
-| `currentUserOf(baseUrl, token, fetch?)` | One request asking the gateway who a token is, with no transport behind it. A session asks this of a stored credential before it trusts it |
+| `HttpTransportConfig` | What a transport is given: the gateway's address, a token source, a `TokenRefresher`, the channels its stream names, the `fetch` it sends with, and its `timing` (`TransportTiming`), which every request it makes waits |
+| `currentUserOf(baseUrl, token, timing, fetch?)` | One request asking the gateway who a token is, with no transport behind it. A session asks this of a stored credential before it trusts it |
 | `APIError` | What an HTTP failure is thrown as |
 
 ## The fetch it sends with
@@ -59,12 +65,17 @@ Every request of a transport is sent with the `fetch` its config gives, or with 
 
 ```typescript
 import { HttpTransport } from '@xynolog/http-transport';
-import { BRIDGED_CHANNELS, baseUrl } from '@xynolog/core';
+import { BRIDGED_CHANNELS, DEFAULT_TRANSPORT_TIMING, baseUrl } from '@xynolog/core';
 
 // A fetch that trusts the gateway's certificate authority.
 declare const trusting: typeof fetch;
 
-const transport = new HttpTransport({ baseUrl: baseUrl('https://kb.example/'), channels: BRIDGED_CHANNELS, fetch: trusting });
+const transport = new HttpTransport({
+  baseUrl: baseUrl('https://kb.example/'),
+  channels: BRIDGED_CHANNELS,
+  timing: DEFAULT_TRANSPORT_TIMING,
+  fetch: trusting,
+});
 ```
 
 ## Documentation

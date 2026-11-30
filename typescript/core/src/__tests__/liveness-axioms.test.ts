@@ -30,6 +30,7 @@ import {
   type DeliverySubject,
 } from '../liveness-axioms';
 import type { DeliveryOp } from '../testing-kit';
+import { DEFAULT_CLIENT_TIMING } from '../client-timing';
 
 /** Small enough that a full drop→timeout→retry→timeout chain stays in ms. */
 const TIMEOUT_MS = 10;
@@ -50,7 +51,7 @@ function compliantQuery(
   return new Observable((subscriber) => {
     transport.subscribeToResource(resourceId(rid));
     const attempt = (retriesLeft: number): void => {
-      new Bus(transport)
+      new Bus(transport, DEFAULT_CLIENT_TIMING)
         .request(OP, { resourceId: resourceId(rid) }, TIMEOUT_MS)
         .then((v) => subscriber.next(v))
         .catch((err: unknown) => {
@@ -68,7 +69,7 @@ function swallowingQuery(
   rid: string,
 ): Observable<unknown> {
   return new Observable((subscriber) => {
-    new Bus(transport)
+    new Bus(transport, DEFAULT_CLIENT_TIMING)
       .request(OP, { resourceId: resourceId(rid) }, TIMEOUT_MS)
       .then((v) => subscriber.next(v))
       .catch(() => {
@@ -84,7 +85,7 @@ function stormingQuery(
 ): Observable<unknown> {
   return new Observable((subscriber) => {
     const attempt = (issued: number): void => {
-      new Bus(transport)
+      new Bus(transport, DEFAULT_CLIENT_TIMING)
         .request(OP, { resourceId: resourceId(rid) }, TIMEOUT_MS)
         .then((v) => subscriber.next(v))
         .catch((err: unknown) => {
@@ -105,7 +106,7 @@ function lateResendingQuery(
 ): Observable<unknown> {
   return new Observable((subscriber) => {
     const ask = (): Promise<unknown> =>
-      new Bus(transport).request(
+      new Bus(transport, DEFAULT_CLIENT_TIMING).request(
         OP,
         { resourceId: resourceId(rid) },
         TIMEOUT_MS,
@@ -137,7 +138,7 @@ function makeContentionStarvedQueries(
           return; // contention swallowed; no request is ever issued
         }
         activeScope = rid;
-        new Bus(transport)
+        new Bus(transport, DEFAULT_CLIENT_TIMING)
           .request(OP, { resourceId: resourceId(rid) }, TIMEOUT_MS)
           .then((v) => subscriber.next(v))
           .catch((err: unknown) => subscriber.error(err));
@@ -194,7 +195,7 @@ describe('liveness axioms — the harness has teeth', () => {
         ),
         // The await path: a caller that surfaces the rejection always settles.
         settlements: [
-          new Bus(transport)
+          new Bus(transport, DEFAULT_CLIENT_TIMING)
             .request(OP, { resourceId: resourceId('res-c') }, TIMEOUT_MS)
             .catch(() => 'surfaced'),
         ],
@@ -235,7 +236,7 @@ describe('liveness axioms — the harness has teeth', () => {
         setup: (transport) => ({
           outputs: [],
           settlements: [
-            new Bus(transport)
+            new Bus(transport, DEFAULT_CLIENT_TIMING)
               .request(OP, { resourceId: resourceId('res-a') }, TIMEOUT_MS)
               // The forbidden fourth state: the rejection is converted into
               // a promise that never settles.

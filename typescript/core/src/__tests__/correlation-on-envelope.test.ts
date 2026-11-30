@@ -12,6 +12,7 @@ import { EventBus } from '../event-bus';
 import { Bus, Refused, type BusPrimitive } from '../bus';
 import { resourceId, type ResourceId } from '../identifiers';
 import type { GatheredContext } from '../payload-types';
+import { DEFAULT_CLIENT_TIMING } from '../client-timing';
 
 const OP = 'gather:resource-requested' as const;
 const RESULT = 'gather:resource-complete' as const;
@@ -82,7 +83,7 @@ describe('correlation rides the envelope', () => {
   test('Bus.request puts the key on the ENVELOPE, not in the payload', async () => {
     const { bus, seen } = respondingBus();
 
-    await new Bus(bus).request(OP, {
+    await new Bus(bus, DEFAULT_CLIENT_TIMING).request(OP, {
       resourceId: resourceId('res-1'),
       options: OPTIONS,
     });
@@ -104,11 +105,11 @@ describe('correlation rides the envelope', () => {
     // pairing can only come from the envelope, because the requester reads no
     // payload to pair on.
     const [a, b] = await Promise.all([
-      new Bus(bus).request(OP, {
+      new Bus(bus, DEFAULT_CLIENT_TIMING).request(OP, {
         resourceId: resourceId('res-a'),
         options: OPTIONS,
       }),
-      new Bus(bus).request(OP, {
+      new Bus(bus, DEFAULT_CLIENT_TIMING).request(OP, {
         resourceId: resourceId('res-b'),
         options: OPTIONS,
       }),
@@ -138,7 +139,7 @@ describe('correlation rides the envelope', () => {
     } as BusPrimitive;
 
     await expect(
-      new Bus(bus).request(
+      new Bus(bus, DEFAULT_CLIENT_TIMING).request(
         OP,
         { resourceId: resourceId('res-1'), options: OPTIONS },
         120,

@@ -157,7 +157,7 @@ final class ModulesTest {
     @Test
     void aLaunchersDocumentIsWatchedFromJava() throws Exception {
         assertTrue(DiscoveryKt.DISCOVERY_INTERVAL > 0);
-        assertNotNull(xynolog.http.DiscoveryKt.httpDiscovery("http://127.0.0.1:9"));
+        assertNotNull(xynolog.http.DiscoveryKt.httpDiscovery("http://127.0.0.1:9", new TransportTiming()));
         assertInstanceOf(DiscoveryRead.class, DiscoveryUnchanged.builder().build());
         try (Events<DiscoveryDiff> diffs = DiscoveryKt.subscribeDiscovery(DiscoveryKt.textDiscovery(() -> "{\"version\":1,\"kbs\":[]}"), 10)) {
             DiscoveryDiff first = first(diffs.asPublisher()).get(10, SECONDS);
@@ -177,15 +177,15 @@ final class ModulesTest {
         try (Gateway gateway = new Gateway()) {
             HttpEndpoint target = endpointOf(gateway);
             // The knowledge base names no issuer, so the sign-in cannot begin.
-            assertNotNull(failure(AuthorizationKt.beginAuthorizationFuture(BeginAuthorizationOptions.builder(target, "kb-a").build(), storage)));
+            assertNotNull(failure(AuthorizationKt.beginAuthorizationFuture(BeginAuthorizationOptions.builder(target, "kb-a").build(), storage, new TransportTiming())));
             assertNull(storage.get(StoredKeysKt.PENDING_AUTHORIZATION_KEY));
             // Nothing was begun, so there is nothing to complete.
-            assertNotNull(failure(AuthorizationKt.completeAuthorizationFuture("http://app.example/callback?code=c&state=s", storage)));
+            assertNotNull(failure(AuthorizationKt.completeAuthorizationFuture("http://app.example/callback?code=c&state=s", storage, new TransportTiming())));
             // The knowledge base says what it is, and its did is made from the domain it states.
             gateway.answer = body -> body.contains("\"channel\":\"browse:kb-requested\"")
                     ? "{\"channel\":\"browse:kb-result\",\"payload\":{\"response\":{\"name\":\"A KB\",\"domain\":\"kb.example\"}},\"correlationId\":\"" + Gateway.correlationOf(body) + "\"}"
                     : null;
-            ConnectionIdentity described = ConnectKt.describeConnectionFuture(target, "a-token").get(10, SECONDS);
+            ConnectionIdentity described = ConnectKt.describeConnectionFuture(target, "a-token", new ClientTiming(), new TransportTiming()).get(10, SECONDS);
             assertEquals(new UserId("did:web:kb.example"), described.getDid());
             assertEquals("A KB", described.getDescription().getName());
         }
@@ -221,9 +221,9 @@ final class ModulesTest {
             assertEquals(signals, made.getSignals());
         }
 
-        try (Gateway gateway = new Gateway(); XynologBrowser browser = new XynologBrowser(new XynologBrowserConfig(storage, new HttpSessionFactory()))) {
-            assertNotNull(failure(SessionsKt.beginSignInFuture(browser, BeginAuthorizationOptions.builder(endpointOf(gateway), "kb-a").build())));
-            assertNotNull(failure(SessionsKt.completeSignInFuture(browser, "http://app.example/callback?code=c&state=s")));
+        try (Gateway gateway = new Gateway(); XynologBrowser browser = new XynologBrowser(new XynologBrowserConfig(storage, new HttpSessionFactory(new ClientTiming(), new TransportTiming())))) {
+            assertNotNull(failure(SessionsKt.beginSignInFuture(browser, BeginAuthorizationOptions.builder(endpointOf(gateway), "kb-a").build(), new TransportTiming())));
+            assertNotNull(failure(SessionsKt.completeSignInFuture(browser, "http://app.example/callback?code=c&state=s", new ClientTiming(), new TransportTiming())));
         }
     }
 

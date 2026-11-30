@@ -12,6 +12,7 @@ public sealed class AgentToken : IDisposable
 {
     private readonly ServiceToken service;
     private readonly HttpClient? client;
+    private readonly TransportTiming timing;
     private readonly TimeProvider clock;
     private readonly CancellationTokenSource lifetime = new();
     private readonly Broadcast<string> tokens = new(replayLatest: true);
@@ -28,11 +29,14 @@ public sealed class AgentToken : IDisposable
     /// tokens; nothing is asked until <see cref="SignInAsync"/>.</summary>
     /// <param name="endpoint">The knowledge base's gateway.</param>
     /// <param name="service">The service whose credentials the tokens are issued on.</param>
+    /// <param name="timing">The timing the gateway is asked who a token is with.</param>
     /// <param name="httpClient">The client the gateway is asked with, if not the shared one.</param>
-    public AgentToken(HttpEndpoint endpoint, ServiceToken service, HttpClient? httpClient = null)
+    public AgentToken(HttpEndpoint endpoint, ServiceToken service, TransportTiming timing, HttpClient? httpClient = null)
     {
+        ArgumentNullException.ThrowIfNull(timing);
         Gateway = Session.Gateway.Origin(endpoint);
         this.service = service;
+        this.timing = timing;
         client = httpClient;
         clock = service.Clock;
     }
@@ -58,7 +62,7 @@ public sealed class AgentToken : IDisposable
         }
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, lifetime.Token);
         var access = await service.TokenAsync(null, false, linked.Token).ConfigureAwait(Spawning.Captures);
-        var user = await Session.Gateway.GetCurrentUserAsync(Gateway, access, client, clock, linked.Token).ConfigureAwait(Spawning.Captures);
+        var user = await Session.Gateway.GetCurrentUserAsync(Gateway, access, timing, client, clock, linked.Token).ConfigureAwait(Spawning.Captures);
         lock (gate)
         {
             linked.Token.ThrowIfCancellationRequested();

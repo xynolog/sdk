@@ -4,6 +4,7 @@ from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, HeldMarkJob,
 from xynolog.client import XynologClient
 from xynolog.http import AgentToken, HttpTransport, KeyCredential, ServiceToken, private_key_from_pem
 from xynolog.identifiers import AnnotationId
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
     Agent,
     AgentSoftware,
@@ -45,15 +46,21 @@ async def highlight(client: XynologClient[HttpTransport], job: HeldMarkJob, gene
 
 async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
     # The process signs in at its issuer as its account, by its key: the agent its work is attributed to.
-    service = ServiceToken(KeyCredential(issuer=issuer, client_id=client_id, private_key=private_key_from_pem(key)))
+    service = ServiceToken(
+        KeyCredential(issuer=issuer, client_id=client_id, private_key=private_key_from_pem(key)), timing=TransportTiming()
+    )
     options = ClaimOptions(accepts=[MarkJobFilter(job_type="mark", params=MarkJobFilterParams(motivation="highlighting"))])
     async with (
-        AgentToken(gateway, service=service) as agent,
+        AgentToken(gateway, service=service, timing=TransportTiming()) as agent,
         # Its stream names what claiming and committing read. This worker awaits nothing else, so it names nothing else.
         HttpTransport(
-            gateway, token=agent.token, refresher=agent.refresh, channels=(*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS)
+            gateway,
+            token=agent.token,
+            refresher=agent.refresh,
+            channels=(*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS),
+            timing=TransportTiming(),
         ) as transport,
-        XynologClient(transport, transport.content, transport) as client,
+        XynologClient(transport, transport.content, transport, timing=ClientTiming()) as client,
     ):
         print(f"working as {agent.did}")
         # It says what it is called, as itself: here, its client id. Readers name it by the last name it said, as they name a person.

@@ -30,7 +30,12 @@ import type {
   components,
 } from '@xynolog/core';
 import type { CachePersistence } from './cache-persister';
-import { BRIDGED_CHANNELS, resourceId as makeResourceId } from '@xynolog/core';
+import {
+  BRIDGED_CHANNELS,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
+  resourceId as makeResourceId,
+} from '@xynolog/core';
 import {
   FaultyTransport,
   type FaultyTransportConfig,
@@ -147,10 +152,11 @@ export interface TestClientOptions {
    */
   gateway?: IGatewayOperations;
   /**
-   * The client's `timing`. A test that drives B14/B15 through timeouts states
-   * a small `busRequestTimeoutMs` (e.g. 40); `reject-emit` faults need none.
+   * The client's `timing`; left out, `DEFAULT_CLIENT_TIMING`. A test that
+   * drives B14/B15 through timeouts states a small `busRequestTimeoutMs`
+   * (e.g. 40); `reject-emit` faults need none.
    */
-  timing?: Partial<ClientTiming>;
+  timing?: ClientTiming;
   /** Replace the in-memory content transport (e.g. to pre-seed bytes). */
   content?: IContentTransport;
   /** B17 persistence, for rehydration tests. Omitted = in-memory caches. */
@@ -198,7 +204,7 @@ export function createTestClient(options: TestClientOptions = {}): {
     options.content ?? inMemoryContent(),
     options.gateway,
     {
-      ...(options.timing ? { timing: options.timing } : {}),
+      timing: options.timing ?? DEFAULT_CLIENT_TIMING,
       ...(options.cachePersistence
         ? { cachePersistence: options.cachePersistence }
         : {}),
@@ -237,6 +243,7 @@ export function createTestSession(options: TestSessionOptions = {}): {
     kept: keptIn(storage, kb.id),
     client,
     token$,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
   });
   return { session, client, transport, storage, token$ };
 }

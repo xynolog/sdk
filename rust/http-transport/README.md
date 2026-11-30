@@ -80,9 +80,14 @@ then ends the session, so what those saves meet is said before the
 session's errors end. An application's `XynologBrowser` does the same for
 the sessions it holds.
 
-`SessionFromKept` and `HttpSessionFactory::new` take the timing of what they
-build: a `ClientTiming` for the client and a `TransportTiming` for its
-transport. The default of each is the timing every Xynolog SDK keeps.
+Everything that makes a request takes its caller's timing, and none has a
+default of its own: a `TransportTiming` for each request to the gateway, to
+the issuer (its discovery, a grant, a renewal, a revocation) and to a
+launcher's discovery document, and a `ClientTiming` for what a client asks
+over its bus. `SessionFromKept`, `HttpSessionFactory::new`,
+`describe_connection` and `complete_sign_in` take both, and pass them to
+everything they build. The default of each, `ClientTiming::default()` and
+`TransportTiming::default()`, is the timing every Xynolog SDK keeps.
 
 In the examples:
 
@@ -143,13 +148,14 @@ opened.close().await;
 
 Where nobody has signed in, a script signs a person in by the device grant,
 keeps the sign-in where it says, and builds its session from it.
-`sign_out(kept, &http)` ends a sign-in kept: the issuer is told to forget
-its refresh token, and it is kept no more.
+`sign_out(kept, &http, &timing)` ends a sign-in kept: the issuer is told to
+forget its refresh token, and it is kept no more.
 
 ```rust
 // The issuer mints a code, and the person approves it wherever they
 // have a browser. No password passes through this process. The sign-in
 // is kept in `kept`, and the session is built from it.
+let transport_timing = TransportTiming::default();
 sign_in_device(
     &kb,
     kept.as_ref(),
@@ -160,6 +166,7 @@ sign_in_device(
         )
     },
     &http,
+    &transport_timing,
 )
 .await?;
 let opened = session_from_kept(SessionFromKept {
@@ -170,7 +177,7 @@ let opened = session_from_kept(SessionFromKept {
     on_auth_failed: None,
     http,
     client_timing: ClientTiming::default(),
-    transport_timing: TransportTiming::default(),
+    transport_timing,
     random: None,
 })
 .await?;
@@ -194,10 +201,12 @@ the token it has and tries again, where a person would be signed out.
 ```rust
 // A service signs in as itself, an agent with an account at the issuer,
 // and stays signed in for as long as it holds the token.
+let timing = TransportTiming::default();
 let agent = AgentToken::sign_in(
     gateway,
-    ServiceToken::new(credential, http.clone()),
+    ServiceToken::new(credential, http.clone(), &timing),
     http.clone(),
+    &timing,
     None,
 )
 .await?;
@@ -208,10 +217,13 @@ let client = client(
         refresher: Some(agent.clone()),
         channels: BRIDGED_CHANNELS.iter().map(ToString::to_string).collect(),
         http,
-        timing: TransportTiming::default(),
+        timing,
         random: None,
     },
-    ClientOptions::default(),
+    ClientOptions {
+        timing: ClientTiming::default(),
+        cache_persistence: None,
+    },
 );
 
 // Every job that completes, from now on.
@@ -252,10 +264,12 @@ let credential = KeyCredential {
 let called = credential.client_id.clone();
 // A worker signs in as a daemon does: as itself, the agent its work is
 // attributed to.
+let timing = TransportTiming::default();
 let agent = AgentToken::sign_in(
     gateway,
-    ServiceToken::new(Credential::Key(Box::new(credential)), http.clone()),
+    ServiceToken::new(Credential::Key(Box::new(credential)), http.clone(), &timing),
     http.clone(),
+    &timing,
     None,
 )
 .await?;
@@ -282,10 +296,13 @@ let client = client(
         refresher: Some(agent.clone()),
         channels,
         http,
-        timing: TransportTiming::default(),
+        timing,
         random: None,
     },
-    ClientOptions::default(),
+    ClientOptions {
+        timing: ClientTiming::default(),
+        cache_persistence: None,
+    },
 );
 // It says what it is called, as itself, once. Readers name it by the
 // last name it said, as they name a person.
@@ -391,12 +408,14 @@ to this machine. `open` shows the person the URL.
 
 ```rust
 // The registry an application holds, with its sessions over HTTP.
+let client_timing = ClientTiming::default();
+let transport_timing = TransportTiming::default();
 let browser = XynologBrowser::new(XynologBrowserConfig {
     storage,
     session_factory: Arc::new(HttpSessionFactory::new(
         http.clone(),
-        ClientTiming::default(),
-        TransportTiming::default(),
+        client_timing,
+        transport_timing.clone(),
         None,
     )),
 })?;
@@ -408,13 +427,22 @@ let url = begin_sign_in(
     &browser,
     BeginAuthorizationOptions::new(gateway, redirect.redirect_uri()),
     &http,
+    &transport_timing,
 )
 .await?;
 open(&url);
 let callback = redirect.callback().await?;
 
 // The knowledge base that answered is registered, signed in and active.
-let signed_in = complete_sign_in(&browser, &callback, &http, None).await?;
+let signed_in = complete_sign_in(
+    &browser,
+    &callback,
+    &http,
+    client_timing,
+    &transport_timing,
+    None,
+)
+.await?;
 ```
 
 The issuer sends a person back only to an address its registration of the

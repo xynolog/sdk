@@ -2,6 +2,7 @@ from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import XynologClient
 from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Transport
 from xynolog.types import HighlightingJobParams, JobEventComplete, JobEventCreated, JobEventFailed, JobEventProgress, JobEventRefused
 from xynolog.watched import Variable
@@ -32,7 +33,7 @@ async def annotate(client: XynologClient[Transport], resource: ResourceId, annot
 
 async def over_http(origin: str, token: str, resource: ResourceId, annotation: AnnotationId) -> None:
     async with (
-        HttpTransport(origin, token=Variable[str | None](token), channels=BRIDGED_CHANNELS) as transport,
-        XynologClient(transport, transport.content, transport) as client,
+        HttpTransport(origin, token=Variable[str | None](token), channels=BRIDGED_CHANNELS, timing=TransportTiming()) as transport,
+        XynologClient(transport, transport.content, transport, timing=ClientTiming()) as client,
     ):
         await annotate(client, resource, annotation)

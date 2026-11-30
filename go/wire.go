@@ -20,13 +20,21 @@ import (
 	"github.com/xynolog/sdk/go/internal/required"
 )
 
-// Wire is the bus over a transport.
+// Wire is the bus over a transport, keeping a client's timing: a request on
+// it has the timing's BusRequestTimeout.
 type Wire struct {
 	transport Transport
+	timing    ClientTiming
 }
 
-// NewWire is the bus over transport.
-func NewWire(transport Transport) *Wire { return &Wire{transport: transport} }
+// NewWire is the bus over transport, keeping timing. A zero timing is
+// refused: NewWire panics.
+func NewWire(transport Transport, timing ClientTiming) *Wire {
+	if err := timing.Refused(); err != nil {
+		panic(err)
+	}
+	return &Wire{transport: transport, timing: timing}
+}
 
 // RequestOf sends payload over transport as the request of the operation
 // whose request channel is request, and waits up to within for its reply:
@@ -290,22 +298,23 @@ func FramesOf[P, E any](ctx context.Context, w *Wire, c bus.Scoped[P, E], resour
 	}, nil
 }
 
-// Request sends payload as the request of op, and waits up to within for its
-// result, which it gives decoded. It fails as RequestOf does, and with a
-// *TransportError when the result that came is not op's.
-func Request[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q, R, F], payload Q, within time.Duration) (R, error) {
-	return requestAsking(ctx, w, op, payload, within, nil)
+// Request sends payload as the request of op, and waits up to the wire's
+// BusRequestTimeout for its result, which it gives decoded. A caller that
+// must have it sooner says so by ctx's deadline. It fails as RequestOf does,
+// and with a *TransportError when the result that came is not op's.
+func Request[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q, R, F], payload Q) (R, error) {
+	return requestAsking(ctx, w, op, payload, nil)
 }
 
 // requestAsking is Request, calling asking, when it is not nil, as the
 // request is sent.
-func requestAsking[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q, R, F], payload Q, within time.Duration, asking func()) (R, error) {
+func requestAsking[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q, R, F], payload Q, asking func()) (R, error) {
 	var none R
 	object, err := payloadOf(payload)
 	if err != nil {
 		return none, err
 	}
-	reply, err := result(ctx, w.transport, op.Request().Channel(), object, within, asking)
+	reply, err := result(ctx, w.transport, op.Request().Channel(), object, w.timing.BusRequestTimeout, asking)
 	if err != nil {
 		return none, err
 	}

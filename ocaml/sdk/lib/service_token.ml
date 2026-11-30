@@ -9,6 +9,7 @@ let request ~code http run =
 
 type service_token = {
   clock : Clock.t;
+  timing : Client_timing.transport;
   http : Oauth.http;
   authority : string;
   client_id : string;
@@ -20,9 +21,10 @@ type service_token = {
   mutable closed : bool;
 }
 
-let make ~clock ~http ~authority ~client_id ~proof ~jti () =
+let make ~clock ~timing ~http ~authority ~client_id ~proof ~jti () =
   {
     clock;
+    timing;
     http;
     authority;
     client_id;
@@ -34,11 +36,11 @@ let make ~clock ~http ~authority ~client_id ~proof ~jti () =
     closed = false;
   }
 
-let grant ~clock ~http ~issuer ~client_id ~proof ~jti =
+let grant ~clock ~timing ~http ~issuer ~client_id ~proof ~jti =
   match proof with
   | Secret client_secret ->
-      Oauth.service_secret http issuer ~client_id ~client_secret
-  | Key key -> Oauth.service_key http issuer ~clock ~jti ~client_id ~key
+      Oauth.service_secret ~clock ~timing http issuer ~client_id ~client_secret
+  | Key key -> Oauth.service_key ~clock ~timing http issuer ~jti ~client_id ~key
 
 let acquire t refused =
   Eio.Mutex.use_rw ~protect:false t.lock (fun () ->
@@ -60,12 +62,14 @@ let acquire t refused =
                     t.issuer <- Some issuer;
                     issuer)
                   (request ~code:Error_codes.Sign_in.Discovery t.http
-                     (fun http -> Oauth.discover http ~issuer:t.authority))
+                     (fun http ->
+                       Oauth.discover ~clock:t.clock ~timing:t.timing http
+                         ~issuer:t.authority))
           in
           let* tokens =
             request ~code:Error_codes.Sign_in.Exchange t.http (fun http ->
-                grant ~clock:t.clock ~http ~issuer ~client_id:t.client_id
-                  ~proof:t.proof ~jti:t.jti)
+                grant ~clock:t.clock ~timing:t.timing ~http ~issuer
+                  ~client_id:t.client_id ~proof:t.proof ~jti:t.jti)
           in
           let instant = Clock.monotonic_now t.clock in
           t.cached <-

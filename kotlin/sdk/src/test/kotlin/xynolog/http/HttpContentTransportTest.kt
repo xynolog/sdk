@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.Timings
+import xynolog.TransportTiming
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
@@ -102,7 +103,7 @@ private val request = PutBinaryRequest(name = "a.txt", file = "the words".toByte
 class HttpContentTransportTest {
     /** The resource an upload through `gateway` created. */
     private suspend fun uploaded(gateway: UploadGateway): CreateResourceResponse =
-        HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList()).use { transport ->
+        HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
             HttpContentTransport(transport).use { content ->
                 withTimeout(10_000) { content.putBinary(request).use { it.await() } }
             }
@@ -110,7 +111,7 @@ class HttpContentTransportTest {
 
     /** What an upload through `gateway` reported, read to its end, and then what awaiting it gave or threw. */
     private suspend fun reported(gateway: UploadGateway): Pair<List<UploadProgress>, Result<CreateResourceResponse>> =
-        HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList()).use { transport ->
+        HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
             HttpContentTransport(transport).use { content ->
                 withTimeout(10_000) {
                     content.putBinary(request).use { upload -> upload.progress.toList() to runCatching { upload.await() } }
@@ -184,7 +185,7 @@ class HttpContentTransportTest {
     @Test
     fun aCancelledUploadIsNotSentAgain() = runBlocking {
         UploadGateway(Held).use { gateway ->
-            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList()).use { transport ->
+            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
                 HttpContentTransport(transport).use { content ->
                     val upload = content.putBinary(request)
                     withTimeout(10_000) {

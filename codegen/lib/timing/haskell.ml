@@ -1,5 +1,5 @@
-(* The timing as the Haskell SDK reads it: a value per entry under its name
-   (haskell/sdk/src/Xynolog/Timing.hs), a duration or a count an Integer and
+(* The timing as the Haskell SDK reads it: a value per entry no caller sets,
+   under its name (haskell/sdk/src/Xynolog/Timing.hs), a duration or a count an Integer and
    a retry budget a RetryBudget, the model of client/RetryBudget.json; for
    each record of what a caller may set, its type and the table's values of
    it (generated/.../ClientTiming.hs and TransportTiming.hs); Settings, a
@@ -119,7 +119,7 @@ let timing (t : Table.t) =
       List.map
         (fun (e : Table.entry) ->
           H.value e.name (type_of ~budget_type:"RetryBudget" e) (value e))
-        t;
+        (Table.fixed t);
   }
 
 let field_of (e : Table.entry) = (e.name, type_of ~budget_type:"RetryBudget" e)
@@ -150,11 +150,10 @@ let record (t : Table.t) record =
                Op ".=";
              ];
          H.import "Data.Aeson.KeyMap" ~qualified:"KM";
-         H.import "Xynolog.Timing" ~qualified:"Base";
        ]
       @
       if List.exists is_budget members then
-        [ H.import "Xynolog.Types" ~items:[ Plain "RetryBudget" ] ]
+        [ H.import "Xynolog.Types" ~items:[ All "RetryBudget" ] ]
       else []);
     body =
       [
@@ -164,7 +163,9 @@ let record (t : Table.t) record =
           (List.map field_of members)
           ~deriving:[ "Eq"; "Show" ];
         H.value (protocol record) (T_name type_)
-          (Construct (type_, List.map (fun n -> (n, H.Name ("Base." ^ n))) names));
+          (Construct
+             ( type_,
+               List.map (fun (e : Table.entry) -> (e.name, value e)) members ));
         to_object ~type_ (List.map (fun n -> (n, n)) names);
         is_object ~type_ ~members:names ~unknown:"Unknown timing member"
           ~negative:"Negative timing member" ~constructor:type_
@@ -176,11 +177,11 @@ let record (t : Table.t) record =
       ];
   }
 
+let qualified = function
+  | Table.Client -> "Client"
+  | Table.Transport -> "Transport"
+
 let settings (t : Table.t) =
-  let qualified = function
-    | Table.Client -> "Client"
-    | Table.Transport -> "Transport"
-  in
   let argument record = String.lowercase_ascii (qualified record) in
   let from (e : Table.entry) =
     ( e.name,
@@ -244,7 +245,11 @@ let values (t : Table.t) =
         H.import "Data.Text" ~items:[ Plain "Text" ];
         H.import "Data.Map.Strict" ~qualified:"Map";
         H.import "Xynolog.Timing";
-      ];
+      ]
+      @ List.map
+          (fun record ->
+            H.import (record_module record) ~qualified:(qualified record))
+          Table.records;
     body =
       [
         H.value "timingValues"
@@ -255,8 +260,18 @@ let values (t : Table.t) =
                  List
                    (List.map
                       (fun (e : Table.entry) ->
-                        H.Tuple
-                          [ Str e.name; Apply (Name "toJSON", [ Name e.name ]) ])
+                        let read =
+                          match e.record with
+                          | Some record ->
+                              H.Apply
+                                ( Name (qualified record ^ "." ^ e.name),
+                                  [
+                                    Name
+                                      (qualified record ^ "." ^ protocol record);
+                                  ] )
+                          | None -> H.Name e.name
+                        in
+                        H.Tuple [ Str e.name; Apply (Name "toJSON", [ read ]) ])
                       t);
                ] ));
       ];

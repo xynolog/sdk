@@ -134,7 +134,7 @@ private func form(_ data: Data) -> [String: String] {
       let credential = Credential.secret(
         issuer: base, clientId: "worker", clientSecret: "secret&=☃")
       #expect(!credential.description.contains("secret&"))
-      let source = ServiceToken(credential: credential, httpClient: http)
+      let source = ServiceToken(credential: credential, httpClient: http, timing: TransportTiming())
       try await withThrowingTaskGroup(of: String.self) { group in
         for _ in 0..<10 { group.addTask { try await source.authorization() } }
         for try await value in group { #expect(value == "Bearer " + token) }
@@ -154,7 +154,8 @@ private func form(_ data: Data) -> [String: String] {
     },
     run: { base, http in
       do {
-        _ = try await whoAmI(baseUrl: base, token: "token", httpClient: http)
+        _ = try await whoAmI(
+          baseUrl: base, token: "token", httpClient: http, timing: TransportTiming())
         Issue.record("Refusal succeeded")
       } catch let error as TransportError {
         #expect(error.reason == .unauthorized)
@@ -230,12 +231,13 @@ private func form(_ data: Data) -> [String: String] {
           HttpEndpoint(host: "127.0.0.1", port: try #require(url.port), protocol: .http)))
       let kept = MemorySignIn()
       let codes = Mutex<[String]>([])
-      try await signInDevice(kb: target, kept: kept, httpClient: http) { code in
+      try await signInDevice(kb: target, kept: kept, httpClient: http, timing: TransportTiming()) {
+        code in
         codes.withLock { $0.append(code.userCode) }
       }
       #expect(codes.withLock { $0 } == ["ABCD"])
       #expect(await kept.held()?.access == access)
-      try await signOut(kept, httpClient: http)
+      try await signOut(kept, httpClient: http, timing: TransportTiming())
       #expect(await kept.held() == nil)
     })
   #expect(polls.withLock { $0 } == 2)
@@ -289,7 +291,9 @@ private func form(_ data: Data) -> [String: String] {
           HttpEndpoint(host: "127.0.0.1", port: try #require(url.port), protocol: .http)))
       let shown = Mutex<[DeviceCode]>([])
       do {
-        try await signInDevice(kb: target, kept: MemorySignIn(), httpClient: http) { code in
+        try await signInDevice(
+          kb: target, kept: MemorySignIn(), httpClient: http, timing: TransportTiming()
+        ) { code in
           shown.withLock { $0.append(code) }
         }
         Issue.record("A lifetime in fractions of a second was accepted")
@@ -334,8 +338,9 @@ private func form(_ data: Data) -> [String: String] {
       origin.withLock { $0 = base }
       let service = ServiceToken(
         credential: .secret(issuer: base, clientId: "worker", clientSecret: "secret"),
-        httpClient: http)
-      let agent = AgentToken(gateway: base, service: service, httpClient: http)
+        httpClient: http, timing: TransportTiming())
+      let agent = AgentToken(
+        gateway: base, service: service, httpClient: http, timing: TransportTiming())
       defer { agent.dispose() }
       try await agent.signIn()
       #expect(try await agent.did.value == "did:web:kb:agents:worker")
@@ -389,8 +394,9 @@ private func form(_ data: Data) -> [String: String] {
       let clock = TestClock()
       let service = ServiceToken(
         credential: .secret(issuer: base, clientId: "worker", clientSecret: "secret"),
-        httpClient: http, clock: clock)
-      let agent = AgentToken(gateway: base, service: service, httpClient: http)
+        httpClient: http, timing: TransportTiming(), clock: clock)
+      let agent = AgentToken(
+        gateway: base, service: service, httpClient: http, timing: TransportTiming())
       defer { agent.dispose() }
       try await agent.signIn()
       let due = clock.now.advanced(by: .milliseconds(Timings.minRefreshDelayMs))
@@ -460,8 +466,9 @@ private func form(_ data: Data) -> [String: String] {
       origin.withLock { $0 = base }
       let service = ServiceToken(
         credential: .secret(issuer: base, clientId: "worker", clientSecret: "secret"),
-        httpClient: http)
-      let agent = AgentToken(gateway: base, service: service, httpClient: http)
+        httpClient: http, timing: TransportTiming())
+      let agent = AgentToken(
+        gateway: base, service: service, httpClient: http, timing: TransportTiming())
       defer { agent.dispose() }
       try await agent.signIn()
       #expect(try await agent.refresh(first) == second)
@@ -526,7 +533,9 @@ private func form(_ data: Data) -> [String: String] {
           access: old, refresh: "refresh", clientId: scriptClientID,
           tokenEndpoint: origin + "/token")
       )
-      let opened = try await sessionFromKept(kb: target, kept: kept, httpClient: http)
+      let opened = try await sessionFromKept(
+        kb: target, kept: kept, httpClient: http, clientTiming: ClientTiming(),
+        transportTiming: TransportTiming())
       defer { opened.dispose() }
       try await opened.session.ready()
       #expect(opened.session.token.value == renewed)
@@ -574,9 +583,12 @@ private func form(_ data: Data) -> [String: String] {
         let opened: OpenedSession
         if let validate {
           opened = try await sessionFromKept(
-            kb: target, kept: kept, httpClient: http, validate: validate)
+            kb: target, kept: kept, httpClient: http, validate: validate,
+            clientTiming: ClientTiming(), transportTiming: TransportTiming())
         } else {
-          opened = try await sessionFromKept(kb: target, kept: kept, httpClient: http)
+          opened = try await sessionFromKept(
+            kb: target, kept: kept, httpClient: http, clientTiming: ClientTiming(),
+            transportTiming: TransportTiming())
         }
         defer { opened.dispose() }
         try await withinTestDeadline { try await opened.session.ready() }
@@ -637,7 +649,7 @@ private func form(_ data: Data) -> [String: String] {
       let storage = MemorySessionStorage()
       let address = try await beginAuthorization(
         BeginAuthorizationOptions(target: target, redirectUri: redirect), storage: storage,
-        httpClient: http)
+        httpClient: http, timing: TransportTiming())
       let pending = try #require(
         decodedStorage(PendingAuthorization.self, storage.get(pendingAuthorizationKey)))
       verifier.withLock { $0 = pending.verifier }
@@ -656,7 +668,7 @@ private func form(_ data: Data) -> [String: String] {
           group.addTask {
             do {
               let (_, session) = try await completeAuthorization(
-                callback, storage: storage, httpClient: http)
+                callback, storage: storage, httpClient: http, timing: TransportTiming())
               #expect(session.access == "access")
               #expect(session.refresh == "refresh")
               return true

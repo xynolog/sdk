@@ -7,7 +7,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { BehaviorSubject } from 'rxjs';
 import type { AccessToken } from '@xynolog/core';
-import { RECONNECT_MS, SignInError } from '@xynolog/core';
+import { SignInError, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
 import { APIError } from '../../client';
 import { createTestClient } from '../../testing';
 import { httpKb } from '../knowledge-base';
@@ -172,6 +172,7 @@ describe('session — the SDK agrees with the shared table', () => {
         return issued(renewals);
       },
       onAuthFailed: (reason) => told.push(reason),
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     // What the session says, it says on its errors stream.
     const errors: string[] = [];
@@ -197,7 +198,9 @@ describe('session — the SDK agrees with the shared table', () => {
     const later = thenOf(c);
     if (later) {
       // Past the latest its renewal on the backoff falls due, and short of the earliest a second can.
-      await vi.advanceTimersByTimeAsync((RECONNECT_MS * 6) / 5);
+      await vi.advanceTimersByTimeAsync(
+        (DEFAULT_TRANSPORT_TIMING.reconnectMs * 6) / 5,
+      );
       expect({ asks, renewals }).toEqual({
         asks: later.asks,
         renewals: later.renewals,
@@ -291,6 +294,7 @@ describe('session — the SDK agrees with the shared table', () => {
         return renewed;
       },
       onAuthFailed: (reason) => told.push(reason),
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     // What the session says, it says on its errors stream.
     const errors: string[] = [];
@@ -324,7 +328,9 @@ describe('session — the SDK agrees with the shared table', () => {
     const later = thenOf(c);
     if (later) {
       // Past the latest its renewal on the backoff falls due, and short of the earliest a second can.
-      await vi.advanceTimersByTimeAsync((RECONNECT_MS * 6) / 5);
+      await vi.advanceTimersByTimeAsync(
+        (DEFAULT_TRANSPORT_TIMING.reconnectMs * 6) / 5,
+      );
       expect({ asks, renewals }).toEqual({
         asks: later.asks,
         renewals: later.renewals,
@@ -379,6 +385,7 @@ describe('session — the SDK agrees with the shared table', () => {
         renewals += 1;
         return issued(renewals);
       },
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     await session.ready;
     expect({ asks, renewals }).toEqual({ asks: 1, renewals: 0 });

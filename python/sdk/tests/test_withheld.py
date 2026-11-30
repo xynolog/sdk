@@ -54,6 +54,7 @@ from xynolog.model import WireModel
 from xynolog.operations import YIELD_CLONE_TOKEN_REQUESTED
 from xynolog.required import fault_of
 from xynolog.testing import FaultyTransport
+from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
 from xynolog.types import Fault, FrameRefusal, RetryBudget, YieldCloneTokenRequest
 from xynolog.watched import Variable, reached
@@ -102,27 +103,27 @@ def unsaid(head: str, kind: str = "RemoteProtocolError") -> str:
 
 async def issuer_discovery(gateway: GatewayServer, said: Answer) -> XynologError:
     gateway.scripted[("GET", CONFIGURATION)] = [said]
-    return await raised(discover_issuer(gateway.origin))
+    return await raised(discover_issuer(gateway.origin, timing=TransportTiming()))
 
 
 async def account_discovery(gateway: GatewayServer, said: Answer) -> XynologError:
     gateway.scripted[("GET", CONFIGURATION)] = [said]
-    return await raised(ServiceToken(account(gateway)).authorization())
+    return await raised(ServiceToken(account(gateway), timing=TransportTiming()).authorization())
 
 
 async def refresh_grant(gateway: GatewayServer, said: Answer) -> XynologError:
     gateway.scripted[("POST", TOKEN)] = [said]
     async with issuer_client() as http:
-        return await raised(refresh_at_issuer(http, f"{gateway.origin}{TOKEN}", "xynolog-cli", "refresh-1"))
+        return await raised(refresh_at_issuer(http, f"{gateway.origin}{TOKEN}", "xynolog-cli", "refresh-1", timing=TransportTiming()))
 
 
 async def account_grant(gateway: GatewayServer, said: Answer) -> XynologError:
     gateway.scripted[("POST", TOKEN)] = [said]
-    return await raised(ServiceToken(account(gateway)).authorization())
+    return await raised(ServiceToken(account(gateway), timing=TransportTiming()).authorization())
 
 
 async def signing_in(gateway: GatewayServer) -> None:
-    async with AgentToken(gateway.origin, service=ServiceToken(account(gateway))):
+    async with AgentToken(gateway.origin, service=ServiceToken(account(gateway), timing=TransportTiming()), timing=TransportTiming()):
         pass
 
 
@@ -134,7 +135,7 @@ async def agent_naming(gateway: GatewayServer, said: Answer) -> XynologError:
 
 async def refused_by(origin: str, asking: Callable[[HttpTransport], Awaitable[object]], held: str = "t") -> XynologError:
     """The failure a request of the gateway at `origin` ends in. Its transport is never opened: only an emit needs the stream."""
-    transport = HttpTransport(origin, token=Variable[str | None](held), channels=())
+    transport = HttpTransport(origin, token=Variable[str | None](held), channels=(), timing=TransportTiming())
     try:
         return await raised(asking(transport))
     finally:
@@ -368,7 +369,9 @@ def test_a_result_that_is_not_its_operation_s_is_refused_for_what_it_lacks_and_i
         transport = FaultyTransport(channels=BRIDGED_CHANNELS)
         # The token a resource is cloned by is a credential, whether or not the answer that carries it is the one declared.
         transport.queue_reply("yield:clone-token-requested", [{"token": CARRIED, "expiresAt": "2026-10-11T00:00:00.000Z"}])
-        refused = await raised(Bus(transport).request(YIELD_CLONE_TOKEN_REQUESTED, YieldCloneTokenRequest(resource_id=RESOURCE)))
+        refused = await raised(
+            Bus(transport, ClientTiming()).request(YIELD_CLONE_TOKEN_REQUESTED, YieldCloneTokenRequest(resource_id=RESOURCE))
+        )
         assert parts_of(CARRIED, printed(refused)) == []
         assert refused.message == "a payload on yield:clone-token-generated is not that channel's: it has no `response.resource`"
         assert (refused.code, refused.status) == ("error", None)

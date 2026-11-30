@@ -10,6 +10,7 @@
 import { describe, it, expect } from 'vitest';
 import { MemorySignIn, signOut } from '../sign-in-kept';
 import type { StoredSession } from '@xynolog/core';
+import { DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
 
 const JO = 'gqB898gk4Ww_orAHhzDCSVl7yHP9UEsX0DA_xbGbq-I';
 const ANN = 'oJXMBS_YgRdGkRGgoRP3a1gD4T1VeD9aCS3GlygJEOM';
@@ -115,7 +116,7 @@ describe('signOut', () => {
     });
     const { fetch, asked } = issuer(200);
 
-    await signOut(kept, fetch);
+    await signOut(kept, DEFAULT_TRANSPORT_TIMING, fetch);
 
     expect(asked).toEqual([
       {
@@ -134,7 +135,7 @@ describe('signOut', () => {
     });
     const { fetch, asked } = issuer(400);
 
-    await signOut(kept, fetch);
+    await signOut(kept, DEFAULT_TRANSPORT_TIMING, fetch);
 
     expect(asked).toHaveLength(1);
     expect(kept.held()).toBeNull();
@@ -144,7 +145,7 @@ describe('signOut', () => {
     const kept = new MemorySignIn(signIn('a1', 'r1'));
     const { fetch, asked } = issuer(200);
 
-    await signOut(kept, fetch);
+    await signOut(kept, DEFAULT_TRANSPORT_TIMING, fetch);
 
     expect(asked).toEqual([]);
     expect(kept.held()).toBeNull();
@@ -153,7 +154,7 @@ describe('signOut', () => {
   it('asks nobody when nothing is kept', async () => {
     const { fetch, asked } = issuer(200);
 
-    await signOut(new MemorySignIn(), fetch);
+    await signOut(new MemorySignIn(), DEFAULT_TRANSPORT_TIMING, fetch);
 
     expect(asked).toEqual([]);
   });

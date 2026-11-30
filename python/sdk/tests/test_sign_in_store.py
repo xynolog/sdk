@@ -33,6 +33,7 @@ from xynolog.http.oauth import renew_kept
 from xynolog.session import MemorySignIn, SignInKept
 from xynolog.sign_in import SignIn
 from xynolog.sign_in_store import FILE_NAME, SignInStore
+from xynolog.timing import TransportTiming
 from xynolog.types import StoredSession
 
 SCHEMA = read(SPEC / "sign-in-store/SignIn.json")
@@ -419,7 +420,7 @@ def test_every_renewal_is_the_tables(store: str, row: JsonObject, tmp_path: Path
                     renewing = Meanwhile(renewer, act)
             holding = optional_text(row["holding"], "holding")
 
-            given = await soon(renew_kept(renewing, None if holding is None else named(holding)))
+            given = await soon(renew_kept(renewing, None if holding is None else named(holding), timing=TransportTiming()))
 
             spent = [parse_qs(asked.body.decode())["refresh_token"][0] for asked in gateway.of("POST", TOKEN)]
             spends = optional_text(row["spends"], "spends")

@@ -6,15 +6,10 @@ import type {
   EventMap,
   MarkJobParams,
   ClientTiming,
+  Bus,
   components,
 } from '@xynolog/core';
-import type { ITransport } from '@xynolog/core';
-import {
-  Bus,
-  DEFAULT_CLIENT_TIMING,
-  isMarkJobResult,
-  isReportedJobResult,
-} from '@xynolog/core';
+import { isMarkJobResult, isReportedJobResult } from '@xynolog/core';
 import type { DelegationObservable, MarkJobCompletion } from '../awaitable';
 import { delegated, type DelegatedVerb } from './delegation';
 import type { MarkNamespace as IMarkNamespace } from './types';
@@ -40,18 +35,12 @@ const MARK: DelegatedVerb<MarkJobCompletion> = {
 };
 
 export class MarkNamespace implements IMarkNamespace {
-  private readonly wire: Bus;
-  /** What a job's follower keeps. */
-  private readonly timing: ClientTiming;
-
   constructor(
-    private readonly transport: ITransport,
+    private readonly wire: Bus,
     private readonly bus: EventBus,
-    timing?: Partial<ClientTiming>,
-  ) {
-    this.wire = new Bus(transport);
-    this.timing = { ...DEFAULT_CLIENT_TIMING, ...timing };
-  }
+    /** What a job's follower keeps. */
+    private readonly timing: ClientTiming,
+  ) {}
 
   async annotation(
     input: components['schemas']['CreateAnnotationRequest'],
@@ -117,7 +106,7 @@ export class MarkNamespace implements IMarkNamespace {
     params: MarkJobParams,
   ): DelegationObservable<MarkJobCompletion> {
     return delegated(
-      this.transport,
+      this.wire,
       this.bus,
       this.timing,
       { jobType: 'mark', resourceId, params },

@@ -299,7 +299,7 @@ private struct Gateway: Sendable {
     let loopback = try await Loopback.open(ledger)
     let transport = HttpTransport(
       baseUrl: loopback.base, httpClient: loopback.http, token: "a-token",
-      channels: bridgedChannels, clock: clock, random: LowestDraw())
+      channels: bridgedChannels, timing: TransportTiming(), clock: clock, random: LowestDraw())
     return Gateway(stream: stream, ledger: ledger, loopback: loopback, transport: transport)
   }
 
@@ -461,7 +461,7 @@ private func refusedRequest(_ given: [String: JSONValue], _ clock: TestClock) as
     .holds, retryAfterSeconds: givenSeconds(given, "retryAfterSeconds"), refused: [emitPath],
     clock: clock)
   let ended = Ended()
-  let bus = Bus(gateway.transport, clock: clock)
+  let bus = Bus(gateway.transport, timing: ClientTiming(), clock: clock)
   let asking = Task {
     do {
       _ = try await bus.request(
@@ -554,7 +554,10 @@ private func deviceGrant(_ given: [String: JSONValue], _ clock: TestClock) async
     id: "kb-alpha", label: "Alpha",
     endpoint: .httpEndpoint(HttpEndpoint(host: "127.0.0.1", port: loopback.port, protocol: .http)))
   let signingIn = Task {
-    try await signInDevice(kb: kb, kept: MemorySignIn(), httpClient: loopback.http, clock: clock) {
+    try await signInDevice(
+      kb: kb, kept: MemorySignIn(), httpClient: loopback.http, timing: TransportTiming(),
+      clock: clock
+    ) {
       _ in
     }
   }
@@ -651,9 +654,10 @@ private func agentSignIn(grantStatus: Int?, namingStatus: Int?, unreachable: Boo
   let service = ServiceToken(
     credential: .secret(
       issuer: loopback.base + issuerPath, clientId: "smelter", clientSecret: "a-client-secret"),
-    httpClient: loopback.http, clock: clock)
+    httpClient: loopback.http, timing: TransportTiming(), clock: clock)
   let agent = AgentToken(
-    gateway: gateway, service: service, httpClient: loopback.http, random: LowestDraw())
+    gateway: gateway, service: service, httpClient: loopback.http, timing: TransportTiming(),
+    random: LowestDraw())
   let signingIn = Task { try await agent.signIn() }
   return Subject(
     counted: {
@@ -723,7 +727,8 @@ private func renewal(_ given: [String: JSONValue], _ clock: TestClock) async thr
       access: try token(), refresh: "a-refresh-token", clientId: scriptClientID,
       tokenEndpoint: "http://issuer.test/realms/xynolog/token"))
   let client = try await XynologClient(
-    transport: ScriptedTransport(channels: bridgedChannels, clock: clock), clock: clock)
+    transport: ScriptedTransport(channels: bridgedChannels, clock: clock), timing: ClientTiming(),
+    clock: clock)
   let session = XynologSession(
     kb: alphaKb, client: client, kept: kept, forget: { await kept.forget() },
     renew: { _ in
@@ -734,7 +739,7 @@ private func renewal(_ given: [String: JSONValue], _ clock: TestClock) async thr
       try UserResponse(
         did: UserId("did:web:example.org:users:alice"), email: nil, name: "Alice",
         image: nil, domain: "example.org")
-    }, random: RandomSource(LowestDraw()))
+    }, reconnectMs: TransportTiming().reconnectMs, random: RandomSource(LowestDraw()))
   await session.start()
   return Subject(
     counted: { renewals.count }, activity: { renewals.count }, pending: { nil }, act: nil,
@@ -752,7 +757,7 @@ private func heldJobStall(_ given: [String: JSONValue], _ clock: TestClock) asyn
 {
   let probe = ProbeTransport(channels: jobClaimChannels)
   surfaceReplies(probe, cloneAnswer: nil)
-  let client = try await XynologClient(transport: probe, clock: clock)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   let claims = client.job.claim(
     ClaimOptions(
       accepts: try decoded(
@@ -818,7 +823,7 @@ private func invalidationWindow(_ given: [String: JSONValue], _ clock: TestClock
 {
   let probe = ProbeTransport(channels: bridgedChannels)
   surfaceReplies(probe, cloneAnswer: nil)
-  let client = try await XynologClient(transport: probe, clock: clock)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   let resource = try ResourceId("res-1")
   let events = client.browse.events(resource)
   let observing = Task { for await _ in events {} }
@@ -861,7 +866,8 @@ private func saveDebounce(_ given: [String: JSONValue], _ clock: TestClock) asyn
 {
   let saves = Saves()
   let cache = Cache<String, Int>(
-    persister: StoragePersister(storage: saves, storageKey: "a-cache", clock: clock), clock: clock
+    persister: StoragePersister(storage: saves, storageKey: "a-cache", clock: clock),
+    timing: ClientTiming(), clock: clock
   ) { key in throw ClockCaseFailure("A cache that is only written fetched \(key)") }
   let changes = Counter()
   return Subject(
@@ -882,7 +888,7 @@ private func jobFollower(_ given: [String: JSONValue], _ clock: TestClock) async
     default: throw SpecFailure.shape("Unscripted request: \(operation)")
     }
   }
-  let client = try await XynologClient(transport: probe, clock: clock)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   let delegation = client.mark.delegate(
     resourceId: try ResourceId("res-1"), params: try markParams())
   let following = Task { for try await _ in delegation {} }
@@ -916,7 +922,7 @@ private func polling(_ clock: TestClock) async throws -> (
     }
     return try wirePayload(JobStatusResult(response: statusFixture(status: .running)))
   }
-  let client = try await XynologClient(transport: probe, clock: clock)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   let ended = Ended()
   let asking = Task {
     do {

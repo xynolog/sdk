@@ -38,7 +38,7 @@ func (n *GatherNamespace) Annotation(resourceID api.ResourceId, annotationID api
 		request.Options = &options
 	}
 	return &Running[api.GatherAnnotationComplete]{links: n.links, work: func(ctx context.Context, _ func(api.GatherAnnotationComplete)) (api.GatherAnnotationComplete, error) {
-		return ask(ctx, n.links, bus.GatherRequested, request)
+		return Request(ctx, n.links.wire, bus.GatherRequested, request)
 	}}
 }
 
@@ -51,7 +51,7 @@ func (n *GatherNamespace) Resource(ctx context.Context, resourceID api.ResourceI
 	if options.ExcludeEntityTypes != nil && len(*options.ExcludeEntityTypes) == 0 {
 		options.ExcludeEntityTypes = nil
 	}
-	gathered, err := ask(ctx, n.links, bus.GatherResourceRequested, api.GatherResourceRequest{ResourceId: resourceID, Options: options})
+	gathered, err := Request(ctx, n.links.wire, bus.GatherResourceRequested, api.GatherResourceRequest{ResourceId: resourceID, Options: options})
 	return gathered.Response, err
 }
 

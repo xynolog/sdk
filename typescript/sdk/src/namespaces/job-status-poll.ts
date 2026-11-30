@@ -1,10 +1,10 @@
 import { Observable, Subject, share } from 'rxjs';
-import { Bus, Refused, XynologError } from '@xynolog/core';
+import { Refused, XynologError } from '@xynolog/core';
 import type {
+  Bus,
   ClientTiming,
   EventBus,
   EventMap,
-  ITransport,
   JobErrorCode,
   JobId,
   components,
@@ -66,16 +66,12 @@ export class JobStatusPoll {
   private polling: ReturnType<typeof setInterval> | null = null;
   private asking = false;
 
-  private readonly wire: Bus;
-
   constructor(
-    transport: ITransport,
+    private readonly wire: Bus,
     private readonly onStatus: (status: JobStatusResponse) => void,
     private readonly onFailure: (error: unknown) => void,
     private readonly timing: ClientTiming,
-  ) {
-    this.wire = new Bus(transport);
-  }
+  ) {}
 
   /** The job said something, or was just created: the silence starts again. */
   heard(jobId: JobId): void {

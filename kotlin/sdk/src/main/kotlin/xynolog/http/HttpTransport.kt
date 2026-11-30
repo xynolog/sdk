@@ -80,7 +80,7 @@ public class HttpTransport @JvmOverloads constructor(
     private val token: StateFlow<String?>,
     /** The channels the stream names on no scope. */
     private val channels: List<String>,
-    private val timing: TransportTiming = TransportTiming(),
+    private val timing: TransportTiming,
     private val refresher: TokenRefresher? = null,
     bookmarks: Bookmarks? = null,
     private val http: HttpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build(),

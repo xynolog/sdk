@@ -25,11 +25,11 @@ public static class Gateway
     }
 
     /// <summary>Asks the gateway at <paramref name="origin"/> who <paramref name="token"/> signs in as, once, without
-    /// retrying.</summary>
-    public static async Task<UserResponse> GetCurrentUserAsync(string origin, string token, HttpClient? httpClient = null,
-        TimeProvider? timeProvider = null, CancellationToken cancellation = default)
+    /// retrying, within <paramref name="timing"/>'s httpRequestTimeoutMs.</summary>
+    public static async Task<UserResponse> GetCurrentUserAsync(string origin, string token, TransportTiming timing,
+        HttpClient? httpClient = null, TimeProvider? timeProvider = null, CancellationToken cancellation = default)
     {
-        using var transport = new HttpTransport(origin, token, [], httpClient: httpClient, timeProvider: timeProvider);
+        using var transport = new HttpTransport(origin, token, [], timing, httpClient: httpClient, timeProvider: timeProvider);
         return await transport.AnswerAsync<UserResponse>(GatewayRoute.GetCurrentUser.Method, GatewayRoute.GetCurrentUser.Path, cancellation: cancellation, retry: false).ConfigureAwait(Spawning.Captures);
     }
 }

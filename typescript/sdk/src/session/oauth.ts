@@ -15,7 +15,6 @@ import {
   DEVICE_POLL_MS,
   DEVICE_SLOW_DOWN_MS,
   REFRESH_RETRY,
-  HTTP_REQUEST_TIMEOUT_MS,
   PENDING_AUTHORIZATION_KEY,
   RETRY_RULES,
   SCRIPT_CLIENT_ID,
@@ -30,7 +29,7 @@ import {
   whyUnanswered,
   withinDeadline,
 } from '@xynolog/core';
-import type { SignInErrorCode } from '@xynolog/core';
+import type { SignInErrorCode, TransportTiming } from '@xynolog/core';
 import type {
   BeginAuthorizationOptions,
   DeviceCode,
@@ -60,10 +59,12 @@ const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
 /**
  * The knowledge base names its issuer (resource metadata); the issuer names
  * its endpoints (OpenID discovery). A client that knows a gateway's address
- * knows everything — no configuration on this side.
+ * knows everything — no configuration on this side. Each request has
+ * `timing`'s `httpRequestTimeoutMs`.
  */
 export async function discoverIssuer(
   target: HttpEndpoint,
+  timing: TransportTiming,
   fetch?: typeof globalThis.fetch,
 ): Promise<PendingAuthorization['issuer']> {
   // It asks one HTTP question and awaits no operation's reply, so its stream names no channel.
@@ -71,6 +72,7 @@ export async function discoverIssuer(
     baseUrl: baseUrl(kbGatewayUrl(target)),
     channels: [],
     ...(fetch ? { fetch } : {}),
+    timing,
   });
   let issuer: string;
   try {
@@ -103,24 +105,27 @@ export async function discoverIssuer(
       'discovery',
       `Issuer ${issuer}: discovery was not answered: ${whyUnanswered(error)}`,
     );
-  const doc = await withinDeadline(HTTP_REQUEST_TIMEOUT_MS, async (signal) => {
-    const response = await fetchOf(fetch)(
-      `${issuer.replace(/\/$/, '')}/.well-known/openid-configuration`,
-      {
-        headers: { Accept: 'application/json' },
-        signal,
-      },
-    ).catch((error: unknown) => {
-      throw unanswered(error);
-    });
-    if (!response.ok) {
-      throw new SignInError(
-        'discovery',
-        `Issuer ${issuer}: discovery answered HTTP ${response.status}`,
-      );
-    }
-    return jsonOf(response, unanswered);
-  });
+  const doc = await withinDeadline(
+    timing.httpRequestTimeoutMs,
+    async (signal) => {
+      const response = await fetchOf(fetch)(
+        `${issuer.replace(/\/$/, '')}/.well-known/openid-configuration`,
+        {
+          headers: { Accept: 'application/json' },
+          signal,
+        },
+      ).catch((error: unknown) => {
+        throw unanswered(error);
+      });
+      if (!response.ok) {
+        throw new SignInError(
+          'discovery',
+          `Issuer ${issuer}: discovery answered HTTP ${response.status}`,
+        );
+      }
+      return jsonOf(response, unanswered);
+    },
+  );
   if (
     !isObject(doc) ||
     doc['issuer'] !== issuer ||
@@ -181,14 +186,16 @@ export function storedSessionOf(
 /**
  * Start the authorization-code grant: discover the issuer, remember the
  * pending sign-in, and return the URL the host navigates the user to. The
- * knowledge base and its issuer are asked with `fetch`, or the runtime's own.
+ * knowledge base and its issuer are asked with `timing` and `fetch`, or the
+ * runtime's own.
  */
 export async function beginAuthorization(
   opts: BeginAuthorizationOptions,
   pending: SessionStorage,
+  timing: TransportTiming,
   fetch?: typeof globalThis.fetch,
 ): Promise<string> {
-  const issuer = await discoverIssuer(opts.target, fetch);
+  const issuer = await discoverIssuer(opts.target, timing, fetch);
   const verifier = randomUrlSafe(48);
   const state = randomUrlSafe(24);
   const record: PendingAuthorization = {
@@ -218,11 +225,12 @@ export async function beginAuthorization(
  * back to. One-shot: the pending record is taken, in one step, before
  * anything else happens, because an authorization code is single-use and a
  * replayed callback must find nothing to complete. The code is exchanged
- * with `fetch`, or the runtime's own.
+ * with `timing` and `fetch`, or the runtime's own.
  */
 export async function completeAuthorization(
   callbackUrl: string,
   pending: SessionStorage,
+  timing: TransportTiming,
   fetch?: typeof globalThis.fetch,
 ): Promise<{ pending: PendingAuthorization; tokens: IssuedTokens }> {
   let taken: string | null = null;
@@ -264,6 +272,7 @@ export async function completeAuthorization(
       client_id: BROWSER_CLIENT_ID,
       code_verifier: record.verifier,
     },
+    timing,
     fetch,
   );
   if (!tokens.refresh) {
@@ -296,15 +305,16 @@ function parsePending(raw: string): PendingAuthorization | null {
 // ---------- Token endpoint ----------
 
 /**
- * One request of the issuer. It has a deadline: an issuer that accepts a
- * connection and never answers would otherwise hold a renewal, and the
- * session waiting on it, for as long as the page lives. A request that
- * passes its deadline rejects as one that got no answer, which a renewal
- * tries again inside its budget.
+ * One request of the issuer. It has a deadline, `timing`'s
+ * `httpRequestTimeoutMs`: an issuer that accepts a connection and never
+ * answers would otherwise hold a renewal, and the session waiting on it, for
+ * as long as the page lives. A request that passes its deadline rejects as
+ * one that got no answer, which a renewal tries again inside its budget.
  */
 async function postForm(
   endpoint: string,
   form: Record<string, string>,
+  timing: TransportTiming,
   fetch: typeof globalThis.fetch | undefined,
 ): Promise<{ status: number; body: Record<string, unknown> | null }> {
   const unanswered = (error: unknown) =>
@@ -312,7 +322,7 @@ async function postForm(
       'exchange',
       `The issuer did not answer: ${whyUnanswered(error)}`,
     );
-  return withinDeadline(HTTP_REQUEST_TIMEOUT_MS, async (signal) => {
+  return withinDeadline(timing.httpRequestTimeoutMs, async (signal) => {
     const response = await fetchOf(fetch)(endpoint, {
       method: 'POST',
       headers: {
@@ -344,9 +354,10 @@ function refusal(status: number, body: Record<string, unknown> | null): string {
 async function tokenGrant(
   endpoint: string,
   form: Record<string, string>,
+  timing: TransportTiming,
   fetch: typeof globalThis.fetch | undefined,
 ): Promise<{ access: string; refresh?: string }> {
-  const { status, body } = await postForm(endpoint, form, fetch);
+  const { status, body } = await postForm(endpoint, form, timing, fetch);
   if (status !== 200 || !body || !isString(body['access_token'])) {
     throw new SignInError(
       'exchange',
@@ -363,13 +374,15 @@ async function tokenGrant(
 }
 
 /**
- * The refresh grant, asked with `fetch` or the runtime's own. An issuer that
- * does not rotate refresh tokens returns none; the one held stays current.
+ * The refresh grant, asked with `timing` and `fetch` or the runtime's own. An
+ * issuer that does not rotate refresh tokens returns none; the one held stays
+ * current.
  */
 export async function refreshAtIssuer(
   tokenEndpoint: string,
   clientId: string,
   refreshToken: string,
+  timing: TransportTiming,
   fetch?: typeof globalThis.fetch,
 ): Promise<IssuedTokens> {
   const tokens = await tokenGrant(
@@ -379,6 +392,7 @@ export async function refreshAtIssuer(
       refresh_token: refreshToken,
       client_id: clientId,
     },
+    timing,
     fetch,
   );
   return { access: tokens.access, refresh: tokens.refresh ?? refreshToken };
@@ -417,11 +431,12 @@ export async function refreshAtIssuer(
  * issuer may have replaced, is not spent
  * (protocol/specs/src/sign-in-store/README.md, Renewing it).
  *
- * The issuer is asked with `fetch`, or the runtime's own.
+ * The issuer is asked with `timing` and `fetch`, or the runtime's own.
  */
 export async function renewKept(
   kept: SignInKept,
   holding: string | null,
+  timing: TransportTiming,
   fetch?: typeof globalThis.fetch,
 ): Promise<string | null> {
   const held = kept.held();
@@ -437,6 +452,7 @@ export async function renewKept(
           held.tokenEndpoint,
           held.clientId,
           held.refresh,
+          timing,
           fetch,
         );
       },
@@ -473,13 +489,14 @@ export async function renewKept(
 }
 
 /**
- * RFC 7009, asked with `fetch` or the runtime's own. The issuer answers 200
- * for a token it already forgot, so this is idempotent.
+ * RFC 7009, asked with `timing` and `fetch` or the runtime's own. The issuer
+ * answers 200 for a token it already forgot, so this is idempotent.
  */
 export async function revokeAtIssuer(
   revocationEndpoint: string,
   clientId: string,
   refreshToken: string,
+  timing: TransportTiming,
   fetch?: typeof globalThis.fetch,
 ): Promise<void> {
   const { status } = await postForm(
@@ -489,6 +506,7 @@ export async function revokeAtIssuer(
       token_type_hint: 'refresh_token',
       client_id: clientId,
     },
+    timing,
     fetch,
   );
   if (status !== 200)
@@ -505,6 +523,8 @@ export interface DeviceGrantOptions {
   /** Where to send the person, once the issuer has minted a code. */
   onCode: (code: DeviceCode) => void;
   signal?: AbortSignal;
+  /** The timing the knowledge base and its issuer are asked with: each request has its `httpRequestTimeoutMs`. */
+  timing: TransportTiming;
   /** What the knowledge base and its issuer are asked with. Absent, the runtime's own `fetch`. */
   fetch?: typeof fetch;
 }
@@ -517,7 +537,7 @@ export interface DeviceGrantOptions {
 export async function signInWithDeviceGrant(
   opts: DeviceGrantOptions,
 ): Promise<{ issuer: PendingAuthorization['issuer']; tokens: IssuedTokens }> {
-  const issuer = await discoverIssuer(opts.target, opts.fetch);
+  const issuer = await discoverIssuer(opts.target, opts.timing, opts.fetch);
   if (!issuer.device) {
     throw new SignInError(
       'discovery',
@@ -527,6 +547,7 @@ export async function signInWithDeviceGrant(
   const { status, body } = await postForm(
     issuer.device,
     { client_id: SCRIPT_CLIENT_ID, scope: SIGN_IN_SCOPE },
+    opts.timing,
     opts.fetch,
   );
   const expiresIn = body?.['expires_in'];
@@ -574,6 +595,7 @@ export async function signInWithDeviceGrant(
         device_code: body['device_code'],
         client_id: SCRIPT_CLIENT_ID,
       },
+      opts.timing,
       opts.fetch,
     );
     if (

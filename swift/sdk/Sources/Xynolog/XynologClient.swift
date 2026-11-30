@@ -26,7 +26,7 @@ public final class XynologClient: Sendable {
   private let live: LiveQueries
   public init(
     transport: any Transport, gateway: (any GatewayOperations)? = nil,
-    content: (any ContentTransport)? = nil, timing: ClientTiming = ClientTiming(),
+    content: (any ContentTransport)? = nil, timing: ClientTiming,
     persistence: CachePersistence? = nil, clock: any Clock<Duration> = ContinuousClock()
   ) async throws {
     self.clock = clock
@@ -43,7 +43,7 @@ public final class XynologClient: Sendable {
     self.transport = transport
     let bus = EventBus()
     self.bus = bus
-    let wire = Bus(transport, busRequestTimeoutMs: timing.busRequestTimeoutMs, clock: clock)
+    let wire = Bus(transport, timing: timing, clock: clock)
     self.wire = wire
     let content = content ?? (transport as? any ContentTransport)
     let live = LiveQueries(
@@ -106,9 +106,8 @@ public final class XynologClient: Sendable {
   }
   public static func fromHttp(
     baseUrl: String, httpClient: HTTPClient, token: String? = nil,
-    persistence: CachePersistence? = nil, clientTiming: ClientTiming = ClientTiming(),
-    transportTiming: TransportTiming = TransportTiming(),
-    clock: any Clock<Duration> = ContinuousClock(),
+    persistence: CachePersistence? = nil, clientTiming: ClientTiming,
+    transportTiming: TransportTiming, clock: any Clock<Duration> = ContinuousClock(),
     random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator()
   )
     async throws -> XynologClient

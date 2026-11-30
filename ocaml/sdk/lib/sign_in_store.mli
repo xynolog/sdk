@@ -12,7 +12,11 @@ val state_directory :
   local_app_data:string option ->
   string option
 
-val make : clock:Clock.t -> directory:string -> t
+val make :
+  clock:Clock.t -> timing:Client_timing.transport -> directory:string -> t
+(** [timing] bounds each request to the issuer, and steps a session's renewal
+    backoff. *)
+
 val find : t -> key:string -> entry option
 val access_token : entry -> string
 val issuer : entry -> string

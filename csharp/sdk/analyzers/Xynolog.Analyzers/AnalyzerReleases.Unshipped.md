@@ -11,3 +11,4 @@ SEM005 | Xynolog | Error | Only XYNOLOG_BUS_LOG may be read from the environment
 SEM006 | Xynolog | Error | Tests must run instead of being skipped
 SEM007 | Xynolog | Error | Wait, measure and draw on the TimeProvider and Random the caller gives
 SEM008 | Xynolog | Error | Start, resume and wait on work through Spawning
+SEM009 | Xynolog | Error | Keep the ClientTiming and TransportTiming the caller gives instead of building one
