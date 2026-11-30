@@ -256,13 +256,16 @@ let corpus ~path (cases : Corpus.case list) =
       (Banner.ocaml
          ~from_:
            (String.concat ", "
-              (List.map (fun directory -> "protocol/" ^ directory) Places.corpus))
+              (List.map
+                 (fun directory -> "protocol/" ^ directory)
+                 Places.corpus))
          __FILE__)
     [
       O.let_ "cases"
         ~type_:
           (O.type_ "list"
-             ~args:[ O.type_tuple [ O.type_ "string"; O.type_ "Yojson.Safe.t" ] ])
+             ~args:
+               [ O.type_tuple [ O.type_ "string"; O.type_ "Yojson.Safe.t" ] ])
         (O.list
            (List.map
               (fun (case : Corpus.case) ->

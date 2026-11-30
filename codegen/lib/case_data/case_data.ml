@@ -110,7 +110,8 @@ let schemas =
     (fun sdk ->
       List.filter_map
         (function
-          | Test_reads.Schema file, _ -> Some file | (Table _ | Corpus), _ -> None)
+          | Test_reads.Schema file, _ -> Some file
+          | (Table _ | Corpus), _ -> None)
         (Test_reads.reads sdk))
     Coverage_sdk.all
   |> List.sort_uniq compare
@@ -155,7 +156,7 @@ let files ~root (_ : Spec.t) =
   let specs = Filename.concat root "protocol/specs/src" in
   match M.derive specs with
   | Error refusals -> Error (List.map refusal refusals)
-  | Ok { tables; harness = _ } ->
+  | Ok { tables; harness = _ } -> (
       let table (model : M.model) =
         match homes model.path model.model_name with
         | [] -> Ok []
@@ -203,4 +204,4 @@ let files ~root (_ : Spec.t) =
       match (corpus, refused) with
       | Ok corpus, [] -> Ok (List.concat written @ corpus)
       | Ok _, refused -> Error refused
-      | Error unread, refused -> Error (refused @ unread)
+      | Error unread, refused -> Error (refused @ unread))

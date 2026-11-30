@@ -12,7 +12,8 @@ type read = Table of string | Schema of string | Corpus
 (* What a read is of, as a refusal names it. *)
 let name = function
   | Table file | Schema file -> file
-  | Corpus -> "the conformance corpus (" ^ String.concat ", " Places.corpus ^ ")"
+  | Corpus ->
+      "the conformance corpus (" ^ String.concat ", " Places.corpus ^ ")"
 
 let reads : Coverage_sdk.t -> (read * string list) list = function
   | Ocaml ->
