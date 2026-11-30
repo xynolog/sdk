@@ -41,6 +41,7 @@
 
 use crate::errors::{BusRequestError, BusRequestErrorCode, XynologError};
 use crate::locked;
+use crate::required::{Held, read_as};
 use crate::session::CACHE_DOCUMENT_VERSION;
 use crate::state_unit::StateUnit;
 use crate::storage::SessionStorage;
@@ -882,7 +883,8 @@ struct Document<'a> {
 /// `{"version": 1, "entries": [[key, value, stamp], …]}`.
 ///
 /// A document whose structure is not that one reads as nothing kept, and an
-/// entry whose key or value is not this cache's is skipped. A document
+/// entry whose key or value is not this cache's is skipped: a value is held
+/// to the table (`read_as`) before it is decoded. A document
 /// larger than `MAX_STORED_BYTES_COUNT` loses the entries received longest
 /// ago, until it fits.
 pub struct StoragePersister<K, V> {
@@ -953,7 +955,7 @@ fn entries(stored: &str) -> Option<Vec<Stored>> {
 impl<K, V> CachePersister<K, V> for StoragePersister<K, V>
 where
     K: Serialize + DeserializeOwned + Eq + Hash + 'static,
-    V: Serialize + DeserializeOwned + 'static,
+    V: Serialize + DeserializeOwned + Held + 'static,
 {
     fn load(&self) -> Option<HashMap<K, V>> {
         let entries = entries(&self.storage.get(&self.storage_key)?)?;
@@ -962,11 +964,9 @@ where
         for (key, value, at) in entries {
             let (key_text, value_text) = (key.to_string(), value.to_string());
             // An entry whose key or value is not this cache's is one it
-            // never kept.
-            let (Ok(key), Ok(value)) = (
-                serde_json::from_value::<K>(key),
-                serde_json::from_value::<V>(value),
-            ) else {
+            // never kept. A value is held to the table first.
+            let (Ok(key), Ok(value)) = (serde_json::from_value::<K>(key), read_as::<V>(value))
+            else {
                 continue;
             };
             written.insert(key_text, (value_text, at));
