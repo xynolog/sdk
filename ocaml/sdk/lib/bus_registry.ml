@@ -36,14 +36,9 @@ type ('request, 'result, 'failure) operation = {
 
 type 'a decoded = Yojson.Raw.t
 
-type fault = Schema_codec.fault = {
-  member : string;
-  reason : Enums.Frame_refusal_reason.t;
-}
-
 type decode_error = Schema_codec.error =
   | Invalid_json of string
-  | Invalid_payload of fault
+  | Invalid_payload of Fault.t
 
 type packed_channel = Channel : 'a channel -> packed_channel
 

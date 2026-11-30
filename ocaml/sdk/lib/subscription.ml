@@ -63,7 +63,7 @@ type request_error =
   | Unrecognized_failure
   | Invalid_reply of Bus_registry.decode_error
   | Invalid_frame of Models.decode_error
-  | Frame_refusal of Wire_stream.frame_refusal
+  | Frame_refusal of Records.Frame_refusal.t
 
 type t = {
   clock : Clock.t;
@@ -222,7 +222,7 @@ let hold_scope t scope =
 
 let route = function
   | Ok (Wire_stream.Frame { route; _ }) -> Some route
-  | Error (Wire_stream.Invalid_frame (route, _)) -> route
+  | Error (Wire_stream.Invalid_frame { route; _ }) -> route
   | Error (Wire_stream.Unknown_channel _) -> None
 
 let position id =
@@ -589,10 +589,10 @@ let request t ~timeout_ms ?(normalize_refusals = false) ~correlation_id
                 if not normalize_refusals then None
                 else
                   match Wire_stream.normalized event with
-                  | Error ({ route = Some route; _ } as fault)
-                    when route.channel = result_name
-                         || route.channel = failure_name ->
-                      Some (Error (Frame_refusal fault))
+                  | Error (Wire_stream.Refused refusal)
+                    when refusal.channel = result_name
+                         || refusal.channel = failure_name ->
+                      Some (Error (Frame_refusal refusal))
                   | _ -> None
               in
               let matched =
@@ -615,7 +615,9 @@ let request t ~timeout_ms ?(normalize_refusals = false) ~correlation_id
                               decode failure
                                 (fun value -> Failure value)
                                 payload)
-                    | Error (Wire_stream.Invalid_frame (Some route, fault))
+                    | Error
+                        (Wire_stream.Invalid_frame
+                           { route = Some route; fault; _ })
                       when route.channel = result_name
                            || route.channel = failure_name ->
                         Some (Error (Invalid_frame fault))

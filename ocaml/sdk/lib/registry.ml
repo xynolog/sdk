@@ -49,10 +49,6 @@ type activation_error =
   | Identity_conflict of string
   | Superseded
 
-type identity_unverifiable_error =
-  | Kb_identity of Error_codes.Kb_identity.t
-  | Transport of Error_codes.Transport.t
-
 type sign_in_error =
   | Sign_in of Error_codes.Sign_in.t
   | Identity of Error_codes.Kb_identity.t
@@ -223,31 +219,39 @@ let endpoint kb =
   Result.get_ok
     (Records.Kb_endpoint.to_model (Records.Knowledge_base.of_model kb).endpoint)
 
+(* The empty [browse:kb-requested] payload is the SDK's own literal, so one
+   that does not read is a defect of the build. A refusal is the knowledge base
+   answering that it cannot say what it is; any other failure is not having
+   reached it. *)
 let describe_connection client =
-  match Bus_registry.decode Bus_registry.Channels.browse_kb_requested "{}" with
-  | Error _ -> Error (Transport Error_codes.Transport.Bad_request)
-  | Ok payload -> (
-      match Client.Browse.kb client payload with
-      | Error _ -> Error (Kb_identity Error_codes.Kb_identity.Unreachable)
-      | Ok reply -> (
-          let response =
-            Bus_registry.encode reply |> Yojson.Safe.from_string
-            |> member "response"
-          in
-          match Models.decode Models.kb_description (json response) with
-          | Error _ -> Error (Kb_identity Error_codes.Kb_identity.Not_reported)
-          | Ok description -> (
-              let domain =
-                (Records.Kb_description.of_model description).domain
-              in
-              match
-                Identifiers.User_id.of_string
-                  (Identity.knowledge_base_did domain)
-              with
-              | Ok did when domain <> "" ->
-                  Ok { Records.Connection_identity.did; description }
-              | Ok _ | Error _ ->
-                  Error (Kb_identity Error_codes.Kb_identity.Not_reported))))
+  let request =
+    match
+      Bus_registry.decode Bus_registry.Channels.browse_kb_requested "{}"
+    with
+    | Ok payload -> payload
+    | Error _ -> failwith "{} does not read as a browse:kb-requested payload"
+  in
+  match Client.Browse.kb client request with
+  | Error
+      ( Client_core.Refused (Http_wire.Bus Error_codes.Bus_request.Rejected)
+      | Client_core.Transport Subscription.Unrecognized_failure ) ->
+      Error Error_codes.Kb_identity.Not_reported
+  | Error _ -> Error Error_codes.Kb_identity.Unreachable
+  | Ok reply -> (
+      let response =
+        Bus_registry.encode reply |> Yojson.Safe.from_string
+        |> member "response"
+      in
+      match Models.decode Models.kb_description (json response) with
+      | Error _ -> Error Error_codes.Kb_identity.Not_reported
+      | Ok description -> (
+          let domain = (Records.Kb_description.of_model description).domain in
+          match
+            Identifiers.User_id.of_string (Identity.knowledge_base_did domain)
+          with
+          | Ok did when domain <> "" ->
+              Ok { Records.Connection_identity.did; description }
+          | Ok _ | Error _ -> Error Error_codes.Kb_identity.Not_reported))
 
 let with_identity ~id ~endpoint (identity : Records.Connection_identity.t) =
   let info = Records.Kb_description.of_model identity.description in
@@ -412,10 +416,7 @@ let http_session_factory connect options =
           Error
             {
               Client.code = Error_codes.Session.Construct_failed;
-              message =
-                (match unverifiable with
-                | Kb_identity code -> Error_codes.Kb_identity.code code
-                | Transport code -> Error_codes.Transport.code code);
+              message = Error_codes.Kb_identity.code unverifiable;
             })
 
 let by_kb browser key =

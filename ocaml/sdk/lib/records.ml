@@ -12,7 +12,7 @@ module Pending_authorization_issuer = struct
     revocation : string option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -43,7 +43,7 @@ module Connection_identity = struct
     description : [ `KbDescription ] Models.t;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -69,7 +69,7 @@ end
 module Expected = struct
   type t = { did : string; name : string option }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -94,7 +94,7 @@ module Kb_read_verdict = struct
     | Conflict of { observed_did : string; observed_name : string }
     | NoVerdict
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members -> (
@@ -129,7 +129,7 @@ module Tab_check = struct
     | Ready of { name : string; media_type : string option }
     | Unknown
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members -> (
@@ -168,7 +168,7 @@ module Stored_session = struct
     person_key : string option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -209,7 +209,7 @@ end
 module Last_event_ids = struct
   type t = (string * string) list
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function `Assoc members -> map string members | _ -> malformed ""
 
@@ -227,7 +227,7 @@ module Begin_authorization_options = struct
     expected_name : string option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -261,7 +261,7 @@ module Claim_options = struct
     mark_commit_timeout_ms : int option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -304,7 +304,7 @@ end
 module Claim_refusal = struct
   type t = { code : Error_codes.Bus_request.t option; message : string }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -339,7 +339,7 @@ module Create_from_token_options = struct
     archive_original : bool option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -370,7 +370,7 @@ module Device_code = struct
     expires_in : int;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -403,7 +403,7 @@ module Discovery_absent = struct
     diagnostic : string option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -434,7 +434,7 @@ end
 module Discovery_managed = struct
   type t = { kbs : [ `DiscoveredKB ] Models.t list }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -456,7 +456,7 @@ end
 module Discovery_unchanged = struct
   type t = unit
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -476,7 +476,7 @@ module Engine_with_limits = struct
     limits : [ `InferenceLimits ] Models.t option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -505,7 +505,7 @@ module Envelope = struct
     scope : Identifiers.Resource_id.t option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -530,32 +530,6 @@ module Envelope = struct
         ]
 end
 
-module Fault = struct
-  type t = { member : string; reason : Enums.Frame_refusal_reason.t }
-
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* member = required string "member" members in
-        let* reason =
-          required (enum Enums.Frame_refusal_reason.of_string) "reason" members
-        in
-        Ok { member; reason }
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun value ->
-      write
-        [
-          ("member", Some (json_string value.member));
-          ( "reason",
-            Some ((json_enum Enums.Frame_refusal_reason.to_string) value.reason)
-          );
-        ]
-end
-
 module Frame_refusal = struct
   type t = {
     channel : string;
@@ -566,7 +540,7 @@ module Frame_refusal = struct
     correlation_id : string option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -612,7 +586,7 @@ module Gather_resource_options = struct
     exclude_entity_types : string list option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -659,7 +633,7 @@ module Held_job_record = struct
     max_retries : int;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -725,7 +699,7 @@ module Held_job_stall = struct
     threshold_ms : int;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -767,7 +741,7 @@ end
 module Issued_tokens = struct
   type t = { access : string; refresh : string }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -792,7 +766,7 @@ module Job_checkpoint = struct
     unit_cursors : (string * [ `UnitCursor ] Models.t) list option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -823,7 +797,7 @@ module Job_failure = struct
     failure_class : Enums.Failure_class.t option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -857,7 +831,7 @@ end
 module Job_poll_options = struct
   type t = { every_ms : int option; within_ms : int option }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -882,7 +856,7 @@ module Job_reached = struct
     unit_cursors : (string * [ `UnitCursor ] Models.t) list option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -909,7 +883,7 @@ end
 module Kb_identity_conflict = struct
   type t = { expected_did : string; observed_did : string }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -931,7 +905,7 @@ end
 module Match_search_options = struct
   type t = { limit : int option; use_semantic_scoring : bool option }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -955,7 +929,7 @@ end
 module Pdf_coordinate = struct
   type t = { page : int; x : float; y : float; width : float; height : float }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -986,7 +960,7 @@ module Pending_annotation = struct
     motivation : Enums.Motivation.t;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1013,7 +987,7 @@ end
 module Permission_denied = struct
   type t = { detail : string option }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1045,7 +1019,7 @@ module Put_binary_request = struct
     archive_original : bool option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1126,7 +1100,7 @@ end
 module Quoted_text = struct
   type t = { exact : string; prefix : string option; suffix : string option }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1179,7 +1153,7 @@ module Reconciled_span = struct
         match_quality : Enums.Match_quality.t;
       }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members -> (
@@ -1274,7 +1248,7 @@ end
 module Resource_representation = struct
   type t = { data : string; content_type : string }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1301,7 +1275,7 @@ module Resource_search_filters = struct
     limit : int option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1328,9 +1302,9 @@ module Search_state = struct
   type 'r t = { results : 'r list; is_searching : bool }
 
   let of_json :
-      (Yojson.Safe.t -> ('r, Models.fault) result) ->
+      (Yojson.Safe.t -> ('r, Fault.t) result) ->
       Yojson.Safe.t ->
-      ('r t, Models.fault) result =
+      ('r t, Fault.t) result =
    fun read_r ->
     let open Table_codec in
     function
@@ -1354,7 +1328,7 @@ end
 module Session_ended = struct
   type t = { reason : Enums.Session_end_reason.t }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1384,7 +1358,7 @@ module Text_span = struct
     suffix : string option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1412,7 +1386,7 @@ end
 module Trace_carrier = struct
   type t = { traceparent : string; tracestate : string option }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1437,7 +1411,7 @@ module Upload_progress = struct
     | Progress of { bytes_uploaded : int; total_bytes : int option }
     | Finished of { resource_id : Identifiers.Resource_id.t }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members -> (
@@ -1497,7 +1471,7 @@ module Worker_vitals = struct
     jobs_completed : int;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1555,7 +1529,7 @@ module Signed_in = struct
     expected_name : string option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1592,7 +1566,7 @@ end
 module Sign_in_outcome = struct
   type t = { kb : [ `KnowledgeBase ] Models.t; expected : Expected.t option }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1623,7 +1597,7 @@ module Pending_authorization = struct
     expected_name : string option;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -1678,9 +1652,9 @@ module Delivered = struct
   }
 
   let of_json :
-      (Yojson.Safe.t -> ('p, Models.fault) result) ->
+      (Yojson.Safe.t -> ('p, Fault.t) result) ->
       Yojson.Safe.t ->
-      ('p t, Models.fault) result =
+      ('p t, Fault.t) result =
    fun read_p ->
     let open Table_codec in
     function
@@ -1722,7 +1696,7 @@ module Discovery_read = struct
     | Managed of Discovery_managed.t
     | Unchanged
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members -> (
@@ -1754,7 +1728,7 @@ end
 module Discovery_state = struct
   type t = Absent of Discovery_absent.t | Managed of Discovery_managed.t
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members -> (
@@ -1781,7 +1755,7 @@ end
 module Engines_with_limits = struct
   type t = Engine_with_limits.t list
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     list (record Engine_with_limits.of_json) ""
 
@@ -1799,7 +1773,7 @@ module Discovery_diff = struct
     duplicated : string list;
   }
 
-  let of_json : Yojson.Safe.t -> (t, Models.fault) result =
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -22240,21 +22214,27 @@ end
 
 module Inference_spec = struct
   type t = {
-    providers : (string * Provider.t) list;
+    providers : (Enums.Inference_provider.t * Provider.t) list;
     engines : Archivist_engines.t;
   }
 
   let project fields =
     let reader = start fields in
     {
-      providers = required reader (map (record Provider.project)) "providers";
+      providers =
+        required reader
+          (enum_map Enums.Inference_provider.of_string (record Provider.project))
+          "providers";
       engines = required reader (record Archivist_engines.project) "engines";
     }
 
   let to_json (value : t) =
     write
       [
-        ("providers", Some ((json_map Provider.to_json) value.providers));
+        ( "providers",
+          Some
+            ((json_enum_map Enums.Inference_provider.to_string Provider.to_json)
+               value.providers) );
         ("engines", Some (Archivist_engines.to_json value.engines));
       ]
 end

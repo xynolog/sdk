@@ -1,10 +1,8 @@
-type fault = Models.fault
-
 let ( let* ) = Result.bind
-let fault reason member = Error { Models.member; reason }
+let fault reason member = Error { Fault.member; reason }
 let malformed member = fault Enums.Frame_refusal_reason.Malformed member
 
-let within member (fault : fault) =
+let within member (fault : Fault.t) =
   if fault.member = "" then { fault with member }
   else { fault with member = member ^ "." ^ fault.member }
 
