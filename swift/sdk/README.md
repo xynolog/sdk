@@ -333,8 +333,10 @@ constructs the HTTP client surface. `XynologClient(transport:gateway:content:tim
 takes another `Transport`, with
 `auth` and `system` present only when a `GatewayOperations` is supplied. Browse
 content and annotation list reads and Yield uploads use the supplied `ContentTransport` or the
-client transport itself when it conforms. An upload's bytes are a `ByteSource`, opened afresh for
-each sending of them, with their length when it is known; `.bytes(data)` holds them whole. An
+client transport itself when it conforms. An upload's bytes are a `ByteSource`: `.held(url)`, a file
+at a file URL, which each sending opens, reads from its first byte, and closes, its length the
+file's size; or `.produced(open:length:)`, opened afresh for each sending of them, with their
+length when it is known. `.bytes(data)` is produced bytes held whole in memory. An
 `Upload` is awaited with `completed()` for the resource it created, and iterated for its
 `UploadProgress`: `started`, `progress` as its source's bytes are sent, each with its size when
 its source states its length, and `finished` with the resource made. An upload that fails throws to

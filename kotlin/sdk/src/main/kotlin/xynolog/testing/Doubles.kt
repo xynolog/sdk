@@ -34,6 +34,8 @@ import xynolog.types.UploadProgressFinished
 import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
 import xynolog.types.UserResponse
+import xynolog.types.opening
+import xynolog.types.stated
 import java.util.concurrent.CompletableFuture
 
 /** One call made of `InMemoryContent`. */
@@ -103,7 +105,8 @@ public class InMemoryContent : ContentTransport {
 
     /** Its source read once, and stored under an id of this double's making, `test-content-<n>`: it reports its size where the source states one, that all of it was sent, and the resource made. */
     override fun putBinary(request: PutBinaryRequest): Upload {
-        val bytes = request.file.open().use { it.readAllBytes() }
+        val stated = request.file.stated()
+        val bytes = request.file.opening().use { it.readAllBytes() }
         val created = synchronized(this) {
             val resourceId = ResourceId("test-content-${stored.size + 1}")
             stored[resourceId] = ResourceRepresentation(data = Binary(bytes), contentType = request.format)
@@ -111,8 +114,8 @@ public class InMemoryContent : ContentTransport {
             CreateResourceResponse(resourceId = resourceId)
         }
         val progress = Channel<UploadProgress>(3)
-        progress.trySend(UploadProgressStarted(totalBytes = request.file.length))
-        progress.trySend(UploadProgressProgress(bytesUploaded = bytes.size.toLong(), totalBytes = request.file.length))
+        progress.trySend(UploadProgressStarted(totalBytes = stated))
+        progress.trySend(UploadProgressProgress(bytesUploaded = bytes.size.toLong(), totalBytes = stated))
         progress.trySend(UploadProgressFinished(resourceId = created.resourceId))
         progress.close()
         return Upload(CompletableDeferred(created), Events(progress.consumeAsFlow()) { progress.close() })

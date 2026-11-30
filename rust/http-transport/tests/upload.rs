@@ -13,6 +13,7 @@ use futures::StreamExt;
 use serde_json::json;
 use std::collections::VecDeque;
 use std::future::IntoFuture;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -265,7 +266,7 @@ fn counted(
     open: impl Fn() -> ByteStream + Send + Sync + 'static,
 ) -> (ByteSource, Arc<Openings>) {
     let openings = Arc::new(Openings::default());
-    let source = ByteSource {
+    let source = ByteSource::Produced {
         open: Arc::new({
             let openings = openings.clone();
             move || {
@@ -338,6 +339,8 @@ struct Scripted {
     arrived: Arc<Mutex<Vec<Sending>>>,
     /// Told of each upload once it has been read whole.
     arrival: Arc<Notify>,
+    /// How many uploads began to arrive, whole or not.
+    began: Arc<AtomicUsize>,
     serving: tokio::task::JoinHandle<()>,
 }
 
@@ -348,9 +351,11 @@ impl Scripted {
         let arrived = Arc::new(Mutex::new(Vec::new()));
         let arrival = Arc::new(Notify::new());
         let script = Arc::new(Mutex::new(VecDeque::from(script)));
+        let began = Arc::new(AtomicUsize::new(0));
         let serving = tokio::spawn({
             let arrived = arrived.clone();
             let arrival = arrival.clone();
+            let began = began.clone();
             async move {
                 while let Ok((connection, _)) = listener.accept().await {
                     tokio::spawn(serve(
@@ -358,6 +363,7 @@ impl Scripted {
                         script.clone(),
                         arrived.clone(),
                         arrival.clone(),
+                        began.clone(),
                     ));
                 }
             }
@@ -366,8 +372,13 @@ impl Scripted {
             origin,
             arrived,
             arrival,
+            began,
             serving,
         }
+    }
+
+    fn began(&self) -> usize {
+        self.began.load(Ordering::SeqCst)
     }
 
     fn arrived(&self) -> Vec<Sending> {
@@ -386,9 +397,10 @@ async fn serve(
     script: Arc<Mutex<VecDeque<Answer>>>,
     arrived: Arc<Mutex<Vec<Sending>>>,
     arrival: Arc<Notify>,
+    began: Arc<AtomicUsize>,
 ) {
     let mut connection = BufReader::new(connection);
-    while let Some((target, key, length, body)) = read_request(&mut connection).await {
+    while let Some((target, key, length, body)) = read_request(&mut connection, &began).await {
         let answer = if target == "POST /resources" {
             arrived.lock().unwrap().push((key, length, body));
             arrival.notify_one();
@@ -422,10 +434,12 @@ async fn serve(
 
 /// One request off `connection`: its method and path, its
 /// `Idempotency-Key`, its `Content-Length` when it stated one, and its body,
-/// by that length or, sent chunked, to its last chunk. None once the client
-/// has closed the connection.
+/// by that length or, sent chunked, to its last chunk, counting in `began`
+/// each upload whose head arrived. None once the client has closed the
+/// connection.
 async fn read_request(
     connection: &mut BufReader<TcpStream>,
+    began: &AtomicUsize,
 ) -> Option<(String, Option<String>, Option<usize>, Bytes)> {
     let mut line = String::new();
     if connection.read_line(&mut line).await.ok()? == 0 {
@@ -433,6 +447,9 @@ async fn read_request(
     }
     let (target, _version) = line.trim_end().rsplit_once(' ')?;
     let target = target.to_owned();
+    if target == "POST /resources" {
+        began.fetch_add(1, Ordering::SeqCst);
+    }
     let mut key = None;
     let mut length = None;
     let mut chunked = false;
@@ -665,7 +682,13 @@ async fn an_upload_whose_source_fails_to_read_ends_with_the_sources_failure_and_
         "{}",
         failed.message
     );
-    assert_eq!(failed.cause.as_deref(), Some(&disk_failed()));
+    assert_eq!(
+        failed
+            .cause
+            .as_deref()
+            .and_then(|cause| cause.downcast_ref::<TransportError>()),
+        Some(&disk_failed())
+    );
     assert_eq!(
         std::error::Error::source(&failed).map(ToString::to_string),
         Some("the disk failed".to_owned())
@@ -706,7 +729,7 @@ async fn an_upload_whose_source_gives_other_than_the_length_it_states_ends_as_it
             failed.message,
             format!("the upload's source failed: {said}")
         );
-        assert_eq!(failed.cause, None);
+        assert!(failed.cause.is_none());
         assert_eq!(openings.all_released().await, 1, "it is not sent again");
         assert!(gateway.arrived().is_empty());
     }
@@ -780,4 +803,333 @@ async fn an_empty_source_reports_its_start_and_then_a_bytes_report_of_none() {
             UploadProgress::Finished(UploadProgressFinished::new(created.resource_id)),
         ]
     );
+}
+
+/// A file of this test's own, removed when it is dropped.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new() -> Scratch {
+        Scratch(std::env::temp_dir().join(format!("xynolog-upload-{}", uuid::Uuid::new_v4())))
+    }
+
+    /// A file holding `bytes`.
+    fn holding(bytes: &[u8]) -> Scratch {
+        let scratch = Scratch::new();
+        std::fs::write(&scratch.0, bytes).expect("the file is written");
+        scratch
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0).or_else(|_| std::fs::remove_dir(&self.0));
+    }
+}
+
+/// How many of this process's open files are `path`, by `/proc/self/fd`.
+#[cfg(target_os = "linux")]
+fn opened(path: &Path) -> usize {
+    std::fs::read_dir("/proc/self/fd")
+        .expect("this process's open files are listed")
+        .filter_map(Result::ok)
+        .filter(|open| std::fs::read_link(open.path()).is_ok_and(|open| open == path))
+        .count()
+}
+
+/// Waits for every opening of `path` to be closed. A file is closed once
+/// the read it was lent to has ended, which may be after the upload has.
+#[cfg(target_os = "linux")]
+async fn all_closed(path: &Path) {
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while opened(path) > 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("{} of its openings still open", opened(path)));
+}
+
+/// A held file is sent with its size as its length and as the upload's
+/// total, and a sending again opens it afresh and reads it from its first
+/// byte; what the SDK opened is closed once the upload has succeeded.
+#[tokio::test]
+async fn a_held_file_is_sent_at_its_size_and_read_from_its_first_byte_when_sent_again() {
+    let gateway = Scripted::start(vec![Answer::Unanswered, Answer::Accepted]).await;
+    let transport = transport(gateway.origin.clone(), None);
+    let bytes: Bytes = (0..300 * 1024).map(|i| (i % 251) as u8).collect();
+    let file = Scratch::holding(&bytes);
+
+    let (reports, created) = reported(
+        HttpContentTransport::new(&transport)
+            .put_binary(upload_of(ByteSource::Held(file.0.clone()))),
+    )
+    .await;
+    let created = created.expect("the second sending is accepted");
+
+    assert_eq!(created.resource_id, "uploaded");
+    let arrived = gateway.arrived();
+    sent_once_more(&arrived);
+    let (_, length, body) = &arrived[1];
+    assert_eq!(*length, Some(body.len()), "its length is stated");
+    assert!(
+        body.windows(bytes.len()).any(|window| window == bytes),
+        "every byte is sent, from the first"
+    );
+    let size = Some(bytes.len() as u64);
+    assert_eq!(
+        reports.first(),
+        Some(&UploadProgress::Started(UploadProgressStarted {
+            total_bytes: size,
+            ..UploadProgressStarted::new()
+        })),
+        "its total is its size"
+    );
+    let mut last = 0;
+    for report in &reports[1..reports.len() - 1] {
+        let UploadProgress::Progress(report) = report else {
+            panic!("between its start and its end, an upload reports what is sent: {report:?}");
+        };
+        assert_eq!(report.total_bytes, size);
+        last = report.bytes_uploaded;
+    }
+    assert_eq!(last, bytes.len() as u64, "the last report is every byte");
+    #[cfg(target_os = "linux")]
+    all_closed(&file.0).await;
+}
+
+/// A held file that cannot be opened fails the upload before anything is
+/// sent: `error`, its cause the file's own `std::io::Error`, reported on
+/// the error stream, and not sent again.
+#[tokio::test]
+async fn a_held_file_that_cannot_be_opened_fails_as_error_with_its_cause_and_nothing_is_sent() {
+    let gateway = Scripted::start(Vec::new()).await;
+    let transport = transport(gateway.origin.clone(), None);
+    let mut failures = transport.failures();
+    let missing = Scratch::new();
+
+    let (reports, failed) = reported(
+        HttpContentTransport::new(&transport)
+            .put_binary(upload_of(ByteSource::Held(missing.0.clone()))),
+    )
+    .await;
+    let failed = failed.expect_err("the upload fails");
+
+    assert_eq!(failed.code, TransportErrorCode::Error);
+    assert_eq!(failed.status, None);
+    assert!(
+        failed.message.starts_with(&format!(
+            "the upload's source failed: {} could not be opened",
+            missing.0.display()
+        )),
+        "{}",
+        failed.message
+    );
+    let cause = failed
+        .cause
+        .as_deref()
+        .and_then(|cause| cause.downcast_ref::<std::io::Error>())
+        .expect("its cause is the file's error");
+    assert_eq!(cause.kind(), std::io::ErrorKind::NotFound);
+    assert!(std::error::Error::source(&failed).is_some_and(|source| source.is::<std::io::Error>()));
+    let reported = tokio::time::timeout(Duration::from_secs(5), failures.next())
+        .await
+        .expect("the failure is reported")
+        .expect("a failure")
+        .expect("not lagged");
+    assert_eq!(reported, failed);
+    assert!(reports.is_empty(), "an upload never sent reports nothing");
+    tokio::time::sleep(REQUEST_RETRY_PAUSE * 3).await;
+    assert_eq!(gateway.began(), 0, "nothing is sent");
+}
+
+/// A held file that opens and cannot be read, here a directory, fails the
+/// upload as `error`, its cause the read's own `std::io::Error`, and is not
+/// sent again.
+#[tokio::test]
+async fn a_held_file_that_cannot_be_read_fails_as_error_with_its_cause_and_is_not_sent_again() {
+    let gateway = Scripted::start(Vec::new()).await;
+    let transport = transport(gateway.origin.clone(), None);
+    let unreadable = Scratch::new();
+    std::fs::create_dir(&unreadable.0).expect("the directory is made");
+
+    let failed = HttpContentTransport::new(&transport)
+        .put_binary(upload_of(ByteSource::Held(unreadable.0.clone())))
+        .await
+        .expect_err("the upload fails");
+
+    assert_eq!(failed.code, TransportErrorCode::Error);
+    assert_eq!(failed.status, None);
+    assert!(
+        failed.message.starts_with("the upload's source failed: "),
+        "{}",
+        failed.message
+    );
+    assert!(
+        failed
+            .cause
+            .as_deref()
+            .is_some_and(|cause| cause.is::<std::io::Error>()),
+        "its cause is the file's error: {:?}",
+        failed.cause
+    );
+    tokio::time::sleep(REQUEST_RETRY_PAUSE * 3).await;
+    assert!(gateway.began() <= 1, "it is not sent again");
+    assert!(gateway.arrived().is_empty(), "no upload arrived whole");
+    #[cfg(target_os = "linux")]
+    all_closed(&unreadable.0).await;
+}
+
+/// A stand-in gateway that reads an upload's head and the first `first`
+/// bytes of its body, says so, and reads no more of it until it is let go
+/// on; then it reads to the end of the connection and answers nothing. A
+/// body it holds back stays where the client is sending it. Anything else
+/// it reads to the end, answering nothing.
+struct Stalling {
+    origin: String,
+    began: Arc<Notify>,
+    go_on: Arc<Notify>,
+    /// How many uploads began to arrive.
+    uploads: Arc<AtomicUsize>,
+    serving: tokio::task::JoinHandle<()>,
+}
+
+impl Stalling {
+    async fn start(first: usize) -> Stalling {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let began = Arc::new(Notify::new());
+        let go_on = Arc::new(Notify::new());
+        let uploads = Arc::new(AtomicUsize::new(0));
+        let serving = tokio::spawn({
+            let (began, go_on, uploads) = (began.clone(), go_on.clone(), uploads.clone());
+            async move {
+                while let Ok((connection, _)) = listener.accept().await {
+                    let (began, go_on, uploads) = (began.clone(), go_on.clone(), uploads.clone());
+                    tokio::spawn(async move {
+                        let mut connection = BufReader::new(connection);
+                        let mut target = String::new();
+                        if connection.read_line(&mut target).await.unwrap_or(0) == 0 {
+                            return;
+                        }
+                        if !target.starts_with("POST /resources ") {
+                            let _ = tokio::io::copy(&mut connection, &mut tokio::io::sink()).await;
+                            return;
+                        }
+                        uploads.fetch_add(1, Ordering::SeqCst);
+                        loop {
+                            let mut line = String::new();
+                            match connection.read_line(&mut line).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(_) if line == "\r\n" => break,
+                                Ok(_) => {}
+                            }
+                        }
+                        let mut body = vec![0; first];
+                        if connection.read_exact(&mut body).await.is_err() {
+                            return;
+                        }
+                        began.notify_one();
+                        go_on.notified().await;
+                        let _ = tokio::io::copy(&mut connection, &mut tokio::io::sink()).await;
+                    });
+                }
+            }
+        });
+        Stalling {
+            origin,
+            began,
+            go_on,
+            uploads,
+            serving,
+        }
+    }
+}
+
+impl Drop for Stalling {
+    fn drop(&mut self) {
+        self.serving.abort();
+    }
+}
+
+/// Large enough that the connection cannot take all of it while the
+/// gateway reads none: a sending is still reading it when it stalls.
+const STALLED_FILE: usize = 32 * 1024 * 1024;
+
+/// A held file whose size changes while it is being sent gives other than
+/// the length its sending opened it at, and the upload fails as that
+/// source's failure, `error`, not sent again; what was opened is closed.
+#[tokio::test]
+async fn a_held_file_whose_size_changes_mid_send_fails_as_a_length_mismatch() {
+    for (change, said) in [("truncated", "of the"), ("grown", "it gave more than the")] {
+        let gateway = Stalling::start(64 * 1024).await;
+        let transport = transport(gateway.origin.clone(), None);
+        let file = Scratch::holding(&vec![5u8; STALLED_FILE]);
+        let sending = tokio::spawn(IntoFuture::into_future(
+            HttpContentTransport::new(&transport)
+                .put_binary(upload_of(ByteSource::Held(file.0.clone()))),
+        ));
+
+        gateway.began.notified().await;
+        let changed = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&file.0)
+            .expect("the file opens to be changed");
+        match change {
+            "truncated" => changed.set_len(0),
+            _ => std::io::Write::write_all(&mut &changed, b"one byte more"),
+        }
+        .expect("the file is changed");
+        drop(changed);
+        gateway.go_on.notify_one();
+        let failed = tokio::time::timeout(Duration::from_secs(30), sending)
+            .await
+            .expect("the upload ends")
+            .expect("the upload's task ends")
+            .expect_err("the upload fails");
+
+        assert_eq!(failed.code, TransportErrorCode::Error, "{change}");
+        assert!(
+            failed.message.starts_with("the upload's source failed: ")
+                && failed.message.contains(said)
+                && failed
+                    .message
+                    .contains(&format!("{STALLED_FILE} bytes it states")),
+            "{change}: {}",
+            failed.message
+        );
+        tokio::time::sleep(REQUEST_RETRY_PAUSE * 3).await;
+        assert_eq!(
+            gateway.uploads.load(Ordering::SeqCst),
+            1,
+            "{change}: it is not sent again"
+        );
+        #[cfg(target_os = "linux")]
+        all_closed(&file.0).await;
+    }
+}
+
+/// An upload of a held file cancelled while its body is being sent closes
+/// what it opened.
+#[tokio::test]
+async fn an_upload_of_a_held_file_cancelled_mid_body_closes_what_it_opened() {
+    let gateway = Stalling::start(64 * 1024).await;
+    let transport = transport(gateway.origin.clone(), None);
+    let file = Scratch::holding(&vec![5u8; STALLED_FILE]);
+    let mut sending = Box::pin(IntoFuture::into_future(
+        HttpContentTransport::new(&transport)
+            .put_binary(upload_of(ByteSource::Held(file.0.clone()))),
+    ));
+
+    tokio::select! {
+        _ = &mut sending => panic!("the upload ended before it was cancelled"),
+        () = gateway.began.notified() => {}
+    }
+    #[cfg(target_os = "linux")]
+    assert_eq!(opened(&file.0), 1, "the sending holds the file open");
+    // Dropping the upload is its cancelling.
+    drop(sending);
+
+    #[cfg(target_os = "linux")]
+    all_closed(&file.0).await;
 }

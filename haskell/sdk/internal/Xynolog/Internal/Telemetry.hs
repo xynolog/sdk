@@ -46,9 +46,10 @@ withSpan kind name attributes action = do
       }
     (const action)
 
--- | An upload's span states its size only when its source states one.
-withUpload :: Text -> Maybe Int64 -> IO result -> IO result
-withUpload format size action = do
+-- | An upload's span states its size only when its source states one. The
+-- size is learnt inside the span, so a source that cannot state it fails in it.
+withUpload :: Text -> IO (Maybe Int64) -> (Maybe Int64 -> IO result) -> IO result
+withUpload format stating action = do
   provider <- Trace.getGlobalTracerProvider
   tracer <- Trace.getTracer provider scope Trace.tracerOptions
   Trace.inSpan''
@@ -56,9 +57,12 @@ withUpload format size action = do
     spanContentPut
     Trace.defaultSpanArguments
       { Trace.kind = Trace.Client,
-        Trace.attributes = HashMap.fromList ((attributeContentFormat, toAttribute format) : [(attributeContentSizeBytes, toAttribute stated) | Just stated <- [size]])
+        Trace.attributes = HashMap.fromList [(attributeContentFormat, toAttribute format)]
       }
-    (const action)
+    $ \putting -> do
+      size <- stating
+      mapM_ (Trace.addAttribute putting attributeContentSizeBytes) size
+      action size
 
 sending :: BusFrame -> IO result -> IO result
 sending frame action = do

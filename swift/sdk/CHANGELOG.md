@@ -70,6 +70,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol is pinned at protocol#136, and `ByteSource` is an
+  enum of two kinds: `.held(URL)`, a file the host holds, at a file URL, and
+  `.produced(open:length:)`, the source of 0.8.2's protocol#134 entry below.
+  `ByteSource.bytes(_:)` makes a produced one. Each sending of a held file
+  opens it afresh with `FileHandle`, reads it from the first byte, and closes
+  it however the sending ends. Its stated length is its size when the sending
+  opens it, so a file that grows or shrinks mid-send fails as a length that
+  is not its stated one. A held URL that is not a file URL, or a file that
+  cannot be opened or read, ends the upload unsent again: `TransportError`
+  `.error`, with the file's own error as its `cause` where there is one. A
+  close that fails changes nothing of the upload, and is told to the
+  transport's failure listeners as `.error`. An upload reports `started`
+  once its first sending has opened its source, so a held file's size is its
+  total.
 - Protocol is pinned at protocol#134:
   - `RequestFailureCode` (a `BusRequestErrorCode` or a `TransportErrorCode`)
     is why a request failed, and `DelegationFailureCode` (one of those, or a

@@ -25,6 +25,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/internal/kept"
+	"github.com/xynolog/sdk/go/internal/opening"
 	"github.com/xynolog/sdk/go/internal/required"
 )
 
@@ -273,18 +274,6 @@ func (p *uploadProgress) sent(read int, ended bool) error {
 	return nil
 }
 
-// sourceFailure is an upload's source failing: it could not be opened, a
-// read of it failed, or it gave more or fewer bytes than the length it
-// states. cause is the source's own error; nil for a length it did not keep
-// to.
-type sourceFailure struct {
-	why   string
-	cause error
-}
-
-func (f *sourceFailure) Error() string { return f.why }
-func (f *sourceFailure) Unwrap() error { return f.cause }
-
 // sending is one opening of an upload's source, handed to the connection a
 // chunk at a time, each reported to progress. It holds the source to the
 // length it states, which the SDK checks and does not leave to net/http.
@@ -306,11 +295,11 @@ func (s *sending) Read(buffer []byte) (int, error) {
 	ended := err == io.EOF
 	switch {
 	case err != nil && !ended:
-		return 0, &sourceFailure{why: fmt.Sprintf("a read of it failed: %v", err), cause: err}
+		return 0, &opening.Failure{Why: fmt.Sprintf("a read of it failed: %v", err), Cause: err}
 	case s.length != nil && s.read > *s.length:
-		return 0, &sourceFailure{why: fmt.Sprintf("it gave more than the %d bytes it states", *s.length)}
+		return 0, &opening.Failure{Why: fmt.Sprintf("it gave more than the %d bytes it states", *s.length)}
 	case s.length != nil && ended && s.read < *s.length:
-		return 0, &sourceFailure{why: fmt.Sprintf("it ended after %d of the %d bytes it states", s.read, *s.length)}
+		return 0, &opening.Failure{Why: fmt.Sprintf("it ended after %d of the %d bytes it states", s.read, *s.length)}
 	}
 	if failed := s.progress.sent(int(s.read), ended); failed != nil {
 		return 0, failed
@@ -342,13 +331,18 @@ func (r *release) Close() error {
 // retries, or not answered at all, is sent once more, with the same key, bytes
 // and fields, after requestRetryPauseMs or the answer's Retry-After when
 // that is longer. Each sending opens the upload's source afresh and closes
-// it, and one whose source states no length is sent with none, chunked. Its
-// progress counts the source's bytes. A source that fails ends the upload,
-// unretried. Its context abandons it: the connection is closed, nothing is
-// reported on the error stream, and it is not sent again.
+// what it opened, never a held file, which it reads at offsets of its own
+// (opening.Of), and one whose source states no length is sent with none,
+// chunked. Its progress counts the source's bytes. A source that fails ends
+// the upload, unretried. Its context abandons it: the connection is closed,
+// nothing is reported on the error stream, and it is not sent again.
 func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBinaryRequest) *Upload {
 	return NewUpload(func(report func(api.UploadProgress)) (api.CreateResourceResponse, error) {
-		source := putting.File
+		spec := request{method: RouteUploadResource.Method, path: RouteUploadResource.Path, authenticated: true, idempotencyKey: uuid.NewString()}
+		source, failed := opening.Of(putting.File)
+		if failed != nil {
+			return api.CreateResourceResponse{}, c.shared.failures.Report(sourceFailed(spec, failed))
+		}
 		logged := map[string]any{"name": putting.Name, "format": putting.Format, "storageUri": putting.StorageUri}
 		if source.Length != nil {
 			logged["sizeBytes"] = *source.Length
@@ -360,6 +354,7 @@ func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBin
 		if err != nil {
 			return api.CreateResourceResponse{}, c.shared.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("an upload that cannot be written: %v", err), api.TransportErrorCodeError))
 		}
+		spec.contentType = contentType
 		progress := &uploadProgress{report: report}
 		length := int64(-1)
 		if source.Length != nil {
@@ -371,23 +366,18 @@ func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBin
 			return api.CreateResourceResponse{}, err
 		}
 		report(started)
-		return answer[api.CreateResourceResponse](ctx, c.shared, request{
-			method: RouteUploadResource.Method, path: RouteUploadResource.Path, authenticated: true, contentType: contentType, idempotencyKey: uuid.NewString(),
-			body: func() (io.ReadCloser, int64, *sourceFailure) {
-				if source.Open == nil {
-					return nil, 0, &sourceFailure{why: "it has no Open"}
-				}
-				opened, err := source.Open()
-				if err != nil {
-					return nil, 0, &sourceFailure{why: fmt.Sprintf("it cannot be opened: %v", err), cause: err}
-				}
-				sent := &sending{opened: opened, length: source.Length, progress: progress}
-				return struct {
-					io.Reader
-					io.Closer
-				}{io.MultiReader(bytes.NewReader(before), sent, bytes.NewReader(after)), &release{opened: opened, failures: c.shared.failures}}, length, nil
-			},
-		})
+		spec.body = func() (io.ReadCloser, int64, *opening.Failure) {
+			opened, failed := source.Open()
+			if failed != nil {
+				return nil, 0, failed
+			}
+			sent := &sending{opened: opened, length: source.Length, progress: progress}
+			return struct {
+				io.Reader
+				io.Closer
+			}{io.MultiReader(bytes.NewReader(before), sent, bytes.NewReader(after)), &release{opened: opened, failures: c.shared.failures}}, length, nil
+		}
+		return answer[api.CreateResourceResponse](ctx, c.shared, spec)
 	})
 }
 

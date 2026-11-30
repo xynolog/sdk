@@ -384,10 +384,11 @@ func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting, size
 	if err != nil {
 		return nil, protocol.Misused("bytes is not base64: %v", err)
 	}
-	request.File = api.BytesSource(content)
+	source := api.BytesSource(content)
 	if !sized {
-		request.File.Length = nil
+		source.Length = nil
 	}
+	request.File = source
 	for name, field := range map[string]**string{"language": &request.Language, "generationPrompt": &request.GenerationPrompt} {
 		if text, ok, err := protocol.OptionalText(args, name); err != nil {
 			return nil, err

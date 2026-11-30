@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
 import xynolog.bus.OPERATIONS
 import xynolog.bus.Operations
 import xynolog.bus.request
@@ -42,6 +43,8 @@ import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
 import xynolog.types.of
 import xynolog.types.wireJson
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.time.Duration.Companion.seconds
 
 private fun obj(vararg pairs: Pair<String, JsonElement>): JsonObject = JsonObject(mapOf(*pairs))
@@ -229,11 +232,24 @@ class DoublesTest {
     @Test
     fun contentInMemoryGivenASourceThatStatesNoLengthKeepsItsBytesAndReportsNoSize() = runTest(timeout = 10.seconds) {
         val content = InMemoryContent()
-        val unsized = ByteSource({ "the words".byteInputStream() }, null)
+        val unsized = ByteSource.Produced({ "the words".byteInputStream() }, null)
         val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = unsized, format = "text/plain", storageUri = "file://a.txt"))
         val made = upload.await().resourceId
         assertEquals(
             listOf(UploadProgressStarted(totalBytes = null), UploadProgressProgress(bytesUploaded = 9, totalBytes = null), UploadProgressFinished(resourceId = made)),
+            upload.progress.toList(),
+        )
+        assertEquals("the words", String(content.getBinary(made).data.value))
+    }
+
+    @Test
+    fun contentInMemoryGivenAHeldFileKeepsItsBytesAndReportsItsSize(@TempDir directory: Path) = runTest(timeout = 10.seconds) {
+        val file = Files.write(directory.resolve("a.txt"), "the words".toByteArray())
+        val content = InMemoryContent()
+        val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = ByteSource.Held(file), format = "text/plain", storageUri = "file://a.txt"))
+        val made = upload.await().resourceId
+        assertEquals(
+            listOf(UploadProgressStarted(totalBytes = 9), UploadProgressProgress(bytesUploaded = 9, totalBytes = 9), UploadProgressFinished(resourceId = made)),
             upload.progress.toList(),
         )
         assertEquals("the words", String(content.getBinary(made).data.value))

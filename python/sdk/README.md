@@ -1069,16 +1069,19 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
     return created.resource_id
 ```
 
-- **An upload's bytes are a `ByteSource`**: its `open`, which opens them
-  afresh for each sending, and its `length`, or `None` where it is not
-  known. `byte_source_of` makes one of bytes held whole. A source of your
-  own, such as a file read as it is sent, gives `open` an async generator of
-  bytes, which the transport closes however the sending ends. An upload sent
-  again, after no answer or with a renewed token, opens its source again. A
-  source that cannot be opened, fails as it is read, or gives more or fewer
-  bytes than the length it states ends the upload, unsent and not sent
-  again, with a `TransportError` of code `error` caused by the source's own
-  error. An opening that fails to close changes nothing of how the upload
+- **An upload's bytes are a `ByteSource`**: a file the host holds, by its
+  path (an `os.PathLike[str]`, such as a `pathlib.Path`), or
+  `ProducedBytes`. A file's length is its size when the upload begins, and
+  each sending opens it afresh, reads it a piece at a time, and closes it.
+  `ProducedBytes` is its `open`, which opens the bytes afresh for each
+  sending, and its `length`, or `None` where it is not known.
+  `byte_source_of` makes one of bytes held whole. Bytes of your own making
+  give `open` an async generator of bytes, which the transport closes however
+  the sending ends. An upload sent again, after no answer or with a renewed
+  token, opens its source again. A source that cannot be opened, fails as it
+  is read, or gives more or fewer bytes than the length it states ends the
+  upload, unsent and not sent again, with a `TransportError` of code `error`
+  caused by the source's own error. An opening that fails to close changes nothing of how the upload
   ends: that failure is reported on the failures stream, never raised.
 - **An upload** is awaited for the resource it created and iterated for what
   it reports, each once: its size before any bytes are sent, how much is sent

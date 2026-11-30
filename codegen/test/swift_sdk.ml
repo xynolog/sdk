@@ -104,6 +104,22 @@ let () =
         ] );
       ( "a source of bytes",
         [
+          holds "held, as a file URL, or produced"
+            {|{"type":"string","format":"binary","x-xynolog-source":true,"x-xynolog-held":true}|}
+            "public enum Fixture: Sendable {\n\
+            \  /// Bytes the host holds, as the file at a file URL: the SDK \
+             reads them, from the first\n\
+            \  /// byte, each time they are sent. Their length is the file's \
+             size when a sending opens it.\n\
+            \  case held(URL)\n\
+            \  /// Bytes the SDK opens and reads, from the first byte, each \
+             time they are sent: `open`\n\
+            \  /// opens them afresh, and whoever calls it releases what it \
+             returns; `length` is how many\n\
+            \  /// bytes an opening reads, nil where that is not known.\n\
+            \  case produced(`open`: @Sendable () -> Events<Data>, length: \
+             Int64?)\n\
+             }";
           holds "the function that opens them afresh, and their length"
             {|{"type":"string","format":"binary","x-xynolog-source":true}|}
             "public struct Fixture: Sendable {\n\

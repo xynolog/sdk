@@ -174,6 +174,30 @@ let cases =
                  H.constructor "KA" ~about:[ "It is A." ];
                  H.constructor "KB" ~about:[ "It is B." ];
                ])));
+    case
+      "a constructor whose fields are named writes them a line each below it, \
+       as Ormolu lays it out"
+      (writes
+         "data K\n\
+         \  = A Text\n\
+         \  | -- | It is B.\n\
+         \    B\n\
+         \      { kX :: Int,\n\
+         \        kY :: Text\n\
+         \      }\n\
+         \  | C\n\
+         \      { kZ :: Int\n\
+         \      }"
+         (decl
+            (H.data "K"
+               [
+                 H.constructor "A" ~fields:[ T_name "Text" ];
+                 H.named_constructor "B" ~about:[ "It is B." ]
+                   [ ("kX", T_name "Int"); ("kY", T_name "Text") ];
+                 H.named_constructor "C" [ ("kZ", T_name "Int") ];
+               ])));
+    case "a constructor of no named fields is refused"
+      (refuses (decl (H.data "K" [ H.named_constructor "A" [] ])));
     case "a record is made by the constructor it names"
       (writes "data Line = MkLine\n  { lineText :: Text\n  }"
          (decl

@@ -1084,12 +1084,15 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
 }
 ```
 
-- **An upload's bytes are an `api.ByteSource`**: an `Open` that gives them
-  afresh, from the first byte, each time they are sent, and their `Length`
-  when it is known. `api.BytesSource(b)` is bytes held whole; a file is
-  `api.ByteSource{Open: func() (io.ReadCloser, error) { return os.Open(path) }}`,
-  with its length or none. Each opening is closed once it is sent, and one
-  with no length is sent chunked.
+- **An upload's bytes are an `api.ByteSource`**, of two kinds. An open file
+  is `api.HeldBytes{File: f}`: it is read from its first byte each time it is
+  sent, at offsets of the SDK's own, so `f`'s offset never moves, and the SDK
+  never closes it; its length is its size, and a file whose size changes
+  while it is sent fails the upload. Produced bytes are `api.ProducedBytes`:
+  an `Open` that gives them afresh, from the first byte, each time they are
+  sent, and their `Length` when it is known. `api.BytesSource(b)` is bytes
+  in memory, as produced bytes. Each opening is closed once it is sent, and one with no length
+  is sent chunked.
 - **An upload** is ranged over for what it reports and waited for the
   resource it created, each once. It reports its size before any bytes are
   sent, when its source states its length, how much is sent as it goes, and

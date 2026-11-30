@@ -106,6 +106,18 @@ the coming release's, and gathers its changes as they land.
     upload: the failure is reported to `HTTPTransport.Failures` as a
     `*TransportError` coded `error`, its cause kept, and never returned. The
     wire driver answers `upload-unsized`.
+- **Breaking:** The SDK takes protocol#136: `api.ByteSource` is a sealed
+  interface of two kinds, where it was a struct. `api.HeldBytes{File}` is an
+  `*os.File` the host holds, whose length is its size; `api.ProducedBytes`
+  is the struct `ByteSource` was, an `Open` and a `Length`, and
+  `api.BytesSource(b)` is one. Each sending reads a held file from its first
+  byte with `ReadAt`, through an `io.SectionReader`, so the file's offset
+  never moves, and never closes it. Its size is taken from `Stat` as the
+  upload begins, for its `TotalBytes`, and again as each sending opens it: a
+  file that is then another size, or gives more or fewer bytes than that
+  size, fails as a length mismatch. A file whose size or bytes cannot be read
+  (one already closed, or opened only for writing) ends the upload with a
+  `*TransportError` coded `error`, its cause kept, not sent again.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails

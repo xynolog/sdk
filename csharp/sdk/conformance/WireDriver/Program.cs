@@ -102,7 +102,7 @@ internal sealed class WireDriver : IDisposable
                 case "upload-unsized":
                     var uploaded = args.GetProperty("bytes").GetBytesFromBase64();
                     // An unsized upload's bytes are a source opened afresh, from the first byte, each time the SDK asks.
-                    var source = op == "upload-unsized" ? new ByteSource(() => new MemoryStream(uploaded, writable: false), null) : ByteSource.FromBytes(uploaded);
+                    var source = op == "upload-unsized" ? new ByteSource.Produced(() => new MemoryStream(uploaded, writable: false), null) : ByteSource.FromBytes(uploaded);
                     var resourceId = await new HttpContentTransport(Current).PutBinaryAsync(Upload(args, source), op == "put" ? null : new UploadReporter(id), cancellation.Token);
                     answer = new { resourceId = resourceId.Value };
                     break;

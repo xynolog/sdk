@@ -899,7 +899,11 @@ let run mode env =
         let bytes = Base64.decode_exn (string "bytes" input) in
         let file : Xynolog.Records.Byte_source.t =
           if op = "upload-unsized" then
-            { open_ = (fun () -> Eio.Flow.string_source bytes); length = None }
+            Produced
+              {
+                open_ = (fun () -> Eio.Flow.string_source bytes);
+                length = None;
+              }
           else Xynolog.Byte_source.of_string bytes
         in
         let request = upload_of input ~file in

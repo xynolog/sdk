@@ -172,6 +172,11 @@
  (modules ocaml_syntax)
  (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema compiler-libs.common ocamlformat-lib alcotest))
 
+(test
+ (name ocaml_records)
+ (modules ocaml_records)
+ (libraries xynolog_codegen alcotest))
+
 ; Run with the checkout's root, which is outside this project:
 ; dune exec test/boundary_census.exe -- ..
 (executable

@@ -274,18 +274,22 @@ getters include `Client.browse`, `Client.gather` and `Client.match`.
 
 HTTP content supports scoped binary streams, buffered binary reads, metadata,
 annotations and anchored text. Uploads take generated `ResourceUploadMetadata`
-and a `ByteSource`: its length when it is known (`byteSourceLength`), and
-`byteSourceOpen`, which opens the bytes afresh, from the first, and releases
-what it opened when its callback returns. `Content.bytesSource` makes one of
-whole bytes. Each sending opens the source again, a retry and the resend after
-a renewed credential among them. Its idempotency key stays the same and
+and a `ByteSource` of either kind. `Held` is a file's path: the SDK opens the
+file for each sending and closes it however the sending ends, and its length is
+its size when the sending opens it. `Produced` is its length when it is known
+(`byteSourceLength`), and `byteSourceOpen`, which opens the bytes afresh, from
+the first, and releases what it opened when its callback returns.
+`Content.bytesSource` makes a produced one of whole bytes. Each sending opens
+the source again, a retry and the resend after a renewed credential among
+them. Its idempotency key stays the same and
 progress never decreases across replay. A source that states no length is sent
 chunked, with no `Content-Length`. An upload reports `UploadStarted` with the
 body's size, none for a source that states no length, before any bytes are
 sent; `UploadProgress` as they are sent, with that size; and `UploadFinished`
 with the resource the gateway's answer names; an empty source reports a progress
 of 0. One that fails reports no resource. A source that cannot be opened, whose
-read fails, or that gives other than the length it states ends the upload with
+read fails, or that gives other than the length it states, a held file that
+grows or shrinks as it is sent among them, ends the upload with
 a `TransportError` of code `error`, which is not retried and whose message
 carries the source's own error; a failure of the network is retried once. A
 release that fails is reported on `Transport.errors` and never changes the

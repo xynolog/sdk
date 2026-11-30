@@ -90,6 +90,21 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Protocol is pinned at protocol#136:
+  - **Breaking:** `Records.Byte_source.t` is two kinds of an upload's bytes.
+    `Held of Eio.Fs.dir_ty Eio.Path.t` is a file the host holds: each sending
+    opens it with `Eio.Path.open_in` on a switch of the sending's own, which
+    closes it however the sending ends, and states its size as it opens it as
+    the bytes' length. `Produced of { open_; length }` is the record
+    `Byte_source.t` was, and `Byte_source.of_string` is one. Either reaches
+    `call` as the same stream of bytes. A held file that cannot be opened or
+    read, or reads more or fewer bytes than its size when it was opened,
+    fails the upload as a source does: `Error`, its cause kept, not sent
+    again.
+  - An upload of a held file states its size as it starts, in `Started`
+    and the span's `content.size_bytes`, and each sending its size as that
+    sending opens it. One whose size cannot be read fails as a file that
+    cannot be opened, before it starts.
 - Protocol is pinned at protocol#134:
   - `Error_codes.Request_failure_code` (a `Bus_request.t` or a `Transport.t`)
     is why a request failed, and `Error_codes.Delegation_failure_code` (one

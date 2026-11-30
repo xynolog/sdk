@@ -84,6 +84,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The SDK takes protocol#136. `ByteSource`'s `Blob` is now generated from
+  Protocol, which says every SDK takes an upload's bytes held by its host as
+  well as produced, rather than written into the generator by hand. The type
+  is unchanged.
 - The SDK takes protocol#134. `@xynolog/core` and `@xynolog/sdk` export
   `RequestFailureCode`, a bus or a transport code, which a failed request's
   error carries (`requestFailureCode(error)` reads it), and

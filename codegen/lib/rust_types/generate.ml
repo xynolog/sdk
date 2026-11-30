@@ -13,7 +13,9 @@
    neither reads nor writes it. The SDK's own error is an
    [Arc<dyn Error + Send + Sync>], as each observer of a failure shares it,
    a read-once stream is a [BoxStream] of [Bytes], and bytes opened afresh
-   are a struct of what opens them as that stream and their length.
+   are a struct of what opens them as that stream and their length, or,
+   where the host may hold them, an enum of that, [Produced], and [Held], a
+   file's path.
 
    A union is written untagged, and decoded by what each member admits as
    [Typing] states it (its [MEMBERS], which types.rs's [union!] reads): a
@@ -445,7 +447,7 @@ and type_of st what (ty_ : T.ty) =
   | T.Parameter p -> ty p.name
   | T.Sdk_error -> sdk_error
   | T.Stream -> stream
-  | T.Source -> refuse "%s: a source of bytes written in place" what
+  | T.Source _ -> refuse "%s: a source of bytes written in place" what
   | T.Any -> R.named "serde_json::Value"
   | T.Nullable inner -> type_of st what inner
   | T.Inline i -> in_place st what i
@@ -524,16 +526,19 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
       several_codes name vocabularies doc
   | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as held) ->
       holding (type_of st name held)
-  | T.Alias T.Source -> source st name doc
+  | T.Alias (T.Source { held }) -> source st name ~held doc
   | T.Map { key; value } -> holding (map_of st name key value)
   | T.Empty { rest; _ } -> structure st name ~parameters:[] ~wire [] rest doc
   | T.Alias _ | T.Json -> shape name
 
-(* Bytes opened afresh for each sending: what opens them, each opening the
-   generation's one stream of bytes, released when it is dropped, and their
-   length when it is stated. A function is neither shown nor compared, so it
-   derives Clone alone, which its holders share. *)
-and source st name doc =
+(* Bytes an upload sends. Produced bytes are what opens them afresh for
+   each sending, each opening the generation's one stream of bytes, released
+   when it is dropped, and their length when it is stated. Where its schema
+   says the host may hold them, they are the one or the other: produced, or
+   held, the path of a file the host holds, which the SDK opens and reads for
+   each sending. A function is neither shown nor compared, so it derives
+   Clone alone, which its holders share. *)
+and source st name ~held doc =
   let opened =
     match
       List.filter
@@ -548,38 +553,70 @@ and source st name doc =
         refuse "%s: its openings are the one stream of bytes, and %d are" name
           (List.length streams)
   in
-  [
-    R.Struct_def
-      {
-        doc;
-        attrs = [ derive [ "Clone" ] ];
-        vis = Pub;
-        name;
-        generics = [];
-        body =
-          Fields
+  let produced ~vis =
+    [
+      R.field ~vis
+        ~doc:
+          [
+            "Opens the bytes from the first: each call gives a stream of its \
+             own.";
+          ]
+        "open"
+        (R.named
+           ~args:
+             [ R.Dyn [ R.Fn_trait ([], Some opened); ty "Send"; ty "Sync" ] ]
+           "std::sync::Arc");
+      R.field ~vis
+        ~doc:[ "How many bytes each opening gives, when it is known." ]
+        "length"
+        (generic "Option" [ ty "u64" ]);
+    ]
+  in
+  let attrs = [ derive [ "Clone" ] ] in
+  if held then
+    [
+      R.Enum
+        {
+          doc;
+          attrs;
+          vis = Pub;
+          name;
+          generics = [];
+          variants =
             [
-              R.field
+              R.variant
                 ~doc:
                   [
-                    "Opens the bytes from the first: each call gives a stream \
-                     of its own.";
+                    "Bytes the host holds: the file at this path, which the \
+                     SDK opens and reads, from the first byte, each time they \
+                     are sent. Their length is its size when a sending opens \
+                     it.";
                   ]
-                "open"
-                (R.named
-                   ~args:
-                     [
-                       R.Dyn
-                         [ R.Fn_trait ([], Some opened); ty "Send"; ty "Sync" ];
-                     ]
-                   "std::sync::Arc");
-              R.field
-                ~doc:[ "How many bytes each opening gives, when it is known." ]
-                "length"
-                (generic "Option" [ ty "u64" ]);
+                ~body:(R.Tuple_fields [ R.named "std::path::PathBuf" ])
+                "Held";
+              R.variant
+                ~doc:
+                  [
+                    "Bytes the SDK opens and reads, from the first byte, each \
+                     time they are sent.";
+                  ]
+                ~body:(R.Fields (produced ~vis:R.Private))
+                "Produced";
             ];
-      };
-  ]
+        };
+    ]
+  else
+    [
+      R.Struct_def
+        {
+          doc;
+          attrs;
+          vis = Pub;
+          name;
+          generics = [];
+          body = Fields (produced ~vis:R.Pub);
+        };
+    ]
 
 (* A type of its own that holds a value of [held], written and read as that
    value. *)
@@ -1510,6 +1547,7 @@ let hashable st names =
               | "Box" );
             ]
           | [ "bytes"; "Bytes" ]
+          | [ "std"; "path"; "PathBuf" ]
           | [ "std"; "collections"; "BTreeMap" ]
           | [ "serde_json"; ("Map" | "Value") ] ),
           args ) ->

@@ -249,8 +249,40 @@ let cases =
             "public companion object";
             "public val file: Source,";
           ];
-        if contains code "contentEquals" || contains code "typealias Source"
-        then Alcotest.failf "held as bytes: %s" code);
+        if
+          contains code "contentEquals"
+          || contains code "typealias Source"
+          || contains code "Held"
+        then Alcotest.failf "held as bytes, or held by the host: %s" code);
+    case
+      "a source the host may hold is a sealed interface of a held file and \
+       produced bytes, with a companion to attach to" (fun () ->
+        let code =
+          generated
+            [
+              ( "Holder",
+                {|{"type":"object","required":["file"],"properties":{"file":{"$ref":"./Source.json"}}}|}
+              );
+              ( "Source",
+                {|{"type":"string","format":"binary","x-xynolog-source":true,"x-xynolog-held":true,"description":"Bytes sent."}|}
+              );
+            ]
+        in
+        List.iter
+          (fun line -> says ~what:"declaration" line code)
+          [
+            "public sealed interface Source {";
+            "public data class Held(";
+            "public val path: java.nio.file.Path,";
+            ") : Source";
+            "public class Produced(";
+            "public val open: () -> java.io.InputStream,";
+            "public val length: Long?,";
+            "public companion object";
+            "public val file: Source,";
+          ];
+        if contains code "public class Source(" then
+          Alcotest.failf "produced only: %s" code);
     case "a source of bytes in place is refused" (fun () ->
         says ~what:"refusal" "a source of bytes in place"
           (refused

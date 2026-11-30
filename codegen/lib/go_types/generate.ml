@@ -19,7 +19,9 @@
    The SDK's own error is Go's [error], which every failure of the SDK is,
    a read-once stream is an [io.ReadCloser], and a source of bytes is a
    struct of the function that opens them afresh, as such a stream, and
-   their length when it is known. A type with no wire form
+   their length when it is known; or, where its schema says the host may
+   hold them, an interface its two kinds have, that struct and an
+   [*os.File] ([source]). A type with no wire form
    ([Typing.has_wire_form]) has no JSON tag and no method that writes it.
 
    The kinds of id are go/api/ids_gen.go's (the identifiers group), and are
@@ -51,6 +53,7 @@ type state = {
       (** The methods that write and read a type, by its name. *)
   mutable json : bool;  (** Whether a method calls encoding/json. *)
   mutable io : bool;  (** Whether a type is package io's. *)
+  mutable os : bool;  (** Whether a type is package os's. *)
 }
 
 let named name = G.Named name
@@ -233,7 +236,7 @@ and type_of st what (ty : T.ty) =
   | T.Named name -> named_type st name
   | T.Parameter p -> named p.name
   | T.Sdk_error -> named "error"
-  | T.Source ->
+  | T.Source _ ->
       refuse "%s: a source of bytes in place, which no schema names a type of"
         what
   | T.Stream ->
@@ -284,7 +287,7 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
   | T.Enum { base; values; docs } -> enumeration name base values docs doc
   | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
       several_vocabularies name vocabularies doc
-  | T.Alias T.Source -> source st name doc
+  | T.Alias (T.Source { held }) -> source st name ~held doc
   | T.Alias ((T.Scalar _ | T.List _) as ty) when wire ->
       (* A type of its own, not an alias: the required table holds a value
          of it to whatever rules its schema states. *)
@@ -314,46 +317,96 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
       ]
   | T.Alias _ | T.Identifier _ | T.Json -> shape name
 
-(* A source of bytes: a struct, since Go has no type expression of a
-   function and a length together. Each call of [Open] is a stream of them
-   from the first byte; its [Length], nil when it is not known. *)
-and source st name doc =
-  [
-    G.Type
+(* A source of bytes. Produced, a struct, since Go has no type expression of
+   a function and a length together: each call of [Open] is a stream of them
+   from the first byte; its [Length], nil when it is not known. Where the host
+   may hold them, an interface each kind has, as [sealed]'s, with no
+   [Discriminator], since it has no wire form: the produced struct, and an
+   [*os.File] the host holds, which the SDK reads at offsets of its own and
+   never closes. *)
+and source st name ~held doc =
+  let produced_fields : G.field list =
+    [
       {
-        params = [];
-        doc;
-        name;
-        def =
-          G.Struct
-            {
-              fields =
-                [
-                  {
-                    G.doc =
-                      G.prose
-                        "Open opens the bytes afresh, from the first byte. \
-                         Whoever opens them closes what it opened.";
-                    names = [ "Open" ];
-                    type_ =
-                      G.Func_type
-                        ([], [ type_of st name T.Stream; named "error" ]);
-                    tag = None;
-                  };
-                  {
-                    G.doc =
-                      G.prose
-                        "Length is how many bytes every opening gives: nil \
-                         when that is not known.";
-                    names = [ "Length" ];
-                    type_ = G.Pointer (named "int64");
-                    tag = None;
-                  };
-                ];
-              spacing = Packed;
-            };
+        doc =
+          G.prose
+            "Open opens the bytes afresh, from the first byte. Whoever opens \
+             them closes what it opened.";
+        names = [ "Open" ];
+        type_ = G.Func_type ([], [ type_of st name T.Stream; named "error" ]);
+        tag = None;
       };
-  ]
+      {
+        doc =
+          G.prose
+            "Length is how many bytes every opening gives: nil when that is \
+             not known.";
+        names = [ "Length" ];
+        type_ = G.Pointer (named "int64");
+        tag = None;
+      };
+    ]
+  in
+  let kind kind_name kind_doc fields =
+    if Hashtbl.mem st.written kind_name then
+      refuse "%s: its kind %s is another type's name" name kind_name;
+    mark st kind_name name;
+    Hashtbl.replace st.written kind_name
+      [
+        G.Type
+          {
+            params = [];
+            doc = G.prose (kind_name ^ " " ^ kind_doc);
+            name = kind_name;
+            def = G.Struct { fields; spacing = Packed };
+          };
+      ];
+    kind_name
+  in
+  if held then (
+    st.os <- true;
+    let kinds =
+      [
+        kind "HeldBytes"
+          "are bytes the host holds, in a file its caller opened and closes. \
+           The SDK reads them from the first byte each time they are sent, at \
+           offsets of its own, so the file's own offset never moves, and never \
+           closes it. Their length is the file's size as the upload begins."
+          [
+            {
+              doc = G.prose "File is the file the bytes are held in.";
+              names = [ "File" ];
+              type_ = G.Pointer (named "os.File");
+              tag = None;
+            };
+          ];
+        kind "ProducedBytes"
+          "are bytes the SDK opens and reads, from the first byte, each time \
+           they are sent."
+          produced_fields;
+      ]
+    in
+    [
+      G.Type
+        {
+          params = [];
+          doc =
+            (match doc with [] -> [] | said -> said @ [ G.Line "" ])
+            @ G.prose ("Its kinds are " ^ String.concat ", " kinds ^ ".");
+          name;
+          def = G.Interface [ G.method_ (marker name) [] ];
+        };
+    ])
+  else
+    [
+      G.Type
+        {
+          params = [];
+          doc;
+          name;
+          def = G.Struct { fields = produced_fields; spacing = Packed };
+        };
+    ]
 
 (* A code of several vocabularies, written as each vocabulary is
    (go/api/errorcodes_gen.go): a named string, read and written as the
@@ -951,6 +1004,7 @@ let generate (typing : T.t) =
       marshal = Hashtbl.create 64;
       json = false;
       io = false;
+      os = false;
     }
   in
   List.iter (declare_named st) typing.names;
@@ -980,6 +1034,7 @@ let generate (typing : T.t) =
     decls;
     imports =
       ((if st.json then [ "encoding/json" ] else [])
-      @ if st.io then [ "io" ] else []);
+      @ (if st.io then [ "io" ] else [])
+      @ if st.os then [ "os" ] else []);
     declared;
   }

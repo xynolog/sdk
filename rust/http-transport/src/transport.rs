@@ -230,27 +230,34 @@ impl Shared {
             path,
             authenticated,
             Some(self.timing.http_request_timeout),
-            build,
+            |builder| std::future::ready(Ok(build(builder))),
         )
         .await
     }
 
-    /// `send`, with the deadline stated: `None` waits for as long as it
-    /// takes.
-    async fn exchange(
+    /// `send`, with the deadline stated, `None` waiting for as long as it
+    /// takes, and each sending's request made by `build`, which may fail
+    /// before anything is sent: its failure is reported and returned, and
+    /// nothing is sent again.
+    async fn exchange<Built>(
         &self,
         method: reqwest::Method,
         path: &str,
         authenticated: bool,
         deadline: Option<Duration>,
-        build: impl Fn(reqwest::RequestBuilder) -> reqwest::RequestBuilder,
-    ) -> Result<reqwest::Response, TransportError> {
+        build: impl Fn(reqwest::RequestBuilder) -> Built,
+    ) -> Result<reqwest::Response, TransportError>
+    where
+        Built: Future<Output = Result<reqwest::RequestBuilder, TransportError>>,
+    {
         let url = format!("{}{path}", self.base_url);
         let mut token = self.current_token();
         let mut retried = false;
         let mut renewed = false;
         loop {
-            let mut request = build(self.http.request(method.clone(), &url));
+            let mut request = build(self.http.request(method.clone(), &url))
+                .await
+                .map_err(|failed| self.failed(failed))?;
             if authenticated && let Some(token) = &token {
                 request = request.bearer_auth(token);
             }
@@ -369,32 +376,40 @@ impl Shared {
             path,
             authenticated,
             Some(self.timing.http_request_timeout),
-            build,
+            |builder| std::future::ready(Ok(build(builder))),
         )
         .await
     }
 
     /// `answer` with no deadline, for an upload: how long one takes is how
-    /// large the resource is.
-    pub async fn answer_at_length<T: DeserializeOwned + Schema>(
+    /// large the resource is. Each sending's request is made by `build`,
+    /// which opens what it sends, and may fail before anything is sent: its
+    /// failure is reported and returned, and nothing is sent again.
+    pub async fn answer_at_length<T: DeserializeOwned + Schema, Built>(
         &self,
         method: reqwest::Method,
         path: &str,
         authenticated: bool,
-        build: impl Fn(reqwest::RequestBuilder) -> reqwest::RequestBuilder,
-    ) -> Result<T, TransportError> {
+        build: impl Fn(reqwest::RequestBuilder) -> Built,
+    ) -> Result<T, TransportError>
+    where
+        Built: Future<Output = Result<reqwest::RequestBuilder, TransportError>>,
+    {
         self.answered(method, path, authenticated, None, build)
             .await
     }
 
-    async fn answered<T: DeserializeOwned + Schema>(
+    async fn answered<T: DeserializeOwned + Schema, Built>(
         &self,
         method: reqwest::Method,
         path: &str,
         authenticated: bool,
         deadline: Option<Duration>,
-        build: impl Fn(reqwest::RequestBuilder) -> reqwest::RequestBuilder,
-    ) -> Result<T, TransportError> {
+        build: impl Fn(reqwest::RequestBuilder) -> Built,
+    ) -> Result<T, TransportError>
+    where
+        Built: Future<Output = Result<reqwest::RequestBuilder, TransportError>>,
+    {
         let response = self
             .exchange(method.clone(), path, authenticated, deadline, build)
             .await?;

@@ -210,10 +210,11 @@ let streamed_upload ~length () =
   let bytes = String.make 100_000 'x' in
   let ended, _, _ =
     through_cohttp ~serve
-      {
-        open_ = (fun () -> Eio.Flow.string_source bytes);
-        length = (if length then Some (String.length bytes) else None);
-      }
+      (Produced
+         {
+           open_ = (fun () -> Eio.Flow.string_source bytes);
+           length = (if length then Some (String.length bytes) else None);
+         })
   in
   let header, body = Eio.Promise.peek seen |> Option.get in
   (match ended with
@@ -286,12 +287,13 @@ let failing_upload ~fails ~stated () =
   let bytes = String.make 100_000 'x' in
   let released = ref 0 in
   let file : Xynolog.Records.Byte_source.t =
-    {
-      open_ =
-        (fun () ->
-          Eio.Resource.T ({ Failing.bytes; at = 0; fails; released }, failing));
-      length = stated (String.length bytes);
-    }
+    Produced
+      {
+        open_ =
+          (fun () ->
+            Eio.Resource.T ({ Failing.bytes; at = 0; fails; released }, failing));
+        length = stated (String.length bytes);
+      }
   in
   let serve flow =
     ignore Eio.Buf_read.(take_all (of_flow ~max_size:max_int flow))
@@ -318,14 +320,15 @@ let dropped_upload () =
   let released = ref 0 and opened = ref 0 in
   let bytes = String.make 100_000 'x' in
   let file : Xynolog.Records.Byte_source.t =
-    {
-      open_ =
-        (fun () ->
-          incr opened;
-          Eio.Resource.T
-            ({ Failing.bytes; at = 0; fails = false; released }, failing));
-      length = Some (String.length bytes);
-    }
+    Produced
+      {
+        open_ =
+          (fun () ->
+            incr opened;
+            Eio.Resource.T
+              ({ Failing.bytes; at = 0; fails = false; released }, failing));
+        length = Some (String.length bytes);
+      }
   in
   let serve flow =
     let input = Eio.Buf_read.of_flow ~max_size:max_int flow in
