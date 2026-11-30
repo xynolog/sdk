@@ -221,7 +221,10 @@ case "${1:-}" in
     measure_coverage
     in_container "eclipse-temurin:$(sh "$ROOT/kotlin/scripts/jdk-version.sh")-jdk" '
       cd /tmp/sdk/kotlin/sdk
-      ./gradlew --no-daemon --console=plain check
+      # The conformance drivers are a source set check does not compile.
+      # CodeQL compiles them on the home this saves, so it holds what they
+      # are compiled against too.
+      ./gradlew --no-daemon --console=plain check conformanceClasses
       cp build/reports/jacoco/test/jacocoTestReport.xml /coverage/kotlin.xml
       find /gradle -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
       --volume "$gradle_home:/gradle" --env GRADLE_USER_HOME=/gradle --volume "$COVERAGE:/coverage"
