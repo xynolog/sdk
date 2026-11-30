@@ -82,56 +82,113 @@ let retry_timing () =
   settle ();
   check (Promise.await_exn result = Ok "settled") "third attempt succeeds"
 
+let resource_descriptor id name =
+  Printf.sprintf
+    {|{"@context":"https://schema.org/","@id":"%s","name":"%s","representations":[]}|}
+    id name
+
+(* A kept query's document, its values held to the Required table. *)
 let persistence () =
   Eio_mock.Backend.run @@ fun () ->
-  let clock, _, _ = mock_clock () in
-  let shared = Testing.shared_storage () in
-  let first = Testing.storage_context shared
-  and second = Testing.storage_context shared in
-  let make ?(version = 1) storage =
-    Storage_persister.make ~storage ~key:"cache" ~version ~clock
+  let clock, _, wall = mock_clock () in
+  let storage = Testing.shared_storage () |> Testing.storage_context in
+  let resources =
+    Storage_persister.make ~storage ~key:"resource" ~clock Resource_id
+      (Storage_persister.model Models.resource_descriptor)
   in
-  let writer = make first and reader = make second in
-  let one = ("resource", Some "res-1", None)
-  and two = ("annotations", Some "res-1", None) in
-  let notices = ref [] in
-  let stop =
-    Storage.subscribe second "cache" (fun value -> notices := value :: !notices)
-    |> Option.get
+  let lists =
+    Storage_persister.make ~storage ~key:"lists" ~clock Resource_id
+      Storage_persister.(list string)
   in
-  Storage_persister.save_batch writer
-    ~positions:[ ("res-1", "1-0") ]
-    [ (one, Some (`String "ready")) ];
-  Storage_persister.save reader two (Some (`List []));
+  let kept persister =
+    List.map
+      (fun (id, _) -> Identifiers.Resource_id.to_string id)
+      (Storage_persister.load persister)
+  in
+  let one = resource_descriptor "res-1" "One" in
+  let stored key entries version =
+    Storage.set storage key
+      (Printf.sprintf {|{"version":%s,"entries":[%s]}|} version
+         (String.concat "," entries))
+  in
+  stored "resource"
+    [
+      Printf.sprintf {|["res-1",%s,1000]|} one;
+      {|["res-2",{"@context":"https://schema.org/","@id":"res-2","name":"Two"},2000]|};
+    ]
+    "1";
   check
-    (Storage_persister.restore reader one = Some (`String "ready"))
-    "value restored across contexts";
+    (kept resources = [ "res-1" ])
+    "a value the JSON reads but the walk faults is skipped, its neighbour kept";
+  stored "lists" [ {|["res-1",["a"],1]|}; {|["res-2",["a",3],1]|} ] "1";
   check
-    (Storage_persister.restore writer two = Some (`List []))
-    "second writer retains the first entry";
+    (Storage_persister.load lists
+    = [ (Result.get_ok (Identifiers.Resource_id.of_string "res-1"), [ "a" ]) ])
+    "a list with one faulty item is skipped, its neighbour kept";
+  stored "resource"
+    [
+      Printf.sprintf {|["not an id!",%s,1]|} one;
+      Printf.sprintf {|["res-1",%s,1]|} one;
+    ]
+    "1";
+  check (kept resources = [ "res-1" ]) "a key that does not read is skipped";
+  stored "resource" [ Printf.sprintf {|["res-1",%s,1e3]|} one ] "1.0";
   check
-    (Storage_persister.positions reader = [ ("res-1", "1-0") ])
-    "positions restored with cache";
+    (kept resources = [ "res-1" ])
+    "a number is its value, however it is written";
+  List.iter
+    (fun (entries, version, why) ->
+      stored "resource" entries version;
+      check (kept resources = []) why)
+    [
+      ([ Printf.sprintf {|["res-1",%s,1]|} one ], "2", "another version");
+      ([ Printf.sprintf {|["res-1",%s,-1]|} one ], "1", "a stamp below 0");
+      ([ Printf.sprintf {|["res-1",%s]|} one ], "1", "an entry of two items");
+    ];
+  Storage.set storage "resource" "{";
+  check (kept resources = []) "text that is no JSON keeps nothing";
+  let id text = Result.get_ok (Identifiers.Resource_id.of_string text) in
+  let model text =
+    Result.get_ok (Models.decode Models.resource_descriptor text)
+  in
+  let stamps () =
+    match
+      Yojson.Safe.from_string (Option.get (Storage.get storage "resource"))
+    with
+    | `Assoc [ _; ("entries", `List entries) ] ->
+        List.map
+          (function
+            | `List [ `String key; _; `Int stamp ] -> (key, stamp)
+            | _ -> Alcotest.fail "an entry is not a key, a value and a stamp")
+          entries
+    | _ -> Alcotest.fail "the document is not a version and its entries"
+  in
+  Eio_mock.Clock.set_time wall 1.;
+  Storage_persister.save resources [ (id "res-1", model one) ];
+  Eio_mock.Clock.set_time wall 2.;
+  Storage_persister.save resources
+    [
+      (id "res-1", model one);
+      (id "res-2", model (resource_descriptor "res-2" "Two"));
+    ];
   check
-    (List.length !notices = 1)
-    "other contexts observe an atomic update once";
+    (stamps () = [ ("res-1", 1000); ("res-2", 2000) ])
+    "an unchanged value keeps its stamp";
+  let half id =
+    model
+      (resource_descriptor id
+         (String.make (Client_timing.max_stored_bytes_count / 2) 'x'))
+  in
+  Eio_mock.Clock.set_time wall 3.;
+  Storage_persister.save resources [ (id "res-1", half "res-1") ];
+  Eio_mock.Clock.set_time wall 4.;
+  Storage_persister.save resources
+    [ (id "res-1", half "res-1"); (id "res-2", half "res-2") ];
   check
-    (Storage_persister.restore (make ~version:2 second) one = None)
-    "wrong version ignored";
-  Storage_persister.save writer one None;
-  check (Storage_persister.restore reader one = None) "removal is durable";
-  stop ();
-  Storage.set first "cache" {|{"version":1,"entries":[null]}|};
-  check
-    (Storage_persister.positions reader = [])
-    "malformed document is ignored as a whole";
-  Storage_persister.save writer one
-    (Some (`String (String.make Client_timing.max_stored_bytes_count 'x')));
-  check
-    (Storage_persister.restore reader one = None
-    && String.length (Option.get (Storage.get second "cache"))
+    (stamps () = [ ("res-2", 4000) ]
+    && String.length (Option.get (Storage.get storage "resource"))
        <= Client_timing.max_stored_bytes_count)
-    "a value no document can hold is left out of it"
+    "a document too large loses the entries longest without a new value"
 
 let issuer_response =
   {|{"issuer":"https://issuer.example","authorization_endpoint":"https://issuer.example/auth","token_endpoint":"https://issuer.example/token"}|}
@@ -431,12 +488,16 @@ let real_delivery () =
   in
   let shared = Testing.shared_storage () in
   let storage = Testing.storage_context shared in
-  let persister =
-    Storage_persister.make ~storage ~key:"client" ~version:1 ~clock
+  let persistence =
+    { Storage_persister.storage; kb_id = "kb"; person_key = "person" }
   in
   let query_key = ("entityTypes", None, None) in
-  Storage_persister.save persister query_key
-    (Some (`Assoc [ ("entityTypes", `List [ `String "Person" ]) ]));
+  Storage_persister.save
+    (Storage_persister.make ~storage
+       ~key:(Storage_persister.cache_key persistence "entityTypes")
+       ~clock Whole
+       Storage_persister.(list string))
+    [ ((), [ "Person" ]) ];
   let scripted = Testing.scripted_sessions () in
   Testing.queue_renewal scripted (Session.Renewed "second");
   let session =
@@ -463,7 +524,7 @@ let real_delivery () =
       )
   in
   let client =
-    Client.connect ~sw ~clock ~session ~client_id:"test" ~persister
+    Client.connect ~sw ~clock ~session ~client_id:"test" ~persistence
       ~transport_timing:
         { Client_timing.transport_defaults with reconnect_ms = 1 }
       ~key:(fun () ->
@@ -532,10 +593,7 @@ let real_delivery () =
         ~on_close:ignore
     in
     check
-      (!restored
-      = Some
-          (Live_query.Ready
-             (`Assoc [ ("entityTypes", `List [ `String "Person" ]) ])))
+      (!restored = Some (Live_query.Ready (`List [ `String "Person" ])))
       "public query starts with persisted value";
     release ();
     List.iter
@@ -614,9 +672,40 @@ let annotation_event channel ~sequence ~payload annotation =
 
 let annotations_body listed =
   Eio.Flow.string_source
-    (Yojson.Safe.to_string (`Assoc [ ("annotations", `List listed) ]))
+    (Yojson.Safe.to_string
+       (`Assoc
+          [
+            ("annotations", `List listed); ("total", `Int (List.length listed));
+          ]))
 
-let kept_client ~sw ~clock ~store ~content ~global =
+let kept_persistence storage =
+  { Storage_persister.storage; kb_id = "kb"; person_key = "person" }
+
+(* The annotations kept of a resource, as the document under the query's key
+   keeps them. *)
+let kept_annotations ~clock (persistence : Storage_persister.persistence) id =
+  Storage_persister.load
+    (Storage_persister.make ~storage:persistence.storage
+       ~key:(Storage_persister.cache_key persistence "annotations")
+       ~clock Resource_id
+       (Storage_persister.model Models.get_annotations_response))
+  |> List.assoc_opt (Result.get_ok (Identifiers.Resource_id.of_string id))
+  |> Option.map (fun response ->
+      J.member "annotations" (Yojson.Safe.from_string (Models.encode response)))
+
+(* Where the stream was, as kept under the knowledge base's key. *)
+let kept_places (persistence : Storage_persister.persistence) =
+  match
+    Storage.get persistence.storage
+      (Storage_persister.last_event_id_key persistence)
+  with
+  | None -> []
+  | Some text ->
+      List.map
+        (fun (scope, id) -> (scope, J.to_string id))
+        (J.to_assoc (Yojson.Safe.from_string text))
+
+let kept_client ~sw ~clock ~persistence ~content ~global =
   let transport =
     Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel:_ _ ->
         None)
@@ -630,7 +719,7 @@ let kept_client ~sw ~clock ~store ~content ~global =
     Client.connect ~sw ~clock ~session ~client_id:"test"
       ~key:(fun () -> "key")
       ~call:(Testing.call ~content transport)
-      ~persister:store
+      ~persistence
       ~global:(Bus_registry.bridged_channels @ global)
       ~on_event:ignore ()
   in
@@ -641,7 +730,7 @@ let replay_persistence () =
   Switch.run @@ fun sw ->
   let clock, mono, _ = mock_clock () in
   let storage = Testing.shared_storage () |> Testing.storage_context in
-  let store = Storage_persister.make ~storage ~key:"cache" ~version:1 ~clock in
+  let persistence = kept_persistence storage in
   let annotations = ref [] in
   let asks = ref 0 in
   let answered, answer = Promise.create () in
@@ -657,7 +746,7 @@ let replay_persistence () =
     | _ -> Alcotest.fail ("fetches an unexpected path " ^ path)
   in
   let transport, session, client =
-    kept_client ~sw ~clock ~store ~content
+    kept_client ~sw ~clock ~persistence ~content
       ~global:[ Bus_registry.Channel Bus_registry.Channels.mark_added ]
   in
   let id = Identifiers.Resource_id.of_string "res-1" |> Result.get_ok in
@@ -674,9 +763,8 @@ let replay_persistence () =
       settle ();
       advance mono 50;
       settle ();
-      let key = ("annotations", Some "res-1", None) in
       check
-        (Storage_persister.restore store key = Some (`List []))
+        (kept_annotations ~clock persistence "res-1" = Some (`List []))
         "initial cache saved";
       let annotation = test_annotation in
       let payload =
@@ -685,7 +773,7 @@ let replay_persistence () =
           annotation
       in
       annotations := [ annotation ];
-      Testing.deliver transport ~id:"res-1-1" ~scope:"res-1" "mark:added"
+      Testing.deliver transport ~id:"p-res-1-1" ~scope:"res-1" "mark:added"
         payload;
       settle ();
       check
@@ -694,11 +782,10 @@ let replay_persistence () =
       advance mono 50;
       settle ();
       check
-        (Storage_persister.restore store ("annotations", Some "res-2", None)
-        = Some (`List []))
+        (kept_annotations ~clock persistence "res-2" = Some (`List []))
         "a kept query saved while the refetch was in flight";
       check
-        (Storage_persister.positions store = [])
+        (kept_places persistence = [])
         "a save during the event's refetch wrote its place";
       let refetched = Fiber.fork_promise ~sw (fun () -> Client.fresh query) in
       Promise.resolve answer ();
@@ -708,10 +795,11 @@ let replay_persistence () =
       advance mono 50;
       settle ();
       check
-        (Storage_persister.restore store key = Some (`List [ annotation ]))
+        (kept_annotations ~clock persistence "res-1"
+        = Some (`List [ annotation ]))
         "event value persisted";
       check
-        (Storage_persister.positions store = [ ("res-1", "res-1-1") ])
+        (kept_places persistence = [ ("res-1", "p-res-1-1") ])
         "position and value committed together")
 
 (* A place is noted only once its event's handlers have taken it: a handler
@@ -721,7 +809,7 @@ let place_after_handlers () =
   Switch.run @@ fun sw ->
   let clock, mono, _ = mock_clock () in
   let storage = Testing.shared_storage () |> Testing.storage_context in
-  let store = Storage_persister.make ~storage ~key:"cache" ~version:1 ~clock in
+  let persistence = kept_persistence storage in
   let annotation = test_annotation in
   let updated =
     `Assoc
@@ -732,7 +820,7 @@ let place_after_handlers () =
     (200, [], annotations_body [ annotation ])
   in
   let transport, session, client =
-    kept_client ~sw ~clock ~store ~content
+    kept_client ~sw ~clock ~persistence ~content
       ~global:[ Bus_registry.Channel Bus_registry.Channels.mark_body_updated ]
   in
   let suspended, suspend = Promise.create () in
@@ -763,23 +851,22 @@ let place_after_handlers () =
                [ ("annotationId", `String "ann-1"); ("operations", `List []) ])
           updated
       in
-      Testing.deliver transport ~id:"res-1-2" ~scope:"res-1" "mark:body-updated"
-        payload;
+      Testing.deliver transport ~id:"p-res-1-2" ~scope:"res-1"
+        "mark:body-updated" payload;
       Promise.await suspended;
       advance mono 50;
       settle ();
       check
-        (Storage_persister.restore store ("annotations", Some "res-1", None)
-        = Some (`List [ updated ]))
+        (kept_annotations ~clock persistence "res-1" = Some (`List [ updated ]))
         "the event's write was saved while its handler waited";
       check
-        (Storage_persister.positions store = [])
+        (kept_places persistence = [])
         "a save while the event's handlers ran wrote its place";
       Promise.resolve resume ();
       settle ();
       check
         (Subscription.positions (Client.subscription client)
-        = [ ("res-1", "res-1-2") ])
+        = [ ("res-1", "p-res-1-2") ])
         "the place was not noted once the handlers had run")
 
 (* CACHE-SEMANTICS B20: a key that holds a value is refreshed whether or not
@@ -809,8 +896,9 @@ let unobserved_refresh () =
         (Live_query.get query key = Some (`Int 2))
         "an event left stale a value no one observes")
 
-(* CACHE-SEMANTICS B17: a place waits for every kept key, not only the keys of
-   its own scope. *)
+(* session/stored.json, lastEventIdKeyPrefix: a place waits while any kept
+   key has a fetch in flight, not only the keys of its own scope; a fetch of a
+   query no one keeps holds nothing back. *)
 let replay_waits_for_every_key () =
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
@@ -827,7 +915,7 @@ let replay_waits_for_every_key () =
   in
   let own = ("annotations", Some "res-1", None) in
   let other = ("annotations", Some "res-2", None) in
-  let changes = [ (own, Some listed) ] in
+  let kept name = name = "annotations" in
   Fun.protect
     ~finally:(fun () -> Live_query.close query)
     (fun () ->
@@ -837,12 +925,15 @@ let replay_waits_for_every_key () =
       in
       settle ();
       check
-        (not (Live_query.ready_for_replay query "res-1" changes))
+        (not (Live_query.quiet query ~kept))
         "a place was ready while another scope's key was fetching";
+      check
+        (Live_query.quiet query ~kept:(fun _ -> false))
+        "a fetch of a query no one keeps held a place back";
       Promise.resolve answer ();
       check (Promise.await_exn read = Ok listed) "the other key is read";
       check
-        (Live_query.ready_for_replay query "res-1" changes)
+        (Live_query.quiet query ~kept)
         "a place stayed held back once every key had settled")
 
 (* A query on one key whose every ask waits for the test to answer it, with
@@ -1184,24 +1275,44 @@ let list_write_rides () =
            (`Assoc
               [ ("resourceId", `String resource); ("annotation", annotation) ]))
   in
+  let listing annotations : Yojson.Safe.t =
+    `Assoc
+      [
+        ("annotations", `List annotations);
+        ("total", `Int (List.length annotations));
+      ]
+  in
   let held = ("annotations", Some "res-1", None) in
   let fetching = ("annotations", Some "res-2", None) in
   Fun.protect
     ~finally:(fun () -> Live_query.close query)
     (fun () ->
-      Live_query.set query held (`List [ named "ann-1" "res-1" ]);
+      Live_query.set query held (listing [ named "ann-1" "res-1" ]);
       written "res-1" (named "ann-2" "res-1");
       check
         (Live_query.get query held
-        = Some (`List [ named "ann-1" "res-1"; named "ann-2" "res-1" ]))
+        = Some
+            (`Assoc
+               [
+                 ( "annotations",
+                   `List [ named "ann-1" "res-1"; named "ann-2" "res-1" ] );
+                 ("total", `Int 1);
+               ]))
         "an annotation its list lacked was not written at the end";
       let first =
         Fiber.fork_promise ~sw (fun () -> Live_query.fresh query fetching)
       in
       written "res-2" (named "ann-3" "res-2");
-      Promise.resolve (Queue.take asks) (Ok (`List [ named "ann-4" "res-2" ]));
+      Promise.resolve (Queue.take asks) (Ok (listing [ named "ann-4" "res-2" ]));
       settle ();
-      let listed = `List [ named "ann-4" "res-2"; named "ann-3" "res-2" ] in
+      let listed =
+        `Assoc
+          [
+            ( "annotations",
+              `List [ named "ann-4" "res-2"; named "ann-3" "res-2" ] );
+            ("total", `Int 1);
+          ]
+      in
       check
         (Promise.await_exn first = Ok listed)
         "a list's first fetch did not carry the annotation written meanwhile";
@@ -1253,7 +1364,7 @@ let () =
         [
           Alcotest.test_case "observe during invalidation" `Quick
             observe_during_invalidation;
-          Alcotest.test_case "atomic cache documents" `Quick persistence;
+          Alcotest.test_case "a kept query's document" `Quick persistence;
           Alcotest.test_case "cache and replay position are co-written" `Quick
             replay_persistence;
           Alcotest.test_case "a place is noted once its handlers ran" `Quick
