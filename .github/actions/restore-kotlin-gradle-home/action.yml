@@ -4,8 +4,11 @@ description: >-
   the wrapper's distribution, and the plugins and dependencies the build
   fetches, so a build fetches only what the restored home lacks. The Kotlin
   tests job saves it, with this action's path and key, once its checks pass:
-  a home cut short would be an exact hit that no later run saves over. When
-  the key misses, the newest home saved under an older key is restored.
+  a home cut short would be an exact hit that no later run saves over. The
+  key is what decides what the home holds: the versions and locks Gradle
+  fetches by, and scripts/make-target.sh, which names the tasks that fill it,
+  so a home filled by fewer tasks is no exact hit. When the key misses, the
+  newest home saved under an older key is restored.
 outputs:
   path:
     description: Gradle's home, which a build is given as its user home
@@ -26,6 +29,6 @@ runs:
       uses: actions/cache/restore@v6.1.0
       with:
         path: ${{ steps.path.outputs.path }}
-        key: ${{ runner.os }}-${{ runner.arch }}-kotlin-${{ hashFiles('kotlin/sdk/gradle/libs.versions.toml', 'kotlin/sdk/gradle/wrapper/gradle-wrapper.properties', 'kotlin/sdk/gradle.lockfile', 'kotlin/sdk/settings-gradle.lockfile') }}
+        key: ${{ runner.os }}-${{ runner.arch }}-kotlin-${{ hashFiles('kotlin/sdk/gradle/libs.versions.toml', 'kotlin/sdk/gradle/wrapper/gradle-wrapper.properties', 'kotlin/sdk/gradle.lockfile', 'kotlin/sdk/settings-gradle.lockfile', 'scripts/make-target.sh') }}
         restore-keys: |
           ${{ runner.os }}-${{ runner.arch }}-kotlin-
