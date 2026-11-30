@@ -1067,6 +1067,40 @@ impl Drop for Stalling {
 /// gateway reads none: a sending is still reading it when it stalls.
 const STALLED_FILE: usize = 32 * 1024 * 1024;
 
+/// An upload cancelled while its connection is stalled mid-body, the
+/// gateway reading no more of it, releases its source's opening when it is
+/// cancelled, not when the connection lets the body go.
+#[tokio::test]
+async fn an_upload_cancelled_while_its_connection_is_stalled_releases_its_opening() {
+    let gateway = Stalling::start(64 * 1024).await;
+    let transport = transport(gateway.origin.clone(), None);
+    let bytes = Bytes::from(vec![5u8; STALLED_FILE]);
+    let (source, openings) = counted(Some(STALLED_FILE as u64), move || {
+        Box::pin(pieces_of(bytes.clone()))
+    });
+    let mut sending = Box::pin(IntoFuture::into_future(
+        HttpContentTransport::new(&transport).put_binary(upload_of(source)),
+    ));
+
+    tokio::select! {
+        _ = &mut sending => panic!("the upload ended before it was cancelled"),
+        () = gateway.began.notified() => {}
+    }
+    // Dropping the upload is its cancelling.
+    drop(sending);
+
+    assert_eq!(openings.all_released().await, 1);
+}
+
+/// `bytes` a piece of 64 KiB at a time.
+fn pieces_of(bytes: Bytes) -> impl futures::Stream<Item = Result<Bytes, TransportError>> {
+    futures::stream::iter(
+        (0..bytes.len())
+            .step_by(64 * 1024)
+            .map(move |start| Ok(bytes.slice(start..bytes.len().min(start + 64 * 1024)))),
+    )
+}
+
 /// A held file whose size changes while it is being sent gives other than
 /// the length its sending opened it at, and the upload fails as that
 /// source's failure, `error`, not sent again; what was opened is closed.

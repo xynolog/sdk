@@ -39,7 +39,7 @@ use xynolog::types::ResourceId;
 use xynolog::types::ResourceRepresentation;
 use xynolog::types::ResourceRepresentationStream;
 use xynolog::types::{AnnotationId, JobId};
-use xynolog::types::{ByteSource, Opened, PutBinaryRequest};
+use xynolog::types::{ByteSource, ByteStream, Opened, PutBinaryRequest};
 use xynolog::types::{UploadProgress, UploadProgressProgress, UploadProgressStarted};
 
 /// How much of an upload's body is handed to the connection at a time: the
@@ -107,6 +107,40 @@ fn sent(request: &PutBinaryRequest, member: UploadField) -> Option<String> {
     }
 }
 
+/// What an upload has lent its bodies of its source's openings, released
+/// when the upload ends, however it ends. A connection runs apart from the
+/// upload, and one whose sending is stalled holds its body until it is let
+/// go: what the body reads is taken from it as the upload ends, so nothing
+/// opened outlives the upload.
+#[derive(Default)]
+struct Lent(Mutex<Vec<Arc<Mutex<Option<ByteStream>>>>>);
+
+impl Lent {
+    /// `opened`, its bytes lent to a body: read as they are, until the
+    /// upload ends, and after that the body reads no more.
+    fn lend(&self, opened: Opened) -> Opened {
+        let held = Arc::new(Mutex::new(Some(opened.bytes)));
+        locked(&self.0).push(held.clone());
+        Opened {
+            length: opened.length,
+            bytes: Box::pin(futures::stream::poll_fn(move |cx| {
+                match locked(&held).as_mut() {
+                    Some(bytes) => bytes.as_mut().poll_next(cx),
+                    None => std::task::Poll::Ready(None),
+                }
+            })),
+        }
+    }
+}
+
+impl Drop for Lent {
+    fn drop(&mut self) {
+        for held in locked(&self.0).drain(..) {
+            locked(&held).take();
+        }
+    }
+}
+
 impl Form {
     fn of(request: &PutBinaryRequest) -> Form {
         let boundary = format!("xynolog-{}", uuid::Uuid::new_v4().simple());
@@ -163,8 +197,7 @@ impl Form {
     /// `progress` as it is handed to the connection, and the end of the form
     /// reports them all, 0 of an empty source included. `reported` is the
     /// most this upload has reported sent: a sending that repeats an earlier
-    /// one reports nothing until it has passed that. The opening is released
-    /// when the body is, whether it was sent whole, failed or was cancelled.
+    /// one reports nothing until it has passed that.
     fn body(
         &self,
         opened: Opened,
@@ -226,6 +259,7 @@ impl ContentTransport for HttpContentTransport {
                 .map_err(|failed| shared.failed(failed))?;
             let size = first.length;
             let first = Mutex::new(Some(first));
+            let lent = Lent::default();
             let mut logged = json!({
                 "name": request.name,
                 "format": request.format,
@@ -243,8 +277,8 @@ impl ContentTransport for HttpContentTransport {
                 ..UploadProgressStarted::new()
             }));
             let key = idempotency_key();
-            let (form, first, key, progress, reported) =
-                (&form, &first, &key, &progress, &reported);
+            let (form, first, key, progress, reported, lent) =
+                (&form, &first, &key, &progress, &reported, &lent);
             xynolog_telemetry::content_put(
                 &request.format,
                 size,
@@ -272,7 +306,11 @@ impl ContentTransport for HttpContentTransport {
                         };
                         Ok(builder
                             .header(IDEMPOTENCY_KEY, key.as_str())
-                            .body(form.body(opened, progress.clone(), reported.clone())))
+                            .body(form.body(
+                                lent.lend(opened),
+                                progress.clone(),
+                                reported.clone(),
+                            )))
                     },
                 ),
             )
