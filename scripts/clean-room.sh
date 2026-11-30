@@ -4,9 +4,13 @@
 # packages admit at their edges, and build a program against them.
 #
 #   scripts/clean-room.sh <language> <bundle dir>
+#   scripts/clean-room.sh haskell <bundle dir> <cabal store dir>
 #
 # Nothing of the checkout's build is reused: no cache, no lockfile, no
-# toolchain of the repository's own. Each package resolves its dependencies
+# toolchain of the repository's own. Haskell's dependencies alone build into
+# a store outside the container: empty, every one is built; holding an
+# earlier clean room's, Cabal reuses a unit only by its exact hash, so the
+# build is the one an empty store gives. Each package resolves its dependencies
 # from their registry, newest first, as a consumer's fresh install does. The
 # runtimes are read from what the packages declare (the lowest a manifest
 # admits, or each one a package targets), never written here a second time.
@@ -14,8 +18,14 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/build-tools/container-runtime.sh"
-(($# == 2)) || { echo 'Usage: clean-room.sh <language> <bundle dir>' >&2; exit 2; }
-LANGUAGE=$1
+usage() { echo 'Usage: clean-room.sh <language> <bundle dir>, or clean-room.sh haskell <bundle dir> <cabal store dir>' >&2; exit 2; }
+LANGUAGE=${1:-}
+if [[ "$LANGUAGE" == haskell ]]; then
+  (($# == 3)) || usage
+  STORE="$(cd "$3" && pwd -P)"
+else
+  (($# == 2)) || usage
+fi
 BUNDLE="$(cd "$2" && pwd -P)"
 CONSUMER="$ROOT/scripts/clean-room/$LANGUAGE"
 RUNTIME="$(detect_container_runtime)"
@@ -147,7 +157,9 @@ case "$LANGUAGE" in
     # repository's tests build with the lowest, cabal.project's with-compiler,
     # which tested-with must name. cabal haddock builds every dependency with
     # its documentation, as a unit apart from one built without, so the build
-    # builds them with it too, and each is built once.
+    # builds them with it too, and each is built once. The package's modules
+    # compile four at a time, which halves their build, and no store
+    # holds the package itself: its tarball is a local package, built afresh.
     tested="$(field haskell/sdk/xynolog.cabal '^tested-with: (GHC == .*)$')"
     compiler="$(field haskell/sdk/cabal.project '^with-compiler: ghc-([0-9.]+)$')"
     versions="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<< "$tested" | sort -V)"
@@ -155,9 +167,13 @@ case "$LANGUAGE" in
     in_clean_room "haskell:$(tail -n 1 <<< "$versions")" '
       cabal update >/dev/null
       mkdir app && cd app && cp /consumer/consumer.cabal /consumer/Main.hs .
-      printf "packages: . /bundle/xynolog-%s.tar.gz\n" "$VERSION" > cabal.project
-      cabal build --enable-documentation --jobs exe:consumer
-      cabal haddock --jobs xynolog'
+      printf "packages: . /bundle/xynolog-%s.tar.gz\npackage xynolog\n  ghc-options: -j4\n" "$VERSION" > cabal.project
+      cabal --store-dir=/store build --enable-documentation --jobs exe:consumer
+      cabal --store-dir=/store haddock --jobs xynolog
+      if compgen -G "/store/ghc-*/xynolog-*" >/dev/null; then
+        echo "clean-room.sh: the store holds xynolog, which the clean room must build" >&2
+        exit 1
+      fi' --volume "$STORE:/store"
     ;;
   ocaml)
     # The source archive as opam-repository's CI installs it: a repository of
