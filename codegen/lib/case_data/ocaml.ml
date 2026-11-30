@@ -247,3 +247,25 @@ let schema ~path file json_value =
   O.implementation ~path
     ~banner:(Banner.ocaml ~from_:("protocol/specs/src/" ^ file) __FILE__)
     [ O.let_ "schema" ~type_:(O.type_ "Yojson.Safe.t") (json json_value) ]
+
+(* The conformance corpus's [cases] (Places.corpus), at [path]: each case's
+   file, from Protocol's root, and its JSON as written. *)
+let corpus ~path (cases : Corpus.case list) =
+  O.implementation ~path
+    ~banner:
+      (Banner.ocaml
+         ~from_:
+           (String.concat ", "
+              (List.map (fun directory -> "protocol/" ^ directory) Places.corpus))
+         __FILE__)
+    [
+      O.let_ "cases"
+        ~type_:
+          (O.type_ "list"
+             ~args:[ O.type_tuple [ O.type_ "string"; O.type_ "Yojson.Safe.t" ] ])
+        (O.list
+           (List.map
+              (fun (case : Corpus.case) ->
+                O.tuple [ O.string case.file; json case.json ])
+              cases));
+    ]

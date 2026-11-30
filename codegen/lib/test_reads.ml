@@ -1,13 +1,18 @@
 (* The files of Protocol other than the case tables they run that an SDK's
    tests read, which the case-data group writes for them as it writes a case table's
    rows: a table, as values of its model; a schema, as the JSON it is, for a
-   test that holds an SDK's own type to the members the schema states. Each
-   with the SDK's tests that read it, each a file under the SDK's directory
-   that names the module the group writes (coverage_census.exe). *)
+   test that holds an SDK's own type to the members the schema states; the
+   conformance corpus (Places.corpus), each case as the JSON it is, for a
+   test that walks the cases' frames with no gateway. Each with the SDK's
+   tests that read it, each a file under the SDK's directory that names the
+   module the group writes (coverage_census.exe). *)
 
-type read = Table of string | Schema of string
+type read = Table of string | Schema of string | Corpus
 
-let file = function Table file | Schema file -> file
+(* What a read is of, as a refusal names it. *)
+let name = function
+  | Table file | Schema file -> file
+  | Corpus -> "the conformance corpus (" ^ String.concat ", " Places.corpus ^ ")"
 
 let reads : Coverage_sdk.t -> (read * string list) list = function
   | Ocaml ->
@@ -25,6 +30,7 @@ let reads : Coverage_sdk.t -> (read * string list) list = function
         ( Schema "session/OpenResource.json",
           [ "ocaml/sdk/test/registry_behavior.ml" ] );
         (Schema "sign-in-store/SignIn.json", [ "ocaml/sdk/test/sign_in.ml" ]);
+        (Corpus, [ "ocaml/sdk/test/corpus_payloads.ml" ]);
       ]
   | Typescript ->
       [

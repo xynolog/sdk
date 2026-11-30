@@ -43,7 +43,7 @@ let grant ~clock ~timing ~http ~issuer ~client_id ~proof ~jti =
   | Key key -> Oauth.service_key ~clock ~timing http issuer ~jti ~client_id ~key
 
 let acquire t refused =
-  Eio.Mutex.use_rw ~protect:false t.lock (fun () ->
+  Lock.exclusively ~protect:false t.lock (fun () ->
       let now = Clock.monotonic_now t.clock in
       match t.cached with
       | _ when t.closed -> Error Closed
@@ -92,6 +92,6 @@ let renew t ~refused = acquire t (Some refused)
 let authorization t = Result.map (fun token -> "Bearer " ^ token) (token t)
 
 let dispose t =
-  Eio.Mutex.use_rw ~protect:false t.lock (fun () ->
+  Lock.exclusively ~protect:false t.lock (fun () ->
       t.closed <- true;
       t.cached <- None)
