@@ -182,6 +182,8 @@ class StorageTest {
         val entries = listOf(
             """["not an id", {"@context": "https://schema.org", "@id": "res-9", "name": "n", "representations": []}, 5]""",
             """["res-3", {"name": "a description with no id"}, 5]""",
+            // The decoder reads the null as absent; the table allows a description only a text.
+            """["res-4", {"@context": "https://schema.org", "@id": "res-4", "name": "n", "description": null, "representations": []}, 5]""",
             """["res-1", ${descriptor(RESOURCE)}, 5]""",
         )
         storage.set(KEY, """{"version": 1, "entries": [${entries.joinToString(", ")}]}""")
