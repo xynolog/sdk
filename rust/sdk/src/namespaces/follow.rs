@@ -42,6 +42,7 @@ use crate::errors::{
     BusRequestError, BusRequestErrorCode, JobError, JobErrorCode, TransportError,
     TransportErrorCode, XynologError,
 };
+use crate::required::{Held, read_as};
 use crate::running::{Reporter, Running};
 use crate::transport::BoxFuture;
 use crate::types::FrameRefusal;
@@ -112,12 +113,12 @@ pub(crate) trait Completion: Sized + Send + 'static {
 
 /// A stored result read as `R`, a verb's own: nothing for a job that
 /// completed with none, which is stored as the empty object. `None` when the
-/// result is not an `R`.
-fn stored_as<R: DeserializeOwned>(stored: Option<JobStoredResult>) -> Option<Option<R>> {
+/// result is not an `R`, held to the table (`read_as`).
+fn stored_as<R: Held + DeserializeOwned>(stored: Option<JobStoredResult>) -> Option<Option<R>> {
     match stored {
         Some(JobStoredResult::JobResult(result)) => {
             let said = serde_json::to_value(result).ok()?;
-            serde_json::from_value(said).ok().map(Some)
+            read_as(said).ok().map(Some)
         }
         Some(JobStoredResult::Empty(_)) | None => Some(None),
     }

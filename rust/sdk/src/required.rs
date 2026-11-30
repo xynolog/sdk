@@ -501,12 +501,57 @@ pub fn fault_said<T: Schema>(body: &mut Value) -> Option<String> {
     fault_of(schema(T::NAME), body).map(|fault| fault.to_string())
 }
 
-/// `body` read as the schema `T` is generated from: held to what the table
-/// states that schema requires, and refused for its first fault as
-/// `fault_said` says it, then decoded. What serde refuses that has no fault
-/// the table states is refused as malformed.
-pub fn read_as<T: Schema + DeserializeOwned>(mut body: Value) -> Result<T, String> {
-    if let Some(fault) = held(T::NAME).and_then(|shape| fault_of(shape, &mut body)) {
+/// A type whose values the table holds to a shape, as Go's `required.ReadAs`
+/// reads one: a type generated from a component schema, an id among them,
+/// is what the table states that schema requires; a list is an array of what
+/// its item is; and a text, a number or a boolean is only that.
+pub trait Held {
+    /// The first fault `value` has as a value of this type; `None` when it
+    /// has none. Each member the table reads as absent is left out of
+    /// `value`, as `fault_of` leaves it out.
+    fn fault_in(value: &mut Value) -> Option<Fault>;
+}
+
+impl<T: Schema> Held for T {
+    fn fault_in(value: &mut Value) -> Option<Fault> {
+        held(T::NAME).and_then(|shape| fault_of(shape, value))
+    }
+}
+
+impl<T: Held> Held for Vec<T> {
+    fn fault_in(value: &mut Value) -> Option<Fault> {
+        match value {
+            Value::Array(items) => items.iter_mut().find_map(T::fault_in),
+            _ => Some(malformed("")),
+        }
+    }
+}
+
+/// Each primitive is held to the kind of JSON value it is read from.
+macro_rules! held_as_kind {
+    ($($primitive:ty => $kind:expr),* $(,)?) => {
+        $(impl Held for $primitive {
+            fn fault_in(value: &mut Value) -> Option<Fault> {
+                (!allows(Some(&[$kind]), value)).then(|| malformed(""))
+            }
+        })*
+    };
+}
+
+held_as_kind! {
+    String => Kind::String,
+    bool => Kind::Boolean,
+    i64 => Kind::Integer,
+    u64 => Kind::Integer,
+    f64 => Kind::Number,
+}
+
+/// `body` read as a `T`: held to the shape the table states it is (`Held`),
+/// and refused for its first fault as `fault_said` says it, then decoded.
+/// What serde refuses that has no fault the table states is refused as
+/// malformed.
+pub fn read_as<T: Held + DeserializeOwned>(mut body: Value) -> Result<T, String> {
+    if let Some(fault) = T::fault_in(&mut body) {
         return Err(fault.to_string());
     }
     serde_json::from_value(body).map_err(|_| Fault::undecoded().to_string())

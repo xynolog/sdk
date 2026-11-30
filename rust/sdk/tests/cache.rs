@@ -24,6 +24,7 @@ use xynolog::testing::axioms::{
 };
 use xynolog::timing::{MAX_STORED_BYTES_COUNT, SAVE_DEBOUNCE};
 use xynolog::transport::BoxFuture;
+use xynolog::types::{ResourceDescriptor, ResourceId};
 
 type Answer = Result<String, XynologError>;
 
@@ -1221,6 +1222,34 @@ async fn a_stored_cache_is_one_document_and_is_read_back_as_it_was_written() {
     assert_eq!(
         stored(&storage).load(),
         Some(entries(&[("a", "one"), ("b", "two")]))
+    );
+}
+
+/// A stored value is held to the table before serde reads it: a null where
+/// `ResourceDescriptor` allows only a text is an entry the cache never kept,
+/// though serde reads it as absent.
+#[test]
+fn a_stored_value_with_a_fault_as_its_schemas_is_one_the_cache_never_kept() {
+    let storage = Arc::new(InMemorySessionStorage::new());
+    let described = |id: &str, description: Value| {
+        let mut described = json!({ "@id": id, "name": "n", "representations": [] });
+        described["@context"] = json!("https://schema.org");
+        described["description"] = description;
+        described
+    };
+    let document = json!({ "version": 1, "entries": [
+        ["res-1", described("res-1", json!("a text")), 5],
+        ["res-2", described("res-2", Value::Null), 5],
+    ] });
+    storage
+        .set("xynolog.cache.kb.test", &document.to_string())
+        .expect("stored");
+    let persister: StoragePersister<ResourceId, ResourceDescriptor> =
+        StoragePersister::new(storage.clone(), "xynolog.cache.kb.test");
+    let kept = persister.load().expect("a document");
+    assert_eq!(
+        kept.keys().map(ToString::to_string).collect::<Vec<_>>(),
+        ["res-1"]
     );
 }
 
