@@ -1,14 +1,15 @@
 open Schema_shape
 
-type fault = { member : string; reason : Enums.Frame_refusal_reason.t }
-type error = Invalid_json of string | Invalid_payload of fault
+type error = Invalid_json of string | Invalid_payload of Fault.t
 
 let ( let* ) = Result.bind
 
 let malformed member =
-  Error { member; reason = Enums.Frame_refusal_reason.Malformed }
+  Error { Fault.member; reason = Enums.Frame_refusal_reason.Malformed }
 
-let lacks member = Error { member; reason = Enums.Frame_refusal_reason.Lacks }
+let lacks member =
+  Error { Fault.member; reason = Enums.Frame_refusal_reason.Lacks }
+
 let child path key = if path = "" then key else path ^ "." ^ key
 
 let shapes =

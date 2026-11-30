@@ -76,7 +76,16 @@ let maps () =
     read;
   Alcotest.(check bool)
     "a map is written back" true
-    (json_map json_int read = value)
+    (json_map json_int read = value);
+  let of_string = function "a" -> Some `A | "b" -> Some `B | _ -> None in
+  let to_string = function `A -> "a" | `B -> "b" in
+  let keyed = enum_map of_string int value in
+  Alcotest.(check bool)
+    "a map's members, by the enum's values their names are" true
+    (keyed = [ (`A, 1); (`B, 2) ]);
+  Alcotest.(check bool)
+    "a map keyed by an enum is written back" true
+    (json_enum_map to_string json_int keyed = value)
 
 let tabled_records () =
   let of_json = function

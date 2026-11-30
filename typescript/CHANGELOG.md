@@ -82,6 +82,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A key credential's grant holds its `grant_type` to the generated
+  `ClientSecretForm`'s, as the secret's form does, where nothing checked the
+  value it wrote by hand.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   and exported by `@xynolog/core`; `@xynolog/sdk`'s state units export the
   same type. Its own census is gone.

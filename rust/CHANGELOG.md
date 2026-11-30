@@ -145,6 +145,13 @@ the coming release's, and gathers its changes as they land.
   Required table's `SignIn`, as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an
   `AccessToken` is at least one character), is no sign-in.
+- **Breaking:** `read_as` takes any `Held` type, as Go's `required.ReadAs`
+  does: a type generated from a component schema, an id among them, a `Vec`
+  of one, or a `String`, `bool`, `i64`, `u64` or `f64`. `StoragePersister`'s
+  value is `Held`, and it holds each stored value to the table before it
+  decodes it: one with a fault there, such as a null where its schema allows
+  only a text, is an entry the cache never kept, where serde read the null
+  as absent. A job's stored result is read as its verb's the same way.
 - Two more reads are held to the Required table, as every SDK holds them.
   A key holder's report of its engines' limits is held to its result
   channel: one with a fault there, such as a null where `InferenceLimits`

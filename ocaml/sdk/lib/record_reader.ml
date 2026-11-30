@@ -35,6 +35,11 @@ let raw value = value
 let map read value =
   List.map (fun (name, value) -> (name, read value)) (fields_of value)
 
+let enum_map of_string read value =
+  List.map
+    (fun (name, value) -> (Option.get (of_string name), read value))
+    (fields_of value)
+
 let tabled of_json value =
   match of_json (Yojson.Safe.from_string (Yojson.Raw.to_string value)) with
   | Ok value -> value
@@ -69,6 +74,9 @@ let json_raw value = value
 
 let json_map write members =
   `Assoc (List.map (fun (name, value) -> (name, write value)) members)
+
+let json_enum_map to_string write members =
+  `Assoc (List.map (fun (key, value) -> (to_string key, write value)) members)
 
 let json_tabled to_json value =
   Yojson.Raw.from_string (Yojson.Safe.to_string (to_json value))

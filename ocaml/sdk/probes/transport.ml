@@ -413,8 +413,12 @@ let payload_wire () =
   (match W.read input with
   | Some
       (Error
-         (W.Invalid_frame (Some route, Xynolog.Models.Invalid_payload fault)))
-    ->
+         (W.Invalid_frame
+            {
+              route = Some route;
+              fault = Xynolog.Models.Invalid_payload fault;
+              _;
+            })) ->
       Alcotest.(check (option string))
         "refusal keeps correlation" (Some "request") route.correlation_id;
       Alcotest.(check string) "frame fault names payload" "payload" fault.member

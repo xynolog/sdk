@@ -24,7 +24,7 @@ let optional read name input = J.to_option read (field name input)
 let record of_json input =
   match of_json input with
   | Ok value -> value
-  | Error (fault : Xynolog.Models.fault) ->
+  | Error (fault : Xynolog.Fault.t) ->
       raise (Misuse ("invalid argument " ^ fault.member))
 
 let write stdout line =

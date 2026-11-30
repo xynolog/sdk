@@ -35,6 +35,7 @@ import xynolog.session.refreshDelay
 import xynolog.session.renewWhenDue
 import xynolog.session.renewalDelay
 import xynolog.telemetry.futureOf
+import xynolog.types.ClientSecretFormGrantType
 import xynolog.types.UserResponse
 import xynolog.types.wireJson
 import java.io.IOException
@@ -120,7 +121,7 @@ public class KeyCredential(
 private fun proof(credential: Credential, tokenEndpoint: String): List<Pair<String, String>> = when (credential) {
     is SecretCredential -> clientSecretForm(credential.clientId, credential.clientSecret)
     is KeyCredential -> listOf(
-        "grant_type" to "client_credentials",
+        "grant_type" to ClientSecretFormGrantType.ClientCredentials.value,
         "client_assertion_type" to JWT_BEARER,
         "client_assertion" to clientAssertion(credential.privateKey, credential.clientId, tokenEndpoint, issuedAt = System.currentTimeMillis() / 1000, jti = freshJti()),
     )

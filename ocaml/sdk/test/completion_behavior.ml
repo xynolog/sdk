@@ -549,6 +549,14 @@ let real_delivery () =
              (`Assoc [ ("entityTypes", `List [ `String "Person" ]) ])))
       "public query starts with persisted value";
     release ();
+    List.iter
+      (fun key ->
+        check
+          (match Client.query client key with
+          | exception Invalid_argument _ -> true
+          | _ -> false)
+          "a key no live query asks is refused where the query is made")
+      [ ("noSuchQuery", None, None); ("annotations", Some "not an id", None) ];
     await_open ();
     let send id =
       Testing.deliver transport ~id "beckon:focus"

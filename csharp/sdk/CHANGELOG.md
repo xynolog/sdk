@@ -8,6 +8,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Each member of `DiscoveryAbsentReason` carries what it means as its XML doc,
+  from Protocol's `client/discovery-absent.json`, as the other SDKs' do.
 - `JobEventKind`, Protocol's kinds of a delegation's event.
 - A type for ten of Protocol's tables that no service keeps, each typed by
   the table's own schema: `ClientDiscoveryAbsent`, `ClientRefresh`,
@@ -101,6 +103,14 @@ the coming release's, and gathers its changes as they land.
   Its `Trace` is the `TraceCarrier` the frame was sent under, null when it
   was sent under none, where it was an `ActivityContext`, the default one
   when none. Its own census is gone.
+- A value the live cache kept is held to the Required table as it is loaded,
+  as every SDK holds it: an entry whose value has a fault as its type's
+  schema states it, such as a `ResourceDescriptor` whose `description` is
+  null (its schema allows only a text), is one the cache never kept, and the
+  value read is the one the table reads. A kept list is held item by item. A
+  kept query's value type is a shape of the protocol (a type of
+  `Xynolog.Types` or a kind of id, a list of one, or a text, a boolean, an
+  integer or a number), and any other is refused when the query is kept.
 - The sign-in store reads each entry with `Required.TryRead<SignIn>`, held to
   the Required table's `SignIn`, as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an

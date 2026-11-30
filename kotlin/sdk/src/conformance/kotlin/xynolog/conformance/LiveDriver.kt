@@ -43,6 +43,15 @@ import xynolog.storage.MemoryStorage
 import xynolog.types.Annotation
 import xynolog.types.AttributedEvent
 import xynolog.types.BrowseResourcesRequest
+import xynolog.types.ConformanceDriverLineCompleted
+import xynolog.types.ConformanceDriverLineEmission
+import xynolog.types.ConformanceDriverLineEmissionEmission
+import xynolog.types.ConformanceDriverLineEmissionEmissionState
+import xynolog.types.ConformanceDriverLineEmissionEmissionStateFailed
+import xynolog.types.ConformanceDriverLineEmissionEmissionStatePending
+import xynolog.types.ConformanceDriverLineEmissionEmissionStateReady
+import xynolog.types.ConformanceDriverLineErrorStream
+import xynolog.types.ConformanceDriverLineState
 import xynolog.types.ConnectionState
 import xynolog.types.EngineWithLimits
 import xynolog.types.GenerationJobParams
@@ -73,30 +82,39 @@ private class Query<T : Any>(val cached: Cached<T>, private val serializer: KSer
     fun written(value: T): JsonElement = wire.encodeToJsonElement(serializer, value)
 
     /** Its states, each written as the suite reads one. */
-    fun states(): Flow<JsonObject> = cached.map { state(it, ::written) }
+    fun states(): Flow<ConformanceDriverLineEmissionEmissionState> = cached.map { state(it, ::written) }
 }
 
 /** A state as the suite reads one: pending, ready with its value, or failed with its error. */
-private fun <T> state(state: CacheState<T>, written: (T) -> JsonElement): JsonObject = when (state) {
-    is CacheState.Pending -> Say.of("status" to JsonPrimitive("pending"))
-    is CacheState.Ready -> Say.of("status" to JsonPrimitive("ready"), "value" to written(state.value))
-    is CacheState.Failed -> Say.of("status" to JsonPrimitive("failed"), "error" to failure(state.error))
+private fun <T> state(state: CacheState<T>, written: (T) -> JsonElement): ConformanceDriverLineEmissionEmissionState = when (state) {
+    is CacheState.Pending -> ConformanceDriverLineEmissionEmissionStatePending()
+    is CacheState.Ready -> ConformanceDriverLineEmissionEmissionStateReady(value = written(state.value))
+    is CacheState.Failed -> ConformanceDriverLineEmissionEmissionStateFailed(error = failure(state.error))
+}
+
+/** Say that the observer `name` was given `state`. */
+private fun emitted(name: String, state: ConformanceDriverLineEmissionEmissionState) {
+    Say.line(ConformanceDriverLineEmission(ConformanceDriverLineEmissionEmission(name, state)))
 }
 
 /** A job event as the suite reads one: its kind, and what it carries. */
-private fun event(event: JobEvent<JobCompleteCommand>): JsonObject = Say.of(
-    "kind" to JsonPrimitive(event.kind.value),
-    "data" to when (event) {
-        is JobCreated -> wire.encodeToJsonElement(JobCreatedResultResponse.serializer(), event.data)
-        is JobProgressed -> wire.encodeToJsonElement(JobProgress.serializer(), event.data)
-        is JobAttemptFailed -> wire.encodeToJsonElement(JobFailCommand.serializer(), event.data)
-        is JobRefused -> Say.of(
-            "channel" to JsonPrimitive(event.data.channel),
-            "member" to JsonPrimitive(event.data.member),
-            "reason" to JsonPrimitive(event.data.reason.value),
-        )
-        is JobCompleted -> wire.encodeToJsonElement(JobCompleteCommand.serializer(), event.data)
-    },
+private fun event(event: JobEvent<JobCompleteCommand>): JsonObject = JsonObject(
+    mapOf(
+        "kind" to JsonPrimitive(event.kind.value),
+        "data" to when (event) {
+            is JobCreated -> wire.encodeToJsonElement(JobCreatedResultResponse.serializer(), event.data)
+            is JobProgressed -> wire.encodeToJsonElement(JobProgress.serializer(), event.data)
+            is JobAttemptFailed -> wire.encodeToJsonElement(JobFailCommand.serializer(), event.data)
+            is JobRefused -> JsonObject(
+                mapOf(
+                    "channel" to JsonPrimitive(event.data.channel),
+                    "member" to JsonPrimitive(event.data.member),
+                    "reason" to JsonPrimitive(event.data.reason.value),
+                ),
+            )
+            is JobCompleted -> wire.encodeToJsonElement(JobCompleteCommand.serializer(), event.data)
+        },
+    ),
 )
 
 private class Opened(val client: XynologClient, val transport: HttpTransport, val content: HttpContentTransport)
@@ -133,7 +151,7 @@ private class LiveDriver : Driver {
             if (reported == state) return
             reported = state
         }
-        Say.line(Say.of("state" to JsonPrimitive(state.value)))
+        Say.line(ConformanceDriverLineState(state.value))
     }
 
     override suspend fun run(id: Long, op: String, args: JsonObject): JsonElement = when (op) {
@@ -177,7 +195,7 @@ private class LiveDriver : Driver {
             reported = null
         }
         reporters += reporting.launch { transport.state.collect { report(it) } }
-        reporters += reporting.launch { failures.collect { Say.line(Say.of("error" to failure(it))) } }
+        reporters += reporting.launch { failures.collect { Say.line(ConformanceDriverLineErrorStream(failure(it))) } }
         return JsonNull
     }
 
@@ -218,12 +236,12 @@ private class LiveDriver : Driver {
         }
     }
 
-    private suspend fun fresh(query: Query<*>): JsonElement = Say.of("value" to written(query))
+    private suspend fun fresh(query: Query<*>): JsonElement = JsonObject(mapOf("value" to written(query)))
 
     private suspend fun <T : Any> written(query: Query<T>): JsonElement = query.written(query.cached.fresh())
 
     /** Report each state `states` gives under the observer's name, and its end, once the first is written: what it holds at once is written before `observe` is answered. */
-    private suspend fun observed(name: String, states: Flow<JsonObject>) {
+    private suspend fun observed(name: String, states: Flow<ConformanceDriverLineEmissionEmissionState>) {
         synchronized(this) {
             if (name in observers) throw Misuse("$name already observes")
         }
@@ -231,12 +249,12 @@ private class LiveDriver : Driver {
         val job = observing.launch {
             try {
                 states.collect { state ->
-                    Say.line(Say.of("emission" to Say.of("observer" to JsonPrimitive(name), "state" to state)))
+                    emitted(name, state)
                     first.complete(Unit)
                 }
             } finally {
                 first.complete(Unit)
-                if (synchronized(this@LiveDriver) { name !in unobserved }) Say.line(Say.of("completed" to JsonPrimitive(name)))
+                if (synchronized(this@LiveDriver) { name !in unobserved }) Say.line(ConformanceDriverLineCompleted(name))
             }
         }
         synchronized(this) { observers[name] = job }
@@ -264,11 +282,11 @@ private class LiveDriver : Driver {
         }
         val job = observing.launch {
             try {
-                events.collect { Say.line(Say.of("emission" to Say.of("observer" to JsonPrimitive(name), "state" to Say.of("status" to JsonPrimitive("ready"), "value" to event(it))))) }
+                events.collect { emitted(name, ConformanceDriverLineEmissionEmissionStateReady(value = event(it))) }
             } catch (failed: XynologError) {
-                Say.line(Say.of("emission" to Say.of("observer" to JsonPrimitive(name), "state" to Say.of("status" to JsonPrimitive("failed"), "error" to failure(failed)))))
+                emitted(name, ConformanceDriverLineEmissionEmissionStateFailed(error = failure(failed)))
             } finally {
-                if (synchronized(this@LiveDriver) { name !in unobserved }) Say.line(Say.of("completed" to JsonPrimitive(name)))
+                if (synchronized(this@LiveDriver) { name !in unobserved }) Say.line(ConformanceDriverLineCompleted(name))
             }
         }
         synchronized(this) { observers[name] = job }

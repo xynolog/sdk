@@ -124,18 +124,11 @@ let schema = O.type_var "schema"
 let t = O.type_ "t" ~args:[ schema ]
 let descriptor kind = O.type_ "descriptor" ~args:[ kind ]
 
-let fault =
-  O.Record
-    [
-      ("member", O.type_ "string");
-      ("reason", O.type_ "Enums.Frame_refusal_reason.t");
-    ]
-
 let decode_error =
   O.Variant
     [
       O.constructor "Invalid_json" ~args:[ O.type_ "string" ];
-      O.constructor "Invalid_payload" ~args:[ O.type_ "fault" ];
+      O.constructor "Invalid_payload" ~args:[ O.type_ "Fault.t" ];
     ]
 
 let files shapes =
@@ -165,7 +158,6 @@ let files shapes =
       O.type_spec (O.type_declaration "t" ~params:[ "schema" ] Abstract);
       O.type_spec
         (O.type_declaration "descriptor" ~params:[ "schema" ] Abstract);
-      O.type_spec (O.type_declaration "fault" fault);
       O.type_spec (O.type_declaration "decode_error" decode_error);
       O.val_ "decode"
         (O.arrow (descriptor schema)
@@ -186,10 +178,6 @@ let files shapes =
       O.type_item
         (O.type_declaration "descriptor" ~params:[ "schema" ]
            ~manifest:(O.type_ "string") Abstract);
-      O.type_item
-        (O.type_declaration "fault"
-           ~manifest:(O.type_ "Schema_codec.fault")
-           fault);
       O.type_item
         (O.type_declaration "decode_error"
            ~manifest:(O.type_ "Schema_codec.error")

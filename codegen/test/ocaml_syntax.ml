@@ -87,6 +87,17 @@ let cases =
                   O.val_ "to_string" (O.arrow (O.type_ "t") (O.type_ "string"));
                 ];
             ]));
+    case "a constructor's doc is an attribute, odoc's markup escaped"
+      (writes "type t = A [@ocaml.doc \"It is \\\\{a\\\\}.\"] | B\n"
+         (ml
+            [
+              O.type_item
+                (O.type_declaration "t"
+                   (Variant
+                      [
+                        O.constructor "A" ~about:"It is {a}."; O.constructor "B";
+                      ]));
+            ]));
     case "a GADT's constructor states its result"
       (writes "type packed = Packed : 'a box -> packed\n"
          (ml

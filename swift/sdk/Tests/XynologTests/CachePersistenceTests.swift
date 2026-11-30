@@ -341,6 +341,54 @@ private func saved(
     "An entry whose value is not the cache's is dropped, and written no more")
 }
 
+/// A stored resource named `id`, with `members` besides what every resource carries.
+private func storedDescriptor(_ id: String, _ members: [String: JSONValue] = [:]) -> JSONValue {
+  .object(
+    [
+      "@context": .string("https://schema.org/"), "@id": .string(id), "name": .string(id),
+      "representations": .array([]),
+    ].merging(members) { _, given in given })
+}
+
+/// A cache document holding each of `entries`, a key and its value.
+private func storedDocument(_ entries: [(String, JSONValue)]) throws -> String {
+  let listed = entries.enumerated().map { at, entry in
+    JSONValue.array([.string(entry.0), entry.1, .number(Double(at))])
+  }
+  let document = JSONValue.object(["version": .number(1), "entries": .array(listed)])
+  return String(decoding: try JSONEncoder().encode(document), as: UTF8.self)
+}
+
+@Test func aPersisterSkipsAKeptValueTheRequiredTableFindsAFaultIn() throws {
+  let empty = storedDescriptor("empty", ["identifier": .array([])])
+  _ = try decoded(ResourceDescriptor.self, empty)
+  let storage = MemorySessionStorage()
+  let key = "held"
+  storage.set(
+    key,
+    try storedDocument([
+      ("good", storedDescriptor("good")),
+      ("null", storedDescriptor("null", ["description": .null])), ("empty", empty),
+    ]))
+  let persister = StoragePersister<String, ResourceDescriptor>(storage: storage, storageKey: key)
+  #expect(persister.keys == ["good"], "A description is a text, and an identifier list has items")
+  #expect(persister.load("good")?.name == "good")
+}
+
+@Test func aPersisterSkipsAKeptArrayAnItemOfWhichHasAFault() throws {
+  let good = JSONValue.array([storedDescriptor("a"), storedDescriptor("b")])
+  let bad = JSONValue.array([
+    storedDescriptor("a"), storedDescriptor("b", ["identifier": .array([])]),
+  ])
+  _ = try decoded([ResourceDescriptor].self, bad)
+  let storage = MemorySessionStorage()
+  let key = "held-list"
+  storage.set(key, try storedDocument([("good", good), ("bad", bad)]))
+  let persister = StoragePersister<String, [ResourceDescriptor]>(storage: storage, storageKey: key)
+  #expect(persister.keys == ["good"], "An array is held to its item's shape, item by item")
+  #expect(persister.load("good")?.map(\.name) == ["a", "b"])
+}
+
 /// A `mark:archived` event of `resource` whose id is `id`, as the stream delivers it.
 private func archived(_ resource: ResourceId, id: String) throws -> ReceivedFrame {
   let event = StoredEventResponse(

@@ -79,7 +79,7 @@ type request_error =
   | Unrecognized_failure
   | Invalid_reply of Bus_registry.decode_error
   | Invalid_frame of Models.decode_error
-  | Frame_refusal of Wire_stream.frame_refusal
+  | Frame_refusal of Records.Frame_refusal.t
 
 val request :
   t ->

@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Each constructor of `DiscoveryAbsentReason` carries what it means as its
+  Haddock comment, from Protocol's `client/discovery-absent.json`, as the
+  other SDKs' do.
 - `Xynolog.Types` exports `JobEventKind`, Protocol's kinds of a delegation's
   event.
 - `Xynolog.Timing.Settings` exports `ClientTiming` and `TransportTiming`, the
@@ -317,6 +320,16 @@ the coming release's, and gathers its changes as they land.
 - `Tokens.renewalDelay`, `Tokens.refreshDelay`,
   `Delegation.deriveStallDeadlineMs` and `State.Mark.newMarkStateUnit` take no
   timing: what they read is fixed.
+- A persisted cache value is held to the Required table as every SDK holds
+  it before it is decoded, and what is decoded is the value as the table reads
+  it: a stored `ResourceDescriptor` whose `description` is null, which its
+  schema allows only as a text, is an entry the cache never kept, as is a list
+  with an item of the wrong kind.
+- **Breaking:** `StoragePersister.newStoragePersister` takes a `Typeable`
+  value type, and refuses with an `IOError`, when it is made, one that is no
+  shape of the protocol: a value type is a type generated from a component
+  schema, an id among them, a list of one, or a `Text`, `Bool`, `Int`,
+  `Integer`, `Double` or `Scientific`.
 
 ### Removed
 

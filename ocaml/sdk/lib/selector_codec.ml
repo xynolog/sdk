@@ -1,4 +1,3 @@
-type fault = Schema_codec.fault
 type t = (string * Yojson.Safe.t) list
 
 let start fields = fields

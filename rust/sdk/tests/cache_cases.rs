@@ -18,6 +18,7 @@ use std::hash::Hash;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
+use xynolog::Held;
 use xynolog::cache::{CachePersister, StoragePersister};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
@@ -178,7 +179,7 @@ fn assert_entries(case: &str, got: &BTreeMap<String, Value>, expected: &BTreeMap
 fn loaded<K, V>(storage: &Arc<InMemorySessionStorage>, key: &str) -> BTreeMap<String, Value>
 where
     K: Serialize + DeserializeOwned + Eq + Hash + 'static,
-    V: Serialize + DeserializeOwned + 'static,
+    V: Serialize + DeserializeOwned + Held + 'static,
 {
     let persister: StoragePersister<K, V> = StoragePersister::new(storage.clone(), key);
     persister
@@ -213,7 +214,7 @@ fn kept_of(name: &str, storage: &Arc<InMemorySessionStorage>) -> BTreeMap<String
 /// query of the knowledge base as a whole.
 fn keyed<V>(name: &str, storage: &Arc<InMemorySessionStorage>) -> BTreeMap<String, Value>
 where
-    V: Serialize + DeserializeOwned + 'static,
+    V: Serialize + DeserializeOwned + Held + 'static,
 {
     let key = cache_key(name);
     match per(name).as_deref() {

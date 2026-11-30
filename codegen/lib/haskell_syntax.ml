@@ -61,7 +61,12 @@ type expr =
 
 and statement = Bind of string * expr  (** [x <- e] *) | Run of expr
 
-type constructor = { constructor : string; fields : type_ list }
+type constructor = {
+  about : string list;  (** Its doc comment's lines. *)
+  constructor : string;
+  fields : type_ list;
+}
+
 type clause = { patterns : pattern list; body : expr }
 
 (* What an import names of a module: one name, an operator, a type with all
@@ -153,7 +158,8 @@ type module_ = {
   body : decl list;
 }
 
-let constructor ?(fields = []) constructor = { constructor; fields }
+let constructor ?(about = []) ?(fields = []) constructor =
+  { about; constructor; fields }
 
 let data ?(about = []) ?(params = []) ?(deriving = []) name constructors =
   Data { about; name; params; constructors; deriving }
@@ -414,18 +420,36 @@ let clause_line name { patterns; body } =
 
 let rec decl = function
   | Private d -> decl d
-  | Data { about; name; params; constructors; deriving } ->
+  | Data { about; name; params; constructors; deriving } -> (
+      let written { constructor; fields; _ } =
+        String.concat " " (checked constructor :: List.map type_argument fields)
+      in
       doc about
-      @ [
+      @
+      if List.for_all (fun c -> c.about = []) constructors then
+        [
           "data " ^ head name params ^ " = "
-          ^ String.concat " | "
-              (List.map
-                 (fun { constructor; fields } ->
-                   String.concat " "
-                     (checked constructor :: List.map type_argument fields))
-                 constructors)
+          ^ String.concat " | " (List.map written constructors)
           ^ deriving_clause deriving;
         ]
+      else
+        (* As Ormolu lays out a type whose constructors have doc comments:
+           each constructor on a line of its own, below its comment. *)
+        ("data " ^ head name params)
+        :: List.concat
+             (List.mapi
+                (fun i c ->
+                  let lead = if i = 0 then "  = " else "  | " in
+                  match doc c.about with
+                  | [] -> [ lead ^ written c ]
+                  | first :: rest ->
+                      ((lead ^ first) :: List.map (fun l -> "    " ^ l) rest)
+                      @ [ "    " ^ written c ])
+                constructors)
+        @
+        match deriving with
+        | [] -> []
+        | classes -> [ "  " ^ deriving_ classes ])
   | Record { name; fields = []; _ } ->
       invalid_arg
         (Printf.sprintf "Haskell_syntax: the record %S has no fields" name)

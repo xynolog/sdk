@@ -12,13 +12,21 @@ type frame =
       route : route;
       channel : 'a Bus_registry.channel;
       trace : Records.Trace_carrier.t option;
+      source : Yojson.Safe.t;
+          (** The payload as it came, the gateway's stamps and all. *)
       payload : ('a Bus_registry.decoded, Bus_registry.decode_error) result;
     }
       -> frame
 
+(** An event BusFrame does not allow, or whose channel is none of the
+    registry's: what of its route and payload can be read, as it came. *)
 type refusal =
-  | Invalid_frame of route option * Models.decode_error
-  | Unknown_channel of route
+  | Invalid_frame of {
+      route : route option;
+      payload : Yojson.Safe.t option;
+      fault : Models.decode_error;
+    }
+  | Unknown_channel of { route : route; payload : Yojson.Safe.t }
 
 val read : Eio.Buf_read.t -> (frame, refusal) result option
 (** Read the next bus event. A refused event is consumed, so the same reader can
@@ -38,11 +46,12 @@ val encode_emit :
   (string, emit_error) result
 (** Validate a payload and construct the body for the gateway emit request. *)
 
-type frame_refusal = {
-  route : route option;
-  member : string;
-  reason : Enums.Frame_refusal_reason.t;
-}
+(** A refused frame: one that names its readers, told to them as its frame
+    refusal, or one that names no reader, which is not a frame, by its first
+    fault (contract/TRANSPORT-CONTRACT.md § The transport). *)
+type refused = Refused of Records.Frame_refusal.t | Not_a_frame of Fault.t
 
-val normalized : (frame, refusal) result -> (frame, frame_refusal) result
-val refusal_message : frame_refusal -> string
+val normalized : (frame, refusal) result -> (frame, refused) result
+
+val refusal_message : refused -> string
+(** A refusal in the words Protocol says it in. *)

@@ -27,6 +27,7 @@ use crate::errors::{BusRequestError, BusRequestErrorCode, SessionErrorCode, Xyno
 use crate::locked;
 use crate::option_defaults::{BROWSE_FILES_DIR_PATH, BROWSE_FILES_SORT};
 use crate::refresh::CacheQuery;
+use crate::required::Held;
 use crate::resources::decode_representation;
 use crate::session::{WHOLE_KEY, cache_key};
 use crate::state_unit::StateUnit;
@@ -284,7 +285,7 @@ struct Through<K, V> {
 impl<K, V> CachePersister<K, V> for Through<K, V>
 where
     K: Serialize + DeserializeOwned + Eq + std::hash::Hash + Send + Sync + 'static,
-    V: Serialize + DeserializeOwned + Send + Sync + 'static,
+    V: Serialize + DeserializeOwned + Held + Send + Sync + 'static,
 {
     fn load(&self) -> Option<HashMap<K, V>> {
         self.persister.load()
@@ -313,7 +314,7 @@ fn persister<K, V>(
 ) -> Arc<dyn CachePersister<K, V>>
 where
     K: CacheKey + Serialize + DeserializeOwned,
-    V: CacheValue + Serialize + DeserializeOwned,
+    V: CacheValue + Serialize + DeserializeOwned + Held,
 {
     Arc::new(Through {
         persister: StoragePersister::new(
@@ -341,7 +342,7 @@ trait Kept {
 impl<K, V> Kept for Cache<K, V>
 where
     K: CacheKey + Serialize + DeserializeOwned,
-    V: CacheValue + Serialize + DeserializeOwned,
+    V: CacheValue + Serialize + DeserializeOwned + Held,
 {
     fn persistence(&self) -> Persistence {
         Cache::persistence(self)

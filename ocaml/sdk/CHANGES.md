@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Each constructor of `Enums.Discovery_absent_reason` carries what it means as
+  its doc, from Protocol's `client/discovery-absent.json`, as the other SDKs'
+  do.
 - `Enums.Job_event_kind`, Protocol's kinds of a delegation's event.
 - `Option_defaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.
@@ -70,6 +73,11 @@ the coming release's, and gathers its changes as they land.
   `errors/codes.json`.
 - `Discovery_url_path.discovery_url_path`, where a launcher's discovery
   document is, generated from `client/surface.json`.
+- `Fault`, the type of Protocol's `client/types/Fault.json`: where a value's
+  first fault is and why. It is generated as a module of its own, below the
+  codecs that find one, and every decoder's fault is one:
+  `Models.decode_error`, `Bus_registry.decode_error`, `Selector.of_json` and
+  each table record's `of_json`.
 
 ### Changed
 
@@ -311,6 +319,39 @@ the coming release's, and gathers its changes as they land.
 - The conformance driver writes each line as a
   `Records.Conformance_driver_line.t` and each failure it reports as a
   `Records.Conformance_failure.t`, where it built their JSON by hand.
+- **Breaking:** `Records.Inference_spec.providers` is keyed by
+  `Enums.Inference_provider.t`, as `stack/Inference.json`'s `propertyNames`
+  states, in place of a string.
+- **Breaking:** `Wire_stream.normalized` gives a refused frame as a
+  `Wire_stream.refused`, one of Protocol's two kinds. A frame that names its
+  readers is a `Refused` of `Records.Frame_refusal.t`, which holds its
+  channel, scope and correlation id, and its payload as it came. A line that
+  names no reader is a `Not_a_frame` of its first `Fault.t`.
+  `Wire_stream.refusal_message` says either in Protocol's words. With it:
+  - `Subscription.Frame_refusal` holds a `Records.Frame_refusal.t`.
+  - `Bus.frames`'s `on_unroutable` takes a `Fault.t`.
+  - `Wire_stream.Frame` carries `source`, its payload as it came.
+  - `Wire_stream.Invalid_frame` and `Wire_stream.Unknown_channel` are records
+    that carry the payload too.
+- A stream line that names no reader is told to the client's errors as "the
+  stream carried what is not a frame: " and its first fault, as Protocol says
+  it. It used to say "The stream carried a line that names no reader".
+- **Breaking:** `Registry.describe_connection` and
+  `Redirect_sign_in.describe_connection` fail with an
+  `Error_codes.Kb_identity.t` alone. A knowledge base that refuses
+  `browse:kb-requested` (`bus.rejected`, which a failure whose code the
+  wire does not list also is) is `Not_reported`, as in the other
+  SDKs, and any other failure is `Unreachable`, where every failure was.
+- **Breaking:** `Client.query` raises `Invalid_argument` for a key no live
+  query asks: a name no query has, or a resource's annotations whose id does
+  not read. Its reads used to fail with `Transport Bad_request`, though no
+  request was sent.
+- A `mark:create-request` that the gateway refused publishes the failure's
+  own message on `mark:create-error`, as Rust does. It used to publish the
+  transport code's text.
+- Each rule of `Retry.retryable` asks `retry/rules.json`, which the SDK
+  carries as its generated table. It used to hold the statuses and methods as
+  literals.
 
 - **Breaking:** every request waits the timing its caller resolved.
   `Client_timing` loses the constants of the 11 timings a caller may set:
@@ -356,6 +397,17 @@ the coming release's, and gathers its changes as they land.
 - `Storage_persister.make`'s `~max_bytes`: a document larger than
   `Client_timing.max_stored_bytes_count` bytes loses the entries written
   longest ago, until it fits.
+- **Breaking:** `Registry.identity_unverifiable_error` and
+  `Redirect_sign_in.identity_unverifiable_error`. Their `Transport` case could
+  not happen, and with it gone the error is the `Error_codes.Kb_identity.t`
+  itself.
+- **Breaking:** these restatements of one of Protocol's types:
+  - `Records.Fault`, which is `Fault`.
+  - `Wire_stream.frame_refusal`, which is `Wire_stream.refused`.
+  - `Bus.frame_refusal_reason`, which is `Enums.Frame_refusal_reason.t`.
+  - `Bus.frame_refusal`.
+  - The `fault` types of `Models`, `Bus_registry` and `Selector`, each of
+    which restated `Fault.t`.
 
 ## 0.8.1
 

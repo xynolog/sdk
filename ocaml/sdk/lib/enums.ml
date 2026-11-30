@@ -1204,7 +1204,26 @@ module Connection_state = struct
 end
 
 module Discovery_absent_reason = struct
-  type t = Not_found | Not_json | Invalid | Unsupported_version | Unreadable
+  type t =
+    | Not_found
+        [@ocaml.doc
+          "There is no document where it was looked for: no file, an HTTP \
+           status that is not success, or a page that is not JSON."]
+    | Not_json [@ocaml.doc "There is a document, and it is not JSON."]
+    | Invalid
+        [@ocaml.doc
+          "It is JSON, and not a discovery document: one entry that is not \
+           what the schema says makes the whole document invalid, since a \
+           partial reading would hide a running knowledge base without a \
+           trace."]
+    | Unsupported_version
+        [@ocaml.doc
+          "It is a discovery document of a version this client does not speak, \
+           and is not read in part."]
+    | Unreadable
+        [@ocaml.doc
+          "It could not be read at all: the file could not be opened or \
+           decoded, or the request got no answer by its deadline."]
 
   let to_string = function
     | Not_found -> "not-found"
