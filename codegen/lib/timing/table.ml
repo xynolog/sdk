@@ -38,6 +38,11 @@ let record_docs record =
 
 let members record (t : t) = List.filter (fun e -> e.record = Some record) t
 
+(** The entries no caller sets, each an SDK's constant. An entry a caller sets
+    has its value in its record's defaults alone, so no request can wait the
+    table's value where the caller stated another. *)
+let fixed (t : t) = List.filter (fun e -> e.record = None) t
+
 type kind = Of_duration | Of_budget | Of_count
 
 (* The kind a name says: camel case, ending in Ms, Retry or Count. A name

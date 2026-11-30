@@ -16,6 +16,7 @@ from xynolog.bus import request
 from xynolog.errors import BusRequestError, TransportError
 from xynolog.operations import BROWSE_RESOURCE_REQUESTED
 from xynolog.testing import DropReply, FaultyTransport, RejectEmit
+from xynolog.timing import ClientTiming
 from xynolog.transport import (
     ConnectionState,
     Frame,
@@ -90,12 +91,14 @@ def test_a_hold_is_let_go_once() -> None:
 
 
 ASKED: Mapping[str, JsonValue] = {"resourceId": "r1"}
+WITHIN_MS = ClientTiming().bus_request_timeout_ms
+"""How long a request by name has here: the table's, as a client keeps it."""
 
 
 def test_a_request_is_one_emit_under_an_id_of_its_own_and_resolves_with_the_reply_that_carries_it() -> None:
     async def scenario() -> tuple[Mapping[str, JsonValue], FaultyTransport]:
         transport = unanswered()
-        asking = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED))
+        asking = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         correlation_id = await soon(asked(transport))
         assert transport.pending_replies == [correlation_id]
         transport.deliver(frame(RESULT, "another request's", {"response": "not this one"}))
@@ -119,7 +122,7 @@ def test_a_request_answered_on_its_failure_channel_fails_under_the_code_the_tabl
 
     async def scenario(failure: Mapping[str, JsonValue]) -> BusRequestError:
         transport = unanswered()
-        asking = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED))
+        asking = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         transport.deliver(frame(FAILURE, await soon(asked(transport)), failure))
         with pytest.raises(BusRequestError) as raised:
             await soon(asking)
@@ -138,7 +141,7 @@ def test_a_request_answered_on_its_failure_channel_fails_under_the_code_the_tabl
 def test_a_failure_that_is_not_its_channel_s_is_refused_naming_its_fault_and_is_given_no_words() -> None:
     async def scenario(failure: Mapping[str, JsonValue]) -> TransportError:
         transport = unanswered()
-        asking = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED))
+        asking = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         transport.deliver(frame(FAILURE, await soon(asked(transport)), failure))
         with pytest.raises(TransportError) as raised:
             await soon(asking)
@@ -159,7 +162,7 @@ def test_a_request_whose_replies_the_stream_does_not_carry_fails_at_once_and_sen
     async def scenario() -> tuple[str, int]:
         transport = unanswered(channels=(RESULT,))
         with pytest.raises(BusRequestError) as raised:
-            await request(transport, BROWSE_RESOURCE_REQUESTED, ASKED)
+            await request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS)
         return raised.value.code, len(transport.emitted)
 
     assert run(scenario()) == ("bus.unsubscribed", 0)
@@ -169,9 +172,9 @@ def test_a_request_of_a_closed_transport_fails_as_closed_and_sends_nothing() -> 
     async def scenario() -> tuple[str, str, int]:
         transport = unanswered("closed")
         with pytest.raises(BusRequestError) as at_once:
-            await soon(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED))
+            await soon(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         waiting = unanswered("connecting")
-        asking = asyncio.ensure_future(request(waiting, BROWSE_RESOURCE_REQUESTED, ASKED))
+        asking = asyncio.ensure_future(request(waiting, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         await asyncio.sleep(0.01)
         await waiting.close()
         with pytest.raises(BusRequestError) as while_waiting:
@@ -184,7 +187,7 @@ def test_a_request_of_a_closed_transport_fails_as_closed_and_sends_nothing() -> 
 def test_a_request_waits_for_the_stream_inside_its_own_deadline() -> None:
     async def scenario() -> tuple[int, int, str, int]:
         transport = unanswered("connecting")
-        asking = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED))
+        asking = asyncio.ensure_future(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         await asyncio.sleep(0.02)
         before = len(transport.emitted)
         transport.set_state("open")
@@ -213,7 +216,7 @@ def test_a_request_whose_emit_is_refused_fails_with_that_refusal_and_is_tracked_
     async def scenario() -> tuple[str, list[str]]:
         transport = FaultyTransport([RejectEmit()], channels=(RESULT, FAILURE))
         with pytest.raises(TransportError, match="emit rejected by schedule") as raised:
-            await soon(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED))
+            await soon(request(transport, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         return raised.value.code, list(transport.pending_replies)
 
     assert run(scenario()) == ("error", [])
@@ -222,7 +225,7 @@ def test_a_request_whose_emit_is_refused_fails_with_that_refusal_and_is_tracked_
 def test_a_request_abandoned_is_tracked_no_more_and_one_abandoned_while_it_waits_for_its_stream_is_never_sent() -> None:
     async def scenario() -> tuple[int, list[str], int]:
         sent = unanswered()
-        asking = asyncio.ensure_future(request(sent, BROWSE_RESOURCE_REQUESTED, ASKED))
+        asking = asyncio.ensure_future(request(sent, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         correlation_id = await soon(asked(sent))
         asking.cancel()
         with pytest.raises(asyncio.CancelledError):
@@ -231,7 +234,7 @@ def test_a_request_abandoned_is_tracked_no_more_and_one_abandoned_while_it_waits
         sent.deliver(frame(RESULT, correlation_id))
 
         waiting = unanswered("connecting")
-        never_sent = asyncio.ensure_future(request(waiting, BROWSE_RESOURCE_REQUESTED, ASKED))
+        never_sent = asyncio.ensure_future(request(waiting, BROWSE_RESOURCE_REQUESTED, ASKED, timeout_ms=WITHIN_MS))
         await asyncio.sleep(0.01)
         never_sent.cancel()
         with pytest.raises(asyncio.CancelledError):

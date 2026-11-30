@@ -100,7 +100,7 @@ type live struct {
 func newLive(l *links, content ContentTransport) *live {
 	v := &live{links: l, annotationOf: map[api.AnnotationId]api.ResourceId{}, enginesAsked: make(chan struct{})}
 	v.resource = NewCache(func(ctx context.Context, id api.ResourceId) (api.ResourceDescriptor, error) {
-		answer, err := ask(ctx, l, bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: id})
+		answer, err := Request(ctx, l.wire, bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: id})
 		return answer.Response.Resource, err
 	}, l.run, nil)
 	v.resources = NewCache(func(ctx context.Context, key sentKey) (api.ListResourcesResponse, error) {
@@ -108,7 +108,7 @@ func newLive(l *links, content ContentTransport) *live {
 		if err := key.into(&request); err != nil {
 			return api.ListResourcesResponse{}, err
 		}
-		answer, err := ask(ctx, l, bus.BrowseResourcesRequested, request)
+		answer, err := Request(ctx, l.wire, bus.BrowseResourcesRequested, request)
 		return answer.Response, err
 	}, l.run, nil)
 	v.annotations = NewCache(func(ctx context.Context, id api.ResourceId) (api.GetAnnotationsResponse, error) {
@@ -121,30 +121,30 @@ func newLive(l *links, content ContentTransport) *live {
 		if !named {
 			return api.Annotation{}, fmt.Errorf("annotation %s was asked for with no resource", id)
 		}
-		answer, err := ask(ctx, l, bus.BrowseAnnotationRequested, api.BrowseAnnotationRequest{ResourceId: resource, AnnotationId: id})
+		answer, err := Request(ctx, l.wire, bus.BrowseAnnotationRequested, api.BrowseAnnotationRequest{ResourceId: resource, AnnotationId: id})
 		return answer.Response.Annotation, err
 	}, l.run, nil)
 	v.entityTypes = NewCache(func(ctx context.Context, _ whole) ([]string, error) {
-		answer, err := ask(ctx, l, bus.BrowseEntityTypesRequested, api.BrowseEntityTypesRequest{})
+		answer, err := Request(ctx, l.wire, bus.BrowseEntityTypesRequested, api.BrowseEntityTypesRequest{})
 		return answer.Response.EntityTypes, err
 	}, l.run, nil)
 	v.tagSchemas = NewCache(func(ctx context.Context, _ whole) ([]api.TagSchema, error) {
-		answer, err := ask(ctx, l, bus.BrowseTagSchemasRequested, api.BrowseTagSchemasRequest{})
+		answer, err := Request(ctx, l.wire, bus.BrowseTagSchemasRequested, api.BrowseTagSchemasRequest{})
 		return answer.Response.TagSchemas, err
 	}, l.run, nil)
 	v.engines = NewCache(func(ctx context.Context, _ whole) ([]api.EngineEntry, error) {
-		answer, err := requestAsking(ctx, l.wire, bus.BrowseEnginesRequested, api.BrowseEnginesRequest{}, l.timing.BusRequestTimeout, v.askedForTheEngines)
+		answer, err := requestAsking(ctx, l.wire, bus.BrowseEnginesRequested, api.BrowseEnginesRequest{}, v.askedForTheEngines)
 		return answer.Response.Engines, err
 	}, l.run, nil)
 	v.limits = NewCache(func(ctx context.Context, holder bus.Channel) ([]api.EngineLimits, error) {
 		return v.limitsOf(ctx, holder), nil
 	}, l.run, nil)
 	v.events = NewCache(func(ctx context.Context, id api.ResourceId) ([]api.AttributedEvent, error) {
-		answer, err := ask(ctx, l, bus.BrowseEventsRequested, api.BrowseEventsRequest{ResourceId: id})
+		answer, err := Request(ctx, l.wire, bus.BrowseEventsRequested, api.BrowseEventsRequest{ResourceId: id})
 		return answer.Response.Events, err
 	}, l.run, nil)
 	v.referencedBy = NewCache(func(ctx context.Context, id api.ResourceId) ([]api.GetReferencedByResponseReferencedByItem, error) {
-		answer, err := ask(ctx, l, bus.GatherReferencedByRequested, api.GatherReferencedByRequest{ResourceId: id})
+		answer, err := Request(ctx, l.wire, bus.GatherReferencedByRequested, api.GatherReferencedByRequest{ResourceId: id})
 		return answer.Response.ReferencedBy, err
 	}, l.run, nil)
 	v.matchedResources = NewCache(func(ctx context.Context, key searchKey) (api.MatchResourcesResponse, error) {
@@ -152,7 +152,7 @@ func newLive(l *links, content ContentTransport) *live {
 		if err := key.filters.into(&request); err != nil {
 			return api.MatchResourcesResponse{}, err
 		}
-		answer, err := ask(ctx, l, bus.MatchResourcesRequested, request)
+		answer, err := Request(ctx, l.wire, bus.MatchResourcesRequested, request)
 		return answer.Response, err
 	}, l.run, nil)
 	return v
@@ -172,7 +172,7 @@ func (v *live) limitsOf(ctx context.Context, holder bus.Channel) []api.EngineLim
 		if operation.Request().Channel() != holder {
 			continue
 		}
-		answer, err := ask(ctx, v.links, operation, api.InferenceLimitsRequest{})
+		answer, err := Request(ctx, v.links.wire, operation, api.InferenceLimitsRequest{})
 		if err != nil {
 			return nil
 		}

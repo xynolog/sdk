@@ -50,6 +50,7 @@ use crate::errors::{
     BusRequestError, BusRequestErrorCode, TransportError, TransportErrorCode, XynologError,
 };
 use crate::required::fault_of;
+use crate::timing::ClientTiming;
 use crate::transport::{Frame, Frames, Lagged, ResourceHold, Transport};
 use crate::types::Fault;
 use crate::types::FrameRefusal;
@@ -134,6 +135,7 @@ pub fn payload_of(payload: &impl Serialize) -> Result<Map<String, Value>, Transp
 #[derive(Clone)]
 pub struct Bus {
     transport: Arc<dyn Transport>,
+    timing: ClientTiming,
 }
 
 /// Send `payload` as the request of `operation` over `transport` and wait for
@@ -436,8 +438,10 @@ impl Stream for ScopedFrames {
 }
 
 impl Bus {
-    pub fn new(transport: Arc<dyn Transport>) -> Bus {
-        Bus { transport }
+    /// A bus over `transport` whose requests wait `timing`'s
+    /// `bus_request_timeout` when the call states no deadline of its own.
+    pub fn new(transport: Arc<dyn Transport>, timing: ClientTiming) -> Bus {
+        Bus { transport, timing }
     }
 
     /// Send one frame on the channel `C`.
@@ -503,12 +507,13 @@ impl Bus {
     }
 
     /// Send `payload` as the request of the operation `R` and wait up to
-    /// `within` for its result.
+    /// `within` for its result: with none, the bus's `bus_request_timeout`.
     pub async fn request<R: Request>(
         &self,
         payload: &R::Payload,
-        within: Duration,
+        within: Option<Duration>,
     ) -> Result<<R::Result as Channel>::Payload, XynologError> {
+        let within = within.unwrap_or(self.timing.bus_request_timeout);
         Ok(self.result::<R>(payload, within).await?.payload)
     }
 

@@ -17,6 +17,8 @@ import {
   EventBus,
   resourceId as makeResourceId,
   annotationId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
 } from '@xynolog/core';
 import type {
   EventMetadata,
@@ -161,7 +163,13 @@ describe('N concurrent distinct-rid loaders — all scoped, all fully live', () 
   it('all N loaders resolve AND each holds its OWN scope — no contention state, no warns', async () => {
     const bus = new EventBus();
     const { transport, content, heldScopes } = makeComposingTransport();
-    const browse = new BrowseNamespace(transport, bus, content);
+    const browse = new BrowseNamespace(
+      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      content,
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     const loaders = RIDS.map((rid) => mountLoader(browse, rid));
@@ -193,7 +201,13 @@ describe('N concurrent distinct-rid loaders — all scoped, all fully live', () 
   it("KEYSTONE: a broadcast invalidation for rid-k refetches loader k's annotation list ONLY", async () => {
     const bus = new EventBus();
     const { transport, content, requests } = makeComposingTransport();
-    const browse = new BrowseNamespace(transport, bus, content);
+    const browse = new BrowseNamespace(
+      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      content,
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
 
     const loaders = RIDS.map((rid) => mountLoader(browse, rid));
     await flush();
@@ -216,7 +230,13 @@ describe('N concurrent distinct-rid loaders — all scoped, all fully live', () 
     const { transport, content } = makeComposingTransport({
       failFirstResourceFetchFor: 'res-3',
     });
-    const browse = new BrowseNamespace(transport, bus, content);
+    const browse = new BrowseNamespace(
+      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      content,
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
 
     const loaders = RIDS.map((rid) => mountLoader(browse, rid));
     await flush();
@@ -233,7 +253,13 @@ describe('N concurrent distinct-rid loaders — all scoped, all fully live', () 
   it('unmount/remount keeps working: every remounted loader loads', async () => {
     const bus = new EventBus();
     const { transport, content } = makeComposingTransport();
-    const browse = new BrowseNamespace(transport, bus, content);
+    const browse = new BrowseNamespace(
+      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      content,
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
 
     const loaders = RIDS.map((rid) => mountLoader(browse, rid));
     await flush();

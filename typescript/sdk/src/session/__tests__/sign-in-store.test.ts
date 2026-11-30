@@ -20,6 +20,8 @@ import {
   SIGN_IN_STORE_LOCK,
   SIGN_IN_STORE_WINDOWS_OFFSET_HIGH,
   SignInError,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { renewKept } from '../oauth';
 import { httpKb } from '../knowledge-base';
@@ -261,6 +263,7 @@ describe.each(STORES)(
         const gave = await renewKept(
           renewer,
           row.holding === null ? null : tokens.of(row.holding),
+          DEFAULT_TRANSPORT_TIMING,
           issuer.fetch,
         );
 
@@ -539,7 +542,9 @@ describe('an entry of the sign-in store', () => {
     const fetch: typeof globalThis.fetch = async () =>
       Response.json({ access_token: renewed, refresh_token: 'refresh-2' });
 
-    expect(await renewKept(entry, 'access-1', fetch)).toBe(renewed);
+    expect(
+      await renewKept(entry, 'access-1', DEFAULT_TRANSPORT_TIMING, fetch),
+    ).toBe(renewed);
 
     expect(directory.document()[KEY]).toMatchObject({
       token: renewed,
@@ -624,7 +629,12 @@ describe('XynologSession.fromKept over an entry of the sign-in store', () => {
   it('with nothing kept, the session is signed out', async () => {
     const entry = new SignInStore(new Directory().files$()).entry(KEY);
 
-    opened = await XynologSession.fromKept({ kb, kept: entry });
+    opened = await XynologSession.fromKept({
+      kb,
+      kept: entry,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    });
 
     expect(opened.session.token$.getValue()).toBeNull();
   });
@@ -650,6 +660,8 @@ describe('XynologSession.fromKept over an entry of the sign-in store', () => {
       kept: entry,
       fetch: issuer.fetch,
       validate: false,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     expect(opened.session.token$.getValue()).toBe(tokens.of('access-1'));
 
@@ -686,6 +698,8 @@ describe('XynologSession.fromKept over an entry of the sign-in store', () => {
       kept: entry,
       fetch: issuer.fetch,
       validate: false,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
 
     expect(issuer.spent).toEqual(['refresh-1']);

@@ -3,6 +3,7 @@ from pathlib import Path
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.http import DeviceCode, session_from_kept, sign_in_device
 from xynolog.sign_in_store import FILE_NAME, SignInStore, state_dir, this_system
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import KbTarget
 
 
@@ -17,6 +18,8 @@ async def as_me(kb: KbTarget, home: str) -> None:
     # The sign-in of the stack `xynolog login` keys as the knowledge base's id.
     kept = SignInStore(Path(directory) / FILE_NAME).entry(kb.id)
     if await kept.held() is None:
-        await sign_in_device(kb, kept, show)
-    async with session_from_kept(kb, kept=kept, channels=BRIDGED_CHANNELS) as session:
+        await sign_in_device(kb, kept, show, timing=TransportTiming())
+    async with session_from_kept(
+        kb, kept=kept, channels=BRIDGED_CHANNELS, client_timing=ClientTiming(), transport_timing=TransportTiming()
+    ) as session:
         print(session.user.value, (await session.client.system.status()).version)

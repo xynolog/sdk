@@ -13,7 +13,7 @@ import httpx
 
 from xynolog.discovery import DiscoveryTransport, parse_discovery_document
 from xynolog.http._withheld import why_unanswered
-from xynolog.timing import HTTP_REQUEST_TIMEOUT_MS
+from xynolog.timing import TransportTiming
 from xynolog.types import DiscoveryAbsent, DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged
 
 __all__ = ["http_discovery"]
@@ -21,8 +21,9 @@ __all__ = ["http_discovery"]
 
 @final
 class _HttpDiscovery(DiscoveryTransport):
-    def __init__(self, url: str, http: httpx.AsyncClient | None) -> None:
+    def __init__(self, url: str, deadline_ms: int, http: httpx.AsyncClient | None) -> None:
         self._url: Final = url
+        self._deadline_ms: Final = deadline_ms
         self._http: Final = http
         self._etag: str | None = None
         """The tag of the last document that read as managed; none when that document had none, or none has."""
@@ -35,12 +36,12 @@ class _HttpDiscovery(DiscoveryTransport):
             # poll that awaits it, and every poll after it, for good.
             async with (
                 httpx.AsyncClient(timeout=None, trust_env=False) if self._http is None else nullcontext(self._http) as http,
-                asyncio.timeout(HTTP_REQUEST_TIMEOUT_MS / 1000),
+                asyncio.timeout(self._deadline_ms / 1000),
             ):
                 response = await http.get(self._url, headers=headers, follow_redirects=True)
         except TimeoutError:
             return DiscoveryAbsent(
-                kind="absent", reason="unreadable", diagnostic=f"the document was not served within {HTTP_REQUEST_TIMEOUT_MS // 1000}s"
+                kind="absent", reason="unreadable", diagnostic=f"the document was not served within {self._deadline_ms}ms"
             )
         except httpx.HTTPError as error:
             return DiscoveryAbsent(kind="absent", reason="unreadable", diagnostic=why_unanswered(error))
@@ -59,12 +60,12 @@ class _HttpDiscovery(DiscoveryTransport):
         return state
 
 
-def http_discovery(url: str, *, http: httpx.AsyncClient | None = None) -> DiscoveryTransport:
-    """A transport that reads the discovery document at `url`, each read within the timing table's request deadline.
+def http_discovery(url: str, *, timing: TransportTiming, http: httpx.AsyncClient | None = None) -> DiscoveryTransport:
+    """A transport that reads the discovery document at `url`, each read within `timing`'s `http_request_timeout_ms`.
 
     A redirect is followed. Each read is made with `http`, which its caller
     built and closes, when one is given. With none, each is made with a client
     of the package's own, which, like every client this package makes of HTTP,
     reads no environment variable.
     """
-    return _HttpDiscovery(url, http)
+    return _HttpDiscovery(url, timing.http_request_timeout_ms, http)

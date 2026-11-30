@@ -35,7 +35,7 @@ private func readingByType<Payload>(_ channel: Xynolog.Channel<Payload>)
   -> @Sendable (HttpTransport) async throws -> TypedReading
 {
   { transport in
-    let typed = try await Bus(transport).frames(channel)
+    let typed = try await Bus(transport, timing: ClientTiming()).frames(channel)
     return TypedReading {
       guard case .delivered(let delivered)? = try await first(1, of: typed).first else {
         return nil
@@ -152,7 +152,7 @@ private func carrying(_ run: @Sendable (HttpTransport) async throws -> Void) asy
   let http = HTTPClient(eventLoopGroupProvider: .singleton)
   let transport = HttpTransport(
     baseUrl: "http://127.0.0.1:\(port)", httpClient: http, token: nil,
-    channels: Set(typedReaders.keys).union(replies).sorted())
+    channels: Set(typedReaders.keys).union(replies).sorted(), timing: TransportTiming())
   await transport.openedForTest()
   do {
     try await run(transport)
@@ -195,7 +195,7 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
   Task<BrowseResourceResult, any Error>, String
 ) {
   let request = Task {
-    try await Bus(transport).request(
+    try await Bus(transport, timing: ClientTiming()).request(
       Operations.browseResourceRequested, BrowseResourceRequest(resourceId: ResourceId("resource"))
     )
   }
@@ -278,8 +278,9 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
       var frame = stated
       frame?["correlationId"] = correlation(stated?["correlationId"])
       let frames = try await transport.frames([channel])
-      let typed = try await Bus(transport).frames(read)
-      let typedReply = try await Bus(transport).frames(Channels.browseResourceResult)
+      let typed = try await Bus(transport, timing: ClientTiming()).frames(read)
+      let typedReply = try await Bus(transport, timing: ClientTiming()).frames(
+        Channels.browseResourceResult)
       let failures = failuresTold(by: transport)
       let text: String
       if let data { text = data } else { text = try line(#require(frame)) }

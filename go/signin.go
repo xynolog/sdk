@@ -14,6 +14,7 @@ package xynolog
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"net/http"
@@ -99,8 +100,9 @@ type ResumeConfig struct {
 // ResumeSession starts a session over the sign-in config.Kept holds, renewed
 // at the issuer it names. With nothing kept, the session is signed out: its
 // token is "", and a request made with it is refused. A knowledge base that
-// is not reached over HTTP, or whose host is no host's name, is refused
-// before anything is asked (session.construct-failed).
+// is not reached over HTTP, or whose host is no host's name, and a zero
+// config.Timing, are refused before anything is asked
+// (session.construct-failed).
 func ResumeSession(ctx context.Context, config ResumeConfig) (*Session, error) {
 	baseURL, err := gatewayOf(config.Kb)
 	if err != nil {
@@ -219,9 +221,12 @@ type SessionFromKeptConfig struct {
 // the session never hold different ones. end closes the client, waiting for
 // its closing flush, then ends the session, whose errors end then, and then
 // closes the transport, as whoever made them must. A knowledge base that
-// is not reached over HTTP, or whose host is no host's name, is refused
-// before anything is asked (session.construct-failed).
+// is not reached over HTTP, or whose host is no host's name, and a zero
+// timing, are refused before anything is asked (session.construct-failed).
 func SessionFromKept(ctx context.Context, config SessionFromKeptConfig) (session *Session, end func(), err error) {
+	if err := errors.Join(config.ClientTiming.Refused(), config.TransportTiming.Refused()); err != nil {
+		return nil, nil, &SessionError{Code: api.SessionErrorCodeConstructFailed, Message: err.Error(), KbID: config.Kb.Id}
+	}
 	baseURL, err := gatewayOf(config.Kb)
 	if err != nil {
 		return nil, nil, err

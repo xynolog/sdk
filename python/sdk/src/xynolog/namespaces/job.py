@@ -123,6 +123,7 @@ class JobNamespace:
 
         return Claims(
             self._links.transport,
+            self._links.wire,
             self._links.run,
             options.accepts,
             job_claim_timeout_ms=wait(options.job_claim_timeout_ms, JOB_CLAIM_TIMEOUT_MS),

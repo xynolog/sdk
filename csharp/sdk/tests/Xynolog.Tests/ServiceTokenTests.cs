@@ -60,7 +60,7 @@ public sealed class ServiceTokenTests
             return Reply(new { access_token = "token-" + seen.Count, expires_in = 60 });
         });
         using var client = new HttpClient(handler);
-        using var service = new ServiceToken("https://issuer.example", "worker", key, client, clock);
+        using var service = new ServiceToken("https://issuer.example", "worker", key, new TransportTiming(), client, clock);
         Assert.Equal("Bearer token-1", await service.AuthorizationAsync());
         Assert.Equal("Bearer token-1", await service.AuthorizationAsync());
         clock.Advance(TimeSpan.FromSeconds(30));
@@ -83,7 +83,7 @@ public sealed class ServiceTokenTests
             return Reply(new { access_token = "shared", expires_in = 60 });
         });
         using var client = new HttpClient(handler);
-        using var service = new ServiceToken("https://issuer.example", "worker", "secret &+", client);
+        using var service = new ServiceToken("https://issuer.example", "worker", "secret &+", new TransportTiming(), client);
         using var cancellation = new CancellationTokenSource();
         var abandoned = service.AuthorizationAsync(cancellation.Token);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -114,10 +114,10 @@ public sealed class ServiceTokenTests
             return Reply(new { access_token = access, expires_in = 60 });
         });
         using var client = new HttpClient(handler);
-        using var service = new ServiceToken("https://issuer.example", "worker", "secret", client, clock);
+        using var service = new ServiceToken("https://issuer.example", "worker", "secret", new TransportTiming(), client, clock);
         var endpoint = JsonSerializer.Deserialize<HttpEndpoint>("""{"kind":"http","host":"kb.example","port":443,"protocol":"https"}""")
             ?? throw new InvalidOperationException("Missing endpoint");
-        using var agent = new AgentToken(endpoint, service, client);
+        using var agent = new AgentToken(endpoint, service, new TransportTiming(), client);
         await agent.SignInAsync();
         Assert.NotNull(agent.Did);
         Assert.Equal(1, handler.Identities);
@@ -160,10 +160,10 @@ public sealed class ServiceTokenTests
             return Task.FromResult(Reply(new { access_token = TokenTests.Jwt(new { iat = now, exp = now + 3600, sequence }), expires_in = 3600 }));
         });
         using var client = new HttpClient(handler);
-        using var service = new ServiceToken("https://issuer.example", "worker", "secret", client, clock);
+        using var service = new ServiceToken("https://issuer.example", "worker", "secret", new TransportTiming(), client, clock);
         var endpoint = JsonSerializer.Deserialize<HttpEndpoint>("""{"kind":"http","host":"kb.example","port":443,"protocol":"https"}""")
             ?? throw new InvalidOperationException("Missing endpoint");
-        using var agent = new AgentToken(endpoint, service, client);
+        using var agent = new AgentToken(endpoint, service, new TransportTiming(), client);
         await Assert.ThrowsAsync<SignInError>(() => agent.SignInAsync());
         Assert.Null(agent.Token);
 
@@ -196,10 +196,10 @@ public sealed class ServiceTokenTests
             return Reply(new { access_token = TokenTests.Jwt(new { iat = now, exp = now + 3600, sequence = granted }), expires_in = 3600 });
         });
         using var client = new HttpClient(handler);
-        using var service = new ServiceToken("https://issuer.example", "worker", "secret", client, clock);
+        using var service = new ServiceToken("https://issuer.example", "worker", "secret", new TransportTiming(), client, clock);
         var endpoint = JsonSerializer.Deserialize<HttpEndpoint>("""{"kind":"http","host":"kb.example","port":443,"protocol":"https"}""")
             ?? throw new InvalidOperationException("Missing endpoint");
-        using var agent = new AgentToken(endpoint, service, client);
+        using var agent = new AgentToken(endpoint, service, new TransportTiming(), client);
         await agent.SignInAsync();
         var first = agent.Token;
         var held = await agent.RefreshAsync(first);

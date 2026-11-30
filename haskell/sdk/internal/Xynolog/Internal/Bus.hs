@@ -30,6 +30,7 @@ import Data.Aeson (Result (..), Value (..), fromJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.List (nub)
+import Data.Maybe (fromMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -40,6 +41,7 @@ import Xynolog.Channels
 import Xynolog.ErrorCodes hiding (TransportError)
 import Xynolog.ErrorCodes qualified as Codes
 import Xynolog.Errors
+import Xynolog.Internal.Generated.ClientTiming (ClientTiming (..))
 import Xynolog.Internal.Generated.OperationFailure qualified as OperationFailure
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.StateValue qualified as State
@@ -57,19 +59,21 @@ data BusOptions = BusOptions
     nextCorrelationId :: IO Text
   }
 
-data Bus = Bus BusOptions Transport.Transport
+-- | A bus waits, for a request given no deadline of its own, the client
+-- timing's busRequestTimeoutMs it was made with.
+data Bus = Bus BusOptions Integer Transport.Transport
 
 data Heard payload = Heard (Delivered payload) | Refused FrameRefusal deriving (Eq, Show)
 
-newBus :: BusOptions -> Transport.Transport -> Bus
-newBus = Bus
+newBus :: BusOptions -> ClientTiming -> Transport.Transport -> Bus
+newBus options timing = Bus options (busRequestTimeoutMs timing)
 
 scopeValue :: ScopeArg scope -> Maybe ResourceId
 scopeValue NoScope = Nothing
 scopeValue (InScope resource) = Just resource
 
 emit :: Bus -> Channel scope payload -> payload -> ScopeArg scope -> Maybe Text -> IO (Maybe Integer)
-emit (Bus _ transport) channel payload scope correlation = case encodePayload channel payload of
+emit (Bus _ _ transport) channel payload scope correlation = case encodePayload channel payload of
   Object fields -> case decodePayload channel (Object fields) of
     Left _ -> Transport.raiseTransportError transport (TransportError Codes.TransportError "outgoing payload is not its channel's" Nothing Nothing)
     Right _ -> Transport.emit transport (BusFrame (channelName channel) correlation (BusFramePayload fields) (scopeValue scope))
@@ -103,7 +107,7 @@ decoded channel (Transport.Arrived frame) =
                 )
 
 frames :: Bus -> Channel scope payload -> ScopeArg scope -> (Stream (Of (Heard payload)) IO () -> IO result) -> IO result
-frames (Bus _ transport) channel scope consume = Transport.frames transport (channelName channel) $ \wire ->
+frames (Bus _ _ transport) channel scope consume = Transport.frames transport (channelName channel) $ \wire ->
   let values = Stream.map (decoded channel) (Stream.filter (\frame -> maybe True (\resource -> Transport.carriedScope frame == Just resource) (scopeValue scope)) wire)
    in case scope of
         NoScope -> consume values
@@ -117,8 +121,8 @@ replyChannelsFor operations = nub (concatMap names operations)
   where
     names (SomeOperation operation) = let (_, result, failure) = operationChannels operation in [channelName result, channelName failure]
 
-request :: Bus -> Operation input output failure -> input -> Integer -> IO output
-request bus operation input timeoutMs = deliveredPayload <$> requestDelivered bus operation input timeoutMs
+request :: Bus -> Operation input output failure -> input -> Maybe Integer -> IO output
+request bus operation input within = deliveredPayload <$> requestDelivered bus operation input within
 
 payloadRefusalSaid :: FrameRefusal -> Text
 payloadRefusalSaid refusal =
@@ -129,9 +133,10 @@ payloadRefusalSaid refusal =
 
 -- A refused reply is told to the request awaiting it and to no one else: the
 -- transport's failure report is for a refused frame that names no reader.
-requestDelivered :: Bus -> Operation input output failure -> input -> Integer -> IO (Delivered output)
-requestDelivered bus@(Bus options transport) operation input timeoutMs = do
-  let (asked, result, failure) = operationChannels operation
+requestDelivered :: Bus -> Operation input output failure -> input -> Maybe Integer -> IO (Delivered output)
+requestDelivered bus@(Bus options waited transport) operation input within = do
+  let timeoutMs = fromMaybe waited within
+      (asked, result, failure) = operationChannels operation
       replyChannels = [channelName result, channelName failure]
       timedOut = throwIO (BusRequestError BusRequestTimeout "bus request deadline expired" Nothing)
   forM_ replyChannels $ \channel -> unless (Transport.isSubscribed transport channel) (throwIO (unsubscribed channel))

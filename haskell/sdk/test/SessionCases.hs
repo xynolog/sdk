@@ -37,7 +37,6 @@ import Xynolog.SessionStorage qualified as Storage
 import Xynolog.SignIn qualified as SignIn
 import Xynolog.StateValue qualified as State
 import Xynolog.Timing (errorsKeptForFirstReaderCount)
-import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
@@ -96,7 +95,7 @@ withClient time action = do
           (pure ())
       options = Bus.BusOptions (Time.now time) (Time.waitUntil time) (pure "session-case")
   (transport, input) <- Transport.newTransport (Transport.TransportOptions "http://localhost:4000" Set.empty (const unused) (pure ()))
-  bracket (Client.newClient transport contents Nothing options Settings.protocolClientTiming Nothing) Client.dispose (\owned -> action owned input)
+  bracket (Client.newClient transport contents Nothing options Settings.protocolClientTiming Settings.protocolTransportTiming Nothing) Client.dispose (\owned -> action owned input)
 
 stored :: Text -> StoredSession
 stored access = StoredSession {storedSessionAccess = AccessToken access, storedSessionClientId = "session-cases", storedSessionPersonKey = Nothing, storedSessionRefresh = "refresh-credential", storedSessionRevocationEndpoint = Nothing, storedSessionTokenEndpoint = "https://issuer.test/token"}
@@ -210,7 +209,7 @@ sessionCases root fixtures = do
           require "session forgot a usable credential or kept a refused one" (maybe False (const True) kept == expectedKept)
           case row of
             Object fields | Just later <- KM.lookup "then" fields -> do
-              Time.advance time (Timing.reconnectMs * 1200000)
+              Time.advance time ((Settings.reconnectMs Settings.protocolTransportTiming) * 1200000)
               checkState later
               checkEnd session later
             _ -> do
@@ -523,7 +522,7 @@ sessionClockCases root fixtures = clockCasesFor root ["renewal"] $ \time row -> 
           (pure ())
       busOptions = Bus.BusOptions (Time.now time) (Time.waitUntil time) (pure "session-clock")
   (transport, _) <- Transport.newTransport (Transport.TransportOptions "http://localhost:4000" Set.empty (const unused) (pure ()))
-  owned <- Client.newClient transport contents Nothing busOptions Settings.protocolClientTiming Nothing
+  owned <- Client.newClient transport contents Nothing busOptions Settings.protocolClientTiming Settings.protocolTransportTiming Nothing
   let options =
         Session.SessionOptions
           "clock"

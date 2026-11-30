@@ -1165,11 +1165,11 @@ pub struct Claims {
 }
 
 impl Claims {
-    pub(crate) fn new(transport: Arc<dyn Transport>, options: ClaimOptions) -> Claims {
+    pub(crate) fn new(transport: Arc<dyn Transport>, wire: Bus, options: ClaimOptions) -> Claims {
         let (out, handed) = mpsc::channel(1);
         Claims {
             inner: Arc::new(Inner {
-                wire: Bus::new(transport.clone()),
+                wire,
                 transport,
                 timing: ClaimTiming::of(&options),
                 accepts: options.accepts,

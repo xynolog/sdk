@@ -1,4 +1,5 @@
 import type {
+  Bus,
   AnnotationId,
   CacheQuery,
   CacheValues,
@@ -14,7 +15,6 @@ import type {
   MatchSearchOptions,
   ResourceSearchFilters,
 } from '@xynolog/core';
-import { Bus, DEFAULT_CLIENT_TIMING } from '@xynolog/core';
 import { CacheObservable, StreamObservable } from '../awaitable';
 import { createCache, type Cache } from '../cache';
 import { CacheRefresher } from '../cache-refresh';
@@ -46,21 +46,14 @@ export class MatchNamespace implements IMatchNamespace {
   >();
   private readonly refresher: CacheRefresher<MatchQuery>;
 
-  private readonly wire: Bus;
-
   constructor(
     private readonly transport: ITransport,
+    private readonly wire: Bus,
     private readonly bus: EventBus,
-    options?: {
-      /** What of the client's timing differs from `DEFAULT_CLIENT_TIMING`. */
-      timing?: Partial<ClientTiming>;
-    },
+    /** The client's timing: how long its invalidations fold together. */
+    timing: ClientTiming,
   ) {
-    this.wire = new Bus(transport);
-    const { busRequestTimeoutMs, invalidationWindowMs } = {
-      ...DEFAULT_CLIENT_TIMING,
-      ...options?.timing,
-    };
+    const { invalidationWindowMs } = timing;
     this.resourcesCache = createCache<string, CacheValues['matchedResources']>(
       async (key) => {
         const asked = this.resourcesAsked.get(key);
@@ -77,7 +70,6 @@ export class MatchNamespace implements IMatchNamespace {
             limit: asked.filters.limit,
             offset: asked.filters.offset,
           },
-          busRequestTimeoutMs,
         );
         // Brand the wire type (unbranded @id: string) to the SDK's ResourceDescriptor
         // (@id: ResourceId) at the boundary. The whole envelope is cached, not

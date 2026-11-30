@@ -17,6 +17,7 @@ import { ServiceToken, type KeyCredential } from '../service-account';
 import { SignInError } from '../sign-in-error';
 import { isObject } from '../type-guards';
 import { table } from './cases/session_client_assertion_cases';
+import { DEFAULT_TRANSPORT_TIMING } from '../client-timing';
 
 const CLIENT = 'xynolog-worker-alice-laptop';
 
@@ -134,7 +135,7 @@ describe('a key credential', () => {
       privateKey: await privateKeyFromPem(pem),
     };
 
-    const service = new ServiceToken(account);
+    const service = new ServiceToken(account, DEFAULT_TRANSPORT_TIMING);
 
     await expect(service.token({ renewed: false })).resolves.toBe(
       'service-account-token-1',
@@ -184,11 +185,14 @@ describe('a key credential', () => {
     );
     const { pem } = rsaKey();
 
-    await new ServiceToken({
-      issuer: ISSUER,
-      clientId: CLIENT,
-      privateKey: await privateKeyFromPem(pem),
-    }).token({ renewed: false });
+    await new ServiceToken(
+      {
+        issuer: ISSUER,
+        clientId: CLIENT,
+        privateKey: await privateKeyFromPem(pem),
+      },
+      DEFAULT_TRANSPORT_TIMING,
+    ).token({ renewed: false });
 
     const [form] = grants;
     expect(() =>
@@ -222,7 +226,7 @@ describe('a key credential', () => {
     }
 
     // An error body can echo what it was sent: the status is said, never the body.
-    const refused = await new ServiceToken(account)
+    const refused = await new ServiceToken(account, DEFAULT_TRANSPORT_TIMING)
       .token({ renewed: false })
       .catch((error: unknown) => error);
     expect(refused).toBeInstanceOf(SignInError);
@@ -251,7 +255,10 @@ describe('a key credential', () => {
     );
 
     await expect(
-      new ServiceToken({ issuer: ISSUER, clientId: CLIENT, privateKey }).token({
+      new ServiceToken(
+        { issuer: ISSUER, clientId: CLIENT, privateKey },
+        DEFAULT_TRANSPORT_TIMING,
+      ).token({
         renewed: false,
       }),
     ).rejects.toThrow('The key does not sign RS256');

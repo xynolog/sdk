@@ -23,7 +23,11 @@ import {
   type SessionEndReason,
 } from '@xynolog/sdk';
 import { createTestSession, stubGateway } from '@xynolog/sdk/testing';
-import { EventBus } from '@xynolog/core';
+import {
+  EventBus,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
+} from '@xynolog/core';
 import { TranslationProvider } from './contexts/TranslationContext';
 import { LineNumbersProvider } from './contexts/LineNumbersContext';
 import { ToastProvider } from './components/Toast';
@@ -76,6 +80,8 @@ function createTestBrowser(): XynologBrowser {
   const browser = new XynologBrowser({
     storage,
     sessionFactory: () => session,
+    clientTiming: DEFAULT_CLIENT_TIMING,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
   });
   liveTestBrowsers.push(browser);
   // The browser populates these only by driving a real sign-in; tests want a

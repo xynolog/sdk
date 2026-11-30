@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import xynolog.ClientTiming
 import xynolog.Recording
 import xynolog.Spec
 import xynolog.XynologClient
@@ -29,7 +30,7 @@ private fun bytesOf(hexadecimal: String): ByteArray =
 private fun read(contentType: String, data: ByteArray): String = runBlocking {
     val recording = Recording()
     recording.serves = ResourceRepresentation(data = data, contentType = contentType)
-    XynologClient(recording, recording, recording).use { it.browse.resourceContent(RESOURCE) }
+    XynologClient(recording, recording, recording, ClientTiming()).use { it.browse.resourceContent(RESOURCE) }
 }
 
 /** The reading is refused as a transport's failure, and the refusal names what it refuses: a label, or a media type. */

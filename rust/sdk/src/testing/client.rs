@@ -8,17 +8,19 @@
 
 use super::{FaultyTransport, InMemoryContent};
 use crate::channels::BRIDGED_CHANNELS;
-use crate::client::{ClientOptions, XynologClient};
+use crate::client::{ClientOptions, ClientTiming, XynologClient};
 use crate::option_defaults::testing_create_test_session_kb;
 use crate::session::{XynologSession, XynologSessionConfig, kept_in};
 use crate::storage::InMemorySessionStorage;
+use crate::timing::TransportTiming;
 use crate::transport::GatewayOperations;
 use crate::types::KbTarget;
 use std::sync::Arc;
 use tokio::sync::watch;
 
-/// What a test client is built over.
-#[derive(Default)]
+/// What a test client is built over. By default, a transport nothing is
+/// scripted to answer, no content, no gateway, and the client's default
+/// timing with no cache persistence.
 pub struct TestClientOptions {
     /// The transport, as the test scripted it. Absent, one whose stream
     /// names what a full client's does (`BRIDGED_CHANNELS`) and that nothing
@@ -31,6 +33,20 @@ pub struct TestClientOptions {
     pub gateway: Option<Arc<dyn GatewayOperations>>,
     /// The client's timing and cache persistence.
     pub client: ClientOptions,
+}
+
+impl Default for TestClientOptions {
+    fn default() -> Self {
+        TestClientOptions {
+            transport: None,
+            content: None,
+            gateway: None,
+            client: ClientOptions {
+                timing: ClientTiming::default(),
+                cache_persistence: None,
+            },
+        }
+    }
 }
 
 /// A client, and the doubles it speaks through.
@@ -105,6 +121,7 @@ pub fn create_test_session(options: TestSessionOptions) -> TestSession {
         validate: None,
         on_auth_failed: None,
         random: None,
+        transport_timing: TransportTiming::default(),
     });
     TestSession {
         session,

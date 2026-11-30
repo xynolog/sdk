@@ -26,8 +26,7 @@ type t = {
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t;
 }
 
-let make ?(timing = Client_timing.transport_defaults) ?telemetry ~clock ~session
-    ~key ~on_error ~call () =
+let make ~timing ?telemetry ~clock ~session ~key ~on_error ~call () =
   { timing; telemetry; clock; session; key; on_error; call }
 
 let fail t ?status ~message code =

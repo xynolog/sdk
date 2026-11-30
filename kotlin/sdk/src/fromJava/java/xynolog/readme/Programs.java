@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Flow;
 import kotlinx.coroutines.flow.StateFlowKt;
+import xynolog.ClientTiming;
+import xynolog.TransportTiming;
 import xynolog.XynologClient;
 import xynolog.channels.ChannelsKt;
 import xynolog.http.HttpContentTransport;
@@ -28,8 +30,8 @@ public final class Programs {
     /** Open a client of the knowledge base at `baseUrl`, signed in with `token`. */
     public static XynologClient connect(String baseUrl, String token) {
         // readme: connect-java
-        HttpTransport transport = new HttpTransport(baseUrl, StateFlowKt.MutableStateFlow(token), ChannelsKt.getBRIDGED_CHANNELS());
-        XynologClient client = new XynologClient(transport, new HttpContentTransport(transport), transport);
+        HttpTransport transport = new HttpTransport(baseUrl, StateFlowKt.MutableStateFlow(token), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming());
+        XynologClient client = new XynologClient(transport, new HttpContentTransport(transport), transport, new ClientTiming());
         // readme: end
         return client;
     }

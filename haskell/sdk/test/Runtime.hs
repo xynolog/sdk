@@ -20,7 +20,7 @@ import Xynolog.Internal.Delivery qualified as Delivery
 import Xynolog.Internal.Running qualified as Running
 import Xynolog.Internal.Sse
 import Xynolog.Retry qualified as Retry
-import Xynolog.Timing qualified as Timing
+import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types (BusFrame (..), BusFramePayload (..), RetryBudget (..))
 
 require :: String -> Bool -> IO ()
@@ -252,7 +252,7 @@ retryRuntimeCases = do
   clock <- newTVarIO 0
   waits <- newTQueueIO
   attempts <- newTVarIO (0 :: Integer)
-  let budget = Timing.emitRetry
+  let budget = (Settings.emitRetry Settings.protocolTransportTiming)
       options =
         Retry.RetryOptions
           { Retry.retryNow = readTVarIO clock,

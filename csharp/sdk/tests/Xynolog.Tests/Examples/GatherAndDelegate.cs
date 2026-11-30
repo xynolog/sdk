@@ -11,7 +11,7 @@ public static class GatherAndDelegate
         string endpoint, string token, ResourceId source, string storageUri,
         HttpClient? http = null, CancellationToken cancellation = default)
     {
-        using var client = new XynologClient(endpoint, token, http);
+        using var client = new XynologClient(endpoint, new ClientTiming(), new TransportTiming(), token, http);
         var context = await client.Gather.ResourceAsync(source, cancellation: cancellation);
         var generation = client.Yield.Delegate(new GenerationJobParams
         {

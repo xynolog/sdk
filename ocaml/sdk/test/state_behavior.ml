@@ -213,13 +213,16 @@ let run_case ~fixture (row : Units.cases_item) =
     string "correlationId" (List.nth (on_channel channel) nth)
   in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some "state-token")
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "state-token")
       ~renew:(fun ~holding:_ -> Session.Refused)
       ()
   in
   let serial = ref 0 in
   let client =
-    Client.connect ~sw ~clock ~session ~client_id:"state-test"
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"state-test"
       ~key:(fun () ->
         incr serial;
         "state-" ^ string_of_int !serial)

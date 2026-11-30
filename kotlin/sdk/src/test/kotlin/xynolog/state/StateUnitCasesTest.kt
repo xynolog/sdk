@@ -45,6 +45,7 @@ import xynolog.sameJson
 import xynolog.session.SessionSignals
 import xynolog.testing.FaultyTransport
 import xynolog.testing.RequestLogEntry
+import xynolog.timingRow
 import xynolog.transport.Frame
 import xynolog.transport.Watched
 import xynolog.types.AnnotationSelector
@@ -79,8 +80,7 @@ private fun resolved(value: JsonElement): JsonElement = when (value) {
 private fun durationMs(value: JsonElement): Long {
     if (value is JsonPrimitive) return value.content.toLong()
     val stated = value.jsonObject
-    val name = stated.getValue("timing").text().replace(Regex("(?<=[a-z])(?=[A-Z])"), "_").uppercase()
-    val base = Timings::class.java.getField(name).getLong(null)
+    val base = (timingRow(stated.getValue("timing").text()) as Number).toLong()
     val times = stated["times"]?.jsonPrimitive?.doubleOrNull ?: 1.0
     val plus = stated["plusMs"]?.jsonPrimitive?.content?.toLong() ?: 0
     return Math.round(base * times) + plus

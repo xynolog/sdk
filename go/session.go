@@ -141,7 +141,8 @@ type SessionConfig struct {
 	// OnAuthFailed is told why the session ended, when it ends. May be nil.
 	OnAuthFailed func(api.SessionEndReason)
 	// Timing is the timing of the client's transport, whose Reconnect is the
-	// first wait before a renewal that got no answer is tried again.
+	// first wait before a renewal that got no answer is tried again. A zero
+	// Timing is refused.
 	Timing TransportTiming
 	// Random is what the jitter of a renewal tried again after it got no
 	// answer is drawn from, as EqualJitter draws it.
@@ -211,7 +212,8 @@ func notRenewed(failure error) string {
 // token to the transport once the gateway has answered its start and not
 // refused it, so the transport never sends a kept token the gateway refuses;
 // one that asks nobody gives it at once. What the session does at its start,
-// it does on its own: Ready says when it is done.
+// it does on its own: Ready says when it is done. A zero config.Timing is
+// refused before anything is asked (session.construct-failed).
 func StartSession(ctx context.Context, config SessionConfig) (*Session, error) {
 	return startSession(ctx, config, kept.NewStream[Error](timing.ErrorsKeptForFirstReaderCount))
 }
@@ -220,6 +222,9 @@ func StartSession(ctx context.Context, config SessionConfig) (*Session, error) {
 // before the session, so that what keeps its sign-in can say there what it
 // meets while the session starts.
 func startSession(ctx context.Context, config SessionConfig, failures *kept.Stream[Error]) (*Session, error) {
+	if err := config.Timing.Refused(); err != nil {
+		return nil, &SessionError{Code: api.SessionErrorCodeConstructFailed, Message: err.Error(), KbID: config.Kb.Id}
+	}
 	kept, has, err := config.Kept.Held(ctx)
 	if err != nil {
 		return nil, err

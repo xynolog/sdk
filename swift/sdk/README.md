@@ -75,8 +75,11 @@ func readFirstResource(
   let kept = MemorySignIn()
   let descriptor: ResourceDescriptor
   do {
-    try await signInDevice(kb: kb, kept: kept, httpClient: http, onCode: showCode)
-    let opened = try await sessionFromKept(kb: kb, kept: kept, httpClient: http)
+    try await signInDevice(
+      kb: kb, kept: kept, httpClient: http, timing: TransportTiming(), onCode: showCode)
+    let opened = try await sessionFromKept(
+      kb: kb, kept: kept, httpClient: http, clientTiming: ClientTiming(),
+      transportTiming: TransportTiming())
     defer { opened.dispose() }
     try await opened.session.ready()
     descriptor = try await opened.client.browse.resource(resource).fresh()
@@ -89,6 +92,10 @@ func readFirstResource(
 }
 ```
 
+`ClientTiming()` and `TransportTiming()` are the timing table's values
+(`protocol/specs/src/client/timing.json`); state another member of either to
+change what the client and its transport wait. Every request a sign-in or a
+session makes, the issuer's included, waits what the record it is given says.
 `MemorySignIn` holds the sign-in for the life of the program. To use an
 existing launcher sign-in, open a `SignInStore(path:)` and pass its entry for
 the knowledge base to `sessionFromKept`. A desktop or mobile app can sign in
@@ -127,9 +134,9 @@ another attempt. The transport tells the session the token refused:
 a refusal of a token the session has already replaced is given the token it holds, and renews nothing. Session token and
 user state are read-only, and their sequences finish on disposal.
 
-Use `XynologClient.fromHttp(baseUrl:httpClient:token:)` for a short-lived
-program that already holds an access token. Use a session when the program
-needs renewal. See [Signing in][sign-in] for the available flows.
+Use `XynologClient.fromHttp(baseUrl:httpClient:token:clientTiming:transportTiming:)`
+for a short-lived program that already holds an access token. Use a session
+when the program needs renewal. See [Signing in][sign-in] for the available flows.
 
 ## Eight verbs
 
@@ -317,8 +324,9 @@ order they slept.
 
 ## Transports, the bus, and telemetry
 
-`XynologClient.fromHttp(baseUrl:httpClient:token:)` constructs the HTTP client
-surface. `XynologClient(transport:gateway:content:)` takes another `Transport`, with
+`XynologClient.fromHttp(baseUrl:httpClient:token:clientTiming:transportTiming:)`
+constructs the HTTP client surface. `XynologClient(transport:gateway:content:timing:)`
+takes another `Transport`, with
 `auth` and `system` present only when a `GatewayOperations` is supplied. Browse
 content and annotation list reads and Yield uploads use the supplied `ContentTransport` or the
 client transport itself when it conforms. An `Upload` is awaited with `completed()` for the
@@ -337,8 +345,8 @@ references.
 
 `client.wire` sends typed generated `Channels` and `Operations`. A request
 has, from the call, its emit included, `busRequestTimeoutMs` (of the
-`ClientTiming` that `XynologClient(timing:)` takes, the timing table's value
-when none is given), or the `timeoutMs:` its caller gives, on the client's clock
+`ClientTiming` that `XynologClient(timing:)` takes, as a `Bus` made without a
+client takes one too), or the `timeoutMs:` its caller gives, on the client's clock
 and over any transport, to be answered; then it fails as `busTimeout`, and an
 emit still in flight is given up, with no attempt after it. A worker's claim
 waits its `ClaimOptions.jobClaimTimeoutMs`, and a held

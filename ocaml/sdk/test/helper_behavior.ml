@@ -48,7 +48,8 @@ let request_routing ~request ~member source =
       let operation = Bus_registry.Operations.browse_resource_requested in
       let global = Bus.reply_channels_for operation in
       let sub =
-        Subscription.start ~sw ~clock ~client_id:"test" ~global ~scopes:[]
+        Subscription.start ~timing:Client_timing.transport_defaults ~sw ~clock
+          ~client_id:"test" ~global ~scopes:[]
           ~connect:(fun ~sw:_ _ ->
             Ok (Eio.Buf_read.of_flow ~max_size:65536 (Served_body.source bus)))
           ~on_event:(fun _ ->
@@ -58,7 +59,7 @@ let request_routing ~request ~member source =
       let request =
         Fiber.fork_promise ~sw (fun () ->
             Subscription.request sub
-              ~timeout_ms:Client_timing.bus_request_timeout_ms
+              ~timeout_ms:Client_timing.client_defaults.bus_request_timeout_ms
               ~correlation_id:"c-1"
               Bus_registry.Operations.browse_resource_requested ~send:(fun () ->
                 Eio.Stream.add bus source))

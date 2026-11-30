@@ -31,8 +31,7 @@ type t = {
   mutable next : int;
 }
 
-let make ?(timing = Client_timing.client_defaults) ~sw ~clock ~subscription
-    ~http ~client_id ~correlation_id () =
+let make ~timing ~sw ~clock ~subscription ~http ~client_id ~correlation_id () =
   {
     sw;
     clock;

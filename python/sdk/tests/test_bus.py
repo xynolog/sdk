@@ -25,6 +25,7 @@ from xynolog.operations import (
     OPERATIONS,
 )
 from xynolog.testing import FaultyTransport
+from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
 from xynolog.types import (
     BeckonFocusEvent,
@@ -99,7 +100,7 @@ def test_a_shape_its_caller_made_says_only_what_it_holds_and_holds_what_it_held(
 def test_an_emit_by_type_sends_its_channels_name_and_its_payload_as_the_wire_carries_it() -> None:
     async def scenario() -> None:
         transport = FaultyTransport(channels=())
-        bus = Bus(transport)
+        bus = Bus(transport, ClientTiming())
         await bus.emit(
             BECKON_FOCUS, BeckonFocusEvent(resource_id=RESOURCE, annotation_id=ANNOTATION), scope=RESOURCE, correlation_id="cid-1"
         )
@@ -165,7 +166,7 @@ def test_frames_by_type_carry_their_payload_decoded_and_who_emitted_them(caplog:
 
     async def scenario() -> None:
         transport = FaultyTransport(channels=("beckon:focus",))
-        frames = Bus(transport).frames(BECKON_FOCUS)
+        frames = Bus(transport, ClientTiming()).frames(BECKON_FOCUS)
         transport.deliver(
             Frame(
                 channel="beckon:focus",
@@ -206,7 +207,7 @@ def test_frames_by_type_carry_their_payload_decoded_and_who_emitted_them(caplog:
 
         # A channel the transport can never deliver is refused at the call.
         with pytest.raises(BusRequestError) as unsubscribed:
-            Bus(transport).frames(BECKON_HOVER)
+            Bus(transport, ClientTiming()).frames(BECKON_HOVER)
         assert unsubscribed.value.code == "bus.unsubscribed"
 
     with caplog.at_level(logging.WARNING, logger="xynolog.bus"):
@@ -223,7 +224,7 @@ def test_a_resource_s_channel_is_read_for_a_resource_whose_scope_the_read_holds_
 
     async def scenario() -> None:
         transport = FaultyTransport(channels=())
-        bus = Bus(transport)
+        bus = Bus(transport, ClientTiming())
         assert transport.holds(RESOURCE) == 0
 
         async with bus.frames(MARK_ARCHIVED, RESOURCE) as mine:
@@ -264,7 +265,7 @@ def test_a_resource_s_channel_is_read_for_a_resource_whose_scope_the_read_holds_
 def test_a_read_that_names_the_wrong_thing_is_refused_when_it_is_called_and_holds_nothing() -> None:
     async def scenario() -> None:
         transport = FaultyTransport(channels=())
-        bus = Bus(transport)
+        bus = Bus(transport, ClientTiming())
         # What a type checker refuses (tests/refusals) is refused when it is called, too: asked here as untyped code asks.
         with pytest.raises(TypeError, match="mark:archived is delivered on a resource's scope"):
             methodcaller("frames", MARK_ARCHIVED)(bus)
@@ -278,7 +279,7 @@ def test_a_read_that_names_the_wrong_thing_is_refused_when_it_is_called_and_hold
 def test_a_request_by_type_gives_its_operations_result_as_that_results_type() -> None:
     async def scenario() -> None:
         transport = FaultyTransport(channels=reply_channels_for(MARK_CREATE_REQUEST, BROWSE_KB_REQUESTED, FRAME_ADD_ENTITY_TYPE))
-        bus = Bus(transport)
+        bus = Bus(transport, ClientTiming())
 
         transport.queue_reply("mark:create-request", [{"annotationId": "ann-9"}])
         request = CreateAnnotationRequest.model_validate({"motivation": "highlighting", "target": {"source": "res-1"}})
@@ -312,7 +313,7 @@ def test_a_request_by_type_gives_its_operations_result_as_that_results_type() ->
 def test_a_reply_refused_with_the_requests_correlation_id_fails_the_request_at_once_and_one_with_none_reaches_nothing() -> None:
     async def scenario() -> None:
         transport = silent()
-        asking = asyncio.ensure_future(Bus(transport).request(BROWSE_KB_REQUESTED, BrowseKbRequest()))
+        asking = asyncio.ensure_future(Bus(transport, ClientTiming()).request(BROWSE_KB_REQUESTED, BrowseKbRequest()))
         await turns()
         sent = transport.emitted[0]
 
@@ -353,7 +354,7 @@ def test_a_request_whose_replies_the_transport_does_not_carry_is_refused_before_
     async def scenario() -> None:
         transport = FaultyTransport(channels=("job:status-result",))
         with pytest.raises(BusRequestError) as refused:
-            await soon(Bus(transport).request(JOB_STATUS_REQUESTED, JobStatusRequest(job_id=JobId("job-1"))))
+            await soon(Bus(transport, ClientTiming()).request(JOB_STATUS_REQUESTED, JobStatusRequest(job_id=JobId("job-1"))))
         assert refused.value.code == "bus.unsubscribed"
         assert transport.emitted == []
 
@@ -366,7 +367,7 @@ def test_a_request_is_answered_under_its_correlation_id_with_its_result_or_its_f
 
     async def scenario() -> None:
         transport = FaultyTransport(channels=())
-        bus = Bus(transport)
+        bus = Bus(transport, ClientTiming())
         traces: list[TraceCarrier | None] = []
 
         def asked(correlation_id: str) -> Delivered[MatchSearchRequest]:
@@ -414,7 +415,7 @@ def test_a_request_that_is_not_its_channels_is_answered_as_failed_when_it_can_be
 
     async def scenario() -> None:
         transport = FaultyTransport(channels=())
-        bus = Bus(transport)
+        bus = Bus(transport, ClientTiming())
         await bus.answer(MATCH_SEARCH_REQUESTED, refused(malformed, "c1"), never)
         # With no correlation id nobody can be told; and a failure that names the reference cannot name one the request lacks.
         await bus.answer(MATCH_SEARCH_REQUESTED, refused(malformed, None), never)

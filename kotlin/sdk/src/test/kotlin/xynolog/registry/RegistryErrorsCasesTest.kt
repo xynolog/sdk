@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import xynolog.Spec
+import xynolog.TransportTiming
 import xynolog.codeOf
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
@@ -92,6 +93,7 @@ private class Recording(private val saying: Saying, private val opening: Boolean
             { _: String -> alice() },
             options.signals::notifySessionEnded,
             Random.Default,
+            TransportTiming(),
         )
         session.start()
         if (opening) saying.by(session, made.transport)

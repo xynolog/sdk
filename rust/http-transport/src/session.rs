@@ -105,7 +105,7 @@ fn built_over_http(
         refresher: Some(Arc::new(Renews(renews))),
         channels: BRIDGED_CHANNELS.iter().map(ToString::to_string).collect(),
         http: options.http,
-        timing: options.transport_timing,
+        timing: options.transport_timing.clone(),
         random: options.random.clone(),
     }));
     let content = Arc::new(HttpContentTransport::new(&transport));
@@ -125,6 +125,7 @@ fn built_over_http(
         validate: options.validate,
         on_auth_failed: options.on_auth_failed,
         random: options.random,
+        transport_timing: options.transport_timing,
     });
     renewer.send_replace(Some(session.renewer()));
     session
@@ -140,12 +141,14 @@ type Renewing = Arc<Mutex<HashMap<String, Renewal>>>;
 /// (`renew_kept`). A renewal asked for while one is under way is that one: a
 /// stream refused and a request refused at the same moment spend one refresh
 /// token, not two, of which an issuer that rotates them would refuse the
-/// second. It goes by the token the first of them holds, and its retries
-/// draw their jitter from `random`.
+/// second. It goes by the token the first of them holds, asks the issuer
+/// within `timing`'s `http_request_timeout`, and its retries draw their
+/// jitter from `random`.
 fn renewing_kept(
     kept: Arc<dyn SignInKept>,
     kb_id: String,
     http: reqwest::Client,
+    timing: TransportTiming,
     renewing: Renewing,
     random: Option<Arc<Mutex<dyn Rng + Send>>>,
 ) -> Refresh {
@@ -153,10 +156,11 @@ fn renewing_kept(
         let renewal = locked(&renewing)
             .entry(kb_id.clone())
             .or_insert_with(|| {
-                let (kept, kb_id, http, renewing, random) = (
+                let (kept, kb_id, http, timing, renewing, random) = (
                     kept.clone(),
                     kb_id.clone(),
                     http.clone(),
+                    timing.clone(),
                     renewing.clone(),
                     random.clone(),
                 );
@@ -164,10 +168,15 @@ fn renewing_kept(
                     'static,
                     Result<Option<String>, Arc<dyn std::error::Error + Send + Sync>>,
                 > = Box::pin(async move {
-                    let renewed =
-                        renew_kept(kept.as_ref(), holding.as_deref(), &http, random.as_deref())
-                            .await
-                            .map_err(Arc::from);
+                    let renewed = renew_kept(
+                        kept.as_ref(),
+                        holding.as_deref(),
+                        &http,
+                        &timing,
+                        random.as_deref(),
+                    )
+                    .await
+                    .map_err(Arc::from);
                     locked(&renewing).remove(&kb_id);
                     renewed
                 });
@@ -216,11 +225,12 @@ fn gateway_of(kb: &KbTarget) -> Result<String, SessionError> {
 }
 
 /// Tell the issuer, when the sign-in says where, to forget its refresh
-/// token. Best effort: an issuer that could not be told forgets it when it
-/// expires.
-async fn revoked(sign_in: &StoredSession, http: &reqwest::Client) {
+/// token, within `timing`'s `http_request_timeout`. Best effort: an issuer
+/// that could not be told forgets it when it expires.
+async fn revoked(sign_in: &StoredSession, http: &reqwest::Client, timing: &TransportTiming) {
     if let Some(endpoint) = &sign_in.revocation_endpoint {
-        let _ = revoke_at_issuer(http, endpoint, &sign_in.client_id, &sign_in.refresh).await;
+        let _ =
+            revoke_at_issuer(http, timing, endpoint, &sign_in.client_id, &sign_in.refresh).await;
     }
 }
 
@@ -249,8 +259,8 @@ pub struct SessionFromKept {
     pub http: reqwest::Client,
     /// The timing the session's client keeps.
     pub client_timing: ClientTiming,
-    /// The timing the session's transport keeps, and so does the request
-    /// that asks the gateway who the token is.
+    /// The timing the session's transport keeps, and so do the request that
+    /// asks the gateway who the token is and each renewal at the issuer.
     pub transport_timing: TransportTiming,
     /// What the session's jitter is drawn from (`HttpSession::random`).
     pub random: Option<Arc<Mutex<dyn Rng + Send>>>,
@@ -304,6 +314,7 @@ pub async fn session_from_kept(
                 options.kept.clone(),
                 options.kb.id.clone(),
                 options.http.clone(),
+                options.transport_timing.clone(),
                 Renewing::default(),
                 options.random.clone(),
             )),
@@ -315,7 +326,7 @@ pub async fn session_from_kept(
             http: options.http,
             client: ClientOptions {
                 timing: options.client_timing,
-                ..ClientOptions::default()
+                cache_persistence: None,
             },
             transport_timing: options.transport_timing,
             random: options.random,
@@ -336,14 +347,16 @@ pub async fn session_from_kept(
 /// from it (`session_from_kept`). The issuer the knowledge base trusts mints
 /// a code, `on_code` shows the person where to approve it, and the tokens
 /// come back here: no password passes through this process. The token
-/// endpoint is asked at the issuer's interval, so no jitter is drawn. A
-/// failure is a `SignInError`, or the sign-in kept's own error when it would
-/// not keep the tokens.
+/// endpoint is asked at the issuer's interval, so no jitter is drawn, and
+/// each request to the issuer is within `timing`'s `http_request_timeout`.
+/// A failure is a `SignInError`, or the sign-in kept's own error when it
+/// would not keep the tokens.
 pub async fn sign_in_device(
     kb: &KbTarget,
     kept: &dyn SignInKept,
     on_code: impl FnOnce(DeviceCode),
     http: &reqwest::Client,
+    timing: &TransportTiming,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
     let Some(target) = kb.endpoint.http() else {
         return Err(SignInError::new(
@@ -355,7 +368,7 @@ pub async fn sign_in_device(
         )
         .into());
     };
-    let (issuer, tokens) = sign_in_with_device_grant(target, on_code, http).await?;
+    let (issuer, tokens) = sign_in_with_device_grant(target, on_code, http, timing).await?;
     kept.keep(stored_session_of(SCRIPT_CLIENT_ID, issuer, tokens))
         .await
 }
@@ -366,16 +379,18 @@ pub async fn sign_in_device(
 /// could not be told forgets the token when it expires. Forgetting a sign-in
 /// a registry keeps (`xynolog::session::kept_in`) deletes what was kept for
 /// the person it named too; one kept anywhere else deletes nothing. With
-/// nothing kept, nothing is asked. What the sign-in kept could not read or
-/// forget is its own error.
+/// nothing kept, nothing is asked. The issuer is asked within `timing`'s
+/// `http_request_timeout`. What the sign-in kept could not read or forget is
+/// its own error.
 pub async fn sign_out(
     kept: &dyn SignInKept,
     http: &reqwest::Client,
+    timing: &TransportTiming,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
     let Some(held) = kept.held().await? else {
         return Ok(());
     };
-    revoked(&held, http).await;
+    revoked(&held, http, timing).await;
     kept.forget().await
 }
 
@@ -485,9 +500,9 @@ fn asking_and_keeping(asking: Validate, keeping: Arc<Keeping>) -> Validate {
 /// factory's, so a knowledge base's old session and its new one, during a
 /// sign-in, do not each renew. Every session it builds has a client that
 /// keeps the factory's `client_timing` and a transport that keeps its
-/// `transport_timing`, as does the request that asks the gateway who a token
-/// is, and draws its jitter from the factory's `random`, the system's source
-/// when it is `None`.
+/// `transport_timing`, as do the request that asks the gateway who a token
+/// is and every request to the issuer, and draws its jitter from the
+/// factory's `random`, the system's source when it is `None`.
 pub struct HttpSessionFactory {
     http: reqwest::Client,
     client_timing: ClientTiming,
@@ -523,6 +538,7 @@ impl SessionFactory for HttpSessionFactory {
             kept.clone(),
             kb.id.clone(),
             self.http.clone(),
+            self.transport_timing.clone(),
             self.renewing.clone(),
             self.random.clone(),
         );
@@ -554,7 +570,7 @@ impl SessionFactory for HttpSessionFactory {
                 http: self.http.clone(),
                 client: ClientOptions {
                     timing: self.client_timing,
-                    ..ClientOptions::default()
+                    cache_persistence: None,
                 },
                 transport_timing: self.transport_timing.clone(),
                 random: self.random.clone(),
@@ -564,8 +580,8 @@ impl SessionFactory for HttpSessionFactory {
     }
 
     fn revoke(&self, stored: StoredSession) -> BoxFuture<'static, ()> {
-        let http = self.http.clone();
-        Box::pin(async move { revoked(&stored, &http).await })
+        let (http, timing) = (self.http.clone(), self.transport_timing.clone());
+        Box::pin(async move { revoked(&stored, &http, &timing).await })
     }
 }
 
@@ -574,12 +590,15 @@ impl SessionFactory for HttpSessionFactory {
 /// Ask the knowledge base at `target` what it is, with a token just issued.
 /// It describes itself only to a caller that is signed in, so this is asked
 /// after the sign-in and never assumed from the address a person typed or
-/// the row they clicked. The client it asks with draws its jitter from
+/// the row they clicked. The client it asks with keeps `client_timing`, its
+/// transport keeps `transport_timing`, and it draws its jitter from
 /// `random`, the system's source when it is `None`.
 pub async fn describe_connection(
     target: &HttpEndpoint,
     access: &str,
     http: &reqwest::Client,
+    client_timing: ClientTiming,
+    transport_timing: &TransportTiming,
     random: Option<Arc<Mutex<dyn Rng + Send>>>,
 ) -> Result<ConnectionIdentity, IdentityUnverifiable> {
     let unverifiable = |reason, detail: String| IdentityUnverifiable { reason, detail };
@@ -596,14 +615,17 @@ pub async fn describe_connection(
             .map(str::to_owned)
             .collect(),
         http: http.clone(),
-        timing: TransportTiming::default(),
+        timing: transport_timing.clone(),
         random,
     }));
     let client = XynologClient::new(
         transport.clone(),
         Arc::new(HttpContentTransport::new(&transport)),
         Some(transport),
-        ClientOptions::default(),
+        ClientOptions {
+            timing: client_timing,
+            cache_persistence: None,
+        },
     );
     let answered = client.browse.kb().await;
     client.close().await;
@@ -638,13 +660,15 @@ pub async fn describe_connection(
 /// Begin a sign-in for a registry: find the issuer the target trusts,
 /// remember the pending sign-in in the registry's storage, and give the URL
 /// to send the person to. A failure is a `SignInError`, or the storage's own
-/// error when it would not keep the pending sign-in.
+/// error when it would not keep the pending sign-in. The issuer is asked
+/// within `timing`'s `http_request_timeout`.
 pub async fn begin_sign_in(
     browser: &XynologBrowser,
     options: BeginAuthorizationOptions,
     http: &reqwest::Client,
+    timing: &TransportTiming,
 ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
-    begin_authorization(options, browser.storage().as_ref(), http).await
+    begin_authorization(options, browser.storage().as_ref(), http, timing).await
 }
 
 /// Finish a sign-in from the URL the issuer sent the person back to:
@@ -654,16 +678,33 @@ pub async fn begin_sign_in(
 /// who it is is not registered, and nothing is stored. A failure is a
 /// `SignInError` when the grant failed, an `IdentityUnverifiable` when the
 /// knowledge base could not say who it is, or the storage's own error. The
-/// knowledge base is asked as `describe_connection` asks, with `random`.
+/// knowledge base is asked as `describe_connection` asks, with
+/// `client_timing`, `transport_timing` and `random`, and the issuer within
+/// `transport_timing`'s `http_request_timeout`.
 pub async fn complete_sign_in(
     browser: &XynologBrowser,
     callback_url: &str,
     http: &reqwest::Client,
+    client_timing: ClientTiming,
+    transport_timing: &TransportTiming,
     random: Option<Arc<Mutex<dyn Rng + Send>>>,
 ) -> Result<SignInOutcome, Box<dyn std::error::Error + Send + Sync>> {
-    let (pending, tokens) =
-        complete_authorization(callback_url, browser.storage().as_ref(), http).await?;
-    let identity = describe_connection(&pending.target, &tokens.access, http, random).await?;
+    let (pending, tokens) = complete_authorization(
+        callback_url,
+        browser.storage().as_ref(),
+        http,
+        transport_timing,
+    )
+    .await?;
+    let identity = describe_connection(
+        &pending.target,
+        &tokens.access,
+        http,
+        client_timing,
+        transport_timing,
+        random,
+    )
+    .await?;
     browser
         .signed_in(SignedIn {
             endpoint: KbEndpoint::HttpEndpoint(pending.target),
@@ -702,6 +743,7 @@ mod tests {
             validate: None,
             on_auth_failed: None,
             random: None,
+            transport_timing: TransportTiming::default(),
         })
     }
 

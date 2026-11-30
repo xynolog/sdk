@@ -19,8 +19,8 @@ every reader of its own bus is told there is no more, and the tasks it
 started have ended. It does not open or close its transport: whoever opened
 that closes it, after the client.
 
-    async with HttpTransport(origin, token=token, channels=BRIDGED_CHANNELS) as transport:
-        async with XynologClient(transport, transport.content, transport) as client:
+    async with HttpTransport(origin, token=token, channels=BRIDGED_CHANNELS, timing=transport_timing) as transport:
+        async with XynologClient(transport, transport.content, transport, timing=client_timing) as client:
             resource = await client.browse.resource(resource_id).fresh()
 """
 
@@ -78,7 +78,9 @@ class XynologClient[T: Transport]:
     `content` carries the bytes and `gateway` answers for itself; over HTTP
     the transport is all three. `transport` is kept as the kind of transport
     it is, for what the namespaces do not cover: a frame on a channel by name,
-    a hold on a resource's scope.
+    a hold on a resource's scope. `timing` is what every part of the client
+    waits: each request, the namespaces' and `wire`'s alike, the caches'
+    window, and a followed job's silence and polls.
     """
 
     def __init__(
@@ -87,28 +89,26 @@ class XynologClient[T: Transport]:
         content: ContentTransport,
         gateway: GatewayOperations,
         *,
-        timing: ClientTiming | None = None,
+        timing: ClientTiming,
         persistence: CachePersistence | None = None,
     ) -> None:
-        kept = ClientTiming() if timing is None else timing
         self.transport: Final[T] = transport
-        self.timing: Final = kept
+        self.timing: Final = timing
         self.bus: Final = EventBus()
         """The client's own bus: every frame the transport delivered, and every signal the client's parts gave each other."""
-        self.wire: Final = Bus(transport)
-        """The bus over the transport, typed by channel: an emit, a channel's frames, a request."""
+        self.wire: Final = Bus(transport, timing)
+        """The bus over the transport, typed by channel: an emit, a channel's frames, a request within the client's deadline."""
         self._links: Final = Links(
             transport=transport,
             wire=self.wire,
             own=self.bus,
-            bus_request_timeout_ms=kept.bus_request_timeout_ms,
-            job_silence_ms=kept.job_silence_ms,
-            job_status_poll_ms=kept.job_status_poll_ms,
+            job_silence_ms=timing.job_silence_ms,
+            job_status_poll_ms=timing.job_status_poll_ms,
         )
         self._closed = False
         self._held = False
         self._live: Final = Live(self._links, content, persistence)
-        self._refresher: Final = Refresher(self._links, self._live, invalidation_window_ms=kept.invalidation_window_ms)
+        self._refresher: Final = Refresher(self._links, self._live, invalidation_window_ms=timing.invalidation_window_ms)
         transport.bridge_into(_Delivery(self._refresher, self.bus))
         self._unwritten: Callable[[], bool] | None = None
         """Whether a write of what the client keeps, which the storage refused, is still owed: given by `attach_persistence`."""

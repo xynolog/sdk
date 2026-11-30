@@ -53,8 +53,8 @@ pub(crate) fn idempotency_key() -> String {
 fn unanswered(method: &reqwest::Method, path: &str, deadline: Duration) -> TransportError {
     TransportError::without_response(
         format!(
-            "{method} {path} got no answer within {}s",
-            deadline.as_secs()
+            "{method} {path} got no answer within {}ms",
+            deadline.as_millis()
         ),
         TransportErrorCode::Unavailable,
     )
@@ -76,11 +76,12 @@ pub(crate) fn declared<T: DeserializeOwned + Schema>(body: &[u8]) -> Result<T, S
     serde_json::from_value(value).map_err(|_| MALFORMED.to_owned())
 }
 
-/// How the sentence about a request that got no answer ends: within what,
-/// when its deadline passed, or what kept it from being sent or answered.
-pub(crate) fn why_unanswered(error: &reqwest::Error) -> String {
+/// How the sentence about a request sent with `deadline` as its timeout
+/// that got no answer ends: within what, when its deadline passed, or what
+/// kept it from being sent or answered.
+pub(crate) fn why_unanswered(error: &reqwest::Error, deadline: Duration) -> String {
     if error.is_timeout() {
-        format!(" within {}s", timing::HTTP_REQUEST_TIMEOUT.as_secs())
+        format!(" within {}ms", deadline.as_millis())
     } else {
         format!(": {error}")
     }
@@ -401,7 +402,7 @@ impl Shared {
         };
         let body = read.map_err(|error| {
             self.failed(TransportError::without_response(
-                format!("{method} {path} got no answer{}", why_unanswered(&error)),
+                format!("{method} {path} got no answer: {error}"),
                 TransportErrorCode::Unavailable,
             ))
         })?;

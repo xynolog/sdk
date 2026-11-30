@@ -25,6 +25,7 @@ from xynolog.errors import SignInError
 from xynolog.http import KeyCredential, NotAnRsaKey, ServiceToken, UnreadableKey, private_key_from_pem
 from xynolog.http._client_assertion import thumbprint
 from xynolog.http._client_assertion_facts import JWT_BEARER, LIFETIME_SECONDS
+from xynolog.timing import TransportTiming
 
 _JSON = TypeAdapter[JsonValue](JsonValue)
 TABLE = read(SPEC / "session/client-assertion-cases.json")
@@ -63,7 +64,7 @@ def test_each_grant_carries_an_assertion_signed_for_it_alone_and_no_secret() -> 
             first, second = token(300, 1), token(300, 2)
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": first, "expires_in": 300}), says({"access_token": second})]
             key = a_key()
-            service = ServiceToken(KeyCredential(issuer=issuer_of(gateway), client_id=CLIENT, private_key=key))
+            service = ServiceToken(KeyCredential(issuer=issuer_of(gateway), client_id=CLIENT, private_key=key), timing=TransportTiming())
 
             assert await soon(service.authorization()) == f"Bearer {first}"
             await pass_time(152)
@@ -96,7 +97,11 @@ def test_an_assertion_another_key_signed_is_not_this_accounts() -> None:
             trusting(gateway)
             gateway.scripted[("POST", TOKEN)] = [says({"access_token": token(300, 1), "expires_in": 300})]
             key = a_key()
-            await soon(ServiceToken(KeyCredential(issuer=issuer_of(gateway), client_id=CLIENT, private_key=key)).authorization())
+            await soon(
+                ServiceToken(
+                    KeyCredential(issuer=issuer_of(gateway), client_id=CLIENT, private_key=key), timing=TransportTiming()
+                ).authorization()
+            )
             assertion = form(gateway.of("POST", TOKEN)[0])["client_assertion"]
             with pytest.raises(InvalidSignature):
                 checked(assertion, a_key())
@@ -117,7 +122,7 @@ def test_a_key_credential_never_shows_its_key_and_a_refused_grant_never_shows_it
             # An error body can echo what it was sent: the status is said, never the body.
             gateway.scripted[("POST", TOKEN)] = [says({"error": "invalid_client", "error_description": "echo"}, 401)]
             with pytest.raises(SignInError, match=rf"Client-credentials grant for {CLIENT} at .* failed \(HTTP 401\)") as failed:
-                await soon(ServiceToken(credential).authorization())
+                await soon(ServiceToken(credential, timing=TransportTiming()).authorization())
             assertion = form(gateway.of("POST", TOKEN)[0])["client_assertion"]
             assert assertion not in failed.value.message
             assert assertion not in repr(failed.value)

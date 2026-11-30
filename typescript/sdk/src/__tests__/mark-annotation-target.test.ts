@@ -12,7 +12,13 @@
  */
 
 import { describe, it, expect, afterEach } from 'vitest';
-import { EventBus, annotationId, resourceId } from '@xynolog/core';
+import {
+  EventBus,
+  annotationId,
+  resourceId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
+} from '@xynolog/core';
 import type { EventMap, components } from '@xynolog/core';
 import { MarkNamespace } from '../namespaces/mark';
 import { inMemoryTransport } from './helpers/in-memory-transport';
@@ -57,7 +63,14 @@ describe('mark.annotation — selector-less (whole-resource) target', () => {
   function makeMark() {
     bus = new EventBus();
     const t = makeTransport();
-    return { mark: new MarkNamespace(t.transport, bus), ...t };
+    return {
+      mark: new MarkNamespace(
+        new Bus(t.transport, DEFAULT_CLIENT_TIMING),
+        bus,
+        DEFAULT_CLIENT_TIMING,
+      ),
+      ...t,
+    };
   }
 
   it('forwards a source-only target (a resource edge) with NO selector and resolves', async () => {

@@ -20,8 +20,7 @@ public struct HttpSessionFactory: SessionFactory {
   private let random: RandomSource
 
   public init(
-    httpClient: HTTPClient, clientTiming: ClientTiming = ClientTiming(),
-    transportTiming: TransportTiming = TransportTiming(),
+    httpClient: HTTPClient, clientTiming: ClientTiming, transportTiming: TransportTiming,
     clock: any Clock<Duration> = ContinuousClock(),
     random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator()
   ) {
@@ -44,7 +43,7 @@ public struct HttpSessionFactory: SessionFactory {
   public func revoke(_ session: StoredSession) async {
     guard let url = session.revocationEndpoint else { return }
     _ = try? await issuerAnswer(
-      url, http: httpClient, clock: clock,
+      url, http: httpClient, timing: transportTiming, clock: clock,
       form: [
         ("client_id", session.clientId), ("token", session.refresh),
         ("token_type_hint", "refresh_token"),

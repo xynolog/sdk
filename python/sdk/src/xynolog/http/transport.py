@@ -96,7 +96,8 @@ class HttpTransport(Transport, GatewayOperations):
     `channels` are the global channels its stream names, and it assumes
     none of its own: a full client's are `xynolog.channels.BRIDGED_CHANNELS`,
     and a process that awaits only some operations names their reply
-    channels and no others. With `bookmarks`, each scope's stream
+    channels and no others. `timing` is how long its requests wait, and the
+    cadence of its stream. With `bookmarks`, each scope's stream
     begins where they say the client's last life left it; with none, at the
     present. `http` is the HTTP client every request is made with, which its
     caller built and closes: the certificates it trusts and the proxy it goes
@@ -111,14 +112,14 @@ class HttpTransport(Transport, GatewayOperations):
         token: Watched[str | None],
         refresher: TokenRefresher | None = None,
         channels: Sequence[str],
-        timing: TransportTiming | None = None,
+        timing: TransportTiming,
         bookmarks: Bookmarks | None = None,
         http: httpx.AsyncClient | None = None,
     ) -> None:
         self._base_url: Final = base_url.rstrip("/")
         self._token: Final = token
         self._global: Final = tuple(channels)
-        self._timing: Final = TransportTiming() if timing is None else timing
+        self._timing: Final = timing
         # This client's address for correlated replies: one per transport, not
         # per connection, so both streams of a handoff present the same one.
         self._client_id: Final = str(uuid.uuid4())

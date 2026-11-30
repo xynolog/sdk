@@ -211,7 +211,7 @@ def test_a_request_refused_is_made_once_more_with_the_token_its_refresher_gives(
             gateway.answers["/api/status"] = STATUS
             gateway.scripted[("GET", "/api/status")] = [REFUSED]
             # No stream: only the request is refused here.
-            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=())
+            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=(), timing=TransportTiming())
             try:
                 failures = transport.failures()
                 assert (await soon(transport.get_status())).version == "1.0.0"
@@ -232,7 +232,7 @@ def test_a_request_that_may_have_an_effect_is_made_again_too_for_it_was_refused_
         async with GatewayServer() as gateway:
             gateway.answers["/api/tokens/media"] = {"token": "a-media-token"}
             gateway.scripted[("POST", "/api/tokens/media")] = [REFUSED]
-            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=())
+            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=(), timing=TransportTiming())
             try:
                 assert (await soon(transport.get_media_token(ResourceId("res-1")))).token == "a-media-token"
                 asked = gateway.of("POST", "/api/tokens/media")
@@ -250,7 +250,7 @@ def test_a_request_refused_twice_is_refused_and_its_refresher_was_asked_once() -
     async def scenario() -> None:
         async with GatewayServer() as gateway:
             gateway.scripted[("GET", "/api/status")] = [REFUSED, REFUSED]
-            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=())
+            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=(), timing=TransportTiming())
             try:
                 with pytest.raises(TransportError) as refused:
                     await soon(transport.get_status())
@@ -272,7 +272,7 @@ def test_a_request_refused_with_nothing_to_renew_with_is_refused_at_once(gives: 
             gateway.scripted[("GET", "/api/status")] = [REFUSED]
             gateway.answers["/api/status"] = STATUS
             refresher = source.refresh if transport_of == "a refresher that gives nothing" else None
-            transport = HttpTransport(gateway.origin, token=source.token, refresher=refresher, channels=())
+            transport = HttpTransport(gateway.origin, token=source.token, refresher=refresher, channels=(), timing=TransportTiming())
             try:
                 with pytest.raises(TransportError) as refused:
                     await soon(transport.get_status())
@@ -294,7 +294,7 @@ def test_a_request_refused_by_the_limit_on_refused_credentials_is_not_made_again
         async with GatewayServer() as gateway:
             gateway.answers["/api/status"] = STATUS
             gateway.scripted[("GET", "/api/status")] = [LIMITED]
-            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=())
+            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=(), timing=TransportTiming())
             try:
                 with pytest.raises(TransportError) as refused:
                     await soon(transport.get_status())
@@ -314,7 +314,7 @@ def test_a_request_that_sends_no_token_asks_nobody_to_renew_one() -> None:
     async def scenario() -> None:
         async with GatewayServer() as gateway:
             gateway.scripted[("GET", "/.well-known/oauth-protected-resource")] = [REFUSED]
-            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=())
+            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=(), timing=TransportTiming())
             try:
                 with pytest.raises(TransportError):
                     await soon(transport.get_protected_resource_metadata())
@@ -336,7 +336,9 @@ def test_an_emit_whose_token_is_refused_is_sent_again_at_once_with_the_token_its
     async def scenario() -> None:
         async with GatewayServer() as gateway:
             gateway.scripted[("POST", "/bus/emit")] = [refusal]
-            async with HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=("beckon:focus",)) as transport:
+            async with HttpTransport(
+                gateway.origin, token=source.token, refresher=source.refresh, channels=("beckon:focus",), timing=TransportTiming()
+            ) as transport:
                 await state_is(transport, "open")
                 failures = transport.failures()
                 assert await soon(transport.emit("beckon:focus", {"resourceId": "res-1"})) == 1
@@ -386,7 +388,7 @@ def test_an_upload_refused_is_sent_again_whole_and_its_progress_is_reported_once
     async def scenario() -> None:
         async with GatewayServer() as gateway:
             gateway.scripted[("POST", "/resources")] = [REFUSED]
-            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=())
+            transport = HttpTransport(gateway.origin, token=source.token, refresher=source.refresh, channels=(), timing=TransportTiming())
             try:
                 upload = transport.content.put_binary(
                     PutBinaryRequest(name="a.bin", file=data, format="application/octet-stream", storage_uri="file://a.bin")

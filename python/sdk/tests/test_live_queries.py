@@ -44,7 +44,7 @@ from xynolog.storage_keys import cache_key, last_event_id_key, person_key
 from xynolog.stored import KEPT_QUERIES, KeptQuery
 from xynolog.testing import DropReply, FaultyTransport, SharedStorage, StubGateway, create_test_client, refuse_unscripted_operation
 from xynolog.testing.liveness import LivenessScenario, LivenessSpec, assert_liveness_axioms
-from xynolog.timing import INVALIDATION_WINDOW_MS, SAVE_DEBOUNCE_MS
+from xynolog.timing import SAVE_DEBOUNCE_MS
 from xynolog.types import CacheState, CacheStateFailed, CacheStatePending, CacheStateReady, EnginesWithLimits
 
 type Client = XynologClient[FaultyTransport]
@@ -59,7 +59,7 @@ def world(persistence: CachePersistence | None = None, *, answered: bool = True)
     """A client over doubles that answer every read a live query makes, or, when it is not `answered`, that answer none: the test does."""
     transport = FaultyTransport(channels=BRIDGED_CHANNELS, make_response=knowing) if answered else silent()
     content = knowing_content() if answered else SilentContent()
-    client: Client = XynologClient(transport, content, StubGateway(), persistence=persistence)
+    client: Client = XynologClient(transport, content, StubGateway(), persistence=persistence, timing=ClientTiming())
     return client, transport
 
 
@@ -446,7 +446,7 @@ def test_a_client_is_not_settled_while_its_refresher_owes_a_refetch() -> None:
             assert not settled()
 
             # The window closes, and what it owed is asked for and kept.
-            await pass_time(INVALIDATION_WINDOW_MS / 1000, step=0.01)
+            await pass_time(ClientTiming().invalidation_window_ms / 1000, step=0.01)
             await saved()
             assert asked() == 3
             assert settled()
@@ -467,7 +467,7 @@ def test_a_close_keeps_the_place_only_when_nothing_was_in_flight_or_owed_as_it_b
         """A client whose kept caches carry its stream's places."""
         places = CoupledBookmarks(storage, places_key)
         persistence = CachePersistence(storage=places.storage, kb_id="kb", person_key=ALICE)
-        client: Client = XynologClient(transport, knowing_content(), StubGateway(), persistence=persistence)
+        client: Client = XynologClient(transport, knowing_content(), StubGateway(), persistence=persistence, timing=ClientTiming())
         places.couple_to(client)
         return client, places
 

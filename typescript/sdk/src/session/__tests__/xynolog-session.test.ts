@@ -48,11 +48,11 @@ import {
   userId,
   ERRORS_KEPT_FOR_FIRST_READER_COUNT,
   MAX_RECONNECT_MS,
-  RECONNECT_MS,
   REFRESH_RETRY,
   SignInError,
   type AccessToken,
   type TransportError,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import {
   SESSION_PREFIX_RE,
@@ -108,6 +108,7 @@ function newSession(overrides?: Partial<XynologSessionConfig>): XynologSession {
     refresh,
     validate,
     ...overrides,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
   });
 }
 
@@ -400,7 +401,10 @@ describe('XynologSession — refresh', () => {
     vi.useFakeTimers();
     try {
       const waits = Array.from({ length: 6 }, (_, n) =>
-        Math.min(RECONNECT_MS * 2 ** n, MAX_RECONNECT_MS),
+        Math.min(
+          DEFAULT_TRANSPORT_TIMING.reconnectMs * 2 ** n,
+          MAX_RECONNECT_MS,
+        ),
       );
       seedStoredSession(storage, KB.id, freshJwt(), 'refresh-tok');
       const renewed = freshJwt();
@@ -470,7 +474,9 @@ describe('XynologSession — refresh', () => {
       await expect(
         session.refresh(session.token$.getValue()),
       ).resolves.toBeNull();
-      await vi.advanceTimersByTimeAsync((RECONNECT_MS * 6) / 5);
+      await vi.advanceTimersByTimeAsync(
+        (DEFAULT_TRANSPORT_TIMING.reconnectMs * 6) / 5,
+      );
       expect(refresh).toHaveBeenCalledTimes(2);
       expect(getStoredSession(storage, KB.id)).toBeNull();
       expect(onAuthFailed).toHaveBeenCalledWith('expired');
@@ -880,7 +886,9 @@ describe('XynologSession — a kept sign-in that cannot be read when the session
       // Readable again, and still kept: the renewal on the backoff is made.
       kept.unreadable = false;
       expect(kept.held()).not.toBeNull();
-      await vi.advanceTimersByTimeAsync((RECONNECT_MS * 6) / 5);
+      await vi.advanceTimersByTimeAsync(
+        (DEFAULT_TRANSPORT_TIMING.reconnectMs * 6) / 5,
+      );
       expect(refresh).toHaveBeenCalledTimes(2);
       expect(session.token$.getValue()).toBe(renewed);
 
@@ -911,7 +919,9 @@ describe('XynologSession — a kept sign-in that cannot be read when the session
       expect(session.token$.getValue()).toBeNull();
 
       // Past the latest the renewal on the backoff falls due, and short of the earliest a second can.
-      await vi.advanceTimersByTimeAsync((RECONNECT_MS * 6) / 5);
+      await vi.advanceTimersByTimeAsync(
+        (DEFAULT_TRANSPORT_TIMING.reconnectMs * 6) / 5,
+      );
       expect(refresh).toHaveBeenCalledTimes(2);
       expect(said.map((error) => error.code)).toEqual([
         'session.auth-failed',
@@ -921,7 +931,9 @@ describe('XynologSession — a kept sign-in that cannot be read when the session
       // Readable again, and still kept: the next renewal on the backoff, its step doubled, is made.
       kept.unreadable = false;
       expect(kept.held()).not.toBeNull();
-      await vi.advanceTimersByTimeAsync(2 * RECONNECT_MS);
+      await vi.advanceTimersByTimeAsync(
+        2 * DEFAULT_TRANSPORT_TIMING.reconnectMs,
+      );
       expect(refresh).toHaveBeenCalledTimes(3);
       expect(session.token$.getValue()).toBe(renewed);
       expect(onAuthFailed).not.toHaveBeenCalled();
@@ -965,7 +977,7 @@ describe('XynologSession — every renewal is handed the token it renews', () =>
         kept,
         refresh: (holding) => {
           handed.push(holding);
-          return renewKept(kept, holding, issuer);
+          return renewKept(kept, holding, DEFAULT_TRANSPORT_TIMING, issuer);
         },
       });
       await session.ready;
@@ -981,7 +993,9 @@ describe('XynologSession — every renewal is handed the token it renews', () =>
       // The issuer answers again. Past the latest the renewal on the backoff falls due:
       // it is handed the token the gateway refused, and a grant is made for it.
       reachable = true;
-      await vi.advanceTimersByTimeAsync((RECONNECT_MS * 6) / 5);
+      await vi.advanceTimersByTimeAsync(
+        (DEFAULT_TRANSPORT_TIMING.reconnectMs * 6) / 5,
+      );
       expect(handed).toEqual([refused, refused]);
       expect(issuer).toHaveBeenCalledTimes(REFRESH_RETRY.attempts + 1);
       expect(session.token$.getValue()).toBe(renewed);

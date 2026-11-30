@@ -32,12 +32,13 @@ public static partial class RedirectSignIn
     public static string CodeChallenge(string verifier) => Base64Url(SHA256.HashData(Encoding.UTF8.GetBytes(verifier)));
 
     /// <summary>Discovers the target's issuer, keeps the pending sign-in in storage, and returns the address to send the
-    /// person to.</summary>
+    /// person to. Each request to the issuer keeps <paramref name="timing"/>.</summary>
     public static async Task<string> BeginAuthorizationAsync(BeginAuthorizationOptions options, ISessionStorage storage,
-        HttpClient? httpClient = null, TimeProvider? timeProvider = null, Random? random = null, CancellationToken cancellation = default)
+        TransportTiming timing, HttpClient? httpClient = null, TimeProvider? timeProvider = null, Random? random = null,
+        CancellationToken cancellation = default)
     {
         RequireHttpAddress(options.RedirectUri);
-        using var issuer = new SignIn.Issuer(httpClient, timeProvider, random);
+        using var issuer = new SignIn.Issuer(timing, httpClient, timeProvider, random);
         var found = await issuer.DiscoverAsync(options.Target, cancellation).ConfigureAwait(Spawning.Captures);
         var record = new PendingAuthorization
         {
@@ -72,10 +73,10 @@ public static partial class RedirectSignIn
     }
 
     /// <summary>Takes the pending sign-in from storage, checks the issuer's response at the callback address against it,
-    /// and exchanges its code for the session's tokens.</summary>
+    /// and exchanges its code for the session's tokens, the exchange keeping <paramref name="timing"/>.</summary>
     public static async Task<(PendingAuthorization Pending, StoredSession Session)> CompleteAuthorizationAsync(
-        string callbackUrl, ISessionStorage storage, HttpClient? httpClient = null, TimeProvider? timeProvider = null, Random? random = null,
-        CancellationToken cancellation = default)
+        string callbackUrl, ISessionStorage storage, TransportTiming timing, HttpClient? httpClient = null,
+        TimeProvider? timeProvider = null, Random? random = null, CancellationToken cancellation = default)
     {
         cancellation.ThrowIfCancellationRequested();
         string? stored = null;
@@ -94,7 +95,7 @@ public static partial class RedirectSignIn
         if (One("code") is not { Length: > 0 } code) throw Refused(SignInErrorCode.Exchange, "The response has no authorization code.");
         RequireHttpAddress(record.Issuer.Token);
 
-        using var issuer = new SignIn.Issuer(httpClient, timeProvider, random);
+        using var issuer = new SignIn.Issuer(timing, httpClient, timeProvider, random);
         var answer = await issuer.AnswerAsync(record.Issuer.Token, new Dictionary<string, string>
         {
             ["grant_type"] = "authorization_code",
@@ -117,18 +118,20 @@ public static partial class RedirectSignIn
     }
 
     /// <summary>Asks the knowledge base, with a new access token, to describe itself, giving its DID and
-    /// description.</summary>
+    /// description. The client it asks with keeps <paramref name="clientTiming"/>, and its transport
+    /// <paramref name="transportTiming"/>.</summary>
     /// <exception cref="IdentityUnverifiableError">The knowledge base could not be reached or did not report who it
     /// is.</exception>
     public static async Task<ConnectionIdentity> DescribeConnectionAsync(HttpEndpoint target, string access,
-        HttpClient? httpClient = null, TimeProvider? timeProvider = null, Random? random = null, CancellationToken cancellation = default)
+        ClientTiming clientTiming, TransportTiming transportTiming, HttpClient? httpClient = null, TimeProvider? timeProvider = null,
+        Random? random = null, CancellationToken cancellation = default)
     {
         KbDescription description;
         try
         {
             using var client = new XynologClient(new HttpTransport(Gateway.Origin(target), access,
-                BusRegistry.ReplyChannelsFor(BusOperations.BrowseKbRequested.Request.Name), httpClient: httpClient,
-                timeProvider: timeProvider, random: random));
+                BusRegistry.ReplyChannelsFor(BusOperations.BrowseKbRequested.Request.Name), transportTiming, httpClient: httpClient,
+                timeProvider: timeProvider, random: random), clientTiming);
             description = await client.Browse.KbAsync(cancellation).ConfigureAwait(Spawning.Captures);
         }
         catch (Exception error) when (error is XynologError or JsonException)

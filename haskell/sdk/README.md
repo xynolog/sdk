@@ -245,8 +245,10 @@ actions. `Client.fromHttp` also takes the client's timing.
 `Xynolog.Timing.Settings` holds the two records of what you may set,
 `ClientTiming` and `TransportTiming`, with the protocol's values of them
 (`protocolClientTiming`, `protocolTransportTiming`); its `withOverrides` applies
-a JSON object to one record and refuses a name the record does not hold. Every
-other timing is a constant of `Xynolog.Timing`. Use
+a JSON object to one record and refuses a name the record does not hold. A
+record is a required argument wherever a request it bounds is made, and the
+library builds none of its own: the default records are the one place those
+rows' values are held. Every other timing is a constant of `Xynolog.Timing`. Use
 `Xynolog.Channels.globalChannels` for a full client. All these choices are
 explicit. `Client.fromHttp` builds the bus, content and gateway adapters with
 the same clock and ID source. Keep the client scoped:
@@ -264,7 +266,8 @@ withConnection options timing = bracket (fromHttp options timing Nothing) dispos
 ```
 
 `Client.newClient` also accepts independently supplied bus/content adapters and
-an optional gateway. Each client constructs and bridges its own local bus.
+an optional gateway, with the client's timing and the timing its transport was
+made with. Each client constructs and bridges its own local bus.
 Disposal stops refresh and cache work, closes transport and content operations,
 and completes the local bus. `Client.wire` is its typed wire bus; the namespace
 getters include `Client.browse`, `Client.gather` and `Client.match`.
@@ -525,7 +528,9 @@ transient and unclassified failures retry while the record has budget left.
 channels to subscribe to for claiming and committing. They are generated from
 the existing SDK's worker channel declarations and the typed bus descriptors.
 
-`Xynolog.Worker` claims one job at a time. `newClaims` is lazy: the first
+`Xynolog.Worker` claims one job at a time. `newClaims` takes the transport,
+the bus options and the `ClientTiming` of the bus it makes; `Job.claim` passes
+its client's. It is lazy: the first
 `next` starts claiming, and the worker claims again after settlement, a
 matching announcement while idle, or a stream reopening. Bracket it with
 `stop` so a job still held when the worker stops is failed for retry before
@@ -711,9 +716,11 @@ through `setState`. Its subscription snapshot contains the current resource
 holds and pending correlations. `Xynolog.StateValue` exposes state observations
 without a public setter.
 
-Build a `Xynolog.Bus` with `newBus`, a transport, and `BusOptions`. The options
-supply monotonic time, an interruptible absolute wait, and fresh correlation
-IDs. Each request waits for the stream to open, tracks its reply before sending,
+Build a `Xynolog.Bus` with `newBus`, `BusOptions`, a `ClientTiming` and a
+transport. The options supply monotonic time, an interruptible absolute wait,
+and fresh correlation IDs. `Bus.request` takes its deadline in milliseconds as a
+`Maybe`: `Nothing` waits the bus's `busRequestTimeoutMs`, and every namespace
+of a client asks through the client's wire with `Nothing`. Each request waits for the stream to open, tracks its reply before sending,
 emits once, and ends on a reply, deadline, cancellation, or transport close.
 For example, given a bus and a typed command:
 
@@ -722,13 +729,11 @@ module ProtocolCalls (addEntityType) where
 
 import qualified Xynolog.Bus as Bus
 import qualified Xynolog.Channels as Channels
-import qualified Xynolog.Timing as Timing
 import Xynolog.Types (EmptyBusPayload, FrameAddEntityTypeCommand)
 
 addEntityType :: Bus.Bus -> FrameAddEntityTypeCommand -> IO EmptyBusPayload
 addEntityType wire command =
-  Bus.request wire Channels.FrameAddEntityTypeOperation command
-    Timing.busRequestTimeoutMs
+  Bus.request wire Channels.FrameAddEntityTypeOperation command Nothing
 ```
 
 `Bus.frames` requires `InScope resourceId` for a resource channel and holds that

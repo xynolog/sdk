@@ -51,7 +51,7 @@ public class JobNamespace internal constructor(private val links: Links) {
      * `job:queued` and `job:cancel-requested`, and, for a worker that commits,
      * the replies of `mark:commit` and `browse:annotation-requested`.
      */
-    public fun claim(options: ClaimOptions): Claims = Claims(links.transport, options, links.scope, links.clock)
+    public fun claim(options: ClaimOptions): Claims = Claims(links.transport, links.wire, options, links.scope, links.clock)
 
     /** A job's status, asked for now. */
     public suspend fun status(jobId: JobId): JobStatusResponse = links.request(Operations.JOB_STATUS_REQUESTED, JobStatusRequest(jobId = jobId)).response

@@ -241,8 +241,19 @@ let typing_rows ~key type_ = function
 
 (* Timings *)
 
+let timing_value (entry : Timing.Table.entry) =
+  match entry.value with
+  | Duration n | Count n -> S.Int n
+  | Budget { attempts; initial_delay_ms; max_delay_ms } ->
+      labelled (name "RetryBudget")
+        [
+          arg "attempts" (S.Int attempts);
+          arg "initialDelayMs" (S.Int initial_delay_ms);
+          arg "maxDelayMs" (S.Int max_delay_ms);
+        ]
+
 (* A record of what a caller may set: a property per entry, whose default is
-   the entry's constant. *)
+   the table's value. *)
 let timing_record (entries : Timing.Table.t) record =
   let members = Timing.Table.members record entries in
   let type_ (entry : Timing.Table.entry) =
@@ -265,7 +276,7 @@ let timing_record (entries : Timing.Table.t) record =
       S.label = None;
       name = entry.name;
       type_ = type_ entry;
-      default = Some (member (name "Timings") entry.name);
+      default = Some (timing_value entry);
     }
   in
   decl
@@ -295,8 +306,8 @@ let timing_record (entries : Timing.Table.t) record =
              ];
        })
 
-(* Each entry a constant, a retry budget the model of client/RetryBudget.json;
-   then the records of what a caller may set. *)
+(* Each entry no caller sets a constant, a retry budget the model of
+   client/RetryBudget.json; then the records of what a caller may set. *)
 let timings (entries : Timing.Table.t) =
   [
     decl [ "public" ]
@@ -310,18 +321,13 @@ let timings (entries : Timing.Table.t) =
              List.map
                (fun (entry : Timing.Table.entry) ->
                  match entry.value with
-                 | Duration n | Count n ->
+                 | Duration _ | Count _ ->
                      constant [ "public"; "static" ] entry.name
-                       (Some (S.Named "Int")) (S.Int n)
-                 | Budget { attempts; initial_delay_ms; max_delay_ms } ->
+                       (Some (S.Named "Int")) (timing_value entry)
+                 | Budget _ ->
                      constant [ "public"; "static" ] entry.name None
-                       (labelled (name "RetryBudget")
-                          [
-                            arg "attempts" (S.Int attempts);
-                            arg "initialDelayMs" (S.Int initial_delay_ms);
-                            arg "maxDelayMs" (S.Int max_delay_ms);
-                          ]))
-               entries;
+                       (timing_value entry))
+               (Timing.Table.fixed entries);
          });
   ]
   @ List.map (timing_record entries) Timing.Table.records

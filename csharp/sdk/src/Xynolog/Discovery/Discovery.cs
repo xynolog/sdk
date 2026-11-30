@@ -22,7 +22,6 @@ public static partial class LauncherDiscovery
 {
     /// <summary>How long <see cref="SubscribeDiscovery"/> waits between reads unless told otherwise.</summary>
     public static readonly TimeSpan DiscoveryInterval = TimeSpan.FromMilliseconds(Timings.DiscoveryIntervalMs);
-    private static readonly TimeSpan RequestDeadline = TimeSpan.FromMilliseconds(Timings.HttpRequestTimeoutMs);
     private static readonly long Version = JsonSerializer.Deserialize<JsonElement>(ProtocolTables.Discovery)
         .GetProperty("properties").GetProperty("version").GetProperty("enum").EnumerateArray().Single().GetInt64();
     private static readonly HttpClient SharedHttp = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
@@ -70,9 +69,13 @@ public static partial class LauncherDiscovery
     public static DiscoveryTransport TextDiscovery(Func<CancellationToken, Task<string>> readText) => new TextReader(readText);
 
     /// <summary>Reads discovery documents from a URL, asking with the last document's entity tag so an unchanged one reads
-    /// as <see cref="DiscoveryRead.DiscoveryUnchanged"/>.</summary>
-    public static DiscoveryTransport HttpDiscovery(string url, HttpClient? httpClient = null, TimeProvider? timeProvider = null) =>
-        new HttpReader(url, httpClient ?? SharedHttp, timeProvider ?? TimeProvider.System);
+    /// as <see cref="DiscoveryRead.DiscoveryUnchanged"/>. Each read has <paramref name="timing"/>'s
+    /// httpRequestTimeoutMs.</summary>
+    public static DiscoveryTransport HttpDiscovery(string url, TransportTiming timing, HttpClient? httpClient = null, TimeProvider? timeProvider = null)
+    {
+        ArgumentNullException.ThrowIfNull(timing);
+        return new HttpReader(url, TimeSpan.FromMilliseconds(timing.HttpRequestTimeoutMs), httpClient ?? SharedHttp, timeProvider ?? TimeProvider.System);
+    }
 
     /// <summary>Reads the document on an interval and yields each change, the first read's state among them.</summary>
     public static async IAsyncEnumerable<DiscoveryDiff> SubscribeDiscovery(DiscoveryTransport transport, TimeSpan? interval = null,
@@ -135,7 +138,7 @@ public static partial class LauncherDiscovery
         }
     }
 
-    private sealed class HttpReader(string url, HttpClient http, TimeProvider clock) : DiscoveryTransport
+    private sealed class HttpReader(string url, TimeSpan requestDeadline, HttpClient http, TimeProvider clock) : DiscoveryTransport
     {
         private readonly SemaphoreSlim turn = new(1, 1);
         private EntityTagHeaderValue? tag;
@@ -147,7 +150,7 @@ public static partial class LauncherDiscovery
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 if (tag is not null) request.Headers.IfNoneMatch.Add(tag);
-                using var deadline = new CancellationTokenSource(RequestDeadline, clock);
+                using var deadline = new CancellationTokenSource(requestDeadline, clock);
                 using var waiting = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellation);
                 using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, waiting.Token).ConfigureAwait(Spawning.Captures);
                 if (response.StatusCode == HttpStatusCode.NotModified && tag is not null) return new DiscoveryRead.DiscoveryUnchanged(new DiscoveryUnchanged());

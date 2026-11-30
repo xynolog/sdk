@@ -14,14 +14,15 @@ import (
 	"strings"
 	"sync"
 
+	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
-	"github.com/xynolog/sdk/go/internal/timing"
 )
 
 type httpDiscovery struct {
-	url  string
-	http *http.Client
-	mu   sync.Mutex
+	url    string
+	http   *http.Client
+	timing xynolog.TransportTiming
+	mu     sync.Mutex
 	// etag is the tag of the last document that read as managed; "" when
 	// that document had none, or none has.
 	etag string
@@ -30,12 +31,12 @@ type httpDiscovery struct {
 func (h *httpDiscovery) Read(ctx context.Context) (api.DiscoveryRead, error) {
 	// With a deadline: a read that is never answered would hold the poll that
 	// awaits it, and every poll after it, for good.
-	deadline := timing.HttpRequestTimeout
+	deadline := h.timing.HttpRequestTimeout
 	asking, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
 	unreadable := func(err error) (api.DiscoveryRead, error) {
 		if errors.Is(asking.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
-			return readOf(absent(api.DiscoveryAbsentReasonUnreadable, fmt.Sprintf("the document was not served within %ds", int64(deadline.Seconds()))))
+			return readOf(absent(api.DiscoveryAbsentReasonUnreadable, fmt.Sprintf("the document was not served within %dms", deadline.Milliseconds())))
 		}
 		return readOf(absent(api.DiscoveryAbsentReasonUnreadable, err.Error()))
 	}
@@ -80,8 +81,11 @@ func (h *httpDiscovery) Read(ctx context.Context) (api.DiscoveryRead, error) {
 }
 
 // HttpDiscovery is a transport that reads the discovery document at url, each
-// read within the timing table's request deadline (httpRequestTimeoutMs,
-// protocol/specs/src/client/timing.json).
-func HttpDiscovery(url string, client *http.Client) DiscoveryTransport {
-	return &httpDiscovery{url: url, http: client}
+// read within timing's HttpRequestTimeout. A zero timing is refused:
+// HttpDiscovery panics.
+func HttpDiscovery(url string, client *http.Client, timing xynolog.TransportTiming) DiscoveryTransport {
+	if err := timing.Refused(); err != nil {
+		panic(err)
+	}
+	return &httpDiscovery{url: url, http: client, timing: timing}
 }

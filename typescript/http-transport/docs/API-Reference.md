@@ -18,7 +18,7 @@ Defined, field by field, in [`src/transport/http-transport.ts`](../src/transport
 - **`loadLastEventIds`** and **`saveLastEventId`** let a client resume its stream where its last life stopped.
 - **`logger`** receives what the transport logs: see [Logging](./LOGGING.md).
 - **`fetch`** is what every request is sent with: the stream's connects, the emits, the plain operations and the content transport's requests, but a browser page's upload with progress or a `signal`, which goes through `XMLHttpRequest`. Absent, the runtime's own. The certificates trusted and the proxy are the fetch's: see [The fetch it sends with](../README.md#the-fetch-it-sends-with).
-- **`timing`** is what of the transport's timing differs from `DEFAULT_TRANSPORT_TIMING`: any members of `TransportTiming`, which `@xynolog/core` exports, each the entry of [`protocol/specs/src/client/timing.json`](https://github.com/xynolog/protocol/blob/main/specs/src/client/timing.json) of its name. A member left out has the table's value.
+- **`timing`** is the transport's `TransportTiming`, which `@xynolog/core` exports, required: every member is the entry of [`protocol/specs/src/client/timing.json`](https://github.com/xynolog/protocol/blob/main/specs/src/client/timing.json) of its name, and `DEFAULT_TRANSPORT_TIMING` holds the table's values. A caller that changes one member spreads that record and names the member.
   - **`httpRequestTimeoutMs`** bounds a plain request, and the read of any refusal's body, the stream's among them: a body not read by then is a refusal with none of the gateway's words. One is made a second time at most once, after `REQUEST_RETRY_PAUSE_MS`, when `RETRY_RULES.transport` approves its status, its method and whether it carries an `Idempotency-Key`, with or without a `tokenRefresher`.
   - **`streamOpenTimeoutMs`** bounds the wait for the gateway to answer the request that opens the stream: its status and headers. An open unanswered by then has failed, and the stream is opened again on the backoff, as after any open that failed. An open the gateway refuses has its body read within `httpRequestTimeoutMs`. An open stream that carries nothing for a while has not failed.
   - **`emitRetry`**, **`reconnectMs`**, **`lingerMs`**, **`lazyRemoveMs`** and **`seenEventIdsCount`** are the retry budget of an emit and the stream's own waits and memory.
@@ -55,15 +55,29 @@ The intended consumption pattern is to import `XynologClient` from `@xynolog/sdk
 
 ```typescript
 import { XynologClient, HttpTransport, HttpContentTransport } from '@xynolog/sdk';
-import { BRIDGED_CHANNELS, baseUrl, accessToken, type AccessToken } from '@xynolog/core';
+import {
+  BRIDGED_CHANNELS,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
+  baseUrl,
+  accessToken,
+  type AccessToken,
+} from '@xynolog/core';
 import { BehaviorSubject } from 'rxjs';
 
 const token$ = new BehaviorSubject<AccessToken | null>(accessToken('...'));
-const transport = new HttpTransport({ baseUrl: baseUrl('https://kb.example.com'), channels: BRIDGED_CHANNELS, token$ });
+const transport = new HttpTransport({
+  baseUrl: baseUrl('https://kb.example.com'),
+  channels: BRIDGED_CHANNELS,
+  timing: DEFAULT_TRANSPORT_TIMING,
+  token$,
+});
 // HttpTransport implements both ITransport and IGatewayOperations; passing it
 // third enables the `auth` / `system` namespaces. Omit the third argument and
 // `client.auth` / `client.system` are `undefined`.
-const client = new XynologClient(transport, new HttpContentTransport(transport), transport);
+const client = new XynologClient(transport, new HttpContentTransport(transport), transport, {
+  timing: DEFAULT_CLIENT_TIMING,
+});
 ```
 
 The MCP server imports from `@xynolog/http-transport` itself, because it builds this stack by hand, with its own token source.
