@@ -24,7 +24,7 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::UPLOAD_RESOURCE;
 use xynolog::timing::REQUEST_RETRY_PAUSE;
-use xynolog::transport::{BoxFuture, ContentTransport, Transport, Upload};
+use xynolog::transport::{BoxFuture, ContentTransport, Failures, Transport, Upload};
 use xynolog::types::{
     ByteSource, ByteStream, CreateResourceResponse, PutBinaryRequest, UploadProgress,
     UploadProgressFinished, UploadProgressProgress, UploadProgressStarted,
@@ -659,6 +659,27 @@ async fn reported(
     (reports, upload.await)
 }
 
+/// Reads `failures` until the upload's own, `failed`, is told. The scripted
+/// gateway serves no event stream, so the transport's failures to connect
+/// to it are told beside an upload's, in either order; any other fails the
+/// test.
+async fn told_its_failure(failures: &mut Failures, failed: &TransportError) {
+    loop {
+        let told = tokio::time::timeout(Duration::from_secs(5), failures.next())
+            .await
+            .expect("the failure is reported")
+            .expect("a failure")
+            .expect("not lagged");
+        if told == *failed {
+            return;
+        }
+        assert!(
+            told.message.starts_with("SSE connect failed"),
+            "told another failure: {told:?}"
+        );
+    }
+}
+
 /// A source whose read fails ends the upload as its own failure: `error`,
 /// saying the source failed, its cause the source's, reported on the error
 /// stream, never sent again, and the opening released.
@@ -693,12 +714,7 @@ async fn an_upload_whose_source_fails_to_read_ends_with_the_sources_failure_and_
         std::error::Error::source(&failed).map(ToString::to_string),
         Some("the disk failed".to_owned())
     );
-    let reported = tokio::time::timeout(Duration::from_secs(5), failures.next())
-        .await
-        .expect("the failure is reported")
-        .expect("a failure")
-        .expect("not lagged");
-    assert_eq!(reported, failed);
+    told_its_failure(&mut failures, &failed).await;
     assert_eq!(openings.all_released().await, 1, "it is not sent again");
     assert!(gateway.arrived().is_empty(), "no upload arrived whole");
 }
@@ -932,12 +948,7 @@ async fn a_held_file_that_cannot_be_opened_fails_as_error_with_its_cause_and_not
         .expect("its cause is the file's error");
     assert_eq!(cause.kind(), std::io::ErrorKind::NotFound);
     assert!(std::error::Error::source(&failed).is_some_and(|source| source.is::<std::io::Error>()));
-    let reported = tokio::time::timeout(Duration::from_secs(5), failures.next())
-        .await
-        .expect("the failure is reported")
-        .expect("a failure")
-        .expect("not lagged");
-    assert_eq!(reported, failed);
+    told_its_failure(&mut failures, &failed).await;
     assert!(reports.is_empty(), "an upload never sent reports nothing");
     tokio::time::sleep(REQUEST_RETRY_PAUSE * 3).await;
     assert_eq!(gateway.began(), 0, "nothing is sent");
