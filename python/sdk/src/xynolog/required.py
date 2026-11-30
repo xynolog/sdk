@@ -18,17 +18,19 @@ configuration, a request it answers) reads it here, and asks `bounds_of` the
 sizes and bounds the table states of a member rather than restating them.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Final, Literal, TypeAliasType, final
+from types import MappingProxyType
+from typing import Final, Literal, TypeAliasType, final, get_args, get_origin
 
 from pydantic import BaseModel, Field, JsonValue, TypeAdapter, ValidationError
 
+from xynolog._identifier import Identifier
 from xynolog._required_table import SCHEMAS
 from xynolog.model import Empty, Response, WireModel
 from xynolog.types import Fault
 
-__all__ = ["UNDECODED", "Bounds", "as_read", "bounds_of", "fault_of", "read_as", "said", "within"]
+__all__ = ["UNDECODED", "Bounds", "as_read", "bounds_of", "fault_of", "read_as", "reader_of", "said", "within"]
 
 type _Kind = Literal["object", "array", "string", "integer", "number", "boolean", "null"]
 
@@ -114,14 +116,31 @@ UNDECODED: Final = Fault(member="", reason="malformed")
 """The fault of a value its decoder refuses that has no fault the table states: the value itself is malformed."""
 
 
+_PRIMITIVE_KINDS: Final[Mapping[object, _Kind]] = MappingProxyType({str: "string", bool: "boolean", int: "integer", float: "number"})
+"""The kind of JSON value each primitive is read from."""
+
+
 def _shape_of(declared: object) -> _Shape:
-    """What a value of `declared` must be: a shape of the protocol, a union of them, `Response` of one, or `Empty`."""
+    """What a value of `declared` must be.
+
+    A shape of the protocol, a union of them or a kind of id is its component
+    schema; an alias that names none is what it stands for. `Response` of one,
+    `Empty`, a list of one, and a text, a number or a boolean, which is only
+    that, are each what they say. Anything else is no shape of the protocol.
+    """
     if declared is Empty:
         return _Shape(kinds=("object",))
     if isinstance(declared, type) and issubclass(declared, Response):
         (answered,) = declared.__pydantic_generic_metadata__["args"]
         return _Shape(kinds=("object",), required=("response",), members={"response": _shape_of(answered)})
-    if not ((isinstance(declared, type) and issubclass(declared, WireModel)) or isinstance(declared, TypeAliasType)):
+    if get_origin(declared) is list:
+        (item,) = get_args(declared)
+        return _Shape(kinds=("array",), items=_shape_of(item))
+    if declared in _PRIMITIVE_KINDS:
+        return _Shape(kinds=(_PRIMITIVE_KINDS[declared],))
+    if isinstance(declared, TypeAliasType) and declared.__name__ not in _SCHEMAS:
+        return _shape_of(declared.__value__)
+    if not ((isinstance(declared, type) and issubclass(declared, WireModel | Identifier)) or isinstance(declared, TypeAliasType)):
         raise TypeError(f"{declared!r} is no shape of the protocol")
     if declared.__name__ not in _SCHEMAS:
         raise TypeError(f"{declared.__name__} is no component schema of the spec")
@@ -354,10 +373,20 @@ def as_read(declared: object, value: JsonValue) -> JsonValue | Fault:
 
     What is read is `value` without each member it reads as absent: what a
     reader decodes. `declared` is a shape of the protocol or a union of
-    them, by the name `xynolog.types` gives it, `Response` of one, or
-    `Empty`.
+    them, by the name `xynolog.types` gives it, a kind of id, an alias of
+    one, `Response` of one, `Empty`, a list of one, or a text, a number or a
+    boolean.
     """
-    return _read_at(_shape_of(declared), value, "")
+    return reader_of(declared)(value)
+
+
+def reader_of(declared: object) -> Callable[[JsonValue], JsonValue | Fault]:
+    """`as_read` of a `declared`, for what reads many.
+
+    Its shape is found once, and a `declared` that is no shape of the protocol is refused here.
+    """
+    shape = _shape_of(declared)
+    return lambda value: _read_at(shape, value, "")
 
 
 def fault_of(declared: object, value: JsonValue) -> Fault | None:
