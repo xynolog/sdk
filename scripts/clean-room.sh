@@ -157,9 +157,9 @@ case "$LANGUAGE" in
     # repository's tests build with the lowest, cabal.project's with-compiler,
     # which tested-with must name. cabal haddock builds every dependency with
     # its documentation, as a unit apart from one built without, so the build
-    # builds them with it too, and each is built once. The package's modules
-    # compile four at a time, which halves their build, and no store
-    # holds the package itself: its tarball is a local package, built afresh.
+    # builds them with it too, and each is built once. Cabal installs the
+    # tarball into the store too; it is removed from the store once built, so
+    # the store keeps only dependencies and no run reuses the package itself.
     tested="$(field haskell/sdk/xynolog.cabal '^tested-with: (GHC == .*)$')"
     compiler="$(field haskell/sdk/cabal.project '^with-compiler: ghc-([0-9.]+)$')"
     versions="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<< "$tested" | sort -V)"
@@ -167,13 +167,13 @@ case "$LANGUAGE" in
     in_clean_room "haskell:$(tail -n 1 <<< "$versions")" '
       cabal update >/dev/null
       mkdir app && cd app && cp /consumer/consumer.cabal /consumer/Main.hs .
-      printf "packages: . /bundle/xynolog-%s.tar.gz\npackage xynolog\n  ghc-options: -j4\n" "$VERSION" > cabal.project
+      printf "packages: . /bundle/xynolog-%s.tar.gz\n" "$VERSION" > cabal.project
       cabal --store-dir=/store build --enable-documentation --jobs exe:consumer
       cabal --store-dir=/store haddock --jobs xynolog
-      if compgen -G "/store/ghc-*/xynolog-*" >/dev/null; then
-        echo "clean-room.sh: the store holds xynolog, which the clean room must build" >&2
-        exit 1
-      fi' --volume "$STORE:/store"
+      for db in /store/ghc-*/package.db; do
+        rm -rf "$(dirname "$db")"/xynolog-* "$db"/xynolog-*.conf
+        ghc-pkg --package-db="$db" recache
+      done' --volume "$STORE:/store"
     ;;
   ocaml)
     # The source archive as opam-repository's CI installs it: a repository of
