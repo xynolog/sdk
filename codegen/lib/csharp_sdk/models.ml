@@ -6,7 +6,11 @@
    schema states in place is a model of its own, named as [Typing] names it.
    Every schema the models are made from, those made in place too, is what
    the SDK validates a value against (WireSchemas), read at the place
-   [Typing] reads its shape.
+   [Typing] reads its shape. A model of a schema of no wire form
+   ([Typing.has_wire_form]) is no model System.Text.Json reads or writes: it
+   names no converter, and is no WireSchemas schema. The SDK's own error is
+   System.Exception, and a read-once stream System.IO.Stream: C# exports no
+   alias, so a schema of a stream is the stream.
 
    A schema that states an allOf is validated as what its validated parts
    merge to ([Normalize]). An object's properties are in order of name. One
@@ -81,6 +85,7 @@ let member_of i v =
 
 type state = {
   find : string -> T.declaration;
+  typings : T.t;  (** Every typing the models are made of, as one. *)
   validated : (string, Schema.t) Hashtbl.t;
       (** Each model's schema, as the SDK validates a value against it. *)
   mutable order : string list;  (** The models' names, last first. *)
@@ -90,7 +95,33 @@ type state = {
   ids : Decode.ids;  (** Each schema's [$id]: what a reference names. *)
   written : (string, C.decl list) Hashtbl.t;
   inlined : (string, string) Hashtbl.t;  (** [owner.property] → model. *)
+  wired : (string, bool) Hashtbl.t;
+      (** Whether each model has a wire form ([Typing.has_wire_form]): a model
+          made in place has none where the model it is made in has none. *)
+  mutable within : bool;
+      (** Whether the model being declared has a wire form. *)
 }
+
+let stream = C.T "global::System.IO.Stream"
+let sdk_error = C.T "global::System.Exception"
+
+(* Whether the model [name], of [ty], has a wire form; [in_place] where it is
+   made within the model being declared. *)
+let wire state ~in_place name ty =
+  match Hashtbl.find_opt state.wired name with
+  | Some wired -> wired
+  | None ->
+      let wired =
+        ((not in_place) || state.within) && T.has_wire_form state.typings ty
+      in
+      Hashtbl.replace state.wired name wired;
+      wired
+
+(* [declare] with [wired] the wire form of what it declares within. *)
+let within state wired declare =
+  let holder = state.within in
+  state.within <- wired;
+  Fun.protect ~finally:(fun () -> state.within <- holder) declare
 
 let define state name validated =
   if Hashtbl.mem state.validated name then
@@ -114,6 +145,7 @@ let referenced state (r : Decode.reference) =
 let rec plain state (form : T.form) =
   match form with
   | T.Alias (T.Named name) -> plain state (state.find name).form
+  | T.Alias T.Stream -> Some stream
   | T.Alias (T.Scalar (T.Text { binary = true; _ })) ->
       Some (C.Array (T "byte"))
   | T.Alias (T.Scalar (T.Text _ | T.Code _)) | T.Identifier _ ->
@@ -151,6 +183,7 @@ let rec named state name =
 
 and declare_named state name =
   let d = state.find name in
+  let wired = wire state ~in_place:false name (T.Named name) in
   match d.form with
   | T.Identifier _ -> C.T ("global::Xynolog.Identifiers." ^ name)
   (* C# has no alias a library exports: a map or a list of its own is the
@@ -167,8 +200,9 @@ and declare_named state name =
           if not (Hashtbl.mem state.written name) then (
             Hashtbl.replace state.written name [];
             Hashtbl.replace state.written name
-              (declare state name ~parameters:d.parameters form d.composition
-                 (validated state name)));
+              (within state wired (fun () ->
+                   declare state name ~wired ~parameters:d.parameters form
+                     d.composition (validated state name))));
           C.T (types ^ name))
 
 (* A dictionary of [owner]'s [property], each of its keys a [key] (text,
@@ -188,9 +222,11 @@ and inline state owner property (i : T.inline) validated =
   if not (Hashtbl.mem state.written i.name) then (
     define state i.name validated;
     Hashtbl.replace state.written i.name [];
+    let wired = wire state ~in_place:true i.name (T.Inline i) in
     Hashtbl.replace state.written i.name
-      (declare state i.name ~parameters:i.parameters i.form i.composition
-         validated));
+      (within state wired (fun () ->
+           declare state i.name ~wired ~parameters:i.parameters i.form
+             i.composition validated)));
   Hashtbl.replace state.inlined (owner ^ "." ^ property) i.name;
   of_parameters (types ^ i.name) i.parameters
 
@@ -201,10 +237,8 @@ and type_of state owner property ((ty : T.ty), validated) =
   | T.Nullable inner -> type_of state owner property (inner, validated)
   | T.Named name -> named state name
   | T.Parameter p -> C.T p.name
-  | T.Sdk_error | T.Stream ->
-      refuse "%s.%s holds %s." owner property
-        "a type parameter, the SDK's own error or a read-once stream, which \
-         this writer does not write"
+  | T.Sdk_error -> sdk_error
+  | T.Stream -> stream
   | T.Inline i -> in_place state owner property i validated
   | T.Scalar (T.Text { binary = true; _ }) -> C.Array (T "byte")
   | T.Scalar (T.Text _ | T.Code _) -> T "string"
@@ -237,11 +271,14 @@ and in_place state owner property (i : T.inline) validated =
       refuse "%s.%s has an unsupported type shape." owner property
 
 (* A model as the record, union or enumeration it is, named to the
-   hand-written converter that reads and writes it, validated as
-   [validated], or what its allOf's validated parts merge to. *)
-and declare state name ~parameters (form : T.form) composition validated =
-  let read_as attribute : C.attribute =
-    { name = "global::Xynolog.Serialization." ^ attribute; args = [] }
+   hand-written converter that reads and writes it where it is [wired],
+   validated as [validated], or what its allOf's validated parts merge to. *)
+and declare state name ~wired ~parameters (form : T.form) composition
+    validated =
+  let read_as attribute : C.attribute list =
+    if wired then
+      [ { name = "global::Xynolog.Serialization." ^ attribute; args = [] } ]
+    else []
   in
   let validated =
     match composition with
@@ -250,19 +287,20 @@ and declare state name ~parameters (form : T.form) composition validated =
   in
   match form with
   | T.Record { members; rest } ->
-      object_ state name ~parameters ~attribute:(read_as "WireObject") members
-        rest validated
+      object_ state name ~wired ~parameters
+        ~attributes:(read_as "WireObject") members rest validated
+  | T.Union u -> union state name ~wired ~parameters u validated
   | _ when parameters <> [] ->
-      refuse "%s: a generic schema other than a record of members." name
+      refuse "%s: a generic schema other than a record or a union." name
   | T.Enum
       { values = [ ((Schema.Int_literal _ | Schema.Bool_literal _) as v) ]; _ }
     ->
       constant name v
-  | T.Enum { values; _ } -> enum name ~attribute:(read_as "WireEnum") values
-  | T.Union u -> union state name u validated
+  | T.Enum { values; _ } ->
+      enum name ~wired ~attributes:(read_as "WireEnum") values
   | T.Empty { rest; _ } ->
-      object_ state name ~parameters:[] ~attribute:(read_as "WireObject") []
-        rest validated
+      object_ state name ~wired ~parameters:[]
+        ~attributes:(read_as "WireObject") [] rest validated
   | T.Map _ | T.Alias _ | T.Identifier _ | T.Json ->
       refuse "%s is not an object schema." name
 
@@ -318,7 +356,7 @@ and constant name (value : Schema.literal) =
       };
   ]
 
-and enum name ~attribute values =
+and enum name ~wired ~attributes values =
   let members =
     List.map
       (function
@@ -334,25 +372,27 @@ and enum name ~attribute values =
   [
     C.Enum
       {
-        attributes = [ attribute ];
+        attributes;
         modifiers = [ Public ];
         name;
         members =
           List.map
             (fun member ->
-              ( [
-                  {
-                    C.name = json "Serialization.JsonStringEnumMemberName";
-                    args = [ Str member ];
-                  };
-                ],
+              ( (if wired then
+                   [
+                     {
+                       C.name = json "Serialization.JsonStringEnumMemberName";
+                       args = [ Str member ];
+                     };
+                   ]
+                 else []),
                 enum_constant member ))
             members;
       };
   ]
 
-and object_ state name ~parameters ~attribute (members : T.member list)
-    (rest : T.rest) validated =
+and object_ state name ~wired ~parameters ~attributes
+    (members : T.member list) (rest : T.rest) validated =
   (* An object whose other members are anything keeps them as JSON; one whose
      other members are of a schema keeps them as that schema's type. *)
   let rest =
@@ -407,8 +447,10 @@ and object_ state name ~parameters ~attribute (members : T.member list)
     List.length (List.sort_uniq String.compare names) <> List.length names
     || (Option.is_some rest && List.mem "AdditionalProperties" names)
   then refuse "%s has colliding C# property names." name;
-  let wire_name f : C.attribute =
-    { name = "global::Xynolog.Serialization.Wire"; args = [ Str f.wire ] }
+  let wire_name f : C.attribute list =
+    if wired then
+      [ { name = "global::Xynolog.Serialization.Wire"; args = [ Str f.wire ] } ]
+    else []
   in
   let members =
     List.concat_map
@@ -418,7 +460,7 @@ and object_ state name ~parameters ~attribute (members : T.member list)
             [
               C.Expression_property
                 {
-                  attributes = [ wire_name f ];
+                  attributes = wire_name f;
                   modifiers = [ Public ];
                   type_ = f.type_;
                   name = f.name;
@@ -429,7 +471,7 @@ and object_ state name ~parameters ~attribute (members : T.member list)
             [
               C.Property
                 {
-                  attributes = [ wire_name f ];
+                  attributes = wire_name f;
                   modifiers =
                     (if f.required then [ Public; Required ] else [ Public ]);
                   type_ =
@@ -470,7 +512,7 @@ and object_ state name ~parameters ~attribute (members : T.member list)
   [
     C.Type
       {
-        attributes = [ attribute ];
+        attributes;
         modifiers = [ Public; Sealed ];
         kind = Record;
         name;
@@ -481,8 +523,10 @@ and object_ state name ~parameters ~attribute (members : T.member list)
       };
   ]
 
-(* A union: a case per member, named by its variant ([Typing]). *)
-and union state name (u : T.union) validated =
+(* A union: a case per member, named by its variant ([Typing]), and, where
+   it is [wired], the signatures its converter reads a value by. A generic
+   union's converter is named its cases unbound. *)
+and union state name ~wired ~parameters (u : T.union) validated =
   (match T.apart_by_pattern_only u with
   | Some (a, b) ->
       refuse
@@ -498,10 +542,15 @@ and union state name (u : T.union) validated =
       u.branches
   in
   let names = List.map fst cases in
+  let case_type case =
+    match parameters with
+    | [] -> C.T (name ^ "." ^ case)
+    | ps -> C.Member_type (C.Unbound (name, List.length ps), case)
+  in
   let attribute : C.attribute =
     {
       name = "global::Xynolog.Serialization.WireUnion";
-      args = List.map (fun case -> C.Typeof (C.T (name ^ "." ^ case))) names;
+      args = List.map (fun case -> C.Typeof (case_type case)) names;
     }
   in
   let serialization = "global::Xynolog.Serialization." in
@@ -562,18 +611,18 @@ and union state name (u : T.union) validated =
   [
     C.Type
       {
-        attributes = [ attribute ];
+        attributes = (if wired then [ attribute ] else []);
         modifiers = [ Public; Closed ];
         kind = Record;
         name;
-        generics = [];
+        generics = type_params parameters;
         params = None;
         base = None;
         body =
           Some
             ( Packed,
-              members
-              :: List.map
+              (if wired then [ members ] else [])
+              @ List.map
                    (fun (case, t) ->
                      C.Nested
                        (Type
@@ -586,7 +635,7 @@ and union state name (u : T.union) validated =
                             params =
                               Some
                                 [ { by = `Value; type_ = t; name = "Value" } ];
-                            base = Some (T name);
+                            base = Some (of_parameters name parameters);
                             body = None;
                           }))
                    cases );
@@ -606,21 +655,28 @@ type t = {
    made from, in order, each validated, and each what a [$ref] to where it
    is read from names; [made] are the bus's payload types beside them. *)
 let make ~ids ~(typings : T.t list) ~roots ~made =
+  let find name =
+    match List.find_opt (fun (t : T.t) -> List.mem name t.names) typings with
+    | Some t -> t.find name
+    | None -> refuse "No component schema names %s." name
+  in
   let state =
     {
-      find =
-        (fun name ->
-          match
-            List.find_opt (fun (t : T.t) -> List.mem name t.names) typings
-          with
-          | Some t -> t.find name
-          | None -> refuse "No component schema names %s." name);
+      find;
+      typings =
+        {
+          (List.hd typings) with
+          names = List.concat_map (fun (t : T.t) -> t.names) typings;
+          find;
+        };
       validated = Hashtbl.create 1024;
       order = [];
       read_from = Hashtbl.create 1024;
       ids;
       written = Hashtbl.create 1024;
       inlined = Hashtbl.create 256;
+      within = true;
+      wired = Hashtbl.create 1024;
     }
   in
   try
@@ -641,7 +697,12 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
             state.written []
           |> List.sort (fun (a, _) (b, _) -> String.compare a b);
         schemas =
-          List.rev_map (fun name -> (name, validated state name)) state.order;
+          List.rev
+            (List.filter_map
+               (fun name ->
+                 if Hashtbl.find_opt state.wired name = Some false then None
+                 else Some (name, validated state name))
+               state.order);
         member_type =
           (fun owner property ->
             Hashtbl.find_opt state.inlined

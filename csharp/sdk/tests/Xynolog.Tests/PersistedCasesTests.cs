@@ -1028,9 +1028,9 @@ public sealed partial class TransportTests
         {
             switch (states.Current)
             {
-                case CacheState<ResourceDescriptor>.Failed(var error):
+                case CacheState<ResourceDescriptor>.Failed({ Error: var error }):
                     throw new InvalidOperationException("The read failed: " + error.Message, error);
-                case CacheState<ResourceDescriptor>.Ready(var value):
+                case CacheState<ResourceDescriptor>.Ready({ Value: var value }):
                     first ??= value.Name;
                     if (value.Name == "fresh") return first;
                     break;
