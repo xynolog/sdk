@@ -8,8 +8,6 @@ module Xynolog.Internal.Delegation
     follow,
     run,
     dispose,
-    JobEvent (..),
-    UploadEvent (..),
     JobError (..),
     delegationFailureOf,
     deriveStallDeadlineMs,
@@ -34,14 +32,13 @@ import Xynolog.Channels qualified as Channel
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..), TransportError (..), requestFailureOf)
 import Xynolog.Internal.Bus qualified as Typed
-import Xynolog.Internal.Generated.OperationReports
 import Xynolog.Internal.Generated.TimingSettings qualified as Timing
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.RetryPolicy qualified as Retry
 import Xynolog.Internal.Running qualified as Running
 import Xynolog.Internal.Transport qualified as Local
 import Xynolog.Timing qualified as Base
-import Xynolog.Types hiding (Progress)
+import Xynolog.Types
 
 -- Native exception data retains absent failure words and an unknown job id.
 data JobError = JobError
@@ -103,6 +100,11 @@ dispose (Follower _ _ _ _ lifetime) = Lifetime.close lifetime
 
 withParent :: Parent -> IO value -> IO value
 withParent parent = bracket (attachContext (fromMaybe Context.empty parent)) detachContext . const
+
+-- | A refused frame as a delegation reports it: its channel, the member at
+-- fault, and why.
+refusedData :: FrameRefusal -> JobEventRefusedData
+refusedData refusal = JobEventRefusedData (frameRefusalChannel refusal) (frameRefusalMember refusal) (frameRefusalReason refusal)
 
 frameIdentity :: FrameEvent -> Maybe JobId
 frameIdentity (Advanced value) = Just (jobReportProgressCommandJobId value)
@@ -209,19 +211,19 @@ follow (Follower wire local clock timing lifetime) command verb resource stallMs
             )
         complete result = case result of
           Nothing -> throwIO (TransportError Code.TransportError "job completion is not the delegated verb's" Nothing Nothing)
-          Just value -> report (Complete value) >> pure (Just value)
+          Just value -> report (JobEventComplete value) >> pure (Just value)
         consume identity parent frame
           | maybe False (/= identity) (frameIdentity frame) = pure Nothing
           | otherwise = case frame of
-              Unreadable refusal -> report (Refused refusal) >> pure Nothing
+              Unreadable refusal -> report (JobEventRefused (refusedData refusal)) >> pure Nothing
               Advanced value -> do
-                mapM_ (report . Progress) (jobReportProgressCommandProgress value)
+                mapM_ (report . JobEventProgress) (jobReportProgressCommandProgress value)
                 silence parent identity
                 resetStall parent
                 pure Nothing
               Finished value -> complete (heard verb value)
               FailedAttempt value | jobFailCommandWillRetry value == Just True -> do
-                report (Failed value)
+                report (JobEventFailed value)
                 stopPoll
                 resetStall parent
                 pure Nothing
@@ -237,7 +239,7 @@ follow (Follower wire local clock timing lifetime) command verb resource stallMs
               let created = jobCreatedResultResponse value
                   identity = jobCreatedResultResponseJobId created
               atomically (writeTVar activeId (Just identity))
-              report (Created created)
+              report (JobEventCreated created)
               silence (Just caller) identity
               resetStall (Just caller)
               buffered identity (reverse held)

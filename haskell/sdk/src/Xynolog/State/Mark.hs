@@ -6,7 +6,6 @@
 -- silence is said, arms it again.
 module Xynolog.State.Mark
   ( MarkStateUnit,
-    PendingAnnotation (..),
     newMarkStateUnit,
     pendingAnnotation,
     delegatingMotivation,
@@ -34,7 +33,6 @@ import Xynolog.Delegation qualified as Delegation
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..), TransportError (..))
 import Xynolog.Internal.Generated.MarkMotivation (markMotivation)
-import Xynolog.Internal.Generated.PendingAnnotation (PendingAnnotation (..))
 import Xynolog.Internal.Local qualified as Local
 import Xynolog.Internal.StateTasks qualified as Tasks
 import Xynolog.Internal.StateValue qualified as State
@@ -130,13 +128,13 @@ follow :: MarkStateUnit -> MarkJobParams -> Motivation -> IO () -> IO ()
 follow unit@(MarkStateUnit _ client resource clock _ _ _ _ _ _) params motivation acceptedJob = do
   created <- newTVarIO Nothing
   let report event = do
-        case event of { Delegation.Created _ -> acceptedJob; _ -> pure () }
+        case event of { JobEventCreated _ -> acceptedJob; _ -> pure () }
         atomically $ case event of
-          Delegation.Created value -> writeTVar created (Just (jobCreatedResultResponseJobId value)) >> State.update (jobId unit) (Just (jobCreatedResultResponseJobId value))
-          Delegation.Progress value -> State.update (progress unit) (Just value)
-          Delegation.Failed _ -> pure ()
-          Delegation.Refused _ -> pure ()
-          Delegation.Complete _ -> pure ()
+          JobEventCreated value -> writeTVar created (Just (jobCreatedResultResponseJobId value)) >> State.update (jobId unit) (Just (jobCreatedResultResponseJobId value))
+          JobEventProgress value -> State.update (progress unit) (Just value)
+          JobEventFailed _ -> pure ()
+          JobEventRefused _ -> pure ()
+          JobEventComplete _ -> pure ()
       quiet = atomically $ do
         current <- State.current (progress unit)
         when (current == Nothing) (State.update (progress unit) (Just (JobProgress {jobProgressAnnotationId = Nothing, jobProgressCompletedItems = Nothing, jobProgressCurrent = Nothing, jobProgressEntitiesEmitted = Nothing, jobProgressEntitiesExpected = Nothing, jobProgressEntitiesFound = Nothing, jobProgressMessage = Nothing, jobProgressPercentage = 0, jobProgressProcessed = Nothing, jobProgressRequestParams = Nothing, jobProgressTotal = Nothing})))
@@ -168,7 +166,7 @@ follow unit@(MarkStateUnit _ client resource clock _ _ _ _ _ _) params motivatio
                       Right (Just event) -> do
                         report event
                         case event of
-                          Delegation.Refused _ -> monitor listening due
+                          JobEventRefused _ -> monitor listening due
                           _ -> do
                             now <- retryNow clock
                             monitor True (now + Timing.delegateSilenceMs * 1000000)

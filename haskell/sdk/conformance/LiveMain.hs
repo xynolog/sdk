@@ -28,7 +28,6 @@ import Xynolog.Browse qualified as Browse
 import Xynolog.Cache qualified as Cache
 import Xynolog.Channels qualified as Channels
 import Xynolog.Client qualified as Client
-import Xynolog.Delegation qualified as Delegation
 import Xynolog.Gather qualified as Gather
 import Xynolog.Http qualified as Http
 import Xynolog.Mark qualified as Mark
@@ -40,7 +39,8 @@ import Xynolog.StateValue qualified as State
 import Xynolog.Timing.Settings qualified as Timing
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
-  ( ConformanceDriverLine (..),
+  ( CacheState (..),
+    ConformanceDriverLine (..),
     ConformanceDriverLineCompleted (..),
     ConformanceDriverLineEmission (..),
     ConformanceDriverLineEmissionEmission (..),
@@ -53,6 +53,7 @@ import Xynolog.Types
     ConformanceDriverLineEmissionEmissionStateReadyStatus (..),
     ConformanceDriverLineErrorStream (..),
     ConformanceDriverLineState (..),
+    JobEvent,
     connectionStateText,
   )
 import Xynolog.Yield qualified as Yield
@@ -75,12 +76,12 @@ say driver line = withMVar (output driver) (\() -> writeLine line)
 opened :: Driver -> IO Client.Client
 opened driver = readTVarIO (current driver) >>= maybe (throwIO (Misuse "no client is open")) pure
 
-emissionState :: Cache.CacheState Value -> IO ConformanceDriverLineEmissionEmissionState
-emissionState Cache.Pending =
+emissionState :: CacheState Value -> IO ConformanceDriverLineEmissionEmissionState
+emissionState CacheStatePending =
   pure (ConformanceDriverLineEmissionEmissionStatePending (MkConformanceDriverLineEmissionEmissionStatePending ConformanceDriverLineEmissionEmissionStatePendingStatusPending))
-emissionState (Cache.Ready value) =
+emissionState (CacheStateReady value) =
   pure (ConformanceDriverLineEmissionEmissionStateReady (MkConformanceDriverLineEmissionEmissionStateReady ConformanceDriverLineEmissionEmissionStateReadyStatusReady value))
-emissionState (Cache.Failed problem) = case failure problem of
+emissionState (CacheStateFailed problem) = case failure problem of
   Just reason -> pure (ConformanceDriverLineEmissionEmissionStateFailed (MkConformanceDriverLineEmissionEmissionStateFailed {conformanceDriverLineEmissionEmissionStateFailedError = reason, conformanceDriverLineEmissionEmissionStateFailedStatus = ConformanceDriverLineEmissionEmissionStateFailedStatusFailed}))
   Nothing -> throwIO problem
 
@@ -101,7 +102,7 @@ queryOf client args = do
     TagSchemas -> pure (toJSON <$> Browse.tagSchemas (Client.browse client))
     Engines -> pure (toJSON <$> Browse.engines (Client.browse client))
 
-emitState :: Driver -> Text -> Cache.CacheState Value -> IO ()
+emitState :: Driver -> Text -> CacheState Value -> IO ()
 emitState driver observer state = emissionState state >>= \value -> say driver (ConformanceDriverLineEmission (MkConformanceDriverLineEmission (ConformanceDriverLineEmissionEmission observer value)))
 
 launch :: Driver -> IO () -> IO (Async ())
@@ -196,12 +197,12 @@ free driver args = do
   when (Map.member name active) (throwIO (Misuse "observer is already in use"))
   pure name
 
-follow :: (ToJSON completion) => Driver -> Text -> Running.Running (Delegation.JobEvent completion) completion -> IO Value
+follow :: (ToJSON completion) => Driver -> Text -> Running.Running (JobEvent completion) completion -> IO Value
 follow driver name run = do
   worker <- launch driver $ do
-    let work = Running.withReports run (void . Stream.mapM_ (emitState driver name . Cache.Ready . toJSON))
+    let work = Running.withReports run (void . Stream.mapM_ (emitState driver name . CacheStateReady . toJSON))
     work `catch` \(problem :: SomeException) -> case failure problem of
-      Just _ -> emitState driver name (Cache.Failed problem)
+      Just _ -> emitState driver name (CacheStateFailed problem)
       Nothing -> throwIO problem
     say driver (completedLine name)
   atomically (modifyTVar' (observers driver) (Map.insert name worker))

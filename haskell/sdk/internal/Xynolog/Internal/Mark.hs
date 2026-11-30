@@ -38,7 +38,7 @@ updateEntityTypes :: MarkNamespace -> ResourceId -> [Text] -> [Text] -> IO Empty
 updateEntityTypes (MarkNamespace wire _ _) resource current updated =
   Bus.request wire MarkUpdateEntityTypesOperation (MarkUpdateEntityTypesCommand {markUpdateEntityTypesCommandUserId = Nothing, markUpdateEntityTypesCommandCurrentEntityTypes = current, markUpdateEntityTypesCommandResourceId = resource, markUpdateEntityTypesCommandUpdatedEntityTypes = updated}) Nothing
 
-delegate :: MarkNamespace -> ResourceId -> MarkJobParams -> IO (Running.Running (Delegation.JobEvent MarkJobCompleteCommand) MarkJobCompleteCommand)
+delegate :: MarkNamespace -> ResourceId -> MarkJobParams -> IO (Running.Running (JobEvent MarkJobCompleteCommand) MarkJobCompleteCommand)
 delegate (MarkNamespace _ _ follower) resource params =
   Delegation.follow
     follower
