@@ -66,6 +66,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A key credential's grant states its `grant_type` as the generated
+  `ClientSecretFormGrantType`, and a client secret's form the word
+  `ClientSecretForm.json` states, where both took the word from
+  `session/client-assertion-cases.json`.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. A worker's

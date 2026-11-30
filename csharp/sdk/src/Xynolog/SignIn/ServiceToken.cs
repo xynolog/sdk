@@ -5,7 +5,9 @@ using System.Text.Json;
 using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Protocol;
+using Xynolog.Serialization;
 using Xynolog.Session;
+using Xynolog.Types;
 
 namespace Xynolog.SignIn;
 
@@ -102,7 +104,6 @@ public sealed class ServiceToken : IDisposable
 internal static class ClientAssertion
 {
     private static readonly JsonElement Policy = JsonSerializer.Deserialize<JsonElement>(ProtocolTables.ClientAssertion);
-    internal static string GrantType => Policy.GetProperty("grantType").GetString() ?? throw new InvalidOperationException("Missing client grant type");
 
     internal static string Thumbprint(string modulus, string exponent) =>
         Base64Url.EncodeToString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { e = exponent, kty = "RSA", n = modulus })));
@@ -131,7 +132,7 @@ internal static class ClientAssertion
         var signature = key.SignData(Encoding.ASCII.GetBytes(input), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         return new Dictionary<string, string>
         {
-            ["grant_type"] = GrantType,
+            ["grant_type"] = WireEnumConverter<ClientSecretFormGrantType>.Wire(ClientSecretFormGrantType.ClientCredentials),
             ["client_assertion_type"] = Policy.GetProperty("assertionType").GetString() ?? throw new InvalidOperationException("Missing assertion type"),
             ["client_assertion"] = input + "." + Base64Url.EncodeToString(signature),
         };

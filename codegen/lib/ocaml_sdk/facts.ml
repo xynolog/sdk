@@ -50,7 +50,6 @@ let files (spec : Spec.t) =
             [
               O.let_ "lifetime_seconds" (O.int assertion.lifetime_seconds);
               O.let_ "assertion_type" (O.string assertion.assertion_type);
-              O.let_ "grant_type" (O.string assertion.grant_type);
             ];
           file "ocaml/sdk/lib/registry_facts.ml"
             ~from_:("session/stored.json and " ^ discovery)

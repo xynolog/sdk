@@ -563,7 +563,7 @@ let service_proof ~grant_type (form : member list) =
          (fun (m : member) ->
            match (m.name, m.held) with
            | "grant_type", Word [ word ] when word = grant_type ->
-               Ok (H.Tuple [ Str m.name; Name "Policy.grantType" ])
+               Ok (H.Tuple [ Str m.name; Str word ])
            | "grant_type", _ ->
                refused "grant_type is not the client assertion's grant"
            | "client_id", Scalar String ->
@@ -584,12 +584,7 @@ let service_proof ~grant_type (form : member list) =
               Banner.lines ~from_:("protocol/specs/src/" ^ Model.form) __FILE__;
             extensions = [ "OverloadedStrings" ];
             name = "Xynolog.Internal.Generated.ServiceProof";
-            imports =
-              [
-                H.import "Data.Text" ~items:[ Plain "Text" ];
-                H.import "Xynolog.Internal.Generated.ClientAssertion"
-                  ~qualified:"Policy";
-              ];
+            imports = [ H.import "Data.Text" ~items:[ Plain "Text" ] ];
             body =
               [
                 H.Value

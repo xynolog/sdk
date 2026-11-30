@@ -1,7 +1,6 @@
 // ⚠ GENERATED FILE — do not edit.
 //
 // Authority:   protocol/specs/src/openapi.json and its paths
-//              protocol/specs/src/session/ClientSecretForm.json
 // Regenerate:  make generate  (codegen/lib/gateway_http/typescript.ml)
 
 /** Each operation of the gateway, by its operationId: its method, its path (a `{name}` for each parameter, which the caller fills), and the media types it sends and answers with. */
@@ -96,10 +95,3 @@ export const gatewayHeaders = {
 export const gatewayApiKeys = {
   mediaToken: { in: 'query', name: 'token' },
 } as const;
-
-/** The form a service account posts with a client secret. */
-export type ClientSecretForm = {
-  grant_type: 'client_credentials';
-  client_id: string;
-  client_secret: string;
-};

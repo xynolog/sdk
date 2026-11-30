@@ -90,6 +90,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A key credential's grant states its `grant_type` as the generated
+  `Records.Client_secret_form.Grant_type`, as the secret's form does, where
+  it took the word from `session/client-assertion-cases.json`.
 - Protocol is pinned at protocol#134:
   - `Error_codes.Request_failure_code` (a `Bus_request.t` or a `Transport.t`)
     is why a request failed, and `Error_codes.Delegation_failure_code` (one
