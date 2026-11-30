@@ -13,7 +13,6 @@ import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
 import xynolog.telemetry.futureOf
-import xynolog.transport.ContentStream
 import xynolog.transport.ContentTransport
 import xynolog.transport.Events
 import xynolog.transport.GatewayOperations
@@ -27,6 +26,7 @@ import xynolog.types.MediaTokenResponse
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
 import xynolog.types.ResourceRepresentation
+import xynolog.types.ResourceRepresentationStream
 import xynolog.types.StatusResponse
 import xynolog.types.UploadProgress
 import xynolog.types.UploadProgressFinished
@@ -122,13 +122,13 @@ public class InMemoryContent : ContentTransport {
     @JvmExposeBoxed
     override fun getBinaryFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = scope.futureOf { getBinary(resourceId) }
 
-    override suspend fun getBinaryStream(resourceId: ResourceId): ContentStream {
+    override suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream {
         val content = called(GetBinaryStream(resourceId)) { stored[resourceId] ?: throw notFound("content", resourceId) }
-        return ContentStream(content.contentType, flowOf(content.data), scope)
+        return ResourceRepresentationStream(stream = Events(flowOf(content.data)) {}, contentType = content.contentType)
     }
 
     @JvmExposeBoxed
-    override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ContentStream> = scope.futureOf { getBinaryStream(resourceId) }
+    override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = scope.futureOf { getBinaryStream(resourceId) }
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse =
         called(GetResourceGraph(resourceId)) { graphs[resourceId] ?: throw notFound("description", resourceId) }

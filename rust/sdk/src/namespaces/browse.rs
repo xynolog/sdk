@@ -13,7 +13,7 @@
 use super::refresher::Subject;
 use crate::bus::{self, LIMITS_OPERATIONS, Operation, operation};
 use crate::cache::{
-    Cache, CacheKey, CachePersister, CacheState, CacheValue, Persistence, Refused, StoragePersister,
+    Cache, CacheKey, CachePersister, CacheValue, Persistence, Refused, StoragePersister,
 };
 use crate::cached::{Cached, Keyed, Observed, Source};
 use crate::channels::{
@@ -31,16 +31,17 @@ use crate::required::Held;
 use crate::resources::decode_representation;
 use crate::session::{WHOLE_KEY, cache_key};
 use crate::state_unit::StateUnit;
-use crate::transport::{BoxFuture, ContentStream, ContentTransport};
+use crate::transport::{BoxFuture, ContentTransport};
 use crate::types::{
     AnchorRect, AnchoredTextAnswer, Annotation, AttributedEvent, BrowseAnnotationHistoryRequest,
     BrowseAnnotationRequest, BrowseClickEvent, BrowseDirectoryRequest, BrowseDirectoryRequestSort,
     BrowseDirectoryResultResponse, BrowseEnginesRequest, BrowseEntityTypesRequest,
     BrowseEventsRequest, BrowseKbRequest, BrowseResourceOpenEvent, BrowseResourceRequest,
-    BrowseResourceViewedEvent, BrowseResourcesRequest, BrowseTagSchemasRequest, EngineEntry,
-    EngineLimits, EngineWithLimits, EnginesWithLimits, Envelope, GetAnnotationHistoryResponse,
-    GetAnnotationsResponse, GetResourceResponse, InferenceLimitsResult, KbDescription,
-    ListResourcesResponse, ResourceDescriptor, TagSchema,
+    BrowseResourceViewedEvent, BrowseResourcesRequest, BrowseTagSchemasRequest, CacheState,
+    EngineEntry, EngineLimits, EngineWithLimits, EnginesWithLimits, Envelope,
+    GetAnnotationHistoryResponse, GetAnnotationsResponse, GetResourceResponse,
+    InferenceLimitsResult, KbDescription, ListResourcesResponse, ResourceDescriptor,
+    ResourceRepresentationStream, TagSchema,
 };
 use crate::types::{AnnotationId, ResourceId, ResourceRepresentation};
 use futures_core::Stream;
@@ -924,7 +925,7 @@ impl BrowseNamespace {
     pub async fn resource_representation_stream(
         &self,
         resource_id: &ResourceId,
-    ) -> Result<ContentStream, XynologError> {
+    ) -> Result<ResourceRepresentationStream, XynologError> {
         Ok(self.content.get_binary_stream(resource_id).await?)
     }
 

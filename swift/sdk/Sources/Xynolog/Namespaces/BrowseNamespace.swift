@@ -51,7 +51,9 @@ public struct BrowseNamespace: Sendable {
   {
     try await contentTransport.getBinary(resourceId)
   }
-  public func resourceRepresentationStream(_ resourceId: ResourceId) async throws -> ContentStream {
+  public func resourceRepresentationStream(_ resourceId: ResourceId) async throws
+    -> ResourceRepresentationStream
+  {
     try await contentTransport.getBinaryStream(resourceId)
   }
 

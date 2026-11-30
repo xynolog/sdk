@@ -157,12 +157,13 @@ extension ProbeTransport: ContentTransport {
     return ResourceRepresentation(
       data: Binary(Data([0, 255])), contentType: "text/plain; charset=windows-1252")
   }
-  func getBinaryStream(_ resource: ResourceId) async throws -> ContentStream {
+  func getBinaryStream(_ resource: ResourceId) async throws -> ResourceRepresentationStream {
     recordContent("getBinaryStream", resource: resource)
     let (stream, continuation) = AsyncThrowingStream<Data, any Error>.makeStream()
     continuation.yield(Data([0, 255]))
     continuation.finish()
-    return ContentStream(contentType: "application/octet-stream", bytes: Events(stream, stop: {}))
+    return ResourceRepresentationStream(
+      stream: Events(stream, stop: {}), contentType: "application/octet-stream")
   }
   func setAnnotations(_ annotations: [Annotation]) {
     storage.withLock { $0.annotations = annotations }
@@ -273,9 +274,9 @@ private let callsByName:
     "browse.resourceRepresentationStream": { client, args in
       let stream = try await client.browse.resourceRepresentationStream(
         decoded(ResourceId.self, required(args, "resourceId")))
-      defer { stream.dispose() }
+      defer { stream.stream.dispose() }
       var bytes = Data()
-      for try await chunk in stream { bytes.append(chunk) }
+      for try await chunk in stream.stream { bytes.append(chunk) }
       #expect(stream.contentType == "application/octet-stream")
       #expect(bytes == Data([0, 255]))
       return nil

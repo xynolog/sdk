@@ -75,6 +75,7 @@ let upload_fields (m : Model.t) =
         attrs = [ derive [ "Clone"; "Copy"; "Debug"; "PartialEq"; "Eq" ] ];
         vis = Pub;
         name = "UploadField";
+        generics = [];
         variants =
           List.map (fun f -> R.variant (field_variant f)) m.upload_fields;
       };
@@ -170,6 +171,7 @@ let file (m : Model.t) =
                  [ derive [ "Clone"; "Copy"; "Debug"; "PartialEq"; "Eq" ] ];
                vis = Pub;
                name = "Method";
+               generics = [];
                variants =
                  List.map (fun m -> R.variant (method_variant m)) (methods m);
              };
@@ -245,6 +247,7 @@ let archivist (spec : Spec.t) =
                  [ derive [ "Clone"; "Copy"; "Debug"; "PartialEq"; "Eq" ] ];
                vis = Pub;
                name = "ArchivistMethod";
+               generics = [];
                variants =
                  List.map
                    (fun m -> R.variant (method_variant m))

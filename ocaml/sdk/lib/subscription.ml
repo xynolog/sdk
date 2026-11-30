@@ -60,9 +60,6 @@ type request_error =
   | Timeout
   | Duplicate_id
   | Unsubscribed
-  | Unrecognized_failure
-  | Invalid_reply of Bus_registry.decode_error
-  | Invalid_frame of Models.decode_error
   | Frame_refusal of Records.Frame_refusal.t
 
 type t = {
@@ -555,8 +552,7 @@ let rec await_open t =
         Promise.await (fst t.changed);
         await_open t
 
-let request t ~timeout_ms ?(normalize_refusals = false) ~correlation_id
-    operation ~send =
+let request t ~timeout_ms ~correlation_id operation ~send =
   let result = Bus_registry.result operation in
   let failure = Bus_registry.failure operation in
   let result_name = Bus_registry.name result in
@@ -572,56 +568,40 @@ let request t ~timeout_ms ?(normalize_refusals = false) ~correlation_id
         else if Hashtbl.mem t.pending correlation_id then Error Duplicate_id
         else
           let reply, settle = Promise.create () in
-          let decode channel wrap = function
-            | Error fault -> Error (Invalid_reply fault)
-            | Ok payload ->
-                Result.map wrap
-                  (Bus_registry.decode_received channel
-                     (Bus_registry.encode payload))
-                |> Result.map_error (fun fault -> Invalid_reply fault)
+          let decode channel wrap route source payload =
+            Bus_registry.decode_received channel (Bus_registry.encode payload)
+            |> Result.map wrap
+            |> Result.map_error (fun fault ->
+                Frame_refusal (Wire_stream.payload_refused route source fault))
           in
           let receive event =
             if
               (not (Promise.is_resolved reply))
               && Mtime.compare (Clock.monotonic_now t.clock) expires < 0
             then (
-              let normalized =
-                if not normalize_refusals then None
-                else
-                  match Wire_stream.normalized event with
-                  | Error (Wire_stream.Refused refusal)
-                    when refusal.channel = result_name
-                         || refusal.channel = failure_name ->
-                      Some (Error (Frame_refusal refusal))
-                  | _ -> None
-              in
               let matched =
-                match normalized with
-                | Some _ -> normalized
-                | None -> (
-                    match event with
-                    | Ok (Wire_stream.Frame { route; payload; _ })
-                      when route.channel = result_name ->
-                        Some (decode result (fun value -> Result value) payload)
-                    | Ok (Wire_stream.Frame { route; payload; _ })
-                      when route.channel = failure_name ->
-                        Some
-                          (match payload with
-                          | Error
-                              (Bus_registry.Invalid_payload
-                                 { member = "code"; _ }) ->
-                              Error Unrecognized_failure
-                          | _ ->
-                              decode failure
-                                (fun value -> Failure value)
-                                payload)
-                    | Error
-                        (Wire_stream.Invalid_frame
-                           { route = Some route; fault; _ })
-                      when route.channel = result_name
-                           || route.channel = failure_name ->
-                        Some (Error (Invalid_frame fault))
-                    | _ -> None)
+                match Wire_stream.normalized event with
+                | Error (Wire_stream.Refused refusal)
+                  when refusal.channel = result_name
+                       || refusal.channel = failure_name ->
+                    Some (Error (Frame_refusal refusal))
+                | Ok
+                    (Wire_stream.Frame
+                       { route; source; payload = Ok payload; _ })
+                  when route.channel = result_name ->
+                    Some
+                      (decode result
+                         (fun value -> Result value)
+                         route source payload)
+                | Ok
+                    (Wire_stream.Frame
+                       { route; source; payload = Ok payload; _ })
+                  when route.channel = failure_name ->
+                    Some
+                      (decode failure
+                         (fun value -> Failure value)
+                         route source payload)
+                | _ -> None
               in
               Option.iter (Promise.resolve settle) matched;
               if Option.is_some matched then

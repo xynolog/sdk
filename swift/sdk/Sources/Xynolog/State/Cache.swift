@@ -102,10 +102,12 @@ public final class Cache<Key: Hashable & Sendable, Value: Sendable>: StateUnit {
   }
 
   public func remove(_ key: Key, gone: any Error) async {
-    await observe(key).replace(.failed(gone))
+    await observe(key).replace(.failed(error: gone))
   }
 
-  public func set(_ key: Key, value: Value) async { await observe(key).replace(.ready(value)) }
+  public func set(_ key: Key, value: Value) async {
+    await observe(key).replace(.ready(value: value))
+  }
 
   /// Writes the part of `key`'s value that is known: `change` takes the value to the patched one
   /// (CACHE-SEMANTICS B13b). A key that holds neither a value nor a fetch is left as it is.

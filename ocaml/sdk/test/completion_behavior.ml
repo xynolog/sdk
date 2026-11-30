@@ -593,7 +593,9 @@ let real_delivery () =
         ~on_close:ignore
     in
     check
-      (!restored = Some (Live_query.Ready (`List [ `String "Person" ])))
+      (!restored
+      = Some (Records.Cache_state.Ready { value = `List [ `String "Person" ] })
+      )
       "public query starts with persisted value";
     release ();
     List.iter
@@ -830,7 +832,8 @@ let place_after_handlers () =
     Client.observe
       (Client.Browse.annotations client id)
       ~on_state:(function
-        | Live_query.Ready (`List [ value ]) when value = updated ->
+        | Records.Cache_state.Ready { value = `List [ value ] }
+          when value = updated ->
             Promise.resolve suspend ();
             Promise.await resumed
         | _ -> ())
@@ -940,8 +943,8 @@ let replay_waits_for_every_key () =
    the states one observer saw and the saves the query made. *)
 type asked = {
   query : (unit, int) Live_query.t;
-  asks : (int, Http_wire.request_code) result Promise.u Queue.t;
-  states : int Live_query.cache_state list ref;
+  asks : (int, Request_code.t) result Promise.u Queue.t;
+  states : int Records.Cache_state.t list ref;
   saves : int option list ref;
 }
 
@@ -1058,7 +1061,7 @@ let removal_lets_go () =
       let release = watched asked in
       Fun.protect ~finally:release (fun () ->
           Live_query.remove asked.query ()
-            (Http_wire.Bus Error_codes.Bus_request.Not_found);
+            (Request_code.Bus Error_codes.Bus_request.Not_found);
           check
             (quiet asked (fun () -> answer asked (Ok 0)))
             "a let-go fetch's reply emitted or saved";
@@ -1067,8 +1070,8 @@ let removal_lets_go () =
             "a fetch a removal let go of did not answer its own read";
           check
             (List.hd !(asked.states)
-           = Live_query.Failed (Http_wire.Bus Error_codes.Bus_request.Not_found)
-            )
+            = Records.Cache_state.Failed
+                { error = Request_code.Bus Error_codes.Bus_request.Not_found })
             "a let-go fetch's reply undid the removal";
           check
             (Live_query.get asked.query () = None)
@@ -1084,7 +1087,7 @@ let set_lets_go () =
       Fun.protect ~finally:release (fun () ->
           Live_query.set asked.query () 5;
           check
-            (List.hd !(asked.states) = Live_query.Ready 5)
+            (List.hd !(asked.states) = Records.Cache_state.Ready { value = 5 })
             "a set was not shown";
           check
             (not (Live_query.in_flight asked.query))
@@ -1189,7 +1192,7 @@ let let_go_failure () =
           check
             (quiet asked (fun () ->
                  answer asked
-                   (Error (Http_wire.Bus Error_codes.Bus_request.Timeout))))
+                   (Error (Request_code.Bus Error_codes.Bus_request.Timeout))))
             "a let-go fetch's failure emitted or saved";
           check
             (Queue.is_empty asked.asks)
@@ -1208,7 +1211,8 @@ let failed_ask_patches_go () =
           Live_query.invalidate asked.query ();
           settle ();
           Live_query.patch asked.query () (fun value -> value + 10);
-          answer asked (Error (Http_wire.Bus Error_codes.Bus_request.Timeout));
+          answer asked
+            (Error (Request_code.Bus Error_codes.Bus_request.Timeout));
           check
             (Queue.length asked.asks = 1)
             "a failed ask was not asked once more";
@@ -1344,7 +1348,7 @@ let observe_during_invalidation () =
             Promise.resolve send_reply "value";
             Promise.await ready
         | Ready _ -> Promise.resolve mark_ready ()
-        | Failed reason -> Alcotest.fail (Http_wire.request_code reason))
+        | Failed { error } -> Alcotest.fail (Request_code.code error))
       ~on_close:ignore
   in
   let duplicate = !requests > 1 || Live_query.in_flight query in

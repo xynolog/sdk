@@ -8,6 +8,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ByteStream`, Protocol's bytes read once as they arrive: `Events<Data>`.
 - `JobEventKind`, Protocol's kinds of a delegation's event.
 - `OptionDefaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.
@@ -68,6 +69,18 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `CacheState` and `JobEvent` are generated from Protocol's
+  `client/types/CacheState.json` and `client/types/JobEvent.json`, and their
+  cases' values are labelled: `.ready(value:)` and `.failed(error:)`;
+  `.created(data:)`, `.progress(data:)`, `.failed(data:)`, `.refused(data:)`
+  and `.complete(data:)`. A refused frame is a `JobEventRefusedData`, where it
+  was a `RefusedFrame`. `JobEvent` is `Codable`, `Equatable` and `Hashable`
+  where its completion is. Their own census is gone.
+- **Breaking:** `ContentStream` is gone. `getBinaryStream` and
+  `browse.resourceRepresentationStream` give a `ResourceRepresentationStream`,
+  generated from Protocol's `client/types/ResourceRepresentationStream.json`:
+  its `stream` is the bytes, a `ByteStream` iterated and disposed as the
+  `ContentStream` was, and its `contentType` their media type.
 - A key credential's grant states its `grant_type` as the generated
   `ClientSecretFormGrantType`, as the secret's form does, where it wrote the
   value by hand.

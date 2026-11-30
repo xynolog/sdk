@@ -90,7 +90,7 @@ function loaderOutputs(
 ): Observable<unknown>[] {
   const id = makeResourceId(rid);
   const settle = <T>(
-    obs: Observable<import('../cache').CacheState<T>>,
+    obs: Observable<import('@xynolog/core').CacheState<T>>,
   ): Observable<T> =>
     obs.pipe(
       filter((s) => s.status !== 'pending'),

@@ -3395,6 +3395,27 @@ impl BusSubscribeRequestScopedItem {
 /// Bytes opened afresh each time they are to be sent. Each opening reads them from the first byte, in order, once, and gives the same bytes as every other; whoever opened them releases what they opened. Their length is stated when it is known and stated by nothing when it is not. An upload takes its bytes so: held whole, a file larger than memory could not be sent at all, and read once, as a ByteStream is, an upload sent again would have nothing left to send.
 pub type ByteSource = bytes::Bytes;
 
+/// Bytes read once, in order, as they arrive, released by whoever holds them.
+pub type ByteStream =
+    futures_core::stream::BoxStream<'static, Result<bytes::Bytes, crate::errors::TransportError>>;
+
+/// Where a live query's key stands, told apart by `status`, CacheStatus's (contract/CACHE-SEMANTICS.md): pending, with no value yet; ready, with its value, a V; or failed, with the SDK's error. A V is what the query holds, the cache's.
+#[derive(Debug, Clone)]
+pub enum CacheState<V> {
+    /// No value yet.
+    Pending,
+    /// The key holds a value.
+    Ready {
+        /// The value the key holds.
+        value: V,
+    },
+    /// The key holds no value, and its fetch failed.
+    Failed {
+        /// The failure: the SDK's own error.
+        error: std::sync::Arc<dyn std::error::Error + Send + Sync>,
+    },
+}
+
 /// Where a live query's key stands (contract/CACHE-SEMANTICS.md): pending, with no value yet; ready, with a stored value; or failed, a value-less key's failure, which is an emission and not the stream's end.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -11986,6 +12007,40 @@ impl JobDeclinedReason {
     }
 }
 
+/// What a delegation reports as its job goes, told apart by `kind`, JobEventKind's: the queue's naming of the job first, then its progress, each failure the queue will try again, and each frame of the job's that was refused, and last its completion. A failure the queue will not try again is no event: the delegation ends with it, as an error (contract/JOBS.md). Each operation that delegates completes with its own verb's completion, a C, a branch of JobCompleteCommand.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(tag = "kind", deny_unknown_fields)]
+pub enum JobEvent<C> {
+    /// The queue took the job.
+    #[serde(rename = "created")]
+    Created { data: JobCreatedResultResponse },
+    /// The job's progress.
+    #[serde(rename = "progress")]
+    Progress { data: JobProgress },
+    /// The job failed, and the queue will try it again: its job:fail says `willRetry`. Any other failure ends the delegation instead, as job.failed (contract/JOBS.md).
+    #[serde(rename = "failed")]
+    Failed { data: JobFailCommand },
+    /// A frame of the job's was refused: its channel, the member at fault, and why.
+    #[serde(rename = "refused")]
+    Refused { data: JobEventRefusedData },
+    /// The job completed.
+    #[serde(rename = "complete")]
+    Complete {
+        /// The completion, a C: the delegating verb's own branch of JobCompleteCommand.
+        data: C,
+    },
+}
+
+impl<C> crate::types::Schema for JobEvent<C> {
+    const NAME: &'static str = "JobEvent";
+}
+
+impl<C> crate::required::Held for JobEvent<C> {
+    fn fault_in(value: &mut serde_json::Value) -> Option<Fault> {
+        crate::required::fault_of(crate::required::schema("JobEvent"), value)
+    }
+}
+
 /// What a delegation's event reports of its job (contract/JOBS.md): created, the queue's naming of the job; progress; failed, a failure the queue will try again; refused, a frame of the job's that was refused; or complete, its completion.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -12018,6 +12073,17 @@ impl JobEventKind {
 
 schema!(JobEventKind);
 held!(JobEventKind);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobEventRefusedData {
+    /// The channel the frame came on.
+    pub channel: String,
+    /// The member at fault, named by its way from the frame.
+    pub member: String,
+    /// Why it is at fault.
+    pub reason: FrameRefusalReason,
+}
 
 /// Command to mark a job as failed
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -18578,6 +18644,14 @@ pub struct ResourceRepresentation {
 
 schema!(ResourceRepresentation);
 held!(ResourceRepresentation);
+
+/// A resource's bytes as the content transport answers them, read as they arrive, with the media type it answered with.
+pub struct ResourceRepresentationStream {
+    /// The bytes, in order, as they arrive: read once.
+    pub stream: ByteStream,
+    /// The media type the content transport answered with.
+    pub content_type: String,
+}
 
 /// What a text search for resources is told beside its text: MatchResourcesRequest's other members. client/surface.json's `match.resources` cases state what is sent for one left out.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]

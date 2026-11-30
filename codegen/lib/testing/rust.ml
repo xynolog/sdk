@@ -109,12 +109,15 @@ let text (s : T.t) records =
           attrs = [ derive [ "Debug"; "Clone"; "Copy"; "PartialEq"; "Eq" ] ];
           vis = Pub;
           name = "FaultAction";
+          generics = [];
           variants =
             List.map
               (fun (f : T.fault_actions_item) ->
                 match f.holds with
                 | [] -> R.variant ~doc:[ f.docs ] f.name
-                | _ -> R.variant ~doc:[ f.docs ] ~payload:duration f.name)
+                | _ ->
+                    R.variant ~doc:[ f.docs ]
+                      ~body:(R.Tuple_fields [ duration ]) f.name)
               s.fault_actions;
         };
       R.Blank;
@@ -145,6 +148,7 @@ let text (s : T.t) records =
           attrs = [ derive [ "Debug"; "Clone"; "Copy"; "PartialEq"; "Eq" ] ];
           vis = Pub;
           name = "DeliveryOp";
+          generics = [];
           variants = List.map (fun w -> R.variant (op w)) s.delivery_ops.ops;
         };
       R.Blank;

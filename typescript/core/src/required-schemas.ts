@@ -6379,6 +6379,103 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['declined', 'reason'],
   },
+  JobEvent: {
+    kinds: ['object'],
+    oneOf: [
+      {
+        kinds: ['object'],
+        required: ['kind', 'data'],
+        members: {
+          data: { ref: 'JobCreatedResultResponse' },
+          kind: { kinds: ['string'], enum: ['created'] },
+        },
+        closed: ['data', 'kind'],
+      },
+      {
+        kinds: ['object'],
+        required: ['kind', 'data'],
+        members: {
+          data: { ref: 'JobProgress' },
+          kind: { kinds: ['string'], enum: ['progress'] },
+        },
+        closed: ['data', 'kind'],
+      },
+      {
+        kinds: ['object'],
+        required: ['kind', 'data'],
+        members: {
+          data: { ref: 'JobFailCommand' },
+          kind: { kinds: ['string'], enum: ['failed'] },
+        },
+        closed: ['data', 'kind'],
+      },
+      {
+        kinds: ['object'],
+        required: ['kind', 'data'],
+        members: {
+          data: {
+            kinds: ['object'],
+            required: ['channel', 'member', 'reason'],
+            members: {
+              channel: { kinds: ['string'], minLength: 1 },
+              member: {
+                kinds: ['string'],
+                pattern: [
+                  {
+                    either: [
+                      [
+                        {
+                          of: [
+                            [65, 90],
+                            [97, 122],
+                          ],
+                          min: 1,
+                        },
+                        {
+                          either: [
+                            [
+                              { of: [[46, 46]], min: 1, max: 1 },
+                              {
+                                of: [
+                                  [65, 90],
+                                  [97, 122],
+                                ],
+                                min: 1,
+                              },
+                            ],
+                          ],
+                          min: 0,
+                        },
+                      ],
+                    ],
+                    min: 0,
+                    max: 1,
+                  },
+                ],
+              },
+              reason: { ref: 'FrameRefusalReason' },
+            },
+            closed: ['channel', 'member', 'reason'],
+          },
+          kind: { kinds: ['string'], enum: ['refused'] },
+        },
+        closed: ['data', 'kind'],
+      },
+      {
+        kinds: ['object'],
+        required: ['kind', 'data'],
+        members: {
+          data: { ref: 'JobCompleteCommand' },
+          kind: { kinds: ['string'], enum: ['complete'] },
+        },
+        closed: ['data', 'kind'],
+      },
+    ],
+    discriminator: {
+      property: 'kind',
+      mapping: { created: 0, progress: 1, failed: 2, refused: 3, complete: 4 },
+    },
+  },
   JobEventKind: {
     kinds: ['string'],
     enum: ['created', 'progress', 'failed', 'refused', 'complete'],

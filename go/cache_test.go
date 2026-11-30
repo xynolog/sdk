@@ -174,13 +174,13 @@ func cacheWorld(t *testing.T, persister *keptBack) (*Cache[string, int], *answer
 
 // pulledState is what one pull of an observer gave.
 type pulledState struct {
-	state CacheState[int]
+	state api.CacheState[int]
 	ok    bool
 }
 
 // observer is one observer of a key: its states, pulled one at a time.
 type observer struct {
-	next    func() (CacheState[int], bool)
+	next    func() (api.CacheState[int], bool)
 	stop    func()
 	cancel  context.CancelFunc
 	pending chan pulledState
@@ -210,7 +210,7 @@ func (o *observer) pull() chan pulledState {
 
 // now is the state the observer is given next, which is to be there
 // already or soon.
-func (o *observer) now(t *testing.T) CacheState[int] {
+func (o *observer) now(t *testing.T) api.CacheState[int] {
 	t.Helper()
 	select {
 	case got := <-o.pull():
@@ -260,7 +260,7 @@ func (o *observer) close() {
 	o.stop()
 }
 
-func isState(t *testing.T, got, want CacheState[int]) {
+func isState(t *testing.T, got, want api.CacheState[int]) {
 	t.Helper()
 	if got != want {
 		t.Fatalf("the state is %#v, want %#v", got, want)
@@ -271,9 +271,9 @@ func isState(t *testing.T, got, want CacheState[int]) {
 func ready(t *testing.T, c *Cache[string, int], service *answering, value int) *observer {
 	t.Helper()
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	service.answer(t, 0, value)
-	isState(t, o.now(t), Ready[int]{Value: value})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: value})
 	return o
 }
 
@@ -305,13 +305,13 @@ func TestB1TheFirstObserverOfAKeySeesItPendingCostsOneRequestAndSeesItsAnswer(t 
 		t.Fatal("a key nobody asked for has a value or is known")
 	}
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	service.askedJust(t, cacheKeyOne)
 	if !c.Known(cacheKeyOne) || !slices.Equal(c.Keys(), []string{cacheKeyOne}) {
 		t.Fatal("the key being fetched is not known")
 	}
 	service.answer(t, 0, 7)
-	isState(t, o.now(t), Ready[int]{Value: 7})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 7})
 	if value, _ := c.Get(cacheKeyOne); value != 7 {
 		t.Fatalf("the value is %d, want 7", value)
 	}
@@ -321,22 +321,22 @@ func TestB1TheFirstObserverOfAKeySeesItPendingCostsOneRequestAndSeesItsAnswer(t 
 func TestB2ALaterObserverIsGivenTheValueAndCostsNoRequest(t *testing.T) {
 	c, service, _ := cacheWorld(t, nil)
 	ready(t, c, service, 7)
-	isState(t, watching(t, c, cacheKeyOne).now(t), Ready[int]{Value: 7})
+	isState(t, watching(t, c, cacheKeyOne).now(t), api.CacheStateReady[int]{Value: 7})
 	service.askedJust(t, cacheKeyOne)
 }
 
 func TestB3ObserversThatArriveBeforeTheValueShareOneRequestAndSeeTheSameValue(t *testing.T) {
 	c, service, _ := cacheWorld(t, nil)
 	one, other := watching(t, c, cacheKeyOne), watching(t, c, cacheKeyOne)
-	isState(t, one.now(t), Pending[int]{})
-	isState(t, other.now(t), Pending[int]{})
+	isState(t, one.now(t), api.CacheStatePending[int]{})
+	isState(t, other.now(t), api.CacheStatePending[int]{})
 	service.askedJust(t, cacheKeyOne)
 	// A one-shot read while it is in flight joins it too.
 	read := aRead(context.Background(), c, cacheKeyOne)
 	service.askedJust(t, cacheKeyOne)
 	service.answer(t, 0, 7)
-	isState(t, one.now(t), Ready[int]{Value: 7})
-	isState(t, other.now(t), Ready[int]{Value: 7})
+	isState(t, one.now(t), api.CacheStateReady[int]{Value: 7})
+	isState(t, other.now(t), api.CacheStateReady[int]{Value: 7})
 	if got := readEnded(t, read); got.err != nil || got.value != 7 {
 		t.Fatalf("the read gave %d, %v", got.value, got.err)
 	}
@@ -355,7 +355,7 @@ func TestB6ARefetchThatFailsAndFailsAgainLeavesTheValueItWasToReplace(t *testing
 		t.Fatalf("the value is %d, want 1", value)
 	}
 	o.nothingMore(t)
-	isState(t, watching(t, c, cacheKeyOne).now(t), Ready[int]{Value: 1})
+	isState(t, watching(t, c, cacheKeyOne).now(t), api.CacheStateReady[int]{Value: 1})
 }
 
 func TestB7InvalidatingAsksAgainAndShowsTheValueUntilTheNewOneArrives(t *testing.T) {
@@ -368,7 +368,7 @@ func TestB7InvalidatingAsksAgainAndShowsTheValueUntilTheNewOneArrives(t *testing
 		t.Fatalf("the value is %d, want 1", value)
 	}
 	service.answer(t, 1, 2)
-	isState(t, o.now(t), Ready[int]{Value: 2})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 2})
 }
 
 func TestB8InvalidatingAKeyNobodyAskedForAsksForIt(t *testing.T) {
@@ -382,14 +382,14 @@ func TestB8InvalidatingAKeyNobodyAskedForAsksForIt(t *testing.T) {
 	eventually(t, "the value written", func() bool { value, _ := c.Get(cacheKeyOne); return value == 4 })
 	// And one whose only request failed twice is pending again when it is invalidated.
 	other := watching(t, c, "other")
-	isState(t, other.now(t), Pending[int]{})
+	isState(t, other.now(t), api.CacheStatePending[int]{})
 	service.fail(t, 1, "the first")
 	failure := service.fail(t, 2, "the retry")
-	isState(t, other.now(t), Failed[int]{Error: failure})
+	isState(t, other.now(t), api.CacheStateFailed[int]{Error: failure})
 	c.Invalidate("other")
-	isState(t, other.now(t), Pending[int]{})
+	isState(t, other.now(t), api.CacheStatePending[int]{})
 	service.answer(t, 3, 9)
-	isState(t, other.now(t), Ready[int]{Value: 9})
+	isState(t, other.now(t), api.CacheStateReady[int]{Value: 9})
 }
 
 func TestB9InvalidatingWhileAFetchIsInFlightStartsAnotherAndOnlyItWritesWhenItAnswersFirst(t *testing.T) {
@@ -399,12 +399,12 @@ func TestB9InvalidatingWhileAFetchIsInFlightStartsAnotherAndOnlyItWritesWhenItAn
 	older := aRead(context.Background(), c, cacheKeyOne)
 	service.count(t, 1)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	c.Invalidate(cacheKeyOne)
 	// Not joined: the one in flight may never be replied.
 	service.askedJust(t, cacheKeyOne, cacheKeyOne)
 	service.answer(t, 1, 5)
-	isState(t, o.now(t), Ready[int]{Value: 5})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 5})
 	eventually(t, "the newer answer saved", func() bool { return len(persister.saved()) == 1 })
 	// And when the one let go of is replied after all, its own reader is given its answer, and the key is not.
 	service.answer(t, 0, 3)
@@ -419,7 +419,7 @@ func TestB9InvalidatingWhileAFetchIsInFlightStartsAnotherAndOnlyItWritesWhenItAn
 		t.Fatalf("saved %v", saves)
 	}
 	// Nothing is in flight now: the next observer is given the value and asks nothing.
-	isState(t, watching(t, c, cacheKeyOne).now(t), Ready[int]{Value: 5})
+	isState(t, watching(t, c, cacheKeyOne).now(t), api.CacheStateReady[int]{Value: 5})
 	service.askedJust(t, cacheKeyOne, cacheKeyOne)
 }
 
@@ -429,7 +429,7 @@ func TestB9AFetchThatWasLetGoOfAndAnswersFirstAnswersItsOwnReaderAndWritesNothin
 	older := aRead(context.Background(), c, cacheKeyOne)
 	service.count(t, 1)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	c.Invalidate(cacheKeyOne)
 	service.count(t, 2)
 	// The older ends first, while the newer is still in flight: its reader is given its answer, and the key is not.
@@ -451,13 +451,13 @@ func TestB9AFetchThatWasLetGoOfAndAnswersFirstAnswersItsOwnReaderAndWritesNothin
 	if got := readEnded(t, read); got.err != nil || got.value != 5 {
 		t.Fatalf("the read gave %d, %v", got.value, got.err)
 	}
-	isState(t, o.now(t), Ready[int]{Value: 5})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 5})
 }
 
 func TestB17OnlyTheKeysCurrentFetchIsInFlight(t *testing.T) {
 	c, service, _ := cacheWorld(t, &keptBack{})
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	// Each fetch asks from its own goroutine, so the two asks are in order only if the first is made before the invalidation.
 	service.count(t, 1)
 	c.Invalidate(cacheKeyOne)
@@ -466,7 +466,7 @@ func TestB17OnlyTheKeysCurrentFetchIsInFlight(t *testing.T) {
 		t.Fatal("the invalidation's fetch is not in flight")
 	}
 	service.answer(t, 1, 5)
-	isState(t, o.now(t), Ready[int]{Value: 5})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 5})
 	if c.keptFetching() {
 		t.Fatal("the fetch the invalidation let go of is still in flight")
 	}
@@ -475,12 +475,12 @@ func TestB17OnlyTheKeysCurrentFetchIsInFlight(t *testing.T) {
 func TestB10KeysAreIndependent(t *testing.T) {
 	c, service, _ := cacheWorld(t, nil)
 	one, other := watching(t, c, "a"), watching(t, c, "b")
-	isState(t, one.now(t), Pending[int]{})
+	isState(t, one.now(t), api.CacheStatePending[int]{})
 	service.count(t, 1)
-	isState(t, other.now(t), Pending[int]{})
+	isState(t, other.now(t), api.CacheStatePending[int]{})
 	service.askedJust(t, "a", "b")
 	service.answer(t, 1, 2)
-	isState(t, other.now(t), Ready[int]{Value: 2})
+	isState(t, other.now(t), api.CacheStateReady[int]{Value: 2})
 	one.nothingMore(t)
 	c.Invalidate("b")
 	service.askedJust(t, "a", "b", "b")
@@ -502,12 +502,12 @@ func TestB10KeysAreIndependent(t *testing.T) {
 func TestB14AFetchForAnObserverThatFailsIsMadeOnceMoreAndNoMore(t *testing.T) {
 	c, service, _ := cacheWorld(t, nil)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	service.fail(t, 0, "the first")
 	o.nothingMore(t)
 	service.askedJust(t, cacheKeyOne, cacheKeyOne)
 	service.answer(t, 1, 7)
-	isState(t, o.now(t), Ready[int]{Value: 7})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 7})
 	service.askedJust(t, cacheKeyOne, cacheKeyOne)
 }
 
@@ -523,14 +523,14 @@ func TestB14AOneShotReadIsNeverRetriedAndItsFailureIsItsCallersAlone(t *testing.
 	if _, has := c.Get(cacheKeyOne); has {
 		t.Fatal("a failed read wrote a value")
 	}
-	isState(t, watching(t, c, cacheKeyOne).now(t), Pending[int]{})
+	isState(t, watching(t, c, cacheKeyOne).now(t), api.CacheStatePending[int]{})
 	service.askedJust(t, cacheKeyOne, cacheKeyOne)
 }
 
 func TestB14TheRetryJoinsAFetchAnotherCallerStartedMeanwhile(t *testing.T) {
 	c, service, _ := cacheWorld(t, nil)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	read := aRead(context.Background(), c, cacheKeyOne)
 	service.askedJust(t, cacheKeyOne)
 	failure := service.fail(t, 0, "the first")
@@ -544,19 +544,19 @@ func TestB14TheRetryJoinsAFetchAnotherCallerStartedMeanwhile(t *testing.T) {
 	if got := readEnded(t, again); got.err != nil || got.value != 7 {
 		t.Fatalf("the read gave %d, %v", got.value, got.err)
 	}
-	isState(t, o.now(t), Ready[int]{Value: 7})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 7})
 }
 
 func TestB15AKeyWithNoValueWhoseRetryFailsTooIsFailedForEveryObserverWhoLiveOn(t *testing.T) {
 	c, service, _ := cacheWorld(t, nil)
 	one, other := watching(t, c, cacheKeyOne), watching(t, c, cacheKeyOne)
-	isState(t, one.now(t), Pending[int]{})
-	isState(t, other.now(t), Pending[int]{})
+	isState(t, one.now(t), api.CacheStatePending[int]{})
+	isState(t, other.now(t), api.CacheStatePending[int]{})
 	service.fail(t, 0, "the first")
 	failure := service.fail(t, 1, "the retry")
 	// The retry's failure, not the first's.
-	isState(t, one.now(t), Failed[int]{Error: failure})
-	isState(t, other.now(t), Failed[int]{Error: failure})
+	isState(t, one.now(t), api.CacheStateFailed[int]{Error: failure})
+	isState(t, other.now(t), api.CacheStateFailed[int]{Error: failure})
 	if _, has := c.Get(cacheKeyOne); has || !c.Known(cacheKeyOne) {
 		t.Fatal("a failed key has a value, or is not known")
 	}
@@ -564,26 +564,26 @@ func TestB15AKeyWithNoValueWhoseRetryFailsTooIsFailedForEveryObserverWhoLiveOn(t
 
 	// An observer arriving starts over, for everyone: all three are pending, and then ready.
 	arriving := watching(t, c, cacheKeyOne)
-	isState(t, arriving.now(t), Pending[int]{})
-	isState(t, one.now(t), Pending[int]{})
-	isState(t, other.now(t), Pending[int]{})
+	isState(t, arriving.now(t), api.CacheStatePending[int]{})
+	isState(t, one.now(t), api.CacheStatePending[int]{})
+	isState(t, other.now(t), api.CacheStatePending[int]{})
 	service.askedJust(t, cacheKeyOne, cacheKeyOne, cacheKeyOne)
 	service.answer(t, 2, 7)
 	for _, o := range []*observer{one, other, arriving} {
-		isState(t, o.now(t), Ready[int]{Value: 7})
+		isState(t, o.now(t), api.CacheStateReady[int]{Value: 7})
 	}
 }
 
 func TestB14AndB15AFetchThatFailsWithAnyErrorIsMadeOnceMoreAndThenTheKeyIsFailedWithIt(t *testing.T) {
 	c, service, _ := cacheWorld(t, nil)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	service.reply(t, 0, replied{err: errors.New("not an answer")})
 	// Made once more, as any failure is.
 	service.askedJust(t, cacheKeyOne, cacheKeyOne)
 	failure := errors.New("not an answer either")
 	service.reply(t, 1, replied{err: failure})
-	isState(t, o.now(t), Failed[int]{Error: failure})
+	isState(t, o.now(t), api.CacheStateFailed[int]{Error: failure})
 
 	// And a one-shot read gives it to its caller.
 	read := aRead(context.Background(), c, cacheKeyOne)
@@ -598,16 +598,16 @@ func TestB15AFailedKeyIsMadeReadyByAValueHoweverItComesWithNoPendingBetween(t *t
 	failed := func(t *testing.T) (*Cache[string, int], *answering, *observer) {
 		c, service, _ := cacheWorld(t, nil)
 		o := watching(t, c, cacheKeyOne)
-		isState(t, o.now(t), Pending[int]{})
+		isState(t, o.now(t), api.CacheStatePending[int]{})
 		service.fail(t, 0, "the first")
 		failure := service.fail(t, 1, "the retry")
-		isState(t, o.now(t), Failed[int]{Error: failure})
+		isState(t, o.now(t), api.CacheStateFailed[int]{Error: failure})
 		return c, service, o
 	}
 	t.Run("a value that is known", func(t *testing.T) {
 		c, service, o := failed(t)
 		c.Set(cacheKeyOne, 3)
-		isState(t, o.now(t), Ready[int]{Value: 3})
+		isState(t, o.now(t), api.CacheStateReady[int]{Value: 3})
 		service.askedJust(t, cacheKeyOne, cacheKeyOne)
 	})
 	t.Run("a one-shot read's answer", func(t *testing.T) {
@@ -617,7 +617,7 @@ func TestB15AFailedKeyIsMadeReadyByAValueHoweverItComesWithNoPendingBetween(t *t
 		if got := readEnded(t, read); got.err != nil || got.value != 4 {
 			t.Fatalf("the read gave %d, %v", got.value, got.err)
 		}
-		isState(t, o.now(t), Ready[int]{Value: 4})
+		isState(t, o.now(t), api.CacheStateReady[int]{Value: 4})
 	})
 }
 
@@ -626,13 +626,13 @@ func TestB13aARemovedKeyIsFailedAsItWasToldAtOnceAndNothingIsAskedFor(t *testing
 	o := ready(t, c, service, 1)
 	gone := &BusRequestError{Code: api.BusRequestErrorCodeNotFound, Message: "it was removed"}
 	c.Remove(cacheKeyOne, gone)
-	isState(t, o.now(t), Failed[int]{Error: gone})
+	isState(t, o.now(t), api.CacheStateFailed[int]{Error: gone})
 	if _, has := c.Get(cacheKeyOne); has || !c.Known(cacheKeyOne) {
 		t.Fatal("a removed key has a value, or is not known")
 	}
 	service.askedJust(t, cacheKeyOne)
 	// An observer arriving asks the service, which is who knows.
-	isState(t, watching(t, c, cacheKeyOne).now(t), Pending[int]{})
+	isState(t, watching(t, c, cacheKeyOne).now(t), api.CacheStatePending[int]{})
 	service.askedJust(t, cacheKeyOne, cacheKeyOne)
 	// A fetch in flight when the key is removed is let go of: a read after it does not join it.
 	// The live view's ask is let go of with it, so the read's failure is its caller's alone.
@@ -651,10 +651,10 @@ func TestB13aAFetchInFlightWhenItsKeyIsRemovedAnswersItsOwnReaderAndWritesNothin
 	older := aRead(context.Background(), c, cacheKeyOne)
 	service.count(t, 1)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	gone := &BusRequestError{Code: api.BusRequestErrorCodeNotFound, Message: "it was removed"}
 	c.Remove(cacheKeyOne, gone)
-	isState(t, o.now(t), Failed[int]{Error: gone})
+	isState(t, o.now(t), api.CacheStateFailed[int]{Error: gone})
 	if c.keptFetching() {
 		t.Fatal("the fetch the removal let go of is still in flight")
 	}
@@ -680,9 +680,9 @@ func TestB13bAValueWrittenWhileAFetchIsInFlightLetsGoOfIt(t *testing.T) {
 	older := aRead(context.Background(), c, cacheKeyOne)
 	service.count(t, 1)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	c.Set(cacheKeyOne, 7)
-	isState(t, o.now(t), Ready[int]{Value: 7})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 7})
 	if c.keptFetching() {
 		t.Fatal("the fetch the write let go of is still in flight")
 	}
@@ -703,7 +703,7 @@ func TestB13bAValueWrittenWhileAFetchIsInFlightLetsGoOfIt(t *testing.T) {
 	c.Invalidate(cacheKeyOne)
 	service.count(t, 2)
 	c.Set(cacheKeyOne, 8)
-	isState(t, o.now(t), Ready[int]{Value: 8})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 8})
 	service.fail(t, 1, "the revalidation")
 	o.nothingMore(t)
 	if value, _ := c.Get(cacheKeyOne); value != 8 {
@@ -717,7 +717,7 @@ func TestB13bAPatchMadeWhileTheFirstFetchIsInFlightIsAppliedToItsAnswer(t *testi
 	read := aRead(context.Background(), c, cacheKeyOne)
 	service.count(t, 1)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	c.Patch(cacheKeyOne, func(value int) int { return value * 10 })
 	o.nothingMore(t)
 	if _, has := c.Get(cacheKeyOne); has || !c.keptFetching() {
@@ -727,7 +727,7 @@ func TestB13bAPatchMadeWhileTheFirstFetchIsInFlightIsAppliedToItsAnswer(t *testi
 	if got := readEnded(t, read); got.err != nil || got.value != 30 {
 		t.Fatalf("the read gave %d, %v", got.value, got.err)
 	}
-	isState(t, o.now(t), Ready[int]{Value: 30})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 30})
 	service.askedJust(t, cacheKeyOne)
 }
 
@@ -743,12 +743,12 @@ func TestB13bPatchesAreAppliedToTheValueAtOnceAndToTheAnswerOfTheFetchInFlightIn
 	if value, _ := c.Get(cacheKeyOne); value != 20 {
 		t.Fatalf("the value is %d, want 20", value)
 	}
-	isState(t, o.now(t), Ready[int]{Value: 20})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 20})
 	service.answer(t, 1, 5)
 	if got := readEnded(t, read); got.err != nil || got.value != 60 {
 		t.Fatalf("the read gave %d, %v", got.value, got.err)
 	}
-	isState(t, o.now(t), Ready[int]{Value: 60})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 60})
 	eventually(t, "the answer saved", func() bool {
 		saves := persister.saved()
 		return len(saves) > 0 && reflect.DeepEqual(saves[len(saves)-1], map[string]int{cacheKeyOne: 60})
@@ -761,13 +761,13 @@ func TestB13bThePatchesKeptWithAFetchThatWasReplacedGoWithIt(t *testing.T) {
 	older := aRead(context.Background(), c, cacheKeyOne)
 	service.count(t, 1)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	c.Patch(cacheKeyOne, func(value int) int { return value * 10 })
 	c.Invalidate(cacheKeyOne)
 	service.askedJust(t, cacheKeyOne, cacheKeyOne)
 	// The newer fetch was asked after the patch's event arrived: its answer holds it.
 	service.answer(t, 1, 4)
-	isState(t, o.now(t), Ready[int]{Value: 4})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 4})
 	service.answer(t, 0, 5)
 	if got := readEnded(t, older); got.err != nil || got.value != 5 {
 		t.Fatalf("the read gave %d, %v", got.value, got.err)
@@ -787,10 +787,10 @@ func TestB13bAPatchToAKeyWithNeitherAValueNorAFetchInFlightDoesNothing(t *testin
 	}
 	// One whose fetch failed twice holds no value, and has nothing in flight.
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	service.fail(t, 0, "the first")
 	failure := service.fail(t, 1, "the retry")
-	isState(t, o.now(t), Failed[int]{Error: failure})
+	isState(t, o.now(t), api.CacheStateFailed[int]{Error: failure})
 	c.Patch(cacheKeyOne, func(value int) int { return value + 1 })
 	if c.PersistencePending() {
 		t.Fatal("a patch to a failed key owes a save")
@@ -809,9 +809,9 @@ func TestAValueThatIsKnownIsWrittenAndNothingIsAskedFor(t *testing.T) {
 		t.Fatalf("the value is %d, want 3", value)
 	}
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Ready[int]{Value: 3})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 3})
 	c.Set(cacheKeyOne, 4)
-	isState(t, o.now(t), Ready[int]{Value: 4})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 4})
 	service.askedJust(t)
 }
 
@@ -819,10 +819,10 @@ func TestAnObserverThatFallsBehindIsGivenTheLatestStateNotEachItMissed(t *testin
 	c, _, _ := cacheWorld(t, nil)
 	c.Set(cacheKeyOne, 1)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Ready[int]{Value: 1})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 1})
 	c.Set(cacheKeyOne, 2)
 	c.Set(cacheKeyOne, 3)
-	isState(t, o.now(t), Ready[int]{Value: 3})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 3})
 	o.nothingMore(t)
 }
 
@@ -830,7 +830,7 @@ func TestB16DisposingEndsEveryObserverAndNothingIsAskedOrWrittenAfter(t *testing
 	c, service, _ := cacheWorld(t, nil)
 	o := ready(t, c, service, 1)
 	waiting := watching(t, c, "waiting")
-	isState(t, waiting.now(t), Pending[int]{})
+	isState(t, waiting.now(t), api.CacheStatePending[int]{})
 	service.count(t, 2)
 	c.Close()
 	c.Close()
@@ -864,7 +864,7 @@ func TestB16DisposingEndsEveryObserverAndNothingIsAskedOrWrittenAfter(t *testing
 func TestB16ARetryThatStraddlesTheDisposalIsNeverMade(t *testing.T) {
 	c, service, runner := cacheWorld(t, nil)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Pending[int]{})
+	isState(t, o.now(t), api.CacheStatePending[int]{})
 	service.count(t, 1)
 	c.Close()
 	service.fail(t, 0, "the first")
@@ -910,13 +910,13 @@ func TestB17ACacheBeginsWithWhatWasKeptAndB18AsksForItAnewTheFirstTimeItIsObserv
 
 	// Shown at once, with no pending before it, and asked for again: nothing says it is still true.
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Ready[int]{Value: 1})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 1})
 	service.askedJust(t, cacheKeyOne)
 	// Once: a second observer, while that is in flight and after, asks nothing.
-	isState(t, watching(t, c, cacheKeyOne).now(t), Ready[int]{Value: 1})
+	isState(t, watching(t, c, cacheKeyOne).now(t), api.CacheStateReady[int]{Value: 1})
 	service.answer(t, 0, 5)
-	isState(t, o.now(t), Ready[int]{Value: 5})
-	isState(t, watching(t, c, cacheKeyOne).now(t), Ready[int]{Value: 5})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 5})
+	isState(t, watching(t, c, cacheKeyOne).now(t), api.CacheStateReady[int]{Value: 5})
 	service.askedJust(t, cacheKeyOne)
 	// Only what is observed: the other kept key cost nothing.
 	if value, _ := c.Get("unobserved"); value != 2 {
@@ -932,23 +932,23 @@ func TestB18AKeptValueThatIsPatchedIsStillOneAndIsAskedForAnewTheFirstTimeItIsOb
 	}
 	service.askedJust(t)
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Ready[int]{Value: 2})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 2})
 	service.askedJust(t, cacheKeyOne)
 	service.answer(t, 0, 5)
-	isState(t, o.now(t), Ready[int]{Value: 5})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 5})
 }
 
 func TestB18AKeptValueWhoseRevalidationFailsTwiceStaysAndIsNotAskedForAThirdTime(t *testing.T) {
 	c, service, _ := cacheWorld(t, &keptBack{kept: map[string]int{cacheKeyOne: 1}})
 	o := watching(t, c, cacheKeyOne)
-	isState(t, o.now(t), Ready[int]{Value: 1})
+	isState(t, o.now(t), api.CacheStateReady[int]{Value: 1})
 	service.fail(t, 0, "the first")
 	service.fail(t, 1, "the retry")
 	service.askedJust(t, cacheKeyOne, cacheKeyOne)
 	if value, _ := c.Get(cacheKeyOne); value != 1 {
 		t.Fatalf("the kept value is %d, want 1", value)
 	}
-	isState(t, watching(t, c, cacheKeyOne).now(t), Ready[int]{Value: 1})
+	isState(t, watching(t, c, cacheKeyOne).now(t), api.CacheStateReady[int]{Value: 1})
 	service.askedJust(t, cacheKeyOne, cacheKeyOne)
 }
 
@@ -1001,14 +1001,14 @@ func TestB17ValuesAreSavedOnceTheyHaveStoppedChangingAndOnlyValues(t *testing.T)
 			t.Fatal("a cache that has done nothing owes something")
 		}
 		failing := watching(t, c, "failing")
-		isState(t, failing.now(t), Pending[int]{})
+		isState(t, failing.now(t), api.CacheStatePending[int]{})
 		// Fetching, it has not kept what it knows.
 		if !c.PersistencePending() {
 			t.Fatal("a cache fetching owes nothing")
 		}
 		service.fail(t, 0, "the first")
 		failure := service.fail(t, 1, "the retry")
-		isState(t, failing.now(t), Failed[int]{Error: failure})
+		isState(t, failing.now(t), api.CacheStateFailed[int]{Error: failure})
 		eventually(t, "nothing in flight", func() bool { return !c.PersistencePending() })
 
 		c.Set("a", 1)
@@ -1041,9 +1041,9 @@ func TestB17ValuesAreSavedOnceTheyHaveStoppedChangingAndOnlyValues(t *testing.T)
 		}
 		// And a fetched value is saved as a known one is.
 		fetched := watching(t, c, "c")
-		isState(t, fetched.now(t), Pending[int]{})
+		isState(t, fetched.now(t), api.CacheStatePending[int]{})
 		service.answer(t, 2, 3)
-		isState(t, fetched.now(t), Ready[int]{Value: 3})
+		isState(t, fetched.now(t), api.CacheStateReady[int]{Value: 3})
 		eventually(t, "the save of the fetched value", func() bool { return len(persister.saved()) == 3 })
 		if saves := persister.saved(); !reflect.DeepEqual(saves[2], map[string]int{"b": 2, "c": 3}) {
 			t.Fatalf("saved %v", saves[2])
@@ -1177,10 +1177,10 @@ func TestB17ACacheAttachedOnceItHasBegunTakesUpWhatWasKeptOnlyForTheKeysItHoldsN
 			t.Fatalf("the key the cache held is %d, want 7", value)
 		}
 		o := watching(t, c, "kept")
-		isState(t, o.now(t), Ready[int]{Value: 2})
+		isState(t, o.now(t), api.CacheStateReady[int]{Value: 2})
 		service.askedJust(t, cacheKeyOne, "kept")
 		service.answer(t, 1, 3)
-		isState(t, o.now(t), Ready[int]{Value: 3})
+		isState(t, o.now(t), api.CacheStateReady[int]{Value: 3})
 
 		if saves := persister.saved(); len(saves) != 0 || !c.PersistencePending() {
 			t.Fatalf("saved %v, owing %v, after a new value", saves, c.PersistencePending())

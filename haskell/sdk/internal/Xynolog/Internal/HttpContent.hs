@@ -150,7 +150,7 @@ newContent http = do
   pure
     Content.ContentTransport
       { Content.putBinary = upload,
-        Content.getBinaryStream = stream True,
+        Content.getBinaryStream = \override resource consume -> stream True override resource (\media chunks -> consume ResourceRepresentationStream {resourceRepresentationStreamStream = chunks, resourceRepresentationStreamContentType = media}),
         Content.getBinary = \override resource -> stream False override resource (\media chunks -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)),
         Content.getResourceGraph = \override resource -> owned (readNote resource (Telemetry.withSpan Trace.Client spanContentGetGraph [(attributeResourceId, toAttribute (resourceIdValue resource))] (json http GetResourceJsonLd (Just resource) override ()))),
         Content.getAnnotations = \override resource -> owned (readNote resource (Telemetry.withSpan Trace.Client spanContentGetAnnotations [(attributeResourceId, toAttribute (resourceIdValue resource))] (json http GetResourceAnnotations (Just resource) override ()))),

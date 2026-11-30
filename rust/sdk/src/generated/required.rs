@@ -10838,6 +10838,163 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "JobEvent",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            one_of: &[
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["kind", "data"],
+                    members: &[
+                        ("data", reference("JobCreatedResultResponse")),
+                        (
+                            "kind",
+                            Shape {
+                                kinds: Some(&[Kind::String]),
+                                enumeration: Some(&[Listed::Text("created")]),
+                                ..NONE
+                            },
+                        ),
+                    ],
+                    closed: Some(&["data", "kind"]),
+                    ..NONE
+                },
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["kind", "data"],
+                    members: &[
+                        ("data", reference("JobProgress")),
+                        (
+                            "kind",
+                            Shape {
+                                kinds: Some(&[Kind::String]),
+                                enumeration: Some(&[Listed::Text("progress")]),
+                                ..NONE
+                            },
+                        ),
+                    ],
+                    closed: Some(&["data", "kind"]),
+                    ..NONE
+                },
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["kind", "data"],
+                    members: &[
+                        ("data", reference("JobFailCommand")),
+                        (
+                            "kind",
+                            Shape {
+                                kinds: Some(&[Kind::String]),
+                                enumeration: Some(&[Listed::Text("failed")]),
+                                ..NONE
+                            },
+                        ),
+                    ],
+                    closed: Some(&["data", "kind"]),
+                    ..NONE
+                },
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["kind", "data"],
+                    members: &[
+                        (
+                            "data",
+                            Shape {
+                                kinds: Some(&[Kind::Object]),
+                                required: &["channel", "member", "reason"],
+                                members: &[
+                                    (
+                                        "channel",
+                                        Shape {
+                                            kinds: Some(&[Kind::String]),
+                                            min_length: Some(1),
+                                            ..NONE
+                                        },
+                                    ),
+                                    (
+                                        "member",
+                                        Shape {
+                                            kinds: Some(&[Kind::String]),
+                                            pattern: Some(&[Term::Group(Group {
+                                                either: &[&[
+                                                    Term::Step(Step {
+                                                        of: &[(65, 90), (97, 122)],
+                                                        min: 1,
+                                                        max: None,
+                                                    }),
+                                                    Term::Group(Group {
+                                                        either: &[&[
+                                                            Term::Step(Step {
+                                                                of: &[(46, 46)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                            Term::Step(Step {
+                                                                of: &[(65, 90), (97, 122)],
+                                                                min: 1,
+                                                                max: None,
+                                                            }),
+                                                        ]],
+                                                        min: 0,
+                                                        max: None,
+                                                    }),
+                                                ]],
+                                                min: 0,
+                                                max: Some(1),
+                                            })]),
+                                            ..NONE
+                                        },
+                                    ),
+                                    ("reason", reference("FrameRefusalReason")),
+                                ],
+                                closed: Some(&["channel", "member", "reason"]),
+                                ..NONE
+                            },
+                        ),
+                        (
+                            "kind",
+                            Shape {
+                                kinds: Some(&[Kind::String]),
+                                enumeration: Some(&[Listed::Text("refused")]),
+                                ..NONE
+                            },
+                        ),
+                    ],
+                    closed: Some(&["data", "kind"]),
+                    ..NONE
+                },
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["kind", "data"],
+                    members: &[
+                        ("data", reference("JobCompleteCommand")),
+                        (
+                            "kind",
+                            Shape {
+                                kinds: Some(&[Kind::String]),
+                                enumeration: Some(&[Listed::Text("complete")]),
+                                ..NONE
+                            },
+                        ),
+                    ],
+                    closed: Some(&["data", "kind"]),
+                    ..NONE
+                },
+            ],
+            discriminator: Some(Discriminator {
+                property: "kind",
+                mapping: &[
+                    ("created", 0),
+                    ("progress", 1),
+                    ("failed", 2),
+                    ("refused", 3),
+                    ("complete", 4),
+                ],
+            }),
+            ..NONE
+        },
+    ),
+    (
         "JobEventKind",
         Shape {
             kinds: Some(&[Kind::String]),

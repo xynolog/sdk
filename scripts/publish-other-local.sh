@@ -159,8 +159,8 @@ swift_version="$(cat "$ROOT/swift/sdk/.swift-version")"
 # LICENSE.
 # Its dependencies resolve as an application's do, to the newest versions
 # Package.swift allows; the tests job builds against Package.resolved.
-run_container_quietly "$RUNTIME" run --rm --memory 4g --volume "$ROOT:/source:ro" \
-  --volume "$STATE_ROOT/swift:/out" --volume "$STATE_ROOT/swift-cache:/root/.cache" \
+run_container_quietly "$RUNTIME" run --rm --memory "$(sh "$ROOT/swift/scripts/container-memory.sh")" \
+  --volume "$ROOT:/source:ro" --volume "$STATE_ROOT/swift:/out" --volume "$STATE_ROOT/swift-cache:/root/.cache" \
   --env "XYNOLOG_SDK_VERSION=$swift_package_version" --workdir /tmp "swift:$swift_version" bash -euc '
     apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 zip >/dev/null
     mkdir -p /tmp/sdk

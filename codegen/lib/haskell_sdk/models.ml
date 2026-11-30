@@ -16,7 +16,11 @@
    a record, and anything else a newtype of what it holds, so a value of it
    is held to its own schema; an identifier's newtype is opaque, made only
    by its module's mk. A member the object needn't state is a Maybe, and an
-   object open to other members keeps them. *)
+   object open to other members keeps them. A read-once stream is
+   streaming's [Stream (Of ByteString) IO ()], and a schema of one an alias
+   of it. A type of no wire form ([Typing.has_wire_form]) has no FromJSON or
+   ToJSON, derives nothing a stream has not, and is no schema the SDK
+   validates against. *)
 
 module H = Haskell_syntax
 module T = Typing
@@ -103,6 +107,20 @@ let normalize state schema =
     (placed state schema)
 
 let checked name = H.Apply (Name "checked", [ Str name ])
+
+let stream =
+  H.T_apply
+    ( "Stream",
+      [ T_apply ("Of", [ T_name "ByteString" ]); T_name "IO"; T_tuple [] ] )
+
+(* [decls] of a type of no wire form: no instance, and no derived class. *)
+let unwired =
+  List.filter_map (function
+    | H.Instance _ -> None
+    | H.Data d -> Some (H.Data { d with deriving = [] })
+    | H.Record r -> Some (H.Record { r with deriving = [] })
+    | H.Newtype n -> Some (H.Newtype { n with deriving = [] })
+    | decl -> Some decl)
 
 (* [name] of its type variables [params]. *)
 let applied name = function
@@ -591,11 +609,11 @@ and stated state at original (ty : T.ty) =
   | Inline i -> inline state original i
   | List None | Null | Nothing | Nullable _ ->
       Error (at ^ ": unsupported type shape")
-  | Sdk_error | Stream ->
+  | Stream -> Ok stream
+  | Sdk_error ->
       Error
         (at
-       ^ " holds the SDK's own error or a read-once stream, which this writer \
-          does not write")
+       ^ " holds the SDK's own error, which no type this writer writes holds")
 
 (* The map [original] states, its members named by [key] and each of
    [value]: a [Map] by a named key's type, else a [KM.KeyMap]. *)
@@ -695,10 +713,13 @@ and declare state name original ~parameters (form : T.form) =
             ~read:"base64Bytes" ~write:"base64Value" (scalar_of bytes)
             (Names.mem name state.identifiers)
             ~key:(Names.mem name state.keys)
-      | Alias ty ->
+      | Alias ty -> (
           let* value_type = type_of state name original ty in
-          newtype state name value_type
+          match ty with
+          | Stream -> Ok [ H.alias name value_type ]
+          | _ -> newtype state name value_type)
     in
+    let decls = if wired state name then decls else unwired decls in
     let decls =
       decls
       @ held_as state name
@@ -745,6 +766,12 @@ and union state name original (u : T.union) =
   in
   state.unions <- (name, u.branches) :: state.unions;
   union_decls name members
+
+(* Whether [name], or the schema it is written in place within, has a wire
+   form. *)
+and wired state name =
+  T.has_wire_form state.typing
+    (T.Named (if state.typing.defined name then name else state.owner))
 
 (* What constructs the record or newtype [name]:
    [Deviations.haskell_union_member]. *)
@@ -918,6 +945,8 @@ let imports body dependencies =
       (H.import "Data.Scientific" ~items:[ Plain "Scientific" ])
   @ when_ (type_ "ByteString")
       (H.import "Data.ByteString" ~items:[ Plain "ByteString" ])
+  @ when_ (type_ "Stream")
+      (H.import "Streaming" ~items:[ Plain "Of"; Plain "Stream" ])
   @ when_ (type_ "Text") (H.import "Data.Text" ~items:[ Plain "Text" ])
   @ when_
       (List.exists value
@@ -1079,7 +1108,10 @@ let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs ~held
       modules;
       module_names =
         List.sort String.compare (List.map (fun m -> m.H.name) modules);
-      definitions = Named.bindings state.definitions;
+      definitions =
+        List.filter
+          (fun (name, _) -> wired state name)
+          (Named.bindings state.definitions);
       typing;
       enumerations =
         List.sort (fun (a, _) (b, _) -> String.compare a b) state.enumerations;

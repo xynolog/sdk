@@ -9,15 +9,6 @@ using Xynolog.Types;
 
 namespace Xynolog.Http;
 
-/// <summary>A resource's bytes as a stream to read, with their media type; disposing it ends the read.</summary>
-/// <param name="ContentType">The bytes' media type.</param>
-/// <param name="Stream">The bytes, as they arrive.</param>
-public sealed record BinaryStream(string ContentType, Stream Stream) : IDisposable
-{
-    /// <summary>Closes the stream, and the response it reads.</summary>
-    public void Dispose() => Stream.Dispose();
-}
-
 /// <summary>Uploads and reads resources' content over a transport's HTTP connection to its gateway.</summary>
 public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
 {
@@ -95,8 +86,8 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         return new ResourceRepresentation { Data = await response.Content.ReadAsByteArrayAsync(cancellation).ConfigureAwait(Spawning.Captures), ContentType = ContentType(response.Content) };
     }
 
-    /// <summary>Opens a resource's representation as a stream, which the caller disposes.</summary>
-    public async Task<BinaryStream> GetBinaryStreamAsync(ResourceId resource, CancellationToken cancellation = default)
+    /// <summary>Opens a resource's representation as a stream, which the caller disposes, closing the response it reads.</summary>
+    public async Task<ResourceRepresentationStream> GetBinaryStreamAsync(ResourceId resource, CancellationToken cancellation = default)
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
@@ -111,7 +102,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
                 ObjectDisposedException.ThrowIf(closed, this);
                 streams.Add(stream);
             }
-            return new BinaryStream(mediaType, stream);
+            return new ResourceRepresentationStream { Stream = stream, ContentType = mediaType };
         }
         catch { activity?.Dispose(); response.Dispose(); throw; }
     }

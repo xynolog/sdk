@@ -538,7 +538,7 @@ func runPersistedStartup(t *testing.T, table persistedCases) {
 			go func() {
 				told := false
 				for state := range session.Client().Browse.Resource(id("res-1")).States(watching) {
-					if ready, ok := state.(xynolog.Ready[api.ResourceDescriptor]); ok && !told {
+					if ready, ok := state.(api.CacheStateReady[api.ResourceDescriptor]); ok && !told {
 						given <- ready.Value.Name
 						told = true
 					}
@@ -1332,7 +1332,7 @@ func TestASessionThatDoesNotAskKeepsForThePersonItsSignInNames(t *testing.T) {
 	go func() {
 		told := false
 		for state := range session.Client().Browse.Resource(id("res-1")).States(watching) {
-			if ready, ok := state.(xynolog.Ready[api.ResourceDescriptor]); ok && !told {
+			if ready, ok := state.(api.CacheStateReady[api.ResourceDescriptor]); ok && !told {
 				given <- ready.Value.Name
 				told = true
 			}

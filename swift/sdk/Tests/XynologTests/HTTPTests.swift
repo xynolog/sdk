@@ -452,7 +452,7 @@ private final class RecordedSpans: SpanExporter {
     let read = try await client.browse.resourceRepresentationStream(ResourceId(resource))
     traces.forceFlush()
     #expect(!exported.ended(resource))
-    read.dispose()
+    read.stream.dispose()
     try await withinTestDeadline {
       while !exported.ended(resource) { try await Task.sleep(for: .milliseconds(1)) }
     }

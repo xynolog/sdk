@@ -1,22 +1,18 @@
 open Eio.Std
-
-type 'value cache_state =
-  | Pending
-  | Ready of 'value
-  | Failed of Http_wire.request_code
+open Records.Cache_state
 
 type 'value observer = {
   id : unit ref;
-  on_state : 'value cache_state -> unit;
+  on_state : 'value Records.Cache_state.t -> unit;
   on_close : unit -> unit;
 }
 
 type 'value entry = {
   mutable restored : bool;
-  mutable state : 'value cache_state;
+  mutable state : 'value Records.Cache_state.t;
   mutable observers : 'value observer list;
   mutable release : unit -> unit;
-  mutable in_flight : ('value, Http_wire.request_code) result Promise.t option;
+  mutable in_flight : ('value, Request_code.t) result Promise.t option;
   mutable patches : ('value -> 'value) list;
   mutable invalidated : bool;
   mutable trailing : bool ref option;
@@ -26,7 +22,7 @@ type ('key, 'value) t = {
   sw : Switch.t;
   clock : Clock.t;
   window_ms : int;
-  load : 'key -> ('value, Http_wire.request_code) result;
+  load : 'key -> ('value, Request_code.t) result;
   hold : 'key -> unit -> unit;
   restore : 'key -> 'value option;
   save : 'key -> 'value option -> unit;
@@ -60,7 +56,9 @@ let entry t key =
         {
           restored = Option.is_some restored;
           state =
-            Option.fold ~none:Pending ~some:(fun value -> Ready value) restored;
+            Option.fold ~none:Pending
+              ~some:(fun value -> Ready { value })
+              restored;
           observers = [];
           release = Fun.id;
           in_flight = None;
@@ -77,7 +75,7 @@ let publish entry state =
   List.iter (fun observer -> observer.on_state state) (List.rev entry.observers)
 
 let store t key entry state =
-  t.save key (match state with Ready value -> Some value | _ -> None);
+  t.save key (match state with Ready { value } -> Some value | _ -> None);
   publish entry state
 
 let held entry =
@@ -106,7 +104,8 @@ let rec fetch ?(force = false) ?(retry = true) t key entry =
                 match t.load key with
                 | Error code
                   when retry
-                       && code <> Http_wire.Bus Error_codes.Bus_request.Closed
+                       && code
+                          <> Request_code.Bus Error_codes.Bus_request.Closed
                        && current () ->
                     (* The patches kept with the failed ask go with it; the
                        retry is asked after their events (B13b). *)
@@ -115,7 +114,7 @@ let rec fetch ?(force = false) ?(retry = true) t key entry =
                 | result -> result)
               (fun () ->
                 Promise.await t.stopped;
-                Error (Http_wire.Bus Error_codes.Bus_request.Closed))
+                Error (Request_code.Bus Error_codes.Bus_request.Closed))
           in
           let result =
             if Promise.is_resolved t.stopped || not (current ()) then result
@@ -130,9 +129,9 @@ let rec fetch ?(force = false) ?(retry = true) t key entry =
                   result
               in
               (match (result, entry.state) with
-              | Ok value, _ -> store t key entry (Ready value)
+              | Ok value, _ -> store t key entry (Ready { value })
               | Error _, Ready _ -> ()
-              | Error reason, _ -> publish entry (Failed reason));
+              | Error reason, _ -> publish entry (Failed { error = reason }));
               if entry.invalidated then (
                 entry.invalidated <- false;
                 ignore (fetch t key entry));
@@ -171,7 +170,7 @@ let observe t key ~on_state ~on_close =
 
 let fresh t key =
   if Promise.is_resolved t.stopped then
-    Error (Http_wire.Bus Error_codes.Bus_request.Closed)
+    Error (Request_code.Bus Error_codes.Bus_request.Closed)
   else Promise.await (fetch ~retry:false t key (entry t key))
 
 let refetch_held t key =
@@ -250,8 +249,8 @@ let update t key state =
     entry.invalidated <- false;
     store t key entry state)
 
-let set t key value = update t key (Ready value)
-let remove t key reason = update t key (Failed reason)
+let set t key value = update t key (Ready { value })
+let remove t key reason = update t key (Failed { error = reason })
 
 (* A patch lets go of nothing (B13b): it is kept with the fetch in flight, to
    be applied to that fetch's reply, and applied at once to the value the key
@@ -263,10 +262,10 @@ let patch t key change =
         if Option.is_some entry.in_flight then
           entry.patches <- entry.patches @ [ change ];
         match entry.state with
-        | Ready value ->
+        | Ready { value } ->
             let patched = change value in
             t.save key (Some patched);
-            publish entry (Ready patched)
+            publish entry (Ready { value = patched })
         | Pending | Failed _ -> ())
     | None -> ()
 
@@ -371,7 +370,8 @@ let refetch t ~on ~payload =
               in
               if applies then (
                 if List.mem query removes then
-                  remove t key (Http_wire.Bus Error_codes.Bus_request.Not_found);
+                  remove t key
+                    (Request_code.Bus Error_codes.Bus_request.Not_found);
                 (if List.mem query writes then
                    let value = at carries payload in
                    if query = Live_facts.Query.annotation then set t key value
@@ -397,7 +397,7 @@ let close t =
 
 let get t key =
   match Hashtbl.find_opt t.entries key with
-  | Some { state = Ready value; _ } -> Some value
+  | Some { state = Ready { value }; _ } -> Some value
   | _ -> None
 
 let known t key =

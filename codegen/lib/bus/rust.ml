@@ -230,6 +230,7 @@ let attributes (bus : Registry.t) =
         attrs = [ copy ];
         vis = Pub;
         name;
+        generics = [];
         variants = List.map (fun (v, d) -> R.variant ~doc:[ d ] v) variants;
       }
   in

@@ -127,9 +127,11 @@ let file (m : Model.t) =
                      (P.items ~magic:true
                         (List.map (fun n -> P.item (P.Str n)) exported)));
               P.frozen_dataclass "GatewayRoute"
-                "An operation of the gateway: its method, and its path, a \
-                 `{name}` for each\n\
-                 parameter, which the caller fills."
+                ~doc:
+                  (P.As_is
+                     "An operation of the gateway: its method, and its path, a \
+                      `{name}` for each\n\
+                      parameter, which the caller fills.")
                 [
                   P.field "method" (P.Name "str"); P.field "path" (P.Name "str");
                 ];

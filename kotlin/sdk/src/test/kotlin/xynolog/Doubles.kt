@@ -14,7 +14,6 @@ import xynolog.errors.XynologError
 import xynolog.identifiers.ResourceId
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
-import xynolog.transport.ContentStream
 import xynolog.transport.ContentTransport
 import xynolog.transport.Events
 import xynolog.transport.Frame
@@ -36,6 +35,7 @@ import xynolog.types.MediaTokenResponse
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
 import xynolog.types.ResourceRepresentation
+import xynolog.types.ResourceRepresentationStream
 import xynolog.types.StatusResponse
 import xynolog.types.UserResponse
 import java.util.concurrent.CompletableFuture
@@ -156,9 +156,9 @@ internal class Recording :
 
     override fun getBinaryFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = unasked()
 
-    override suspend fun getBinaryStream(resourceId: ResourceId): ContentStream = asked("content", "getBinaryStream", resource(resourceId))
+    override suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream = asked("content", "getBinaryStream", resource(resourceId))
 
-    override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ContentStream> = unasked()
+    override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = unasked()
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse = asked("content", "getResourceGraph", resource(resourceId))
 

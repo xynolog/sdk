@@ -47,6 +47,7 @@ use crate::state_unit::StateUnit;
 use crate::storage::SessionStorage;
 use crate::timing::{MAX_STORED_BYTES_COUNT, SAVE_DEBOUNCE};
 use crate::transport::BoxFuture;
+use crate::types::CacheState;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -61,25 +62,15 @@ use tokio::sync::watch;
 use tokio::task::{AbortHandle, JoinHandle};
 use tokio_stream::wrappers::WatchStream;
 
-/// The state of a key.
-#[derive(Debug, Clone)]
-pub enum CacheState<T> {
-    /// No value yet.
-    Pending,
-    /// A value.
-    Ready(T),
-    /// No value, and the fetch for one failed, and failed again: what it
-    /// failed with. Shared, as every observer of the key holds it.
-    Failed(Arc<dyn std::error::Error + Send + Sync>),
-}
-
 /// Two failed states are one when they hold the one failure.
 impl<T: PartialEq> PartialEq for CacheState<T> {
     fn eq(&self, other: &CacheState<T>) -> bool {
         match (self, other) {
             (CacheState::Pending, CacheState::Pending) => true,
-            (CacheState::Ready(one), CacheState::Ready(other)) => one == other,
-            (CacheState::Failed(one), CacheState::Failed(other)) => Arc::ptr_eq(one, other),
+            (CacheState::Ready { value: one }, CacheState::Ready { value: other }) => one == other,
+            (CacheState::Failed { error: one }, CacheState::Failed { error: other }) => {
+                Arc::ptr_eq(one, other)
+            }
             _ => false,
         }
     }
@@ -89,8 +80,8 @@ impl<T> CacheState<T> {
     /// The value, of a key that has one.
     pub fn ready(&self) -> Option<&T> {
         match self {
-            CacheState::Ready(value) => Some(value),
-            CacheState::Pending | CacheState::Failed(_) => None,
+            CacheState::Ready { value } => Some(value),
+            CacheState::Pending | CacheState::Failed { .. } => None,
         }
     }
 
@@ -102,8 +93,8 @@ impl<T> CacheState<T> {
     pub fn map<U>(self, view: impl FnOnce(T) -> U) -> CacheState<U> {
         match self {
             CacheState::Pending => CacheState::Pending,
-            CacheState::Ready(value) => CacheState::Ready(view(value)),
-            CacheState::Failed(error) => CacheState::Failed(error),
+            CacheState::Ready { value } => CacheState::Ready { value: view(value) },
+            CacheState::Failed { error } => CacheState::Failed { error },
         }
     }
 }
@@ -437,7 +428,9 @@ where
                 for change in &current.patches {
                     change(&mut value);
                 }
-                held.state.send_replace(CacheState::Ready(value.clone()));
+                held.state.send_replace(CacheState::Ready {
+                    value: value.clone(),
+                });
                 self.owe_a_save(&mut state);
                 Ok(value)
             }
@@ -447,7 +440,9 @@ where
             }
             (Err(failure), Some(Validation::Again)) => {
                 if !held.state.borrow().is_ready() {
-                    held.state.send_replace(CacheState::Failed(failure.clone()));
+                    held.state.send_replace(CacheState::Failed {
+                        error: failure.clone(),
+                    });
                 }
                 Err(failure)
             }
@@ -612,7 +607,7 @@ where
                 .entry(key.clone())
                 .or_insert_with(|| Key::new(CacheState::Pending));
             if !held.known() {
-                held.state.send_replace(CacheState::Ready(value));
+                held.state.send_replace(CacheState::Ready { value });
                 unasked.insert(key);
             }
         }
@@ -634,14 +629,14 @@ where
             .entry(key.clone())
             .or_insert_with(|| Key::new(CacheState::Pending));
         let asks = match &*held.state.borrow() {
-            CacheState::Failed(_) => true,
-            CacheState::Ready(_) => was_kept,
+            CacheState::Failed { .. } => true,
+            CacheState::Ready { .. } => was_kept,
             CacheState::Pending => held.in_flight.is_none(),
         };
         // An observer arriving at a failed key starts over, for everyone:
         // a fetch is in flight for all of them.
         held.state.send_if_modified(|current| {
-            let failed = matches!(current, CacheState::Failed(_));
+            let failed = matches!(current, CacheState::Failed { .. });
             if failed {
                 *current = CacheState::Pending;
             }
@@ -715,7 +710,7 @@ where
             .or_insert_with(|| Key::new(CacheState::Pending))
             .state
             .send_if_modified(|current| {
-                let failed = matches!(current, CacheState::Failed(_));
+                let failed = matches!(current, CacheState::Failed { .. });
                 if failed {
                     *current = CacheState::Pending;
                 }
@@ -745,7 +740,9 @@ where
             .entry(key.clone())
             .or_insert_with(|| Key::new(CacheState::Pending));
         held.in_flight = None;
-        held.state.send_replace(CacheState::Failed(Arc::from(gone)));
+        held.state.send_replace(CacheState::Failed {
+            error: Arc::from(gone),
+        });
         self.inner.owe_a_save(&mut state);
     }
 
@@ -763,7 +760,7 @@ where
             .entry(key.clone())
             .or_insert_with(|| Key::new(CacheState::Pending));
         held.in_flight = None;
-        held.state.send_replace(CacheState::Ready(value));
+        held.state.send_replace(CacheState::Ready { value });
         self.inner.owe_a_save(&mut state);
     }
 
@@ -783,11 +780,11 @@ where
             return;
         };
         let patched = held.state.send_if_modified(|current| match current {
-            CacheState::Ready(value) => {
+            CacheState::Ready { value } => {
                 change(value);
                 true
             }
-            CacheState::Pending | CacheState::Failed(_) => false,
+            CacheState::Pending | CacheState::Failed { .. } => false,
         });
         if let Some(flight) = &mut held.in_flight {
             flight.patches.push(Box::new(change));

@@ -7,12 +7,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import xynolog.Delegation
-import xynolog.JobAttemptFailed
-import xynolog.JobCompleted
-import xynolog.JobCreated
-import xynolog.JobEvent
-import xynolog.JobProgressed
-import xynolog.JobRefused
 import xynolog.StateUnit
 import xynolog.Timings
 import xynolog.XynologClient
@@ -31,6 +25,7 @@ import xynolog.types.AssessingJobParams
 import xynolog.types.CommentingJobParams
 import xynolog.types.CreateAnnotationRequest
 import xynolog.types.HighlightingJobParams
+import xynolog.types.JobEvent
 import xynolog.types.JobProgress
 import xynolog.types.LinkingJobParams
 import xynolog.types.MarkDelegateTimeoutEvent
@@ -213,16 +208,16 @@ public class MarkStateUnit @JvmExposeBoxed constructor(private val client: Xynol
                 is Followed.Ended -> ended = next
                 is Followed.Event -> {
                     // A frame refused names no job: it is no word of this one, and the silence goes on being counted.
-                    if (next.event !is JobRefused) quietAt = clock.markNow() + silence
+                    if (next.event !is JobEvent.Refused) quietAt = clock.markNow() + silence
                     when (val event = next.event) {
-                        is JobCreated -> {
+                        is JobEvent.Created -> {
                             job.set(event.data.jobId)
                             created = event.data.jobId
                         }
-                        is JobProgressed -> progressing.set(event.data)
+                        is JobEvent.Progress -> progressing.set(event.data)
                         // An attempt that will be tried again, a refused frame, which is no word of the job, or the
                         // completion, which the end follows.
-                        is JobAttemptFailed, is JobRefused, is JobCompleted -> Unit
+                        is JobEvent.Failed, is JobEvent.Refused, is JobEvent.Complete -> Unit
                     }
                 }
             }

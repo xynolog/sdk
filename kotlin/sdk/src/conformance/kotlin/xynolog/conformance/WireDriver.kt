@@ -213,7 +213,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         val (contentType, bytes) = if (asStream) {
             val stream = current().content.getBinaryStream(id)
             val read = java.io.ByteArrayOutputStream()
-            stream.bytes.collect { read.write(it) }
+            stream.stream.collect { read.write(it) }
             stream.contentType to read.toByteArray()
         } else {
             val content = current().content.getBinary(id)

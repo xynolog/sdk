@@ -195,12 +195,13 @@ internal sealed class WireObjectConverter<T> : JsonConverter<T>
 /// A union read as the one member whose signature admits the value (<see cref="Signature.Member"/>), validated against
 /// that member's schema, and written as the member it holds. A value one member names but does not admit is refused as
 /// that member says, and one none names is refused. Its cases are the records nested in it, one per member, each
-/// holding its member as <c>Value</c>, given in the members' order, and its <c>Members</c> each one's signatures.
+/// holding its member as <c>Value</c>, given in the members' order, and its <c>Members</c> each one's signatures. A
+/// generic union names its cases unbound, each read as the case of the union's own type arguments.
 /// </summary>
 internal sealed class WireUnionConverter<T> : JsonConverter<T>
     where T : class
 {
-    private static readonly string Schema = typeof(T).Name;
+    private static readonly string Schema = WireJson.SchemaOf(typeof(T));
     private static readonly Signature[][] Members =
         typeof(T).GetField("Members", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) as Signature[][]
         ?? throw new InvalidOperationException(Schema + " states no Members.");
@@ -208,7 +209,8 @@ internal sealed class WireUnionConverter<T> : JsonConverter<T>
 
     public WireUnionConverter(Type[] cases)
     {
-        var nested = typeof(T).GetNestedTypes().Where(type => type.BaseType == typeof(T)).ToHashSet();
+        cases = cases.Select(Bound).ToArray();
+        var nested = typeof(T).GetNestedTypes().Select(Bound).Where(type => type.BaseType == typeof(T)).ToHashSet();
         if (!nested.SetEquals(cases) || nested.Count != cases.Length)
         {
             throw new InvalidOperationException("The cases of " + Schema + " are not the records nested in it.");
@@ -245,6 +247,9 @@ internal sealed class WireUnionConverter<T> : JsonConverter<T>
         var property = ValueOf(held);
         JsonSerializer.Serialize(writer, property.GetValue(value), property.PropertyType, options);
     }
+
+    private static Type Bound(Type held) =>
+        held.IsGenericTypeDefinition ? held.MakeGenericType(typeof(T).GetGenericArguments()) : held;
 
     private static PropertyInfo ValueOf(Type held) =>
         held.GetProperty("Value") ?? throw new JsonException(held.Name + " holds no Value.");
