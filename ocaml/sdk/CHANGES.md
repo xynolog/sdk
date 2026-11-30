@@ -94,9 +94,10 @@ the coming release's, and gathers its changes as they land.
   (its `Job_event_refused_data`) and `Complete`, each with its `data`, `'c`
   the verb's completion: `MarkJobCompleteCommand` or `YieldJobCompleteCommand`.
   A completion found by asking the job's status is one too. A report that
-  does not read as its schema states fails the delegation. `Delegation.start`
-  takes the job's `Records.Job_create_command.t`, its resource and the verb's
-  completion. `Delegation.report_kind` is gone, and so is its census.
+  does not read as its schema states fails the delegation, and a report of
+  progress that states none is no report. `Delegation.start` takes the job's
+  `JobCreateCommand`, its resource and the verb's completion.
+  `Delegation.report_kind` is gone, and so is its census.
 - **Breaking:** `Browse.resource_representation_stream` hands its callback the
   generated `Records.Resource_representation_stream.t`, its `stream` and its
   `content_type`, in place of `~content_type` and the stream as two

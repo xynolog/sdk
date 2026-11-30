@@ -32,7 +32,7 @@ val on_frame : t -> (Wire_stream.frame, Wire_stream.refusal) result -> unit
 
 val start :
   t ->
-  command:Records.Job_create_command.t ->
+  command:[ `JobCreateCommand ] Models.t ->
   resource:Identifiers.Resource_id.t ->
   ?stall_ms:int ->
   completion:'completion Models.descriptor ->

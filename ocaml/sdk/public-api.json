@@ -145,8 +145,8 @@
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
     "lib/control.ml": "1a8991f00221f2d47425beb0992ca7189631df63f0db36a895390b8968c78b31",
-    "lib/delegation.ml": "3216040dc9a9961d19d02e749ddd0749c9ae93fc2829a404b55e461f5d908825",
-    "lib/delegation.mli": "7c4a4adb560804d0d5f58ccfbdbe2c4b5d02056dab54867597f7d039fd884535",
+    "lib/delegation.ml": "5afb1e0103d29869a8dc5ef15b71f2c597d9d61b683697af728e6071a444b523",
+    "lib/delegation.mli": "c65f64257396600a2abb412d7c764d453c28f72062a75a35d727b60f8c3744f1",
     "lib/discovery.ml": "ad7c0d6f0507ca0b7f19d310404895d60ac1f08275c3f63a33ce7eb462a1fab2",
     "lib/discovery.mli": "9b498e1514c2215afdef4f827e3d6a6e3ec67b53446cb28ad44ec2e4e78d83f4",
     "lib/discovery_url_path.ml": "68d586e56767a12ccba8624b58da93855c8b0a8f38230b38dd223c6a442b6ceb",
@@ -187,7 +187,7 @@
     "lib/live_query.ml": "64feb588d2c00d1ebaa1d40bbefaebe40a8f2cd01f58baf0c017d05aabc4c508",
     "lib/live_query.mli": "558c3c89d95b2da9a67b9f4a55b01a1579c209c787c1350ddc55e87e862c4b69",
     "lib/log_facts.ml": "1bf6dc1bb379d78ebf88e28eaad640364552b8f2f469926f7f62333313d04d97",
-    "lib/mark.ml": "3362d5c485f425b01aadad2b731f1b8d2561d8abbf87ef42258f8100d7e93beb",
+    "lib/mark.ml": "0dcdfdbe1d2aa245233df5de4668c59e0f7079918cb145f9e577e5f4417d8de1",
     "lib/mark.mli": "53f6bcbc307e6adaec1dc7bed890bb2e49087f4a5440aaafcc9d674cd537d251",
     "lib/mark_state.ml": "618625dba56576bfdcc4978ab342646a4fbf9f29f6f6866b3d024275dff4ee94",
     "lib/mark_state.mli": "f58f22c5da0e978832c2dbfa15f1554472912379a798135f81640b812c25c90d",
@@ -291,7 +291,7 @@
     "lib/worker_messages.ml": "f1afd7b85f6a93528e39a878d15d51c8047c00320f07417fd85ccef28554cfc7",
     "lib/xynolog.ml": "7e252cdd9fa3b5232ec6baa8c34e8d7144ea2ccd59381c1ac7145a2e221b1e33",
     "lib/xynolog.mli": "0185213f371270623567106992ab89a9629bb067e8545e81defa04ed1089a63d",
-    "lib/yield.ml": "f03ea3edd86c5c943ab4d5275d9bdca44cbab647120d0c791c89a6443c3d9bab",
+    "lib/yield.ml": "3b62e0aed3d3132dfbb35f6fa532692807e70f493ea94f83788caedfe215e254",
     "lib/yield.mli": "f6bb7a1144b5428d12499855bca34f74755b0ac1cac5622e8b90d74ea8596259",
     "lib/yield_state.ml": "4b0fac983eeb4ded39cca78517e27e2981875e0f53dd88fec326c3bcf5d22f48",
     "lib/yield_state.mli": "7685f122def18109b730df1533a028cdf00ef128179801a6ae41c920656ea091",
@@ -36831,7 +36831,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Delegation.start",
-      "declaration": "val start :\n  t ->\n  command:Xynolog__.Records.Job_create_command.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  ?stall_ms:int ->\n  completion:'completion Xynolog__.Models.descriptor ->\n  on_report:('completion Xynolog__.Models.t Xynolog__.Records.Job_event.t ->\n             unit) ->\n  on_failure:(failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit -> unit"
+      "declaration": "val start :\n  t ->\n  command:[ `JobCreateCommand ] Xynolog__.Models.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  ?stall_ms:int ->\n  completion:'completion Xynolog__.Models.descriptor ->\n  on_report:('completion Xynolog__.Models.t Xynolog__.Records.Job_event.t ->\n             unit) ->\n  on_failure:(failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit -> unit"
     },
     {
       "kind": "value",

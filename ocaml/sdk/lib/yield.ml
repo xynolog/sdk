@@ -3,16 +3,22 @@ include Namespace_methods.Yield
 (* The job's resource is the one its context's focus names, as the dispatcher
    derives it: the resource focused, or the one holding the annotation. *)
 let delegate follower ?stall_ms ~params ~on_report ~on_failure ~on_close () =
-  let params = Records.Generation_job_params.of_model params in
   let resource =
-    match params.context.focus with
+    match (Records.Generation_job_params.of_model params).context.focus with
     | Resource { resource; _ } -> resource.field_id
     | Annotation { source_resource; _ } -> source_resource.field_id
   in
+  let command =
+    `Assoc
+      [
+        ("jobType", `String (Enums.Job_type.to_string Yield));
+        ("params", Yojson.Safe.from_string (Models.encode params));
+      ]
+  in
   Delegation.start follower
     ~command:
-      (YieldJobCreateCommand
-         { field_user_id = None; field_roles = None; job_type = Yield; params })
+      (Models.decode Models.job_create_command (Yojson.Safe.to_string command)
+      |> Result.get_ok)
     ~resource:(Identifiers.Resource_id.of_string resource |> Result.get_ok)
     ?stall_ms ~completion:Models.yield_job_complete_command ~on_report
     ~on_failure ~on_close ()

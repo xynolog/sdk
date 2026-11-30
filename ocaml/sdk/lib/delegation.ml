@@ -113,7 +113,7 @@ let request t operation payload =
 let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
     ~on_close () =
   let verb : Enums.Job_type.t =
-    match (command : Records.Job_create_command.t) with
+    match Records.Job_create_command.of_model command with
     | MarkJobCreateCommand _ -> Mark
     | YieldJobCreateCommand _ -> Yield
   in
@@ -207,11 +207,7 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
   Fiber.fork_daemon ~sw:t.sw (fun () ->
       Fiber.first
         (fun () ->
-          let payload =
-            Yojson.Safe.from_string
-              (Yojson.Raw.to_string
-                 (Records.Job_create_command.to_json command))
-          in
+          let payload = Yojson.Safe.from_string (Models.encode command) in
           match request t B.Operations.job_create payload with
           | Error code -> if not !finished then fail (Request code) (`Assoc [])
           | Ok created when not !finished ->
