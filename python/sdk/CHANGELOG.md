@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- A type of its own for each closed set of one word that is no union's tag,
+  as the other SDKs have one: `ClientSecretFormGrantType`,
+  `AnnotationContext`, `BodyOperationAddOp`, `WorkerHealthStatus` and the
+  rest. A member that held the word in place is typed by it.
 - `xynolog.types.JobEventKind`, Protocol's kinds of a delegation's event.
 - A type for ten of Protocol's tables that no service keeps, each typed by
   the table's own schema: `ClientDiscoveryAbsent`, `ClientRefresh`,
@@ -84,6 +88,9 @@ the coming release's, and gathers its changes as they land.
 - An emit the gateway does not answer in time says how long it waited in
   milliseconds, as `client/timing.json`'s `emitTimeoutMs` states it ("got no
   answer within 30000ms", where it said "30s").
+- A key credential's grant holds its `grant_type` to the generated
+  `ClientSecretFormGrantType`, as the secret's form does, where nothing
+  checked the value it wrote by hand.
 - A test checks that a kept access token or HTTP status is held to its own
   schema: an empty token, or a status below 100, is an entry the cache never
   kept.

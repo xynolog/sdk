@@ -101,6 +101,9 @@ the coming release's, and gathers its changes as they land.
   no longer restates its payload in prose (`Payload: …`), which nothing held
   to `EventMap`; a test holds every such tag to a channel the bus has, and
   refuses one that restates its payload.
+- A worker reads a claimed job's params as the schema the generated
+  `JOB_PARAMS_SCHEMAS` names for its job type, from `JobCreateCommand`, where
+  it held the names by hand.
 - A test checks that a kept access token or HTTP status is held to its own
   schema: an empty token, or a status below 100, is an entry the cache never
   kept.
@@ -437,6 +440,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Removed
 
+- **Breaking:** `ClientSecretForm` from `gateway-http`: it restated the
+  generated `components['schemas']['ClientSecretForm']`, which a service
+  account's form is now held to.
 - `isSignIn`, which held a value only to the members `SignIn` requires: the
   store holds an entry to the Required table's `SignIn`.
 - `STARTUP_FETCH_RETRY`. An agent's sign-in (`agentToken`, and so

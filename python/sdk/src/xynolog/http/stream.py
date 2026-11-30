@@ -58,7 +58,7 @@ from xynolog.retry import equal_jitter, retry_after_ms
 from xynolog.timing import DEGRADED_THRESHOLD_MS, MAX_RECONNECT_MS, RECONNECT_DEBOUNCE_MS, TransportTiming
 from xynolog.transport import CONNECTION_STATE_MAY_BECOME, ConnectionState, Frame, FrameHub, ReplyRouter
 from xynolog.types import (
-    BusEventMessage,
+    BusEventMessageEvent,
     BusFrame,
     BusSubscribeRequest,
     BusSubscribeRequestScopedItem,
@@ -71,8 +71,8 @@ from xynolog.watched import Variable, Watched
 
 __all__ = ["Bookmarks", "SeenIds", "Stream", "backoff_cap_ms"]
 
-# The event a bus frame comes as: the one value of BusEventMessage's `event`.
-_BUS_EVENT: Final = TypeAdapter[tuple[str]](tuple[str]).validate_python(get_args(BusEventMessage.model_fields["event"].annotation))[0]
+# The event a bus frame comes as: the one value of BusEventMessage's `event`, BusEventMessageEvent.
+_BUS_EVENT: Final = TypeAdapter[tuple[str]](tuple[str]).validate_python(get_args(BusEventMessageEvent.__value__))[0]
 
 
 def _sent_under(carried: JsonValue) -> TraceCarrier | None:

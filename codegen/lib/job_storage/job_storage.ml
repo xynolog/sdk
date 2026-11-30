@@ -2,9 +2,9 @@
    job queue uses on the broker (protocol/specs/src/jobs/storage.json), with
    the job types (JobType) and the motivations a mark job is told apart by
    (MarkJobParams), for the TypeScript SDK; the names alone, for the Rust
-   SDK; and, for the Haskell SDK, which motivation each of MarkJobParams'
-   branches is and which schema each job type's params are
-   (JobCreateCommand). Work queued by one
+   SDK; for the Haskell SDK, which motivation each of MarkJobParams'
+   branches is; and, for the TypeScript and Haskell SDKs, which schema each
+   job type's params are (JobCreateCommand). Work queued by one
    implementation survives a switch to another only if both name these
    alike. Each name is stated; the bucket's record is a component; JobType is
    an enum of words; and MarkJobParams is told apart by a mapping, whose every
@@ -395,6 +395,54 @@ let haskell_params t =
         };
   }
 
+(* TypeScript's [JOB_PARAMS_SCHEMAS]: the schema a job's params are, by its
+   job type, which a worker reads a claimed job's params as. *)
+let typescript_params t =
+  let module S = Typescript_syntax in
+  {
+    Output.path = "typescript/sdk/src/job-params.ts";
+    text =
+      S.text
+        {
+          banner =
+            Banner.typescript_lines
+              ~authority:
+                [
+                  "protocol/specs/src/" ^ create_command ^ ",";
+                  "protocol/specs/src/" ^ job_type;
+                ]
+              __FILE__;
+          body =
+            [
+              S.import ~type_only:true
+                [ "components"; "JobType" ]
+                "@xynolog/core";
+              S.const
+                ~about:
+                  [
+                    S.Doc
+                      "The schema a job's params are, by its job type \
+                       (WORKER-CONTRACT R3).";
+                  ]
+                ~as_const:true
+                ~satisfies:
+                  (S.T_generic
+                     ( "Record",
+                       [
+                         S.T_name "JobType";
+                         S.T_keyof
+                           (S.T_index (S.T_name "components", S.T_str "schemas"));
+                       ] ))
+                "JOB_PARAMS_SCHEMAS"
+                (S.rows
+                   (List.map
+                      (fun (word, component) ->
+                        S.entry (S.Ident word) (S.Str component))
+                      t.params_schemas));
+            ];
+        };
+  }
+
 (* The Rust SDK's names (rust/sdk/src/job_storage.rs), which a broker-side
    implementation of the queue uses. *)
 let rust t =
@@ -435,5 +483,6 @@ let rust t =
 
 let files ~root:_ (spec : Spec.t) =
   Result.map
-    (fun t -> [ typescript t; haskell t; haskell_params t; rust t ])
+    (fun t ->
+      [ typescript t; typescript_params t; haskell t; haskell_params t; rust t ])
     (derive spec)

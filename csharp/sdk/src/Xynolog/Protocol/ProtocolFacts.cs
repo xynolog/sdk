@@ -6,38 +6,24 @@ namespace Xynolog.Protocol;
 internal static class ProtocolFacts
 {
     private static readonly JsonDocument Registry = JsonDocument.Parse(ProtocolTables.Registry);
-    private static readonly JsonDocument RetryRules = JsonDocument.Parse(ProtocolTables.RetryRules);
 
     internal static string TraceField => Registry.RootElement.GetProperty("trace").GetProperty("field").GetString()
         ?? throw new InvalidOperationException("No trace field");
 
-    /// <summary>The members a rule of retry/rules.json may state, each of which <see cref="Retries"/> reads.</summary>
-    internal static IReadOnlyList<string> RetryRuleMembers { get; } = ["statuses", "statusFrom", "idempotentMethods", "noResponse", "codes"];
+    internal static bool RetryEmit(int status) => ProtocolTables.RetryRules.Boot.Statuses.Any(retried => retried.Value == status);
 
-    private static readonly RequestFailureCode[] FollowCodes =
-        RetryRules.RootElement.GetProperty("follow").GetProperty("codes").Deserialize<RequestFailureCode[]>()
-        ?? throw new InvalidOperationException("No follow codes");
+    internal static bool RetryTransport(int? status, string? method, bool keyed) =>
+        status is int answered &&
+        (keyed || ProtocolTables.RetryRules.Transport.IdempotentMethods.Any(idempotent => string.Equals(idempotent, method, StringComparison.OrdinalIgnoreCase))) &&
+        ProtocolTables.RetryRules.Transport.Statuses.Any(retried => retried.Value == answered);
 
-    private static bool Retries(string rule, int? status, string? method = null, bool keyed = false)
-    {
-        var stated = RetryRules.RootElement.GetProperty(rule);
-        if (status is not int answered) return stated.TryGetProperty("noResponse", out var unanswered) && unanswered.GetBoolean();
-        if (!keyed && stated.TryGetProperty("idempotentMethods", out var methods) &&
-            !methods.EnumerateArray().Any(idempotent => string.Equals(idempotent.GetString(), method, StringComparison.OrdinalIgnoreCase)))
-            return false;
-        return stated.GetProperty("statuses").EnumerateArray().Any(retried => retried.GetInt32() == answered) ||
-            (stated.TryGetProperty("statusFrom", out var from) && answered >= from.GetInt32());
-    }
-
-    internal static bool RetryEmit(int status) => Retries("boot", status);
-
-    internal static bool RetryTransport(int? status, string? method, bool keyed) => Retries("transport", status, method, keyed);
-
-    internal static bool RetryRefresh(int? status) => Retries("refresh", status);
+    internal static bool RetryRefresh(int? status) => status is int answered
+        ? ProtocolTables.RetryRules.Refresh.Statuses.Any(retried => retried.Value == answered) || answered >= ProtocolTables.RetryRules.Refresh.StatusFrom.Value
+        : ProtocolTables.RetryRules.Refresh.NoResponse;
 
     /// <summary>Whether a follower's ask for its job's status that failed with <paramref name="code"/> is asked again
     /// (contract/JOBS.md § Following a job).</summary>
-    internal static bool RetryFollow(RequestFailureCode code) => FollowCodes.Contains(code);
+    internal static bool RetryFollow(RequestFailureCode code) => ProtocolTables.RetryRules.Follow.Codes.Contains(code);
 
     internal static long? RetryAfterMilliseconds(string? header)
     {

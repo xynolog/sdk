@@ -97,6 +97,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A key credential's grant states its `grant_type` as the generated
+  `Records.Client_secret_form.Grant_type`, as the secret's form does, where
+  it took the word from `session/client-assertion-cases.json`.
 - A test checks that a kept access token or HTTP status is held to its own
   schema: an empty token, or a status below 100, is an entry the cache never
   kept.
