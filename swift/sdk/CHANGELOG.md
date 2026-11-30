@@ -88,6 +88,15 @@ the coming release's, and gathers its changes as they land.
   the Required table's `SignIn`, as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an
   `AccessToken` is at least one character), is no sign-in.
+- **Breaking:** `StoragePersister`, and the client's kept queries, hold each
+  stored value to the Required table before it is decoded, as every SDK holds
+  it: a value with a fault as its type's shape states it, such as a
+  resource's `description` that is null where its schema allows only a text,
+  or an empty `identifier` list, which its decoder took, is an entry the cache
+  never kept. What is decoded is the value as the table reads it. A value's
+  shape is its type's component schema (an id among them), an array of its
+  item's shape, or only a text, a boolean, an integer or a `Double`; making a
+  `StoragePersister` whose `Value` is any other type traps.
 - A map whose schema names its keys by a schema of their own is keyed by that
   schema's type: `InferenceSpec.providers` is a
   `[InferenceProvider: Provider]`, and `ServiceTelemetryTelemetry.sdk` is

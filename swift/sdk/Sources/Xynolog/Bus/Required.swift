@@ -129,12 +129,52 @@ func faultOf(_ shape: Shape, _ value: JSONValue) -> Fault? {
   return faultAt(shape, &read, way: "")
 }
 
-/// `value` as `Value`, a generated type, held to the table as the component schema of its name
-/// before it is decoded: nil for its first fault, or where its decoder refuses it.
-func readAs<Value: Decodable>(_ type: Value.Type, _ value: JSONValue) -> Value? {
+/// `value` as a value of `shape` is read, by the rules every SDK reads the table by: a member it
+/// reads as absent left out. Nil for its first fault.
+func read(_ value: JSONValue, as shape: Shape) -> JSONValue? {
   var read = value
-  guard faultAt(component(String(describing: type)), &read, way: "") == nil else { return nil }
-  return try? JSONDecoder().decode(type, from: JSONEncoder().encode(read))
+  return faultAt(shape, &read, way: "") == nil ? read : nil
+}
+
+/// `value` as `Value`, held to the shape the table holds a `Value` to (``held(_:)``) and decoded
+/// as it is read: nil for its first fault, or where its decoder refuses it.
+func readAs<Value: Decodable>(_ type: Value.Type, _ value: JSONValue) -> Value? {
+  read(value, as: held(type)).flatMap {
+    try? JSONDecoder().decode(type, from: JSONEncoder().encode($0))
+  }
+}
+
+/// The shape the table holds a value of `type` to, as every SDK holds a value it reads: a type
+/// generated from a component schema, an id among them, is that schema; an array is an array of
+/// its item's shape; and a text, a boolean, an integer or a `Double` is only that kind. Any other
+/// type is a programming error, and traps.
+func held(_ type: Any.Type) -> Shape {
+  if let array = type as? any HeldArray.Type {
+    return Shape(kinds: [.array], items: held(array.item))
+  }
+  if type == String.self { return Shape(kinds: [.string]) }
+  if type == Bool.self { return Shape(kinds: [.boolean]) }
+  if type is any FixedWidthInteger.Type { return Shape(kinds: [.integer]) }
+  if type == Double.self { return Shape(kinds: [.number]) }
+  let qualified = String(reflecting: type).split(separator: ".", maxSplits: 1)
+  guard qualified.count == 2, qualified[0] == module,
+    let shape = requiredSchemas[String(qualified[1])]
+  else {
+    preconditionFailure("\(String(reflecting: type)) is no shape of the protocol")
+  }
+  return shape
+}
+
+/// The module a type generated from a component schema is of.
+private let module = #fileID.prefix { $0 != "/" }
+
+/// An array, by the type of its items.
+private protocol HeldArray {
+  static var item: Any.Type { get }
+}
+
+extension Array: HeldArray {
+  fileprivate static var item: Any.Type { Element.self }
 }
 
 /// `payload`, a payload on `channel`, as it is read by the rules every SDK reads the table by: a
