@@ -88,6 +88,18 @@ private val WORKER: List<String> = JOB_CLAIM_CHANNELS + JOB_COMMIT_CHANNELS
 /** How long a commit's requests wait here. */
 private const val QUICK = 200L
 
+/** A resource as a gathered context describes one. */
+private val DESCRIBED = obj("@context" to "https://schema.org", "@id" to "res-1", "name" to "A resource", "representations" to JsonArray(emptyList()))
+
+/** A gathered context focused on `focus`. */
+private fun gathered(focus: JsonObject): JsonObject = obj("focus" to focus, "graph" to obj("nodes" to JsonArray(emptyList()), "edges" to JsonArray(emptyList())), "metadata" to obj())
+
+/** A gathered context focused on the annotation `id`, on res-1. */
+private fun onAnnotation(id: String): JsonObject = gathered(obj("kind" to "annotation", "annotation" to annotation(id), "sourceResource" to DESCRIBED))
+
+/** A yield job's params: what it makes, and from `context`. */
+private fun generation(context: JsonObject): JsonObject = obj("title" to "A summary", "storageUri" to "file://summary.md", "context" to context)
+
 private fun made(id: String): Annotation = wireJson.decodeFromJsonElement(serializer<Annotation>(), annotation(id))
 
 /**
@@ -185,7 +197,7 @@ class ClaimsTest {
         w.desk.relay("job:queued", queued("highlighting"))
         runCurrent()
         assertEquals(1, w.desk.sent("job:claim").size, "an announcement no filter takes wakes nothing")
-        w.desk.offered += running("job-1", params = obj("motivation" to "tagging"))
+        w.desk.offered += running("job-1", params = TAGGING_PARAMS)
         w.desk.relay("job:queued", queued("tagging"))
         runCurrent()
         assertEquals(2, w.desk.sent("job:claim").size)
@@ -224,7 +236,7 @@ class ClaimsTest {
         runCurrent()
         assertEquals(1, w.desk.sent("job:claim").size, "nothing was pending")
         assertNull(claims.vitals().lastQueuedEventAt)
-        w.desk.offered += running("job-8", params = obj("motivation" to "tagging"))
+        w.desk.offered += running("job-8", params = TAGGING_PARAMS)
         // No filter can be compared with what cannot be read.
         w.desk.relayRefused("job:queued", JsonPrimitive("job-8"))
         runCurrent()
@@ -407,52 +419,9 @@ class ClaimsTest {
     }
 
     @Test
-    fun aYieldJobWhoseContextIsNoGatheredContextIsAnchoredToNone() = runTest(timeout = LIMIT) {
-        // A null where the context allows none is refused, not read as absent.
-        val w = World(this, WORKER)
-        w.desk.offered += running(
-            "job-1",
-            "yield",
-            metadata = obj("maxRetries" to 0),
-            params = obj(
-                "context" to obj(
-                    "focus" to obj(
-                        "kind" to "annotation",
-                        "annotation" to annotation("ann-7"),
-                        "sourceResource" to obj("@context" to "https://schema.org", "@id" to "res-1", "name" to "A resource", "representations" to JsonArray(emptyList())),
-                    ),
-                    "graph" to obj("nodes" to JsonArray(emptyList()), "edges" to JsonArray(emptyList())),
-                    "metadata" to obj(),
-                    "semanticContext" to null,
-                ),
-            ),
-        )
-        val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
-        val job = assertInstanceOf(HeldYieldJob::class.java, held(claims))
-        assertNull(job.annotationId)
-        claims.stop()
-        w.over()
-    }
-
-    @Test
     fun aYieldJobFocusedOnAnAnnotationIsAnchoredToItAndSaysSo() = runTest(timeout = LIMIT) {
         val w = World(this, WORKER)
-        w.desk.offered += running(
-            "job-1",
-            "yield",
-            metadata = obj("maxRetries" to 0),
-            params = obj(
-                "context" to obj(
-                    "focus" to obj(
-                        "kind" to "annotation",
-                        "annotation" to annotation("ann-7"),
-                        "sourceResource" to obj("@context" to "https://schema.org", "@id" to "res-1", "name" to "A resource", "representations" to JsonArray(emptyList())),
-                    ),
-                    "graph" to obj("nodes" to JsonArray(emptyList()), "edges" to JsonArray(emptyList())),
-                    "metadata" to obj(),
-                ),
-            ),
-        )
+        w.desk.offered += running("job-1", "yield", metadata = obj("maxRetries" to 0), params = generation(onAnnotation("ann-7")))
         val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
         val job = assertInstanceOf(HeldYieldJob::class.java, held(claims))
         assertEquals(AnnotationId("ann-7"), job.annotationId)
@@ -466,6 +435,38 @@ class ClaimsTest {
         assertSaid(listOf("job:start" to identity), said.take(1))
         assertTrue(sameJson(obj("percentage" to 5, "annotationId" to "ann-7"), said[1].second.getValue("progress")), "progress ${said[1].second}")
         assertSaid(listOf("job:complete" to JsonObject(identity + obj("result" to obj("resourceId" to "res-1", "resourceName" to "Ouranos", "truncated" to false)))), said.drop(2))
+        claims.stop()
+        w.over()
+    }
+
+    @Test
+    fun aJobWhoseParamsAreNotItsJobTypesIsFailedAtOnceAndNeverHandedOut() = runTest(timeout = LIMIT) {
+        val w = World(this, WORKER)
+        val untitled = JsonObject(generation(gathered(obj("kind" to "resource", "resource" to DESCRIBED))) - "title")
+        // A null where the context allows none is a fault, not an absence.
+        val unsaid = JsonObject(onAnnotation("ann-7") + obj("semanticContext" to null))
+        w.desk.offered += listOf(
+            running("job-1", "yield", metadata = obj("maxRetries" to 3), params = untitled),
+            running("job-2", metadata = obj("retryCount" to 1, "maxRetries" to 3), params = obj("motivation" to "highlighting", "density" to "many")),
+            running("job-3", "yield", params = generation(unsaid)),
+            running("job-4"),
+        )
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+        val job = held(claims)
+        assertEquals(JobId("job-4"), job.jobId)
+        assertEquals(4, w.desk.sent("job:claim").size, "it goes on claiming after each")
+        fun failed(jobId: String, jobType: String, attempt: Int, error: String) =
+            "job:fail" to obj("resourceId" to "res-1", "jobId" to jobId, "jobType" to jobType, "attempt" to attempt, "error" to error, "failureClass" to "deterministic", "willRetry" to false)
+        // No job:start for any.
+        assertSaid(
+            listOf(
+                failed("job-1", "yield", 1, "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`"),
+                failed("job-2", "mark", 2, "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed"),
+                failed("job-3", "yield", 1, "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed"),
+            ),
+            w.desk.said(),
+        )
+        finish(job)
         claims.stop()
         w.over()
     }

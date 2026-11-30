@@ -702,7 +702,7 @@ func renewalSubject(t *testing.T, given clockGiven) clockSubject {
 
 // claimedJob is the job a dispatcher with one job answers job:claim with.
 const claimedJob = `{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice",` +
-	`"created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},` +
+	`"created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1","motivation":"highlighting"},` +
 	`"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`
 
 func heldJobStall(t *testing.T, _ clockGiven) clockSubject {

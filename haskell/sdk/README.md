@@ -545,6 +545,10 @@ its client's. It is lazy: the first
 matching announcement while idle, or a stream reopening. Bracket it with
 `stop` so a job still held when the worker stops is failed for retry before
 the transport closes.
+A claimed job whose params are not its job type's, `MarkJobParams` or
+`GenerationJobParams`, is never handed out: the worker fails it at once as
+deterministic, naming the first fault, and claims again. A yield job's
+`annotationId` is the annotation its context is focused on.
 
 ```haskell
 {-# LANGUAGE GADTs #-}

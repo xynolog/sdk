@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, traceCarrier, outgoingHeaders) where
+module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, traceCarrier, outgoingHeaders) where
 
 import Control.Exception (bracket)
 import Data.Aeson (Result (..), Value (..), fromJSON, toJSON)
@@ -16,6 +16,7 @@ import Data.Version (showVersion)
 import Network.HTTP.Types (RequestHeaders)
 import OpenTelemetry.Attributes (Attribute, toAttribute)
 import OpenTelemetry.Attributes qualified as Attributes
+import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getContext)
 import OpenTelemetry.Metric.Core qualified as Metric
 import OpenTelemetry.Propagator qualified as Propagator
@@ -81,12 +82,22 @@ withReceived frame action = do
   parent <- getContext
   propagator <- Propagator.getGlobalTextMapPropagator
   let fields = busFramePayloadAdditionalProperties (busFramePayload frame)
-      carrier = case toJSON <$> (KM.lookup (Key.fromText traceField) fields >>= traceCarrier) of
-        Just (Object values) -> Propagator.textMapFromList [(Key.toText key, value) | (key, String value) <- KM.toList values]
-        _ -> Propagator.emptyTextMap
-  context <- Propagator.extract propagator carrier parent
+  context <- Propagator.extract propagator (carried (KM.lookup (Key.fromText traceField) fields >>= traceCarrier)) parent
   bracket (attachContext context) detachContext $ \_ ->
     withSpan Trace.Consumer (Text.replace telemetryChannel (busFrameChannel frame) spanBusRecv) (busAttributes frame) action
+
+-- | Run an action in the trace a carrier states, apart from the caller's: in
+-- no trace when there is no carrier.
+inTrace :: Maybe TraceCarrier -> IO result -> IO result
+inTrace carrier action = do
+  propagator <- Propagator.getGlobalTextMapPropagator
+  context <- Propagator.extract propagator (carried carrier) Context.empty
+  bracket (attachContext context) detachContext (const action)
+
+carried :: Maybe TraceCarrier -> Propagator.TextMap
+carried carrier = case toJSON <$> carrier of
+  Just (Object values) -> Propagator.textMapFromList [(Key.toText key, value) | (key, String value) <- KM.toList values]
+  _ -> Propagator.emptyTextMap
 
 -- | A relayed frame's trace field, read by the required table and then as its
 -- generated type: a value either refuses carries no trace.

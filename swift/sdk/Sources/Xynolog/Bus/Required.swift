@@ -138,10 +138,17 @@ func read(_ value: JSONValue, as shape: Shape) -> JSONValue? {
 }
 
 /// `value` as `Value`, held to the shape the table holds a `Value` to (``Held``) and decoded as it
-/// is read: nil for its first fault, or where its decoder refuses it.
-func readAs<Value: Held & Decodable>(_ type: Value.Type, _ value: JSONValue) -> Value? {
-  read(value, as: type.heldShape).flatMap {
-    try? JSONDecoder().decode(type, from: JSONEncoder().encode($0))
+/// is read. It is refused for its first fault, or, where the table finds none and its decoder
+/// refuses it, for the value itself.
+func readAs<Value: Held & Decodable>(
+  _ type: Value.Type, _ value: JSONValue
+) throws(Fault) -> Value {
+  var read = value
+  if let fault = faultAt(type.heldShape, &read, way: "") { throw fault }
+  do {
+    return try JSONDecoder().decode(type, from: JSONEncoder().encode(read))
+  } catch {
+    throw .undecoded
   }
 }
 

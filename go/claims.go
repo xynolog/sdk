@@ -596,30 +596,48 @@ func (j *HeldYieldJob) Complete(ctx context.Context, result api.YieldJobResult) 
 	return say(ctx, &j.heldJob, bus.JobComplete, completed)
 }
 
-// anchorOf is the annotation a job is anchored to: the one a yield job's
-// context is focused on. A yield job focused on a resource has none, and
-// neither has a mark job.
-func anchorOf(jobType api.JobType, params api.JobParams) api.AnnotationId {
-	if jobType != api.JobTypeYield {
-		return api.AnnotationId{}
+// anchorOf is the annotation a job is anchored to, read from its params as
+// its job type's schema (WORKER-CONTRACT R3): the one a yield job's context
+// is focused on. A yield job focused on a resource is anchored to none, and
+// so is a mark job. A job whose params are not its job type's is anchored to
+// nothing, and the error is what its job:fail says of the first fault.
+func anchorOf(jobType api.JobType, params api.JobParams) (api.AnnotationId, error) {
+	if jobType == api.JobTypeMark {
+		_, err := paramsAs[api.MarkJobParams](jobType, params)
+		return api.AnnotationId{}, err
 	}
-	encoded, err := params.MarshalJSON()
+	generation, err := paramsAs[api.GenerationJobParams](jobType, params)
 	if err != nil {
-		return api.AnnotationId{}
-	}
-	var members map[string]json.RawMessage
-	if json.Unmarshal(encoded, &members) != nil {
-		return api.AnnotationId{}
-	}
-	gathered, read := required.ReadAs[api.GatheredContext](members["context"])
-	if !read {
-		return api.AnnotationId{}
+		return api.AnnotationId{}, err
 	}
 	var focus api.GatheredContextFocusAnnotation
-	if gathered.Focus.As(&focus) != nil || focus.Kind != api.GatheredContextFocusAnnotationKindAnnotation {
-		return api.AnnotationId{}
+	if generation.Context.Focus.As(&focus) != nil || focus.Kind != api.GatheredContextFocusAnnotationKindAnnotation {
+		return api.AnnotationId{}, nil
 	}
-	return focus.Annotation.Id
+	return focus.Annotation.Id, nil
+}
+
+// paramsAs is a job's params as its caller sent them, read as T: what the
+// dispatcher adds, which JobParams names, is left out.
+func paramsAs[T any](jobType api.JobType, params api.JobParams) (T, error) {
+	var read T
+	notIts := func(fault api.Fault) error {
+		return fmt.Errorf("the params of a `%s` job are not `%s`'s: %s", jobType, reflect.TypeFor[T]().Name(), fault)
+	}
+	sent := map[string]any{}
+	maps.Copy(sent, params.AdditionalProperties)
+	encoded, err := json.Marshal(sent)
+	if err != nil {
+		return read, notIts(required.Undecoded)
+	}
+	decoded, fault, faulty := required.Read(encoded, reflect.TypeFor[T]())
+	if faulty {
+		return read, notIts(fault)
+	}
+	if json.Unmarshal(decoded, &read) != nil {
+		return read, notIts(required.Undecoded)
+	}
+	return read, nil
 }
 
 // handedOut is what the claims hand out next: a job, or a refusal.
@@ -1062,7 +1080,7 @@ func (c *Claims) pull() {
 }
 
 func (c *Claims) claim() {
-	job, refusal := c.claimNext()
+	job, refusal, failed := c.claimNext()
 	c.mu.Lock()
 	c.claiming = false
 	if c.stopped {
@@ -1094,7 +1112,8 @@ func (c *Claims) claim() {
 			c.handed.KeepLatest(timing.ErrorsKeptForFirstReaderCount)
 		}
 	}
-	if c.wakePending {
+	// A job failed at once is settled: the worker goes on claiming.
+	if failed || c.wakePending {
 		c.wakePending = false
 		c.pull()
 	}
@@ -1102,31 +1121,33 @@ func (c *Claims) claim() {
 }
 
 // claimNext asks once: the job claimed, the refusal, or neither when nothing
-// is pending. A claim names fields of the job description, never a job id. A
-// reply that does not read as a claimed job is refused and never run
-// (WORKER-CONTRACT C9): one that lacks a member its schema requires, a job
-// id or parameters among them, as it is decoded, and one whose job type is
-// neither verb's here.
+// is pending, and whether a job claimed was failed at once. A claim names
+// fields of the job description, never a job id. A reply that does not read
+// as a claimed job is refused and never run (WORKER-CONTRACT C9): one that
+// lacks a member its schema requires, a job id or parameters among them, as
+// it is decoded, and one whose job type is neither verb's here. A job whose
+// params are not its job type's is failed at once, as deterministic, and
+// never run (R3): parameters that are wrong are wrong at every attempt.
 //
 // The claim is made in no trace: it runs in the client's life, never in the
 // context of whatever settled the job before it.
-func (c *Claims) claimNext() (HeldJob, *api.ClaimRefusal) {
+func (c *Claims) claimNext() (HeldJob, *api.ClaimRefusal, bool) {
 	life := c.links.life
 	answer, err := claimed(life, c.links, c.accepts, c.jobClaimTimeout)
 	if err != nil {
 		if life.Err() != nil {
 			// The client closed: nobody is left to claim for.
-			return nil, nil
+			return nil, nil, false
 		}
 		var refused *BusRequestError
 		if errors.As(err, &refused) {
 			if refused.Code == api.BusRequestErrorCodeNonePending {
-				return nil, nil
+				return nil, nil, false
 			}
 			code := refused.Code
-			return nil, &api.ClaimRefusal{Code: &code, Message: refused.Message}
+			return nil, &api.ClaimRefusal{Code: &code, Message: refused.Message}, false
 		}
-		return nil, &api.ClaimRefusal{Message: err.Error()}
+		return nil, &api.ClaimRefusal{Message: err.Error()}, false
 	}
 	running := answer.Payload.Response
 	// The verb's handle is made first, and its job filled in place: a held
@@ -1159,10 +1180,16 @@ func (c *Claims) claimNext() (HeldJob, *api.ClaimRefusal) {
 	if cursors := running.Metadata.UnitCursors; cursors != nil {
 		held.record.UnitCursors = maps.Clone(*cursors)
 	}
-	held.annotationID = anchorOf(running.Metadata.Type, running.Params)
+	anchor, notItsParams := anchorOf(running.Metadata.Type, running.Params)
+	held.annotationID = anchor
 	held.cancelled = NewVariable(false)
 	held.over, held.end = context.WithCancel(context.Background())
-	return job, nil
+	if notItsParams != nil {
+		deterministic := api.FailureClassDeterministic
+		_ = held.Fail(life, notItsParams.Error(), api.JobFailure{FailureClass: &deterministic})
+		return nil, nil, true
+	}
+	return job, nil, false
 }
 
 // claimed is a claim of what accepts describes, as far as the frame that

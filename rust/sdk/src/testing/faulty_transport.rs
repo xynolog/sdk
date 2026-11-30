@@ -10,6 +10,9 @@
 //! the answer a peer gives when it will not do what was asked. That is not
 //! the wire failing, and the schedule applies to it as to any reply.
 //!
+//! Each frame is emitted in the trace of the span it was sent from, as a wire
+//! transport puts the active span's on what it sends.
+//!
 //! A request nobody scripted a response for is refused, naming the
 //! operation. A double that answered it with an empty success would hand its
 //! caller a reply whose every field is absent, which fails far from its
@@ -29,6 +32,7 @@ use crate::channels::{RESOURCE_SCOPED_CHANNELS, TRACE_FIELD, USER_FIELD};
 use crate::errors::{BusRequestError, BusRequestErrorCode, TransportError, TransportErrorCode};
 use crate::event_bus::EventBus;
 use crate::locked;
+use crate::trace::active_trace;
 use crate::transport::{
     BoxFuture, Events, FailureListener, FailureStream, Failures, Frame, FrameHub, Frames,
     PendingReply, ReplyRouter, ResourceHold, StreamId, Transport,
@@ -319,7 +323,7 @@ impl Transport for FaultyTransport {
                     correlation_id: envelope.correlation_id.clone(),
                     scope: envelope.scope.clone(),
                 },
-                trace: None,
+                trace: active_trace(),
                 stream_id: None,
             };
             locked(&inner.emitted).push(request.clone());

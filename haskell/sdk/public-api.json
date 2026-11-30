@@ -647,7 +647,7 @@
     "internal/Xynolog/Internal/StateValue.hs": "b606d06bc98038a3ac06fc2146b5626933c43e90e07b45686d445b0e33ac29c9",
     "internal/Xynolog/Internal/Stored.hs": "054d874eec135b81c66f047c9f22b1f338e5103b20b285e22e57eecbe4e936a8",
     "internal/Xynolog/Internal/StreamFrame.hs": "9151cf17b59d9c5c78866397b7201dea92062b75f91be243a84f37da0ec00acb",
-    "internal/Xynolog/Internal/Telemetry.hs": "181f21dd2c3ba399f6fb22a33d5b0a8b1cc5a5bdc770dfe1da109c66caa6d63d",
+    "internal/Xynolog/Internal/Telemetry.hs": "2cc2571e03a83178419541b1d1efff6e14744b126707ab441921e0b939275fad",
     "internal/Xynolog/Internal/Text.hs": "0299e35162f447e7c7e5cb521e0e75593351d413ff8041ab93bf2236fab1a11b",
     "internal/Xynolog/Internal/Transport.hs": "068f0f6516de8613dac63f2dd1c99516b60b15f29e1694f6b74d634bc7575b59",
     "internal/Xynolog/Internal/UnicodeCase.hs": "db22ac7faa38045f0ee0331885d93caae5c7fc41df56d1d825da16e096ef450e",
@@ -726,7 +726,7 @@
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
     "src/Xynolog/Types.hs": "043df4a94012888765cf70c0b2670e395a93b724baa5080b86b66d21ae24590f",
-    "src/Xynolog/Worker.hs": "7bf3f1da24c92148577ffe39c60d81102a72cab280b4231fa86e98adfce0e37f",
+    "src/Xynolog/Worker.hs": "9cd0506d1f435e36543317de60109a9da1754b44621bc0c63c668eca1646b969",
     "src/Xynolog/Yield.hs": "591b83ed53bf6af381c539738b2d4993d196912f4131bd26d4d7b0624354a562",
     "xynolog.cabal.in": "f281240323463577517d8d3e628de6d331dd2e1d275d309b2de3c857a8d532d7"
   },

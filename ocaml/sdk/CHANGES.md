@@ -163,6 +163,14 @@ the coming release's, and gathers its changes as they land.
     raises `End_of_file` for cohttp-eio's `Failure "connection closed by
     peer"`, as the conformance driver's does, so a gateway that hangs up is
     the network's failure. The conformance driver runs `upload-unsized`.
+- **Breaking:** A claimed job whose params are not its job type's is
+  never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
+  with the dispatcher's `resourceId` and `schema` left out. `Worker.claim`
+  answers `Failed` for it: the job is failed at once with `job:fail`, as
+  `Deterministic`, with "the params of a `<jobType>` job are not
+  `<schema>`'s: " and the first fault as its error. It sends no
+  `job:start`, and `Claims.next` hands the job to no one and claims again
+  (Protocol's WORKER-CONTRACT R3).
 - **Breaking:** `CacheState` is generated from Protocol's
   `client/types/CacheState.json` as `Records.Cache_state`, `'v t` of
   `Pending`, `Ready of { value : 'v }` and
@@ -549,6 +557,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Removed
 
+- `Refusals.fault_of`, which nothing called.
 - **Breaking:** `Storage_persister.restore`, `positions`, `save_batch` and
   `save_covered`, and `make`'s `~version`: a document's version is
   Protocol's.

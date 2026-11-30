@@ -66,6 +66,10 @@ import {
 } from '../claims';
 import { JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS } from '../worker-channels';
 import { table as retryCases } from './cases/jobs_retry_cases';
+import {
+  annotationContextFor,
+  resourceContextFor,
+} from './fixtures/gathered-context';
 
 /** The job a `job:claimed` reply carries: running, under the claimant. */
 type ClaimedJob = EventMap['job:claimed']['response'];
@@ -85,11 +89,21 @@ const annotation = (id: string): Annotation => ({
   created: '2026-01-01T00:00:00.000Z',
 });
 
+/** A highlighting job's params, as the caller sent them. */
+const HIGHLIGHTING = { motivation: 'highlighting' };
+
+/** A yield job's params: what it makes, and from `context`. */
+const generation = (context: unknown): Record<string, unknown> => ({
+  title: 'A summary',
+  storageUri: 'file://summary.md',
+  context,
+});
+
 /** A running job as the dispatcher returns one from a claim, its metadata overridden by `metadata`. */
 function runningJob(
   id: string,
   metadata: Partial<ClaimedJob['metadata']> = {},
-  params: Record<string, unknown> = {},
+  params: Record<string, unknown> = HIGHLIGHTING,
 ): ClaimedJob {
   return {
     status: 'running',
@@ -292,7 +306,7 @@ function fakeBus(initialState: ConnectionState = 'open') {
       i: number,
       id: string,
       metadata: Partial<ClaimedJob['metadata']> = {},
-      params: Record<string, unknown> = {},
+      params: Record<string, unknown> = HIGHLIGHTING,
     ) =>
       eventBus.emit(
         'job:claimed',
@@ -473,7 +487,7 @@ async function holding(
   h: ReturnType<typeof fakeBus>,
   id = 'j1',
   metadata: Partial<ClaimedJob['metadata']> = {},
-  params: Record<string, unknown> = {},
+  params: Record<string, unknown> = HIGHLIGHTING,
   options: Partial<ClaimOptions> = {},
 ) {
   const r = reading(h, options);
@@ -899,14 +913,18 @@ describe('job.claim — the held job', () => {
       h,
       'j1',
       { retryCount: 1, maxRetries: 3 },
-      { motivation: 'highlighting', foo: 'bar' },
+      { motivation: 'highlighting', instructions: 'the claims' },
     );
 
     expect(job).toMatchObject({
       jobId: 'j1',
       jobType: 'mark',
       resourceId: 'res-1',
-      params: { resourceId: 'res-1', motivation: 'highlighting', foo: 'bar' },
+      params: {
+        resourceId: 'res-1',
+        motivation: 'highlighting',
+        instructions: 'the claims',
+      },
       completedUnits: [],
       unitCursors: {},
       retryCount: 1,
@@ -919,7 +937,11 @@ describe('job.claim — the held job', () => {
       jobId: 'j1',
       jobType: 'mark',
       resourceId: 'res-1',
-      params: { resourceId: 'res-1', motivation: 'highlighting', foo: 'bar' },
+      params: {
+        resourceId: 'res-1',
+        motivation: 'highlighting',
+        instructions: 'the claims',
+      },
       completedUnits: [],
       unitCursors: {},
       retryCount: 1,
@@ -985,9 +1007,7 @@ describe('job.claim — the held job', () => {
       h,
       'j1',
       { type: 'yield' },
-      {
-        context: { focus: { kind: 'annotation', annotation: { id: 'ann-7' } } },
-      },
+      generation(annotationContextFor('res-1', 'ann-7')),
     );
     expect(onAnnotation.job.annotationId).toBe(annotationId('ann-7'));
     onAnnotation.subscription.unsubscribe();
@@ -997,10 +1017,96 @@ describe('job.claim — the held job', () => {
       other,
       'j2',
       { type: 'yield' },
-      { context: { focus: { kind: 'resource' } } },
+      generation(resourceContextFor('res-1')),
     );
     expect(onResource.job.annotationId).toBeUndefined();
     onResource.subscription.unsubscribe();
+  });
+
+  // WORKER-CONTRACT R3. Params that are wrong are wrong at every attempt: the
+  // job is failed at once, as deterministic, and never handed out.
+  it("a job whose params are not its job type's is failed at once, never handed out, and the worker claims again", async () => {
+    const r = reading(h);
+    const { title: _untitled, ...untitled } = generation(
+      resourceContextFor('res-1'),
+    );
+    // A null where the context allows none is a fault, not an absence.
+    const nullSemantics = {
+      ...annotationContextFor('res-1', 'ann-7'),
+      semanticContext: null,
+    };
+    h.grant(0, 'job-1', { type: 'yield', maxRetries: 3 }, untitled);
+    await tick();
+    h.grant(
+      1,
+      'job-2',
+      { retryCount: 1, maxRetries: 3 },
+      { motivation: 'highlighting', density: 'many' },
+    );
+    await tick();
+    h.grant(2, 'job-3', { type: 'yield' }, generation(nullSemantics));
+    await tick();
+    h.grant(3, 'job-4');
+    await tick();
+
+    expect(r.held.map((job) => job.jobId)).toEqual(['job-4']);
+    expect(h.claims(), 'it goes on claiming after each').toHaveLength(4);
+    const failed = (
+      jobId: string,
+      jobType: 'mark' | 'yield',
+      attempt: number,
+      error: string,
+    ) => ({
+      channel: 'job:fail',
+      payload: {
+        resourceId: 'res-1',
+        jobId,
+        jobType,
+        attempt,
+        error,
+        failureClass: 'deterministic',
+        willRetry: false,
+      },
+    });
+    expect(
+      h.said().map(({ channel, payload }) => ({ channel, payload })),
+      'no job:start for any',
+    ).toEqual([
+      failed(
+        'job-1',
+        'yield',
+        1,
+        "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`",
+      ),
+      failed(
+        'job-2',
+        'mark',
+        2,
+        "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed",
+      ),
+      failed(
+        'job-3',
+        'yield',
+        1,
+        "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed",
+      ),
+    ]);
+    expect(r.refusals, 'none is a refusal of the claim').toEqual([]);
+
+    r.subscription.unsubscribe();
+  });
+
+  it("a job whose params are not its job type's is settled here even when the gateway does not take its failure", async () => {
+    h.failing.add('job:fail');
+    const r = reading(h);
+    h.grant(0, 'j1', {}, { motivation: 'highlighting', density: 'many' });
+    await tick();
+
+    expect(h.said().map(({ channel }) => channel)).toEqual(['job:fail']);
+    expect(r.held).toEqual([]);
+    expect(h.claims(), 'the worker goes on claiming').toHaveLength(2);
+
+    r.subscription.unsubscribe();
   });
 
   it("says its whole lifecycle itself: a start, progress and checkpoints, and one completion that is its verb's", async () => {
@@ -1062,9 +1168,7 @@ describe('job.claim — the held job', () => {
       h,
       'j1',
       { type: 'yield', maxRetries: 0 },
-      {
-        context: { focus: { kind: 'annotation', annotation: { id: 'ann-7' } } },
-      },
+      generation(annotationContextFor('res-1', 'ann-7')),
     );
 
     await job.start();
@@ -1152,7 +1256,7 @@ describe('job.claim — the held job', () => {
       known,
       'j2',
       { retryCount: 0, maxRetries: 1 },
-      {},
+      HIGHLIGHTING,
       QUICK_COMMIT,
     );
     expect(
@@ -1414,7 +1518,13 @@ describe('job.claim — a held job commits for itself', () => {
   });
 
   it("a commit the record refuses fails with the record's reason: nothing is asked, and nothing is observed", async () => {
-    const { job, subscription } = await holding(h, 'j1', {}, {}, QUICK_COMMIT);
+    const { job, subscription } = await holding(
+      h,
+      'j1',
+      {},
+      HIGHLIGHTING,
+      QUICK_COMMIT,
+    );
     h.record.commit = 'refused';
 
     const refused = await job
@@ -1446,7 +1556,13 @@ describe('job.claim — a held job commits for itself', () => {
   });
 
   it("a commit nobody acknowledges asks whether the batch's last annotation is on the resource; answered with it, the commit is established", async () => {
-    const { job, subscription } = await holding(h, 'j1', {}, {}, QUICK_COMMIT);
+    const { job, subscription } = await holding(
+      h,
+      'j1',
+      {},
+      HIGHLIGHTING,
+      QUICK_COMMIT,
+    );
     h.record.question = 'there';
 
     await expect(
@@ -1473,7 +1589,13 @@ describe('job.claim — a held job commits for itself', () => {
   });
 
   it("answered that it is not there, the commit fails as its unanswered request did, and the job's failure says what was observed", async () => {
-    const { job, subscription } = await holding(h, 'j1', {}, {}, QUICK_COMMIT);
+    const { job, subscription } = await holding(
+      h,
+      'j1',
+      {},
+      HIGHLIGHTING,
+      QUICK_COMMIT,
+    );
 
     const failed = await commitObserving(h, job, 'probe-refused');
 
@@ -1507,13 +1629,9 @@ describe('job.claim — a held job commits for itself', () => {
   });
 
   it('not answered, it waits as long again, fails the same way, and says that nobody answered', async () => {
-    const { job, subscription } = await holding(
-      h,
-      'j1',
-      {},
-      {},
-      { markCommitTimeoutMs: 60 },
-    );
+    const { job, subscription } = await holding(h, 'j1', {}, HIGHLIGHTING, {
+      markCommitTimeoutMs: 60,
+    });
 
     const began = performance.now();
     const failed = await commitObserving(h, job, 'probe-unreachable');
@@ -1567,7 +1685,7 @@ describe('job.claim — a held job commits for itself', () => {
         h,
         'j1',
         {},
-        {},
+        HIGHLIGHTING,
         QUICK_COMMIT,
       );
       h.failing.add('browse:annotation-requested');
@@ -1595,7 +1713,13 @@ describe('job.claim — a held job commits for itself', () => {
   );
 
   it("any other failure of the commit's request is thrown as it is: nothing is asked, and nothing is observed", async () => {
-    const { job, subscription } = await holding(h, 'j1', {}, {}, QUICK_COMMIT);
+    const { job, subscription } = await holding(
+      h,
+      'j1',
+      {},
+      HIGHLIGHTING,
+      QUICK_COMMIT,
+    );
     h.failing.add('mark:commit');
 
     await expect(
@@ -1663,7 +1787,7 @@ describe('job.claim — a held job commits for itself', () => {
 
     /** Hold a job and commit once for each of `observed`, in order. */
     async function committed(observed: Durability[]) {
-      const r = await holding(h, 'j1', {}, {}, QUICK_COMMIT);
+      const r = await holding(h, 'j1', {}, HIGHLIGHTING, QUICK_COMMIT);
       for (const [i, how] of observed.entries()) {
         const failed = await commitObserving(h, r.job, how, `ann-${i}`);
         if (how === 'acknowledged' || how === 'probe-confirmed')
@@ -1874,7 +1998,7 @@ describe('job.claim — a held job that shows no activity is stalled', () => {
       h,
       'j1',
       {},
-      {},
+      HIGHLIGHTING,
       QUICK,
     );
     const { lastActivityAt, activeJob } = claims.vitals();
@@ -1895,7 +2019,13 @@ describe('job.claim — a held job that shows no activity is stalled', () => {
   });
 
   it('a job that keeps reporting is never stalled, however long it runs', async () => {
-    const { job, stalls, subscription } = await holding(h, 'j1', {}, {}, QUICK);
+    const { job, stalls, subscription } = await holding(
+      h,
+      'j1',
+      {},
+      HIGHLIGHTING,
+      QUICK,
+    );
 
     for (let i = 0; i < 8; i++) {
       await after(15);
@@ -1916,7 +2046,13 @@ describe('job.claim — a held job that shows no activity is stalled', () => {
   });
 
   it('a job settled before the threshold is never reported', async () => {
-    const { job, stalls, subscription } = await holding(h, 'j1', {}, {}, QUICK);
+    const { job, stalls, subscription } = await holding(
+      h,
+      'j1',
+      {},
+      HIGHLIGHTING,
+      QUICK,
+    );
     await finish(job);
     h.decline(1);
 
@@ -2153,6 +2289,22 @@ describe('job.claim — each job has a trace of its own', () => {
     await tick();
     expect(r.held.map((job) => job.jobId)).toEqual(['j1', 'j2']);
     expect(r.handedIn).toEqual([trace(1), trace(2)]);
+
+    r.subscription.unsubscribe();
+  });
+
+  it("fails a job whose params are not its job type's in the trace of the reply that carried it, and claims again in none", async () => {
+    const r = readingTraces();
+    inTrace(trace(1), () =>
+      h.grant(0, 'j1', {}, { motivation: 'highlighting', density: 'many' }),
+    );
+    await tick();
+
+    expect(
+      h.said().map((said) => ({ channel: said.channel, trace: said.trace })),
+    ).toEqual([{ channel: 'job:fail', trace: trace(1) }]);
+    expect(h.claims()).toHaveLength(2);
+    expect(h.claimTraceAt(1)).toBeUndefined();
 
     r.subscription.unsubscribe();
   });

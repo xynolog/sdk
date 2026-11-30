@@ -26,6 +26,10 @@ the worker asks its own claim's question of it, `job_matches_filter`, the
 comparison the dispatcher makes, and does not spend a round trip to be
 declined.
 
+A JOB THAT CANNOT BE RUN IS NEVER HANDED OUT. A reply that names no job is
+refused (WORKER-CONTRACT C9). A job whose params are not its job type's is
+failed at once, with no `job:start`, and the worker claims again (R3).
+
 A HELD JOB owns its lifecycle. It says its own start, progress and
 checkpoints, and it settles once: `complete`, `fail` and `cancel` each say
 the outcome and release the job in one call, and a second is refused.
@@ -64,11 +68,11 @@ settled nor held that way stays with the dispatcher until its worker stops.
 
 import asyncio
 from collections.abc import Callable, Coroutine, Mapping, Sequence
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from types import TracebackType
-from typing import Final, Literal, Self, assert_never, final, override
+from typing import Final, Literal, Self, TypeAliasType, assert_never, final, override
 
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
@@ -96,7 +100,7 @@ from xynolog.identifiers import AnnotationId, ResourceId
 from xynolog.job_filter import job_matches_filter
 from xynolog.model import WireModel, written
 from xynolog.operations import BROWSE_ANNOTATION_REQUESTED, JOB_CLAIM, MARK_COMMIT
-from xynolog.required import as_read
+from xynolog.required import UNDECODED, as_read, said
 from xynolog.timing import HELD_JOB_STALL_CHECK_MS, HELD_JOB_STALL_MS, JOB_CLAIM_TIMEOUT_MS, MARK_COMMIT_TIMEOUT_MS
 from xynolog.transport import Frame, Transport
 from xynolog.types import (
@@ -107,9 +111,9 @@ from xynolog.types import (
     FailureClass,
     Fault,
     FrameRefusal,
-    GatheredContext,
     GatheredContextFocusAnnotation,
     GatheredContextFocusResource,
+    GenerationJobParams,
     HeldJobRecord,
     HeldJobStall,
     JobCancelCommand,
@@ -119,6 +123,7 @@ from xynolog.types import (
     JobFailCommand,
     JobFailure,
     JobFilter,
+    JobParams,
     JobProgress,
     JobReached,
     JobReportProgressCommand,
@@ -127,6 +132,7 @@ from xynolog.types import (
     JobType,
     MarkCommitCommand,
     MarkJobCompleteCommand,
+    MarkJobParams,
     MarkJobResult,
     TraceCarrier,
     WorkerActiveJob,
@@ -208,25 +214,60 @@ def _instant_or_none(at: datetime | None) -> str | None:
     return None if at is None else instant(at)
 
 
-def _anchor_of(job_type: JobType, params: Mapping[str, JsonValue]) -> AnnotationId | None:
-    """The annotation a job is anchored to: the one a `yield` job's context is focused on.
+def _attempt_of(retry_count: int) -> int:
+    """Which attempt a job is, 1-based, by its record's retry count. Every lifecycle message states it."""
+    return retry_count + 1
 
-    A `yield` job focused on a resource has none, and neither has a `mark` job.
+
+_DISPATCHER_ADDS: Final = frozenset(field.alias or name for name, field in JobParams.model_fields.items())
+"""The members of a job's params the dispatcher adds to what its caller sent: every one `JobParams` names."""
+_MARK_PARAMS: Final = TypeAdapter[MarkJobParams](MarkJobParams)
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class _NotItsParams:
+    """A claimed job whose params are not its job type's (WORKER-CONTRACT R3): it is failed at once, and never run."""
+
+    error: str
+    """What its `job:fail` says: the schema the params are not, and their first fault."""
+
+
+def _read_params[P](
+    job_type: JobType, declared: TypeAliasType | type[WireModel], decode: Callable[[JsonValue], P], sent: JsonValue
+) -> P | _NotItsParams:
+    """What a job's caller sent, read as `declared` and decoded by `decode`; or what is said of its first fault."""
+    read = as_read(declared, sent)
+    if not isinstance(read, Fault):
+        try:
+            return decode(read)
+        except ValidationError:
+            read = UNDECODED
+    return _NotItsParams(f"the params of a `{job_type}` job are not `{declared.__name__}`'s: {said(read)}")
+
+
+def _anchor_of(job_type: JobType, params: JobParams) -> AnnotationId | _NotItsParams | None:
+    """The annotation a claimed job is anchored to: the one a `yield` job's context is focused on.
+
+    Its params are read as its job type's schema, with what the dispatcher
+    adds left out (WORKER-CONTRACT R3); params that are not are said as
+    `job:fail` says them. A `yield` job focused on a resource is anchored to
+    none, and so is a `mark` job.
     """
-    if job_type != "yield":
-        return None
-    read = as_read(GatheredContext, params.get("context"))
-    if isinstance(read, Fault):
-        return None
-    try:
-        context = GatheredContext.model_validate(read)
-    except ValidationError:
-        return None
-    match context.focus:
-        case GatheredContextFocusAnnotation(annotation=annotation):
-            return annotation.id
-        case GatheredContextFocusResource():
-            return None
+    sent: JsonValue = {name: held for name, held in written(params).items() if name not in _DISPATCHER_ADDS}
+    match job_type:
+        case "mark":
+            marking = _read_params(job_type, MarkJobParams, _MARK_PARAMS.validate_python, sent)
+            return marking if isinstance(marking, _NotItsParams) else None
+        case "yield":
+            generation = _read_params(job_type, GenerationJobParams, GenerationJobParams.model_validate, sent)
+            if isinstance(generation, _NotItsParams):
+                return generation
+            match generation.context.focus:
+                case GatheredContextFocusAnnotation(annotation=annotation):
+                    return annotation.id
+                case GatheredContextFocusResource():
+                    return None
 
 
 @final
@@ -249,7 +290,14 @@ class _Holder:
 class _Held(HeldJobRecordMembers):
     """What a held job is, whatever its verb."""
 
-    def __init__(self, holder: _Holder, claimed: JobRunning, cancelled: Variable[bool], trace: TraceCarrier | None) -> None:
+    def __init__(
+        self,
+        holder: _Holder,
+        claimed: JobRunning,
+        annotation_id: AnnotationId | None,
+        cancelled: Variable[bool],
+        trace: TraceCarrier | None,
+    ) -> None:
         metadata, params = claimed.metadata, claimed.params
         # Both appear on the record once an attempt has checkpointed. Absent, each is empty.
         self.record = HeldJobRecord(
@@ -272,9 +320,9 @@ class _Held(HeldJobRecordMembers):
         """
         self._entered: Final[list[AbstractContextManager[None]]] = []
         """The job's trace, held once for each block that holds the job and has not been left."""
-        self.attempt: Final = self.retry_count + 1
+        self.attempt: Final = _attempt_of(self.retry_count)
         """Which attempt this is, 1-based. Every lifecycle message states it."""
-        self.annotation_id: Final = _anchor_of(self.job_type, written(self.params))
+        self.annotation_id: Final = annotation_id
         """The annotation the job is anchored to: the one a `yield` job's context is focused on."""
         description: Mapping[str, JsonValue] = {"jobType": self.job_type, "params": written(self.params)}
         self.accepted: Final = any(job_matches_filter(accepted, description) for accepted in holder.filters)
@@ -816,6 +864,10 @@ class Claims:
                 if isinstance(handed, HeldMarkJob | HeldYieldJob):
                     await _fail_for(handed, _STOPPED_WHILE_HELD)
                 return
+            if isinstance(handed, _NotItsParams):
+                # Failed at once, the job is settled: the worker goes on claiming.
+                self._pull()
+                return
             if isinstance(handed, HeldMarkJob | HeldYieldJob):
                 self._active()
                 self._last_claim_at = self._last_activity_at
@@ -833,13 +885,14 @@ class Claims:
                 self._wake_pending = False
                 self._pull()
 
-    async def _claim_next(self) -> HeldJob | ClaimRefusal | None:
-        """Ask once: the job claimed, the refusal, or nothing when nothing is pending.
+    async def _claim_next(self) -> HeldJob | ClaimRefusal | _NotItsParams | None:
+        """Ask once: the job claimed, the refusal, a job failed at once, or nothing when nothing is pending.
 
         A claim names fields of the job description, never a job id. A reply
         that does not read as a claimed job is refused here and never run
         (WORKER-CONTRACT C9): it names no job id, no job type or no
-        parameters.
+        parameters. One whose params are not its job type's is failed here
+        and never run (R3): params that are wrong are wrong at every attempt.
         """
         try:
             answer = await answer_of(self._transport, JOB_CLAIM, JobClaimCommand(accepts=list(self._accepts)), self._job_claim_timeout_ms)
@@ -850,10 +903,27 @@ class Claims:
         except XynologError as error:
             return ClaimRefusal(code=None, message=error.message)
         claimed = answer.payload.response
+        metadata = claimed.metadata
+        anchored = _anchor_of(metadata.type, claimed.params)
+        if isinstance(anchored, _NotItsParams):
+            failed = JobFailCommand(
+                resource_id=claimed.params.resource_id,
+                job_id=metadata.id,
+                job_type=metadata.type,
+                attempt=_attempt_of(metadata.retry_count),
+                error=anchored.error,
+                failure_class="deterministic",
+                will_retry=will_retry_after(metadata.retry_count, metadata.max_retries, "deterministic"),
+            )
+            # Said in the job's trace, the one its reply arrived in (T1). One
+            # that cannot be said is not said: the dispatcher's sweep concludes the job.
+            with telemetry.continuing(answer.trace), suppress(XynologError):
+                await self._holder.wire.emit(JOB_FAIL, failed)
+            return anchored
         self._cancelling = Variable[bool](False)
-        if claimed.metadata.type == "mark":
-            return HeldMarkJob(self._holder, claimed, self._cancelling, answer.trace)
-        return HeldYieldJob(self._holder, claimed, self._cancelling, answer.trace)
+        if metadata.type == "mark":
+            return HeldMarkJob(self._holder, claimed, anchored, self._cancelling, answer.trace)
+        return HeldYieldJob(self._holder, claimed, anchored, self._cancelling, answer.trace)
 
     def _end(self) -> None:
         """Nothing more is claimed or handed out, and what watched for an idle moment stops watching."""

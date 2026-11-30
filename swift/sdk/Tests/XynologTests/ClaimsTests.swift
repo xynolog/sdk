@@ -172,6 +172,112 @@ private final class Answers: Sendable {
   #expect(claimsAsked(probe) == 2, "the settle claims, and nothing was owed")
 }
 
+// ── What a claimed job's params are read as ─────────────────────────────
+
+/// A yield job's params, as the caller sent them: what it makes, and from `context`.
+private func generation(_ context: JSONValue) -> [String: JSONValue] {
+  ["title": .string("A summary"), "storageUri": .string("file://summary.md"), "context": context]
+}
+
+/// The surface's context, focused on its resource's annotation `id` instead.
+private func focusedOnAnnotation(_ id: String) throws -> JSONValue {
+  var context = try contextFixture()
+  guard case .resource(let focus) = context.focus else { throw SpecFailure.shape("resource focus") }
+  context.focus = .annotation(
+    GatheredContextFocusAnnotation(
+      annotation: Annotation(
+        id: try AnnotationId(id), motivation: .commenting, target: .resourceId(focus.resource.id),
+        created: "2026-11-03T00:00:00Z"),
+      sourceResource: focus.resource))
+  return .object(try wirePayload(context))
+}
+
+/// Claims over `probe` that answer each claim with the next of `replies`, then with nothing
+/// pending.
+private func claimsAnswering(
+  _ replies: [[String: JSONValue]], over probe: ProbeTransport, client: XynologClient
+) throws -> Claims {
+  let answers = Answers()
+  probe.handle { _, _ in
+    let answer = answers.next()
+    guard answer <= replies.count else { throw nonePending() }
+    return replies[answer - 1]
+  }
+  return client.job.claim(ClaimOptions(accepts: try accepted()))
+}
+
+@Test func aYieldJobFocusedOnAnAnnotationIsAnchoredToItAndOneOnAResourceToNone() async throws {
+  let probe = ProbeTransport(channels: jobClaimChannels)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { client.dispose() }
+  let claims = try claimsAnswering(
+    [
+      try jobClaimedFixture(
+        "job-1", type: .yield, params: generation(focusedOnAnnotation("ann-7"))),
+      try jobClaimedFixture(
+        "job-2", type: .yield, params: generation(.object(wirePayload(contextFixture())))),
+    ], over: probe, client: client)
+  var jobs = claims.makeAsyncIterator()
+  let anchored = try #require(await jobs.next())
+  #expect(anchored.annotationId?.value == "ann-7")
+  try await anchored.fail("done", failure: nil)
+  let unanchored = try #require(await jobs.next())
+  #expect(unanchored.jobId.value == "job-2")
+  #expect(unanchored.annotationId == nil)
+  await claims.stop()
+}
+
+@Test func aJobWhoseParamsAreNotItsJobTypesIsFailedAtOnceAndNeverHandedOut() async throws {
+  var untitled = generation(.object(try wirePayload(contextFixture())))
+  untitled.removeValue(forKey: "title")
+  // A null where the context allows none is a fault, not an absence.
+  guard case .object(var unsituated) = try focusedOnAnnotation("ann-7") else {
+    throw SpecFailure.shape("a context object")
+  }
+  unsituated["semanticContext"] = .null
+  let probe = ProbeTransport(channels: jobClaimChannels)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { client.dispose() }
+  let claims = try claimsAnswering(
+    [
+      try jobClaimedFixture("job-1", type: .yield, maxRetries: 3, params: untitled),
+      try jobClaimedFixture(
+        "job-2", type: .mark, retryCount: 1, maxRetries: 3,
+        params: ["motivation": .string("highlighting"), "density": .string("many")]),
+      try jobClaimedFixture("job-3", type: .yield, params: generation(.object(unsituated))),
+      try jobClaimedFixture("job-4"),
+    ], over: probe, client: client)
+  let refusals = claims.refused()
+  var jobs = claims.makeAsyncIterator()
+  let job = try #require(await jobs.next())
+  #expect(job.jobId.value == "job-4")
+  #expect(claimsAsked(probe) == 4, "it goes on claiming after each")
+  func failed(_ job: String, _ type: String, attempt: Double, _ error: String) -> Call {
+    Call(
+      via: "emit", name: Channels.jobFail.name,
+      payload: [
+        "resourceId": .string("res-1"), "jobId": .string(job), "jobType": .string(type),
+        "attempt": .number(attempt), "error": .string(error),
+        "failureClass": .string("deterministic"), "willRetry": .bool(false),
+      ])
+  }
+  #expect(
+    probe.calls.filter { $0.via == "emit" } == [
+      failed(
+        "job-1", "yield", attempt: 1,
+        "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`"),
+      failed(
+        "job-2", "mark", attempt: 2,
+        "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed"),
+      failed(
+        "job-3", "yield", attempt: 1,
+        "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed"
+      ),
+    ], "no job:start for any")
+  await claims.stop()
+  #expect(try await everyRefusal(refusals) == [], "none is a refusal")
+}
+
 // ── What is kept for a first listener ───────────────────────────────────
 
 /// The refusal of the `n`th claim.

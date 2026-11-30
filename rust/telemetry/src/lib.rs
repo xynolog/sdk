@@ -8,11 +8,12 @@
 //! [`content_get`], [`content_get_graph`], [`content_get_annotations`] and
 //! [`content_get_anchored_text`].
 //! It names no span, kind or attribute of its own: each is the table's, in
-//! [`table`]. It puts [`active_trace`] on what it sends.
+//! [`table`]. It puts [`xynolog::trace::active_trace`] on what it sends.
 //!
 //! A service's own spans are the service telemetry table's, which it states
 //! itself over [`in_span`] and [`in_span_now`], continuing a caller's trace
-//! with [`continued`] and a frame's with [`continuing`].
+//! with [`xynolog::trace::continued`] and a frame's with
+//! [`xynolog::trace::continuing`].
 //!
 //! The tracer, the meter and the propagator are taken from
 //! `opentelemetry::global` at each use, so telemetry installed after a client
@@ -26,8 +27,8 @@
 use opentelemetry::context::FutureExt;
 use opentelemetry::trace::{SpanKind, TraceContextExt, Tracer};
 use opentelemetry::{Context, KeyValue, global};
-use std::collections::HashMap;
 use std::future::Future;
+use xynolog::trace::{active_trace, continued};
 use xynolog::types::TraceCarrier;
 
 /// The SDK telemetry table's names: each span's, each metric's and each
@@ -177,62 +178,6 @@ pub fn on_the_bus(channel: &str, scope: Option<&str>) -> Vec<KeyValue> {
         attributes.push(KeyValue::new(table::ATTR_BUS_SCOPE, scope.to_owned()));
     }
     attributes
-}
-
-// ── Trace context ────────────────────────────────────────────────────────
-
-/// The W3C trace context a caller sent (`traceparent`, `tracestate`), as the
-/// parent of what is done for it; the current context when it sent none, or
-/// when the process installed no propagator.
-pub fn continued(traceparent: Option<&str>, tracestate: Option<&str>) -> Context {
-    let Some(traceparent) = traceparent else {
-        return Context::current();
-    };
-    let mut carrier = HashMap::from([("traceparent".to_owned(), traceparent.to_owned())]);
-    if let Some(state) = tracestate {
-        carrier.insert("tracestate".to_owned(), state.to_owned());
-    }
-    global::get_text_map_propagator(|propagator| {
-        propagator.extract_with_context(&Context::current(), &carrier)
-    })
-}
-
-/// Run `work` in the trace a frame arrived in: what is done for it, and what
-/// is sent in answer, belongs to the sender's trace.
-pub async fn continuing<T>(trace: Option<&TraceCarrier>, work: impl Future<Output = T>) -> T {
-    let context = continued(
-        trace.map(|t| t.traceparent.as_str()),
-        trace.and_then(|t| t.tracestate.as_deref()),
-    );
-    work.with_context(context).await
-}
-
-/// The active span's W3C trace context, when a span is active: what a
-/// transport puts on what it sends.
-pub fn active_trace() -> Option<TraceCarrier> {
-    let context = Context::current();
-    if !context.span().span_context().is_valid() {
-        return None;
-    }
-    let mut carrier: HashMap<String, String> = HashMap::new();
-    global::get_text_map_propagator(|propagator| {
-        propagator.inject_context(&context, &mut carrier);
-    });
-    Some(TraceCarrier {
-        traceparent: carrier.remove("traceparent")?,
-        tracestate: carrier.remove("tracestate").filter(|s| !s.is_empty()),
-    })
-}
-
-/// The active span's trace id, when a span is active: what the bus log's
-/// `trace=` field reads (`xynolog::bus_log::set_trace_id_provider`).
-pub fn active_trace_id() -> Option<String> {
-    let context = Context::current();
-    let span = context.span();
-    let span_context = span.span_context();
-    span_context
-        .is_valid()
-        .then(|| span_context.trace_id().to_string())
 }
 
 fn started(name: String, kind: SpanKind, attributes: Vec<KeyValue>, parent: &Context) -> Context {

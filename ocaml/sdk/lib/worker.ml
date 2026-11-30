@@ -8,6 +8,7 @@ type held = {
   client_id : string;
   trace : Records.Trace_carrier.t option;
   record : Records.Held_job_record.t;
+  anchor : Identifiers.Annotation_id.t option;
   lock : Eio.Mutex.t;
   on_activity : unit -> unit;
   on_settled : bool -> unit;
@@ -17,7 +18,11 @@ type held = {
   mutable durability : (int * Enums.Durability_evidence.t) option;
 }
 
-type claim = Held of held | Empty | Refused of Records.Claim_refusal.t
+type claim =
+  | Held of held
+  | Failed
+  | Empty
+  | Refused of Records.Claim_refusal.t
 
 include Held_job_members.Held_job_record.Make (struct
   type t = held
@@ -53,102 +58,7 @@ let accepts ~filters ~announcement =
           wanted <> `Null && wanted = motivation announcement
       | None -> false)
 
-let claim subscription http ~client_id ~correlation_id ?trace
-    ?(on_activity = ignore) ?(on_settled = ignore)
-    ?(timeout_ms = Client_timing.job_claim_timeout_ms) ~accepts () =
-  let operation = B.Operations.job_claim in
-  let send () =
-    ignore
-      (Http_wire.emit http ~client_id ~correlation_id ?trace
-         (B.request operation)
-         (Yojson.Safe.to_string (`Assoc [ ("accepts", accepts) ])))
-  in
-  match
-    Subscription.request subscription ~timeout_ms ~correlation_id operation
-      ~send
-  with
-  | Error Subscription.Timeout ->
-      Refused
-        {
-          code = Some Error_codes.Bus_request.Timeout;
-          message = "The claim had no answer within its timeout.";
-        }
-  | Error _ ->
-      Refused { code = None; message = "The claim ended with no answer." }
-  | Ok (Subscription.Failure payload) -> (
-      match Request_failure.read_failure payload with
-      | Error_codes.Bus_request.None_pending, _ -> Empty
-      | code, message -> Refused { code = Some code; message })
-  | Ok (Subscription.Result payload) -> (
-      let refused () =
-        Refused
-          { code = None; message = "The claim's answer is not a held job." }
-      in
-      match
-        J.member "response" (Yojson.Safe.from_string (B.encode payload))
-      with
-      | exception J.Type_error _ -> refused ()
-      | response -> (
-          let metadata = J.member "metadata" response in
-          let params = J.member "params" response in
-          (* Both appear on the metadata once an attempt has checkpointed.
-             Absent, each is none. *)
-          let stated name none =
-            match J.member name metadata with `Null -> none | value -> value
-          in
-          match
-            Records.Held_job_record.of_json
-              (`Assoc
-                 [
-                   ("jobId", J.member "id" metadata);
-                   ("jobType", J.member "type" metadata);
-                   ("resourceId", J.member "resourceId" params);
-                   ("params", params);
-                   ("completedUnits", stated "completedUnits" (`List []));
-                   ("unitCursors", stated "unitCursors" (`Assoc []));
-                   ("retryCount", J.member "retryCount" metadata);
-                   ("maxRetries", J.member "maxRetries" metadata);
-                 ])
-          with
-          | exception J.Type_error _ -> refused ()
-          | Error _ -> refused ()
-          | Ok record ->
-              Held
-                {
-                  http;
-                  client_id;
-                  trace;
-                  record;
-                  lock = Eio.Mutex.create ();
-                  on_activity;
-                  on_settled;
-                  settled = Eio.Promise.create ();
-                  phase = Claimed;
-                  cancellation = State_value.make false;
-                  durability = None;
-                }))
-
-let annotation_id job =
-  match job_type job with
-  | Enums.Job_type.Mark -> None
-  | Yield -> (
-      match
-        List.assoc_opt "context"
-          (Records.Job_params.of_model (params job)).extra
-      with
-      | None -> None
-      | Some context -> (
-          match
-            Models.decode Models.gathered_context (Yojson.Raw.to_string context)
-          with
-          | Error _ -> None
-          | Ok model -> (
-              match (Records.Gathered_context.of_model model).focus with
-              | Annotation focus ->
-                  Result.to_option
-                    (Identifiers.Annotation_id.of_string focus.annotation.id)
-              | Resource _ -> None)))
-
+let annotation_id job = job.anchor
 let resource job = Identifiers.Resource_id.to_string (resource_id job)
 
 let anchor job =
@@ -348,6 +258,136 @@ let fail ?failure job ~error =
              will_retry = Some will_retry;
              durability = durability job;
            }))
+
+(* A claimed job's params read as its job type's schema, with what the
+   dispatcher adds left out (WORKER-CONTRACT R3): the annotation the job is
+   anchored to, the one a yield job's context is focused on, or what its
+   job:fail says of the first fault. A yield job focused on a resource is
+   anchored to none, and so is a mark job. *)
+let anchor_of (record : Records.Held_job_record.t) =
+  let sent =
+    Yojson.Raw.to_string
+      (`Assoc (Records.Job_params.of_model record.params).extra)
+  in
+  let not_its schema error =
+    "the params of a `"
+    ^ Enums.Job_type.to_string record.job_type
+    ^ "` job are not `" ^ schema ^ "`'s: "
+    ^ Refusals.said (Refusals.of_error error)
+  in
+  match record.job_type with
+  | Enums.Job_type.Mark ->
+      Models.decode Models.mark_job_params sent
+      |> Result.map (fun _ -> None)
+      |> Result.map_error (not_its "MarkJobParams")
+  | Yield ->
+      Models.decode Models.generation_job_params sent
+      |> Result.map (fun generation ->
+          match
+            (Records.Generation_job_params.of_model generation).context.focus
+          with
+          | Records.Gathered_context_focus.Annotation focus -> (
+              match Identifiers.Annotation_id.of_string focus.annotation.id with
+              | Ok id -> Some id
+              | Error _ ->
+                  invalid_arg "a read annotation's id is an AnnotationId")
+          | Resource _ -> None)
+      |> Result.map_error (not_its "GenerationJobParams")
+
+let claim subscription http ~client_id ~correlation_id ?trace
+    ?(on_activity = ignore) ?(on_settled = ignore)
+    ?(timeout_ms = Client_timing.job_claim_timeout_ms) ~accepts () =
+  let operation = B.Operations.job_claim in
+  let send () =
+    ignore
+      (Http_wire.emit http ~client_id ~correlation_id ?trace
+         (B.request operation)
+         (Yojson.Safe.to_string (`Assoc [ ("accepts", accepts) ])))
+  in
+  match
+    Subscription.request subscription ~timeout_ms ~correlation_id operation
+      ~send
+  with
+  | Error Subscription.Timeout ->
+      Refused
+        {
+          code = Some Error_codes.Bus_request.Timeout;
+          message = "The claim had no answer within its timeout.";
+        }
+  | Error _ ->
+      Refused { code = None; message = "The claim ended with no answer." }
+  | Ok (Subscription.Failure payload) -> (
+      match Request_failure.read_failure payload with
+      | Error_codes.Bus_request.None_pending, _ -> Empty
+      | code, message -> Refused { code = Some code; message })
+  | Ok (Subscription.Result payload) -> (
+      let refused () =
+        Refused
+          { code = None; message = "The claim's answer is not a held job." }
+      in
+      match
+        J.member "response" (Yojson.Safe.from_string (B.encode payload))
+      with
+      | exception J.Type_error _ -> refused ()
+      | response -> (
+          let metadata = J.member "metadata" response in
+          let params = J.member "params" response in
+          (* Both appear on the metadata once an attempt has checkpointed.
+             Absent, each is none. *)
+          let stated name none =
+            match J.member name metadata with `Null -> none | value -> value
+          in
+          match
+            Records.Held_job_record.of_json
+              (`Assoc
+                 [
+                   ("jobId", J.member "id" metadata);
+                   ("jobType", J.member "type" metadata);
+                   ("resourceId", J.member "resourceId" params);
+                   ("params", params);
+                   ("completedUnits", stated "completedUnits" (`List []));
+                   ("unitCursors", stated "unitCursors" (`Assoc []));
+                   ("retryCount", J.member "retryCount" metadata);
+                   ("maxRetries", J.member "maxRetries" metadata);
+                 ])
+          with
+          | exception J.Type_error _ -> refused ()
+          | Error _ -> refused ()
+          | Ok record -> (
+              let job anchor ~on_activity ~on_settled =
+                {
+                  http;
+                  client_id;
+                  trace;
+                  record;
+                  anchor;
+                  lock = Eio.Mutex.create ();
+                  on_activity;
+                  on_settled;
+                  settled = Eio.Promise.create ();
+                  phase = Claimed;
+                  cancellation = State_value.make false;
+                  durability = None;
+                }
+              in
+              match anchor_of record with
+              | Ok anchor -> Held (job anchor ~on_activity ~on_settled)
+              | Error error ->
+                  (* A failure that is not sent is the dispatcher's sweep's to
+                     conclude: the worker goes on claiming all the same. *)
+                  (try
+                     fail
+                       (job None ~on_activity:ignore ~on_settled:ignore)
+                       ~error
+                       ~failure:
+                         {
+                           completed_units = None;
+                           unit_cursors = None;
+                           failure_class =
+                             Some Enums.Failure_class.Deterministic;
+                         }
+                   with Http_wire.Failed _ -> ());
+                  Failed)))
 
 let default_stall_ms = Client_timing.held_job_stall_ms
 let default_stall_check_ms = Client_timing.held_job_stall_check_ms

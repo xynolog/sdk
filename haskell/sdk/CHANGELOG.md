@@ -66,6 +66,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** A claimed job whose params are not its job type's is
+  never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
+  with the dispatcher's `resourceId` and `schema` left out. A worker's
+  claims fail it at once with `job:fail`, as `FailureClassDeterministic`,
+  with "the params of a `<jobType>` job are not `<schema>`'s: " and the
+  first fault as its error. They send no `job:start`, hand the job to no
+  one, and claim again (Protocol's WORKER-CONTRACT R3). A held `yield` job's
+  `annotationId` is read once, as the job is claimed; a job whose params did
+  not read as `GenerationJobParams` was held, and anchored to none.
 - `CacheState` is generated from Protocol's `client/types/CacheState.json`
   (`Xynolog.Internal.Generated.CacheState`), its `Pending`, `Ready` and
   `Failed` and its `Functor` as they were; `Xynolog.Cache` still exports it.

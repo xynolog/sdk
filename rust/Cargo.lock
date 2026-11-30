@@ -1642,6 +1642,7 @@ dependencies = [
  "getrandom 0.4.3",
  "log",
  "opentelemetry",
+ "opentelemetry_sdk",
  "percent-encoding",
  "proptest",
  "rand_core 0.10.1",

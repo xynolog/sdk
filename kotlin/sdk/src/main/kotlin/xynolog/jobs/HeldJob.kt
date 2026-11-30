@@ -3,12 +3,16 @@
 package xynolog.jobs
 
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import xynolog.bus.Operation
 import xynolog.bus.Operations
+import xynolog.bus.UNDECODED
 import xynolog.bus.readOf
 import xynolog.bus.resultOf
+import xynolog.bus.said
 import xynolog.channels.Channels
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
@@ -22,8 +26,9 @@ import xynolog.transport.Watched
 import xynolog.types.Annotation
 import xynolog.types.BrowseAnnotationRequest
 import xynolog.types.DurabilityEvidence
-import xynolog.types.GatheredContext
+import xynolog.types.FailureClass
 import xynolog.types.GatheredContextFocusAnnotation
+import xynolog.types.GenerationJobParams
 import xynolog.types.HeldJobRecord
 import xynolog.types.JobCancelCommand
 import xynolog.types.JobCheckpoint
@@ -39,6 +44,7 @@ import xynolog.types.JobStartCommand
 import xynolog.types.JobType
 import xynolog.types.MarkCommitCommand
 import xynolog.types.MarkJobCompleteCommand
+import xynolog.types.MarkJobParams
 import xynolog.types.MarkJobResult
 import xynolog.types.TraceCarrier
 import xynolog.types.YieldJobCompleteCommand
@@ -62,22 +68,62 @@ private fun weakness(evidence: DurabilityEvidence): Int = when (evidence) {
     DurabilityEvidence.ProbeRefused, DurabilityEvidence.ProbeUnreachable -> 2
 }
 
+/** What a claimed job's params come to, read as its job type's schema (WORKER-CONTRACT R3). */
+internal sealed interface ParamsRead {
+    /** Its job type's: the annotation the job is anchored to, or none. */
+    class Anchored(val annotationId: AnnotationId?) : ParamsRead
+
+    /** Not its job type's: what its `job:fail` says of the first fault. */
+    class NotItsJobTypes(val error: String) : ParamsRead
+}
+
 /**
- * The annotation a job is anchored to: the one a `yield` job's context is
- * focused on. A `mark` job has none, and nor has a `yield` job whose context
- * is no gathered context.
+ * A claimed job's params read as its job type's schema, with what the
+ * dispatcher adds left out: the annotation a `yield` job's context is
+ * focused on. A `yield` job focused on a resource is anchored to none, and
+ * so is a `mark` job.
  */
-private fun anchorOf(jobType: JobType, params: JobParams): AnnotationId? {
-    if (jobType != JobType.Yield) return null
-    val written = params.rest["context"] ?: return null
-    val read = readOf(GatheredContext.serializer().descriptor, written)
-    if (read.fault != null) return null
-    val context = try {
-        wireJson.decodeFromJsonElement(GatheredContext.serializer(), read.value)
+internal fun paramsRead(jobType: JobType, params: JobParams): ParamsRead = when (jobType) {
+    JobType.Mark -> readAs(jobType, MarkJobParams.serializer(), params) { null }
+    JobType.Yield -> readAs(jobType, GenerationJobParams.serializer(), params) { (it.context.focus as? GatheredContextFocusAnnotation)?.annotation?.id }
+}
+
+private inline fun <P> readAs(jobType: JobType, serializer: KSerializer<P>, params: JobParams, anchor: (P) -> AnnotationId?): ParamsRead {
+    val asRead = readOf(serializer.descriptor, params.rest)
+    val fault = asRead.fault ?: try {
+        return ParamsRead.Anchored(anchor(wireJson.decodeFromJsonElement(serializer, asRead.value)))
     } catch (_: IllegalArgumentException) {
-        return null
+        UNDECODED
     }
-    return (context.focus as? GatheredContextFocusAnnotation)?.annotation?.id
+    val schema = serializer.descriptor.serialName.substringAfterLast('.')
+    return ParamsRead.NotItsJobTypes("the params of a `${jobType.value}` job are not `$schema`'s: ${fault.said()}")
+}
+
+/** Which attempt a claimed job's is, from 1. */
+private fun attemptOf(retryCount: Long): Long = retryCount + 1
+
+/**
+ * Settle a claimed job whose params are not its job type's at once, never
+ * run (WORKER-CONTRACT R3): `job:fail`, deterministic, with nothing it
+ * reached, in `trace`, the one its reply arrived in (T1). One that cannot be
+ * said is not said; the dispatcher's sweep concludes the job.
+ */
+internal suspend fun failUnrun(holder: Holder, claimed: JobRunning, trace: TraceCarrier?, error: String) {
+    val failureClass = FailureClass.Deterministic
+    val said = JobFailCommand(
+        resourceId = claimed.params.resourceId,
+        jobId = claimed.metadata.id,
+        jobType = claimed.metadata.type,
+        attempt = attemptOf(claimed.metadata.retryCount),
+        error = error,
+        failureClass = failureClass,
+        willRetry = willRetryAfter(claimed.metadata.retryCount, claimed.metadata.maxRetries, failureClass),
+    )
+    try {
+        withContext(continuing(trace)) { holder.wire.emit(Channels.JOB_FAIL, said) }
+    } catch (_: XynologError) {
+        // Never held, so nothing to release.
+    }
 }
 
 /** The job as `claimed` hands it. */
@@ -113,14 +159,13 @@ public sealed class HeldJob(
     private val cancelling: Variable<Boolean>,
     /** The trace the job is run in: the one its reply arrived in, or none. */
     public val trace: TraceCarrier?,
+    /** The annotation the job is anchored to: the one a `yield` job's context is focused on. */
+    @get:JvmExposeBoxed
+    public val annotationId: AnnotationId?,
 ) : HeldJobRecordMembers(heldRecord(claimed)),
     AutoCloseable {
     /** Which attempt this is, from 1. Every lifecycle message states it. */
-    public val attempt: Long = retryCount + 1
-
-    /** The annotation the job is anchored to: the one a `yield` job's context is focused on. */
-    @get:JvmExposeBoxed
-    public val annotationId: AnnotationId? = anchorOf(jobType, params)
+    public val attempt: Long = attemptOf(retryCount)
 
     /** Whether a cancellation has named this job: the work stops where it can, and the worker says `cancel`. It ends once the job is settled. */
     public val cancelled: Watched<Boolean> = cancelling.reading()
@@ -358,7 +403,7 @@ public class HeldMarkJob internal constructor(
     claimed: JobRunning,
     cancelling: Variable<Boolean>,
     trace: TraceCarrier?,
-) : HeldJob(holder, claimed, cancelling, trace) {
+) : HeldJob(holder, claimed, cancelling, trace, null) {
     private val scope = holder.scope
     private val wire = holder.wire
 
@@ -379,7 +424,8 @@ public class HeldYieldJob internal constructor(
     claimed: JobRunning,
     cancelling: Variable<Boolean>,
     trace: TraceCarrier?,
-) : HeldJob(holder, claimed, cancelling, trace) {
+    annotationId: AnnotationId?,
+) : HeldJob(holder, claimed, cancelling, trace, annotationId) {
     private val scope = holder.scope
     private val wire = holder.wire
 

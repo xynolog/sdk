@@ -232,7 +232,11 @@ states them.
 Workers configure their HTTP transport with `jobClaimChannels` and add
 `jobCommitChannels` when they write annotations. Iterate `client.job.claim`
 to take matching jobs one at a time. An announcement its transport refused
-wakes an idle worker as a matching one does. A held job exposes cancellation, progress,
+wakes an idle worker as a matching one does. A claimed job whose params are not
+its job type's (`MarkJobParams` for `mark`, `GenerationJobParams` for `yield`)
+is failed at once as deterministic, naming the first fault, and never handed
+out; the worker goes on claiming. A held `yield` job is anchored to the
+annotation its context is focused on. A held job exposes cancellation, progress,
 checkpoints, and settlement. Cast it to `HeldMarkJob` or `HeldYieldJob` to
 complete it with that verb's result. Await `claims.stop()` before disposing
 the worker client so it can settle a job it still holds. `claims.refused()`
