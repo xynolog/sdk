@@ -252,7 +252,7 @@ final class StateUnitsTest {
 
     @Test
     void whatAUnitHoldsIsReadFromJavaAndAFailedRunIsHeld() throws Exception {
-        TestClient made = new TestClient();
+        TestClient made = new TestClient(new ClientTiming());
         FaultyTransport transport = made.getTransport();
         XynologClient client = made.getClient();
         ResourceId resource = new ResourceId("res-1");
@@ -308,7 +308,7 @@ final class StateUnitsTest {
 
     @Test
     void aSessionIsReadFromJava() throws Exception {
-        TestSession made = TestSessionKt.createTestSessionFuture(new TestSessionOptions()).get(10, SECONDS);
+        TestSession made = TestSessionKt.createTestSessionFuture(new TestSessionOptions(new TestClient(new ClientTiming()), new TransportTiming())).get(10, SECONDS);
         XynologSession session = made.getSession();
         session.readyFuture().get(10, SECONDS);
         assertNotNull(session.getId());

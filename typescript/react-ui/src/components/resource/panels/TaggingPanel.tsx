@@ -76,8 +76,8 @@ interface TaggingPanelProps {
 /**
  * Panel for managing tag annotations with schema-based annotation
  *
- * @emits mark:submit - Create new tag annotation. Payload: MarkSubmitEvent with motivation 'tagging' and two TextualBody items, the category and the schema's id
- * @subscribes browse:click - Annotation clicked. Payload: { annotationId: string }
+ * @emits mark:submit - Create new tag annotation
+ * @subscribes browse:click - Annotation clicked
  */
 export function TaggingPanel({
   session,

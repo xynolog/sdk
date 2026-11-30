@@ -192,7 +192,7 @@ const widgetDecorationsField = StateField.define<DecorationSet>({
 });
 
 /**
- * @emits beckon:hover - Annotation in the text hovered or unhovered. Payload: { annotationId: string | null }
+ * @emits beckon:hover - Annotation in the text hovered or unhovered
  */
 export function CodeMirrorRenderer({
   content,

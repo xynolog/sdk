@@ -6,6 +6,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import xynolog.ClientTiming
 import xynolog.TransportTiming
 import xynolog.channels.BRIDGED_CHANNELS
 import xynolog.errors.SessionError
@@ -64,9 +65,13 @@ private sealed interface Renewal {
  * again on the reconnect backoff, and fails again until a renewal is scripted),
  * and a gateway nobody scripted a user for cannot say who a token is. Its
  * sessions, their clients and their transports run on `context`, keep
- * `clock`, and draw their jitter from `random`, and so do its futures.
+ * `clock`, and draw their jitter from `random`, and so do its futures; each
+ * client keeps `clientTiming` and each session `transportTiming`, as a real
+ * factory's caller resolves them.
  */
 public class ScriptedSessions @JvmOverloads constructor(
+    private val clientTiming: ClientTiming,
+    private val transportTiming: TransportTiming,
     private val answer: Answer = REFUSE_UNSCRIPTED_KB,
     private val context: CoroutineContext = Dispatchers.Default,
     private val clock: TimeSource = TimeSource.Monotonic,
@@ -132,7 +137,7 @@ public class ScriptedSessions @JvmOverloads constructor(
         val transport = FaultyTransport(BRIDGED_CHANNELS, respond = { operation, payload -> answer.answer(kbId, operation, payload) }, context = context)
         transport.refuseWhen { operation, payload -> refusing?.refuse(kbId, operation, payload) }
         synchronized(built) { built += kbId to transport }
-        val client = TestClient(context, clock, transport).client
+        val client = TestClient(clientTiming, context, clock, transport).client
         val saidWho = user
         val wait = answersAfterMs
         val session = XynologSession(
@@ -157,7 +162,7 @@ public class ScriptedSessions @JvmOverloads constructor(
             },
             options.signals::notifySessionEnded,
             random,
-            TransportTiming(),
+            transportTiming,
         )
         session.start()
         // Its client keeps nothing, so no write is ever under way to wait for.

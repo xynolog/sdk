@@ -73,12 +73,8 @@ import type { TransportError } from '@xynolog/core';
 import { watched, type Watched } from '@xynolog/core';
 import type { ConnectionState } from '@xynolog/core';
 import type { KbTarget } from '@xynolog/core';
-import {
-  isJwtExpired,
-  kbGatewayUrl,
-  parseJwtExpiry,
-  refreshDelayMs,
-} from './storage';
+import { refreshDelayMs } from '@xynolog/core';
+import { isJwtExpired, kbGatewayUrl, parseJwtExpiry } from './storage';
 import type { StoredSession } from '@xynolog/core';
 import { XynologSessionError } from './errors';
 import type { XynologSessionErrorCode } from '@xynolog/core';

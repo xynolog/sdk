@@ -71,7 +71,7 @@ function getAnnotationTooltip(annotation: Annotation): string {
 /**
  * Render annotation overlay - displays existing annotations as SVG shapes
  *
- * @emits browse:click - Annotation clicked. Payload: { annotationId: string, anchorRect?: AnchorRect }
+ * @emits browse:click - Annotation clicked
  */
 export function AnnotationOverlay({
   annotations,

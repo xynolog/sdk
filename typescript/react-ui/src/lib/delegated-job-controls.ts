@@ -48,7 +48,7 @@ export type DelegatedJobControls = Controls;
  * to send it on, there is no cancel and the display shows no control while
  * the job runs.
  *
- * @emits job:cancel-requested - Cancel the delegated job, by its id: pending, it is cancelled; running, the worker that holds it stops its work and settles it as cancelled. Payload: { jobId: JobId }
+ * @emits job:cancel-requested - Cancel the delegated job, by its id: pending, it is cancelled; running, the worker that holds it stops its work and settles it as cancelled
  */
 export function delegatedJobControls(
   session: XynologSession | null,

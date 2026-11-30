@@ -386,7 +386,7 @@ class PersistedCasesTest {
         val open = row.getValue("open").jsonPrimitive.boolean
         storage.set(ACTIVE_KEY, if (open) KB_A else KB_B)
         signInOf(row) { person -> tokens("r").copy(personKey = person) }?.let { storeSession(storage, KB_A, it) }
-        val scripted = ScriptedSessions().also { it.saysWho(wireJson.decodeFromJsonElement(UserResponse.serializer(), whoAmI)) }
+        val scripted = ScriptedSessions(ClientTiming(), TransportTiming()).also { it.saysWho(wireJson.decodeFromJsonElement(UserResponse.serializer(), whoAmI)) }
         XynologBrowser(XynologBrowserConfig(storage, ClosingWrites(scripted, storage))).use { browser ->
             if (open) assertEquals(KB_A, live(browser).kb.id)
             when (by) {

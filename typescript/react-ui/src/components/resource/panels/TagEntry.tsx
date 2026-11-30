@@ -21,7 +21,7 @@ interface TagEntryProps {
 }
 
 /**
- * @emits browse:click - This entry clicked. Payload: { annotationId: string }
+ * @emits browse:click - This entry clicked
  */
 export function TagEntry({
   session,

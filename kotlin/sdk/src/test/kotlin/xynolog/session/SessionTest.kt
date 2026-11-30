@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import xynolog.ClientTiming
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.errors.BusRequestError
@@ -515,7 +516,7 @@ class SessionTest {
 
     @Test
     fun aSessionsErrorsAreItsOwnAndItsTransportsEachSaidOnce() = runTest {
-        val made = TestClient(currentCoroutineContext().minusKey(Job), testScheduler.timeSource)
+        val made = TestClient(ClientTiming(), currentCoroutineContext().minusKey(Job), testScheduler.timeSource)
         val kept = MemorySignIn(StoredSession(AccessToken(token(3600, 1)), "a-refresh-token", SCRIPT_CLIENT_ID, "https://issuer.test/token", null, null))
         val session = XynologSession(TARGET, made.client, MutableStateFlow(null), kept, { throw unansweredByTheIssuer() }, { alice }, null, Random(0), TransportTiming())
         val said = mutableListOf<XynologError>()
@@ -538,7 +539,7 @@ class SessionTest {
 
     @Test
     fun aSessionsOwnErrorsAndItsTransportsFailuresAreSaidInTheOrderTheyWereMet() = runTest {
-        val made = TestClient(currentCoroutineContext().minusKey(Job), testScheduler.timeSource)
+        val made = TestClient(ClientTiming(), currentCoroutineContext().minusKey(Job), testScheduler.timeSource)
         val session = XynologSession(TARGET, made.client, MutableStateFlow(null), MemorySignIn(), null, null, null, Random(0), TransportTiming())
         val unread = SessionError(SessionErrorCode.KeepFailed, "The sign-in could not be read", TARGET.id)
         val unavailable = TransportError.ofStatus("HTTP 503", 503, null)
@@ -561,7 +562,7 @@ class SessionTest {
 
     @Test
     fun aSessionNobodyHasReadKeepsTheLatestOfWhatItSaysForItsFirstReader() = runTest {
-        val made = TestClient(currentCoroutineContext().minusKey(Job), testScheduler.timeSource)
+        val made = TestClient(ClientTiming(), currentCoroutineContext().minusKey(Job), testScheduler.timeSource)
         val session = XynologSession(TARGET, made.client, MutableStateFlow(null), MemorySignIn(), null, null, null, Random(0), TransportTiming())
         val beyond = 5
         val met: List<XynologError> = List(Timings.ERRORS_KEPT_FOR_FIRST_READER_COUNT.toInt() + beyond) { n ->

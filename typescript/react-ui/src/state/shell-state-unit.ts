@@ -58,9 +58,9 @@ export interface ShellStateUnitOptions {
 }
 
 /**
- * @emits panel:open - Open a panel. Payload: { panel: string }
- * @emits panel:close - Close the open panel. Payload: undefined
- * @emits panel:toggle - Open a panel, or close it when it is the open one. Payload: { panel: string }
+ * @emits panel:open - Open a panel
+ * @emits panel:close - Close the open panel
+ * @emits panel:toggle - Open a panel, or close it when it is the open one
  */
 export function createShellStateUnit(
   browser: XynologBrowser,

@@ -109,11 +109,11 @@ export const BrowseView = memo(function BrowseView(
  * - Layer 1: Markdown renders once (MemoizedMarkdown, cached by content)
  * - Layer 2: Annotation overlay applied via DOM Range API after paint
  *
- * @emits browse:click - User clicked on annotation. Payload: { annotationId: string, anchorRect?: AnchorRect }
- * @emits beckon:hover - User hovered over annotation. Payload: { annotationId: string | null }
+ * @emits browse:click - User clicked on annotation
+ * @emits beckon:hover - User hovered over annotation
  *
- * @subscribes beckon:hover - Highlight annotation on hover. Payload: { annotationId: string | null }
- * @subscribes beckon:focus - Scroll to and highlight the annotation, or to the top when it names none, unless `resourceId` names a different resource. Payload: { resourceId: string, annotationId?: string }
+ * @subscribes beckon:hover - Highlight annotation on hover
+ * @subscribes beckon:focus - Scroll to and highlight the annotation, or to the top when it names none, unless `resourceId` names a different resource
  */
 function BrowseViewBody({
   content,

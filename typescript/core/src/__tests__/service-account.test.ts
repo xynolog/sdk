@@ -252,6 +252,66 @@ describe('ServiceToken', () => {
     expect(grants(asked)).toHaveLength(2);
   });
 
+  describe('is due for renewal by the schedule a session keeps', () => {
+    const NOW = 1_800_000_000_000;
+    const segment = (value: object) =>
+      btoa(JSON.stringify(value))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    /** A JWT issued now that lives `lifetimeSec`. */
+    const jwt = (lifetimeSec: number) =>
+      `${segment({ alg: 'none' })}.${segment({ iat: NOW / 1000, exp: NOW / 1000 + lifetimeSec })}.sig`;
+
+    /** The grants a service token asks for, answered with `answer`'s, as the clock is moved to each of `at` in turn (ms after it first asks). */
+    async function grantsAsked(
+      answer: (n: number) => object,
+      at: readonly number[],
+    ): Promise<number> {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(NOW);
+      let granted = 0;
+      const asked = stubFetch(() => Response.json(answer(++granted)));
+      const service = new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING);
+      await service.token({ renewed: false });
+      for (const ms of at) {
+        vi.setSystemTime(NOW + ms);
+        await service.token({ renewed: false });
+      }
+      return grants(asked).length;
+    }
+
+    it('half its lifetime before it expires', async () => {
+      const answer = (n: number) => ({
+        access_token: `t${n}`,
+        expires_in: 300,
+      });
+      expect(await grantsAsked(answer, [149_999])).toBe(1);
+      expect(await grantsAsked(answer, [150_000])).toBe(2);
+    });
+
+    it('at most refreshBeforeExpMs before it expires', async () => {
+      const answer = (n: number) => ({
+        access_token: `t${n}`,
+        expires_in: 3600,
+      });
+      expect(await grantsAsked(answer, [3_299_999])).toBe(1);
+      expect(await grantsAsked(answer, [3_300_000])).toBe(2);
+    });
+
+    it('by the lifetime its own claims state, when its grant states none', async () => {
+      const answer = () => ({ access_token: jwt(600) });
+      expect(await grantsAsked(answer, [299_999])).toBe(1);
+      expect(await grantsAsked(answer, [300_000])).toBe(2);
+    });
+
+    it('and never past the expiry its grant states', async () => {
+      const answer = () => ({ access_token: jwt(3600), expires_in: 60 });
+      expect(await grantsAsked(answer, [59_999])).toBe(1);
+      expect(await grantsAsked(answer, [60_000])).toBe(2);
+    });
+  });
+
   it('a token whose grant reports no lifetime is not held, and neither is the one it replaced', async () => {
     let granted = 0;
     const asked = stubFetch(() => {

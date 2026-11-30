@@ -24,6 +24,10 @@ class SteppedLoop(asyncio.SelectorEventLoop):
         self._ahead += seconds
 
 
+_STILL_CLOCK_STARTS_AT: Final = 1000.0
+"""Where a still loop's clock starts: near enough to zero that the steps a test moves it by add up to within its resolution."""
+
+
 @final
 class StillLoop(asyncio.SelectorEventLoop):
     """A loop whose clock moves only when a test moves it: nothing falls due while what is ready runs, however long that takes.
@@ -34,7 +38,10 @@ class StillLoop(asyncio.SelectorEventLoop):
 
     def __init__(self) -> None:
         super().__init__()
-        self._now = super().time()
+        # Not the monotonic clock's reading: that is the host's uptime, and far
+        # from zero the steps a test moves by are rounded, so a timer due once
+        # they add up may not be due by a few billionths of a second.
+        self._now = _STILL_CLOCK_STARTS_AT
         self._timers: Final[list[asyncio.TimerHandle]] = []
 
     @override

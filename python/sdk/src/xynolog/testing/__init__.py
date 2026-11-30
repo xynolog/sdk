@@ -8,7 +8,7 @@ and its deadlines are the client's own) over a transport a test scripts
 `create_test_session` gives a real `XynologSession` over a test client, for
 what takes a session.
 
-    made = create_test_client()
+    made = create_test_client(timing=ClientTiming())
     made.transport.queue_reply("browse:resource-requested", [{"resource": {...}, ...}])
     async with made.client as client:
         described = await client.browse.resource(resource_id).fresh()

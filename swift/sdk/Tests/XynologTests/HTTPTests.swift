@@ -82,14 +82,62 @@ private final class UploadEndpoint: ChannelInboundHandler {
     }
   }
 }
-/// What a test's gateway does with each connection: a fixed answer, or an upload script.
+/// What a test's gateway heard of each emit: its channel, and the `traceparent` it was sent in.
+private struct EmitArrival: Sendable, Equatable {
+  let channel: String
+  let traceparent: String?
+}
+/// The emits a test's gateway took, in the order they arrived.
+private final class EmitLog: Sendable {
+  let arrivals = Watched<[EmitArrival]>([])
+  func took(_ arrival: EmitArrival) {
+    arrivals.set(arrivals.value + [arrival])
+  }
+}
+/// A gateway that takes every emit, telling `log` of it, and never answers a stream.
+private final class EmitEndpoint: ChannelInboundHandler {
+  typealias InboundIn = HTTPServerRequestPart
+  typealias OutboundOut = HTTPServerResponsePart
+  let log: EmitLog
+  var head: HTTPRequestHead?
+  var body = Data()
+  init(_ log: EmitLog) { self.log = log }
+  func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+    switch unwrapInboundIn(data) {
+    case .head(let head):
+      self.head = head
+      body = Data()
+    case .body(let chunk): body.append(contentsOf: chunk.readableBytesView)
+    case .end:
+      guard let head, head.uri == GatewayRoute.emitOnBus.path,
+        let emitted = try? JSONDecoder().decode(BusEmitRequest.self, from: body)
+      else { return }
+      log.took(
+        EmitArrival(channel: emitted.channel, traceparent: head.headers.first(name: "traceparent")))
+      let bytes = ByteBuffer(string: #"{"subscribers":1}"#)
+      let headers = HTTPHeaders([
+        ("Content-Type", "application/json"), ("Content-Length", String(bytes.readableBytes)),
+      ])
+      context.write(
+        wrapOutboundOut(
+          .head(HTTPResponseHead(version: .http1_1, status: .accepted, headers: headers))),
+        promise: nil)
+      context.write(wrapOutboundOut(.body(.byteBuffer(bytes))), promise: nil)
+      context.writeAndFlush(wrapOutboundOut(.end(nil)), promise: nil)
+    }
+  }
+}
+/// What a test's gateway does with each connection: a fixed answer, an upload script, or taking
+/// emits.
 private enum Gateway: Sendable {
   case answering(Answer)
   case uploads(UploadScript)
+  case emits(EmitLog)
   func endpoint() -> any ChannelHandler {
     switch self {
     case .answering(let answer): return Endpoint(answer)
     case .uploads(let script): return UploadEndpoint(script)
+    case .emits(let log): return EmitEndpoint(log)
     }
   }
 }
@@ -721,6 +769,62 @@ extension HttpTransport {
   }
   fileprivate func pendingIDForTest() -> String? { pending.keys.first }
 }
+// WORKER-CONTRACT R3 and T1: a claimed job whose params are not its job type's is failed at once,
+// and its job:fail goes out in the trace its claim's reply arrived in. Only the HTTP transport
+// carries a trace on what it sends, so the trace is read where the gateway reads it: the emit's
+// `traceparent`.
+@Test func aJobFailedForItsParamsIsFailedInTheTraceItsClaimsReplyArrivedIn() async throws {
+  let log = EmitLog()
+  try await server(.emits(log)) { base, http in
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: nil, channels: jobClaimChannels,
+      timing: TransportTiming())
+    let client = try await XynologClient(
+      transport: transport, gateway: transport, timing: ClientTiming())
+    defer { client.dispose() }
+    await transport.openForTest()
+    let accepts = try decoded(
+      [JobFilter].self,
+      .array([
+        .object([
+          "jobType": .string("mark"), "params": .object(["motivation": .string("highlighting")]),
+        ])
+      ]))
+    let claims = client.job.claim(ClaimOptions(accepts: accepts))
+    let reading = Task {
+      var jobs = claims.makeAsyncIterator()
+      return await jobs.next()?.jobId
+    }
+    let correlation = try await withinTestDeadline {
+      while true {
+        if let id = await transport.pendingIDForTest() { return id }
+        try await Task.sleep(for: .milliseconds(5))
+      }
+    }
+    let traceId = "4bf92f3577b34da6a3ce929d0e0e4736"
+    var claimed = try jobClaimedFixture(
+      "job-1", params: ["motivation": .string("highlighting"), "density": .string("many")])
+    claimed[traceField] = .object([
+      "traceparent": .string("00-\(traceId)-00f067aa0ba902b7-01")
+    ])
+    try await transport.deliverForTest(
+      BusFrame(
+        channel: Operations.jobClaim.result.name, correlationId: correlation, payload: claimed),
+      id: "e-claimed")
+    let failed = try await withinTestDeadline {
+      while true {
+        if let failed = log.arrivals.value.first(where: { $0.channel == Channels.jobFail.name }) {
+          return failed
+        }
+        try await Task.sleep(for: .milliseconds(5))
+      }
+    }
+    #expect(failed.traceparent?.hasPrefix("00-\(traceId)-") == true, "\(failed)")
+    await claims.stop()
+    #expect(try await withinTestDeadline { await reading.value } == nil, "it is never held")
+  }
+}
+
 @Test func nativeRequestsStripUndeclaredStampsAndRefuseMissingReplyMembers() async throws {
   try await server(.answering(.noHeaders)) { base, http in
     let transport = HttpTransport(

@@ -62,7 +62,8 @@ import type {
 } from '@xynolog/core';
 import { agentToken } from '@xynolog/http-transport';
 import { sharedRenewal, type SharedRenewal } from './shared-renewal';
-import { parseJwtExpiry, refreshDelayMs } from './storage';
+import { refreshDelayMs } from '@xynolog/core';
+import { parseJwtExpiry } from './storage';
 
 /** The logging surface this module uses, structurally. */
 interface SessionLogger {

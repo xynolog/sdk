@@ -10,7 +10,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
+import xynolog.ClientTiming
 import xynolog.Spec
+import xynolog.TransportTiming
 import xynolog.errors.UnknownKbError
 import xynolog.storage.MemoryStorage
 import xynolog.testing.ScriptedSessions
@@ -53,7 +55,7 @@ class RegistryCasesTest {
             saveKnowledgeBases(storage, kbs)
             registered.forEach { storeSession(storage, it, tokens("r")) }
             runBlocking {
-                XynologBrowser(XynologBrowserConfig(storage, ScriptedSessions())).use { browser ->
+                XynologBrowser(XynologBrowserConfig(storage, ScriptedSessions(ClientTiming(), TransportTiming()))).use { browser ->
                     // Made, it activates the first it holds: that is over before the case's own activation is asked for.
                     if (registered.isNotEmpty()) live(browser)
                     browser.setActiveKb(active)

@@ -26,7 +26,7 @@ import { useTranslations } from '../../contexts/TranslationContext';
  * acknowledges. Like them it is fully translated — new strings go through
  * the census gate.
  *
- * @emits panel:open - Open the knowledge-base panel. Payload: { panel: 'knowledge-base' }
+ * @emits panel:open - Open the knowledge-base panel
  */
 export function KbIdentityConflictModal() {
   const t = useTranslations('KbIdentityConflictModal');

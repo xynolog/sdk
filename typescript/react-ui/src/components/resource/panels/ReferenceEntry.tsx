@@ -37,10 +37,10 @@ interface ReferenceEntryProps {
 }
 
 /**
- * @emits browse:click - This entry clicked. Payload: { annotationId: string }
- * @emits bind:initiate - Start resolving this reference. Payload: BindInitiateCommand
- * @emits bind:update-body - Unlink this reference from the resource it resolves to. Payload: BindUpdateBodyCommand
- * @emits bind:body-error - Report an unlink that was refused. Payload: { resourceId: string, message: string }
+ * @emits browse:click - This entry clicked
+ * @emits bind:initiate - Start resolving this reference
+ * @emits bind:update-body - Unlink this reference from the resource it resolves to
+ * @emits bind:body-error - Report an unlink that was refused
  */
 export function ReferenceEntry({
   session,

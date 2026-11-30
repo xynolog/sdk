@@ -84,6 +84,23 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's token (`ServiceToken`) is renewed by the schedule a
+  session keeps: half its lifetime before it expires, at most
+  `REFRESH_BEFORE_EXP_MS`. Its own `exp` and `iat` say how long it lives, or
+  failing those the grant's `expires_in`, and it is never used past the
+  expiry its grant states. It was renewed a fixed 30 s before expiry, a
+  margin `client/timing.json` states nowhere, and a token whose grant stated
+  no `expires_in` was never held, even when its claims said how long it lives.
+- `refreshDelayMs` is `@xynolog/core`'s, beside `renewalDelayMs` (how long
+  to wait before renewing a token of a lifetime) and `jwtPayload` (a JWT's
+  payload). `@xynolog/sdk` still exports `refreshDelayMs`.
+- `membersOf` holds the members of each part a schema is all of
+  (`GenerationJobParams`'s `context` and `GenerationJobRequest`'s), where it
+  held only the schema's own.
+- react-ui's `@emits` and `@subscribes` documentation names each channel and
+  no longer restates its payload in prose (`Payload: …`), which nothing held
+  to `EventMap`; a test holds every such tag to a channel the bus has, and
+  refuses one that restates its payload.
 - The SDK takes protocol#134. `@xynolog/core` and `@xynolog/sdk` export
   `RequestFailureCode`, a bus or a transport code, which a failed request's
   error carries (`requestFailureCode(error)` reads it), and

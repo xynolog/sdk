@@ -50,7 +50,7 @@ const ResourceAnnotationsContext = createContext<
 >(undefined);
 
 /**
- * @emits mark:create-request - Create an annotation of a resource. Payload: MarkCreateRequest
+ * @emits mark:create-request - Create an annotation of a resource
  */
 export function ResourceAnnotationsProvider({
   children,

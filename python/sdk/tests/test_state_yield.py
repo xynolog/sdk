@@ -14,6 +14,7 @@ from xynolog.namespaces.yield_ import YieldNamespace
 from xynolog.state import YieldStateUnit
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
+from xynolog.timing import ClientTiming
 from xynolog.types import GatheredContext, GenerationJobParams
 
 PARAMS = GenerationJobParams(
@@ -45,7 +46,7 @@ class Yields(AxiomSubject[YieldStateUnit]):
 
     @override
     def setup(self) -> Fresh[YieldStateUnit]:
-        made = create_test_client(transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
+        made = create_test_client(timing=ClientTiming(), transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
         return Fresh(YieldStateUnit(made.client, "en")).given(made.client)
 
     @override

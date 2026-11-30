@@ -142,7 +142,7 @@ final class RegistryTest {
 
         // The session's arrival checks what is open and writes what it found: the storage refuses it, and closing throws it.
         UncheckedIOException thrown = assertThrows(UncheckedIOException.class, () -> {
-            try (XynologBrowser browser = new XynologBrowser(new XynologBrowserConfig(refusing, new ScriptedSessions()))) {
+            try (XynologBrowser browser = new XynologBrowser(new XynologBrowserConfig(refusing, new ScriptedSessions(new ClientTiming(), new TransportTiming())))) {
                 refused.get(10, SECONDS);
                 // What is open is shown as it was.
                 assertEquals(List.of("One"), browser.getOpenResources().getValue().stream().map(OpenResource::getName).toList());

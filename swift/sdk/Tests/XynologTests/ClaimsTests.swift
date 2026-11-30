@@ -278,6 +278,43 @@ private func claimsAnswering(
   #expect(try await everyRefusal(refusals) == [], "none is a refusal")
 }
 
+// WORKER-CONTRACT C9, as worker/cases/malformed-reply.json has it: a reply to a claim that names
+// no job is refused where it arrives, held to the table as every reply is, never held as a job,
+// and the worker goes on claiming.
+@Test func aClaimReplyThatNamesNoJobIsRefusedByItsFirstFaultAndTheWorkerGoesOnClaiming()
+  async throws
+{
+  let probe = ProbeTransport(channels: jobClaimChannels)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { client.dispose() }
+  let unnamed: [String: JSONValue] = [
+    "response": .object([
+      "status": .string("running"), "params": .object(["resourceId": .string("res-1")]),
+    ])
+  ]
+  let fault = try #require(faultOf("JobClaimedResult", .object(unnamed)))
+  let claims = try claimsAnswering(
+    [unnamed, try jobClaimedFixture("job-2")], over: probe, client: client)
+  let refusals = claims.refused()
+  let reading = Task {
+    var jobs = claims.makeAsyncIterator()
+    return await jobs.next()?.jobId
+  }
+  try await until { claimsAsked(probe) == 1 }
+  // The next announcement wakes it, as malformed-reply.json's job:queued does.
+  probe.deliver(refusedAnnouncement("job-2"))
+  #expect(try await withinTestDeadline { await reading.value }?.value == "job-2")
+  #expect(claimsAsked(probe) == 2, "the worker goes on claiming")
+  #expect(
+    probe.calls.filter { $0.via == "emit" } == [],
+    "the reply is never held, so nothing is said of it")
+  await claims.stop()
+  #expect(
+    try await everyRefusal(refusals) == [
+      "a payload on job:claimed is not that channel's: \(fault.said)"
+    ])
+}
+
 // ── What is kept for a first listener ───────────────────────────────────
 
 /// The refusal of the `n`th claim.

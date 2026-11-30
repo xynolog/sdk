@@ -6,7 +6,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import xynolog.ClientTiming
 import xynolog.OptionDefaults
+import xynolog.TransportTiming
 import xynolog.session.token
 import xynolog.signin.MemorySignIn
 import xynolog.types.AccessToken
@@ -19,7 +21,7 @@ import xynolog.types.StoredSession
 class TestSessionTest {
     @Test
     fun aTestSessionIsReadyAtOnceAndSignedInAsNobodyUntilTheTestSetsAToken() = runBlocking {
-        val made = createTestSession(TestSessionOptions())
+        val made = createTestSession(TestSessionOptions(TestClient(ClientTiming()), TransportTiming()))
         withTimeout(5_000) { made.session.ready() }
         assertSame(made.client, made.session.client)
         assertSame(made.transport, made.client.transport)
@@ -34,11 +36,11 @@ class TestSessionTest {
 
     @Test
     fun aTestSessionIsBuiltOverWhatItIsGivenAndASignInKeptThereIsItsAtItsStart() = runBlocking {
-        val client = TestClient()
+        val client = TestClient(ClientTiming())
         val kb = KbTarget(id = "kb-2", label = "Another", endpoint = HttpEndpoint(host = "example.org", port = 443, protocol = HttpEndpointProtocol.Https))
         val access = token(3600, 1)
         val kept = MemorySignIn(StoredSession(AccessToken(access), "a-refresh-token", "xynolog-cli", "https://issuer.test/token", null, null))
-        val given = createTestSession(TestSessionOptions(client, kb, kept))
+        val given = createTestSession(TestSessionOptions(client, TransportTiming(), kb, kept))
         withTimeout(5_000) { given.session.ready() }
         assertSame(client.client, given.client)
         assertSame(client.content, given.content)

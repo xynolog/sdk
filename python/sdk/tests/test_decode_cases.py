@@ -23,6 +23,7 @@ from xynolog.errors import TransportError
 from xynolog.identifiers import ResourceId
 from xynolog.media_types import text_source_of
 from xynolog.testing import create_test_client
+from xynolog.timing import ClientTiming
 from xynolog.types import ResourceRepresentation
 
 RESOURCE: Final = ResourceId("res-1")
@@ -89,7 +90,7 @@ def read(content_type: str, data: bytes) -> str:
     """What a client reads of some bytes, served with a content type."""
 
     async def scenario() -> str:
-        made = create_test_client()
+        made = create_test_client(timing=ClientTiming())
         made.content.seed(RESOURCE, ResourceRepresentation(data=data, content_type=content_type))
         try:
             return await made.client.browse.resource_content(RESOURCE)

@@ -58,7 +58,7 @@ final class TestingTest {
 
     @Test
     void aJavaTestScriptsTheTransportAndReadsWhatWasAsked() throws Exception {
-        TestClient made = new TestClient();
+        TestClient made = new TestClient(new ClientTiming());
         FaultyTransport transport = made.getTransport();
         transport.queueReply("browse:kb-requested", List.of(object("name", "A KB")));
         JsonObject answered = BusKt.requestFuture(made.getClient().getTransport(), Operations.BROWSE_KB_REQUESTED, new JsonObject(Map.of()), 5_000).get(10, SECONDS);
@@ -70,7 +70,7 @@ final class TestingTest {
 
     @Test
     void aJavaTestHoldsATestSessionAndScriptedSessions() throws Exception {
-        TestSession session = TestSessionKt.createTestSessionFuture(new TestSessionOptions()).get(10, SECONDS);
+        TestSession session = TestSessionKt.createTestSessionFuture(new TestSessionOptions(new TestClient(new ClientTiming()), new TransportTiming())).get(10, SECONDS);
         assertNull(session.getSession().getToken().getValue());
         session.setToken("a-token");
         assertEquals("a-token", session.getSession().getToken().getValue());
@@ -79,7 +79,7 @@ final class TestingTest {
         session.getTransport().close();
 
         // Each knowledge base's gateway answers a request with what it was asked.
-        ScriptedSessions sessions = new ScriptedSessions((kbId, operation, payload) -> new JsonObject(Map.<String, JsonElement>of(
+        ScriptedSessions sessions = new ScriptedSessions(new ClientTiming(), new TransportTiming(), (kbId, operation, payload) -> new JsonObject(Map.<String, JsonElement>of(
                 "kb", JsonElementKt.JsonPrimitive(kbId), "operation", JsonElementKt.JsonPrimitive(operation), "asked", payload)));
         sessions.queueRenewals("renewed");
         assertTrue(sessions.transports("kb-a").isEmpty());
@@ -125,7 +125,7 @@ final class TestingTest {
     void aJavaTestAnswersWhatNobodyQueuedAndDrawsItsFaults() throws Exception {
         FaultyTransport transport = new FaultyTransport(ChannelsKt.getBRIDGED_CHANNELS(), List.of(), (operation, payload) -> new JsonObject(Map.<String, JsonElement>of(
                 "answered", JsonElementKt.JsonPrimitive(operation), "asked", payload)));
-        TestClient made = new TestClient(Dispatchers.getDefault(), TimeSource.Monotonic.INSTANCE, transport);
+        TestClient made = new TestClient(new ClientTiming(), Dispatchers.getDefault(), TimeSource.Monotonic.INSTANCE, transport);
         JsonObject answered = BusKt.requestFuture(made.getClient().getTransport(), Operations.BROWSE_KB_REQUESTED, new JsonObject(Map.of()), 5_000).get(10, SECONDS);
         JsonObject response = JsonElementKt.getJsonObject(answered.get("response"));
         assertEquals(JsonElementKt.JsonPrimitive("browse:kb-requested"), response.get("answered"));

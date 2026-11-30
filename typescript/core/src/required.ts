@@ -382,10 +382,17 @@ export function isSchemaName(name: string): name is SchemaName {
   return Object.hasOwn(REQUIRED_SCHEMAS, name);
 }
 
-/** The names of the members `schema` states: none, for one that states no members. */
+/** The names of the members `schema` states, its own and those of each part it is all of: none, for one that states no members. */
 export function membersOf(schema: SchemaName): readonly string[] {
-  const { members } = resolved(REQUIRED_SCHEMAS[schema]);
-  return members === undefined ? [] : Object.keys(members);
+  return [...new Set(membersOfShape(REQUIRED_SCHEMAS[schema]))];
+}
+
+function membersOfShape(shape: Shape): string[] {
+  const { members, allOf } = resolved(shape);
+  return [
+    ...Object.keys(members ?? {}),
+    ...(allOf ?? []).flatMap(membersOfShape),
+  ];
 }
 
 /** The first fault `value` has as a `schema`, by the rules every SDK reads the table by; nothing, when it has none. */

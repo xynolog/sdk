@@ -712,8 +712,12 @@ private func renewsOverAnUnreadableSignIn(_ when: Renews) async throws {
 private func overAQuietSession(
   over transport: ScriptedTransport, _ run: (OpenedSession) async throws -> Void
 ) async throws {
-  let opened = try await createTestSession(TestSessionOptions(kb: target(), transport: transport))
-    .opened
+  let opened = try await createTestSession(
+    TestSessionOptions(
+      kb: target(), transport: transport, clientTiming: ClientTiming(),
+      transportTiming: TransportTiming())
+  )
+  .opened
   let ran: Result<Void, any Error>
   do {
     try await run(opened)

@@ -71,8 +71,8 @@ interface AssessmentPanelProps {
 /**
  * Panel for managing assessment annotations with text input
  *
- * @emits mark:submit - Create new assessment annotation. Payload: MarkSubmitEvent with motivation 'assessing', and a TextualBody when there is text
- * @subscribes browse:click - Annotation clicked. Payload: { annotationId: string }
+ * @emits mark:submit - Create new assessment annotation
+ * @subscribes browse:click - Annotation clicked
  */
 export function AssessmentPanel({
   session,

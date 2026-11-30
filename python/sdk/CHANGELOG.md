@@ -71,6 +71,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the testing kit builds no timing record of its own: it takes
+  the caller's, as the real client and session do. `create_test_client`
+  requires `timing` (a `ClientTiming`); `create_test_session` requires
+  `client` and `transport_timing` (a `TransportTiming`); and
+  `ScriptedSessions` requires `client_timing` and `transport_timing`, which
+  each session it builds keeps, as `HttpSessionFactory` does. The census
+  that holds the library to making no record now holds the testing kit too.
+- Each frame a `FaultyTransport` records in `emitted`, and delivers, is in
+  the trace it was sent in (`Frame.trace`), as a gateway stamps it: a test
+  can read the trace a client said something in.
+- An emit the gateway does not answer in time says how long it waited in
+  milliseconds, as `client/timing.json`'s `emitTimeoutMs` states it ("got no
+  answer within 30000ms", where it said "30s").
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
