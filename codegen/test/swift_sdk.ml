@@ -64,12 +64,6 @@ let holds what json expected =
       if List.length (Text.split ~sub:expected swift) < 2 then
         Alcotest.failf "%s holds no %s:\n%s" what expected swift)
 
-let lacks what json unexpected =
-  case what (fun () ->
-      let swift = written json in
-      if List.length (Text.split ~sub:unexpected swift) > 1 then
-        Alcotest.failf "%s holds %s:\n%s" what unexpected swift)
-
 let refused ?identifiers ?name what json expected =
   case what (fun () ->
       Alcotest.(check string) what expected (refusal ?identifiers ?name json))
@@ -103,6 +97,10 @@ let () =
             {|{"type":"object","properties":{"file":{"type":"string","format":"binary","x-xynolog-source":true}}}|}
             "Fixture.file: a source of bytes in place, which only a named \
              schema declares";
+          refused "a named text with a constraint the table holds no value to"
+            {|{"type":"string","minLength":1}|}
+            "Fixture holds a value of another type, and the table holds no \
+             value to it";
         ] );
       ( "a source of bytes",
         [
@@ -161,15 +159,24 @@ let () =
           holds "bytes as Data, and other text as a String"
             {|{"type":"object","required":["file","name"],"properties":{"file":{"type":"string","format":"binary"},"name":{"type":"string"}}}|}
             "public var file: Data\n  public var name: String";
-          holds "a named list as an alias of its array"
+          holds "a named list as a type of its own that holds its array"
             {|{"type":"array","items":{"type":"string"}}|}
-            "public typealias Fixture = [String]";
+            "public struct Fixture: Codable, Sendable, Hashable {\n\
+            \  public var value: [String]\n\
+            \  public init(_ value: [String]) { self.value = value }";
+          holds "a named text with a constraint as a type of its own"
+            {|{"type":"string","minLength":1}|}
+            "public struct Fixture: Codable, Sendable, Hashable {\n\
+            \  public var value: String";
           holds "a type of a schema the table holds a value to as Held"
             {|{"type":"object","required":["x"],"properties":{"x":{"type":"string"}}}|}
             "extension Fixture: Held {\n\
             \  public static var heldShape: Shape { Shape(ref: \"Fixture\") }\n\
              }";
-          lacks "a typealias as Held, which is held as what it names"
-            {|{"type":"array","items":{"type":"string"}}|} "Held";
+          holds "a named list as Held as its own schema"
+            {|{"type":"array","items":{"type":"string"}}|}
+            "extension Fixture: Held {\n\
+            \  public static var heldShape: Shape { Shape(ref: \"Fixture\") }\n\
+             }";
         ] );
     ]

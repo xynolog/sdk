@@ -724,7 +724,7 @@ private func renewal(_ given: [String: JSONValue], _ clock: TestClock) async thr
   }
   let kept = MemorySignIn(
     StoredSession(
-      access: try token(), refresh: "a-refresh-token", clientId: scriptClientID,
+      access: AccessToken(try token()), refresh: "a-refresh-token", clientId: scriptClientID,
       tokenEndpoint: "http://issuer.test/realms/xynolog/token"))
   let client = try await XynologClient(
     transport: ScriptedTransport(channels: bridgedChannels, clock: clock), timing: ClientTiming(),

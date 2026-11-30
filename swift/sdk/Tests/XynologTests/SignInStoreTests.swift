@@ -48,7 +48,7 @@ import Testing
       func held(_ value: JSONValue) throws -> StoredSession {
         let entry = try value.object
         return try StoredSession(
-          access: access(required(entry, "token").text),
+          access: AccessToken(access(required(entry, "token").text)),
           refresh: required(entry, "refreshToken").text, clientId: scriptClientID,
           tokenEndpoint: "http://issuer/token")
       }
@@ -118,7 +118,7 @@ import Testing
     return ((), true)
   }
   #expect(try await store.entry("empty").held() == nil)
-  #expect(try await store.entry("held").held()?.access == "access-1")
+  #expect(try await store.entry("held").held()?.access == AccessToken("access-1"))
 }
 @Test func diskStoreKeepsUnknownMembersAndOwnerOnlyModes() async throws {
   let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -132,7 +132,7 @@ import Testing
   let token = try jwt(.object(["iss": .string("https://issuer"), "exp": .number(1_900_000_000)]))
   try await entry.keep(
     StoredSession(
-      access: token, refresh: "refresh", clientId: scriptClientID,
+      access: AccessToken(token), refresh: "refresh", clientId: scriptClientID,
       tokenEndpoint: "http://issuer/token"))
   #expect(try store.read()["future"] == .array([.null, .bool(true)]))
   for (path, mode) in [

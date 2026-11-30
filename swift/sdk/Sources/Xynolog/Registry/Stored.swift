@@ -110,11 +110,11 @@ struct RegistryKept: SignInKept {
     try storage.update(sessionKey(kbId)) { text in
       guard let current = decodedStorage(StoredSession.self, text) else { return text }
       guard current.access == read.access, current.refresh == read.refresh else {
-        answer.withLock { $0 = current.access }
+        answer.withLock { $0 = current.access.value }
         return text
       }
       var next = current
-      next.access = access
+      next.access = AccessToken(access)
       next.refresh = refresh
       let written = try storedText(next)
       answer.withLock { $0 = access }
@@ -126,7 +126,8 @@ struct RegistryKept: SignInKept {
   func recordPersonKey(holding access: String, _ personKey: String) async throws -> Bool {
     let recorded = Mutex(false)
     try storage.update(sessionKey(kbId)) { text in
-      guard var current = decodedStorage(StoredSession.self, text), current.access == access else {
+      guard var current = decodedStorage(StoredSession.self, text), current.access.value == access
+      else {
         return text
       }
       guard current.personKey == nil else {

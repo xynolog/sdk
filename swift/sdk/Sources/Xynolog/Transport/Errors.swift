@@ -60,6 +60,7 @@ public enum RetryContext: String, CaseIterable, Sendable {
   public func retryable(
     status: Int?, method: String?, keyed: Bool, code: RequestFailureCode?
   ) -> Bool {
+    let status = status.map(HttpStatus.init)
     switch self {
     case .boot:
       return status.map(retryRules.boot.statuses.contains) == true
@@ -70,11 +71,11 @@ public enum RetryContext: String, CaseIterable, Sendable {
     case .refresh:
       let rule = retryRules.refresh
       guard let status else { return rule.noResponse }
-      return rule.statuses.contains(status) || status >= rule.statusFrom
+      return rule.statuses.contains(status) || status.value >= rule.statusFrom.value
     case .job:
       let rule = retryRules.job
       guard let status else { return false }
-      return rule.statuses.contains(status) || status >= rule.statusFrom
+      return rule.statuses.contains(status) || status.value >= rule.statusFrom.value
     case .follow:
       return code.map(retryRules.follow.codes.contains) == true
     }

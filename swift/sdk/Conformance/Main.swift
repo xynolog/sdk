@@ -298,7 +298,7 @@ private actor Driver {
       let contentType: String
       if op == "get" {
         let read = try await client.getBinary(resource)
-        bytes = read.data
+        bytes = read.data.value
         contentType = read.contentType
       } else {
         let read = try await client.getBinaryStream(resource)

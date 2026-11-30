@@ -71,7 +71,22 @@ extension AboutResult: Held {
   public static var heldShape: Shape { Shape(ref: "AboutResult") }
 }
 
-public typealias AccessToken = String
+public struct AccessToken: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension AccessToken: Held {
+  public static var heldShape: Shape { Shape(ref: "AccessToken") }
+}
 
 public indirect enum Agent: Codable, Sendable, Hashable {
   case agentPerson(AgentPerson)
@@ -2283,7 +2298,22 @@ extension BeginAuthorizationOptions: Held {
   public static var heldShape: Shape { Shape(ref: "BeginAuthorizationOptions") }
 }
 
-public typealias Binary = Data
+public struct Binary: Codable, Sendable, Hashable {
+  public var value: Data
+  public init(_ value: Data) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(Data.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension Binary: Held {
+  public static var heldShape: Shape { Shape(ref: "Binary") }
+}
 
 public struct BindBodyOperation: Codable, Sendable, Hashable {
   public var op: BindBodyOperationOp
@@ -7374,7 +7404,22 @@ extension ConnectionState: Held {
   public static var heldShape: Shape { Shape(ref: "ConnectionState") }
 }
 
-public typealias ContentFormat = String
+public struct ContentFormat: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension ContentFormat: Held {
+  public static var heldShape: Shape { Shape(ref: "ContentFormat") }
+}
 
 public struct ContextualSummaryResponse: Codable, Sendable, Hashable {
   public var summary: String
@@ -7827,7 +7872,22 @@ extension CreateResourceResponse: Held {
   public static var heldShape: Shape { Shape(ref: "CreateResourceResponse") }
 }
 
-public typealias CursorsPath = String
+public struct CursorsPath: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension CursorsPath: Held {
+  public static var heldShape: Shape { Shape(ref: "CursorsPath") }
+}
 
 public enum DelegationFailureCode: Codable, Sendable, Hashable {
   case job(JobErrorCode)
@@ -8839,7 +8899,22 @@ extension EngineWithLimits: Held {
   public static var heldShape: Shape { Shape(ref: "EngineWithLimits") }
 }
 
-public typealias EnginesWithLimits = [EngineWithLimits]
+public struct EnginesWithLimits: Codable, Sendable, Hashable {
+  public var value: [EngineWithLimits]
+  public init(_ value: [EngineWithLimits]) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode([EngineWithLimits].self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension EnginesWithLimits: Held {
+  public static var heldShape: Shape { Shape(ref: "EnginesWithLimits") }
+}
 
 public struct EnrichedResourceEvent: Codable, Sendable, Hashable {
   public var id: String
@@ -8978,7 +9053,22 @@ extension Envelope: Held {
   public static var heldShape: Shape { Shape(ref: "Envelope") }
 }
 
-public typealias EphemeralEventId = String
+public struct EphemeralEventId: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension EphemeralEventId: Held {
+  public static var heldShape: Shape { Shape(ref: "EphemeralEventId") }
+}
 
 public struct ErrorData: Codable, Sendable, Hashable {
   public var code: ControlErrorCode
@@ -12010,7 +12100,22 @@ public enum HttpEndpointProtocol: String, Codable, Sendable, CaseIterable {
   case https = "https"
 }
 
-public typealias HttpStatus = Int
+public struct HttpStatus: Codable, Sendable, Hashable {
+  public var value: Int
+  public init(_ value: Int) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(Int.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension HttpStatus: Held {
+  public static var heldShape: Shape { Shape(ref: "HttpStatus") }
+}
 
 public struct IdentifiersKinds: Codable, Sendable, Hashable {
   public var comment: String
@@ -12260,7 +12365,22 @@ extension IdentityUsersListResult: Held {
   public static var heldShape: Shape { Shape(ref: "IdentityUsersListResult") }
 }
 
-public typealias Image = String
+public struct Image: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension Image: Held {
+  public static var heldShape: Shape { Shape(ref: "Image") }
+}
 
 public struct Inference: Codable, Sendable, Hashable {
   public var apiVersion: StackApiVersion
@@ -15100,7 +15220,22 @@ extension KbDescription: Held {
   public static var heldShape: Shape { Shape(ref: "KbDescription") }
 }
 
-public typealias KbDid = String
+public struct KbDid: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension KbDid: Held {
+  public static var heldShape: Shape { Shape(ref: "KbDid") }
+}
 
 public indirect enum KbEndpoint: Codable, Sendable, Hashable {
   case httpEndpoint(HttpEndpoint)
@@ -15935,7 +16070,22 @@ public struct KnowledgeIndexSpecWeaver: Codable, Sendable, Hashable {
   }
 }
 
-public typealias LastEventIds = [ResourceId: PersistedEventId]
+public struct LastEventIds: Codable, Sendable, Hashable {
+  public var value: [ResourceId: PersistedEventId]
+  public init(_ value: [ResourceId: PersistedEventId]) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode([ResourceId: PersistedEventId].self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension LastEventIds: Held {
+  public static var heldShape: Shape { Shape(ref: "LastEventIds") }
+}
 
 public struct LibrarianConfig: Codable, Sendable, Hashable {
   public var kb: KbIdentity
@@ -18254,7 +18404,22 @@ extension PermissionDenied: Held {
   public static var heldShape: Shape { Shape(ref: "PermissionDenied") }
 }
 
-public typealias PersistedEventId = String
+public struct PersistedEventId: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension PersistedEventId: Held {
+  public static var heldShape: Shape { Shape(ref: "PersistedEventId") }
+}
 
 public struct PrincipalProfileCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
@@ -18982,7 +19147,22 @@ public enum ReconciledSpanUniqueMatchAnchorMethod: String, Codable, Sendable, Ca
   case uniqueMatch = "unique-match"
 }
 
-public typealias ReplyEventId = String
+public struct ReplyEventId: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension ReplyEventId: Held {
+  public static var heldShape: Shape { Shape(ref: "ReplyEventId") }
+}
 
 public struct Representation: Codable, Sendable, Hashable {
   public var id: String?
@@ -20580,7 +20760,22 @@ extension RootsListResult: Held {
   public static var heldShape: Shape { Shape(ref: "RootsListResult") }
 }
 
-public typealias RunInstance = String
+public struct RunInstance: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension RunInstance: Held {
+  public static var heldShape: Shape { Shape(ref: "RunInstance") }
+}
 
 public enum RunService: String, Codable, Sendable, CaseIterable {
   case archivist = "archivist"

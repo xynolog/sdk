@@ -88,7 +88,8 @@ private struct Multipart: Sendable {
       String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
     }
     let form = ResourceUpload(
-      name: request.name, file: Data(), format: request.format, storageUri: request.storageUri,
+      name: request.name, file: Binary(Data()), format: request.format,
+      storageUri: request.storageUri,
       language: request.language,
       entityTypes: try request.entityTypes.flatMap { $0.isEmpty ? nil : try json($0) },
       sourceAnnotationId: request.sourceAnnotationId, sourceResourceId: request.sourceResourceId,
@@ -379,7 +380,7 @@ extension HttpTransport: ContentTransport {
         return try await within(exchange.remaining(), on: owner.clock) {
           var data = Data()
           for try await chunk in read.stream { data.append(chunk) }
-          return ResourceRepresentation(data: data, contentType: read.contentType)
+          return ResourceRepresentation(data: Binary(data), contentType: read.contentType)
         }
       } catch {
         if Task.isCancelled || owner.lifetime.ended { throw CancellationError() }

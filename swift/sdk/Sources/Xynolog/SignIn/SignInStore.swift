@@ -77,7 +77,7 @@ private struct StoreEntry: SignInKept {
       !refresh.isEmpty
     else { return nil }
     return StoredSession(
-      access: entry.token, refresh: refresh, clientId: scriptClientID,
+      access: AccessToken(entry.token), refresh: refresh, clientId: scriptClientID,
       tokenEndpoint: entry.tokenEndpoint, revocationEndpoint: entry.revocationEndpoint)
   }
   private func written(_ before: SignIn, access: String, refresh: String) throws -> JSONValue {
@@ -94,14 +94,14 @@ private struct StoreEntry: SignInKept {
     guard signIn.clientId == scriptClientID else {
       throw SignInError(.exchange, "The sign-in store requires the script OAuth client")
     }
-    guard let issuer = textClaim(signIn.access, name: "iss") else {
+    guard let issuer = textClaim(signIn.access.value, name: "iss") else {
       throw SignInError(.exchange, "The access token names no issuer")
     }
     let learned = SignIn(
-      token: signIn.access, email: textClaim(signIn.access, name: "email"),
+      token: signIn.access.value, email: textClaim(signIn.access.value, name: "email"),
       obtainedAt: Date().formatted(.iso8601), issuer: issuer,
       tokenEndpoint: signIn.tokenEndpoint, revocationEndpoint: signIn.revocationEndpoint)
-    let value = try written(learned, access: signIn.access, refresh: signIn.refresh)
+    let value = try written(learned, access: signIn.access.value, refresh: signIn.refresh)
     try await spawnDetached {
       try store.change { document in
         document[key] = value
@@ -113,7 +113,7 @@ private struct StoreEntry: SignInKept {
     try await spawnDetached {
       try store.change { document -> (String?, Bool) in
         guard let before = decoded(document[key]) else { return (nil, false) }
-        guard before.token == read.access, before.refreshToken == read.refresh else {
+        guard before.token == read.access.value, before.refreshToken == read.refresh else {
           return (before.token, false)
         }
         document[key] = try written(before, access: access, refresh: refresh)

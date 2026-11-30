@@ -155,7 +155,7 @@ extension ProbeTransport: ContentTransport {
   func getBinary(_ resource: ResourceId) async throws -> ResourceRepresentation {
     recordContent("getBinary", resource: resource)
     return ResourceRepresentation(
-      data: Data([0, 255]), contentType: "text/plain; charset=windows-1252")
+      data: Binary(Data([0, 255])), contentType: "text/plain; charset=windows-1252")
   }
   func getBinaryStream(_ resource: ResourceId) async throws -> ResourceRepresentationStream {
     recordContent("getBinaryStream", resource: resource)
@@ -273,7 +273,7 @@ private let callsByName:
       let reply = try await client.browse.resourceRepresentation(
         decoded(ResourceId.self, required(args, "resourceId")))
       #expect(reply.contentType == "text/plain; charset=windows-1252")
-      #expect(reply.data == Data([0, 255]))
+      #expect(reply.data == Binary(Data([0, 255])))
       return nil
     },
     "browse.resourceRepresentationStream": { client, args in

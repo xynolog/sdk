@@ -608,7 +608,7 @@ extension HttpTransport {
         Channels.beckonFocus.name,
       ])
     #expect(received.allSatisfy { $0.payload[traceField] == nil && $0.trace == trace })
-    #expect(await transport.watermarks[resource] == "p-resource-3")
+    #expect(await transport.watermarks.value[resource] == PersistedEventId("p-resource-3"))
   }
 }
 
