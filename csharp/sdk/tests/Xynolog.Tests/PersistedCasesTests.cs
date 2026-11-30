@@ -93,7 +93,7 @@ public sealed partial class TransportTests
             var clock = new TestClock();
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
             var storage = new ExternallyWritableStorage();
-            RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }), PersonKey = jo });
+            RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })), PersonKey = jo });
             using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
             gateway.Name(true);
             using var signals = new SessionSignals();
@@ -108,7 +108,7 @@ public sealed partial class TransportTests
                 storage.WriteFromElsewhere(RegistryStorage.SessionKey(CaseKb), stored.ValueKind == JsonValueKind.Null ? null :
                     RegistryStorage.Write(RegistryTokens() with
                     {
-                        Access = TokenTests.Jwt(new { exp = now + 5400 }),
+                        Access = new AccessToken(TokenTests.Jwt(new { exp = now + 5400 })),
                         Refresh = "refresh written elsewhere",
                         PersonKey = NullableText(stored, "personKey"),
                     }));
@@ -133,7 +133,7 @@ public sealed partial class TransportTests
             var clock = new TestClock();
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
             var storage = new MemoryStorage();
-            var holder = new MemorySignIn(RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }), PersonKey = jo });
+            var holder = new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })), PersonKey = jo });
             using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
             gateway.Name(true);
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -157,7 +157,7 @@ public sealed partial class TransportTests
                 {
                     await holder.KeepAsync(RegistryTokens() with
                     {
-                        Access = access,
+                        Access = new AccessToken(access),
                         Refresh = "refresh kept through the holder",
                         PersonKey = NullableText(stored, "personKey"),
                     }, deadline.Token);
@@ -209,7 +209,7 @@ public sealed partial class TransportTests
         var access = TokenTests.Jwt(new { exp = now + 3600 });
         var renewed = TokenTests.Jwt(new { exp = now + 7200 });
         using var storage = new HeldWriteStorage(joResource);
-        RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = access, PersonKey = jo });
+        RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = new AccessToken(access), PersonKey = jo });
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), renewed);
         gateway.Name(true);
         using var signals = new SessionSignals();
@@ -256,7 +256,7 @@ public sealed partial class TransportTests
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var storage = new UnreadableSignInStorage(RegistryStorage.SessionKey(CaseKb));
-        RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }), PersonKey = jo });
+        RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })), PersonKey = jo });
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var signals = new SessionSignals();
@@ -301,7 +301,7 @@ public sealed partial class TransportTests
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var access = TokenTests.Jwt(new { exp = now + 3600 });
         var storage = new MemoryStorage();
-        RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = access });
+        RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = new AccessToken(access) });
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         using var signals = new SessionSignals();
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -342,7 +342,7 @@ public sealed partial class TransportTests
         var joResource = Text(PersonKeysRow(root, CaseKb, jo).GetProperty("cacheKeys"), "resource");
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
-        var signIn = new MemorySignIn(RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }) });
+        var signIn = new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) });
         var storage = new MemoryStorage();
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
@@ -377,7 +377,7 @@ public sealed partial class TransportTests
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var holder = new MemorySignIn(RegistryTokens() with
         {
-            Access = TokenTests.Jwt(new { exp = now + 3600 }),
+            Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })),
             PersonKey = Text(root.GetProperty("people").GetProperty("jo"), "personKey"),
         });
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
@@ -404,7 +404,7 @@ public sealed partial class TransportTests
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")),
-            new MemorySignIn(RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }) }), new ClientTiming(), new TransportTiming(), httpClient: gateway.Http,
+            new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }), new ClientTiming(), new TransportTiming(), httpClient: gateway.Http,
             timeProvider: clock, cancellation: deadline.Token);
         try
         {
@@ -429,7 +429,7 @@ public sealed partial class TransportTests
         var joKeys = PersonKeysRow(root, CaseKb, jo);
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
-        var signIn = new SignInUnreadableOnceTold(new MemorySignIn(RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }) }));
+        var signIn = new SignInUnreadableOnceTold(new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }));
         var storage = new MemoryStorage();
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
@@ -476,7 +476,7 @@ public sealed partial class TransportTests
         var joKeys = PersonKeysRow(root, CaseKb, Text(root.GetProperty("people").GetProperty("jo"), "personKey"));
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
-        var signIn = new SignInReadLateOnceTold(new MemorySignIn(RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }) }));
+        var signIn = new SignInReadLateOnceTold(new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }));
         var storage = new MemoryStorage();
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
@@ -524,7 +524,7 @@ public sealed partial class TransportTests
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var access = TokenTests.Jwt(new { exp = now + 3600 });
-        var signIn = new SignInThatCannotRecord(new MemorySignIn(RegistryTokens() with { Access = access }));
+        var signIn = new SignInThatCannotRecord(new MemorySignIn(RegistryTokens() with { Access = new AccessToken(access) }));
         var storage = new MemoryStorage();
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
@@ -541,7 +541,7 @@ public sealed partial class TransportTests
             Assert.Equal(access, session.Token.Value);
             gateway.Refuse(access);
             await session.Client.Transport.GetStatusAsync(deadline.Token);
-            Assert.True((await signIn.HeldAsync(deadline.Token))?.Access is { } renewed && renewed != access, "the refused token was renewed");
+            Assert.True((await signIn.HeldAsync(deadline.Token))?.Access is { } renewed && renewed.Value != access, "the refused token was renewed");
         }
         finally { await EndAsync(opened, told); }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
@@ -563,7 +563,7 @@ public sealed partial class TransportTests
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")),
-            new MemorySignIn(RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }) }), new ClientTiming(), new TransportTiming(), httpClient: gateway.Http,
+            new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }), new ClientTiming(), new TransportTiming(), httpClient: gateway.Http,
             timeProvider: clock, cancellation: deadline.Token);
         var session = Assert.IsType<XynologSession>(opened.Session);
         await using IAsyncEnumerator<XynologError> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
@@ -604,7 +604,7 @@ public sealed partial class TransportTests
         var root = table.RootElement;
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
-        var signIn = new SignInUnreadableAfter(new MemorySignIn(RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }) }), reads: 0);
+        var signIn = new SignInUnreadableAfter(new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }), reads: 0);
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -635,7 +635,7 @@ public sealed partial class TransportTests
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")),
-            new MemorySignIn(RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }) }), new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
+            new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }), new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
             cancellation: deadline.Token);
         var session = Assert.IsType<XynologSession>(opened.Session);
         await using IAsyncEnumerator<XynologError> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
@@ -673,7 +673,7 @@ public sealed partial class TransportTests
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")),
-            new MemorySignIn(RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }) }), new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
+            new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }), new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
             cancellation: deadline.Token);
         var session = Assert.IsType<XynologSession>(opened.Session);
         await using IAsyncEnumerator<XynologError> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
@@ -707,7 +707,7 @@ public sealed partial class TransportTests
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var access = TokenTests.Jwt(new { exp = now + 3600 });
-        var signIn = new MemorySignIn(RegistryTokens() with { Access = access });
+        var signIn = new MemorySignIn(RegistryTokens() with { Access = new AccessToken(access) });
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -741,7 +741,7 @@ public sealed partial class TransportTests
         var clock = new TestClock();
         var now = clock.GetUtcNow().ToUnixTimeSeconds();
         var named = signedIn == "named" ? Text(root.GetProperty("people").GetProperty("jo"), "personKey") : null;
-        var holder = new MemorySignIn(RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }), PersonKey = named });
+        var holder = new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })), PersonKey = named });
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -794,7 +794,7 @@ public sealed partial class TransportTests
         var jo = Text(root.GetProperty("people").GetProperty("jo"), "personKey");
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var storage = new MemoryStorage();
-        RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = TokenTests.Jwt(new { exp = now + 3600 }), PersonKey = jo });
+        RegistryStorage.StoreSession(storage, CaseKb, RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })), PersonKey = jo });
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), TokenTests.Jwt(new { exp = now + 7200 }));
         gateway.Name(true);
         using var signals = new SessionSignals();
@@ -899,7 +899,7 @@ public sealed partial class TransportTests
     }
 
     /// <summary>A new sign-in: other tokens, and no person until its gateway names them.</summary>
-    private static StoredSession SigningIn() => RegistryTokens() with { Access = "new access", Refresh = "new refresh" };
+    private static StoredSession SigningIn() => RegistryTokens() with { Access = new AccessToken("new access"), Refresh = "new refresh" };
 
     private static async Task SessionForgetsAsync(JsonElement root, ExternallyWritableStorage storage, StoredSession signedIn, JsonElement row,
         string why, CancellationToken cancellation)
@@ -918,7 +918,7 @@ public sealed partial class TransportTests
                 var stated => throw new InvalidOperationException(why + ": no token is " + stated),
             },
         });
-        RegistryStorage.StoreSession(storage, CaseKb, signedIn with { Access = access });
+        RegistryStorage.StoreSession(storage, CaseKb, signedIn with { Access = new AccessToken(access) });
         var renewed = TokenTests.Jwt(new { exp = now + 7200 });
         using var gateway = new PersonGateway(root.GetProperty("whoAmI").GetRawText(), renewed);
         gateway.Name(true);
@@ -967,7 +967,7 @@ public sealed partial class TransportTests
         foreach (var (key, value) in kept) storage.Set(key, value);
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var access = TokenTests.Jwt(new { exp = now + 3600 });
-        var signedIn = RegistryTokens() with { Access = access };
+        var signedIn = RegistryTokens() with { Access = new AccessToken(access) };
         RegistryStorage.StoreSession(storage, CaseKb, Text(row, "signedIn") switch
         {
             "named" => signedIn with { PersonKey = Text(root.GetProperty("people").GetProperty("jo"), "personKey") },

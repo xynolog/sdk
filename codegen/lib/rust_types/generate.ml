@@ -483,12 +483,18 @@ and in_place st what (i : T.inline) =
 
 and declaration st name ~parameters ~wire (form : T.form) doc =
   (* A schema whose value is a value of another type is a type of its own
-     that holds it, so a value of it is held to its own schema; one that is
-     never JSON, a read-once stream, states nothing to hold it to, and is
-     the type it names. *)
+     that holds it, so a value of it is held to its own schema, which the
+     table must state; one that is never JSON, a read-once stream, states
+     nothing to hold it to, and is the type it names. *)
   let holding held =
-    if wire then newtype name held doc
-    else [ R.Type_alias { doc; vis = Pub; name; ty = held } ]
+    if not wire then [ R.Type_alias { doc; vis = Pub; name; ty = held } ]
+    else if not (List.mem name st.held) then
+      refuse
+        "%s holds a value of another type, and the table holds no value to it"
+        name
+    else if List.mem name (T.keys st.typing) then
+      refuse "%s holds a value of another type, and keys a map" name
+    else newtype name held doc
   in
   match form with
   | T.Record { members; rest } ->
@@ -582,11 +588,21 @@ and source st name doc =
   ]
 
 (* A type of its own that holds a value of [held], written and read as that
-   value. *)
+   value: ordered as a kind of id is where its value is text, an integer, a
+   boolean or bytes, so one can key a map. *)
 and newtype name held doc =
   let copied =
     match held with
     | R.Named ([ ("u16" | "u64" | "i64" | "f64" | "bool") ], []) -> [ "Copy" ]
+    | _ -> []
+  in
+  let ordered =
+    match held with
+    | R.Named
+        ( ( [ ("String" | "u16" | "u64" | "i64" | "bool") ]
+          | [ "bytes"; "Bytes" ] ),
+          [] ) ->
+        [ "PartialOrd"; "Ord" ]
     | _ -> []
   in
   [
@@ -596,8 +612,8 @@ and newtype name held doc =
         attrs =
           [
             derive
-              ([ "Debug"; "Clone" ] @ copied
-              @ [ "PartialEq"; "serde::Deserialize"; "serde::Serialize" ]);
+              ([ "Debug"; "Clone" ] @ copied @ [ "PartialEq" ] @ ordered
+              @ [ "serde::Deserialize"; "serde::Serialize" ]);
             serde [ R.Word [ "transparent" ] ];
           ];
         vis = Pub;

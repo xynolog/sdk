@@ -72,6 +72,11 @@ the coming release's, and gathers its changes as they land.
   `errors/codes.json`.
 - `discovery::DISCOVERY_URL_PATH`, where a launcher's discovery document is,
   generated from `client/surface.json`.
+- A newtype that holds a text, an integer, a boolean or bytes (`AccessToken`,
+  `Binary`, `ContentFormat`, `CursorsPath`, `EphemeralEventId`, `HttpStatus`,
+  `Image`, `KbDid`, `PersistedEventId`, `ReplyEventId`, `RunInstance`) is
+  `PartialOrd` and `Ord`, as a kind of id is, so a value of one can key a
+  `BTreeMap`.
 
 ### Changed
 

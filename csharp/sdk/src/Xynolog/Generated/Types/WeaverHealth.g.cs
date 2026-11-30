@@ -8,7 +8,7 @@ namespace Xynolog.Types;
 public sealed record WeaverHealth
 {
     [global::Xynolog.Serialization.Wire("status")] public global::Xynolog.Types.WeaverHealthStatus Status => global::Xynolog.Types.WeaverHealthStatus.Ok;
-    [global::Xynolog.Serialization.Wire("kb")] public required string Kb { get; init; }
+    [global::Xynolog.Serialization.Wire("kb")] public required global::Xynolog.Types.KbDid Kb { get; init; }
     [global::Xynolog.Serialization.Wire("following")] public required global::Xynolog.Types.FollowerFollowing Following { get; init; }
     [global::Xynolog.Serialization.Wire("reconcile")] public required global::Xynolog.Types.WeaverHealthReconcile Reconcile { get; init; }
 }

@@ -3,7 +3,8 @@
    table every SDK holds a reply to before it reads it. Shape derives it, and
    Event what an event on each bus channel is; Table, Typescript, Python,
    Haskell, Ocaml and Kotlin write it; Go holds it to what package api
-   declares. *)
+   declares; and Go's and Kotlin's types that hold a value of another type
+   are each refused where it holds no value to them. *)
 
 module Shape = Shape
 module Event = Event
@@ -174,6 +175,22 @@ let derive_roots (spec : Spec.t) roots =
 (* What each root schema and each table record requires, by its name. *)
 let derive (spec : Spec.t) = Result.bind (roots spec) (derive_roots spec)
 
+(* Each of [holders], the types an SDK's [file] declares of their own to
+   hold a value of another type, that the table holds no value to, which
+   would be held only to its kind. *)
+let unheld ~file holders shapes =
+  List.filter_map
+    (fun name ->
+      if List.mem_assoc name shapes then None
+      else
+        Some
+          (refusal file ""
+             (Printf.sprintf
+                "%s holds a value of another type, and the table holds no \
+                 value to it"
+                name)))
+    holders
+
 let files ~root (spec : Spec.t) =
   let ( let* ) = Result.bind in
   let* derivation = derive spec in
@@ -190,9 +207,12 @@ let files ~root (spec : Spec.t) =
   in
   let* http = collect (replies spec derivation) in
   let* csharp = Csharp.file derivation spec.tables.bus_registry in
+  let* kotlin_holders = Kotlin_sdk.holders spec in
   match
     Go.check ~declared:(Go_types.declared spec) ~by_name:[ Roots.sign_in_name ]
       shapes
+    @ unheld ~file:Go_types.path (Go_types.holders spec) shapes
+    @ unheld ~file:Kotlin_sdk.types_directory kotlin_holders shapes
   with
   | [] ->
       let* kotlin =

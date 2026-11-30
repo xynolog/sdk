@@ -9,7 +9,7 @@ public sealed record KnowledgeIndexSpecGraph
 {
     [global::Xynolog.Serialization.Wire("type")] public required string Type { get; init; }
     [global::Xynolog.Serialization.Wire("username")] public required string Username { get; init; }
-    [global::Xynolog.Serialization.Wire("image")] public string? Image { get; init; }
+    [global::Xynolog.Serialization.Wire("image")] public global::Xynolog.Types.Image? Image { get; init; }
     [global::Xynolog.Serialization.Wire("resources")] public global::Xynolog.Types.Resources? Resources { get; init; }
     [global::Xynolog.Serialization.Wire("external")] public global::Xynolog.Types.KnowledgeIndexSpecGraphExternal? External { get; init; }
 }

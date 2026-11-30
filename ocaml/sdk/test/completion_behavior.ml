@@ -195,6 +195,39 @@ let persistence () =
        <= Client_timing.max_stored_bytes_count)
     "a document too large loses the entries longest without a new value"
 
+(* A schema whose value is a text or a number is held to what it states, not
+   only to its kind. *)
+let held_to_its_own_schema () =
+  Eio_mock.Backend.run @@ fun () ->
+  let clock, _, _ = mock_clock () in
+  let storage = Testing.shared_storage () |> Testing.storage_context in
+  let kept persister =
+    List.map
+      (fun (id, _) -> Identifiers.Resource_id.to_string id)
+      (Storage_persister.load persister)
+  in
+  let made key value =
+    Storage_persister.make ~storage ~key ~clock Resource_id value
+  in
+  Storage.set storage "held-token"
+    {|{"version":1,"entries":[["res-good","token",5],["res-empty","",5]]}|};
+  Storage.set storage "held-status"
+    {|{"version":1,"entries":[["res-good",404,5],["res-low",99,5]]}|};
+  check
+    (kept (made "held-token" Storage_persister.string)
+     = [ "res-good"; "res-empty" ]
+    && kept (made "held-status" Storage_persister.int)
+       = [ "res-good"; "res-low" ])
+    "a text or an integer alone takes an empty token and a status below 100";
+  check
+    (kept (made "held-token" (Storage_persister.model Models.access_token))
+    = [ "res-good" ])
+    "an access token is at least one character";
+  check
+    (kept (made "held-status" (Storage_persister.model Models.http_status))
+    = [ "res-good" ])
+    "an HTTP status is at least 100"
+
 let issuer_response =
   {|{"issuer":"https://issuer.example","authorization_endpoint":"https://issuer.example/auth","token_endpoint":"https://issuer.example/token"}|}
 
@@ -1400,6 +1433,8 @@ let () =
           Alcotest.test_case "observe during invalidation" `Quick
             observe_during_invalidation;
           Alcotest.test_case "a kept query's document" `Quick persistence;
+          Alcotest.test_case "a kept value is held to its own schema" `Quick
+            held_to_its_own_schema;
           Alcotest.test_case "cache and replay position are co-written" `Quick
             replay_persistence;
           Alcotest.test_case "a place is noted once its handlers ran" `Quick

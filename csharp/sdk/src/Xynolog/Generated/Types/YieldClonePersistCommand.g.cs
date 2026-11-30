@@ -12,7 +12,7 @@ public sealed record YieldClonePersistCommand
     [global::Xynolog.Serialization.Wire("storageUri")] public required string StorageUri { get; init; }
     [global::Xynolog.Serialization.Wire("contentChecksum")] public required string ContentChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("byteSize")] public required long ByteSize { get; init; }
-    [global::Xynolog.Serialization.Wire("format")] public required string Format { get; init; }
+    [global::Xynolog.Serialization.Wire("format")] public required global::Xynolog.Types.ContentFormat Format { get; init; }
     [global::Xynolog.Serialization.Wire("language")] public string? Language { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public global::System.Collections.Generic.IReadOnlyList<string>? EntityTypes { get; init; }
     [global::Xynolog.Serialization.Wire("parentResourceId")] public required global::Xynolog.Identifiers.ResourceId ParentResourceId { get; init; }

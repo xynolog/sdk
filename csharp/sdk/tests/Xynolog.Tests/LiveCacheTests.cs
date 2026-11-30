@@ -495,6 +495,35 @@ public sealed partial class TransportTests
         Assert.Equal(kept, cache.Get(true) is not null);
     }
 
+    /// <summary>A schema whose value is a text or a number is a type of its own, so a kept value of one is held to
+    /// what its schema states, not only to its kind: an access token is at least one character, and an HTTP status at
+    /// least 100.</summary>
+    [Theory]
+    [InlineData("\"token\"", true)]
+    [InlineData("\"\"", false)]
+    public void AKeptAccessTokenIsHeldToItsOwnSchema(string value, bool kept) => Assert.Equal(kept, Held<AccessToken>(value));
+
+    /// <inheritdoc cref="AKeptAccessTokenIsHeldToItsOwnSchema"/>
+    [Theory]
+    [InlineData("404", true)]
+    [InlineData("99", false)]
+    public void AKeptHttpStatusIsHeldToItsOwnSchema(string value, bool kept) => Assert.Equal(kept, Held<HttpStatus>(value));
+
+    [Fact]
+    public void ATextOrAnIntegerAloneIsHeldOnlyToItsKind()
+    {
+        Assert.True(Held<string>("\"\""));
+        Assert.True(Held<long>("99"));
+    }
+
+    /// <summary>Whether a kept query of <typeparamref name="T"/> keeps <paramref name="value"/>: whether the reader it
+    /// holds a stored value to finds no fault.</summary>
+    private static bool Held<T>(string value)
+    {
+        using var stored = JsonDocument.Parse(value);
+        return Serialization.Required.ReaderOf(typeof(T))(stored.RootElement, out _) is null;
+    }
+
     [Fact]
     public void AValueTypeThatIsNoShapeOfTheProtocolIsRefusedWhenKept()
     {

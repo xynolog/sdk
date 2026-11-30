@@ -49,6 +49,12 @@ let declared spec =
   let generated, identifiers = generated spec in
   generated.declared @ identifiers
 
+(* Every type of its own package api declares that holds a value of another
+   type. *)
+let holders spec =
+  let generated, _ = generated spec in
+  generated.holders
+
 let file spec =
   let generated, _ = generated spec in
   {

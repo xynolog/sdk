@@ -43,8 +43,8 @@ public sealed class MemorySignIn(StoredSession? signIn = null) : ISignInKept
         lock (gate)
         {
             if (kept is null) return Task.FromResult<string?>(null);
-            if (kept.Access != read.Access || kept.Refresh != read.Refresh) return Task.FromResult<string?>(kept.Access);
-            kept = kept with { Access = access, Refresh = refresh };
+            if (kept.Access != read.Access || kept.Refresh != read.Refresh) return Task.FromResult<string?>(kept.Access.Value);
+            kept = kept with { Access = new AccessToken(access), Refresh = refresh };
             return Task.FromResult<string?>(access);
         }
     }
@@ -55,7 +55,7 @@ public sealed class MemorySignIn(StoredSession? signIn = null) : ISignInKept
         cancellation.ThrowIfCancellationRequested();
         lock (gate)
         {
-            if (kept is null || kept.Access != access) return Task.FromResult(false);
+            if (kept is null || kept.Access.Value != access) return Task.FromResult(false);
             if (kept.PersonKey is { } named) return Task.FromResult(named == personKey);
             kept = kept with { PersonKey = personKey };
             return Task.FromResult(true);

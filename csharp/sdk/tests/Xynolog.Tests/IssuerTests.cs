@@ -14,7 +14,7 @@ public sealed class IssuerTests
 {
     private static StoredSession Held() => new()
     {
-        Access = "old",
+        Access = new AccessToken("old"),
         Refresh = "refresh &+=",
         ClientId = SignInPolicy.ScriptClientId,
         TokenEndpoint = "https://issuer.example/token",

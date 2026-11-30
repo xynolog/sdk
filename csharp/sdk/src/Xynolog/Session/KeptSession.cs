@@ -244,11 +244,11 @@ internal sealed class KeptSession : IDisposable, IAsyncDisposable
         try
         {
             var found = await kept.HeldAsync(lifetime.Token).ConfigureAwait(Spawning.Captures);
-            if (offline) { Set(found?.Access, null); return; }
+            if (offline) { Set(found?.Access.Value, null); return; }
             if (found is null) { ended = true; return; }
-            lock (gate) renewing = found.Access;
-            var issued = Tokens.IsTokenExpired(found.Access, clock.GetUtcNow().ToUnixTimeMilliseconds() / 1000d);
-            var token = issued ? await RenewCoreAsync(starting: true).ConfigureAwait(Spawning.Captures) : found.Access;
+            lock (gate) renewing = found.Access.Value;
+            var issued = Tokens.IsTokenExpired(found.Access.Value, clock.GetUtcNow().ToUnixTimeMilliseconds() / 1000d);
+            var token = issued ? await RenewCoreAsync(starting: true).ConfigureAwait(Spawning.Captures) : found.Access.Value;
             if (token is null) return;
             Set(token, null);
             if (validate is null) return;
