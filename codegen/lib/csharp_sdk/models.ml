@@ -255,10 +255,16 @@ and declare state name ~parameters (form : T.form) composition validated =
   | _ when parameters <> [] ->
       refuse "%s: a generic schema other than a record of members." name
   | T.Enum
-      { values = [ ((Schema.Int_literal _ | Schema.Bool_literal _) as v) ]; _ }
-    ->
+      {
+        values = [ ((Schema.Int_literal _ | Schema.Bool_literal _) as v) ];
+        docs;
+        _;
+      } ->
+      if docs <> None then
+        refuse "%s: a constant whose value a table says the meaning of." name;
       constant name v
-  | T.Enum { values; _ } -> enum name ~attribute:(read_as "WireEnum") values
+  | T.Enum { values; docs; _ } ->
+      enum name ~attribute:(read_as "WireEnum") ~docs values
   | T.Union u -> union state name u validated
   | T.Empty { rest; _ } ->
       object_ state name ~parameters:[] ~attribute:(read_as "WireObject") []
@@ -318,7 +324,7 @@ and constant name (value : Schema.literal) =
       };
   ]
 
-and enum name ~attribute values =
+and enum name ~attribute ~docs values =
   let members =
     List.map
       (function
@@ -338,9 +344,10 @@ and enum name ~attribute values =
         modifiers = [ Public ];
         name;
         members =
-          List.map
-            (fun member ->
-              ( [
+          List.mapi
+            (fun i member ->
+              ( Option.map (fun docs -> List.nth docs i) docs,
+                [
                   {
                     C.name = json "Serialization.JsonStringEnumMemberName";
                     args = [ Str member ];

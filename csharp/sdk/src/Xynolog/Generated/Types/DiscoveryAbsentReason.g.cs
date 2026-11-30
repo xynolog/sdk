@@ -7,9 +7,14 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireEnum]
 public enum DiscoveryAbsentReason
 {
+    /// <summary>There is no document where it was looked for: no file, an HTTP status that is not success, or a page that is not JSON.</summary>
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("not-found")] NotFound,
+    /// <summary>There is a document, and it is not JSON.</summary>
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("not-json")] NotJson,
+    /// <summary>It is JSON, and not a discovery document: one entry that is not what the schema says makes the whole document invalid, since a partial reading would hide a running knowledge base without a trace.</summary>
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("invalid")] Invalid,
+    /// <summary>It is a discovery document of a version this client does not speak, and is not read in part.</summary>
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("unsupported-version")] UnsupportedVersion,
+    /// <summary>It could not be read at all: the file could not be opened or decoded, or the request got no answer by its deadline.</summary>
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("unreadable")] Unreadable,
 }
