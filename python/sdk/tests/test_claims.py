@@ -92,8 +92,8 @@ QUICK: Final = 200
 """A commit's wait, in milliseconds, for a scenario that passes the loop's clock a step at a time."""
 
 
-def running(job_id: str, job_type: str = "mark", *, metadata: JsonObject | None = None, params: JsonObject | None = None) -> JsonObject:
-    """A running job as the dispatcher returns one from a claim."""
+def running(job_id: str, job_type: str = "mark", *, params: JsonObject, metadata: JsonObject | None = None) -> JsonObject:
+    """A running job as the dispatcher returns one from a claim: `params` as its caller sent them, and the resource the dispatcher adds."""
     return {
         "status": "running",
         "metadata": {
@@ -105,10 +105,35 @@ def running(job_id: str, job_type: str = "mark", *, metadata: JsonObject | None 
             "maxRetries": 1,
             **(metadata or {}),
         },
-        "params": {"resourceId": "res-1", **(params or {})},
+        "params": {"resourceId": "res-1", **params},
         "startedAt": "2026-01-01T00:00:01.000Z",
         "progress": {},
     }
+
+
+def highlighting() -> JsonObject:
+    """A highlighting job's params."""
+    return {"motivation": "highlighting"}
+
+
+def tagging() -> JsonObject:
+    """A tagging job's params, as the caller sent them."""
+    return {"motivation": "tagging", "schemaId": "legal-irac", "categories": ["Issue"]}
+
+
+def described(resource_id: str) -> JsonObject:
+    """A resource as a gathered context describes it."""
+    return {"@context": "https://schema.org", "@id": resource_id, "name": "A resource", "representations": []}
+
+
+def gathered(focus: JsonObject) -> JsonObject:
+    """A gathered context focused on `focus`, with nothing around it."""
+    return {"focus": focus, "graph": {"nodes": [], "edges": []}, "metadata": {}}
+
+
+def generation(context: JsonObject) -> JsonObject:
+    """A yield job's params: what it makes, and from `context`."""
+    return {"title": "A summary", "storageUri": "file://summary.md", "context": context}
 
 
 def queued(motivation: str) -> JsonObject:
@@ -299,7 +324,7 @@ async def commit_observing(w: World, job: HeldJob, how: DurabilityEvidence, anno
 async def having_committed(*observed: DurabilityEvidence) -> AsyncGenerator[tuple[World, HeldJob]]:
     """A worker that holds `job-1` and has committed once for each of `observed`, in order. Leaving the block stops it."""
     w = World(channels=WORKER, wire=wire_for(*observed))
-    w.offered.append(running("job-1"))
+    w.offered.append(running("job-1", params=highlighting()))
     async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
         job = await held(claims)
         for at, how in enumerate(observed):
@@ -384,7 +409,7 @@ def test_claims_nothing_until_read_then_claims_and_holds_the_job_as_the_record_s
 def test_claims_again_when_a_job_is_settled_and_an_announcement_while_one_is_held_is_ignored() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.extend(running(job_id) for job_id in ("job-1", "job-2", "job-3"))
+        w.offered.extend(running(job_id, params=highlighting()) for job_id in ("job-1", "job-2", "job-3"))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             first = await held(claims)
             w.relay("job:queued", queued("highlighting"))
@@ -416,7 +441,7 @@ def test_a_matching_announcement_claims_and_one_that_matches_no_filter_does_not(
             await turns()
             assert len(w.sent("job:claim")) == 1, "no round trip for a job this worker does not take"
 
-            w.offered.append(running("job-1", params={"motivation": "tagging"}))
+            w.offered.append(running("job-1", params=tagging()))
             w.relay("job:queued", queued("tagging"))
             await finish(await reading)
             await turns()
@@ -443,7 +468,7 @@ def test_an_announcement_its_transport_refused_wakes_the_worker_as_a_matching_on
             await pass_time(0.15, step=0.05)
             assert len(w.sent("job:claim")) == 2
 
-            w.offered.append(running("job-1", params={"motivation": "tagging"}))
+            w.offered.append(running("job-1", params=tagging()))
             w.relay_refused("job:queued")
             await turns()
             assert len(w.sent("job:claim")) == 3, "holding nothing: a claim"
@@ -501,7 +526,7 @@ def test_a_refusal_is_handed_out_with_its_code_and_a_reply_that_names_no_job_is_
             assert isinstance(refused, ClaimRefusal), refused
             assert refused.code is None, "a failure of this worker's own, under no bus code"
 
-            w.offered.append(running("job-1"))
+            w.offered.append(running("job-1", params=highlighting()))
             w.relay("job:queued", queued("highlighting"))
             await finish(await held(claims))
         await w.over()
@@ -524,7 +549,7 @@ def test_of_the_refusals_nobody_has_read_the_latest_are_kept_in_order_and_the_jo
                 w.relay("job:queued", queued("highlighting"))
                 await turns()
             assert len(w.sent("job:claim")) == refused + 1
-            w.offered.append(running("job-1"))
+            w.offered.append(running("job-1", params=highlighting()))
             w.relay("job:queued", queued("highlighting"))
             await turns()
 
@@ -562,7 +587,7 @@ def test_a_stream_that_does_not_name_what_claiming_reads_cannot_carry_a_workers_
 def test_a_held_job_says_its_whole_lifecycle_itself() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(running("job-1", metadata={"retryCount": 1}))
+        w.offered.append(running("job-1", metadata={"retryCount": 1}, params=highlighting()))
         cursor: JsonObject = {"next": 1200, "size": 800, "found": 4, "emitted": 3, "errors": 0}
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             job = await held(claims)
@@ -587,38 +612,54 @@ def test_a_held_job_says_its_whole_lifecycle_itself() -> None:
     run(scenario())
 
 
-def test_a_yield_job_whose_context_is_no_gathered_context_is_anchored_to_none() -> None:
-    # A null where the context allows none is refused, not read as absent.
+# WORKER-CONTRACT R3: params that are wrong are wrong at every attempt.
+def test_a_job_whose_params_are_not_its_job_types_is_failed_at_once_and_never_handed_out() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(
-            running(
-                "job-1",
-                "yield",
-                metadata={"maxRetries": 0},
-                params={
-                    "context": {
-                        "focus": {
-                            "kind": "annotation",
-                            "annotation": annotation("ann-7"),
-                            "sourceResource": {
-                                "@context": "https://schema.org",
-                                "@id": "res-1",
-                                "name": "A resource",
-                                "representations": [],
-                            },
-                        },
-                        "graph": {"nodes": [], "edges": []},
-                        "metadata": {},
-                        "semanticContext": None,
-                    }
-                },
-            )
+        untitled = generation(gathered({"kind": "resource", "resource": described("res-1")}))
+        del untitled["title"]
+        # A null where the context allows none is a fault, not an absence.
+        unsimilar = gathered({"kind": "annotation", "annotation": annotation("ann-7"), "sourceResource": described("res-1")})
+        unsimilar["semanticContext"] = None
+        w.offered.extend(
+            [
+                running("job-1", "yield", metadata={"maxRetries": 3}, params=untitled),
+                running("job-2", metadata={"retryCount": 1, "maxRetries": 3}, params={"motivation": "highlighting", "density": "many"}),
+                running("job-3", "yield", params=generation(unsimilar)),
+                running("job-4", params=highlighting()),
+            ]
         )
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             job = await held(claims)
-            assert isinstance(job, HeldYieldJob)
-            assert job.annotation_id is None
+            assert job.job_id == "job-4"
+            assert len(w.sent("job:claim")) == 4, "it goes on claiming after each"
+
+            def failed(job_id: str, job_type: str, attempt: int, error: str) -> tuple[str, JsonObject]:
+                return (
+                    "job:fail",
+                    {
+                        "resourceId": "res-1",
+                        "jobId": job_id,
+                        "jobType": job_type,
+                        "attempt": attempt,
+                        "error": error,
+                        "failureClass": "deterministic",
+                        "willRetry": False,
+                    },
+                )
+
+            assert w.said() == [
+                failed("job-1", "yield", 1, "the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`"),
+                failed("job-2", "mark", 2, "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed"),
+                failed(
+                    "job-3",
+                    "yield",
+                    1,
+                    "the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed",
+                ),
+            ], "no job:start for any"
+            await finish(job)
+        await w.over()
 
     run(scenario())
 
@@ -631,22 +672,9 @@ def test_a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() ->
                 "job-1",
                 "yield",
                 metadata={"maxRetries": 0},
-                params={
-                    "context": {
-                        "focus": {
-                            "kind": "annotation",
-                            "annotation": annotation("ann-7"),
-                            "sourceResource": {
-                                "@context": "https://schema.org",
-                                "@id": "res-1",
-                                "name": "A resource",
-                                "representations": [],
-                            },
-                        },
-                        "graph": {"nodes": [], "edges": []},
-                        "metadata": {},
-                    }
-                },
+                params=generation(
+                    gathered({"kind": "annotation", "annotation": annotation("ann-7"), "sourceResource": described("res-1")})
+                ),
             )
         )
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
@@ -675,9 +703,9 @@ def test_a_failure_says_whether_it_will_be_retried_and_a_cancel_says_only_what_i
         w = World(channels=WORKER)
         w.offered.extend(
             [
-                running("job-1", metadata={"retryCount": 0, "maxRetries": 1}),
-                running("job-2", metadata={"retryCount": 1, "maxRetries": 1}),
-                running("job-3"),
+                running("job-1", metadata={"retryCount": 0, "maxRetries": 1}, params=highlighting()),
+                running("job-2", metadata={"retryCount": 1, "maxRetries": 1}, params=highlighting()),
+                running("job-3", params=highlighting()),
             ]
         )
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
@@ -715,7 +743,7 @@ def test_a_failure_says_whether_it_will_be_retried_and_a_cancel_says_only_what_i
 def test_a_cancellation_that_names_the_held_job_is_signalled_and_any_other_is_not() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             job = await held(claims)
             w.relay("job:cancel-requested", {"jobId": "job-7"})
@@ -735,7 +763,7 @@ def test_a_cancellation_that_names_the_held_job_is_signalled_and_any_other_is_no
 def test_a_worker_that_stops_fails_the_job_it_holds_and_a_job_left_unsettled_is_failed() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.extend([running("job-1"), running("job-2")])
+        w.offered.extend([running("job-1", params=highlighting()), running("job-2", params=highlighting())])
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             async with await held(claims):
                 pass  # Held, and left without being settled.
@@ -767,7 +795,7 @@ def test_a_stream_that_does_not_name_what_a_commit_awaits_carries_a_workers_clai
     async def scenario() -> None:
         # A worker that never commits names nothing more, and claims as any other.
         w = World(channels=JOB_CLAIM_CHANNELS)
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             job = await held(claims)
             with pytest.raises(BusRequestError) as refused:
@@ -785,7 +813,7 @@ def test_a_commit_cites_the_job_and_is_established_when_the_record_acknowledges_
     async def scenario() -> None:
         # The acknowledgement takes half a minute to arrive: inside the commit's wait, which is the table's.
         w = World(channels=WORKER, wire=[Deliver(), Delay(30_000), Deliver()])
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             job = await held(claims)
             before = claims.vitals()
@@ -826,7 +854,7 @@ def test_a_commit_cites_the_job_and_is_established_when_the_record_acknowledges_
 def test_a_batch_of_no_annotations_is_no_commit_and_a_job_that_committed_nothing_states_nothing_of_its_commits() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.extend([running("job-1"), running("job-2")])
+        w.offered.extend([running("job-1", params=highlighting()), running("job-2", params=highlighting())])
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             job = await held(claims)
             await job.commit(RESOURCE, [])
@@ -845,7 +873,7 @@ def test_a_batch_of_no_annotations_is_no_commit_and_a_job_that_committed_nothing
 def test_a_commit_the_record_refuses_raises_the_records_reason_and_nothing_is_asked_or_observed() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         w.refusing_commits = True
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
             job = await held(claims)
@@ -874,7 +902,7 @@ def test_a_commit_the_record_refuses_raises_the_records_reason_and_nothing_is_as
 def test_a_commit_nobody_acknowledges_asks_whether_the_batchs_last_annotation_is_on_the_resource_and_is_established_when_it_is() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER, wire=wire_for("probe-confirmed"))
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
             job = await held(claims)
             await hurried(job.commit(ResourceId("res-new"), [made("ann-1"), made("ann-2")]))
@@ -895,7 +923,7 @@ def test_a_commit_nobody_acknowledges_asks_whether_the_batchs_last_annotation_is
 def test_answered_that_it_is_not_there_the_commit_raises_what_its_unanswered_request_did_and_the_failure_says_what_was_observed() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER, wire=wire_for("probe-refused"))
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
             job = await held(claims)
             failed = await commit_observing(w, job, "probe-refused")
@@ -927,7 +955,7 @@ def test_answered_that_it_is_not_there_the_commit_raises_what_its_unanswered_req
 def test_not_answered_the_commit_waits_as_long_again_raises_the_same_and_the_failure_says_that_nobody_answered() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER, wire=wire_for("probe-unreachable"))
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         # Each wait is the table's: for the acknowledgement, and then for the answer.
         wait = MARK_COMMIT_TIMEOUT_MS / 1000
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
@@ -960,7 +988,7 @@ def test_not_answered_the_commit_waits_as_long_again_raises_the_same_and_the_fai
 def test_an_acknowledgement_this_sdk_cannot_type_establishes_the_commit_all_the_same() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         w.transport.queue_reply("mark:commit", [{"stored": "every one of them"}])
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             job = await held(claims)
@@ -977,7 +1005,7 @@ def test_an_acknowledgement_this_sdk_cannot_type_establishes_the_commit_all_the_
 def test_an_answer_this_sdk_cannot_type_establishes_the_commit_all_the_same() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER, wire=wire_for("probe-confirmed"))
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         w.transport.queue_reply("browse:annotation-requested", [{"held": True}])
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
             job = await held(claims)
@@ -995,7 +1023,7 @@ def test_an_answer_this_sdk_cannot_type_establishes_the_commit_all_the_same() ->
 # record's answer that is not the annotation, and nothing else is an answer.
 def test_a_question_that_fails_under_any_code_but_the_records_refusal_is_one_nobody_answered() -> None:
     async def observed(w: World) -> JsonValue:
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
             job = await held(claims)
             with pytest.raises(BusRequestError) as failed:
@@ -1025,7 +1053,7 @@ def test_a_question_that_fails_under_any_code_but_the_records_refusal_is_one_nob
 def test_any_other_failure_of_the_commits_request_is_raised_as_it_is_and_nothing_is_asked_or_observed() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER, wire=[Deliver(), RejectEmit(), Deliver()])
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
             job = await held(claims)
             with pytest.raises(TransportError, match="emit rejected by schedule on mark:commit"):
@@ -1043,7 +1071,7 @@ def test_any_other_failure_of_the_commits_request_is_raised_as_it_is_and_nothing
 def test_a_settled_job_commits_nothing() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             job = await held(claims)
             await finish(job)
@@ -1127,10 +1155,11 @@ def test_a_cancel_says_nothing_of_the_jobs_commits_and_a_job_failed_for_its_work
 def test_a_yield_job_commits_and_says_how_its_commits_were_established_as_a_mark_job_does() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER, wire=wire_for("probe-confirmed"))
-        w.offered.append(running("job-1", "yield"))
+        w.offered.append(running("job-1", "yield", params=generation(gathered({"kind": "resource", "resource": described("res-1")}))))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
             job = await held(claims)
             assert isinstance(job, HeldYieldJob)
+            assert job.annotation_id is None, "focused on a resource, it is anchored to none"
             assert await commit_observing(w, job, "probe-confirmed") is None
             await job.complete(YieldJobDone(resource_id=job.resource_id, resource_name="Ouranos", truncated=False))
 
@@ -1145,7 +1174,7 @@ def test_a_held_job_says_whether_its_claim_accepts_it() -> None:
     async def scenario() -> None:
         for accepts, accepted in ((EVERYTHING, True), (TAGGING, False)):
             w = World(channels=WORKER)
-            w.offered.append(running("job-1", params={"motivation": "highlighting"}))
+            w.offered.append(running("job-1", params=highlighting()))
             async with w.client.job.claim(ClaimOptions(accepts=accepts)) as claims:
                 job = await held(claims)
                 assert job.accepted is accepted
@@ -1158,7 +1187,7 @@ def test_a_held_job_says_whether_its_claim_accepts_it() -> None:
 def test_vitals_say_what_the_worker_holds_and_has_done_and_a_silent_held_job_is_stalled() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, held_job_stall_ms=400, held_job_stall_check_ms=100)) as claims:
             empty = claims.vitals()
             assert (empty.last_claim_at, empty.active_job, empty.jobs_completed) == (None, None, 0)
@@ -1201,7 +1230,7 @@ def test_the_first_reader_of_stalls_is_given_the_latest_found_before_it_came_in_
 
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.extend(running(f"job-{serial}") for serial in range(found + 1))
+        w.offered.extend(running(f"job-{serial}", params=highlighting()) for serial in range(found + 1))
 
         async def stalled_and_finished(claims: Claims) -> None:
             job = await held(claims)
@@ -1228,7 +1257,7 @@ def test_the_first_reader_of_stalls_is_given_the_latest_found_before_it_came_in_
 def test_stalls_nobody_read_are_dropped_as_the_claims_close_so_a_reader_who_comes_after_hears_nothing() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, held_job_stall_ms=400, held_job_stall_check_ms=100)) as claims:
             job = await held(claims)
             await pass_time(0.6, step=0.1)
@@ -1242,7 +1271,7 @@ def test_stalls_nobody_read_are_dropped_as_the_claims_close_so_a_reader_who_come
 def test_vitals_stamp_an_announcement_its_transport_refused_which_was_received_all_the_same() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.append(running("job-1"))
+        w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             job = await held(claims)
             assert claims.vitals().last_queued_event_at is None
@@ -1261,7 +1290,7 @@ def test_vitals_stamp_an_announcement_its_transport_refused_which_was_received_a
 def test_a_claim_is_made_in_no_trace_whatever_span_the_job_before_it_was_settled_in() -> None:
     async def scenario() -> None:
         w = World(channels=WORKER)
-        w.offered.extend(running(job_id) for job_id in ("job-1", "job-2", "job-3"))
+        w.offered.extend(running(job_id, params=highlighting()) for job_id in ("job-1", "job-2", "job-3"))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
             first = await held(claims)
             # A worker's code settles each job inside the span it opened for it.
@@ -1289,7 +1318,7 @@ def test_the_first_claim_and_one_an_announcement_wakes_are_made_in_no_trace_what
                 await turns()
             assert w.claimed_in == [None], "the first claim, answered with nothing pending"
 
-            w.offered.append(running("job-1", params={"motivation": "tagging"}))
+            w.offered.append(running("job-1", params=tagging()))
             w.relay("job:queued", queued("tagging"))
             await finish(await reading)
             await turns()
@@ -1309,12 +1338,17 @@ def test_a_held_job_states_the_trace_its_reply_arrived_in_and_none_when_it_arriv
             await turns()
             (claim,) = w.requested("job:claim")
             w.transport.deliver(
-                Frame(channel="job:claimed", payload={"response": running("job-1")}, correlation_id=claim.correlation_id, trace=arrived_in)
+                Frame(
+                    channel="job:claimed",
+                    payload={"response": running("job-1", params=highlighting())},
+                    correlation_id=claim.correlation_id,
+                    trace=arrived_in,
+                )
             )
             first = await reading
             assert first.trace == arrived_in
 
-            w.offered.append(running("job-2"))
+            w.offered.append(running("job-2", params=highlighting()))
             with in_span(7):
                 await finish(first)
             second = await held(claims)
@@ -1343,10 +1377,15 @@ def test_a_job_held_with_async_with_runs_its_block_in_the_trace_its_reply_arrive
             await turns()
             (claim,) = w.requested("job:claim")
             w.transport.deliver(
-                Frame(channel="job:claimed", payload={"response": running("job-1")}, correlation_id=claim.correlation_id, trace=arrived_in)
+                Frame(
+                    channel="job:claimed",
+                    payload={"response": running("job-1", params=highlighting())},
+                    correlation_id=claim.correlation_id,
+                    trace=arrived_in,
+                )
             )
             first = await reading
-            w.offered.append(running("job-2"))
+            w.offered.append(running("job-2", params=highlighting()))
 
             assert started() != "0af7651916cd43dd8448eb211c80319c", "being handed a job enters nothing"
             async with first as job:
@@ -1381,7 +1420,12 @@ def test_a_held_jobs_trace_is_a_value_that_work_done_outside_its_block_continues
             await turns()
             (claim,) = w.requested("job:claim")
             w.transport.deliver(
-                Frame(channel="job:claimed", payload={"response": running("job-1")}, correlation_id=claim.correlation_id, trace=arrived_in)
+                Frame(
+                    channel="job:claimed",
+                    payload={"response": running("job-1", params=highlighting())},
+                    correlation_id=claim.correlation_id,
+                    trace=arrived_in,
+                )
             )
             job = await reading
 
@@ -1407,7 +1451,12 @@ def test_a_block_left_with_its_job_unsettled_fails_the_job_and_leaves_the_jobs_t
             await turns()
             (claim,) = w.requested("job:claim")
             w.transport.deliver(
-                Frame(channel="job:claimed", payload={"response": running("job-1")}, correlation_id=claim.correlation_id, trace=arrived_in)
+                Frame(
+                    channel="job:claimed",
+                    payload={"response": running("job-1", params=highlighting())},
+                    correlation_id=claim.correlation_id,
+                    trace=arrived_in,
+                )
             )
             job = await reading
 

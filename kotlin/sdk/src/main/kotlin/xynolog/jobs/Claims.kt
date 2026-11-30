@@ -49,9 +49,11 @@ import java.util.concurrent.CompletableFuture
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-/** What one claim came to: a job held, a refusal, or nothing pending. */
+/** What one claim came to: a job held, one failed at once, a refusal, or nothing pending. */
 private sealed interface Answer {
     class Held(val job: HeldJob) : Answer
+
+    data object Failed : Answer
 
     class Refused(val refusal: ClaimRefusal) : Answer
 
@@ -351,6 +353,10 @@ public class Claims internal constructor(
                 wakePending = false
                 held = answered.job
                 false
+            } else if (answered is Answer.Failed) {
+                // Failed at once, the job is settled: the worker goes on claiming.
+                wakePending = false
+                true
             } else {
                 wakePending.also { wakePending = false }
             }
@@ -369,7 +375,8 @@ public class Claims internal constructor(
     /**
      * Ask once: the job claimed, the refusal, or nothing when nothing is
      * pending. A reply that does not read as a claimed job is refused here
-     * and never run (WORKER-CONTRACT C9).
+     * and never run (WORKER-CONTRACT C9). One whose params are not its job
+     * type's is failed here and never run (R3).
      */
     private suspend fun claimNext(): Answer {
         val asked = wireJson.encodeToJsonElement(JobClaimCommand.serializer(), JobClaimCommand(accepts = accepts)).jsonObject
@@ -386,12 +393,19 @@ public class Claims internal constructor(
         } catch (unread: TransportError) {
             return Answer.Refused(ClaimRefusal(null, unread.message))
         }
+        val annotationId = when (val read = paramsRead(claimed.metadata.type, claimed.params)) {
+            is ParamsRead.Anchored -> read.annotationId
+            is ParamsRead.NotItsJobTypes -> {
+                failUnrun(holder, claimed, reply.trace, read.error)
+                return Answer.Failed
+            }
+        }
         val signal = Variable(false)
         synchronized(lock) { cancelling = signal }
         return Answer.Held(
             when (claimed.metadata.type) {
                 JobType.Mark -> HeldMarkJob(holder, claimed, signal, reply.trace)
-                JobType.Yield -> HeldYieldJob(holder, claimed, signal, reply.trace)
+                JobType.Yield -> HeldYieldJob(holder, claimed, signal, reply.trace, annotationId)
             },
         )
     }

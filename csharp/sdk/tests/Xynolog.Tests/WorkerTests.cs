@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Jobs;
@@ -136,28 +137,10 @@ public sealed partial class TransportTests
         var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
         var next = worker.NextAsync(deadline.Token);
         var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        using var examples = ReadSpec("annotations/reader-cases.json");
-        var annotation = Required<Annotation>(examples.RootElement.GetProperty("cases")[0].GetProperty("annotation"));
-        var context = GenerationParameters().Context with
-        {
-            Focus = new GatheredContextFocus.Annotation(new GatheredContextFocusAnnotation
-            {
-                Annotation = annotation,
-                SourceResource = SourceResource(),
-            }),
-        };
-        var mark = RunningMarkJob();
+        var annotation = ReaderCaseAnnotation();
         Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult
         {
-            Response = mark with
-            {
-                Metadata = mark.Metadata with { Type = JobType.Yield },
-                Params = new JobParams
-                {
-                    ResourceId = DelegatedResource,
-                    AdditionalProperties = new Dictionary<string, JsonElement> { ["context"] = JsonSerializer.SerializeToElement(context) },
-                },
-            },
+            Response = RunningJob("job-1", JobType.Yield, 0, Members(GenerationParameters() with { Context = FocusedOn(annotation) })),
         });
         var job = Assert.IsType<HeldYieldJob>(await next);
         Assert.Equal(annotation.Id, job.AnnotationId);
@@ -182,6 +165,71 @@ public sealed partial class TransportTests
         var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
         Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
         await worker.StopAsync().WaitAsync(deadline.Token);
+    }
+
+    // A job whose params are not its job type's is failed at once, deterministically, and never handed out: no job:start,
+    // no refusal, and the worker claims again straight away.
+    [Fact]
+    public async Task AJobWhoseParamsAreNotItsJobTypesIsFailedAtOnceAndNeverHandedOut()
+    {
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, httpClient: http);
+        using var client = new XynologClient(transport);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(transport);
+        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield" } }));
+        var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
+        await using var refused = worker.Refused(deadline.Token).GetAsyncEnumerator();
+        var told = refused.MoveNextAsync().AsTask();
+        var next = worker.NextAsync(deadline.Token);
+
+        var untitled = Members(GenerationParameters());
+        untitled.Remove("title");
+        // A null where the context allows none is a fault, not an absence.
+        var context = Members(FocusedOn(ReaderCaseAnnotation()));
+        context["semanticContext"] = null;
+        var unread = Members(GenerationParameters());
+        unread["context"] = context;
+        var malformed = new (JobRunning Job, string Failure)[]
+        {
+            (RunningJob("job-1", JobType.Yield, 0, untitled), """
+                {"resourceId":"res-1","jobId":"job-1","jobType":"yield","attempt":1,"error":"the params of a `yield` job are not `GenerationJobParams`'s: it has no `title`","failureClass":"deterministic","willRetry":false}
+                """),
+            (RunningJob("job-2", JobType.Mark, 1, new JsonObject { ["motivation"] = "highlighting", ["density"] = "many" }), """
+                {"resourceId":"res-1","jobId":"job-2","jobType":"mark","attempt":2,"error":"the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed","failureClass":"deterministic","willRetry":false}
+                """),
+            (RunningJob("job-3", JobType.Yield, 0, unread), """
+                {"resourceId":"res-1","jobId":"job-3","jobType":"yield","attempt":1,"error":"the params of a `yield` job are not `GenerationJobParams`'s: its `context.semanticContext` is malformed","failureClass":"deterministic","willRetry":false}
+                """),
+        };
+        foreach (var (job, failure) in malformed)
+        {
+            var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+            Assert.Equal(BusOperations.JobClaim.Request.Name, Text(claim, "channel"));
+            await server.EmitTraces.Reader.ReadAsync(deadline.Token);
+            // The job is dispatched in a trace of its own, which its failure continues.
+            var traceId = job.Metadata.Id.Value.Replace("job-", "4bf92f3577b34da6a3ce929d0e0e473", StringComparison.Ordinal);
+            var claimed = Members(new JobClaimedResult { Response = job });
+            claimed["_trace"] = new JsonObject { ["traceparent"] = "00-" + traceId + "-00f067aa0ba902b7-01" };
+            Reply(server, claim, BusOperations.JobClaim.Result.Name, claimed);
+            var (failed, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+            Assert.Equal(BusChannels.JobFail.Name, Text(failed, "channel"));
+            Assert.True(JsonElement.DeepEquals(JsonSerializer.Deserialize<JsonElement>(failure), failed.GetProperty("payload")),
+                failed.GetProperty("payload").GetRawText());
+            Assert.StartsWith("00-" + traceId + "-", await server.EmitTraces.Reader.ReadAsync(deadline.Token));
+        }
+        var (fourth, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(fourth, "channel"));
+        Reply(server, fourth, BusOperations.JobClaim.Result.Name, new JobClaimedResult
+        {
+            Response = RunningJob("job-4", JobType.Mark, 0, new JsonObject { ["motivation"] = "highlighting" }),
+        });
+        Assert.Equal(JobId.Parse("job-4"), Assert.IsType<HeldMarkJob>(await next).JobId);
+        Assert.False(server.Emits.Reader.TryPeek(out _), "no job:start for any");
+
+        await worker.StopAsync().WaitAsync(deadline.Token);
+        Assert.False(await told.WaitAsync(deadline.Token), "none is a refusal");
     }
 
     [Theory]
@@ -396,6 +444,41 @@ public sealed partial class TransportTests
 
     private static JobFilter[] HighlightingFilters() =>
         Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "mark", @params = new { motivation = "highlighting" } } }));
+
+    /// <summary>A running job of <paramref name="type"/>, its params those the caller sent, <paramref name="parameters"/>,
+    /// and the resource the dispatcher adds.</summary>
+    private static JobRunning RunningJob(string id, JobType type, long retryCount, JsonObject parameters)
+    {
+        var job = RunningMarkJob();
+        return job with
+        {
+            Metadata = job.Metadata with { Id = JobId.Parse(id), Type = type, RetryCount = retryCount },
+            Params = new JobParams
+            {
+                ResourceId = DelegatedResource,
+                AdditionalProperties = parameters.ToDictionary(member => member.Key, member => JsonSerializer.SerializeToElement(member.Value)),
+            },
+        };
+    }
+
+    private static JsonObject Members<T>(T value) => JsonSerializer.SerializeToNode(value)?.AsObject()
+        ?? throw new InvalidOperationException(typeof(T).Name + " is null.");
+
+    private static Annotation ReaderCaseAnnotation()
+    {
+        using var examples = ReadSpec("annotations/reader-cases.json");
+        return Required<Annotation>(examples.RootElement.GetProperty("cases")[0].GetProperty("annotation"));
+    }
+
+    /// <summary>A gathered context focused on <paramref name="annotation"/>.</summary>
+    private static GatheredContext FocusedOn(Annotation annotation) => GenerationParameters().Context with
+    {
+        Focus = new GatheredContextFocus.Annotation(new GatheredContextFocusAnnotation
+        {
+            Annotation = annotation,
+            SourceResource = SourceResource(),
+        }),
+    };
 
     private static JobRunning RunningMarkJob() => Required<JobRunning>(JsonSerializer.Deserialize<JsonElement>("""
         {"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-01-01T00:00:00Z","retryCount":0,"maxRetries":3},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-01-01T00:00:01Z","progress":{}}

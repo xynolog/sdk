@@ -58,13 +58,15 @@ import {
   HELD_JOB_STALL_MS,
   JOB_CLAIM_TIMEOUT_MS,
   MARK_COMMIT_TIMEOUT_MS,
-  annotationId as makeAnnotationId,
   Bus,
   Refused,
+  faultOf,
   isObject,
   isString,
   jobMatchesFilter,
   KeptForFirstReader,
+  membersOf,
+  said,
 } from '@xynolog/core';
 import type {
   Annotation,
@@ -102,6 +104,7 @@ type MarkJobResult = components['schemas']['MarkJobResult'];
 type YieldJobResult = components['schemas']['YieldJobResult'];
 type JobProgress = components['schemas']['JobProgress'];
 type DurabilityEvidence = components['schemas']['DurabilityEvidence'];
+type GenerationJobParams = components['schemas']['GenerationJobParams'];
 type FailureClass = NonNullable<EventMap['job:fail']['failureClass']>;
 
 /**
@@ -157,6 +160,11 @@ export function willRetryAfter(
     budget.retryCount < budget.maxRetries
   );
 }
+
+/** Which attempt a claimed job's is, 1-based. */
+const attemptOf = (
+  metadata: Pick<components['schemas']['JobMetadata'], 'retryCount'>,
+): number => metadata.retryCount + 1;
 
 interface Held<T extends JobType, R> extends Readonly<
   Omit<HeldJobRecord, 'jobType'>
@@ -214,23 +222,46 @@ export type HeldYieldJob = Held<'yield', YieldJobResult>;
  */
 export type HeldJob = HeldMarkJob | HeldYieldJob;
 
+/** The schema a job's params are its job type's by (WORKER-CONTRACT R3). */
+const PARAMS_SCHEMA = {
+  mark: 'MarkJobParams',
+  yield: 'GenerationJobParams',
+} as const satisfies Record<JobType, keyof components['schemas']>;
+
+/** What the dispatcher adds to the params a job's caller sent: the members `JobParams` states. */
+const DISPATCHER_ADDS = membersOf('JobParams');
+
+const isGenerationJobParams = (value: unknown): value is GenerationJobParams =>
+  faultOf('GenerationJobParams', value) === undefined;
+
 /**
- * The annotation a job is anchored to: the one a `yield` job's context is
- * focused on. A `yield` job focused on a resource has none, and neither has a
- * `mark` job.
+ * A claimed job's params read as its job type's schema, with what the
+ * dispatcher adds left out (WORKER-CONTRACT R3): the annotation the job is
+ * anchored to, the one a `yield` job's context is focused on, or what its
+ * `job:fail` says of the first fault. A `yield` job focused on a resource is
+ * anchored to none, and so is a `mark` job.
  */
 function anchorOf(
   jobType: JobType,
   params: ClaimedJob['params'],
-): AnnotationId | undefined {
-  if (jobType !== 'yield') return undefined;
-  const context: unknown = params['context'];
-  const focus = isObject(context) ? context['focus'] : undefined;
-  if (!isObject(focus) || focus['kind'] !== 'annotation') return undefined;
-  const annotation = focus['annotation'];
-  return isObject(annotation) && isString(annotation['id'])
-    ? makeAnnotationId(annotation['id'])
-    : undefined;
+): { annotationId: AnnotationId | undefined } | { error: string } {
+  const sent = Object.fromEntries(
+    Object.entries(params).filter(([name]) => !DISPATCHER_ADDS.includes(name)),
+  );
+  const schema = PARAMS_SCHEMA[jobType];
+  const fault = faultOf(schema, sent);
+  if (fault !== undefined)
+    return {
+      error: `the params of a \`${jobType}\` job are not \`${schema}\`'s: ${said(fault)}`,
+    };
+  const focus =
+    jobType === 'yield' && isGenerationJobParams(sent)
+      ? sent.context.focus
+      : undefined;
+  return {
+    annotationId:
+      focus?.kind === 'annotation' ? focus.annotation.id : undefined,
+  };
 }
 
 /** What a held job's messages name it by. `job:cancel` carries this and no more. */
@@ -277,6 +308,8 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
   constructor(
     readonly jobType: T,
     claimed: ClaimedJob,
+    /** The annotation the job is anchored to, read from its params. */
+    annotationId: AnnotationId | undefined,
     private readonly holder: Holder,
     /** The trace the reply that carried `claimed` arrived in. */
     trace: TraceCarrier | undefined,
@@ -298,8 +331,8 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
       retryCount: metadata.retryCount,
       maxRetries: metadata.maxRetries,
     };
-    this.attempt = this.record.retryCount + 1;
-    this.annotationId = anchorOf(jobType, params);
+    this.attempt = attemptOf(metadata);
+    this.annotationId = annotationId;
     this.trace = trace;
     this.cancelled = this.cancellation.signal;
   }
@@ -548,13 +581,15 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
 }
 
 /**
- * Hold the job a claim was answered with, as its verb's, in the trace its
- * reply arrived in: `arrivedIn` has it by the job's id. Undefined for one
- * whose job type is neither verb's (WORKER-CONTRACT C9); a reply that lacks a
- * member its schema requires never reaches here, refused by its request.
+ * Hold the job a claim was answered with, as its verb's, anchored to
+ * `annotationId`, in the trace its reply arrived in: `arrivedIn` has it by
+ * the job's id. A reply that lacks a member its schema requires never
+ * reaches here, refused by its request (WORKER-CONTRACT C9), and neither does
+ * one whose params are not its job type's (R3).
  */
 function heldJob(
   claimed: ClaimedJob,
+  annotationId: AnnotationId | undefined,
   holder: Holder,
   arrivedIn: ReadonlyMap<string, TraceCarrier | undefined>,
 ): HeldJobOf<'mark', MarkJobResult> | HeldJobOf<'yield', YieldJobResult> {
@@ -564,6 +599,7 @@ function heldJob(
       return new HeldJobOf(
         'mark',
         claimed,
+        annotationId,
         holder,
         trace,
         (said, result: MarkJobResult) => ({ ...said, result }),
@@ -572,6 +608,7 @@ function heldJob(
       return new HeldJobOf(
         'yield',
         claimed,
+        annotationId,
         holder,
         trace,
         (said, result: YieldJobResult) => ({ ...said, result }),
@@ -584,7 +621,11 @@ type AnyHeldJob = ReturnType<typeof heldJob>;
 /** The error of a job failed because its worker stopped, and not because the work failed. */
 const STOPPED_WHILE_HELD = 'The worker stopped while it held the job';
 type ClaimOutcome =
-  { job: AnyHeldJob } | { declined: true } | { refused: ClaimRefusal };
+  | { job: AnyHeldJob }
+  // A job whose params are not its job type's, failed at once and never run (WORKER-CONTRACT R3).
+  | { failed: true }
+  | { declined: true }
+  | { refused: ClaimRefusal };
 
 /** One worker's claiming, from the first read of its claims until it stops. */
 class ClaimLoop implements Holder {
@@ -805,6 +846,11 @@ class ClaimLoop implements Holder {
             );
             return;
           }
+          // Failed at once, the job is settled: the worker goes on claiming.
+          if ('failed' in outcome) {
+            this.pull();
+            return;
+          }
           if ('refused' in outcome) this.refused.say(outcome.refused);
           if (this.wakePending) {
             this.wakePending = false;
@@ -818,7 +864,8 @@ class ClaimLoop implements Holder {
     // A claim names fields of the job description, never a job id. A reply
     // with a fault as its schema's (no job id, no parameters, a job type that
     // is neither verb) is refused by the request (WORKER-CONTRACT C9), as
-    // every SDK refuses it.
+    // every SDK refuses it. One whose params are not its job type's is failed
+    // here and never run (R3): params that are wrong are wrong at every attempt.
     let claimed: ClaimedJob;
     try {
       claimed = (
@@ -840,7 +887,32 @@ class ClaimLoop implements Holder {
         },
       };
     }
-    return { job: heldJob(claimed, this, this.arrivedIn) };
+    const { metadata, params } = claimed;
+    const anchored = anchorOf(metadata.type, params);
+    if ('error' in anchored) {
+      const failureClass = 'deterministic';
+      try {
+        // In the trace its reply arrived in, as every message a job sends (T1).
+        await withTraceparent(this.arrivedIn.get(metadata.id), () =>
+          this.wire.emit('job:fail', {
+            resourceId: params.resourceId,
+            jobId: metadata.id,
+            jobType: metadata.type,
+            attempt: attemptOf(metadata),
+            error: anchored.error,
+            failureClass,
+            willRetry: willRetryAfter(metadata, failureClass),
+          }),
+        );
+      } catch {
+        // A failure the gateway did not take still settles the job here: the
+        // worker goes on claiming, and the dispatcher's sweep concludes it.
+      }
+      return { failed: true };
+    }
+    return {
+      job: heldJob(claimed, anchored.annotationId, this, this.arrivedIn),
+    };
   }
 
   private lookForStall(): void {

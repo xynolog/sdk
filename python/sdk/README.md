@@ -593,7 +593,10 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
   settles, when a job it accepts is announced, and when its stream opens
   again. A claim answered with nothing pending is no refusal, and the worker
   waits. A `ClaimRefusal` is a claim the dispatcher refused or did not
-  answer. While nobody reads the claims, a job claimed waits for the next
+  answer. A job whose params are not its job type's, `MarkJobParams` or
+  `GenerationJobParams`, is no refusal either: it is failed at once as
+  deterministic, its first fault the error, handed to nobody, and the worker
+  claims again. While nobody reads the claims, a job claimed waits for the next
   read, and of the refusals the latest `ERRORS_KEPT_FOR_FIRST_READER_COUNT`
   wait before it, in order, the oldest dropped beyond them. A held job's
   `accepted` says whether its claim accepts it: the dispatcher hands out no

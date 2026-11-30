@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { faultOf, readOfShape, said, type Shape } from '../required';
+import { faultOf, membersOf, readOfShape, said, type Shape } from '../required';
 import type { Fault } from '../payload-types';
 
 const lacks = (member: string): Fault => ({ member, reason: 'lacks' });
@@ -361,6 +361,13 @@ describe('readOfShape', () => {
     expect(readOfShape(shape, [{ message: 'c', code: 7 }])).toEqual({
       fault: malformed('code'),
     });
+  });
+});
+
+describe('membersOf', () => {
+  it('is the names of the members a schema states, and none for one that states none', () => {
+    expect(membersOf('JobParams')).toEqual(['resourceId', 'schema']);
+    expect(membersOf('ResourceId')).toEqual([]);
   });
 });
 

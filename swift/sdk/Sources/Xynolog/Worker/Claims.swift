@@ -1,4 +1,5 @@
 import Foundation
+import OpenTelemetryApi
 import Synchronization
 
 /// Each wait a claiming keeps: the one its options name, else client/timing.json's of that name.
@@ -33,11 +34,50 @@ private func jobStates(_ expected: JSONValue, actual: JSONValue) -> Bool {
   return expected == actual
 }
 
+/// Which attempt a job claimed after `retryCount` retries is, 1-based.
+func attemptAfter(retryCount: Int) -> Int { retryCount + 1 }
+
 public func willRetryAfter(retryCount: Int, maxRetries: Int, failureClass: FailureClass?) -> Bool {
   guard retryCount < maxRetries else { return false }
   switch failureClass {
   case nil, .transient: return true
   case .deterministic, .withheld: return false
+  }
+}
+
+/// What the `job:fail` of a claimed job whose params are not its job type's says of them.
+private struct NotItsParams: Error {
+  let error: String
+}
+
+/// `sent` as `Params`, the schema of a job of `jobType`, or refused with what that job's `job:fail`
+/// says of its first fault.
+private func params<Params: Decodable>(
+  _ type: Params.Type, _ sent: JSONValue, of jobType: JobType
+) throws(NotItsParams) -> Params {
+  do throws(Fault) {
+    return try readAs(type, sent)
+  } catch {
+    throw NotItsParams(
+      error:
+        "the params of a `\(jobType.rawValue)` job are not `\(String(describing: type))`'s: \(error.said)"
+    )
+  }
+}
+
+/// A claimed job's params read as its job type's schema, with what the dispatcher adds left out
+/// (WORKER-CONTRACT R3): the annotation the job is anchored to, the one a `yield` job's context is
+/// focused on. A `yield` job focused on a resource is anchored to none, and so is a `mark` job.
+private func anchor(of record: JobRunning) throws(NotItsParams) -> AnnotationId? {
+  let sent = JSONValue.object(record.params.rest)
+  switch record.metadata.type {
+  case .mark:
+    _ = try params(MarkJobParams.self, sent, of: .mark)
+    return nil
+  case .yield:
+    let generation = try params(GenerationJobParams.self, sent, of: .yield)
+    guard case .annotation(let focus) = generation.context.focus else { return nil }
+    return focus.annotation.id
   }
 }
 
@@ -230,17 +270,26 @@ public actor Claims: AsyncSequence {
     }
   }
 
+  /// Hold the job a claim was answered with. One whose params are not its job type's is failed
+  /// here and never run (WORKER-CONTRACT R3): params that are wrong are wrong at every attempt.
   private func take(_ record: JobRunning, trace: TraceCarrier?) async {
+    let annotationId: AnnotationId?
+    do throws(NotItsParams) {
+      annotationId = try anchor(of: record)
+    } catch {
+      await failUnrun(record, error, trace: trace)
+      return
+    }
     let job: any WorkerLease
     switch record.metadata.type {
     case .mark:
       job = HeldWork<MarkJobResult>(
-        record: record, trace: trace, transport: transport, owner: self, options: options,
-        clock: clock)
+        record: record, annotationId: annotationId, trace: trace, transport: transport,
+        owner: self, options: options, clock: clock)
     case .yield:
       job = HeldWork<YieldJobResult>(
-        record: record, trace: trace, transport: transport, owner: self, options: options,
-        clock: clock)
+        record: record, annotationId: annotationId, trace: trace, transport: transport,
+        owner: self, options: options, clock: clock)
     }
     if stopped {
       try? await job.fail("The worker stopped while it held the job", failure: nil)
@@ -254,6 +303,26 @@ public actor Claims: AsyncSequence {
     stallReported = false
     wakeOwed = false
     jobs.yield(job)
+  }
+
+  /// Settle at once a job that is never run, in the trace its claim's reply arrived in, and claim
+  /// again.
+  private func failUnrun(_ record: JobRunning, _ refused: NotItsParams, trace: TraceCarrier?)
+    async
+  {
+    let metadata = record.metadata
+    let failureClass = FailureClass.deterministic
+    let failed = JobFailCommand(
+      resourceId: record.params.resourceId, jobId: metadata.id, jobType: metadata.type,
+      attempt: attemptAfter(retryCount: metadata.retryCount), error: refused.error,
+      failureClass: failureClass,
+      willRetry: willRetryAfter(
+        retryCount: metadata.retryCount, maxRetries: metadata.maxRetries,
+        failureClass: failureClass))
+    let span = jobSpan(jobId: metadata.id, jobType: metadata.type, trace: trace)
+    try? await sayAsJob(Channels.jobFail, failed, over: transport, in: traceCarrier(span))
+    span.end()
+    pull()
   }
 
   private func refuse(_ error: any Error) {

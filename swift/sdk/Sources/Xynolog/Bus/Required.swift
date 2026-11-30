@@ -130,11 +130,16 @@ func faultOf(_ shape: Shape, _ value: JSONValue) -> Fault? {
 }
 
 /// `value` as `Value`, a generated type, held to the table as the component schema of its name
-/// before it is decoded: nil for its first fault, or where its decoder refuses it.
-func readAs<Value: Decodable>(_ type: Value.Type, _ value: JSONValue) -> Value? {
+/// before it is decoded. It is refused for its first fault, or, where the table finds none and its
+/// decoder refuses it, for the value itself.
+func readAs<Value: Decodable>(_ type: Value.Type, _ value: JSONValue) throws(Fault) -> Value {
   var read = value
-  guard faultAt(component(String(describing: type)), &read, way: "") == nil else { return nil }
-  return try? JSONDecoder().decode(type, from: JSONEncoder().encode(read))
+  if let fault = faultAt(component(String(describing: type)), &read, way: "") { throw fault }
+  do {
+    return try JSONDecoder().decode(type, from: JSONEncoder().encode(read))
+  } catch {
+    throw .undecoded
+  }
 }
 
 /// `payload`, a payload on `channel`, as it is read by the rules every SDK reads the table by: a

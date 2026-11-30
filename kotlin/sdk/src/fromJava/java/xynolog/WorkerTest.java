@@ -51,7 +51,9 @@ import xynolog.types.YieldJobFilter;
  */
 final class WorkerTest {
     private static final String RUNNING = "{\"status\":\"running\",\"metadata\":{\"id\":\"job-1\",\"type\":\"yield\",\"userId\":\"did:web:kb.example:users:u\","
-            + "\"created\":\"2026-01-01T00:00:00.000Z\",\"retryCount\":0,\"maxRetries\":1},\"params\":{\"resourceId\":\"res-1\"},"
+            + "\"created\":\"2026-01-01T00:00:00.000Z\",\"retryCount\":0,\"maxRetries\":1},\"params\":{\"resourceId\":\"res-1\",\"title\":\"A summary\","
+            + "\"storageUri\":\"file://summary.md\",\"context\":{\"focus\":{\"kind\":\"resource\",\"resource\":{\"@context\":\"https://schema.org\",\"@id\":\"res-1\","
+            + "\"name\":\"A resource\",\"representations\":[]}},\"graph\":{\"nodes\":[],\"edges\":[]},\"metadata\":{}}},"
             + "\"startedAt\":\"2026-01-01T00:00:01.000Z\",\"progress\":{}}";
 
     /** A worker's client over a gateway that hands out one job and then has none pending. */

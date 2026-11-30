@@ -60,6 +60,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** A claimed job whose params are not its job type's is
+  refused: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
+  with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
+  it at once with `job:fail`, as `api.FailureClassDeterministic`, with "the
+  params of a `<jobType>` job are not `<schema>`'s: " and the first fault as
+  its error.
+  It sends no `job:start`, hands the job to no one, and claims again
+  (Protocol's WORKER-CONTRACT R3). A `yield` job's `AnnotationId()` is read
+  from its `GenerationJobParams`, not from a `context` member by name.
 - **Breaking:** The module requires Go 1.27, the Go its tests are built and
   run with. Its tests of a faked network use `httptest.NewTestServer`, which
   is new in 1.27, so 1.26 was claimed and never tested.

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Threading.Channels;
 using Xynolog.Errors;
@@ -6,6 +7,7 @@ using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Jobs;
 using Xynolog.Protocol;
+using Xynolog.Serialization;
 using Xynolog.Types;
 
 namespace Xynolog;
@@ -280,6 +282,8 @@ public sealed class Claims
         // Settling may have woken this worker from the previous job's trace.
         Activity.Current = null;
         HeldJob? acquired = null;
+        JobFailCommand? malformed = null;
+        ActivityContext malformedTrace = default;
         long replySequence = 0;
         ClaimRefusal? refused = null;
         try
@@ -288,12 +292,20 @@ public sealed class Claims
                 .ConfigureAwait(Spawning.Captures);
             replySequence = reply.Sequence;
             var record = Bus.Decoded<JobClaimedResult>(reply.Frame.Channel, reply.Frame.Payload).Response;
+            string? fault;
             acquired = record.Metadata.Type switch
             {
-                JobType.Mark => new HeldMarkJob(this, wire, record, reply.Trace),
-                JobType.Yield => new HeldYieldJob(this, wire, record, reply.Trace),
+                JobType.Mark => TryReadParams<MarkJobParams>(record, out _, out fault)
+                    ? new HeldMarkJob(this, wire, record, reply.Trace) : null,
+                JobType.Yield => TryReadParams<GenerationJobParams>(record, out var generation, out fault)
+                    ? new HeldYieldJob(this, wire, record, AnchorOf(generation.Context), reply.Trace) : null,
                 _ => throw new JsonException("Unknown claimed job type."),
             };
+            if (fault is not null)
+            {
+                malformed = Malformed(record, fault);
+                malformedTrace = reply.Trace;
+            }
         }
         catch (BusRequestError error)
         {
@@ -302,6 +314,13 @@ public sealed class Claims
         catch (Exception error) when (error is TransportError or JsonException)
         {
             refused = new ClaimRefusal { Code = null, Message = error.Message };
+        }
+        if (malformed is not null)
+        {
+            // Every message a job sends is in the trace it was dispatched in, its failure at once too.
+            using var context = HeldJob.InTrace(malformedTrace, "malformed params");
+            try { await wire.EmitAsync(BusChannels.JobFail, malformed).ConfigureAwait(Spawning.Captures); }
+            catch (XynologError) { /* The dispatcher's sweep handles a failure the worker could not deliver. */ }
         }
 
         lock (gate)
@@ -325,7 +344,8 @@ public sealed class Claims
                 else
                 {
                     if (refused is not null) refusals.Publish(refused);
-                    if (wakeOwed) Wake();
+                    // A job failed at once is settled: the worker goes on claiming.
+                    if (malformed is not null || wakeOwed) Wake();
                 }
                 wakeOwed = false;
                 return;
@@ -333,6 +353,38 @@ public sealed class Claims
         }
         if (acquired is not null) await acquired.FailOnStopAsync().ConfigureAwait(Spawning.Captures);
     }
+
+    /// <summary>A claimed job's params read as its job type's schema <typeparamref name="T"/>, with what the dispatcher
+    /// adds left out (WORKER-CONTRACT R3); or what its failure says of the first fault.</summary>
+    private static bool TryReadParams<T>(JobRunning job, [NotNullWhen(true)] out T? read, [NotNullWhen(false)] out string? fault)
+        where T : class
+    {
+        if (Required.TryRead(JsonSerializer.SerializeToElement(job.Params.AdditionalProperties), out read, out var first))
+        {
+            fault = null;
+            return true;
+        }
+        fault = "the params of a `" + WireEnumConverter<JobType>.Wire(job.Metadata.Type) + "` job are not `" +
+            WireJson.SchemaOf(typeof(T)) + "`'s: " + first.Said();
+        return false;
+    }
+
+    /// <summary>The annotation a yield job's gathered context is focused on, if it is focused on one.</summary>
+    private static AnnotationId? AnchorOf(GatheredContext context) =>
+        context.Focus is GatheredContextFocus.Annotation(var focus) ? focus.Annotation.Id : null;
+
+    /// <summary>The failure of a job whose params are not its job type's: deterministic, so it is never run, at this
+    /// attempt or any other.</summary>
+    private static JobFailCommand Malformed(JobRunning job, string fault) => new()
+    {
+        JobId = job.Metadata.Id,
+        JobType = job.Metadata.Type,
+        ResourceId = job.Params.ResourceId,
+        Attempt = job.Metadata.RetryCount + 1,
+        Error = fault,
+        FailureClass = FailureClass.Deterministic,
+        WillRetry = WorkerRules.WillRetryAfter(job.Metadata.RetryCount, job.Metadata.MaxRetries, FailureClass.Deterministic),
+    };
 
     internal void Active(HeldJob job)
     {

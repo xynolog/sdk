@@ -132,7 +132,7 @@
     "lib/bus_reply_bounds.ml": "f2b227aadf8284d8a8060f036e4d159f057d26f7ee21dc97af938c699b53d66c",
     "lib/cache_state.ml": "b270721df6ee9432f61bfa450fb280036a1c1a1f880de8eabed84aec0fab8c5a",
     "lib/cache_state.mli": "a7055acae435c47fd3534166a789b6316aaefb36b60a549e38b1f30187e2890f",
-    "lib/claims.ml": "2d608ffa74f24bf688f106408e03caff5b031b0f36b810b12f020a40f26a445e",
+    "lib/claims.ml": "395932a55013466e64eed1bac2d14d59e4bf5a178b2407b6b2667553c37a1321",
     "lib/claims.mli": "4996e729b6dc400b97b4854e7f00e3b07e8a5a956d67441d2bd6f54d0250cf2d",
     "lib/client.ml": "bd8b8934d2931bd1037c34763287324828ae26e726ecaa832e3e11cbc91340ad",
     "lib/client.mli": "6e08b6b7851820acced98ca320e6ec093455f2d0340828149b2f43e255d30e39",
@@ -284,8 +284,8 @@
     "lib/upload.mli": "2da3e555f0e86db3441a21ce158920509c48a0bafd9d446d8c9d5dc428b658c6",
     "lib/wire_stream.ml": "678fc0e40b59a572e6a19061179944200195a57c9dfb810517c36899107bdd09",
     "lib/wire_stream.mli": "b82076c6a5355e185c5613e61217dd2838800984f597471e2c039b2ce0d5d31b",
-    "lib/worker.ml": "17031209705e16c5414e15531a74f401b99428dddb3786a966fd7e454478af41",
-    "lib/worker.mli": "1150f0a488fd3638c77f4b847cc4964d9b227ff652783d44091d7a4c9168b27d",
+    "lib/worker.ml": "967de238ed41f4cf2a3e79086130da1989e3161f65d950b8db69702ab6ce0ccc",
+    "lib/worker.mli": "3ecd8960af428b2776a1d9cfd41559febb3c21bec6eeb2fb5e8df23695568891",
     "lib/worker_answer_formats.ml": "da2a821edb0788848608a6195f7fb7f2109cdeac8e29223064da7fcba0efaebe",
     "lib/worker_facts.ml": "2d7077df05d7d6f8099e878b30a29fefadb5d78f4078a57e9aa878cacb81557e",
     "lib/worker_messages.ml": "f1afd7b85f6a93528e39a878d15d51c8047c00320f07417fd85ccef28554cfc7",
@@ -36415,10 +36415,11 @@
     {
       "kind": "type",
       "path": "Xynolog.Worker.claim",
-      "declaration": "type claim =\n    Held of held\n  | Empty\n  | Refused of Xynolog__.Records.Claim_refusal.t",
+      "declaration": "type claim =\n    Held of held\n  | Failed\n  | Empty\n  | Refused of Xynolog__.Records.Claim_refusal.t",
       "representation": "variant",
       "constructors": [
         "Held",
+        "Failed",
         "Empty",
         "Refused"
       ],
@@ -36427,6 +36428,11 @@
           "name": "Held",
           "fields": [],
           "unit": false
+        },
+        {
+          "name": "Failed",
+          "fields": [],
+          "unit": true
         },
         {
           "name": "Empty",

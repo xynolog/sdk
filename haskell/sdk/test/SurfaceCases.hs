@@ -132,6 +132,10 @@ withAnswers fixtures answerOverride action = do
                         (Nothing, "JobStatusResult", Object outer) -> case KM.lookup "response" outer of
                           Just (Object response) -> Object (KM.insert "response" (Object (KM.insert "status" (String "complete") response)) outer)
                           _ -> error "JobStatusResult fixture has no response"
+                        -- A claimed job's params are its job type's (WORKER-CONTRACT R3): the sample's mark job highlights.
+                        (Nothing, "JobClaimedResult", Object outer) -> case KM.lookup "response" outer of
+                          Just (Object response) | Just (Object sent) <- KM.lookup "params" response -> Object (KM.insert "response" (Object (KM.insert "params" (Object (KM.insert "motivation" (String "highlighting") sent)) response)) outer)
+                          _ -> error "JobClaimedResult fixture has no response params"
                         _ -> value
                   payload <- either (ioError . userError) pure (decodePayload answered completed)
                   case encodePayload answered payload of

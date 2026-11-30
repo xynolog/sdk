@@ -63,6 +63,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** A claimed job whose params are not its job type's is
+  refused: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
+  with the dispatcher's `resourceId` and `schema` left out. A worker's
+  claims fail it at once with `job:fail`, as `FailureClassDeterministic`,
+  with "the params of a `<jobType>` job are not `<schema>`'s: " and the
+  first fault as its error. They send no `job:start`, hand the job to no
+  one, and claim again (Protocol's WORKER-CONTRACT R3). A held `yield` job's
+  `annotationId` is read once, as the job is claimed; a job whose params did
+  not read as `GenerationJobParams` was held, and anchored to none.
 - `SearchState` is written by the models' writer, and `Xynolog.Types`
   exports it beside every other model; it reads as well as writes (`FromJSON`
   where its result is) and refuses a member the schema does not state.

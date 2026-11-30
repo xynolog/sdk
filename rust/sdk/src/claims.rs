@@ -68,12 +68,13 @@ use crate::timing::{HELD_JOB_STALL, HELD_JOB_STALL_CHECK, JOB_CLAIM_TIMEOUT, MAR
 use crate::transport::{Events, Transport};
 use crate::types::{
     Annotation, AnnotationId, BrowseAnnotationRequest, ClaimOptions, ClaimRefusal,
-    DurabilityEvidence, Engine, FailureClass, GatheredContext, GatheredContextFocus, HeldJobRecord,
-    HeldJobStall, JobCancelCommand, JobCancelRequest, JobCheckpointCommand, JobClaimCommand,
-    JobCompleteCommand, JobFailCommand, JobFailure, JobFilter, JobId, JobMetadata, JobParams,
-    JobProgress, JobReached, JobReportProgressCommand, JobRunning, JobStartCommand, JobType,
-    MarkCommitCommand, MarkJobCompleteCommand, MarkJobResult, ResourceId, TraceCarrier, UnitCursor,
-    WorkerActiveJob, WorkerEngineHealth, WorkerVitals, YieldJobCompleteCommand, YieldJobResult,
+    DurabilityEvidence, Engine, FailureClass, GatheredContextFocus, GenerationJobParams,
+    HeldJobRecord, HeldJobStall, JobCancelCommand, JobCancelRequest, JobCheckpointCommand,
+    JobClaimCommand, JobCompleteCommand, JobFailCommand, JobFailure, JobFilter, JobId, JobMetadata,
+    JobParams, JobProgress, JobReached, JobReportProgressCommand, JobRunning, JobStartCommand,
+    JobType, MarkCommitCommand, MarkJobCompleteCommand, MarkJobParams, MarkJobResult, ResourceId,
+    Schema, TraceCarrier, UnitCursor, WorkerActiveJob, WorkerEngineHealth, WorkerVitals,
+    YieldJobCompleteCommand, YieldJobResult,
 };
 use crate::types::{ConnectionState, Envelope};
 use serde::{Deserialize, Serialize};
@@ -883,36 +884,53 @@ impl HeldJob {
     }
 }
 
-/// The annotation a job is anchored to: the one a `yield` job's context is
-/// focused on. A `yield` job focused on a resource has none, and neither has
-/// a `mark` job, nor a `yield` job whose context is no gathered context, as
-/// the table holds it.
-fn anchor_of(job_type: JobType, params: &JobParams) -> Option<AnnotationId> {
-    if job_type != JobType::Yield {
-        return None;
+/// A claimed job's params read as its job type's schema, with what the
+/// dispatcher adds left out (WORKER-CONTRACT R3): the annotation the job is
+/// anchored to, the one a `yield` job's context is focused on, or what its
+/// `job:fail` says of the first fault. A `yield` job focused on a resource
+/// is anchored to none, and so is a `mark` job.
+fn anchor_of(job_type: JobType, params: &JobParams) -> Result<Option<AnnotationId>, String> {
+    let sent = Value::Object(params.rest.clone());
+    let not_its = |schema: &str, fault: String| {
+        format!(
+            "the params of a `{}` job are not `{schema}`'s: {fault}",
+            job_type.as_str()
+        )
+    };
+    match job_type {
+        JobType::Mark => read_as::<MarkJobParams>(sent)
+            .map(|_| None)
+            .map_err(|fault| not_its(MarkJobParams::NAME, fault)),
+        JobType::Yield => {
+            let generation = read_as::<GenerationJobParams>(sent)
+                .map_err(|fault| not_its(GenerationJobParams::NAME, fault))?;
+            Ok(match generation.context.focus {
+                GatheredContextFocus::Annotation(focus) => Some(focus.annotation.id),
+                GatheredContextFocus::Resource(_) => None,
+            })
+        }
     }
-    let context: GatheredContext = read_as(params.rest.get("context")?.clone()).ok()?;
-    match context.focus {
-        GatheredContextFocus::Annotation(focus) => Some(focus.annotation.id),
-        GatheredContextFocus::Resource(_) => None,
-    }
+}
+
+/// Which attempt a claimed job's is, 1-based.
+fn attempt_of(metadata: &JobMetadata) -> i64 {
+    i64::try_from(metadata.retry_count)
+        .unwrap_or(i64::MAX)
+        .saturating_add(1)
 }
 
 /// Hold the job a claim was answered with, as its verb's, in the `trace`
 /// its reply arrived in.
 fn held(
     inner: &Arc<Inner>,
-    claimed: JobRunning,
+    metadata: JobMetadata,
+    params: JobParams,
+    annotation_id: Option<AnnotationId>,
     trace: Option<TraceCarrier>,
 ) -> (Arc<Holding>, HeldJob) {
-    let JobRunning {
-        metadata, params, ..
-    } = claimed;
     let holding = Arc::new(Holding {
-        attempt: i64::try_from(metadata.retry_count)
-            .unwrap_or(i64::MAX)
-            .saturating_add(1),
-        annotation_id: anchor_of(metadata.r#type, &params),
+        attempt: attempt_of(&metadata),
+        annotation_id,
         trace,
         settled: AtomicBool::new(false),
         cancelled: watch::channel(false).0,
@@ -953,6 +971,9 @@ fn held(
 
 enum ClaimOutcome {
     Job(Arc<Holding>, Box<HeldJob>),
+    /// A job whose params are not its job type's, failed at once and never
+    /// run (WORKER-CONTRACT R3).
+    Failed,
     Declined,
     Refused(ClaimRefusal),
 }
@@ -960,6 +981,8 @@ enum ClaimOutcome {
 /// Ask once. A claim names fields of the job description, never a job id. A
 /// reply that does not read as a claimed job is refused here and never run
 /// (WORKER-CONTRACT C9): it names no job id, no job type or no parameters.
+/// One whose params are not its job type's is failed here and never run
+/// (R3): parameters that are wrong are wrong at every attempt.
 async fn claim_next(inner: Arc<Inner>) -> ClaimOutcome {
     let claim = JobClaimCommand::new(inner.accepts.clone());
     match inner
@@ -968,8 +991,35 @@ async fn claim_next(inner: Arc<Inner>) -> ClaimOutcome {
         .await
     {
         Ok(claimed) => {
-            let (holding, job) = held(&inner, claimed.payload.response, claimed.trace);
-            ClaimOutcome::Job(holding, Box::new(job))
+            let JobRunning {
+                metadata, params, ..
+            } = claimed.payload.response;
+            match anchor_of(metadata.r#type, &params) {
+                Ok(annotation_id) => {
+                    let (holding, job) =
+                        held(&inner, metadata, params, annotation_id, claimed.trace);
+                    ClaimOutcome::Job(holding, Box::new(job))
+                }
+                Err(error) => {
+                    let class = FailureClass::Deterministic;
+                    let failed = JobFailCommand {
+                        attempt: Some(attempt_of(&metadata)),
+                        failure_class: Some(class),
+                        will_retry: Some(will_retry_after(&metadata, Some(class))),
+                        ..JobFailCommand::new(
+                            params.resource_id,
+                            metadata.id,
+                            metadata.r#type,
+                            error,
+                        )
+                    };
+                    let _ = inner
+                        .wire
+                        .emit::<JobFail>(&failed, Envelope::default())
+                        .await;
+                    ClaimOutcome::Failed
+                }
+            }
         }
         Err(XynologError::Bus(refused)) if refused.code == BusRequestErrorCode::NonePending => {
             ClaimOutcome::Declined
@@ -1076,6 +1126,8 @@ async fn run(inner: Arc<Inner>, out: mpsc::Sender<Handed>, mut stop: watch::Rece
                         // A wake-up that arrived during the claim is moot: the settle claims.
                         false
                     }
+                    // Failed at once, the job is settled: the worker goes on claiming.
+                    ClaimOutcome::Failed => true,
                     ClaimOutcome::Declined => wake_pending,
                     ClaimOutcome::Refused(refusal) => {
                         if out.send(Err(refusal)).await.is_err() {

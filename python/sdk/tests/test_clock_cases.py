@@ -618,7 +618,7 @@ CLAIMED: Final[JsonObject] = {
         "retryCount": 0,
         "maxRetries": 1,
     },
-    "params": {"resourceId": "res-1"},
+    "params": {"resourceId": "res-1", "motivation": "highlighting"},
     "startedAt": "2026-10-01T00:00:01.000Z",
     "progress": {},
 }

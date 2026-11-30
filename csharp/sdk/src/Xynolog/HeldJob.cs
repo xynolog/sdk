@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text.Json;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
 using Xynolog.Jobs;
@@ -53,7 +52,7 @@ public abstract partial class HeldJob : IHeldJob
     private bool begun;
     private volatile bool settled;
 
-    private protected HeldJob(Claims holder, Bus wire, JobRunning job, ActivityContext trace)
+    private protected HeldJob(Claims holder, Bus wire, JobRunning job, AnnotationId? annotationId, ActivityContext trace)
     {
         this.holder = holder;
         this.wire = wire;
@@ -70,10 +69,7 @@ public abstract partial class HeldJob : IHeldJob
         };
         Cancelled = cancelled.Token;
         Trace = trace;
-        if (JobType == JobType.Yield && Params.AdditionalProperties.TryGetValue("context", out var context) &&
-            context.ValueKind == JsonValueKind.Object &&
-            context.Deserialize<GatheredContext>() is { Focus: GatheredContextFocus.Annotation(var anchored) })
-            AnnotationId = anchored.Annotation.Id;
+        AnnotationId = annotationId;
     }
 
     /// <inheritdoc/>
@@ -227,17 +223,21 @@ public abstract partial class HeldJob : IHeldJob
         try
         {
             if (settled) return;
-            using var context = Trace != default
-                ? new Activity("worker stop").SetParentId(Trace.TraceId, Trace.SpanId, Trace.TraceFlags) : null;
-            if (context is not null)
-            {
-                context.TraceStateString = Trace.TraceState;
-                context.Start();
-            }
+            using var context = InTrace(Trace, "worker stop");
             await FinishAsync(() => SayFailureAsync("The worker stopped while it held the job", null, default), false).ConfigureAwait(Spawning.Captures);
         }
         catch (XynologError) { /* The dispatcher's sweep handles a failure the worker could not deliver. */ }
         finally { turn.Release(); }
+    }
+
+    /// <summary>A span named <paramref name="name"/> in <paramref name="trace"/>, current until it is disposed, so what
+    /// is sent meanwhile continues the trace; none when there is no trace.</summary>
+    internal static Activity? InTrace(ActivityContext trace, string name)
+    {
+        if (trace == default) return null;
+        var context = new Activity(name).SetParentId(trace.TraceId, trace.SpanId, trace.TraceFlags);
+        context.TraceStateString = trace.TraceState;
+        return context.Start();
     }
 
     internal void SignalCancellation()
@@ -296,7 +296,7 @@ public abstract partial class HeldJob : IHeldJob
 /// <summary>A claimed mark job, which completes with the annotations it marked.</summary>
 public sealed class HeldMarkJob : HeldJob
 {
-    internal HeldMarkJob(Claims holder, Bus wire, JobRunning job, ActivityContext trace) : base(holder, wire, job, trace) { }
+    internal HeldMarkJob(Claims holder, Bus wire, JobRunning job, ActivityContext trace) : base(holder, wire, job, null, trace) { }
 
     /// <summary>Settles the job as completed with its result.</summary>
     public Task CompleteAsync(MarkJobResult result, CancellationToken cancellation = default) => CompleteAsync(
@@ -313,7 +313,8 @@ public sealed class HeldMarkJob : HeldJob
 /// <summary>A claimed yield job, which completes with what it yielded.</summary>
 public sealed class HeldYieldJob : HeldJob
 {
-    internal HeldYieldJob(Claims holder, Bus wire, JobRunning job, ActivityContext trace) : base(holder, wire, job, trace) { }
+    internal HeldYieldJob(Claims holder, Bus wire, JobRunning job, AnnotationId? annotationId, ActivityContext trace)
+        : base(holder, wire, job, annotationId, trace) { }
 
     /// <summary>Settles the job as completed with its result.</summary>
     public Task CompleteAsync(YieldJobResult result, CancellationToken cancellation = default) => CompleteAsync(

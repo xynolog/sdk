@@ -31,8 +31,14 @@ internal fun obj(vararg pairs: Pair<String, Any?>): JsonObject = JsonObject(
     },
 )
 
-/** A running job as the dispatcher hands one out from a claim. */
-internal fun running(jobId: String, jobType: String = "mark", metadata: JsonObject = obj(), params: JsonObject = obj()): JsonObject = obj(
+/** A highlighting job's params. */
+internal val HIGHLIGHTING_PARAMS: JsonObject = obj("motivation" to "highlighting")
+
+/** A tagging job's params, as the caller sent them. */
+internal val TAGGING_PARAMS: JsonObject = obj("motivation" to "tagging", "schemaId" to "legal-irac", "categories" to JsonArray(listOf(JsonPrimitive("Issue"))))
+
+/** A running job as the dispatcher hands one out from a claim: a highlighting job, unless `params` says otherwise. */
+internal fun running(jobId: String, jobType: String = "mark", metadata: JsonObject = obj(), params: JsonObject = HIGHLIGHTING_PARAMS): JsonObject = obj(
     "status" to "running",
     "metadata" to JsonObject(
         obj("id" to jobId, "type" to jobType, "userId" to "did:web:kb.example:users:u", "created" to "2026-01-01T00:00:00.000Z", "retryCount" to 0, "maxRetries" to 1) + metadata,

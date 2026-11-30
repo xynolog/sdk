@@ -264,6 +264,7 @@ let next t =
                 last_claim_at = Some claimed;
               };
             Some job
+        | Worker.Failed -> claim ()
         | Worker.Empty ->
             Promise.await (fst t.wake);
             claim ()

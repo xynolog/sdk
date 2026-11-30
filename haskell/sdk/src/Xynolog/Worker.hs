@@ -39,7 +39,7 @@ import Control.Concurrent.STM
 import Control.Exception
 import Control.Monad (forM_, forever, unless, void, when)
 import Control.Monad.IO.Class (liftIO)
-import Data.Aeson (Result (..), Value (..), fromJSON, toJSON)
+import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON)
 import Data.Aeson.KeyMap qualified as KM
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
@@ -57,6 +57,8 @@ import Xynolog.Errors (BusRequestError (..))
 import Xynolog.Internal.Broadcast qualified as Broadcast
 import Xynolog.Internal.Bus qualified as Bus
 import Xynolog.Internal.Generated.HeldJob
+import Xynolog.Internal.Required (faultOf, faultSaid, undecoded)
+import Xynolog.Internal.Telemetry (inTrace)
 import Xynolog.JobFilter (jobMatchesFilter)
 import Xynolog.StateValue qualified as State
 import Xynolog.Timing qualified as Timing
@@ -83,6 +85,7 @@ data HeldJob result = HeldJob
   { heldClaims :: Claims,
     heldRecord :: HeldJobRecord,
     heldBudget :: JobMetadata,
+    heldAnchor :: Maybe AnnotationId,
     heldCompletion :: Completion result,
     heldTrace :: Maybe TraceCarrier,
     heldState :: TVar JobPhase,
@@ -148,15 +151,36 @@ newClaims carrier busClock (ClaimOptions {claimOptionsAccepts = filters, claimOp
 instance HasHeldJobRecord (HeldJob result) where heldJobRecord = heldRecord
 
 attempt :: HeldJob result -> Integer
-attempt = (+ 1) . retryCount
+attempt = attemptOf . heldBudget
 
+-- | Which attempt a claimed job's is, 1-based.
+attemptOf :: JobMetadata -> Integer
+attemptOf = (+ 1) . jobMetadataRetryCount
+
+-- | The annotation the job is anchored to, the one a yield job's context is
+-- focused on.
 annotationId :: HeldJob result -> Maybe AnnotationId
-annotationId job = case jobType job of
-  JobTypeMark -> Nothing
+annotationId = heldAnchor
+
+-- | A claimed job's params read as its job type's schema, with what the
+-- dispatcher adds left out (WORKER-CONTRACT R3): the annotation the job is
+-- anchored to, or what its job:fail says of the first fault. A yield job
+-- focused on a resource is anchored to none, and so is a mark job.
+anchorOf :: JobType -> JobParams -> Either Text (Maybe AnnotationId)
+anchorOf kind sent = case kind of
+  JobTypeMark -> Nothing <$ (readAs "MarkJobParams" :: Either Text MarkJobParams)
   JobTypeYield -> do
-    Success generation <- Just (fromJSON (toJSON (params job)))
-    GatheredContextFocusAnnotation focus <- Just (gatheredContextFocus (generationJobParamsContext generation))
-    Just (Types.annotationId (gatheredContextFocusAnnotationAnnotation focus))
+    generation <- readAs "GenerationJobParams"
+    pure $ case gatheredContextFocus (generationJobParamsContext generation) of
+      GatheredContextFocusAnnotation focus -> Just (Types.annotationId (gatheredContextFocusAnnotationAnnotation focus))
+      GatheredContextFocusResource _ -> Nothing
+  where
+    callers = Object (jobParamsAdditionalProperties sent)
+    readAs :: (FromJSON schema) => Text -> Either Text schema
+    readAs schema = case faultOf schema callers of
+      Just fault -> Left (notIts schema fault)
+      Nothing -> case fromJSON callers of Success value -> Right value; Error _ -> Left (notIts schema undecoded)
+    notIts schema fault = "the params of a `" <> jobTypeText kind <> "` job are not `" <> schema <> "`'s: " <> faultSaid fault
 
 trace :: HeldJob result -> Maybe TraceCarrier
 trace = heldTrace
@@ -341,37 +365,61 @@ claimLoop claims = forever $ mask $ \restore -> do
     Right delivered -> do
       let running = jobClaimedResultResponse (Bus.deliveredPayload delivered)
           metadata = jobRunningMetadata running
-          record =
-            HeldJobRecord
-              { heldJobRecordJobId = jobMetadataId metadata,
-                heldJobRecordJobType = jobMetadataType metadata,
-                heldJobRecordResourceId = jobParamsResourceId (jobRunningParams running),
-                heldJobRecordParams = jobRunningParams running,
-                heldJobRecordCompletedUnits = fromMaybe [] (jobMetadataCompletedUnits metadata),
-                heldJobRecordUnitCursors = fromMaybe KM.empty (jobMetadataUnitCursors metadata),
-                heldJobRecordRetryCount = jobMetadataRetryCount metadata,
-                heldJobRecordMaxRetries = jobMetadataMaxRetries metadata
-              }
-      state <- newTVarIO Claimed
-      cancellationCell <- newTVarIO False
-      durability <- newTVarIO Nothing
-      gate <- newMVar ()
-      let make :: Completion result -> HeldJob result
-          make completion = HeldJob claims record metadata completion (Bus.deliveredTrace delivered) state cancellationCell durability gate
-          job = case heldJobRecordJobType record of
-            JobTypeMark -> HeldMark (make MarkCompletion)
-            JobTypeYield -> HeldYield (make YieldCompletion)
-      now <- restore (stamp claims)
-      kept <- atomically $ do
-        current <- readTVar (runtime claims)
-        if phase current /= Claiming
-          then pure False
-          else do
-            _ <- tryTakeTMVar (wake claims)
-            writeTVar (runtime claims) current {held = Just job, heldAt = Just now, lastActive = Just now, lastClaim = Just (snd now), stallReported = False}
-            writeTQueue (jobs claims) job
-            pure True
-      unless kept (void (restore (trySync (withSome job (\value -> fail value stoppedMessage Nothing)))))
+      -- Params that are not the job type's are wrong at every attempt: the job
+      -- is failed at once, in the trace its reply arrived in, never handed
+      -- out, and the worker claims again (R3).
+      case anchorOf (jobMetadataType metadata) (jobRunningParams running) of
+        Left message -> do
+          let failure = Just FailureClassDeterministic
+          void
+            $ restore
+            $ inTrace (Bus.deliveredTrace delivered)
+            $ trySync
+            $ Bus.emit
+              (wire claims)
+              JobFail
+              (JobFailCommand {jobFailCommandUserId = Nothing, jobFailCommandAnnotationId = Nothing, jobFailCommandAttempt = Just (attemptOf metadata), jobFailCommandCompletedUnits = Nothing, jobFailCommandDurability = Nothing, jobFailCommandError = message, jobFailCommandFailureClass = failure, jobFailCommandJobId = jobMetadataId metadata, jobFailCommandJobType = jobMetadataType metadata, jobFailCommandResourceId = jobParamsResourceId (jobRunningParams running), jobFailCommandUnitCursors = Nothing, jobFailCommandWillRetry = Just (willRetryAfter metadata failure)})
+              NoScope
+              Nothing
+          atomically (wakeIdle claims)
+        Right anchor -> hold claims restore delivered running anchor
+
+-- | Hold the job a claim was answered with, as its job type's, anchored as
+-- its params say.
+hold :: Claims -> (forall a. IO a -> IO a) -> Bus.Delivered JobClaimedResult -> JobRunning -> Maybe AnnotationId -> IO ()
+hold claims restore delivered running anchor = do
+  let metadata = jobRunningMetadata running
+      record =
+        HeldJobRecord
+          { heldJobRecordJobId = jobMetadataId metadata,
+            heldJobRecordJobType = jobMetadataType metadata,
+            heldJobRecordResourceId = jobParamsResourceId (jobRunningParams running),
+            heldJobRecordParams = jobRunningParams running,
+            heldJobRecordCompletedUnits = fromMaybe [] (jobMetadataCompletedUnits metadata),
+            heldJobRecordUnitCursors = fromMaybe KM.empty (jobMetadataUnitCursors metadata),
+            heldJobRecordRetryCount = jobMetadataRetryCount metadata,
+            heldJobRecordMaxRetries = jobMetadataMaxRetries metadata
+          }
+  state <- newTVarIO Claimed
+  cancellationCell <- newTVarIO False
+  durability <- newTVarIO Nothing
+  gate <- newMVar ()
+  let make :: Completion result -> HeldJob result
+      make completion = HeldJob claims record metadata anchor completion (Bus.deliveredTrace delivered) state cancellationCell durability gate
+      job = case heldJobRecordJobType record of
+        JobTypeMark -> HeldMark (make MarkCompletion)
+        JobTypeYield -> HeldYield (make YieldCompletion)
+  now <- restore (stamp claims)
+  kept <- atomically $ do
+    current <- readTVar (runtime claims)
+    if phase current /= Claiming
+      then pure False
+      else do
+        _ <- tryTakeTMVar (wake claims)
+        writeTVar (runtime claims) current {held = Just job, heldAt = Just now, lastActive = Just now, lastClaim = Just (snd now), stallReported = False}
+        writeTQueue (jobs claims) job
+        pure True
+  unless kept (void (restore (trySync (withSome job (\value -> fail value stoppedMessage Nothing)))))
 
 checkStalls :: Claims -> IO () -> IO ()
 checkStalls claims ready = do
