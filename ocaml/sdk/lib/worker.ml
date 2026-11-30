@@ -75,7 +75,7 @@ let say job channel record =
        (Yojson.Raw.to_string record));
   job.on_activity ()
 
-let locked job f = Eio.Mutex.use_rw ~protect:false job.lock f
+let locked job f = Lock.exclusively ~protect:false job.lock f
 
 let start job =
   locked job (fun () ->

@@ -12,7 +12,17 @@ module Models = Models
 module Records = Records
 module Byte_source = Byte_source
 module Wire_stream = Wire_stream
-module Subscription = Subscription
+
+module Subscription :
+  Subscription_intf.S
+    with type t = Subscription.t
+     and type scope = Subscription.scope
+     and type snapshot = Subscription.snapshot
+     and type open_error = Subscription.open_error
+     and type credential_error = Subscription.credential_error
+     and type ('result, 'failure) reply = ('result, 'failure) Subscription.reply
+     and type request_error = Subscription.request_error
+
 module Session = Session
 module Http_wire = Http_wire
 module Request_failure = Request_failure

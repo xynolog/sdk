@@ -172,20 +172,8 @@ let new_xynolog_browser config =
 let knowledge_bases browser = load_knowledge_bases browser.config.storage
 let active_id browser = Storage.get browser.config.storage active_key
 
-(* Runs [f] holding [lock]. A storage refuses a write by raising, and the
-   caller may try again: what [f] raised is raised once [lock] is released,
-   since Eio disables for good a mutex whose holder raises. *)
-let exclusively ~protect lock f =
-  match
-    Eio.Mutex.use_rw ~protect lock (fun () ->
-        match f () with
-        | made -> Ok made
-        | exception failure -> Error (failure, Printexc.get_raw_backtrace ()))
-  with
-  | Ok made -> made
-  | Error (failure, trace) -> Printexc.raise_with_backtrace failure trace
-
-let locked browser f = exclusively ~protect:false browser.lock f
+(* A storage refuses a write by raising, and the caller may try again. *)
+let locked browser f = Lock.exclusively ~protect:false browser.lock f
 let errors browser = Kept_for_first_reader.read browser.said
 
 let active_client browser =
@@ -632,7 +620,7 @@ type keeping = {
 
 let while_named storage kept keeping ~person_key =
   let update key change =
-    exclusively ~protect:true keeping.lock (fun () ->
+    Lock.exclusively ~protect:true keeping.lock (fun () ->
         if not keeping.stopped then
           match kept.held () with
           | Some { person_key = Some named; _ } when named = person_key ->
@@ -662,7 +650,7 @@ let http_session_factory ~sw ~clock ~client_timing ~transport_timing ~http ~call
             { lock = Eio.Mutex.create (); stopped = false; attached = false }
           in
           let stop () =
-            exclusively ~protect:true keeping.lock (fun () ->
+            Lock.exclusively ~protect:true keeping.lock (fun () ->
                 keeping.stopped <- true)
           in
           (* The session's own forget of its sign-in, its expiry or its
@@ -688,7 +676,7 @@ let http_session_factory ~sw ~clock ~client_timing ~transport_timing ~http ~call
               ~on_event:ignore ()
           in
           let attach person_key =
-            exclusively ~protect:true keeping.lock (fun () ->
+            Lock.exclusively ~protect:true keeping.lock (fun () ->
                 if not (keeping.stopped || keeping.attached) then (
                   keeping.attached <- true;
                   client.Client_record.keep

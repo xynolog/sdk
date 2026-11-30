@@ -175,13 +175,23 @@ let schema_read_by sdk file =
   | None -> file
   | Some language -> language.reference (Case_data.schema_module file)
 
+(* What a test of [sdk] that reads the conformance corpus names: the module
+   the case-data group writes it to; or, for an SDK the group has no writer
+   of it for, a refusal. *)
+let corpus_read_by sdk =
+  match Case_data.language sdk with
+  | Some { corpus = Some _; reference; _ } ->
+      Ok (reference Case_data.corpus_module)
+  | None | Some { corpus = None; _ } ->
+      Error "the case-data group has no writer of the corpus for it"
+
 let test_reads_refusals =
   List.concat_map
     (fun sdk ->
       List.concat_map
         (fun (read, tests) ->
           let where =
-            Printf.sprintf "%s, %s" (Test_reads.file read)
+            Printf.sprintf "%s, %s" (Test_reads.name read)
               (Coverage_sdk.name sdk)
           in
           match (read, tests) with
@@ -189,7 +199,8 @@ let test_reads_refusals =
           | Test_reads.Table table, tests ->
               test_refusals where sdk tests (reads_by sdk table)
           | Schema file, tests ->
-              test_refusals where sdk tests (Ok (schema_read_by sdk file)))
+              test_refusals where sdk tests (Ok (schema_read_by sdk file))
+          | Corpus, tests -> test_refusals where sdk tests (corpus_read_by sdk))
         (Test_reads.reads sdk))
     Coverage_sdk.all
 
