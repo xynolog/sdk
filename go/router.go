@@ -85,7 +85,7 @@ func (r *ReplyRouter) release(correlationID string, reply chan Frame) {
 func (r *ReplyRouter) Route(frame Frame) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if awaited, ok := r.take(frame.CorrelationID, frame.Channel); ok {
+	if awaited, ok := r.take(frame.CorrelationId, frame.Channel); ok {
 		awaited.reply <- frame
 	}
 }
@@ -98,22 +98,22 @@ func (r *ReplyRouter) RouteRefusal(refusal *api.FrameRefusal) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	named := refusedFrame(refusal)
-	if awaited, ok := r.take(named.CorrelationID, named.Channel); ok {
+	if awaited, ok := r.take(named.CorrelationId, named.Channel); ok {
 		awaited.refused <- refusal
 	}
 }
 
 // take ends the wait for the reply to correlationID on channel, and gives
 // it; false when no request awaits that reply. It is called with r.mu held.
-func (r *ReplyRouter) take(correlationID string, channel bus.Channel) (*awaitedReply, bool) {
-	if correlationID == "" {
+func (r *ReplyRouter) take(correlationID *string, channel bus.Channel) (*awaitedReply, bool) {
+	if correlationID == nil {
 		return nil, false
 	}
-	awaited, ok := r.awaited[correlationID]
+	awaited, ok := r.awaited[*correlationID]
 	if !ok || !slices.Contains(awaited.channels, channel) {
 		return nil, false
 	}
-	delete(r.awaited, correlationID)
+	delete(r.awaited, *correlationID)
 	return awaited, true
 }
 

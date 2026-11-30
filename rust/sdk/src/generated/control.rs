@@ -130,7 +130,7 @@ impl ControlMethod for SettingsList {
     type Result = crate::types::SettingsListResult;
 }
 
-/// `settings.get`: One setting: xynolog settings <name>.
+/// `settings.get`: One setting: xynolog settings \<name>.
 pub struct SettingsGet;
 impl ControlMethod for SettingsGet {
     const NAME: &'static str = "settings.get";
@@ -140,7 +140,7 @@ impl ControlMethod for SettingsGet {
     type Result = crate::types::Setting;
 }
 
-/// `settings.set`: Set a setting, checked as a start would check it: xynolog settings <name> <value>.
+/// `settings.set`: Set a setting, checked as a start would check it: xynolog settings \<name> \<value>.
 pub struct SettingsSet;
 impl ControlMethod for SettingsSet {
     const NAME: &'static str = "settings.set";
@@ -150,7 +150,7 @@ impl ControlMethod for SettingsSet {
     type Result = crate::types::Setting;
 }
 
-/// `settings.unset`: Return a setting to its default: xynolog settings <name> --unset.
+/// `settings.unset`: Return a setting to its default: xynolog settings \<name> --unset.
 pub struct SettingsUnset;
 impl ControlMethod for SettingsUnset {
     const NAME: &'static str = "settings.unset";
@@ -160,7 +160,7 @@ impl ControlMethod for SettingsUnset {
     type Result = crate::types::Setting;
 }
 
-/// `settings.path`: Where a machine document is: xynolog settings <document> --path.
+/// `settings.path`: Where a machine document is: xynolog settings \<document> --path.
 pub struct SettingsPath;
 impl ControlMethod for SettingsPath {
     const NAME: &'static str = "settings.path";

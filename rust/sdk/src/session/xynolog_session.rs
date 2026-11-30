@@ -848,6 +848,7 @@ mod tests {
     //! else runs have its turn, so these say them themselves.
 
     use super::*;
+    use crate::client::ClientTiming;
     use crate::errors::TransportError;
     use crate::testing::{TestSession, TestSessionOptions, create_test_session};
     use crate::timing::ERRORS_KEPT_FOR_FIRST_READER_COUNT;
@@ -897,7 +898,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_sessions_own_errors_and_its_transports_failures_are_said_in_the_order_met() {
-        let test = create_test_session(TestSessionOptions::default());
+        let test = create_test_session(TestSessionOptions::new(
+            ClientTiming::default(),
+            TransportTiming::default(),
+        ));
         // Before anyone reads: all kept for the first reader.
         meet(&test, &each_kind_in_turn());
         // Whatever else the session runs has its turn before anyone reads.
@@ -910,7 +914,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_session_nobody_has_read_keeps_the_latest_of_what_it_says_for_its_first_reader() {
-        let test = create_test_session(TestSessionOptions::default());
+        let test = create_test_session(TestSessionOptions::new(
+            ClientTiming::default(),
+            TransportTiming::default(),
+        ));
         let beyond = 5;
         let met: Vec<XynologError> = (0..ERRORS_KEPT_FOR_FIRST_READER_COUNT + beyond)
             .map(|n| match n % 2 {
@@ -937,7 +944,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_reader_already_listening_hears_them_in_the_order_met_and_all_before_the_end() {
-        let test = create_test_session(TestSessionOptions::default());
+        let test = create_test_session(TestSessionOptions::new(
+            ClientTiming::default(),
+            TransportTiming::default(),
+        ));
         let hearing = tokio::spawn(heard(test.session.errors()));
         // The reader is waiting.
         tokio::task::yield_now().await;
@@ -953,7 +963,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_first_reader_who_comes_after_the_session_has_ended_hears_nothing() {
-        let test = create_test_session(TestSessionOptions::default());
+        let test = create_test_session(TestSessionOptions::new(
+            ClientTiming::default(),
+            TransportTiming::default(),
+        ));
         meet(&test, &each_kind_in_turn());
         // Whatever else the session runs has its turn before it ends.
         tokio::task::yield_now().await;

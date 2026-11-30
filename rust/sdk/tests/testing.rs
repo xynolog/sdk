@@ -23,7 +23,7 @@ use xynolog::testing::{
     FaultyTransport, InMemoryContent, ScriptedSessions, StubGateway, TestClientOptions,
     TestSessionOptions, create_test_client, create_test_session,
 };
-use xynolog::timing::ERRORS_KEPT_FOR_FIRST_READER_COUNT;
+use xynolog::timing::{ERRORS_KEPT_FOR_FIRST_READER_COUNT, TransportTiming};
 use xynolog::transport::{ContentTransport, Events, Failures, Transport};
 use xynolog::types::ConnectionState;
 use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession};
@@ -47,7 +47,7 @@ fn message(error: XynologError) -> String {
 
 #[tokio::test(start_paused = true)]
 async fn a_test_client_given_nothing_refuses_every_request_by_name() {
-    let test = create_test_client(TestClientOptions::default());
+    let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
 
     let refused = test
         .client
@@ -138,7 +138,7 @@ async fn a_test_client_is_built_over_what_the_test_gives_it() {
             timing,
             cache_persistence: None,
         },
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     });
     let started = tokio::time::Instant::now();
     impatient.client.browse.kb().await.expect_err("no answer");
@@ -147,7 +147,7 @@ async fn a_test_client_is_built_over_what_the_test_gives_it() {
 
 #[tokio::test(start_paused = true)]
 async fn an_anchored_text_is_read_from_the_content_as_the_test_seeded_it() {
-    let test = create_test_client(TestClientOptions::default());
+    let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
     let resource: ResourceId = as_id("res-1");
 
     // One nobody seeded is refused by name, and not answered as unknown.
@@ -183,7 +183,10 @@ async fn an_anchored_text_is_read_from_the_content_as_the_test_seeded_it() {
 
 #[tokio::test(start_paused = true)]
 async fn a_test_session_is_ready_at_once_and_signed_in_as_nobody() {
-    let test = create_test_session(TestSessionOptions::default());
+    let test = create_test_session(TestSessionOptions::new(
+        ClientTiming::default(),
+        TransportTiming::default(),
+    ));
 
     tokio::time::timeout(Duration::from_millis(1), test.session.ready())
         .await
@@ -232,7 +235,7 @@ async fn a_test_session_holds_the_token_its_storage_held_and_then_the_one_the_te
     let test = create_test_session(TestSessionOptions {
         kb: Some(kb.clone()),
         storage: Some(storage.clone()),
-        ..TestSessionOptions::default()
+        ..TestSessionOptions::new(ClientTiming::default(), TransportTiming::default())
     });
     test.session.ready().await;
 
@@ -353,6 +356,8 @@ async fn scripted_sessions_answer_what_each_knowledge_base_was_told_to_and_refus
             _ => Err(format!("{kb_id} does not answer {operation}")),
         },
         None,
+        ClientTiming::default(),
+        TransportTiming::default(),
     );
     let asked = Asked::new();
     let of_a = sessions.session(asked.of("kb-a")).expect("a session");
@@ -371,7 +376,7 @@ async fn scripted_sessions_answer_what_each_knowledge_base_was_told_to_and_refus
     assert_eq!(sessions.transports("kb-c").len(), 0);
 
     // One built with nothing to answer refuses everything, naming both.
-    let silent = ScriptedSessions::new(None);
+    let silent = ScriptedSessions::new(None, ClientTiming::default(), TransportTiming::default());
     let of_c = silent.session(asked.of("kb-c")).expect("a session");
     let refused = of_c.client().browse.kb().await.expect_err("not scripted");
     assert!(
@@ -391,7 +396,7 @@ async fn scripted_sessions_answer_what_each_knowledge_base_was_told_to_and_refus
 
 #[tokio::test(start_paused = true)]
 async fn scripted_sessions_say_who_a_token_is_only_when_told_and_after_as_long_as_told() {
-    let sessions = ScriptedSessions::new(None);
+    let sessions = ScriptedSessions::new(None, ClientTiming::default(), TransportTiming::default());
     let asked = Asked::new();
     asked.signed_in("kb-a");
 
@@ -420,7 +425,7 @@ async fn scripted_sessions_say_who_a_token_is_only_when_told_and_after_as_long_a
 
 #[tokio::test(start_paused = true)]
 async fn scripted_sessions_renew_as_told_in_order_and_refuse_a_renewal_nobody_scripted() {
-    let sessions = ScriptedSessions::new(None);
+    let sessions = ScriptedSessions::new(None, ClientTiming::default(), TransportTiming::default());
     sessions.says_who(alice());
     let asked = Asked::new();
     asked.signed_in("kb-a");
@@ -455,7 +460,7 @@ async fn scripted_sessions_renew_as_told_in_order_and_refuse_a_renewal_nobody_sc
 
 #[tokio::test(start_paused = true)]
 async fn scripted_sessions_can_refuse_to_build_and_keep_what_was_revoked() {
-    let sessions = ScriptedSessions::new(None);
+    let sessions = ScriptedSessions::new(None, ClientTiming::default(), TransportTiming::default());
     let asked = Asked::new();
 
     sessions.refuse_to_build(Some("this knowledge base cannot be reached"));
@@ -491,7 +496,7 @@ async fn scripted_sessions_can_refuse_to_build_and_keep_what_was_revoked() {
 /// whole.
 #[tokio::test(start_paused = true)]
 async fn a_reply_that_names_what_it_answers_for_names_what_its_request_named() {
-    let test = create_test_client(TestClientOptions::default());
+    let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
     let gathered = json!({
         "focus": { "kind": "resource", "resource": {
             "@context": "https://schema.org", "@id": "res-1",

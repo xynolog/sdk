@@ -41,10 +41,10 @@ func (n *BeckonNamespace) SparkleAll(ctx context.Context, annotationID api.Annot
 // Hover signals that this viewer hovers an annotation, or none when
 // annotationID is nil.
 func (n *BeckonNamespace) Hover(annotationID *api.AnnotationId) {
-	signal(n.links, bus.BeckonHover, api.BeckonHoverEvent{AnnotationId: annotationID}, Envelope{})
+	signal(n.links, bus.BeckonHover, api.BeckonHoverEvent{AnnotationId: annotationID}, api.Envelope{})
 }
 
 // Sparkle signals: sparkle an annotation on this viewer alone.
 func (n *BeckonNamespace) Sparkle(annotationID api.AnnotationId) {
-	signal(n.links, bus.BeckonSparkle, api.BeckonSparkleEvent{AnnotationId: annotationID}, Envelope{})
+	signal(n.links, bus.BeckonSparkle, api.BeckonSparkleEvent{AnnotationId: annotationID}, api.Envelope{})
 }

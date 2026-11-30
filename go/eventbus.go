@@ -43,7 +43,19 @@ type EventBus struct {
 // eventView is a channel, read for everyone or for one scope.
 type eventView struct {
 	channel bus.Channel
-	scope   api.ResourceId
+	// scoped is whether it is read for one scope, scope, and not for
+	// everyone.
+	scoped bool
+	scope  api.ResourceId
+}
+
+// viewOf is channel read for everyone when scope is nil, and for scope
+// otherwise.
+func viewOf(channel bus.Channel, scope *api.ResourceId) eventView {
+	if scope == nil {
+		return eventView{channel: channel}
+	}
+	return eventView{channel: channel, scoped: true, scope: *scope}
 }
 
 var _ FrameSink = (*EventBus)(nil)
@@ -68,11 +80,11 @@ func (b *EventBus) DeliverRefusal(refusal *api.FrameRefusal) {
 }
 
 // publish gives one arrival on channel to the readers of scope's.
-func (b *EventBus) publish(channel bus.Channel, scope api.ResourceId, one arrival) {
+func (b *EventBus) publish(channel bus.Channel, scope *api.ResourceId, one arrival) {
 	b.mu.Lock()
-	view := b.views[eventView{channel, scope}]
+	view := b.views[viewOf(channel, scope)]
 	var among []*kept.Queue[arrival]
-	if scope.IsZero() {
+	if scope == nil {
 		for q, channels := range b.among {
 			if slices.Contains(channels, channel) {
 				among = append(among, q)
@@ -89,11 +101,11 @@ func (b *EventBus) publish(channel bus.Channel, scope api.ResourceId, one arriva
 }
 
 // FramesOn is the frames published on channel from now on: to everyone when
-// scope is the zero ResourceId, and into scope otherwise, the refusal of a
+// scope is nil, and into scope otherwise, the refusal of a
 // frame refused in its place as its error. One reader, taken when FramesOn
 // is called and let go when the loop over what it returns stops or ctx is
 // done; of a closed bus, a sequence that has ended.
-func (b *EventBus) FramesOn(ctx context.Context, channel bus.Channel, scope api.ResourceId) iter.Seq2[Frame, error] {
+func (b *EventBus) FramesOn(ctx context.Context, channel bus.Channel, scope *api.ResourceId) iter.Seq2[Frame, error] {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	q := kept.NewQueue[arrival]()
@@ -101,7 +113,7 @@ func (b *EventBus) FramesOn(ctx context.Context, channel bus.Channel, scope api.
 		q.Close()
 		return toldFrames(q.All(nil, func() {}))
 	}
-	key := eventView{channel, scope}
+	key := viewOf(channel, scope)
 	view, ok := b.views[key]
 	if !ok {
 		view = kept.NewBroadcast[arrival]()
@@ -158,7 +170,7 @@ func (b *EventBus) Close() {
 
 // Publish publishes one frame of c on b: to everyone, or into the scope
 // envelope names.
-func Publish[P any](b *EventBus, c bus.Global[P], payload P, envelope Envelope) error {
+func Publish[P any](b *EventBus, c bus.Global[P], payload P, envelope api.Envelope) error {
 	encoded, err := json.Marshal(payload)
 	if err != nil {
 		return transportErrorWithoutResponse(fmt.Sprintf("a payload on %s that does not encode: %v", c.Channel(), err), api.TransportErrorCodeError)
@@ -172,7 +184,7 @@ func Publish[P any](b *EventBus, c bus.Global[P], payload P, envelope Envelope) 
 // the refusal published in a frame's place, is given as its *api.FrameRefusal,
 // and the frames after it follow.
 func Published[P any](ctx context.Context, b *EventBus, c bus.Global[P]) iter.Seq2[api.Delivered[P], error] {
-	return typed[P](b.FramesOn(ctx, c.Channel(), api.ResourceId{}))
+	return typed[P](b.FramesOn(ctx, c.Channel(), nil))
 }
 
 // Decoded is a frame read as a frame of c, its payload decoded: how a reader

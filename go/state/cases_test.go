@@ -790,7 +790,7 @@ func play(c stateCase, fixtures map[string]any) (failure error) {
 }
 
 // requestID is the correlation id the nth request sent on channel carried.
-func (r *run) requestID(channel string, nth int) (string, error) {
+func (r *run) requestID(channel string, nth int) (*string, error) {
 	var sent []xynologtest.RequestLogEntry
 	for _, entry := range r.transport.RequestLog() {
 		if entry.Channel == bus.Channel(channel) {
@@ -798,9 +798,9 @@ func (r *run) requestID(channel string, nth int) (string, error) {
 		}
 	}
 	if nth >= len(sent) {
-		return "", fmt.Errorf("request #%d on %s was not sent", nth, channel)
+		return nil, fmt.Errorf("request #%d on %s was not sent", nth, channel)
 	}
-	return sent[nth].CorrelationID, nil
+	return sent[nth].CorrelationId, nil
 }
 
 func (r *run) unit(name any) (xynolog.StateUnit, error) {
@@ -812,12 +812,12 @@ func (r *run) unit(name any) (xynolog.StateUnit, error) {
 }
 
 // frame is a frame a step states.
-func (r *run) frame(channel any, payload any, correlationID string) (xynolog.Frame, error) {
+func (r *run) frame(channel any, payload any, correlationID *string) (xynolog.Frame, error) {
 	text, err := jsonOf(r.fixtures, payload)
 	if err != nil {
 		return xynolog.Frame{}, err
 	}
-	return xynolog.Frame{Channel: bus.Channel(fmt.Sprint(channel)), Envelope: xynolog.Envelope{CorrelationID: correlationID}, Payload: text}, nil
+	return xynolog.Frame{Channel: bus.Channel(fmt.Sprint(channel)), Envelope: api.Envelope{CorrelationId: correlationID}, Payload: text}, nil
 }
 
 // perform performs one step.
@@ -830,7 +830,11 @@ func (r *run) perform(step any) error {
 	if !ok {
 		return errors.New("no step this runner performs")
 	}
-	correlation, _ := s["correlationId"].(string)
+	// A step states a correlation id as text, or states none.
+	var correlation *string
+	if stated, ok := s["correlationId"].(string); ok {
+		correlation = &stated
+	}
 	switch {
 	case s["say"] != nil:
 		frame, err := r.frame(s["say"], s["payload"], correlation)
@@ -1028,7 +1032,11 @@ func (r *run) heardSince(stated any) error {
 	}
 	got := make([]string, len(frames))
 	for i, frame := range frames {
-		got[i] = fmt.Sprintf("%s %s %q", frame.Channel, frame.Payload, frame.CorrelationID)
+		correlation := "none"
+		if frame.CorrelationId != nil {
+			correlation = fmt.Sprintf("%q", *frame.CorrelationId)
+		}
+		got[i] = fmt.Sprintf("%s %s %s", frame.Channel, frame.Payload, correlation)
 	}
 	if len(wanted) != len(frames) {
 		return fmt.Errorf("heard %v", got)
@@ -1038,10 +1046,10 @@ func (r *run) heardSince(stated any) error {
 		if !ok {
 			return errors.New("a heard frame is stated as an object")
 		}
-		expectedID := ""
+		var expectedID *string
 		switch correlation := want["correlationId"].(type) {
 		case string:
-			expectedID = correlation
+			expectedID = &correlation
 		case map[string]any:
 			nth, err := decoded[int](correlation["nth"])
 			if err != nil {
@@ -1059,7 +1067,7 @@ func (r *run) heardSince(stated any) error {
 		if err := json.Unmarshal(frame.Payload, &heard); err != nil {
 			return err
 		}
-		if string(frame.Channel) != want["channel"] || !matches(payload, heard) || frame.CorrelationID != expectedID {
+		if string(frame.Channel) != want["channel"] || !matches(payload, heard) || !reflect.DeepEqual(frame.CorrelationId, expectedID) {
 			return fmt.Errorf("heard %v", got)
 		}
 	}

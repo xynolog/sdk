@@ -2,10 +2,10 @@ package xynolog_test
 
 // Nothing in the SDK builds a default timing record: every wait it keeps is
 // its caller's, from the record the caller stated. The census reads the SDK's
-// source and refuses each name of DefaultClientTiming or
-// DefaultTransportTiming but their declarations. Its tests, its testing kit
-// (xynologtest), the README's examples (internal/readme) and the conformance
-// drivers are callers, and are not read.
+// source, its testing kit (xynologtest) among it, and refuses each name of
+// DefaultClientTiming or DefaultTransportTiming but their declarations. Its
+// tests, the README's examples (internal/readme) and the conformance drivers
+// are callers, and are not read.
 
 import (
 	"fmt"
@@ -75,7 +75,7 @@ func TestNothingInTheSDKBuildsADefaultTimingRecord(t *testing.T) {
 		}
 		if entry.IsDir() {
 			switch path {
-			case "conformance", "xynologtest", filepath.Join("internal", "readme"):
+			case "conformance", filepath.Join("internal", "readme"):
 				return filepath.SkipDir
 			}
 			return nil

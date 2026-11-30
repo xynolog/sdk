@@ -14,7 +14,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::JOB_CLAIM_CHANNELS;
-use xynolog::client::XynologClient;
+use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::testing::as_id;
 use xynolog::testing::{
     ContentCall, FaultyTransport, InMemoryContent, StubGateway, TestClientOptions,
@@ -105,7 +105,7 @@ fn world() -> World {
         transport: Some(transport.clone()),
         content: Some(content.clone()),
         gateway: Some(Arc::new(gateway.clone())),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     })
     .client;
     World {

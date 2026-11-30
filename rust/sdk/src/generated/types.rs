@@ -234,7 +234,7 @@ impl AgentPersonType {
 pub struct AgentSoftware {
     #[serde(rename = "@type")]
     pub r#type: AgentSoftwareType,
-    /// The agent's DID: did:web:<domain>:agents:<subject>, its account at the knowledge base's issuer
+    /// The agent's DID: did:web:\<domain>:agents:\<subject>, its account at the knowledge base's issuer
     #[serde(rename = "@id")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
@@ -2428,7 +2428,7 @@ impl BodyOperationReplaceOp {
     }
 }
 
-/// W3C Web Annotation body purpose vocabulary - https://www.w3.org/TR/annotation-vocab/#motivation
+/// W3C Web Annotation body purpose vocabulary - <https://www.w3.org/TR/annotation-vocab/#motivation>
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -7693,7 +7693,7 @@ pub struct DiscoveryDiff {
 schema!(DiscoveryDiff);
 held!(DiscoveryDiff);
 
-/// The launcher's KB discovery document — the schema authority for <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
+/// The launcher's KB discovery document — the schema authority for \<stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct DiscoveryDocument {
     /// Document schema version. Consumers MUST check it and ignore documents they do not understand.
@@ -16458,7 +16458,7 @@ impl Metadata {
 schema!(Metadata);
 held!(Metadata);
 
-/// Xynolog-supported W3C Web Annotation motivations - https://www.w3.org/TR/annotation-vocab/#motivation
+/// Xynolog-supported W3C Web Annotation motivations - <https://www.w3.org/TR/annotation-vocab/#motivation>
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -17397,7 +17397,7 @@ pub struct ProjectConfigSite {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProtectedResourceMetadata {
-    /// This knowledge base's resource identifier: its did:web identity resolved to an https URL (did:web:example.github.io:my-kb identifies https://example.github.io/my-kb). This is the exact value a token's aud claim must carry. It is an identifier, not an address — nothing dereferences it, and a knowledge base reached over http in local development still names itself by the https form, which is what makes the value stable across every host, port and proxy it is reached through.
+    /// This knowledge base's resource identifier: its did:web identity resolved to an https URL (did:web:example.github.io:my-kb identifies <https://example.github.io/my-kb>). This is the exact value a token's aud claim must carry. It is an identifier, not an address — nothing dereferences it, and a knowledge base reached over http in local development still names itself by the https form, which is what makes the value stable across every host, port and proxy it is reached through.
     pub resource: String,
     /// Issuer identifiers whose tokens this resource accepts — the configured identity issuer.
     pub authorization_servers: Vec<String>,
@@ -19176,7 +19176,7 @@ pub struct RootsForgetResult {
     /// Whether its directory was already gone.
     #[serde(rename = "directoryMissing")]
     pub directory_missing: bool,
-    /// The key whose persistent stack state remains, when some does and no surviving root shares its DID: xynolog clean --root <key> removes it.
+    /// The key whose persistent stack state remains, when some does and no surviving root shares its DID: xynolog clean --root \<key> removes it.
     #[serde(rename = "persistentState")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub persistent_state: Option<String>,
@@ -22070,7 +22070,7 @@ pub struct StackKnowledgeBaseSpecIssuer {
     /// An issuer somebody else runs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub external: Option<StackKnowledgeBaseSpecIssuerExternal>,
-    /// The claim a person's DID is built from: did:web:<site domain>:users:<its value>.
+    /// The claim a person's DID is built from: did:web:\<site domain>:users:\<its value>.
     #[serde(rename = "subjectClaim")]
     pub subject_claim: String,
 }

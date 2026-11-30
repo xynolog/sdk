@@ -6,6 +6,11 @@
 //! The two drivers are this crate's binaries: `xynolog-wire-driver` holds a
 //! transport, and `xynolog-live-driver` the SDK's client over one.
 
+use opentelemetry::KeyValue;
+use opentelemetry_sdk::Resource;
+use opentelemetry_sdk::metrics::SdkMeterProvider;
+use opentelemetry_sdk::propagation::TraceContextPropagator;
+use opentelemetry_sdk::trace::SdkTracerProvider;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 use std::future::Future;
@@ -15,13 +20,13 @@ use std::time::Duration;
 use tokio::io::AsyncBufReadExt;
 use tokio::task::{AbortHandle, JoinHandle, JoinSet};
 use xynolog::errors::{JobError, TransportError, XynologError};
+use xynolog::service_environment::OTEL_EXPORTER_OTLP_ENDPOINT;
 use xynolog::timing::{ClientTiming, TransportTiming};
 use xynolog::types::{
     ConformanceDriverLine, ConformanceDriverLineAbandoned, ConformanceDriverLineFailed,
     ConformanceDriverLineMisuse, ConformanceDriverLineOk, ConformanceDriverLineReady,
     ConformanceDriverLineUnsupported, ConformanceFailure, InvalidIdentifier, RetryBudget,
 };
-use xynolog_observability::telemetry;
 
 pub type Arguments = Map<String, Value>;
 
@@ -305,23 +310,85 @@ async fn answer(running: Arc<Running>, id: u64, operation: JoinHandle<Result<Val
     });
 }
 
+/// The telemetry a driver started with OTEL_EXPORTER_OTLP_ENDPOINT in its
+/// environment exports there over OTLP/HTTP, all of it by the time it exits
+/// (protocol/conformance/sdk/README.md). The exporters read the endpoint from
+/// the environment themselves.
+struct Exporting {
+    tracers: SdkTracerProvider,
+    meters: SdkMeterProvider,
+}
+
+impl Exporting {
+    /// The process's telemetry, installed as an application turns tracing
+    /// on: its providers, and W3C's propagator, which the SDK reads to carry
+    /// a trace. None when the suite names nowhere: nothing is installed.
+    fn installed() -> Option<Exporting> {
+        std::env::var_os(OTEL_EXPORTER_OTLP_ENDPOINT)?;
+        let spans = opentelemetry_otlp::SpanExporter::builder()
+            .with_http()
+            .build()
+            .unwrap_or_else(|error| {
+                eprintln!("no span exporter: {error}");
+                std::process::exit(2)
+            });
+        let counts = opentelemetry_otlp::MetricExporter::builder()
+            .with_http()
+            .build()
+            .unwrap_or_else(|error| {
+                eprintln!("no metric exporter: {error}");
+                std::process::exit(2)
+            });
+        let described = Resource::builder_empty()
+            .with_attribute(KeyValue::new("service.name", "xynolog-conformance-driver"))
+            .build();
+        let tracers = SdkTracerProvider::builder()
+            .with_batch_exporter(spans)
+            .with_resource(described.clone())
+            .build();
+        let meters = SdkMeterProvider::builder()
+            .with_periodic_exporter(counts)
+            .with_resource(described)
+            .build();
+        opentelemetry::global::set_tracer_provider(tracers.clone());
+        opentelemetry::global::set_meter_provider(meters.clone());
+        opentelemetry::global::set_text_map_propagator(TraceContextPropagator::new());
+        Some(Exporting { tracers, meters })
+    }
+
+    /// Send the last of it. What could not be sent is said, and the driver
+    /// exits failing: the suite reads what arrived only from a driver that
+    /// exited cleanly.
+    fn sent(self) {
+        let unsent: Vec<String> = [
+            self.tracers.shutdown().err().map(|error| error.to_string()),
+            self.meters.shutdown().err().map(|error| error.to_string()),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        if !unsent.is_empty() {
+            eprintln!("telemetry not all sent: {}", unsent.join("; "));
+            std::process::exit(1);
+        }
+    }
+}
+
 /// Be `driver` until stdin ends: say it is ready, run each operation as it
 /// arrives, and at the end have exported whatever telemetry the suite asked
 /// for.
 pub async fn serve<D: Driver>(driver: D) {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    // Exports only when the suite names an OTLP endpoint in the environment.
-    // A driver serves no knowledge base, so its resource names none.
-    if let Err(error) = telemetry::initialize(
-        "xynolog-conformance-driver",
-        env!("CARGO_PKG_VERSION"),
-        None,
-    ) {
-        eprintln!("telemetry: {error}");
-    }
+    // The exporters' HTTP client blocks, and runs threads of its own: it is
+    // made, and the last of the telemetry sent, outside the runtime.
+    let exporting = std::thread::spawn(Exporting::installed)
+        .join()
+        .expect("the telemetry is installed");
     let driver = Arc::new(driver);
     let running = Arc::new(Running::default());
-    say(ConformanceDriverLine::Ready(ConformanceDriverLineReady::new()));
+    say(ConformanceDriverLine::Ready(
+        ConformanceDriverLineReady::new(),
+    ));
 
     let mut operations = JoinSet::new();
     let mut lines = tokio::io::BufReader::new(tokio::io::stdin()).lines();
@@ -353,6 +420,10 @@ pub async fn serve<D: Driver>(driver: D) {
 
     driver.finish().await;
     while operations.join_next().await.is_some() {}
-    telemetry::shutdown(Duration::from_secs(5));
+    if let Some(exporting) = exporting {
+        std::thread::spawn(move || exporting.sent())
+            .join()
+            .expect("the telemetry is sent");
+    }
     std::process::exit(0);
 }

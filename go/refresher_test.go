@@ -38,7 +38,14 @@ func recordedEvent(kind, resource string, payload map[string]any) map[string]any
 	return event
 }
 
-func frameOf(t *testing.T, channel bus.Channel, payload any, envelope xynolog.Envelope) xynolog.Frame {
+// onScope is the envelope of a frame on resource's scope.
+func onScope(t *testing.T, resource string) api.Envelope {
+	t.Helper()
+	scope := resourceOf(t, resource)
+	return api.Envelope{Scope: &scope}
+}
+
+func frameOf(t *testing.T, channel bus.Channel, payload any, envelope api.Envelope) xynolog.Frame {
 	t.Helper()
 	encoded, err := json.Marshal(payload)
 	if err != nil {
@@ -55,7 +62,7 @@ func eventOf(t *testing.T, trigger xynolog.CacheRefreshTrigger, when xynolog.Cac
 	t.Helper()
 	channel := bus.Channel(trigger)
 	var payload map[string]any
-	var envelope xynolog.Envelope
+	var envelope api.Envelope
 	switch trigger {
 	case xynolog.CacheRefreshUnreadable:
 		channel, payload = bus.MarkAdded.Channel(), map[string]any{"not": "a recorded event"}
@@ -63,7 +70,8 @@ func eventOf(t *testing.T, trigger xynolog.CacheRefreshTrigger, when xynolog.Cac
 		payload = map[string]any{"scope": resource, "lastSeenId": "p-" + resource + "-1", "reason": "retention-exceeded"}
 	case xynolog.CacheRefreshMarkDeleteOk:
 		payload = map[string]any{"response": map[string]any{"annotationId": of}}
-		envelope.CorrelationID = "cid-delete"
+		deleted := "cid-delete"
+		envelope.CorrelationId = &deleted
 	case xynolog.CacheRefreshMarkRemoved:
 		payload = recordedEvent(string(trigger), resource, map[string]any{"annotationId": of})
 	case xynolog.CacheRefreshMarkBodyUpdated:
@@ -81,7 +89,7 @@ func eventOf(t *testing.T, trigger xynolog.CacheRefreshTrigger, when xynolog.Cac
 		t.Fatalf("%s is no event this test can make", trigger)
 	}
 	if slices.Contains(bus.ResourceScopedChannels, channel) {
-		envelope.Scope = resourceOf(t, resource)
+		envelope = onScope(t, resource)
 	}
 	return frameOf(t, channel, payload, envelope)
 }
@@ -332,17 +340,17 @@ func TestAnEventThatCannotBeReadAsksAgainForEverythingHeld(t *testing.T) {
 			w.transport.DeliverRefusal(&api.FrameRefusal{Channel: string(bus.MarkAdded.Channel()), Member: "payload.resourceId", Reason: api.FrameRefusalReasonMalformed, Scope: &scope})
 		}, expectedAsks(unreadable.Refetches, unreadable.Reach)},
 		{"a payload that is not its channel's", func(t *testing.T, w *liveWorld) {
-			w.transport.Deliver(frameOf(t, bus.MarkAdded.Channel(), map[string]any{"not": "a recorded event"}, xynolog.Envelope{Scope: resourceOf(t, "res-1")}))
+			w.transport.Deliver(frameOf(t, bus.MarkAdded.Channel(), map[string]any{"not": "a recorded event"}, onScope(t, "res-1")))
 		}, expectedAsks(unreadable.Refetches, unreadable.Reach)},
 		{"a member that is not what its row names", func(t *testing.T, w *liveWorld) {
-			w.transport.Deliver(frameOf(t, bus.MarkRemoved.Channel(), recordedEvent(string(xynolog.CacheRefreshMarkRemoved), "res-1", map[string]any{"annotationId": "not an id!"}), xynolog.Envelope{Scope: resourceOf(t, "res-1")}))
+			w.transport.Deliver(frameOf(t, bus.MarkRemoved.Channel(), recordedEvent(string(xynolog.CacheRefreshMarkRemoved), "res-1", map[string]any{"annotationId": "not an id!"}), onScope(t, "res-1")))
 		}, expectedAsks(unreadable.Refetches, unreadable.Reach)},
 		// A member its row names that is absent names none: the event is read, and names no annotation.
 		{"a member its row names that is absent", func(t *testing.T, w *liveWorld) {
-			w.transport.Deliver(frameOf(t, bus.MarkRemoved.Channel(), recordedEvent(string(xynolog.CacheRefreshMarkRemoved), "res-1", map[string]any{}), xynolog.Envelope{Scope: resourceOf(t, "res-1")}))
+			w.transport.Deliver(frameOf(t, bus.MarkRemoved.Channel(), recordedEvent(string(xynolog.CacheRefreshMarkRemoved), "res-1", map[string]any{}), onScope(t, "res-1")))
 		}, expectedAsks(removed.Refetches, removed.Reach)},
 		{"a frame on a channel that is no trigger", func(t *testing.T, w *liveWorld) {
-			w.transport.Deliver(frameOf(t, bus.BeckonFocus.Channel(), map[string]any{"resourceId": "res-1", "annotationId": "ann-1"}, xynolog.Envelope{}))
+			w.transport.Deliver(frameOf(t, bus.BeckonFocus.Channel(), map[string]any{"resourceId": "res-1", "annotationId": "ann-1"}, api.Envelope{}))
 		}, map[string]int{}},
 	} {
 		t.Run(each.name, func(t *testing.T) {
@@ -431,7 +439,7 @@ func TestB13bAnEventThatCarriesAnAnnotationWritesItWhereItWasOrAtTheEndAndAsksNo
 	// One the list does not hold is added at its end, and is then an annotation the client holds.
 	added := recordedEvent(string(xynolog.CacheRefreshMarkBodyUpdated), "res-1", map[string]any{"annotationId": "ann-new"})
 	added["annotation"] = json.RawMessage(annotating("ann-new", "res-1", "2026-10-06T02:00:00.000Z"))
-	w.transport.Deliver(frameOf(t, bus.MarkBodyUpdated.Channel(), added, xynolog.Envelope{Scope: res1}))
+	w.transport.Deliver(frameOf(t, bus.MarkBodyUpdated.Channel(), added, api.Envelope{Scope: &res1}))
 	if shown := shownAs(valueIn[[]api.Annotation](t, listed.now(t))); !slices.Equal(shown, []string{"ann-1 never", "ann-new 2026-10-06T02:00:00.000Z"}) {
 		t.Fatalf("the list is %v", shown)
 	}
@@ -466,7 +474,7 @@ func TestB13bAnEventThatCarriesAnAnnotationWritesItWhereItWasOrAtTheEndAndAsksNo
 	t.Cleanup(w.transport.SubscribeToResource(res2))
 	elsewhere := recordedEvent(string(xynolog.CacheRefreshMarkBodyUpdated), "res-2", map[string]any{"annotationId": "ann-2"})
 	elsewhere["annotation"] = json.RawMessage(annotating("ann-2", "res-2", ""))
-	w.transport.Deliver(frameOf(t, bus.MarkBodyUpdated.Channel(), elsewhere, xynolog.Envelope{Scope: res2}))
+	w.transport.Deliver(frameOf(t, bus.MarkBodyUpdated.Channel(), elsewhere, api.Envelope{Scope: &res2}))
 	w.asksCome(t, before, map[string]int{})
 	// Its first watcher is shown what the knowledge base answers, never the annotation the event carried.
 	if ready, ok := watch(t, w.client.Browse.Annotations(res2)).now(t).(api.CacheStateReady[[]api.Annotation]); ok {

@@ -341,7 +341,7 @@ func (h *heldJob) released(completed bool) {
 
 // say sends one of a held job's messages over the wire.
 func say[P any](ctx context.Context, h *heldJob, c bus.Emittable[P], payload P) error {
-	_, _, err := Emit(h.inTrace(ctx), h.claims.links.wire, c, payload, Envelope{})
+	_, _, err := Emit(h.inTrace(ctx), h.claims.links.wire, c, payload, api.Envelope{})
 	return err
 }
 

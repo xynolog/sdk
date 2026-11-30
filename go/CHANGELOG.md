@@ -60,6 +60,26 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** A frame's routing is the generated `api.Envelope`, and
+  `xynolog.Envelope`, which restated it by hand, is gone. A correlation id or
+  a scope a frame does not carry is nil, where it was the empty string and
+  the zero `ResourceId`: `Frame` embeds `api.Envelope`, whose `CorrelationId`
+  is a `*string` and `Scope` a `*api.ResourceId`. `Transport.Emit`, `Emit`
+  and `Publish` take an `api.Envelope`; `EventBus.FramesOn` takes its scope
+  as a `*api.ResourceId`, nil for what is published to everyone; and
+  `xynologtest.RequestLogEntry` holds `CorrelationId *string` and
+  `Scope *api.ResourceId`.
+- **Breaking:** A timing record with any member zero is refused, naming each
+  member it leaves zero (`ClientTiming.Refused`, `TransportTiming.Refused`),
+  where only the all-zero record was. Go has no required field, so a member
+  left out is zero, and Protocol's timing table holds every wait, count and
+  retry budget member at least 1: a record built member by member that left
+  one out waited nothing there.
+- **Breaking:** `xynologtest` builds no timing record of its own: a caller
+  states it, as a real client and session take it. `TestSessionConfig.Timing`
+  is the session's `TransportTiming`, and
+  `NewScriptedSessions(answer, random, clientTiming, transportTiming)` takes
+  both, where each was the table's values.
 - The retry rules and the services' tables are read by one reader, the
   internal `protocoltable.Read`, where `retry.go` and `servicetables` each
   kept a copy of it.
@@ -171,8 +191,6 @@ the coming release's, and gathers its changes as they land.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `api.SearchState[R]`. `state.SearchState` is gone; `SearchPipeline`
   holds an `api.SearchState`. Its own census is gone.
-- `Envelope` is held to its schema by a census. It stays written by hand,
-  holding zero values where `api.Envelope` holds nil pointers.
 - **Breaking:** `Delivered` is generated from Protocol's
   `client/types/Delivered.json` as `api.Delivered[P]`; `xynolog.Delivered` is
   gone. It embeds no `Envelope`: `CorrelationId`, `Scope` and `UserId` are

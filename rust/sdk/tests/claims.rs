@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex, Once};
 use std::time::Duration;
 use xynolog::bus::reply_channels_for;
 use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
-use xynolog::client::XynologClient;
+use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{BusRequestError, BusRequestErrorCode, XynologError};
 use xynolog::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
 use xynolog::timing::ERRORS_KEPT_FOR_FIRST_READER_COUNT;
@@ -216,7 +216,7 @@ fn world_naming(channels: &[&str], schedule: Vec<FaultAction>) -> World {
     });
     let client = create_test_client(TestClientOptions {
         transport: Some(transport.clone()),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     })
     .client;
     World {

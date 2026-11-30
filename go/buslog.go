@@ -32,6 +32,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/xynolog/sdk/go/api"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -102,14 +103,14 @@ func shownText(payload any) (string, error) {
 
 // busLine is the line of one frame sent or received, or of one read or upload
 // of content, written in ctx's trace.
-func busLine(ctx context.Context, op busOp, channel string, payload any, envelope Envelope) string {
+func busLine(ctx context.Context, op busOp, channel string, payload any, envelope api.Envelope) string {
 	var line strings.Builder
 	fmt.Fprintf(&line, "[bus %s] %s", op, channel)
-	if !envelope.Scope.IsZero() {
-		fmt.Fprintf(&line, " scope=%s", envelope.Scope)
+	if scope := envelope.Scope; scope != nil {
+		fmt.Fprintf(&line, " scope=%s", *scope)
 	}
-	if id := envelope.CorrelationID; id != "" {
-		fmt.Fprintf(&line, " cid=%s", id[:min(8, len(id))])
+	if id := envelope.CorrelationId; id != nil {
+		fmt.Fprintf(&line, " cid=%s", (*id)[:min(8, len(*id))])
 	}
 	if within := trace.SpanContextFromContext(ctx); within.HasTraceID() {
 		fmt.Fprintf(&line, " trace=%s", within.TraceID().String()[:8])
@@ -125,7 +126,7 @@ func busLine(ctx context.Context, op busOp, channel string, payload any, envelop
 
 // busLog writes the line of one frame sent or received, or of one read or
 // upload of content, when the bus log is written.
-func busLog(ctx context.Context, op busOp, channel string, payload any, envelope Envelope) {
+func busLog(ctx context.Context, op busOp, channel string, payload any, envelope api.Envelope) {
 	if busLogged() {
 		fmt.Fprintln(os.Stderr, busLine(ctx, op, channel, payload, envelope))
 	}

@@ -28,7 +28,7 @@ var _ xynolog.StateUnit = (*MatchStateUnit)(nil)
 func NewMatchStateUnit(client *xynolog.Client) *MatchStateUnit {
 	u := &MatchStateUnit{client: client, life: newLife()}
 	// Taken now, so that a search asked for from here on is heard.
-	u.listen(client.Bus.FramesOn(u.alive, bus.MatchSearchRequested.Request().Channel(), api.ResourceId{}), u.heard)
+	u.listen(client.Bus.FramesOn(u.alive, bus.MatchSearchRequested.Request().Channel(), nil), u.heard)
 	return u
 }
 
@@ -37,17 +37,13 @@ func NewMatchStateUnit(client *xynolog.Client) *MatchStateUnit {
 func (u *MatchStateUnit) heard(frame xynolog.Frame, refused error) {
 	asked, err := xynolog.Decoded(bus.MatchSearchRequested.Request(), frame, refused)
 	if err == nil {
-		var correlationID string
-		if asked.CorrelationId != nil {
-			correlationID = *asked.CorrelationId
-		}
-		go u.search(asked.Payload, correlationID)
+		go u.search(asked.Payload, asked.CorrelationId)
 	}
 }
 
 // search runs one search, and says what it came to under the asker's id. A
 // request that states no option of the search leaves it to the namespace.
-func (u *MatchStateUnit) search(request api.MatchSearchRequest, correlationID string) {
+func (u *MatchStateUnit) search(request api.MatchSearchRequest, correlationID *string) {
 	options := api.MatchSearchOptions{Limit: request.Limit, UseSemanticScoring: request.UseSemanticScoring}
 	found, err := u.client.Match.Search(request.ResourceId, request.ReferenceId, request.Context, options).Wait(u.alive)
 	u.mu.Lock()
@@ -55,7 +51,7 @@ func (u *MatchStateUnit) search(request api.MatchSearchRequest, correlationID st
 	if u.closed {
 		return
 	}
-	answer := xynolog.Envelope{CorrelationID: correlationID}
+	answer := api.Envelope{CorrelationId: correlationID}
 	if err != nil {
 		_ = xynolog.Publish(u.client.Bus, bus.MatchSearchFailed, api.MatchSearchFailed{ReferenceId: request.ReferenceId, Message: err.Error()}, answer)
 		return

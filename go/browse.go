@@ -158,12 +158,12 @@ func (n *BrowseNamespace) Kb(ctx context.Context) (api.KbDescription, error) {
 // Click signals that this viewer clicked an annotation, and where it is on
 // this viewer's screen when that is known (nil: not known).
 func (n *BrowseNamespace) Click(annotationID api.AnnotationId, anchorRect *api.AnchorRect) {
-	signal(n.links, bus.BrowseClick, api.BrowseClickEvent{AnnotationId: annotationID, AnchorRect: anchorRect}, Envelope{})
+	signal(n.links, bus.BrowseClick, api.BrowseClickEvent{AnnotationId: annotationID, AnchorRect: anchorRect}, api.Envelope{})
 }
 
 // OpenResource signals that this viewer opens a resource.
 func (n *BrowseNamespace) OpenResource(resourceID api.ResourceId) {
-	signal(n.links, bus.BrowseResourceOpen, api.BrowseResourceOpenEvent{ResourceId: resourceID}, Envelope{})
+	signal(n.links, bus.BrowseResourceOpen, api.BrowseResourceOpenEvent{ResourceId: resourceID}, api.Envelope{})
 }
 
 // ResourceViewed reports that this viewer viewed a resource. A report, so it

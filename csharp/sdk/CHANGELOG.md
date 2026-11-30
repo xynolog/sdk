@@ -61,6 +61,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `Xynolog.Testing` builds no timing record of its own: a
+  caller states it, as a real client and session take it.
+  `TestSessionOptions(ClientTiming, TransportTiming, …)` takes both first and
+  requires them, and `TestSessions.CreateTestSessionAsync` requires its
+  options; `new ScriptedSessions(clientTiming, transportTiming, …)` takes
+  both first. Each was the default record.
 - The retry rules are read from the table as the generated `RetryRules`,
   where they were read member by member from its JSON, with a census of the
   members they read.

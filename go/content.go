@@ -353,7 +353,7 @@ func (c *HTTPContentTransport) PutBinary(ctx context.Context, putting api.PutBin
 		if source.Length != nil {
 			logged["sizeBytes"] = *source.Length
 		}
-		busLog(ctx, busPut, "content", logged, Envelope{})
+		busLog(ctx, busPut, "content", logged, api.Envelope{})
 		ctx, span := uploading(ctx, putting.Format, source.Length)
 		defer span.End()
 		before, after, contentType, err := form(putting)
@@ -419,7 +419,7 @@ func interrupted(resource api.ResourceId, err error) *TransportError {
 
 // GetBinary reads a resource's bytes, whole.
 func (c *HTTPContentTransport) GetBinary(ctx context.Context, resource api.ResourceId) (api.ResourceRepresentation, error) {
-	busLog(ctx, busGet, "content", map[string]any{"resourceId": resource}, Envelope{})
+	busLog(ctx, busGet, "content", map[string]any{"resourceId": resource}, api.Envelope{})
 	ctx, span := getting(ctx, resource, false)
 	defer span.End()
 	got, err := c.read(ctx, resource)
@@ -463,7 +463,7 @@ func (s *streamed) Close() error {
 // GetBinaryStream reads a resource's bytes as a stream; its reader is closed
 // by its caller.
 func (c *HTTPContentTransport) GetBinaryStream(ctx context.Context, resource api.ResourceId) (api.ResourceRepresentationStream, error) {
-	busLog(ctx, busGet, "content", map[string]any{"resourceId": resource, "stream": true}, Envelope{})
+	busLog(ctx, busGet, "content", map[string]any{"resourceId": resource, "stream": true}, api.Envelope{})
 	ctx, span := getting(ctx, resource, true)
 	defer span.End()
 	got, err := c.read(ctx, resource)
@@ -482,7 +482,7 @@ func (c *HTTPContentTransport) get(route GatewayRoute, resource api.ResourceId) 
 
 // GetResourceGraph reads a resource's description as linked data.
 func (c *HTTPContentTransport) GetResourceGraph(ctx context.Context, resource api.ResourceId) (api.GetResourceResponse, error) {
-	busLog(ctx, busGet, "content", map[string]any{"resourceId": resource, "graph": true}, Envelope{})
+	busLog(ctx, busGet, "content", map[string]any{"resourceId": resource, "graph": true}, api.Envelope{})
 	ctx, span := reading(ctx, spanContentGetGraph, resource)
 	defer span.End()
 	return answer[api.GetResourceResponse](ctx, c.shared, c.get(RouteGetResourceJsonLd, resource))
@@ -490,7 +490,7 @@ func (c *HTTPContentTransport) GetResourceGraph(ctx context.Context, resource ap
 
 // GetAnnotations reads a resource's annotations.
 func (c *HTTPContentTransport) GetAnnotations(ctx context.Context, resource api.ResourceId) (api.GetAnnotationsResponse, error) {
-	busLog(ctx, busGet, "content", map[string]any{"resourceId": resource, "annotations": true}, Envelope{})
+	busLog(ctx, busGet, "content", map[string]any{"resourceId": resource, "annotations": true}, api.Envelope{})
 	ctx, span := reading(ctx, spanContentGetAnnotations, resource)
 	defer span.End()
 	return answer[api.GetAnnotationsResponse](ctx, c.shared, c.get(RouteGetResourceAnnotations, resource))
@@ -500,7 +500,7 @@ func (c *HTTPContentTransport) GetAnnotations(ctx context.Context, resource api.
 // this read while the Smelter settles the content, and the gateway passes
 // that wait through: the deadline (TransportTiming.HttpRequestTimeout) outlasts it.
 func (c *HTTPContentTransport) GetAnchoredText(ctx context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error) {
-	busLog(ctx, busGet, "content", map[string]any{"resourceId": resource, "anchoredText": true}, Envelope{})
+	busLog(ctx, busGet, "content", map[string]any{"resourceId": resource, "anchoredText": true}, api.Envelope{})
 	ctx, span := reading(ctx, spanContentGetAnchoredText, resource)
 	defer span.End()
 	return answer[api.AnchoredTextAnswer](ctx, c.shared, c.get(RouteGetResourceAnchoredText, resource))

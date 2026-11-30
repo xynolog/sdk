@@ -76,14 +76,53 @@ pub(crate) fn declared<T: DeserializeOwned + Schema>(body: &[u8]) -> Result<T, S
     serde_json::from_value(value).map_err(|_| MALFORMED.to_owned())
 }
 
-/// How the sentence about a request sent with `deadline` as its timeout
-/// that got no answer ends: within what, when its deadline passed, or what
-/// kept it from being sent or answered.
-pub(crate) fn why_unanswered(error: &reqwest::Error, deadline: Duration) -> String {
-    if error.is_timeout() {
-        format!(" within {}ms", deadline.as_millis())
-    } else {
-        format!(": {error}")
+/// The SDK's deadline on one request to the gateway or an issuer: its
+/// sending and the read of its answer together. It is kept on the SDK's own
+/// timer and never handed to reqwest, so a timeout the caller's own client
+/// keeps (its `timeout`, `connect_timeout` or `read_timeout`) fails as that
+/// client's error, said as it is, and is never said to be this deadline.
+#[derive(Clone, Copy)]
+pub(crate) struct Deadline {
+    within: Duration,
+    due: tokio::time::Instant,
+}
+
+impl Deadline {
+    /// The deadline `within` from now.
+    pub(crate) fn from_now(within: Duration) -> Deadline {
+        Deadline {
+            within,
+            due: tokio::time::Instant::now() + within,
+        }
+    }
+
+    /// What `step`, a part of the request, came to before the deadline.
+    pub(crate) async fn met<T>(
+        self,
+        step: impl Future<Output = Result<T, reqwest::Error>>,
+    ) -> Result<T, Unanswered> {
+        match tokio::time::timeout_at(self.due, step).await {
+            Ok(done) => done.map_err(Unanswered::Failed),
+            Err(_) => Err(Unanswered::Late(self.within)),
+        }
+    }
+}
+
+/// Why a request got no answer: the SDK's deadline passed, or what kept it
+/// from being sent or answered, a timeout of the caller's own client among
+/// it. Shown, it is how the sentence about that request ends.
+#[derive(Debug)]
+pub(crate) enum Unanswered {
+    Late(Duration),
+    Failed(reqwest::Error),
+}
+
+impl std::fmt::Display for Unanswered {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Unanswered::Late(within) => write!(f, " within {}ms", within.as_millis()),
+            Unanswered::Failed(error) => write!(f, ": {error}"),
+        }
     }
 }
 

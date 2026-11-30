@@ -254,7 +254,7 @@ fn keeping(storage: Arc<dyn SessionStorage>) -> Keeping {
             }),
             timing: ClientTiming::default(),
         },
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     })
     .client;
     places.couple_to(&client);

@@ -53,7 +53,7 @@ use xynolog::bus::{self, operation};
 use xynolog::cache::{Cache, CachePersister};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::JOB_CLAIM_CHANNELS;
-use xynolog::client::XynologClient;
+use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::discovery::{DiscoveryTransport, subscribe_discovery};
 use xynolog::errors::{BusRequestErrorCode, XynologError};
 use xynolog::gateway_http::{
@@ -913,7 +913,7 @@ fn renewal(given: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
         let session = XynologSession::new(XynologSessionConfig {
             kb: KbTarget::http(KB, "Alpha", "localhost", 4000, HttpEndpointProtocol::Http),
             kept: kept_in(storage, KB),
-            client: create_test_client(TestClientOptions::default()).client,
+            client: create_test_client(TestClientOptions::new(ClientTiming::default())).client,
             token: watch::channel(None).0,
             refresh: Some(Arc::new(move |_holding| {
                 let n = renewing.fetch_add(1, Ordering::SeqCst) + 1;
@@ -1121,7 +1121,7 @@ fn held_job_stall(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
         let transport = FaultyTransport::answering(&JOB_CLAIM_CHANNELS, vec![], dispatcher);
         let client = create_test_client(TestClientOptions {
             transport: Some(transport),
-            ..TestClientOptions::default()
+            ..TestClientOptions::new(ClientTiming::default())
         })
         .client;
         let accepts: Vec<JobFilter> = serde_json::from_value(
@@ -1220,7 +1220,7 @@ fn invalidation_window(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject
         let transport = FaultyTransport::answering(BRIDGED_CHANNELS, vec![], history);
         let client = create_test_client(TestClientOptions {
             transport: Some(transport.clone()),
-            ..TestClientOptions::default()
+            ..TestClientOptions::new(ClientTiming::default())
         })
         .client;
         let watching = client.browse.events(&as_id("res-1")).watch();
@@ -1320,7 +1320,7 @@ fn job_follower(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
         let transport = FaultyTransport::answering(BRIDGED_CHANNELS, vec![], job_queue);
         let client = create_test_client(TestClientOptions {
             transport: Some(transport.clone()),
-            ..TestClientOptions::default()
+            ..TestClientOptions::new(ClientTiming::default())
         })
         .client;
         let mut following = client
@@ -1371,7 +1371,7 @@ fn polling() -> (FaultyTransport, Arc<XynologClient>, Polled) {
     let transport = FaultyTransport::answering(BRIDGED_CHANNELS, vec![], job_queue);
     let client = create_test_client(TestClientOptions {
         transport: Some(transport.clone()),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     })
     .client;
     let ended: Polled = Arc::new(Mutex::new(None));

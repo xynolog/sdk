@@ -437,7 +437,8 @@ it waits out on the `LivenessSpec`'s `TimeProvider`.
 transitions exactly once. Use a seeded `Random` with `FaultSchedules` and
 `DeliveryOps` to replay the generated cases. For registry tests, `ScriptedSessions`
 supplies gateway answers, identity and renewal. `TestSessionOptions` and `ScriptedSessions`
-take a `TimeProvider` and a `Random` and hand them to the sessions they make. `SharedStorage.Context()` creates
+take the `ClientTiming` and `TransportTiming` a real client and session take, which the caller
+states, and a `TimeProvider` and a `Random`, and hand them to the sessions they make. `SharedStorage.Context()` creates
 another view of the same storage that hears writes from other contexts.
 
 ## The bus and transport

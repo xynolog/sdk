@@ -24,7 +24,7 @@ use std::time::Duration;
 use tokio::sync::{mpsc, watch};
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::client::XynologClient;
+use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
 use xynolog::session::SessionSignals;
 use xynolog::state::{
@@ -1248,7 +1248,7 @@ async fn play(case: &Value) -> Result<(), String> {
     let transport = transport_of(field(case, "transport")?)?;
     let client = create_test_client(TestClientOptions {
         transport: Some(transport.clone()),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     })
     .client;
     let searches = Searches::default();

@@ -149,7 +149,7 @@ fn client_over(
     create_test_client(TestClientOptions {
         transport: Some(transport.clone()),
         client: options(persistence),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     })
     .client
 }
@@ -178,7 +178,7 @@ fn world() -> (Arc<XynologClient>, FaultyTransport, InMemoryContent) {
         transport: Some(transport.clone()),
         content: Some(content.clone()),
         client: options(None),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     })
     .client;
     (client, transport, content)
@@ -754,7 +754,7 @@ fn coupled(places: &CoupledBookmarks, transport: FaultyTransport) -> Arc<Xynolog
         transport: Some(transport),
         content: Some(annotated()),
         client: options(Some(kept_for(places.storage(), "kb-1", PERSON))),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     })
     .client;
     places.couple_to(&client);
@@ -1569,7 +1569,7 @@ async fn b17_a_client_keeps_the_queries_the_table_marks_persisted_and_no_other()
         transport: Some(transport),
         content: Some(annotated()),
         client: options(Some(kept_for(storage.clone(), "kb-1", PERSON))),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     })
     .client;
     let resource = as_id("res-1");
@@ -1663,7 +1663,7 @@ fn l1_l2_a_watcher_is_given_a_value_or_a_failure_and_a_read_settles_under_every_
                     },
                     cache_persistence: None,
                 },
-                ..TestClientOptions::default()
+                ..TestClientOptions::new(ClientTiming::default())
             })
             .client;
             let said = |mut watcher: Observed<_>, client: Arc<XynologClient>| async move {
