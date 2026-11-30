@@ -514,9 +514,8 @@ let run mode env =
     function
     | Cache_state.Pending -> Pending { status = Pending }
     | Cache_state.Ready { value } -> Ready { status = Ready; value = raw value }
-    | Cache_state.Failed { error = code } ->
-        Failed
-          { status = Failed; error = error (C.Request_failure_code.code code) }
+    | Cache_state.Failed { error = failure } ->
+        Failed { status = Failed; error = request_failed failure }
   in
   let delegate ~verb input =
     let follower = Option.get !delegation in
@@ -731,7 +730,7 @@ let run mode env =
             ()
         with
         | Ok () -> done_
-        | Error code -> failed (error (C.Bus_request.code code)))
+        | Error failure -> failed (request_failed failure))
     | "complete" when mode = Worker ->
         let result = field "result" input in
         settle (fun job ->
@@ -801,7 +800,7 @@ let run mode env =
     | "fresh" when mode = Live -> (
         match Xynolog.Client.fresh (live_query (field "query" input)) with
         | Ok value -> ok (`Assoc [ ("value", value) ])
-        | Error code -> failed (error (C.Request_failure_code.code code)))
+        | Error failure -> failed (request_failed failure))
     | "invalidate" when mode = Live ->
         Xynolog.Client.invalidate (live_query (field "query" input));
         done_
@@ -861,7 +860,7 @@ let run mode env =
                  (optional J.to_int "timeoutMs" input)
                  ~default:client.request_timeout_ms)
             ~correlation_id operation ~send
-          |> Xynolog.Request_failure.of_reply
+          |> Xynolog.Request_outcome.of_reply
         with
         | Ok payload ->
             let fields =

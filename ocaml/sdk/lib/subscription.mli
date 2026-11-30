@@ -67,7 +67,11 @@ val close : t -> unit
 val await_closed : t -> unit
 
 type ('result, 'failure) reply =
-  | Result of 'result Bus_registry.decoded
+  | Result of {
+      value : 'result Bus_registry.decoded;
+      trace : Records.Trace_carrier.t option;
+          (** The trace the reply's frame arrived in. *)
+    }
   | Failure of 'failure Bus_registry.decoded
 
 type request_error =

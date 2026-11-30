@@ -9,6 +9,7 @@ val decode : 'schema descriptor -> string -> ('schema t, decode_error) result
 val read : 'schema descriptor -> Yojson.Raw.t -> ('schema t, Fault.t) result
 val encode : 'schema t -> string
 val json : 'schema t -> Yojson.Raw.t
+val name : 'schema descriptor -> string
 val about_params : [ `AboutParams ] descriptor
 val about_result : [ `AboutResult ] descriptor
 val access_token : [ `AccessToken ] descriptor

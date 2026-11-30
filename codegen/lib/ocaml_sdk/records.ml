@@ -138,17 +138,24 @@ let scalar_of (s : T.scalar) =
 
 (* An enum stated in place, named [module_], when each of its values names a
    constructor and no two name one, or when it is a constant: its one value
-   names its constructor, or the module's name does. *)
-let stated_enum module_ values =
+   names its constructor, or the module's name does. What each value means is
+   the typing's [docs] of it. *)
+let stated_enum module_ values docs =
+  let doc member =
+    Option.bind docs (fun docs ->
+        List.assoc_opt member (List.combine values docs))
+  in
   match values with
-  | [ Schema.String_literal value ] when not (Enums.is_member value) ->
-      Some { Enums.module_; variants = [ (module_, value, None) ] }
+  | [ (Schema.String_literal value as member) ] when not (Enums.is_member value)
+    ->
+      Some { Enums.module_; variants = [ (module_, value, doc member) ] }
   | values ->
       let variants =
         List.filter_map
           (function
-            | Schema.String_literal value when Enums.is_member value ->
-                Some (Enums.constructor value, value, None)
+            | Schema.String_literal value as member when Enums.is_member value
+              ->
+                Some (Enums.constructor value, value, doc member)
             | _ -> None)
           values
       in
@@ -267,8 +274,8 @@ let components spec (typing : T.t) ~tabled ~enum_of =
     | T.Union u ->
         union ~module_ ~name:i.name ~file:i.place.owner u;
         Union module_
-    | T.Enum { base = Some (T.Text _); values; _ } -> (
-        match stated_enum stated_in values with
+    | T.Enum { base = Some (T.Text _); values; docs } -> (
+        match stated_enum stated_in values docs with
         | Some e -> Stated e
         | None -> Text)
     | T.Enum { base = Some s; _ } -> scalar_of s
@@ -402,7 +409,7 @@ type base =
   | Parameter_base of string
       (** a type parameter of its record, read and written as its caller says *)
   | Stream_base  (** bytes read once, as they arrive: no JSON *)
-  | Sdk_error_base  (** the SDK's own error, a request's code: no JSON *)
+  | Sdk_error_base  (** the SDK's own error, a request's failure: no JSON *)
 
 type field = {
   json : string;
@@ -1124,7 +1131,7 @@ let rec base_type = function
   | Parameter_base p -> O.type_var p
   | Stream_base ->
       O.type_ "Eio.Resource.t" ~args:[ O.type_ "Eio.Flow.source_ty" ]
-  | Sdk_error_base -> O.type_ "Error_codes.Request_failure_code.t"
+  | Sdk_error_base -> O.type_ "Request_failure.t"
 
 (* A stream, a source of bytes and the SDK's error have no JSON: a codec of
    any is never written. *)

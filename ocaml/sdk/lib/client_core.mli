@@ -123,7 +123,7 @@ val observe :
 (** The query's states until released: a resource's annotations as their list,
     any other value as the cache holds it. *)
 
-val fresh : query -> (Yojson.Safe.t, Error_codes.Request_failure_code.t) result
+val fresh : query -> (Yojson.Safe.t, Request_failure.t) result
 (** The query's answer once fresh, as {!observe} gives it. *)
 
 val invalidate : query -> unit

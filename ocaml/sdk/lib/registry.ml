@@ -224,7 +224,10 @@ let endpoint kb =
     (Records.Kb_endpoint.to_model (Records.Knowledge_base.of_model kb).endpoint)
 
 (* The empty [browse:kb-requested] payload is the SDK's own literal, so one
-   that does not read is a defect of the build. A refusal is the knowledge base
+   that does not read is a defect of the build, and so is a reply whose
+   response is no KbDescription: the reply was read as [browse:kb-result],
+   whose response is one, and one that was not is refused where it is read, as
+   not having reached the knowledge base. A refusal is the knowledge base
    answering that it cannot say what it is; any other failure is not having
    reached it. *)
 let describe_connection client =
@@ -249,7 +252,9 @@ let describe_connection client =
         |> member "response"
       in
       match Models.decode Models.kb_description (json response) with
-      | Error _ -> Error Error_codes.Kb_identity.Not_reported
+      | Error _ ->
+          invalid_arg
+            "a browse:kb-result its channel's schema read holds a KbDescription"
       | Ok description -> (
           let domain = (Records.Kb_description.of_model description).domain in
           match

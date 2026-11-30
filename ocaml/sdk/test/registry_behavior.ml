@@ -1153,11 +1153,10 @@ let pass mono clock elapsed_ms =
     Fiber.yield ()
   done
 
-(* A follower whose ask for its job's status is refused with [failure]: it
-   asks again at its next poll when the follow rule names the code, and
-   otherwise ends with the code, [ends]; either way its job is not cancelled
-   (contract/JOBS.md, Following a job). *)
-let follower_refused ~failure ~ends () =
+(* A mark job followed until it has been silent for the job's silence, its
+   status asked for and answered with [status], a reply on its channel; then
+   [check] is handed what the follower asked for and how it ended. *)
+let following ~status check =
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let mono, clock = mock_clock () in
@@ -1196,7 +1195,8 @@ let follower_refused ~failure ~ends () =
             (`Assoc [ ("response", `Assoc [ ("jobId", text "job-1") ]) ])
       | "job:status-requested" ->
           incr asks;
-          frame ~correlation_id "job:status-failed" failure
+          let channel, payload = status in
+          frame ~correlation_id channel payload
       | "job:cancel-requested" -> incr cancels
       | other -> Alcotest.fail ("unexpected follower request " ^ other));
       (202, [], Eio.Flow.string_source "{}"))
@@ -1208,7 +1208,7 @@ let follower_refused ~failure ~ends () =
       ~key:(fun () -> "follow-key")
       ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
-  let ended = ref None in
+  let ended = ref None and completed = ref None in
   let _release =
     Client.Mark.delegate (Client.delegation client)
       ~resource:(Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
@@ -1216,7 +1216,10 @@ let follower_refused ~failure ~ends () =
         (Result.get_ok
            (Models.decode Models.mark_job_params
               {|{"motivation":"highlighting"}|}))
-      ~on_report:ignore
+      ~on_report:(function
+        | Records.Job_event.Complete { data } ->
+            completed := Some (Yojson.Safe.from_string (Models.encode data))
+        | _ -> ())
       ~on_failure:(fun failure -> ended := Some failure.Delegation.code)
       ~on_close:ignore ()
   in
@@ -1224,17 +1227,82 @@ let follower_refused ~failure ~ends () =
   pass mono clock 0;
   pass mono clock timing.job_silence_ms;
   Alcotest.(check int) "asked after the job's silence" 1 !asks;
-  pass mono clock timing.job_status_poll_ms;
-  let code = Option.map Error_codes.Delegation_failure_code.code in
-  Alcotest.(check (option string))
-    "how the follower ended" (code ends) (code !ended);
-  Alcotest.(check int)
-    "asked again at the next poll only when the rule names the code"
-    (if ends = None then 2 else 1)
-    !asks;
-  Alcotest.(check int) "the job was not cancelled" 0 !cancels;
+  check ~asks ~cancels ~ended ~completed ~poll:(fun () ->
+      pass mono clock timing.job_status_poll_ms);
   Client.close client;
   Session.close session
+
+let ended_code = Option.map Error_codes.Delegation_failure_code.code
+
+(* A follower whose ask for its job's status is refused with [failure]: it
+   asks again at its next poll when the follow rule names the code, and
+   otherwise ends with the code, [ends]; either way its job is not cancelled
+   (contract/JOBS.md, Following a job). *)
+let follower_refused ~failure ~ends () =
+  following ~status:("job:status-failed", failure)
+    (fun ~asks ~cancels ~ended ~completed:_ ~poll ->
+      poll ();
+      Alcotest.(check (option string))
+        "how the follower ended" (ended_code ends) (ended_code !ended);
+      Alcotest.(check int)
+        "asked again at the next poll only when the rule names the code"
+        (if ends = None then 2 else 1)
+        !asks;
+      Alcotest.(check int) "the job was not cancelled" 0 !cancels)
+
+(* A status of the followed job's that says it is complete stands for its
+   completion: the job it names, about the delegated resource, with the
+   result its worker reported, or none when the stored result is empty
+   (contract/JOBS.md, Following a job). [result] is the status's, and
+   [reported] the completion's, absent as [`Null]. *)
+let follower_polled ?(job = "job-1") ?(job_type = "mark") ?result ~ends
+    ~reported () =
+  let status =
+    `Assoc
+      ([
+         ("jobId", text job);
+         ("type", text job_type);
+         ("status", text "complete");
+         ("userId", text "did:web:kb.example:users:one");
+         ("created", text "2026-01-01T00:00:00Z");
+       ]
+      @ Option.fold ~none:[] ~some:(fun result -> [ ("result", result) ]) result
+      )
+  in
+  following
+    ~status:("job:status-result", `Assoc [ ("response", status) ])
+    (fun ~asks:_ ~cancels:_ ~ended ~completed ~poll:_ ->
+      Alcotest.(check (option string))
+        "how the follower ended" (ended_code ends) (ended_code !ended);
+      Alcotest.(check (option string))
+        "the completion reported"
+        (Option.map Yojson.Safe.to_string reported)
+        (Option.map
+           (fun completion ->
+             Alcotest.(check string)
+               "its job" "job-1"
+               (string "jobId" completion);
+             Alcotest.(check string)
+               "its resource" "res-1"
+               (string "resourceId" completion);
+             Yojson.Safe.to_string (field "result" completion))
+           !completed))
+
+(* How long a followed generation may say nothing grows with the tokens it
+   was asked for, from the generationStall timings' floor (contract/JOBS.md,
+   Following a job), rounded to the millisecond. *)
+let generation_stall () =
+  let floor = Client_timing.generation_stall_floor_ms in
+  List.iter
+    (fun (why, max_tokens, expected) ->
+      Alcotest.(check int) why expected (Yield.stall_deadline_ms max_tokens))
+    [
+      ("nothing stated", None, floor);
+      ("a short length", Some 100., floor);
+      ("a long length", Some 4000., 300_000);
+      ("a length with a fraction", Some 4000.4, 300_030);
+      ("a length below nothing", Some (-5.), floor);
+    ]
 
 (* client/timing.json, errorsKeptForFirstReaderCount: how many of what a stream
    said before its first reader came that reader is given, the oldest dropped. *)
@@ -1283,35 +1351,43 @@ let query_refused () =
   in
   pass mono clock 0;
   let resource = Result.get_ok (Identifiers.Resource_id.of_string "res-1") in
-  assert (
-    Client.fresh (Client.Browse.resource client resource)
-    = Error (`Bus_request Error_codes.Bus_request.Not_found));
+  (match Client.fresh (Client.Browse.resource client resource) with
+  | Error { code = `Bus_request Error_codes.Bus_request.Not_found; _ } -> ()
+  | Error failure -> Alcotest.fail failure.message
+  | Ok _ -> Alcotest.fail "a resource not found was fresh");
   Client.close client
 
 (* A claim's answer: job [id], of [job_type], running on res-1 with the
    caller's [params]. *)
-let running ?(retry_count = 0) id job_type params =
+let running ?(retry_count = 0) ?arrived id job_type params =
   `Assoc
-    [
-      ( "response",
-        `Assoc
-          [
-            ("status", text "running");
-            ( "metadata",
-              `Assoc
-                [
-                  ("id", text id);
-                  ("type", text job_type);
-                  ("userId", text "did:web:kb.example:users:one");
-                  ("created", text "2026-01-01T00:00:00Z");
-                  ("retryCount", `Int retry_count);
-                  ("maxRetries", `Int 3);
-                ] );
-            ("params", `Assoc (("resourceId", text "res-1") :: params));
-            ("startedAt", text "2026-01-01T00:00:01Z");
-            ("progress", `Assoc []);
-          ] );
-    ]
+    (Option.fold ~none:[]
+       ~some:(fun traceparent ->
+         [
+           ( Bus_registry.trace_field,
+             `Assoc [ ("traceparent", text traceparent) ] );
+         ])
+       arrived
+    @ [
+        ( "response",
+          `Assoc
+            [
+              ("status", text "running");
+              ( "metadata",
+                `Assoc
+                  [
+                    ("id", text id);
+                    ("type", text job_type);
+                    ("userId", text "did:web:kb.example:users:one");
+                    ("created", text "2026-01-01T00:00:00Z");
+                    ("retryCount", `Int retry_count);
+                    ("maxRetries", `Int 3);
+                  ] );
+              ("params", `Assoc (("resourceId", text "res-1") :: params));
+              ("startedAt", text "2026-01-01T00:00:01Z");
+              ("progress", `Assoc []);
+            ] );
+      ])
 
 let highlighting = [ ("motivation", text "highlighting") ]
 
@@ -1746,19 +1822,22 @@ let claims_malformed_params () =
     ]
   in
   let traceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01" in
+  let arrived job =
+    "00-0af7651916cd43dd8448eb211c80319c-00000000000000" ^ job ^ "-01"
+  in
   let client, claims, claimed, sent, traced =
     claims_answering ~sw ~clock
       ~trace:(fun () -> Some { traceparent; tracestate = None })
       [
-        running "job-1" "yield" untitled;
-        running ~retry_count:1 "job-2" "mark"
+        running ~arrived:(arrived "01") "job-1" "yield" untitled;
+        running ~retry_count:1 ~arrived:(arrived "02") "job-2" "mark"
           (highlighting @ [ ("density", text "many") ]);
-        running "job-3" "yield"
+        running ~arrived:(arrived "03") "job-3" "yield"
           (generation
              (gathered
                 ~more:[ ("semanticContext", `Null) ]
                 (on_annotation "ann-7")));
-        running "job-4" "mark" highlighting;
+        running ~arrived:(arrived "04") "job-4" "mark" highlighting;
       ]
   in
   let job = Option.get (Claims.next claims) in
@@ -1803,19 +1882,24 @@ let claims_malformed_params () =
          (channel, Yojson.Safe.to_string payload))
        (sent ()));
   Alcotest.(check (list (pair string (option string))))
-    "each job:fail in the trace of the claim that held it, as a held job's"
-    (List.map
-       (fun channel -> (channel, Some traceparent))
-       [
-         "job:claim";
-         "job:fail";
-         "job:claim";
-         "job:fail";
-         "job:claim";
-         "job:fail";
-         "job:claim";
-       ])
+    "each claim in the trace it is made in, and each job:fail in the trace its \
+     job:claimed arrived in, as a held job's"
+    [
+      ("job:claim", Some traceparent);
+      ("job:fail", Some (arrived "01"));
+      ("job:claim", Some traceparent);
+      ("job:fail", Some (arrived "02"));
+      ("job:claim", Some traceparent);
+      ("job:fail", Some (arrived "03"));
+      ("job:claim", Some traceparent);
+    ]
     (traced ());
+  Alcotest.(check (option string))
+    "the job handed out states the trace its job:claimed arrived in"
+    (Some (arrived "04"))
+    (Option.map
+       (fun (carrier : Records.Trace_carrier.t) -> carrier.traceparent)
+       (Worker.trace job));
   let _release =
     Claims.refused claims
       ~on_value:(fun _ -> Alcotest.fail "a failed job was said as a refusal")
@@ -2401,15 +2485,16 @@ let registry_errors_kept () =
 
 (* What the knowledge base answers browse:kb-requested with: a failure that is
    a refusal ([bus.rejected], a code the wire does not list among them) is
-   [Not_reported], and any other failure is [Unreachable]. *)
+   [Not_reported], and any other failure is [Unreachable], as is a result whose
+   response is no KbDescription. *)
 let describe_refused () =
-  let described failure =
+  let described reply =
     Eio_mock.Backend.run @@ fun () ->
     Switch.run @@ fun sw ->
     let _, clock = mock_clock () in
     let transport =
       Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel:_ _ ->
-          Some ("browse:kb-failed", failure))
+          Some reply)
     in
     let session =
       Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
@@ -2440,8 +2525,14 @@ let describe_refused () =
   in
   let check why expected failure =
     Alcotest.(check (result reject unverifiable))
-      why (Error expected) (described failure)
+      why (Error expected)
+      (described ("browse:kb-failed", failure))
   in
+  Alcotest.(check (result reject unverifiable))
+    "a result whose response is no KbDescription"
+    (Error Error_codes.Kb_identity.Unreachable)
+    (described
+       ("browse:kb-result", `Assoc [ ("response", `Assoc [ ("name", `Int 1) ]) ]));
   check "a failure with no code" Error_codes.Kb_identity.Not_reported
     (`Assoc [ ("message", `String "no identity") ]);
   check "a failure with a code the wire does not list"
@@ -2499,6 +2590,38 @@ let () =
             (follower_refused
                ~failure:(`Assoc [ ("message", text "refused") ])
                ~ends:(Some (`Bus_request Error_codes.Bus_request.Rejected)));
+          Alcotest.test_case "a generation's stall deadline" `Quick
+            generation_stall;
+          Alcotest.test_case "a complete status carries its result" `Quick
+            (follower_polled
+               ~result:(`Assoc [ ("found", `Int 3); ("persisted", `Int 2) ])
+               ~ends:None
+               ~reported:
+                 (Some (`Assoc [ ("found", `Int 3); ("persisted", `Int 2) ])));
+          Alcotest.test_case "a complete status's empty result is none" `Quick
+            (follower_polled ~result:(`Assoc []) ~ends:None
+               ~reported:(Some `Null));
+          Alcotest.test_case "a complete status with no result" `Quick
+            (follower_polled ~ends:None ~reported:(Some `Null));
+          Alcotest.test_case "a status of another job is refused" `Quick
+            (follower_polled ~job:"job-2"
+               ~ends:(Some (`Transport Error_codes.Transport.Error))
+               ~reported:None);
+          Alcotest.test_case "a status of another verb's job is refused" `Quick
+            (follower_polled ~job_type:"yield"
+               ~ends:(Some (`Transport Error_codes.Transport.Error))
+               ~reported:None);
+          Alcotest.test_case "a result of another verb's is refused" `Quick
+            (follower_polled
+               ~result:
+                 (`Assoc
+                    [
+                      ("resourceId", text "res-2");
+                      ("resourceName", text "made");
+                      ("truncated", `Bool false);
+                    ])
+               ~ends:(Some (`Transport Error_codes.Transport.Error))
+               ~reported:None);
         ] );
       ( "queries",
         [ Alcotest.test_case "refused by the bus" `Quick query_refused ] );

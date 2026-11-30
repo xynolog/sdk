@@ -169,6 +169,7 @@ let files shapes =
               (O.type_ "result" ~args:[ t; O.type_ "Fault.t" ])));
       O.val_ "encode" (O.arrow t (O.type_ "string"));
       O.val_ "json" (O.arrow t (O.type_ "Yojson.Raw.t"));
+      O.val_ "name" (O.arrow (descriptor schema) (O.type_ "string"));
     ]
     @ List.map
         (fun name -> O.val_ (value_name name) (descriptor (O.tags [ name ])))
@@ -203,6 +204,7 @@ let files shapes =
            [ O.Pattern.var "value" ]
            (O.apply (O.ident "Yojson.Raw.to_string") [ O.ident "value" ]));
       O.let_ "json" (O.fun_ [ O.Pattern.var "value" ] (O.ident "value"));
+      O.let_ "name" (O.fun_ [ O.Pattern.var "name" ] (O.ident "name"));
     ]
     @ List.map (fun name -> O.let_ (value_name name) (O.string name)) names
   in

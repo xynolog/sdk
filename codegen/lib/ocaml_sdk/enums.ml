@@ -27,7 +27,7 @@ type enum = {
   variants : (string * string * string option) list;
 }
 (** Each variant: its constructor, its member, and what it means where a table
-    of Protocol's says ([Definitions.value_docs]). *)
+    of Protocol's says, as the typing reads it ([Typing.Enum]). *)
 
 let is_member value =
   value <> ""
@@ -108,30 +108,28 @@ let tabled ids table =
       | _ -> None)
     table
 
-let derive (spec : Spec.t) table =
+(* What each of an enum's values means, as the typing reads it
+   ([Typing.Enum]'s [docs]), by value. *)
+let docs_of (typing : Typing.t) name =
+  match (typing.find name).form with
+  | Typing.Enum { values; docs = Some docs; _ } -> List.combine values docs
+  | _ -> []
+
+let derive (spec : Spec.t) (typing : Typing.t) table =
   let refusals = ref [] in
-  let value_docs = Definitions.value_docs spec in
   let enum ~file ~pointer name members =
     let refuse at message =
       refusals := { Decode.file; pointer = pointer ^ at; message } :: !refusals
     in
-    let docs = List.assoc_opt name value_docs in
+    let docs = docs_of typing name in
     let variants =
       List.concat
         (List.mapi
            (fun i (member : Schema.literal) ->
              let at = Printf.sprintf "/enum/%d" i in
-             let doc =
-               Option.bind docs (fun rows ->
-                   match List.assoc_opt member rows with
-                   | Some doc -> Some doc
-                   | None ->
-                       refuse at "has no row in the table of what it means";
-                       None)
-             in
              match member with
              | String_literal value when is_member value ->
-                 [ (constructor value, value, doc) ]
+                 [ (constructor value, value, List.assoc_opt member docs) ]
              | _ ->
                  refuse at "is no member an OCaml constructor can name";
                  [])
