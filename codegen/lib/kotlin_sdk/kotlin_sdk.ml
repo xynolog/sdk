@@ -156,6 +156,14 @@ let generate (spec : Spec.t) =
                })
              generated.types)
 
+(* Each type the types declare that holds a value of another type. *)
+let holders (spec : Spec.t) =
+  Result.map_error refused
+    (let* types_spec = spec_of spec in
+     match Types.generate types_spec with
+     | exception Names.Refused message -> Error message
+     | generated -> Ok generated.holders)
+
 (* The tables the SDK carries ([Service_tables.carried]), each object of
    them a file, each table read from its file under [root]'s
    protocol/specs/src. *)

@@ -8,7 +8,7 @@ namespace Xynolog.Types;
 public sealed record SmelterHealth
 {
     [global::Xynolog.Serialization.Wire("status")] public global::Xynolog.Types.SmelterHealthStatus Status => global::Xynolog.Types.SmelterHealthStatus.Ok;
-    [global::Xynolog.Serialization.Wire("kb")] public required string Kb { get; init; }
+    [global::Xynolog.Serialization.Wire("kb")] public required global::Xynolog.Types.KbDid Kb { get; init; }
     [global::Xynolog.Serialization.Wire("stream")] public required global::Xynolog.Types.ConnectionState Stream { get; init; }
     [global::Xynolog.Serialization.Wire("following")] public required global::Xynolog.Types.FollowerFollowing Following { get; init; }
     [global::Xynolog.Serialization.Wire("eventsProcessed")] public required long EventsProcessed { get; init; }

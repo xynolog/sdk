@@ -12,7 +12,7 @@ public sealed record WeaverConfig
     [global::Xynolog.Serialization.Wire("identity")] public required global::Xynolog.Types.ServiceIdentity Identity { get; init; }
     [global::Xynolog.Serialization.Wire("archivist")] public required global::Xynolog.Types.ServiceAddress Archivist { get; init; }
     [global::Xynolog.Serialization.Wire("graph")] public required global::Xynolog.Types.GraphConfig Graph { get; init; }
-    [global::Xynolog.Serialization.Wire("cursorsPath")] public required string CursorsPath { get; init; }
+    [global::Xynolog.Serialization.Wire("cursorsPath")] public required global::Xynolog.Types.CursorsPath CursorsPath { get; init; }
     [global::Xynolog.Serialization.Wire("port")] public required long Port { get; init; }
     [global::Xynolog.Serialization.Wire("logLevel")] public required global::Xynolog.Types.LogLevel LogLevel { get; init; }
     [global::Xynolog.Serialization.Wire("logFormat")] public required global::Xynolog.Types.LogFormat LogFormat { get; init; }

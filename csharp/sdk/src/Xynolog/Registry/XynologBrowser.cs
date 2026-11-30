@@ -106,7 +106,7 @@ public sealed class XynologBrowser : IAsyncDisposable
     {
         var stored = StoredSession(Storage, kbId);
         return stored is null ? Types.KbSessionStatus.SignedOut :
-            Tokens.IsTokenExpired(stored.Access, clock.GetUtcNow().ToUnixTimeMilliseconds() / 1000d)
+            Tokens.IsTokenExpired(stored.Access.Value, clock.GetUtcNow().ToUnixTimeMilliseconds() / 1000d)
                 ? Types.KbSessionStatus.Expired : Types.KbSessionStatus.Authenticated;
     }
 
@@ -754,7 +754,7 @@ public static class BrowserSignIn
     {
         var (pending, session) = await RedirectSignIn.CompleteAuthorizationAsync(callbackUrl, browser.Storage, transportTiming, httpClient,
             browser.Clock, browser.Random, cancellation).ConfigureAwait(Spawning.Captures);
-        var identity = await RedirectSignIn.DescribeConnectionAsync(pending.Target, session.Access, clientTiming, transportTiming, httpClient,
+        var identity = await RedirectSignIn.DescribeConnectionAsync(pending.Target, session.Access.Value, clientTiming, transportTiming, httpClient,
             browser.Clock, browser.Random, cancellation).ConfigureAwait(Spawning.Captures);
         return await browser.SignedInAsync(new SignedIn
         {

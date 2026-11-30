@@ -8,7 +8,7 @@ namespace Xynolog.Types;
 public sealed record ResourceUpload
 {
     [global::Xynolog.Serialization.Wire("name")] public required string Name { get; init; }
-    [global::Xynolog.Serialization.Wire("file")] public required byte[] File { get; init; }
+    [global::Xynolog.Serialization.Wire("file")] public required global::Xynolog.Types.Binary File { get; init; }
     [global::Xynolog.Serialization.Wire("format")] public required string Format { get; init; }
     [global::Xynolog.Serialization.Wire("storageUri")] public required string StorageUri { get; init; }
     [global::Xynolog.Serialization.Wire("language")] public string? Language { get; init; }

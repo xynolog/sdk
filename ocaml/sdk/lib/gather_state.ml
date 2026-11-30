@@ -79,15 +79,15 @@ let run t side operation payload =
         let result =
           try
             match Client.request t.client operation payload with
-            | Ok (Subscription.Result payload) ->
-                Ok (J.member "response" (decoded payload))
+            | Ok (Subscription.Result { value; _ }) ->
+                Ok (J.member "response" (decoded value))
             | Ok (Subscription.Failure payload) ->
                 Error
                   (`Assoc
                      (List.filter
                         (fun (name, _) -> name = "message" || name = "code")
                         (J.to_assoc (decoded payload))))
-            | Error error -> Error (code (Request_failure.of_error error).code)
+            | Error error -> Error (code (Request_outcome.of_error error).code)
           with Http_wire.Failed failure ->
             Error (code (`Transport failure.code))
         in

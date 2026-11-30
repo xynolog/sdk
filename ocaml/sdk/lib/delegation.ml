@@ -87,18 +87,36 @@ let request t operation payload =
   try
     S.request t.subscription ~timeout_ms:t.timing.bus_request_timeout_ms
       ~correlation_id operation ~send
-    |> Request_failure.of_reply
+    |> Request_outcome.of_reply
     |> Result.map (fun value ->
         Yojson.Safe.from_string (B.encode value) |> field "response")
-  with H.Failed failure -> Error (Request_failure.of_http failure)
+  with H.Failed failure -> Error (Request_outcome.of_http failure)
+
+let safe value = Yojson.Safe.from_string (Yojson.Raw.to_string value)
+
+(* The completion a complete status stands for: the job it names, of its
+   type, about [resource], which a status does not state, with the result its
+   worker reported. A job completed without a result is stored with an empty
+   one, which stands for none. Read as the delegated verb's completion, a
+   status of another verb's job, or a result of another verb's, does not
+   read. *)
+let learned ~resource (status : Records.Job_status_response.t) =
+  let result =
+    match status.result with
+    | Some (JobResult result) ->
+        [ ("result", safe (Records.Job_result.to_json result)) ]
+    | Some (Empty _) | None -> []
+  in
+  `Assoc
+    ([
+       ("jobId", text status.job_id);
+       ("jobType", text (Enums.Job_type.to_string status.type_));
+       ("resourceId", text (Identifiers.Resource_id.to_string resource));
+     ]
+    @ result)
 
 let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
     ~on_close () =
-  let verb : Enums.Job_type.t =
-    match Records.Job_create_command.of_model command with
-    | MarkJobCreateCommand _ -> Mark
-    | YieldJobCreateCommand _ -> Yield
-  in
   let listener = t.next in
   t.next <- listener + 1;
   let pending = Queue.create () in
@@ -138,19 +156,23 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
       };
     finish ()
   in
+  (* What the job said that the follower cannot read as the job's fails the
+     delegation, saying [unread]. *)
+  let refuse unread =
+    on_failure
+      {
+        code = `Transport Error_codes.Transport.Error;
+        message = Some unread;
+        failure_class = None;
+      };
+    finish ()
+  in
   (* A value of the job's as [descriptor] reads it, handed to [read]; one that
-     does not read so fails the delegation, saying [unread]. *)
+     does not read so is refused, saying [unread]. *)
   let decoded descriptor ~unread value read =
     match Models.decode descriptor (Yojson.Safe.to_string value) with
     | Ok model -> read model
-    | Error _ ->
-        on_failure
-          {
-            code = `Transport Error_codes.Transport.Error;
-            message = Some unread;
-            failure_class = None;
-          };
-        finish ()
+    | Error _ -> refuse unread
   in
   let unread = "A report of the job's does not read as its schema states." in
   let complete payload =
@@ -211,9 +233,6 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
                 (fun (channel, signal) -> receive channel signal)
                 pending;
               Queue.clear pending;
-              let safe value =
-                Yojson.Safe.from_string (Yojson.Raw.to_string value)
-              in
               let cancel =
                 safe (Records.Job_cancel_request.to_json { job_id = id })
               in
@@ -266,23 +285,16 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
                                    (Yojson.Safe.to_string value) ))
                              status
                          with
+                        | Ok (_, Ok response)
+                          when (Records.Job_status_response.of_model response)
+                                 .job_id <> id ->
+                            refuse "The status is not the followed job's."
                         | Ok (value, Ok response) -> (
-                            match
-                              (Records.Job_status_response.of_model response)
-                                .status
-                            with
-                            | Complete ->
-                                complete
-                                  (`Assoc
-                                     [
-                                       ("jobId", text id);
-                                       ( "jobType",
-                                         text (Enums.Job_type.to_string verb) );
-                                       ( "resourceId",
-                                         text
-                                           (Identifiers.Resource_id.to_string
-                                              resource) );
-                                     ])
+                            let status =
+                              Records.Job_status_response.of_model response
+                            in
+                            match status.status with
+                            | Complete -> complete (learned ~resource status)
                             | Failed -> fail (`Job Error_codes.Job.Failed) value
                             | Cancelled ->
                                 fail (`Job Error_codes.Job.Cancelled) value

@@ -87,21 +87,21 @@ public sealed partial class SignInStore
             var document = await store.ReadAsync(cancellation).ConfigureAwait(Spawning.Captures);
             var found = ReadSignIn(document[key]);
             if (found is null || string.IsNullOrEmpty(found.RefreshToken)) return null;
-            return new StoredSession { Access = found.Token, Refresh = found.RefreshToken, ClientId = SignInPolicy.ScriptClientId, TokenEndpoint = found.TokenEndpoint, RevocationEndpoint = found.RevocationEndpoint };
+            return new StoredSession { Access = new AccessToken(found.Token), Refresh = found.RefreshToken, ClientId = SignInPolicy.ScriptClientId, TokenEndpoint = found.TokenEndpoint, RevocationEndpoint = found.RevocationEndpoint };
         }
 
         public Task KeepAsync(StoredSession signIn, CancellationToken cancellation = default)
         {
             if (signIn.ClientId != SignInPolicy.ScriptClientId) throw new ArgumentException("The store keeps only the script client's sign-ins", nameof(signIn));
-            var issuer = Tokens.TextClaim(signIn.Access, "iss") ?? throw new Xynolog.Errors.SignInError(SignInErrorCode.Exchange, "A sign-in names no issuer");
+            var issuer = Tokens.TextClaim(signIn.Access.Value, "iss") ?? throw new Xynolog.Errors.SignInError(SignInErrorCode.Exchange, "A sign-in names no issuer");
             var learned = new global::Xynolog.Types.SignIn
             {
-                Token = signIn.Access,
+                Token = signIn.Access.Value,
                 RefreshToken = signIn.Refresh,
                 ObtainedAt = store.Now(),
-                ExpiresAt = Expires(signIn.Access),
+                ExpiresAt = Expires(signIn.Access.Value),
                 Issuer = issuer,
-                Email = Tokens.TextClaim(signIn.Access, "email"),
+                Email = Tokens.TextClaim(signIn.Access.Value, "email"),
                 TokenEndpoint = signIn.TokenEndpoint,
                 RevocationEndpoint = signIn.RevocationEndpoint,
             };
@@ -115,7 +115,7 @@ public sealed partial class SignInStore
             {
                 var found = ReadSignIn(document[key]);
                 if (found is null) return false;
-                if (found.Token != read.Access || found.RefreshToken != read.Refresh) { given = found.Token; return false; }
+                if (found.Token != read.Access.Value || found.RefreshToken != read.Refresh) { given = found.Token; return false; }
                 var renewed = found with { Token = access, RefreshToken = refresh, ObtainedAt = store.Now(), ExpiresAt = Expires(access) };
                 document[key] = JsonSerializer.SerializeToNode(renewed);
                 given = access;

@@ -8,7 +8,7 @@ from xynolog.identifiers import ResourceId
 from xynolog.storage import MemoryStorage, StoragePersister
 from xynolog.testing import SharedStorage
 from xynolog.timing import MAX_STORED_BYTES_COUNT
-from xynolog.types import ResourceDescriptor
+from xynolog.types import AccessToken, HttpStatus, ResourceDescriptor
 
 KEY = "xynolog.cache.kb.resource"
 _JSON = TypeAdapter[JsonValue](JsonValue)
@@ -122,6 +122,19 @@ def test_an_entry_that_is_not_this_caches_shape_is_one_it_never_kept() -> None:
     ]
     storage.set(KEY, '{"version": 1, "entries": [' + ", ".join(entries) + "]}")
     assert persister(storage).load() == {RESOURCE: ResourceDescriptor.model_validate(descriptor(RESOURCE))}
+
+
+def test_a_kept_value_of_a_schema_that_holds_a_text_or_a_number_is_held_to_its_own_schema() -> None:
+    # What the types decode alone takes an empty token and a status below 100.
+    assert TypeAdapter(AccessToken).validate_python("") == ""
+    assert TypeAdapter(HttpStatus).validate_python(99) == 99
+    storage = MemoryStorage()
+    storage.set("held-token", '{"version": 1, "entries": [["good", "token", 5], ["empty", "", 5]]}')
+    storage.set("held-status", '{"version": 1, "entries": [["good", 404, 5], ["low", 99, 5]]}')
+    tokens = StoragePersister(storage, "held-token", key=str, value=AccessToken)
+    assert tokens.load() == {"good": "token"}, "an access token is at least one character"
+    statuses = StoragePersister(storage, "held-status", key=str, value=HttpStatus)
+    assert statuses.load() == {"good": 404}, "an HTTP status is at least 100"
 
 
 def test_a_value_that_is_no_shape_of_the_protocol_is_refused_as_the_persister_is_made() -> None:

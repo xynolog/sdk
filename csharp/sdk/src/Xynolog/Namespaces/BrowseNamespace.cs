@@ -53,7 +53,7 @@ public sealed class BrowseNamespace
     public async Task<string> ResourceContentAsync(ResourceId resourceId, CancellationToken cancellation = default)
     {
         var representation = await content.GetBinaryAsync(resourceId, cancellation).ConfigureAwait(Spawning.Captures);
-        return RepresentationText.Decode(representation.Data, representation.ContentType);
+        return RepresentationText.Decode(representation.Data.Value, representation.ContentType);
     }
 
     /// <summary>Fetches the resource with all of its annotations.</summary>
