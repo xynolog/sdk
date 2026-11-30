@@ -6,6 +6,7 @@ never answers with a value of its own making.
 
 import asyncio
 from collections.abc import Mapping
+from contextlib import aclosing
 from typing import final, override
 
 import pytest
@@ -514,9 +515,10 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
         not_yet = AnchoredTextAbsent(kind="not-yet")
         content.seed_anchored_text(RESOURCE, not_yet)
         assert await content.get_binary(RESOURCE) == page
-        async with await content.get_binary_stream(RESOURCE) as arriving:
-            assert arriving.content_type == "text/markdown"
-            assert [piece async for piece in arriving] == [b"# A page"]
+        streamed = await content.get_binary_stream(RESOURCE)
+        assert streamed.content_type == "text/markdown"
+        async with aclosing(streamed.stream) as pieces:
+            assert [piece async for piece in pieces] == [b"# A page"]
         assert await content.get_resource_graph(RESOURCE) is graph
         assert await content.get_annotations(RESOURCE) is annotations
         assert await content.get_anchored_text(RESOURCE) is not_yet

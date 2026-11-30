@@ -22,7 +22,7 @@ from xynolog.namespaces.live import LIMITS_HOLDERS, Live
 from xynolog.operations import BROWSE_ANNOTATION_HISTORY_REQUESTED, BROWSE_DIRECTORY_REQUESTED, BROWSE_KB_REQUESTED
 from xynolog.resources import decode_representation
 from xynolog.stored import WHOLE_KEY
-from xynolog.transport import ContentStream, ContentTransport, ResourceHold
+from xynolog.transport import ContentTransport, ResourceHold
 from xynolog.types import (
     AnchoredTextAnswer,
     AnchorRect,
@@ -50,6 +50,7 @@ from xynolog.types import (
     ListResourcesResponse,
     ResourceDescriptor,
     ResourceRepresentation,
+    ResourceRepresentationStream,
     TagSchema,
 )
 
@@ -250,7 +251,7 @@ class BrowseNamespace:
         """A resource's bytes, unchanged, with their media type."""
         return await self._content.get_binary(resource_id)
 
-    async def resource_representation_stream(self, resource_id: ResourceId) -> ContentStream:
+    async def resource_representation_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
         """The same, as a stream."""
         return await self._content.get_binary_stream(resource_id)
 

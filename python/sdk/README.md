@@ -1006,6 +1006,8 @@ back, and the transport itself asks the gateway what a gateway answers for
 itself.
 
 ```python
+from contextlib import aclosing
+
 from xynolog.http import HttpTransport
 from xynolog.identifiers import ResourceId
 from xynolog.types import PutBinaryRequest, UploadProgressFinished, UploadProgressProgress, UploadProgressStarted
@@ -1027,8 +1029,9 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
 
     stored = await transport.content.get_binary(created.resource_id)
     assert (stored.data, stored.content_type) == (page, "text/markdown")
-    async with await transport.content.get_binary_stream(created.resource_id) as arriving:
-        async for piece in arriving:
+    streamed = await transport.content.get_binary_stream(created.resource_id)
+    async with aclosing(streamed.stream) as pieces:  # however the read ends, the stream is closed
+        async for piece in pieces:
             print(len(piece))
 
     me = await transport.get_current_user()
@@ -1045,6 +1048,10 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
 - **What is read is what was stored**, byte for byte, with its media type. A
   time or a URI in an answer is the text the gateway sent, and a field it sent
   as null is `None`.
+- **A streamed read** is a `ResourceRepresentationStream`: its media type,
+  and its `stream`, a `ByteStream`, the bytes as they arrive, read once. Its
+  holder closes it, as `async with aclosing(streamed.stream)` does however the
+  read ends, and a read left early takes nothing more from the gateway.
 - **A resource's description and its anchored text are read here too**, by
   `get_resource_graph` and `get_anchored_text`, which are what
   `client.browse.resource_graph` and `client.browse.resource_anchored_text`

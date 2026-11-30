@@ -7,6 +7,7 @@ an upload does when it is read twice or abandoned.
 """
 
 import asyncio
+from contextlib import aclosing
 
 import httpx
 import pytest
@@ -265,7 +266,7 @@ def test_a_transport_over_its_caller_s_client_closed_under_an_upload_a_read_and_
                 uploading = asyncio.ensure_future(created())
                 asking = asyncio.ensure_future(transport.health_check())
                 # Begun, and not yet read.
-                stream = await soon(transport.content.get_binary_stream(RESOURCE))
+                streamed = await soon(transport.content.get_binary_stream(RESOURCE))
                 await soon(gateway.arrived("POST", "/resources"))
                 await soon(gateway.arrived("GET", "/api/health"))
             # Closed: nothing of the transport's is left on the wire, and each caller has its answer.
@@ -273,9 +274,9 @@ def test_a_transport_over_its_caller_s_client_closed_under_an_upload_a_read_and_
                 await soon(uploading)
             with pytest.raises(TransportError) as asked:
                 await soon(asking)
-            async with stream:
+            async with aclosing(streamed.stream) as pieces:
                 with pytest.raises(TransportError) as read:
-                    _ = [piece async for piece in stream]
+                    _ = [piece async for piece in pieces]
             return uploaded.value.code, asked.value.code, read.value.code, gateway.came_through(recording), http.is_closed
 
     # The client is its caller's: the transport ends what it began on it, and does not close it.
@@ -288,12 +289,13 @@ def test_a_read_gives_the_bytes_unchanged_whole_or_as_they_arrive_and_one_that_i
             gateway.stored[RESOURCE] = ("image/png", EVERY_BYTE)
             failures = transport.failures()
             whole = await transport.content.get_binary(RESOURCE)
-            async with await transport.content.get_binary_stream(RESOURCE) as stream:
-                arrived = b"".join([piece async for piece in stream])
+            streamed = await transport.content.get_binary_stream(RESOURCE)
+            async with aclosing(streamed.stream) as pieces:
+                arrived = b"".join([piece async for piece in pieces])
             with pytest.raises(TransportError) as missing:
                 await transport.content.get_binary(ResourceId("res-2"))
             await transport.close()
-            return whole.data, whole.content_type, arrived, stream.content_type, missing.value, [error async for error in failures]
+            return whole.data, whole.content_type, arrived, streamed.content_type, missing.value, [error async for error in failures]
 
     whole, whole_type, arrived, arrived_type, missing, reported = run(scenario())
     assert whole == arrived == EVERY_BYTE
@@ -309,11 +311,13 @@ def test_a_read_whose_bytes_stop_coming_fails_as_unavailable_and_one_left_early_
             gateway.stored[RESOURCE] = ("text/plain", EVERY_BYTE)
             with pytest.raises(TransportError) as whole:
                 await transport.content.get_binary(RESOURCE)
-            async with await transport.content.get_binary_stream(RESOURCE) as stream:
+            streamed = await transport.content.get_binary_stream(RESOURCE)
+            async with aclosing(streamed.stream) as pieces:
                 with pytest.raises(TransportError) as arriving:
-                    _ = [piece async for piece in stream]
-            async with await transport.content.get_binary_stream(RESOURCE) as left:
-                first = await anext(aiter(left))
+                    _ = [piece async for piece in pieces]
+            left = await transport.content.get_binary_stream(RESOURCE)
+            async with aclosing(left.stream) as pieces:
+                first = await anext(pieces)
             return [whole.value.code, arriving.value.code], len(first)
 
     codes, first = run(scenario())

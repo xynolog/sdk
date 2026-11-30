@@ -90,9 +90,16 @@ the coming release's, and gathers its changes as they land.
   Each is a frozen `WireModel` that states its `kind`, and `JobEvent` reads
   and writes the same JSON as in every SDK. `xynolog.namespaces.follow`
   exports `Delegation` and `follow` alone.
-- `ByteStream` and `ResourceRepresentationStream` are generated from
-  Protocol's `client/types` in `xynolog.types`: a read-once stream is an
-  `AsyncGenerator[bytes]`, which its holder closes.
+- **Breaking:** `get_binary_stream` and `browse.resource_representation_stream`
+  return `xynolog.types.ResourceRepresentationStream`, generated from
+  Protocol's `client/types/ResourceRepresentationStream.json` as every SDK's
+  content method returns it, where they returned `xynolog.transport`'s
+  `ContentStream`, which is gone. Its `stream` is a `ByteStream`, an
+  `AsyncGenerator[bytes]`, read once, and its `content_type` the media type.
+  The record is no context manager: its holder closes the stream, as
+  `streamed = await transport.content.get_binary_stream(r)` and then
+  `async with aclosing(streamed.stream) as pieces:` do, where
+  `async with await transport.content.get_binary_stream(r) as stream:` did.
 - The two client types' census is gone.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `xynolog.types.SearchState`, which `xynolog.state` exports;
