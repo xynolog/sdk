@@ -11,7 +11,7 @@ internal static class KeptRenewal
     {
         var read = await kept.HeldAsync(cancellation).ConfigureAwait(Spawning.Captures);
         if (read is null) return null;
-        if (read.Access != holding && !Tokens.IsTokenExpired(read.Access, clock.GetUtcNow().ToUnixTimeMilliseconds() / 1000d)) return read.Access;
+        if (read.Access.Value != holding && !Tokens.IsTokenExpired(read.Access.Value, clock.GetUtcNow().ToUnixTimeMilliseconds() / 1000d)) return read.Access.Value;
         var issued = await grant(read, cancellation).ConfigureAwait(Spawning.Captures);
         return await kept.RenewedAsync(read, issued.Access, issued.Refresh, cancellation).ConfigureAwait(Spawning.Captures);
     }

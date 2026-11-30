@@ -7,7 +7,7 @@ module Xynolog.Internal.Generated.OptionDefaults (browseFilesDirPath, browseFile
 import Data.Text (Text)
 import Xynolog.Types (BrowseDirectoryRequestSort (..), HttpEndpoint (..), HttpEndpointKind (..), HttpEndpointProtocol (..), KbEndpoint (..), KbTarget (..))
 
--- | The directory listed: the knowledge base's root.
+-- | The directory listed: the knowledge base\'s root.
 browseFilesDirPath :: Text
 browseFilesDirPath = "."
 
@@ -23,7 +23,7 @@ gatherResourceDepth = 2
 gatherResourceMaxResources :: Integer
 gatherResourceMaxResources = 10
 
--- | Whether the context carries the resources' text.
+-- | Whether the context carries the resources\' text.
 gatherResourceIncludeContent :: Bool
 gatherResourceIncludeContent = True
 
@@ -39,6 +39,6 @@ matchSearchLimit = 10
 keptSignInSessionFromKeptValidate :: Bool
 keptSignInSessionFromKeptValidate = True
 
--- | The knowledge base a test session is with: test-kb, at http://localhost:4000.
+-- | The knowledge base a test session is with: test-kb, at http:\/\/localhost:4000.
 testingCreateTestSessionKb :: KbTarget
 testingCreateTestSessionKb = KbTarget {kbTargetId = "test-kb", kbTargetLabel = "Test KB", kbTargetEndpoint = KbEndpointHttpEndpoint (HttpEndpoint {httpEndpointKind = HttpEndpointKindHttp, httpEndpointHost = "localhost", httpEndpointPort = 4000, httpEndpointProtocol = HttpEndpointProtocolHttp})}

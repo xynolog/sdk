@@ -52,7 +52,7 @@ public sealed partial class TransportTests
                 case "resourceRepresentation":
                     var bytes = await client.Browse.ResourceRepresentationAsync(resource, deadline.Token);
                     Assert.StartsWith("text/plain", bytes.ContentType);
-                    Assert.Equal("hello", Encoding.UTF8.GetString(bytes.Data));
+                    Assert.Equal("hello", Encoding.UTF8.GetString(bytes.Data.Value));
                     break;
                 case "resourceRepresentationStream":
                     var streamed = await client.Browse.ResourceRepresentationStreamAsync(resource, deadline.Token);

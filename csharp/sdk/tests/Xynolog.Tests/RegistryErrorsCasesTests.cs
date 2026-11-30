@@ -198,7 +198,7 @@ public sealed partial class TransportTests
         RegistryStorage.SaveKnowledgeBases(store, [kb]);
         var signIn = new MemorySignIn(RegistryTokens() with
         {
-            Access = TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 3600 }),
+            Access = new AccessToken(TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 3600 })),
             PersonKey = RegistryStorage.PersonKey(UserId.Parse(kb.Did + ":users:alice")),
         });
         using var server = new Handler();
@@ -271,7 +271,7 @@ public sealed partial class TransportTests
                 name = (string?)null,
                 image = (string?)null,
             }));
-            var kept = new KeptSession(new MemorySignIn(RegistryTokens() with { Access = access }), new TransportTiming(), renew,
+            var kept = new KeptSession(new MemorySignIn(RegistryTokens() with { Access = new AccessToken(access) }), new TransportTiming(), renew,
                 (_, _) => Task.FromResult(user), clock, new ZeroRandom(), options.Signals.NotifySessionEnded);
             await kept.ReadyAsync(cancellation);
             var server = new Handler();

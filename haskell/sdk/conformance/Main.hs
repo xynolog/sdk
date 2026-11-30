@@ -43,7 +43,6 @@ import Xynolog.Bus qualified as Bus
 import Xynolog.Channels
 import Xynolog.Claims (jobClaimChannels, jobCommitChannels)
 import Xynolog.Content qualified as Content
-import Xynolog.Delegation (UploadEvent (..))
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Gateway qualified as Gateway
 import Xynolog.Http qualified as Http
@@ -187,10 +186,10 @@ upload driver identifier progress sourceOf args = do
       formValue key value = if key `elem` ["entityTypes", "isDraft"] then String (decodeUtf8 (Lazy.toStrict (encode value))) else value
   metadata <- decode (Object (KM.mapWithKey formValue fields))
   -- The driver protocol reports the bytes sent: the upload's start and its end are its answer's.
-  let notice (UploadProgress sent total) =
+  let notice (UploadProgressProgress sent) =
         when progress
           $ say driver
-          $ ConformanceDriverLineProgress (MkConformanceDriverLineProgress (ConformanceDriverLineProgressProgress {conformanceDriverLineProgressProgressBytesUploaded = sent, conformanceDriverLineProgressProgressTotalBytes = total, conformanceDriverLineProgressProgressUpload = identifier}))
+          $ ConformanceDriverLineProgress (MkConformanceDriverLineProgress (ConformanceDriverLineProgressProgress {conformanceDriverLineProgressProgressBytesUploaded = uploadProgressProgressBytesUploaded sent, conformanceDriverLineProgressProgressTotalBytes = uploadProgressProgressTotalBytes sent, conformanceDriverLineProgressProgressUpload = identifier}))
       notice _ = pure ()
   created <- Content.putBinary (Http.content http) Nothing metadata (sourceOf bytes) notice
   pure (toJSON created)

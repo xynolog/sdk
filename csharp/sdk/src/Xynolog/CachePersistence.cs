@@ -396,16 +396,16 @@ internal sealed class LiveCacheStorage(CachePersistence persistence, TimeProvide
             pendingPlaces.Clear();
     }
 
-    /// <summary>The places kept for <paramref name="named"/>: each pair the schema LastEventIds holds, and none of
+    /// <summary>The places kept for <paramref name="named"/>: each pair <see cref="LastEventIds"/> holds, and none of
     /// what is no object.</summary>
     private Dictionary<ResourceId, string> ReadPlaces(string named)
     {
         var places = new Dictionary<ResourceId, string>();
         if (Parse(Get(RegistryStorage.LastEventIdKey(persistence.KbId, named))) is not { ValueKind: JsonValueKind.Object } read) return places;
         foreach (var place in read.EnumerateObject())
-            if (Required.FaultOf("LastEventIds", JsonSerializer.SerializeToElement(new Dictionary<string, JsonElement> { [place.Name] = place.Value }), out var pair) is null)
-                foreach (var (scope, id) in pair.Deserialize<Dictionary<ResourceId, string>>() ?? throw new JsonException("LastEventIds is null."))
-                    places[scope] = id;
+            if (Required.TryRead<LastEventIds>(JsonSerializer.SerializeToElement(new Dictionary<string, JsonElement> { [place.Name] = place.Value }), out var pair, out _))
+                foreach (var (scope, id) in pair.Value)
+                    places[scope] = id.Value;
         return places;
     }
 

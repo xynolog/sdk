@@ -9,5 +9,5 @@ public sealed record ErrorsCodesTransportCodesItemStatusFrom
 {
     [global::Xynolog.Serialization.Wire("code")] public required string Code { get; init; }
     [global::Xynolog.Serialization.Wire("docs")] public required string Docs { get; init; }
-    [global::Xynolog.Serialization.Wire("statusFrom")] public required long StatusFrom { get; init; }
+    [global::Xynolog.Serialization.Wire("statusFrom")] public required global::Xynolog.Types.HttpStatus StatusFrom { get; init; }
 }

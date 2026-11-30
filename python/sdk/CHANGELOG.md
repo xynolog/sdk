@@ -84,6 +84,9 @@ the coming release's, and gathers its changes as they land.
 - An emit the gateway does not answer in time says how long it waited in
   milliseconds, as `client/timing.json`'s `emitTimeoutMs` states it ("got no
   answer within 30000ms", where it said "30s").
+- A test checks that a kept access token or HTTP status is held to its own
+  schema: an empty token, or a status below 100, is an entry the cache never
+  kept.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails

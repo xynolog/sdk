@@ -632,6 +632,11 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
           Absent
             "Its HTTP transport is in the SDK's own module, and reads its \
              answers by the table there." );
+        ( Ocaml,
+          Absent
+            "OCaml's fault is the generated Fault.t, a module of its own that \
+             every reader of a schema shares; Refusals.of_error reads one and \
+             Refusals.said says it." );
         (Swift, Absent "Its HTTP transport is in the SDK's own package.");
       ] );
     ( Worker_member ("claims", "next"),

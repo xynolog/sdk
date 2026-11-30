@@ -17,7 +17,7 @@ import Xynolog.Internal.Generated.Models.TagSchema (TagSchema)
 
 data Query = Resource | Annotations | Annotation | Events | ReferencedBy | Resources | MatchedResources | EntityTypes | TagSchemas | Engines deriving (Eq, Ord, Show, Enum, Bounded)
 
--- | The type of the value each live query's cache holds for a key: the table's `value`, a component or a member
+-- | The type of the value each live query\'s cache holds for a key: the table\'s \`value\`, a component or a member
 -- within one.
 type ResourceValue = ResourceDescriptor
 

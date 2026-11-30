@@ -137,9 +137,9 @@ public static partial class RegistryStorage
             storage.Update(SessionKey(kbId), value =>
             {
                 if (Read<StoredSession>(value) is not { } stored) return value;
-                if (stored.Access != read.Access || stored.Refresh != read.Refresh) { adopted = stored.Access; return value; }
+                if (stored.Access != read.Access || stored.Refresh != read.Refresh) { adopted = stored.Access.Value; return value; }
                 adopted = access;
-                return Write(stored with { Access = access, Refresh = refresh });
+                return Write(stored with { Access = new AccessToken(access), Refresh = refresh });
             });
             return Task.FromResult(adopted);
         }
@@ -150,7 +150,7 @@ public static partial class RegistryStorage
             var recorded = false;
             storage.Update(SessionKey(kbId), value =>
             {
-                if (Read<StoredSession>(value) is not { } stored || stored.Access != access) return value;
+                if (Read<StoredSession>(value) is not { } stored || stored.Access.Value != access) return value;
                 if (stored.PersonKey is { } named) { recorded = named == personKey; return value; }
                 recorded = true;
                 return Write(stored with { PersonKey = personKey });

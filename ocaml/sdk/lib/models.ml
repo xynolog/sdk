@@ -12,6 +12,7 @@ let decode name = Schema_codec.decode (Schema_shape.reference name)
 let read name = Schema_codec.read (Schema_shape.reference name)
 let encode value = Yojson.Raw.to_string value
 let json value = value
+let name name = name
 let about_params = "AboutParams"
 let about_result = "AboutResult"
 let access_token = "AccessToken"

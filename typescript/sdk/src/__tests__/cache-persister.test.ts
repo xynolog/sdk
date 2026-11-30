@@ -17,9 +17,17 @@ import type { SessionStorage } from '../session/session-storage';
 import { personKey } from '../session/storage';
 import { TestStorage } from '../session/__tests__/test-storage-helpers';
 import { createTestClient, inMemoryContent } from '../testing';
-import { isObject, isString, resourceId, type components } from '@xynolog/core';
+import {
+  faultOf,
+  isObject,
+  isString,
+  resourceId,
+  type AccessToken,
+  type components,
+} from '@xynolog/core';
 
 type GetAnnotationsResponse = components['schemas']['GetAnnotationsResponse'];
+type HttpStatus = components['schemas']['HttpStatus'];
 
 const KEY = 'xynolog.cache.kb-1.resource';
 
@@ -69,6 +77,40 @@ describe('sessionStoragePersister (B17)', () => {
     expect(loaded).not.toBeNull();
     expect(loaded!.get('r1')).toEqual({ name: 'One' });
     expect(loaded!.get('r2')).toEqual({ name: 'Two' });
+  });
+
+  it('holds a kept value of a schema that holds a text or a number to its own schema', () => {
+    // A guard of the kind alone takes an empty token and a status below 100.
+    expect(isString('')).toBe(true);
+    expect(Number.isInteger(99)).toBe(true);
+    storage.set(
+      'held-token',
+      '{"version": 1, "entries": [["good", "token", 5], ["empty", "", 5]]}',
+    );
+    storage.set(
+      'held-status',
+      '{"version": 1, "entries": [["good", 404, 5], ["low", 99, 5]]}',
+    );
+    const tokens = sessionStoragePersister({
+      storage,
+      storageKey: 'held-token',
+      decode: {
+        key: isString,
+        value: (json): json is AccessToken =>
+          faultOf('AccessToken', json) === undefined,
+      },
+    });
+    expect(tokens.load()).toEqual(new Map([['good', 'token']]));
+    const statuses = sessionStoragePersister({
+      storage,
+      storageKey: 'held-status',
+      decode: {
+        key: isString,
+        value: (json): json is HttpStatus =>
+          faultOf('HttpStatus', json) === undefined,
+      },
+    });
+    expect(statuses.load()).toEqual(new Map([['good', 404]]));
   });
 
   it('reads as empty on parse garbage — never throws', () => {

@@ -32,10 +32,12 @@ let closed_empty_named (form : T.form) =
    [@context] is, as a map of whatever members it is given, where [Typing]
    has it hold none. *)
 
-(* Go, Rust and Kotlin declare a schema whose value is a text, a number, a
-   list or a map, and is JSON, as a type of its own ([AccessToken],
-   [LastEventIds]), where [Typing] has it an alias: each SDK's Required walk
-   holds a value of a named type to that type's schema. *)
+(* Go, Rust, Kotlin, Swift, Haskell and C# declare a schema whose value is
+   a text, a number, a list or a map, and is JSON, as a type of its own
+   ([AccessToken], [LastEventIds]), where [Typing] has it an alias: each
+   SDK's Required walk holds a value of a named type to that type's schema.
+   Python, TypeScript and OCaml keep the alias, and hold a value to its
+   schema by the alias's name. *)
 
 (* Go and Python hold a member that may be left out and one that may be
    null alike (a pointer, [T | None]), where [Typing] has them apart
@@ -57,6 +59,10 @@ let haskell_enumeration (s : Schema.schema) = Option.is_some s.enum
    union's constructor for it is the union's name and the member's variant,
    which is the type's name, and Haskell's constructors share one namespace,
    where [Typing] has a type constructed by its name. *)
+
+(* Haskell holds a type parameter of a generic union its tag tells apart
+   unbounded ([JobEvent]'s [c]), where [Typing] bounds it by a schema
+   ([JobCompleteCommand]): Haskell bounds no type by a schema. *)
 
 (* Haskell holds a schema in place that states one [allOf] as that [allOf]'s
    schema, dropping what it states beside it ([KnowledgeIndex]'s

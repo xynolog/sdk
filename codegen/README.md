@@ -157,7 +157,9 @@ writes:
   lower-case letters stated once, with a native and an English name.
 - `job-storage`: the stream, subjects, consumer and bucket jobs are kept in,
   from `jobs/storage.json`, with the `JobType` enum and the motivations
-  `MarkJobParams` is told apart by, for the TypeScript SDK.
+  `MarkJobParams` is told apart by, for the TypeScript SDK; and each job
+  type's params schema, from `JobCreateCommand`'s branches, for the Haskell
+  SDK's worker.
 - `limits`: each gateway operation's `x-xynolog-limits` and each component
   property's `maxItems`, from `openapi.json`, for the TypeScript SDK.
 - `client-assertion`: the type and lifetime of the assertion a service
@@ -182,16 +184,10 @@ writes:
   moves to, from `client/connection-states.json`, over each SDK's generated
   `ConnectionState`, for the Go, Python, Rust, TypeScript, Kotlin and Swift
   SDKs; the `haskell-sdk` group writes Haskell's from the same table.
-- `client-types`: the shapes an SDK hands its callers that no wire message
-  carries, from `client/types`, and the form a service account posts with a
-  client secret, from `session/ClientSecretForm.json`, for the Haskell SDK:
-  the reconciled span's and the sign-in's types as the `haskell-sdk` group
-  reads them, the pending annotation's and the search state's records, the
-  events a delegation and an upload report, and the secret proof. A type is
-  words, an object's members (with those of each type it is all of) or a
-  union told apart by one member, and a member is a scalar, a word of an
-  enum, another schema, an open list or an object stated in place; anything
-  else is refused. The secret proof's grant is the client assertion's.
+- `client-types`: the form a service account posts with a client secret,
+  from `session/ClientSecretForm.json`, as the Haskell SDK's secret proof,
+  its grant the client assertion's. The types an SDK hands its callers from
+  `client/types` are the `haskell-sdk` group's models, as every other SDK's.
 - `testing`: the testing kit's facts, from `client/testing.json`, for the
   Haskell and OCaml SDKs: the faults, the bounds they and a schedule are
   drawn in, the slack, the delivery steps and, for Haskell, the kit's

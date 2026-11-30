@@ -4,7 +4,7 @@ val make :
   timing:Client_timing.client ->
   sw:Eio.Switch.t ->
   clock:Clock.t ->
-  load:(string -> (Yojson.Safe.t, Error_codes.Request_failure_code.t) result) ->
+  load:(string -> (Yojson.Safe.t, Request_failure.t) result) ->
   ?restore:(string -> Yojson.Safe.t option) ->
   ?save:((string * Yojson.Safe.t option) list -> unit) ->
   unit ->
@@ -18,15 +18,13 @@ val observe :
   unit ->
   unit
 
-val fetch :
-  t -> string -> (Yojson.Safe.t, Error_codes.Request_failure_code.t) result
-
+val fetch : t -> string -> (Yojson.Safe.t, Request_failure.t) result
 val get : t -> string -> Yojson.Safe.t option
 val known : t -> string -> bool
 val keys : t -> string list
 val invalidate : t -> string -> unit
 val invalidate_all : t -> unit
-val remove : t -> string -> Error_codes.Request_failure_code.t -> unit
+val remove : t -> string -> Request_failure.t -> unit
 val set : t -> string -> Yojson.Safe.t -> unit
 val patch : t -> string -> (Yojson.Safe.t -> Yojson.Safe.t) -> unit
 val persistence_pending : t -> bool

@@ -32,9 +32,10 @@ let accessor ~copied (f : R.field) =
     (R.fn_ ~doc:f.doc ~vis:R.Pub ~params:[ R.Self_ref ] ~ret f.name
        [ R.Tail value ])
 
-let file spec (records : Table.t list) =
+(* [shapes]: the names of the schemas the Required table holds a value to. *)
+let file spec ~shapes (records : Table.t list) =
   let impls (t : Table.t) =
-    let fields, copied = Rust_types.fields spec t.record in
+    let fields, copied = Rust_types.fields spec ~held:shapes t.record in
     List.concat_map
       (fun (generics, for_) ->
         [
