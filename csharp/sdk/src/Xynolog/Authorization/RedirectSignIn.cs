@@ -109,7 +109,7 @@ public static partial class RedirectSignIn
             throw Refused(SignInErrorCode.Exchange, "The issuer did not return both tokens.", answer.Status);
         return (record, new StoredSession
         {
-            Access = access,
+            Access = new AccessToken(access),
             Refresh = refresh,
             ClientId = SignInPolicy.BrowserClientId,
             TokenEndpoint = record.Issuer.Token,

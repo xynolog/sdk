@@ -58,6 +58,19 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a component schema whose value is a text, a number, bytes,
+  a list or a map is a record of its own in `Xynolog.Types`, no longer the
+  `string`, `long`, `byte[]`, `IReadOnlyList` or `IReadOnlyDictionary` it
+  holds: `AccessToken`, `Binary`, `ContentFormat`, `CursorsPath`,
+  `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`,
+  `LastEventIds`, `PersistedEventId`, `ReplyEventId` and `RunInstance`. Each
+  holds its value as `Value` (`new AccessToken(text)`, `token.Value`), is
+  written and read as that value, and is validated against its schema as it
+  is read. A kept value of one is held to that schema, where a `string` or a
+  `long` is held only as its kind: an empty `AccessToken`, or an `HttpStatus`
+  below 100, is an entry the cache never kept. A model's member of one is of
+  its type: `StoredSession.Access` is an `AccessToken`,
+  `ResourceRepresentation.Data` a `Binary`, and so on.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails

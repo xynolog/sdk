@@ -11,7 +11,7 @@ public sealed record ServiceRunParams
     [global::Xynolog.Serialization.Wire("target")] public required global::Xynolog.Types.LocalTarget Target { get; init; }
     [global::Xynolog.Serialization.Wire("runtime")] public global::Xynolog.Types.Runtime? Runtime { get; init; }
     [global::Xynolog.Serialization.Wire("service")] public required global::Xynolog.Types.RunService Service { get; init; }
-    [global::Xynolog.Serialization.Wire("instance")] public required string Instance { get; init; }
+    [global::Xynolog.Serialization.Wire("instance")] public required global::Xynolog.Types.RunInstance Instance { get; init; }
     [global::Xynolog.Serialization.Wire("document")] public string? Document { get; init; }
     [global::Xynolog.Serialization.Wire("args")] public global::System.Collections.Generic.IReadOnlyList<string>? Args { get; init; }
     [global::Xynolog.Serialization.Wire("environment")] public required global::System.Collections.Generic.IReadOnlyDictionary<string, string> Environment { get; init; }

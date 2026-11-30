@@ -71,6 +71,35 @@ let cases =
         has code "type Status int";
         has code "type Names []string";
         lacks code "Token = string");
+    case "a schema that holds a value of another type and keys a map is refused"
+      (refused "Key holds a value of another type, and keys a map" (fun () ->
+           generated
+             [
+               ("Key", {|{"type": "string", "minLength": 1}|});
+               ( "Where",
+                 {|{"type": "object", "propertyNames": {"$ref": "Key.json"}, "additionalProperties": {"type": "integer"}}|}
+               );
+             ]
+             "Where"));
+    case
+      "each type of its own that holds a value of another is named, for the \
+       Required table to hold" (fun () ->
+        let { G.holders; _ } =
+          G.generate
+            (Typing.make
+               (definitions
+                  [
+                    ( "Holder",
+                      {|{"type": "object", "required": ["token", "ids"], "properties": {"token": {"$ref": "Token.json"}, "ids": {"$ref": "Ids.json"}}}|}
+                    );
+                    ("Token", {|{"type": "string", "minLength": 1}|});
+                    ( "Ids",
+                      {|{"type": "object", "additionalProperties": {"type": "string"}}|}
+                    );
+                  ])
+               ~roots:[ "Holder" ] ~identifiers:[] ~value_docs:[])
+        in
+        Alcotest.(check (list string)) "holders" [ "Ids"; "Token" ] holders);
     case "a kind of id is named, and not written" (fun () ->
         lacks
           (generated ~identifiers:[ "ThingId" ] holder "Holder")

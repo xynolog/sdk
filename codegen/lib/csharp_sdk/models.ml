@@ -1,9 +1,12 @@
 (* The C# SDK's models, in Xynolog.Types, of Protocol's schemas as [Typing]
    reads them: a record of its properties per object, an enum per string
    enumeration, a closed record of a case per member per union, each with
-   the converter System.Text.Json reads and writes it with; a schema of
-   plain text is a string, a kind of id is Xynolog.Identifiers', and a code
-   of several vocabularies is Xynolog.Errors' (csharp_sdk.ml). What a
+   the converter System.Text.Json reads and writes it with; a schema whose
+   value is a text, a number, a boolean, bytes, a list or a map, and is
+   JSON, is a record that holds that value, read and written as it, so a
+   value of it is held to its own schema; a kind of id is
+   Xynolog.Identifiers', and a code of several vocabularies is
+   Xynolog.Errors' (csharp_sdk.ml). What a
    schema states in place is a model of its own, named as [Typing] names it.
    Every schema the models are made from, those made in place too, is what
    the SDK validates a value against (WireSchemas), read at the place
@@ -202,16 +205,30 @@ let rec named state name =
 and declare_named state name =
   let d = state.find name in
   let wired = wire state ~in_place:false name (T.Named name) in
+  (* A schema whose value is a value of another type is a model of its own
+     that holds it, so a value of it is held to its own schema. *)
+  let holding held =
+    if List.mem name (T.keys state.typings) then
+      refuse "%s holds a value of another type, and keys a map" name;
+    if not (Hashtbl.mem state.written name) then (
+      Hashtbl.replace state.written name [];
+      Hashtbl.replace state.written name (holder name (held ())));
+    C.T (types ^ name)
+  in
   match d.form with
   | T.Identifier _ -> C.T ("global::Xynolog.Identifiers." ^ name)
-  (* C# has no alias a library exports: a map or a list of its own is the
-     map or the list. *)
-  | T.Alias (T.List (Some items)) ->
-      generic "IReadOnlyList"
-        [ type_of state name "Item" (items, items_of (validated state name)) ]
-  | T.Map { key; value } ->
-      map_of state name "" key value (validated state name)
+  | T.Alias (T.List (Some items)) when wired ->
+      holding (fun () ->
+          generic "IReadOnlyList"
+            [
+              type_of state name "Item" (items, items_of (validated state name));
+            ])
+  | T.Map { key; value } when wired ->
+      holding (fun () -> map_of state name "" key value (validated state name))
   | form when Option.is_some (several_vocabularies form) -> several_code name
+  | T.Alias (T.Scalar (T.Text _ | T.Integer _ | T.Number | T.Boolean))
+    when wired ->
+      holding (fun () -> Option.get (plain state d.form))
   | form -> (
       match plain state form with
       | Some type_ -> type_
@@ -223,6 +240,24 @@ and declare_named state name =
                    declare state name ~wired ~parameters:d.parameters form
                      d.composition (validated state name))));
           C.T (types ^ name))
+
+(* A model that holds a value of [held], read and written as that value by
+   the hand-written converter. *)
+and holder name held =
+  [
+    C.Type
+      {
+        attributes =
+          [ { name = "global::Xynolog.Serialization.WireValue"; args = [] } ];
+        modifiers = [ C.Public; C.Sealed ];
+        kind = C.Record;
+        name;
+        generics = [];
+        params = Some [ { by = `Value; type_ = held; name = "Value" } ];
+        base = None;
+        body = None;
+      };
+  ]
 
 (* A dictionary of [owner]'s [property], each of its keys a [key] (text,
    where it says none), of what [value] admits. *)

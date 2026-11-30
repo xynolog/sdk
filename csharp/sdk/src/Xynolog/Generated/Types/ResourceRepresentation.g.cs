@@ -7,6 +7,6 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record ResourceRepresentation
 {
-    [global::Xynolog.Serialization.Wire("data")] public required byte[] Data { get; init; }
+    [global::Xynolog.Serialization.Wire("data")] public required global::Xynolog.Types.Binary Data { get; init; }
     [global::Xynolog.Serialization.Wire("contentType")] public required string ContentType { get; init; }
 }

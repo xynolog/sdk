@@ -112,6 +112,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A test checks that a kept access token or HTTP status is held to its own
+  schema: an empty token, or a status below 100, is an entry the cache never
+  kept.
 - Protocol is pinned at protocol#134:
   - `Error_codes.Request_failure_code` (a `Bus_request.t` or a `Transport.t`)
     is why a request failed, and `Error_codes.Delegation_failure_code` (one
