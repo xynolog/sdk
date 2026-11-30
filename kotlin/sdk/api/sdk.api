@@ -1702,28 +1702,6 @@ public abstract interface class xynolog/transport/ContentTransport : java/lang/A
 	public abstract fun putBinary (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
 }
 
-public final class xynolog/transport/Delivered : xynolog/transport/Heard {
-	public synthetic fun <init> (Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/TraceCarrier;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/Object;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3-3LCPUrU ()Ljava/lang/String;
-	public final fun component4-KuqBCL0 ()Ljava/lang/String;
-	public final fun component5 ()Lxynolog/types/TraceCarrier;
-	public final fun copy-Ho5u24c (Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/TraceCarrier;)Lxynolog/transport/Delivered;
-	public static synthetic fun copy-Ho5u24c$default (Lxynolog/transport/Delivered;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/TraceCarrier;ILjava/lang/Object;)Lxynolog/transport/Delivered;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCorrelationId ()Ljava/lang/String;
-	public final fun getPayload ()Ljava/lang/Object;
-	public final fun getScope ()Lxynolog/identifiers/ResourceId;
-	public final fun getScope-3LCPUrU ()Ljava/lang/String;
-	public fun getStatus ()Ljava/lang/String;
-	public final fun getTrace ()Lxynolog/types/TraceCarrier;
-	public final fun getUserId ()Lxynolog/identifiers/UserId;
-	public final fun getUserId-KuqBCL0 ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class xynolog/transport/Events : java/lang/AutoCloseable, kotlinx/coroutines/flow/Flow {
 	public final fun asPublisher ()Ljava/util/concurrent/Flow$Publisher;
 	public fun close ()V
@@ -1771,6 +1749,18 @@ public abstract interface class xynolog/transport/GatewayOperations {
 
 public abstract interface class xynolog/transport/Heard {
 	public abstract fun getStatus ()Ljava/lang/String;
+}
+
+public final class xynolog/transport/Heard$Delivered : xynolog/transport/Heard {
+	public fun <init> (Lxynolog/types/Delivered;)V
+	public final fun component1 ()Lxynolog/types/Delivered;
+	public final fun copy (Lxynolog/types/Delivered;)Lxynolog/transport/Heard$Delivered;
+	public static synthetic fun copy$default (Lxynolog/transport/Heard$Delivered;Lxynolog/types/Delivered;ILjava/lang/Object;)Lxynolog/transport/Heard$Delivered;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrame ()Lxynolog/types/Delivered;
+	public fun getStatus ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class xynolog/transport/PendingReply : java/lang/AutoCloseable {

@@ -152,6 +152,7 @@
     "generated/Xynolog/Internal/Generated/Models/CreateFromTokenOptions.hs": "1b3b896db638021f6f00f85d38f8c6ee33938280d7d720ac4977dcef72511326",
     "generated/Xynolog/Internal/Generated/Models/CreateResourceResponse.hs": "50e4e250449b8ebb33d4b2bf67693fe75360b2b652002b233bb574358e5ec5be",
     "generated/Xynolog/Internal/Generated/Models/CursorsPath.hs": "c6c33600ce6bd386d9c7059f60c7e09dcf596ddfbe361b2a86259b3cb4c879cb",
+    "generated/Xynolog/Internal/Generated/Models/Delivered.hs": "04413d5cf898324a5df8775b0b26e3820f17e0202ebcdba9cefef2f53d84c237",
     "generated/Xynolog/Internal/Generated/Models/DeviceCode.hs": "6b50cd9c9065965ac857677dbbb0d02003394c0a9a67a188d937ad9a601b740b",
     "generated/Xynolog/Internal/Generated/Models/DirEntry.hs": "6c10f561b3d396796c6064d0a9658e3012fa6424bba39aac0fd10eb5fe745ae7",
     "generated/Xynolog/Internal/Generated/Models/DirectoryEntry.hs": "63a4e404c6f0e4e8bb596fcaa7cb22c8bb1c94ff7bbc0e4d1b708d3939dfa379",
@@ -585,8 +586,8 @@
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "7eb92aeff0b101e76be356133a496b11fe6e8a238e3b9d662b574093de4151a9",
     "generated/Xynolog/Internal/Generated/PendingAnnotation.hs": "92d649918dbb3c601b8ecb95ad0f690d1d19f8bebb505734c6730bbdef89e830",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
-    "generated/Xynolog/Internal/Generated/Required.hs": "7a412aa31abe4ab228fe3e5fa10967f859e6a51e220ca695e33c85fd0e891031",
-    "generated/Xynolog/Internal/Generated/Schemas.hs": "1bb36d0b56a9e6bfc5dff505362f0b1c4f3a4d3762948a35c4b8ccc98382cc96",
+    "generated/Xynolog/Internal/Generated/Required.hs": "d50692505144d4e97692067533646aa64e02f008708cf8cd1e6d51a1858a91cf",
+    "generated/Xynolog/Internal/Generated/Schemas.hs": "b36e2c6bfb7197f0660025a034b38ba2c5563171dac25e12b48aadf1ef711a3a",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "86e44db90b1ac4a3713f4794f4f1f2f32bdf7eeeb7ad24e12046c050f8acadaf",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "cf9e2aab7df377a0e6d4a343b63cc23a7171a48325bb04b1d68df86c75766a26",
@@ -605,7 +606,7 @@
     "internal/Xynolog/Internal/Annotations/Spans.hs": "554d49dbde1e6be8b8556a021e528562d7017e28066e939ffa16b99122417bc6",
     "internal/Xynolog/Internal/Broadcast.hs": "336246ac6d68e996f3a618dc295e2ca88445c7c04c6aa189b8271a763bc19ee8",
     "internal/Xynolog/Internal/Browse.hs": "681525298fc92c2391e184bc709465209170538253c2530cabc1a6625e3105d7",
-    "internal/Xynolog/Internal/Bus.hs": "2191c5574a9996cf00a4fc4ad53b7db4086e7586e4aa62186058766998fbcd04",
+    "internal/Xynolog/Internal/Bus.hs": "313270bbd10fc6a4c7226fe7c37b022b76a3c5fc4fce4a26069a08b121f4b586",
     "internal/Xynolog/Internal/BusLog.hs": "0ad7baef1b416579ad51a626ce85cbdbc9989418bb74303207b1419833bba32e",
     "internal/Xynolog/Internal/Cache.hs": "f9eb43602f5f0e44ab7879412e41d0012fb170cbb17e0c58f64495b6652120b3",
     "internal/Xynolog/Internal/CacheDocument.hs": "2fc480b4263d4ee660ab958b7b3579c3aaef9cd6c905e83b28749d77dac1f807",
@@ -719,7 +720,7 @@
     "src/Xynolog/Tokens.hs": "42a2095c01a0a4a2d7d9a4f0f25e5fa3b34d987e3268f53774b290d46b09aabe",
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
-    "src/Xynolog/Types.hs": "10aeb2acb74784f33a1a53ec5ebc55ace1fe520280a88a0086f95d39cd91c9f8",
+    "src/Xynolog/Types.hs": "0a8f75a7df5b992197c87ee966a53a1cb3e7ee4b3013910226f392292908fe3c",
     "src/Xynolog/Worker.hs": "b70ba07ad086e540ad29f342607c7d288d7338afa620d1d548c691e72460f037",
     "src/Xynolog/Yield.hs": "591b83ed53bf6af381c539738b2d4993d196912f4131bd26d4d7b0624354a562",
     "xynolog.cabal.in": "15455914b72917d5d58e1c492cc21998bf23d765cd80dc15ff606c5cefdace9c"
@@ -942,7 +943,7 @@
           "kind": "*"
         },
         "Delivered": {
-          "definition": "data Xynolog.Internal.Bus.Delivered payload = ...",
+          "definition": "data Xynolog.Internal.Generated.Models.Delivered.Delivered p = ...",
           "kind": "* -> *"
         },
         "Fault": {
@@ -965,19 +966,19 @@
       "values": {
         "Arrived": "Xynolog.Internal.Transport.Frame -> Xynolog.Internal.Transport.Carried",
         "BusOptions": "IO Integer -> (Integer -> IO ()) -> IO Data.Text.Internal.Text -> Xynolog.Internal.Bus.BusOptions",
-        "Delivered": "payload -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId -> Maybe Xynolog.Internal.Generated.Models.TraceCarrier.TraceCarrier -> Xynolog.Internal.Bus.Delivered payload",
+        "Delivered": "p -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId -> Maybe Xynolog.Internal.Generated.Models.TraceCarrier.TraceCarrier -> Xynolog.Internal.Generated.Models.Delivered.Delivered p",
         "Fault": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.FrameRefusalReason.FrameRefusalReason -> Xynolog.Internal.Generated.Models.Fault.Fault",
         "FrameRefusal": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.FrameRefusalReason.FrameRefusalReason -> Maybe Data.Aeson.Types.Internal.Value -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.FrameRefusal.FrameRefusal",
         "FrameRefusalReasonLacks": "Xynolog.Internal.Generated.Models.FrameRefusalReason.FrameRefusalReason",
         "FrameRefusalReasonMalformed": "Xynolog.Internal.Generated.Models.FrameRefusalReason.FrameRefusalReason",
         "FrameRejected": "Xynolog.Internal.Generated.Models.FrameRefusal.FrameRefusal -> Xynolog.Internal.Transport.Carried",
-        "Heard": "Xynolog.Internal.Bus.Delivered payload -> Xynolog.Internal.Bus.Heard payload",
+        "Heard": "Xynolog.Internal.Generated.Models.Delivered.Delivered payload -> Xynolog.Internal.Bus.Heard payload",
         "Refused": "Xynolog.Internal.Generated.Models.FrameRefusal.FrameRefusal -> Xynolog.Internal.Bus.Heard payload",
-        "deliveredCorrelationId": "Xynolog.Internal.Bus.Delivered payload -> Maybe Data.Text.Internal.Text",
-        "deliveredPayload": "Xynolog.Internal.Bus.Delivered payload -> payload",
-        "deliveredScope": "Xynolog.Internal.Bus.Delivered payload -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId",
-        "deliveredTrace": "Xynolog.Internal.Bus.Delivered payload -> Maybe Xynolog.Internal.Generated.Models.TraceCarrier.TraceCarrier",
-        "deliveredUserId": "Xynolog.Internal.Bus.Delivered payload -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId",
+        "deliveredCorrelationId": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Data.Text.Internal.Text",
+        "deliveredPayload": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> p",
+        "deliveredScope": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId",
+        "deliveredTrace": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Xynolog.Internal.Generated.Models.TraceCarrier.TraceCarrier",
+        "deliveredUserId": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId",
         "emit": "Xynolog.Internal.Bus.Bus -> Xynolog.Channels.Channel scope payload -> payload -> Xynolog.Channels.ScopeArg scope -> Maybe Data.Text.Internal.Text -> IO (Maybe Integer)",
         "faultMember": "Xynolog.Internal.Generated.Models.Fault.Fault -> Data.Text.Internal.Text",
         "faultReason": "Xynolog.Internal.Generated.Models.Fault.Fault -> Xynolog.Internal.Generated.Models.FrameRefusalReason.FrameRefusalReason",
@@ -4402,6 +4403,10 @@
         "CursorsPath": {
           "definition": "newtype Xynolog.Internal.Generated.Models.CursorsPath.CursorsPath = ...",
           "kind": "*"
+        },
+        "Delivered": {
+          "definition": "data Xynolog.Internal.Generated.Models.Delivered.Delivered p = ...",
+          "kind": "* -> *"
         },
         "DeviceCode": {
           "definition": "data Xynolog.Internal.Generated.Models.DeviceCode.DeviceCode = ...",
@@ -7839,6 +7844,7 @@
         "CreateFromTokenOptions": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Bool -> Xynolog.Internal.Generated.Models.CreateFromTokenOptions.CreateFromTokenOptions",
         "CreateResourceResponse": "Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse",
         "CursorsPath": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.CursorsPath.CursorsPath",
+        "Delivered": "p -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId -> Maybe Xynolog.Internal.Generated.Models.TraceCarrier.TraceCarrier -> Xynolog.Internal.Generated.Models.Delivered.Delivered p",
         "DeviceCode": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Integer -> Xynolog.Internal.Generated.Models.DeviceCode.DeviceCode",
         "DirEntry": "Xynolog.Internal.Generated.Models.DirEntry.DirEntryType -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.DirEntry.DirEntry",
         "DirEntryTypeDir": "Xynolog.Internal.Generated.Models.DirEntry.DirEntryType",
@@ -9792,6 +9798,11 @@
         "createFromTokenOptionsToken": "Xynolog.Internal.Generated.Models.CreateFromTokenOptions.CreateFromTokenOptions -> Data.Text.Internal.Text",
         "createResourceResponseResourceId": "Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId",
         "cursorsPathValue": "Xynolog.Internal.Generated.Models.CursorsPath.CursorsPath -> Data.Text.Internal.Text",
+        "deliveredCorrelationId": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Data.Text.Internal.Text",
+        "deliveredPayload": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> p",
+        "deliveredScope": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId",
+        "deliveredTrace": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Xynolog.Internal.Generated.Models.TraceCarrier.TraceCarrier",
+        "deliveredUserId": "Xynolog.Internal.Generated.Models.Delivered.Delivered p -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId",
         "deviceCodeExpiresIn": "Xynolog.Internal.Generated.Models.DeviceCode.DeviceCode -> Integer",
         "deviceCodeUserCode": "Xynolog.Internal.Generated.Models.DeviceCode.DeviceCode -> Data.Text.Internal.Text",
         "deviceCodeVerificationUri": "Xynolog.Internal.Generated.Models.DeviceCode.DeviceCode -> Data.Text.Internal.Text",

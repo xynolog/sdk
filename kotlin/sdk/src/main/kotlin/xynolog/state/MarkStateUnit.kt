@@ -54,10 +54,10 @@ private fun motivationOf(params: MarkJobParams): Motivation = when (params) {
 }
 
 /** What the reading of a delegated job gives its follower: an event, or the job's end, with the failure it ended on. */
-private sealed interface Heard {
-    class Event(val event: JobEvent<MarkJobCompleteCommand>) : Heard
+private sealed interface Followed {
+    class Event(val event: JobEvent<MarkJobCompleteCommand>) : Followed
 
-    class Ended(val failure: XynologError?) : Heard
+    class Ended(val failure: XynologError?) : Followed
 }
 
 /**
@@ -184,15 +184,15 @@ public class MarkStateUnit @JvmExposeBoxed constructor(private val client: Xynol
     private suspend fun follow(run: Delegation<MarkJobCompleteCommand>, motivation: Motivation): Unit = coroutineScope {
         // The job is read on a task of its own: a silence gives up waiting for its next event, never the reading,
         // since a delegation whose reader is cancelled is abandoned, and a quiet job is still followed.
-        val heard = Channel<Heard>(Channel.UNLIMITED)
+        val heard = Channel<Followed>(Channel.UNLIMITED)
         launch {
             val ended = try {
-                run.collect { heard.send(Heard.Event(it)) }
+                run.collect { heard.send(Followed.Event(it)) }
                 null
             } catch (failure: XynologError) {
                 failure
             }
-            heard.send(Heard.Ended(ended))
+            heard.send(Followed.Ended(ended))
         }
         // This job's id. At the job's end it is let go only while it is still the one held: a job delegated later replaces it.
         var created: JobId? = null
@@ -201,7 +201,7 @@ public class MarkStateUnit @JvmExposeBoxed constructor(private val client: Xynol
         // When the silence is to be said, by the client's clock, counted from the last thing the job said. It is said
         // once, and again only after the job has said something: none while it is not to be said again.
         var quietAt: TimeMark? = clock.markNow() + silence
-        var ended: Heard.Ended? = null
+        var ended: Followed.Ended? = null
         while (ended == null) {
             val due = quietAt
             val next = if (due != null) withTimeoutOrNull(-due.elapsedNow()) { heard.receive() } else heard.receive()
@@ -210,8 +210,8 @@ public class MarkStateUnit @JvmExposeBoxed constructor(private val client: Xynol
                     quietAt = null
                     goneQuiet(motivation)
                 }
-                is Heard.Ended -> ended = next
-                is Heard.Event -> {
+                is Followed.Ended -> ended = next
+                is Followed.Event -> {
                     // A frame refused names no job: it is no word of this one, and the silence goes on being counted.
                     if (next.event !is JobRefused) quietAt = clock.markNow() + silence
                     when (val event = next.event) {
