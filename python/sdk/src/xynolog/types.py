@@ -504,17 +504,12 @@ __all__ = [
     "JobDeclinedReason",
     "JobEvent",
     "JobEventComplete",
-    "JobEventCompleteKind",
     "JobEventCreated",
-    "JobEventCreatedKind",
     "JobEventFailed",
-    "JobEventFailedKind",
     "JobEventKind",
     "JobEventProgress",
-    "JobEventProgressKind",
     "JobEventRefused",
     "JobEventRefusedData",
-    "JobEventRefusedKind",
     "JobFailCommand",
     "JobFailed",
     "JobFailedPayload",
@@ -575,11 +570,8 @@ __all__ = [
     "KbReadKind",
     "KbReadVerdict",
     "KbReadVerdictConflict",
-    "KbReadVerdictConflictKind",
     "KbReadVerdictNoVerdict",
-    "KbReadVerdictNoVerdictKind",
     "KbReadVerdictRecorded",
-    "KbReadVerdictRecordedKind",
     "KbSessionStatus",
     "KbTarget",
     "KnowledgeBase",
@@ -704,13 +696,9 @@ __all__ = [
     "QuotedText",
     "ReconciledSpan",
     "ReconciledSpanContextRecovered",
-    "ReconciledSpanContextRecoveredAnchorMethod",
     "ReconciledSpanFirstOfMany",
-    "ReconciledSpanFirstOfManyAnchorMethod",
     "ReconciledSpanFuzzyMatch",
-    "ReconciledSpanFuzzyMatchAnchorMethod",
     "ReconciledSpanUniqueMatch",
-    "ReconciledSpanUniqueMatchAnchorMethod",
     "ReplyEventId",
     "Representation",
     "RepresentationAddedPayload",
@@ -892,11 +880,8 @@ __all__ = [
     "System",
     "TabCheck",
     "TabCheckGone",
-    "TabCheckGoneVerdict",
     "TabCheckReady",
-    "TabCheckReadyVerdict",
     "TabCheckUnknown",
-    "TabCheckUnknownVerdict",
     "TabVerdict",
     "TagCategory",
     "TagSchema",
@@ -914,11 +899,8 @@ __all__ = [
     "UpdateAnnotationBodyRequest",
     "UploadProgress",
     "UploadProgressFinished",
-    "UploadProgressFinishedPhase",
     "UploadProgressProgress",
-    "UploadProgressProgressPhase",
     "UploadProgressStarted",
-    "UploadProgressStartedPhase",
     "UserAction",
     "UserResponse",
     "VectorStore",
@@ -7865,19 +7847,13 @@ class JobCreatedResult(WireModel, frozen=True):
     response: JobCreatedResultResponse
 
 
-type JobEventCreatedKind = Literal["created"]
-
-
 class JobEventCreated(WireModel, frozen=True, extra="forbid"):
     """
     The queue took the job.
     """
 
-    kind: JobEventCreatedKind
+    kind: Literal["created"]
     data: JobCreatedResultResponse
-
-
-type JobEventProgressKind = Literal["progress"]
 
 
 class JobEventProgress(WireModel, frozen=True, extra="forbid"):
@@ -7885,11 +7861,8 @@ class JobEventProgress(WireModel, frozen=True, extra="forbid"):
     The job's progress.
     """
 
-    kind: JobEventProgressKind
+    kind: Literal["progress"]
     data: JobProgress
-
-
-type JobEventFailedKind = Literal["failed"]
 
 
 class JobFailCommand(WireModel, frozen=True):
@@ -7948,11 +7921,8 @@ class JobEventFailed(WireModel, frozen=True, extra="forbid"):
     The job failed, and the queue will try it again: its job:fail says `willRetry`. Any other failure ends the delegation instead, as job.failed (contract/JOBS.md).
     """
 
-    kind: JobEventFailedKind
+    kind: Literal["failed"]
     data: JobFailCommand
-
-
-type JobEventRefusedKind = Literal["refused"]
 
 
 class JobEventRefusedData(WireModel, frozen=True, extra="forbid"):
@@ -7966,11 +7936,8 @@ class JobEventRefused(WireModel, frozen=True, extra="forbid"):
     A frame of the job's was refused: its channel, the member at fault, and why.
     """
 
-    kind: JobEventRefusedKind
+    kind: Literal["refused"]
     data: JobEventRefusedData
-
-
-type JobEventCompleteKind = Literal["complete"]
 
 
 class JobEventComplete[C: JobCompleteCommand](WireModel, frozen=True, extra="forbid"):
@@ -7978,7 +7945,7 @@ class JobEventComplete[C: JobCompleteCommand](WireModel, frozen=True, extra="for
     The job completed.
     """
 
-    kind: JobEventCompleteKind
+    kind: Literal["complete"]
     data: Annotated[C, Field(description="The completion, a C: the delegating verb's own branch of JobCompleteCommand.")]
 
 
@@ -8351,22 +8318,13 @@ type KbReadKind = Annotated[
     Literal["recorded", "conflict", "no-verdict"], Field(description="What reading the active knowledge base against its entry concluded.")
 ]
 
-type KbReadVerdictRecordedKind = Annotated[
-    Literal["recorded"], Field(description="What reading the active knowledge base against its entry concluded.")
-]
-
 
 class KbReadVerdictRecorded(WireModel, frozen=True, extra="forbid"):
     """
     It answered as that entry, and its name and branch are on the entry now.
     """
 
-    kind: KbReadVerdictRecordedKind
-
-
-type KbReadVerdictConflictKind = Annotated[
-    Literal["conflict"], Field(description="What reading the active knowledge base against its entry concluded.")
-]
+    kind: Literal["recorded"]
 
 
 class KbReadVerdictConflict(WireModel, frozen=True, extra="forbid"):
@@ -8374,14 +8332,9 @@ class KbReadVerdictConflict(WireModel, frozen=True, extra="forbid"):
     A different knowledge base answered. Its did and the name it gave itself are here and nowhere else: the entry is as it was.
     """
 
-    kind: KbReadVerdictConflictKind
+    kind: Literal["conflict"]
     observed_did: Annotated[str, Field(alias="observedDid", description="The did the knowledge base that answered reported.")]
     observed_name: Annotated[str, Field(alias="observedName", description="The name the knowledge base that answered gave itself.")]
-
-
-type KbReadVerdictNoVerdictKind = Annotated[
-    Literal["no-verdict"], Field(description="What reading the active knowledge base against its entry concluded.")
-]
 
 
 class KbReadVerdictNoVerdict(WireModel, frozen=True, extra="forbid"):
@@ -8389,7 +8342,7 @@ class KbReadVerdictNoVerdict(WireModel, frozen=True, extra="forbid"):
     It did not answer, or could not say who it is. Evidence of nothing.
     """
 
-    kind: KbReadVerdictNoVerdictKind
+    kind: Literal["no-verdict"]
 
 
 type KbReadVerdict = Annotated[
@@ -9698,9 +9651,6 @@ class QuotedText(WireModel, frozen=True, extra="forbid"):
     suffix: Annotated[str | None, Field(description="The text just after them.")] = None
 
 
-type ReconciledSpanUniqueMatchAnchorMethod = Literal["unique-match"]
-
-
 class ReconciledSpanUniqueMatch(WireModel, frozen=True, extra="forbid"):
     """
     The text has the words in exactly one place.
@@ -9711,10 +9661,7 @@ class ReconciledSpanUniqueMatch(WireModel, frozen=True, extra="forbid"):
     exact: Annotated[str, Field(description="The words quoted.")]
     prefix: Annotated[str | None, Field(description="The text just before them.")] = None
     suffix: Annotated[str | None, Field(description="The text just after them.")] = None
-    anchor_method: Annotated[ReconciledSpanUniqueMatchAnchorMethod, Field(alias="anchorMethod")]
-
-
-type ReconciledSpanContextRecoveredAnchorMethod = Literal["context-recovered"]
+    anchor_method: Annotated[Literal["unique-match"], Field(alias="anchorMethod")]
 
 
 class ReconciledSpanContextRecovered(WireModel, frozen=True, extra="forbid"):
@@ -9727,10 +9674,7 @@ class ReconciledSpanContextRecovered(WireModel, frozen=True, extra="forbid"):
     exact: Annotated[str, Field(description="The words quoted.")]
     prefix: Annotated[str | None, Field(description="The text just before them.")] = None
     suffix: Annotated[str | None, Field(description="The text just after them.")] = None
-    anchor_method: Annotated[ReconciledSpanContextRecoveredAnchorMethod, Field(alias="anchorMethod")]
-
-
-type ReconciledSpanFirstOfManyAnchorMethod = Literal["first-of-many"]
+    anchor_method: Annotated[Literal["context-recovered"], Field(alias="anchorMethod")]
 
 
 class ReconciledSpanFirstOfMany(WireModel, frozen=True, extra="forbid"):
@@ -9743,10 +9687,7 @@ class ReconciledSpanFirstOfMany(WireModel, frozen=True, extra="forbid"):
     exact: Annotated[str, Field(description="The words quoted.")]
     prefix: Annotated[str | None, Field(description="The text just before them.")] = None
     suffix: Annotated[str | None, Field(description="The text just after them.")] = None
-    anchor_method: Annotated[ReconciledSpanFirstOfManyAnchorMethod, Field(alias="anchorMethod")]
-
-
-type ReconciledSpanFuzzyMatchAnchorMethod = Literal["fuzzy-match"]
+    anchor_method: Annotated[Literal["first-of-many"], Field(alias="anchorMethod")]
 
 
 class ReconciledSpanFuzzyMatch(WireModel, frozen=True, extra="forbid"):
@@ -9759,7 +9700,7 @@ class ReconciledSpanFuzzyMatch(WireModel, frozen=True, extra="forbid"):
     exact: Annotated[str, Field(description="The words quoted.")]
     prefix: Annotated[str | None, Field(description="The text just before them.")] = None
     suffix: Annotated[str | None, Field(description="The text just after them.")] = None
-    anchor_method: Annotated[ReconciledSpanFuzzyMatchAnchorMethod, Field(alias="anchorMethod")]
+    anchor_method: Annotated[Literal["fuzzy-match"], Field(alias="anchorMethod")]
     match_quality: Annotated[MatchQuality, Field(alias="matchQuality")]
 
 
@@ -11726,22 +11667,13 @@ type System = Annotated[
     Field(description="What a state home differs by (sign-in-store/README.md): macOS, Windows, and every other system."),
 ]
 
-type TabCheckGoneVerdict = Annotated[
-    Literal["gone"], Field(description="What checking an open resource against its knowledge base concluded.")
-]
-
 
 class TabCheckGone(WireModel, frozen=True, extra="forbid"):
     """
     The knowledge base said the resource does not exist.
     """
 
-    verdict: TabCheckGoneVerdict
-
-
-type TabCheckReadyVerdict = Annotated[
-    Literal["ready"], Field(description="What checking an open resource against its knowledge base concluded.")
-]
+    verdict: Literal["gone"]
 
 
 class TabCheckReady(WireModel, frozen=True, extra="forbid"):
@@ -11749,16 +11681,11 @@ class TabCheckReady(WireModel, frozen=True, extra="forbid"):
     The knowledge base has the resource, and said what it is called now.
     """
 
-    verdict: TabCheckReadyVerdict
+    verdict: Literal["ready"]
     name: Annotated[str, Field(description="The name the knowledge base gave the resource.")]
     media_type: Annotated[
         str | None, Field(alias="mediaType", description="The media type of its primary representation. Absent when it said none.")
     ] = None
-
-
-type TabCheckUnknownVerdict = Annotated[
-    Literal["unknown"], Field(description="What checking an open resource against its knowledge base concluded.")
-]
 
 
 class TabCheckUnknown(WireModel, frozen=True, extra="forbid"):
@@ -11766,7 +11693,7 @@ class TabCheckUnknown(WireModel, frozen=True, extra="forbid"):
     The check found out nothing.
     """
 
-    verdict: TabCheckUnknownVerdict
+    verdict: Literal["unknown"]
 
 
 type TabCheck = Annotated[
@@ -12006,22 +11933,16 @@ class UpdateAnnotationBodyRequest(WireModel, frozen=True):
     operations: Annotated[list[BodyOperation], Field(description="Array of body modification operations to apply")]
 
 
-type UploadProgressStartedPhase = Literal["started"]
-
-
 class UploadProgressStarted(WireModel, frozen=True, extra="forbid"):
     """
     The upload began.
     """
 
-    phase: UploadProgressStartedPhase
+    phase: Literal["started"]
     total_bytes: Annotated[
         int | None,
         Field(alias="totalBytes", description="How many bytes the upload is: its ByteSource's length. Absent when the source states none."),
     ] = None
-
-
-type UploadProgressProgressPhase = Literal["progress"]
 
 
 class UploadProgressProgress(WireModel, frozen=True, extra="forbid"):
@@ -12029,7 +11950,7 @@ class UploadProgressProgress(WireModel, frozen=True, extra="forbid"):
     Bytes were sent.
     """
 
-    phase: UploadProgressProgressPhase
+    phase: Literal["progress"]
     bytes_uploaded: Annotated[int, Field(alias="bytesUploaded", description="How many bytes are sent so far.")]
     total_bytes: Annotated[
         int | None,
@@ -12037,15 +11958,12 @@ class UploadProgressProgress(WireModel, frozen=True, extra="forbid"):
     ] = None
 
 
-type UploadProgressFinishedPhase = Literal["finished"]
-
-
 class UploadProgressFinished(WireModel, frozen=True, extra="forbid"):
     """
     The upload ended, and the resource is made.
     """
 
-    phase: UploadProgressFinishedPhase
+    phase: Literal["finished"]
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
 
 

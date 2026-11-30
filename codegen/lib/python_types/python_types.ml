@@ -538,7 +538,10 @@ let tagged (typing : T.t) =
           | Some { property; _ } ->
               List.filter_map
                 (fun (b : T.branch) ->
-                  match b.ty with T.Named r -> Some (r, property) | _ -> None)
+                  match b.ty with
+                  | T.Named r -> Some (r, property)
+                  | T.Inline i -> Some (i.name, property)
+                  | _ -> None)
                 branches
           | None -> [])
         @ List.concat_map (fun (b : T.branch) -> of_ty b.ty) branches
