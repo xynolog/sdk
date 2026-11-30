@@ -25,6 +25,7 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.Spec
+import xynolog.TransportTiming
 import xynolog.http.CallersHttp
 import xynolog.http.httpDiscovery
 import xynolog.types.DiscoveredKB
@@ -330,7 +331,7 @@ class DiscoveryTest {
             // A new document has a new tag, and is read.
             served(document(), contentType = "application/json; charset=utf-8", etag = "\"v2\""),
         ).use { launcher ->
-            val reader = httpDiscovery(launcher.url)
+            val reader = httpDiscovery(launcher.url, TransportTiming())
             assertEquals(DiscoveryManaged(kbs = listOf(kb(entry("localhost", 4000, A)))), reader.read())
             assertEquals(DiscoveryUnchanged(), reader.read())
             assertEquals(DiscoveryManaged(kbs = emptyList()), reader.read())
@@ -348,7 +349,7 @@ class DiscoveryTest {
             served("{", etag = "\"bad\""),
             served("{", etag = "\"bad\""),
         ).use { launcher ->
-            val reader = httpDiscovery(launcher.url)
+            val reader = httpDiscovery(launcher.url, TransportTiming())
             val reads = List(5) { reader.read() }
             assertEquals(
                 listOf(DiscoveryAbsentReason.NotFound, DiscoveryAbsentReason.NotFound, DiscoveryAbsentReason.NotFound, DiscoveryAbsentReason.NotJson, DiscoveryAbsentReason.NotJson),
@@ -357,14 +358,14 @@ class DiscoveryTest {
             // The tag of a document that did not read was not kept: it is not believed the next time.
             assertEquals(List(5) { null }, launcher.tags.toList())
         }
-        assertEquals(DiscoveryAbsentReason.Unreadable, (httpDiscovery("http://127.0.0.1:9$DISCOVERY_URL_PATH").read() as DiscoveryAbsent).reason)
+        assertEquals(DiscoveryAbsentReason.Unreadable, (httpDiscovery("http://127.0.0.1:9$DISCOVERY_URL_PATH", TransportTiming()).read() as DiscoveryAbsent).reason)
     }
 
     @Test
     fun aReaderGivenItsCallersClientReadsTheDocumentWithIt() = runBlocking {
         Launcher(served(document(entry("localhost", 4000, A)))).use { launcher ->
             val http = CallersHttp()
-            assertEquals(DiscoveryManaged(kbs = listOf(kb(entry("localhost", 4000, A)))), httpDiscovery(launcher.url, http).read())
+            assertEquals(DiscoveryManaged(kbs = listOf(kb(entry("localhost", 4000, A)))), httpDiscovery(launcher.url, TransportTiming(), http).read())
             assertEquals(listOf(DISCOVERY_URL_PATH), http.made.toList())
         }
     }
@@ -373,7 +374,7 @@ class DiscoveryTest {
     fun aLaunchersDocumentThatIsNeverServedIsUnreadableAtTheDeadline() = runBlocking {
         Launcher(Served(hold = true)).use { launcher ->
             val started = System.nanoTime()
-            val read = httpDiscovery(launcher.url, 300).read()
+            val read = httpDiscovery(launcher.url, TransportTiming(httpRequestTimeoutMs = 300)).read()
             val tookMs = (System.nanoTime() - started) / 1_000_000
             assertTrue(tookMs in 300..2_300, "took ${tookMs}ms")
             assertEquals(DiscoveryAbsent(reason = DiscoveryAbsentReason.Unreadable, diagnostic = "the document was not served within 300ms"), read)

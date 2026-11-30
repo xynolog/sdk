@@ -38,18 +38,16 @@ import { kbGatewayUrl, keptIn } from './storage';
 import { renewKept } from './oauth';
 import type { SessionFactory, SessionFactoryOptions } from './session-factory';
 
-export function createHttpSessionFactory(
-  fetch?: typeof globalThis.fetch,
-  timing: {
-    clientTiming?: Partial<ClientTiming>;
-    transportTiming?: Partial<TransportTiming>;
-  } = {},
-): SessionFactory {
-  const { clientTiming, transportTiming } = timing;
+export function createHttpSessionFactory(opts: {
+  clientTiming: ClientTiming;
+  transportTiming: TransportTiming;
+  fetch?: typeof globalThis.fetch;
+}): SessionFactory {
+  const { clientTiming, transportTiming, fetch } = opts;
   const inFlightRefreshes = new Map<string, Promise<string | null>>();
 
-  return (opts: SessionFactoryOptions): XynologSession => {
-    const { kb, storage, signals } = opts;
+  return (made: SessionFactoryOptions): XynologSession => {
+    const { kb, storage, signals } = made;
     let session!: XynologSession;
 
     if (kb.endpoint.kind !== 'http') {
@@ -75,7 +73,7 @@ export function createHttpSessionFactory(
       const existing = inFlightRefreshes.get(kb.id);
       if (existing) return existing;
 
-      const promise = renewKept(signIn, holding, fetch);
+      const promise = renewKept(signIn, holding, transportTiming, fetch);
 
       inFlightRefreshes.set(kb.id, promise);
       try {
@@ -109,14 +107,14 @@ export function createHttpSessionFactory(
         : { loadLastEventIds: keeps.fromStart.places.loadLastEventIds }),
       saveLastEventId: keeps.saveLastEventId,
       ...(fetch ? { fetch } : {}),
-      ...(transportTiming ? { timing: transportTiming } : {}),
+      timing: transportTiming,
     });
     const content = new HttpContentTransport(transport);
     const client = new XynologClient(transport, content, transport, {
       ...(keeps.fromStart === null
         ? {}
         : { cachePersistence: keeps.fromStart.persistence }),
-      ...(clientTiming ? { timing: clientTiming } : {}),
+      timing: clientTiming,
     });
     // B17-Q (C1): the places wait for what the client keeps to be at rest —
     // a bystander document write must not carry an id whose event some other
@@ -139,7 +137,7 @@ export function createHttpSessionFactory(
      * for, and the kept places what the stream has not seen.
      */
     const performValidate = async (token: AccessToken): Promise<UserInfo> => {
-      const user = await currentUserOf(gateway, token, fetch);
+      const user = await currentUserOf(gateway, token, transportTiming, fetch);
       keeps.named(token, user.did, client, transport);
       return user;
     };
@@ -149,6 +147,7 @@ export function createHttpSessionFactory(
       kept: signIn,
       client,
       token$,
+      transportTiming,
       refresh: performRefresh,
       validate: performValidate,
       onAuthFailed: (reason) => signals.notifySessionEnded(reason),

@@ -43,7 +43,7 @@ public static class NameKnowledgeBase
     public static async Task<string> RunAsync(string endpoint, string token,
         HttpClient? http = null, CancellationToken cancellation = default)
     {
-        using var client = new XynologClient(endpoint, token, http);
+        using var client = new XynologClient(endpoint, new ClientTiming(), new TransportTiming(), token, http);
         var kb = await client.Browse.KbAsync(cancellation);
         return kb.Name;
     }
@@ -67,7 +67,7 @@ sign-in for that stack; `MemorySignIn` keeps one in memory instead. Changes use 
 launcher's native lock and atomic rename, preserve unknown entries and fields, and
 keep the directory and credential files private to their owner.
 
-`XynologSession.FromKeptAsync(kb, kept)` opens a session over a knowledge base's HTTP
+`XynologSession.FromKeptAsync(kb, kept, clientTiming, transportTiming)` opens a session over a knowledge base's HTTP
 endpoint and an `ISignInKept`, and gives it with the client it is made over as an
 `OpenedSession`. A kept sign-in that cannot be read fails the call. Await the session's
 `ReadyAsync()` for startup to settle, then read or enumerate `Token` and `User` for the
@@ -77,7 +77,7 @@ either value absent. The session asks the gateway who its token is unless it is 
 credential is renewed once and validated once more. `RefreshAsync(refusedToken)`
 handles a transport refusal; simultaneous callers share one renewal, and canceling a
 caller's wait leaves that renewal running for the others. Transient renewal failure
-retains the kept sign-in and retries on the reconnect backoff. The session signs out
+retains the kept sign-in and retries on the backoff from its transport timing's `reconnectMs`. The session signs out
 when the issuer refuses its renewal, a renewal gives no token, or the gateway refuses a
 token the issuer has just issued: it forgets the kept sign-in and tells `onAuthFailed`
 why, before it says so on `Errors()`.
@@ -110,7 +110,8 @@ endpoint. It adopts another writer's usable renewal before spending a refresh to
 preserves a renewal made during its grant, and never resurrects an entry signed out
 meanwhile. A missing refresh token in the issuer's answer preserves the one spent.
 Issuer refusal produces `SignInError`; transient failures use the shared retry budget.
-It accepts a caller-owned `HttpClient`, `TimeProvider`, and `Random`, and disposal
+Each request to the issuer is bounded by the `httpRequestTimeoutMs` of the `TransportTiming`
+it is made with. It accepts a caller-owned `HttpClient`, `TimeProvider`, and `Random`, and disposal
 cancels its pending grants without disposing the caller's client. The session layer
 will decide whether an issuer refusal ends a session; the issuer itself retains the
 kept entry when a grant fails.
@@ -133,7 +134,7 @@ a different issuer or provides invalid endpoint addresses.
 Pass the callback URL to `CompleteSignInAsync` once. It exchanges the code
 and asks the gateway for its knowledge-base identity before storing credentials.
 Both keep the browser's `TimeProvider` and `Random` for the issuer and transport
-they build. Without a browser, `RedirectSignIn.BeginAuthorizationAsync`,
+they build, and the timing records they are given. Without a browser, `RedirectSignIn.BeginAuthorizationAsync`,
 `CompleteAuthorizationAsync` and `DescribeConnectionAsync` take them directly.
 
 ### Signing in as an agent
@@ -156,14 +157,22 @@ See the [builder sign-in guide](https://github.com/xynolog/docs/blob/main/builde
 
 ## Connect
 
-Construct `XynologClient` with a gateway URL and a current access token.
-The client disposes its transport, and a supplied HTTP client stays caller-owned.
+Construct `XynologClient` with a gateway URL, a `ClientTiming`, a `TransportTiming` and a
+current access token. The client disposes its transport, and a supplied HTTP client stays
+caller-owned. The two records are the client's and the transport's rows of
+protocol/specs/src/client/timing.json; `new ClientTiming()` and `new TransportTiming()` hold
+the table's values, and `with` changes a row. Every maker that makes a request takes the
+record its rows bound, and none has a default: the issuer, sign-in, service and agent
+tokens, `Gateway.GetCurrentUserAsync`, `LauncherDiscovery.HttpDiscovery`, a session and
+its factory each keep the records they are given, so a row a caller sets bounds every
+request Protocol says it bounds. A `Bus` is made with a `ClientTiming`: a request given no
+deadline waits its `busRequestTimeoutMs`. `HttpTransport.RequestAsync` takes its deadline.
 Use a [kept session](#using-a-kept-sign-in) if the client needs to renew credentials.
 
 `Gateway.Origin(endpoint)` validates the host and preserves the explicit port.
 `Gateway.IsValidHostname(host)` is that validation: whether a host is one a knowledge
 base's HTTP endpoint may name.
-`Gateway.GetCurrentUserAsync(origin, token)` asks who a token is with exactly one
+`Gateway.GetCurrentUserAsync(origin, token, timing)` asks who a token is with exactly one
 request, without opening a stream, retrying the request, or renewing the token.
 
 ## Eight verbs
@@ -206,7 +215,7 @@ public static class GatherAndDelegate
         string endpoint, string token, ResourceId source, string storageUri,
         HttpClient? http = null, CancellationToken cancellation = default)
     {
-        using var client = new XynologClient(endpoint, token, http);
+        using var client = new XynologClient(endpoint, new ClientTiming(), new TransportTiming(), token, http);
         var context = await client.Gather.ResourceAsync(source, cancellation: cancellation);
         var generation = client.Yield.Delegate(new GenerationJobParams
         {
@@ -315,14 +324,15 @@ public static class RunWorker
         bool commitsAnnotations = false, HttpClient? http = null,
         CancellationToken cancellation = default)
     {
-        using var agent = new AgentToken(endpoint, service, http);
+        var timing = new TransportTiming();
+        using var agent = new AgentToken(endpoint, service, timing, http);
         await agent.SignInAsync(cancellation);
 
         var channels = commitsAnnotations
             ? WorkerRules.JobClaimChannels.Concat(WorkerRules.JobCommitChannels)
             : WorkerRules.JobClaimChannels;
         using var client = new XynologClient(new HttpTransport(agent.Gateway, agent.Token,
-            channels, refresher: agent.RefreshAsync, httpClient: http));
+            channels, timing, refresher: agent.RefreshAsync, httpClient: http), new ClientTiming());
         using var updates = new CancellationTokenSource();
         var following = FollowTokensAsync(agent, client.Transport, updates.Token);
         var claims = client.Job.Claim(new ClaimOptions { Accepts = filters });

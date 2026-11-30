@@ -216,6 +216,7 @@ private func saved(
   probe.setFailure(BusRequestError(.busRejected, "The knowledge base refused"))
   let client = try await XynologClient(
     transport: probe,
+    timing: ClientTiming(),
     persistence: CachePersistence(
       storage: storage, kbId: "kb", person: nil, writer: WritesAsGiven()))
   let reading = client.browse.live.resources.observe(resource)
@@ -261,6 +262,7 @@ private func saved(
   }
   let client = try await XynologClient(
     transport: probe,
+    timing: ClientTiming(),
     persistence: CachePersistence(
       storage: storage, kbId: "kb", person: nil, writer: WritesAsGiven()))
   _ = try await client.browse.live.resources.fetch(resource)
@@ -300,6 +302,7 @@ private func saved(
   }
   let client = try await XynologClient(
     transport: probe,
+    timing: ClientTiming(),
     persistence: CachePersistence(
       storage: storage, kbId: "kb", person: nil, writer: WritesAsGiven()))
   let live = client.browse.live
@@ -324,7 +327,7 @@ private func saved(
   let key = "typed"
   storage.set(key, #"{"version":1,"entries":[["good",1,1],["bad","one",2]]}"#)
   let cache = Cache<String, Int>(
-    persister: StoragePersister(storage: storage, storageKey: key)
+    persister: StoragePersister(storage: storage, storageKey: key), timing: ClientTiming()
   ) { key in
     throw BusRequestError(.busClosed, "A cache that is only read and set fetched \(key)")
   }
@@ -450,7 +453,8 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
         response: BrowseResourceResultResponse(resource: refetchAnswer, lastSequence: 2)))
   }
   let client = try await XynologClient(
-    transport: probe, persistence: CachePersistence(storage: storage, kbId: "kb", personKey: jo),
+    transport: probe, timing: ClientTiming(),
+    persistence: CachePersistence(storage: storage, kbId: "kb", personKey: jo),
     clock: clock)
   defer {
     answer.finish()
@@ -580,7 +584,8 @@ private struct AskedOnce {
   init() async throws {
     persister = StoragePersister(storage: storage, storageKey: keptKey, clock: clock)
     let asks = self.asks
-    let cache = Cache<String, Int>(persister: persister, clock: clock) { _ in
+    let cache = Cache<String, Int>(persister: persister, timing: ClientTiming(), clock: clock) {
+      _ in
       try await asks.asked()
     }
     self.cache = cache
@@ -833,7 +838,7 @@ private struct AskedOnce {
   let asks = Asks()
   let persister = StoragePersister<String, Int>(
     storage: storage, storageKey: keptKey, clock: clock)
-  let cache = Cache<String, Int>(persister: persister, clock: clock) { _ in
+  let cache = Cache<String, Int>(persister: persister, timing: ClientTiming(), clock: clock) { _ in
     try await asks.asked()
   }
   defer { cache.dispose() }
@@ -863,7 +868,8 @@ private struct AskedOnce {
   let clock = TestClock()
   let asks = Asks()
   let cache = Cache<String, Int>(
-    persister: StoragePersister(storage: storage, storageKey: keptKey, clock: clock), clock: clock
+    persister: StoragePersister(storage: storage, storageKey: keptKey, clock: clock),
+    timing: ClientTiming(), clock: clock
   ) { _ in
     try await asks.asked()
   }
@@ -917,7 +923,7 @@ private struct AskedOnce {
   let storage = MemorySessionStorage()
   let key = "failing"
   let cache = Cache<String, String>(
-    persister: StoragePersister(storage: storage, storageKey: key)
+    persister: StoragePersister(storage: storage, storageKey: key), timing: ClientTiming()
   ) { _ in
     throw BusRequestError(.busClosed, "The knowledge base is away")
   }

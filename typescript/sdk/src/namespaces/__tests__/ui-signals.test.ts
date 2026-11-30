@@ -7,7 +7,13 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import { EventBus, annotationId, resourceId } from '@xynolog/core';
+import {
+  EventBus,
+  annotationId,
+  resourceId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
+} from '@xynolog/core';
 import type { EventMap } from '@xynolog/core';
 import { BeckonNamespace } from '../beckon';
 import { BindNamespace } from '../bind';
@@ -69,7 +75,10 @@ describe('UI signal wrappers', () => {
     it('emits beckon:hover with the given annotationId (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'beckon:hover');
-      const beckon = new BeckonNamespace(makeMockTransport(), bus);
+      const beckon = new BeckonNamespace(
+        new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
+        bus,
+      );
 
       beckon.hover(AID);
 
@@ -81,7 +90,10 @@ describe('UI signal wrappers', () => {
     it('emits beckon:hover with null on unhover', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'beckon:hover');
-      const beckon = new BeckonNamespace(makeMockTransport(), bus);
+      const beckon = new BeckonNamespace(
+        new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
+        bus,
+      );
 
       beckon.hover(null);
 
@@ -96,7 +108,13 @@ describe('UI signal wrappers', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'browse:click');
       const transport = makeMockTransport();
-      const browse = new BrowseNamespace(transport, bus, makeMockContent());
+      const browse = new BrowseNamespace(
+        transport,
+        new Bus(transport, DEFAULT_CLIENT_TIMING),
+        bus,
+        makeMockContent(),
+        { timing: DEFAULT_CLIENT_TIMING },
+      );
 
       browse.click(AID);
 
@@ -120,7 +138,13 @@ describe('UI signal wrappers', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'browse:resource-open');
       const transport = makeMockTransport();
-      const browse = new BrowseNamespace(transport, bus, makeMockContent());
+      const browse = new BrowseNamespace(
+        transport,
+        new Bus(transport, DEFAULT_CLIENT_TIMING),
+        bus,
+        makeMockContent(),
+        { timing: DEFAULT_CLIENT_TIMING },
+      );
 
       browse.openResource(RID);
 
@@ -142,7 +166,13 @@ describe('UI signal wrappers', () => {
       // (transport.emit) is the wire path.
       const bus = new EventBus();
       const transport = makeMockTransport();
-      const browse = new BrowseNamespace(transport, bus, makeMockContent());
+      const browse = new BrowseNamespace(
+        transport,
+        new Bus(transport, DEFAULT_CLIENT_TIMING),
+        bus,
+        makeMockContent(),
+        { timing: DEFAULT_CLIENT_TIMING },
+      );
 
       browse.resourceViewed(RID);
 
@@ -161,7 +191,11 @@ describe('UI signal wrappers', () => {
     it('emits mark:requested with selector and motivation (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'mark:requested');
-      const mark = new MarkNamespace(makeMockTransport(), bus);
+      const mark = new MarkNamespace(
+        new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
+        bus,
+        DEFAULT_CLIENT_TIMING,
+      );
 
       const selector = {
         type: 'TextQuoteSelector' as const,
@@ -183,7 +217,10 @@ describe('UI signal wrappers', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'beckon:sparkle');
       const transport = makeMockTransport();
-      const beckon = new BeckonNamespace(transport, bus);
+      const beckon = new BeckonNamespace(
+        new Bus(transport, DEFAULT_CLIENT_TIMING),
+        bus,
+      );
 
       beckon.sparkle(AID);
 
@@ -206,7 +243,10 @@ describe('UI signal wrappers', () => {
       const localSpy = busSpy(bus, 'browse:resource-open');
       const transport = makeMockTransport();
       (transport.emit as ReturnType<typeof vi.fn>).mockResolvedValue(3);
-      const beckon = new BeckonNamespace(transport, bus);
+      const beckon = new BeckonNamespace(
+        new Bus(transport, DEFAULT_CLIENT_TIMING),
+        bus,
+      );
 
       await expect(beckon.openResource(RID)).resolves.toBe(3);
 
@@ -229,7 +269,10 @@ describe('UI signal wrappers', () => {
       const localSpy = busSpy(bus, 'browse:click');
       const transport = makeMockTransport();
       (transport.emit as ReturnType<typeof vi.fn>).mockResolvedValue(4);
-      const beckon = new BeckonNamespace(transport, bus);
+      const beckon = new BeckonNamespace(
+        new Bus(transport, DEFAULT_CLIENT_TIMING),
+        bus,
+      );
 
       await expect(beckon.click(AID)).resolves.toBe(4);
 
@@ -253,7 +296,10 @@ describe('UI signal wrappers', () => {
       const localSpy = busSpy(bus, 'beckon:sparkle');
       const transport = makeMockTransport();
       (transport.emit as ReturnType<typeof vi.fn>).mockResolvedValue(2);
-      const beckon = new BeckonNamespace(transport, bus);
+      const beckon = new BeckonNamespace(
+        new Bus(transport, DEFAULT_CLIENT_TIMING),
+        bus,
+      );
 
       await expect(beckon.sparkleAll(AID)).resolves.toBe(2);
 
@@ -273,7 +319,10 @@ describe('UI signal wrappers', () => {
       const bus = new EventBus();
       const transport = makeMockTransport();
       (transport.emit as ReturnType<typeof vi.fn>).mockResolvedValue(4);
-      const beckon = new BeckonNamespace(transport, bus);
+      const beckon = new BeckonNamespace(
+        new Bus(transport, DEFAULT_CLIENT_TIMING),
+        bus,
+      );
 
       await expect(beckon.attention(RID, AID)).resolves.toBe(4);
 
@@ -292,7 +341,10 @@ describe('UI signal wrappers', () => {
     it('emits bind:initiate with the given command payload (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'bind:initiate');
-      const bind = new BindNamespace(makeMockTransport(), bus);
+      const bind = new BindNamespace(
+        new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
+        bus,
+      );
 
       const payload = {
         annotationId: AID,
@@ -313,7 +365,10 @@ describe('UI signal wrappers', () => {
       // through this wrapper, never raw `client.bus.emit` (audit-raw-bus.sh).
       const bus = new EventBus();
       const spy = busSpy(bus, 'bind:body-error');
-      const bind = new BindNamespace(makeMockTransport(), bus);
+      const bind = new BindNamespace(
+        new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
+        bus,
+      );
 
       const payload = { resourceId: RID, message: 'link is load-bearing' };
       bind.reportBodyError(payload);
@@ -327,9 +382,10 @@ describe('UI signal wrappers', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'yield:clone');
       const yieldNs = new YieldNamespace(
-        makeMockTransport(),
+        new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
         bus,
         makeMockContent(),
+        DEFAULT_CLIENT_TIMING,
       );
 
       yieldNs.clone();
@@ -342,7 +398,13 @@ describe('UI signal wrappers', () => {
     it('emits match:search-requested with the given payload (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'match:search-requested');
-      const match = new MatchNamespace(makeMockTransport(), bus);
+      const matchTransport = makeMockTransport();
+      const match = new MatchNamespace(
+        matchTransport,
+        new Bus(matchTransport, DEFAULT_CLIENT_TIMING),
+        bus,
+        DEFAULT_CLIENT_TIMING,
+      );
 
       const payload = {
         resourceId: RID,
@@ -365,7 +427,11 @@ describe('UI signal wrappers', () => {
     it('emits mark:submit with the given payload (local bus)', () => {
       const bus = new EventBus();
       const spy = busSpy(bus, 'mark:submit');
-      const mark = new MarkNamespace(makeMockTransport(), bus);
+      const mark = new MarkNamespace(
+        new Bus(makeMockTransport(), DEFAULT_CLIENT_TIMING),
+        bus,
+        DEFAULT_CLIENT_TIMING,
+      );
 
       const payload = {
         source: resourceId('res-1'),

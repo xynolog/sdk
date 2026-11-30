@@ -66,6 +66,36 @@ the coming release's, and gathers its changes as they land.
   It sends no `job:start`, hands the job to no one, and claims again
   (Protocol's WORKER-CONTRACT R3). A `yield` job's `AnnotationId` is read
   from its `GenerationJobParams`, not from a `context` member by name.
+- **Breaking:** every request waits the timing its caller resolved. The
+  generated constants of the 11 rows of `client/timing.json` whose home is
+  the client or the transport (`busRequestTimeoutMs`, `invalidationWindowMs`,
+  `jobSilenceMs`, `jobStatusPollMs`, `emitRetry`, `httpRequestTimeoutMs`,
+  `streamOpenTimeoutMs`, `reconnectMs`, `lingerMs`, `seenEventIdsCount`,
+  `lazyRemoveMs`) are gone: `new ClientTiming()` and `new TransportTiming()`
+  are their one value. The record is a required argument, with no default, of
+  `XynologClient` (both constructors), `HttpTransport`, `Bus`, `Issuer`,
+  `ServiceToken` (both constructors), `AgentToken`,
+  `Gateway.GetCurrentUserAsync`, `LauncherDiscovery.HttpDiscovery`,
+  `RedirectSignIn.BeginAuthorizationAsync`, `CompleteAuthorizationAsync` and
+  `DescribeConnectionAsync` (both records), `BrowserSignIn.BeginSignInAsync`
+  and `CompleteSignInAsync` (both records), `XynologSession.FromKeptAsync`
+  and `HttpSessionFactory` (both records, now before the optional arguments),
+  and `Cache`. A session and its factory pass their transport record to the
+  issuer they renew and revoke at and to the gateway they ask who a token is.
+  So a caller's `httpRequestTimeoutMs` now bounds every request Protocol says
+  it bounds, where these waited the table's 30 s: every issuer request
+  (discovery, each grant, refresh and revocation, the device flow) of a
+  session, a factory, a sign-in, a service token and an agent; a session's
+  and an agent's "who a token is"; a launcher discovery read; and the
+  connection description after a browser sign-in, whose client keeps the
+  caller's `busRequestTimeoutMs` too. A kept session's renewal backoff steps
+  from its transport record's `reconnectMs`, and a `Cache` folds
+  invalidations over its client record's `invalidationWindowMs`. An issuer
+  that does not answer fails naming the deadline in milliseconds. `Bus` is
+  made with a `ClientTiming`, and a request given no deadline waits its
+  `busRequestTimeoutMs`; `HttpTransport.RequestAsync`, a request on no bus,
+  takes its deadline as a required `int`. The census refuses a default
+  record built in the library outside its testing kit (`SEM009`).
 - **Breaking:** `CacheState` is generated from Protocol's
   `client/types/CacheState.json` as `Xynolog.Types.CacheState<V>`, a union of
   `Pending`, `Ready` and `Failed`, each holding its branch as its `Value`:

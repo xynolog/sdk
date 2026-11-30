@@ -25,7 +25,7 @@ import pytest
 from aio import StillLoop, run_still, turns
 from kb import RESOURCE, NothingRuns, asked_for, event, knowing, knowing_content, nothing_fetched
 from pydantic import JsonValue, TypeAdapter
-from spec import SPEC, JsonObject, objects, read, strings, text
+from spec import SPEC, JsonObject, objects, read, strings, text, timing_row
 from tokens import token
 
 from xynolog import retry, timing
@@ -44,6 +44,7 @@ from xynolog.identifiers import JobId
 from xynolog.operations import BROWSE_EVENTS_REQUESTED
 from xynolog.session import MemorySignIn, XynologSession
 from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway, create_test_client, refuse_unscripted_operation
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Frame
 from xynolog.types import (
     ClaimOptions,
@@ -148,7 +149,7 @@ def timing_ms(name: str) -> int:
     A retry budget's member follows its budget and a `.`.
     """
     budget, _, member = name.partition(".")
-    kept: object = getattr(timing, snake(budget).upper())
+    kept = timing_row(budget)
     if member:
         kept = getattr(kept, snake(member))
     assert isinstance(kept, int), f"{name} is no duration of this SDK's timing"
@@ -308,7 +309,7 @@ class Gateway:
         """A transport to this gateway, open and holding a token, so its stream is set going."""
         http = await held.enter_async_context(httpx.AsyncClient(transport=httpx.MockTransport(self.answer), trust_env=False))
         return await held.enter_async_context(
-            HttpTransport(GATEWAY, token=Variable[str | None]("a-token"), channels=BRIDGED_CHANNELS, http=http)
+            HttpTransport(GATEWAY, token=Variable[str | None]("a-token"), channels=BRIDGED_CHANNELS, http=http, timing=TransportTiming())
         )
 
 
@@ -393,7 +394,9 @@ async def refused_request(given: JsonObject, held: AsyncExitStack) -> tuple[Gate
         "holds", retry_after_seconds=given_seconds(given, "retryAfterSeconds"), unanswered=frozenset(), refused=frozenset({EMIT})
     )
     transport = await gateway.transport(held)
-    return gateway, running(held, request(transport, BROWSE_EVENTS_REQUESTED, {"resourceId": RESOURCE}))
+    return gateway, running(
+        held, request(transport, BROWSE_EVENTS_REQUESTED, {"resourceId": RESOURCE}, timeout_ms=ClientTiming().bus_request_timeout_ms)
+    )
 
 
 async def refused_bus_request(given: JsonObject, held: AsyncExitStack) -> Subject:
@@ -478,7 +481,7 @@ class Issuer:
 async def device_grant(given: JsonObject, held: AsyncExitStack) -> Subject:
     issuer = Issuer(interval_seconds=given_seconds(given, "intervalSeconds"), answers=strings(given["answers"], "given.answers"))
     http = await held.enter_async_context(httpx.AsyncClient(transport=httpx.MockTransport(issuer.answer), trust_env=False))
-    running(held, sign_in_with_device_grant(GATEWAY, lambda code: None, http=http))
+    running(held, sign_in_with_device_grant(GATEWAY, lambda code: None, http=http, timing=TransportTiming()))
     return Subject(counted=lambda: issuer.token_asks, act=None)
 
 
@@ -537,10 +540,12 @@ class AgentServers:
 async def agent_sign_in(held: AsyncExitStack, servers: AgentServers) -> Subject:
     """An agent's sign-in at `servers`, set going as the case begins. It fails, as each of these subjects has it fail."""
     http = await held.enter_async_context(httpx.AsyncClient(transport=httpx.MockTransport(servers.answer), trust_env=False))
-    service = ServiceToken(SecretCredential(issuer=ISSUER, client_id="smelter", client_secret="a-client-secret"), http=http)
+    service = ServiceToken(
+        SecretCredential(issuer=ISSUER, client_id="smelter", client_secret="a-client-secret"), http=http, timing=TransportTiming()
+    )
 
     async def sign_in() -> None:
-        async with AgentToken(GATEWAY, service=service, http=http):
+        async with AgentToken(GATEWAY, service=service, http=http, timing=TransportTiming()):
             raise AssertionError("the agent signed in")
 
     signing_in = running(held, sign_in())
@@ -597,7 +602,13 @@ async def renewal(given: JsonObject, held: AsyncExitStack) -> Subject:
         StoredSession(access=token(lifetime, 0), refresh="a-refresh-token", client_id="xynolog-cli", token_endpoint=f"{ISSUER}/token")
     )
     session = XynologSession(
-        kb=KB, client=create_test_client().client, token=Variable[str | None](None), kept=kept, refresh=renew, validate=accepted
+        kb=KB,
+        client=create_test_client().client,
+        token=Variable[str | None](None),
+        kept=kept,
+        refresh=renew,
+        validate=accepted,
+        transport_timing=TransportTiming(),
     )
     await held.enter_async_context(session)
     return Subject(counted=lambda: renewals, act=None)
@@ -634,7 +645,7 @@ def dispatcher(operation: str, asked: Mapping[str, JsonValue]) -> JsonValue:
 async def held_job_stall(given: JsonObject, held: AsyncExitStack) -> Subject:
     transport = FaultyTransport(channels=JOB_CLAIM_CHANNELS, make_response=dispatcher)
     held.push_async_callback(transport.close)
-    client = XynologClient(transport, InMemoryContent(), StubGateway())
+    client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
     held.push_async_callback(client.close)
     claims = await held.enter_async_context(client.job.claim(ClaimOptions(accepts=MARK_JOBS)))
     job = await anext(claims)
@@ -692,7 +703,7 @@ async def drained(values: AsyncIterator[object]) -> None:
 
 async def invalidation_window(given: JsonObject, held: AsyncExitStack) -> Subject:
     transport = FaultyTransport(channels=BRIDGED_CHANNELS, make_response=knowing)
-    client = XynologClient(transport, knowing_content(), StubGateway())
+    client = XynologClient(transport, knowing_content(), StubGateway(), timing=ClientTiming())
     await held.enter_async_context(client)
     running(held, drained(await held.enter_async_context(client.browse.events(RESOURCE))))
 
@@ -754,7 +765,7 @@ def job_queue(operation: str, asked: Mapping[str, JsonValue]) -> JsonValue:
 
 async def job_follower(given: JsonObject, held: AsyncExitStack) -> Subject:
     transport = FaultyTransport(make_response=job_queue, channels=BRIDGED_CHANNELS)
-    client = XynologClient(transport, InMemoryContent(), StubGateway())
+    client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
     await held.enter_async_context(client)
 
     async def follow() -> None:
@@ -773,7 +784,7 @@ async def job_follower(given: JsonObject, held: AsyncExitStack) -> Subject:
 async def polled(held: AsyncExitStack) -> tuple[FaultyTransport, asyncio.Task[object]]:
     """A client's `job.poll_until_complete` of `job-1`, naming no interval and no limit, set going as the case begins."""
     transport = FaultyTransport(make_response=job_queue, channels=BRIDGED_CHANNELS)
-    client = XynologClient(transport, InMemoryContent(), StubGateway())
+    client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
     await held.enter_async_context(client)
     return transport, running(held, client.job.poll_until_complete(JobId("job-1")))
 

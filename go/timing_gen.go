@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/xynolog/sdk/go/api"
-	"github.com/xynolog/sdk/go/internal/timing"
 )
 
 // ClientTiming holds what a caller may set of the timing a client keeps, one
@@ -47,10 +46,10 @@ type ClientTiming struct {
 // DefaultClientTiming is the table's values of ClientTiming.
 func DefaultClientTiming() ClientTiming {
 	return ClientTiming{
-		BusRequestTimeout:  timing.BusRequestTimeout,
-		InvalidationWindow: timing.InvalidationWindow,
-		JobSilence:         timing.JobSilence,
-		JobStatusPoll:      timing.JobStatusPoll,
+		BusRequestTimeout:  30000 * time.Millisecond,
+		InvalidationWindow: 1000 * time.Millisecond,
+		JobSilence:         10000 * time.Millisecond,
+		JobStatusPoll:      5000 * time.Millisecond,
 	}
 }
 
@@ -128,12 +127,12 @@ type TransportTiming struct {
 // DefaultTransportTiming is the table's values of TransportTiming.
 func DefaultTransportTiming() TransportTiming {
 	return TransportTiming{
-		EmitRetry:          timing.EmitRetry,
-		HttpRequestTimeout: timing.HttpRequestTimeout,
-		StreamOpenTimeout:  timing.StreamOpenTimeout,
-		Reconnect:          timing.Reconnect,
-		Linger:             timing.Linger,
-		SeenEventIdsCount:  timing.SeenEventIdsCount,
-		LazyRemove:         timing.LazyRemove,
+		EmitRetry:          api.RetryBudget{Attempts: 4, InitialDelayMs: 1000, MaxDelayMs: 4000},
+		HttpRequestTimeout: 30000 * time.Millisecond,
+		StreamOpenTimeout:  30000 * time.Millisecond,
+		Reconnect:          5000 * time.Millisecond,
+		Linger:             1000 * time.Millisecond,
+		SeenEventIdsCount:  512,
+		LazyRemove:         5000 * time.Millisecond,
 	}
 }

@@ -223,14 +223,14 @@ httpClockCases root = clockCasesFor
             Just
               <$> async
                 ( do
-                    let wire = Bus.newBus (Bus.BusOptions (Time.now clock) (Time.waitUntil clock) (UUID.toText <$> fresh)) (Http.transport http)
+                    let wire = Bus.newBus (Bus.BusOptions (Time.now clock) (Time.waitUntil clock) (UUID.toText <$> fresh)) Settings.protocolClientTiming (Http.transport http)
                     result <-
                       try
                         ( Bus.request
                             wire
                             Channel.BrowseEventsRequestedOperation
                             (BrowseEventsRequest {browseEventsRequestLimit = Nothing, browseEventsRequestResourceId = resource, browseEventsRequestType = Nothing, browseEventsRequestUserId = Nothing})
-                            Timing.busRequestTimeoutMs
+                            Nothing
                         ) ::
                         IO (Either BusRequestError BrowseEventsResult)
                     case result of
@@ -346,7 +346,7 @@ inProcessClient time answer = do
   atomically (putTMVar inputCell input)
   Transport.setState input Transport.ConnectionStateConnecting
   Transport.setState input Transport.ConnectionStateOpen
-  client <- Client.newClient carrier contents Nothing options Settings.protocolClientTiming Nothing
+  client <- Client.newClient carrier contents Nothing options Settings.protocolClientTiming Settings.protocolTransportTiming Nothing
   pure (client, input)
 
 -- | Answers the request a frame asks, on channel, with value.

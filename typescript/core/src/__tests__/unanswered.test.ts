@@ -19,6 +19,7 @@ import { withinDeadline } from '../deadline';
 import { isRetryableRequestError } from '../retry';
 import { ServiceToken } from '../service-account';
 import { UnansweredError, whyUnanswered } from '../unanswered';
+import { DEFAULT_TRANSPORT_TIMING } from '../client-timing';
 
 /** A token in an answer that signs nobody in. It is a credential all the same. */
 const CARRIED =
@@ -146,7 +147,9 @@ describe('a service account whose issuer answers what is not HTTP', () => {
       const credential = account(await farEnd(() => raw));
 
       const failure = await failed(
-        new ServiceToken(credential).token({ renewed: false }),
+        new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token({
+          renewed: false,
+        }),
       );
 
       expect(partsOf(CARRIED, printed(failure))).toEqual([]);
@@ -170,7 +173,9 @@ describe('a service account whose issuer answers what is not HTTP', () => {
       );
 
       const failure = await failed(
-        new ServiceToken(credential).token({ renewed: false }),
+        new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token({
+          renewed: false,
+        }),
       );
 
       expect(partsOf(CARRIED, printed(failure))).toEqual([]);
@@ -192,7 +197,9 @@ describe('a service account whose issuer answers what is not JSON', () => {
     );
 
     const failure = await failed(
-      new ServiceToken(credential).token({ renewed: false }),
+      new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token({
+        renewed: false,
+      }),
     );
 
     expect(partsOf(CARRIED, printed(failure))).toEqual([]);
@@ -213,7 +220,9 @@ describe('a service account whose issuer answers what is not JSON', () => {
     );
 
     const failure = await failed(
-      new ServiceToken(credential).token({ renewed: false }),
+      new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token({
+        renewed: false,
+      }),
     );
 
     expect(partsOf(CARRIED, printed(failure))).toEqual([]);
@@ -229,7 +238,9 @@ describe('a service account whose issuer cannot be reached', () => {
     const credential = account(await nowhere());
 
     const failure = await failed(
-      new ServiceToken(credential).token({ renewed: false }),
+      new ServiceToken(credential, DEFAULT_TRANSPORT_TIMING).token({
+        renewed: false,
+      }),
     );
 
     // What whoever runs the process needs, in the failure's own line: it is not left on a cause.

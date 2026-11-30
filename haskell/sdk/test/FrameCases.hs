@@ -27,6 +27,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..), TransportError (..))
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.StreamFrame qualified as Frame
+import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
 
@@ -69,6 +70,7 @@ withBus action = do
                   (\deadline -> atomically (readTVar clock >>= check . (>= deadline)))
                   (pure "c-1")
               )
+              Settings.protocolClientTiming
               transport
       action asked clock transport input bus
 
@@ -138,7 +140,7 @@ runCases root = do
         forM_ (KM.lookup "request" fields) $ \expected -> Transport.errors transport $ \observations -> do
           resource <- either (ioError . userError) pure (mkResourceId "res-1")
           let action =
-                try (Bus.request bus BrowseResourceRequestedOperation (BrowseResourceRequest resource) 100) ::
+                try (Bus.request bus BrowseResourceRequestedOperation (BrowseResourceRequest resource) (Just 100)) ::
                   IO (Either SomeException BrowseResourceResult)
           withAsync action $ \pending -> do
             atomically (takeTMVar asked)

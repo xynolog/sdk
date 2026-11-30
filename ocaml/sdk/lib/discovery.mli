@@ -9,7 +9,12 @@ val text_discovery : (unit -> string option) -> discovery_transport
 val file_discovery : state_directory:string -> discovery_transport
 
 val http_discovery :
-  (etag:string option -> int * string option * string) -> discovery_transport
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
+  (etag:string option -> int * string option * string) ->
+  discovery_transport
+(** A read the fetch does not answer within [timing]'s [http_request_timeout_ms]
+    is unreadable. *)
 
 val discovery_diff :
   Records.Discovery_state.t option ->

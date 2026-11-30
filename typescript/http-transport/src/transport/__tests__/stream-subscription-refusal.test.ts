@@ -19,6 +19,7 @@ import {
   BRIDGED_CHANNELS,
   RESOURCE_SCOPED_CHANNELS,
   resourceId,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { createActorStateUnit } from '../actor-state-unit';
 import { mockFetch, mockSSEResponse } from './helpers/mock-conn';
@@ -37,6 +38,7 @@ describe('stream() refuses a channel outside the subscription set', () => {
       token: 'tok',
       // A narrowed set, exactly as a worker composes one.
       channels: ['job:claimed', 'job:claim-failed'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     actor.start();
 
@@ -68,6 +70,7 @@ describe('stream() refuses a channel outside the subscription set', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['job:claimed'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     actor.start();
     await vi.waitFor(() => expect(mockFetch).toHaveBeenCalled());
@@ -91,6 +94,7 @@ describe('stream() refuses a channel outside the subscription set', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['job:claimed'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     actor.start();
 
@@ -112,6 +116,7 @@ describe('stream() refuses a channel outside the subscription set', () => {
       baseUrl: 'http://localhost:4000',
       token: 'tok',
       channels: ['job:claimed'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     actor.start();
 

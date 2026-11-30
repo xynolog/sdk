@@ -1,6 +1,6 @@
 (* The timing as the Python SDK reads it (python/sdk/src/xynolog): a constant
-   per entry under its name in upper case, the records of what a caller may
-   set, and the names as the table states them. *)
+   per entry no caller sets, under its name in upper case, the records of what
+   a caller may set, and the names as the table states them. *)
 
 module P = Python_syntax
 
@@ -24,9 +24,7 @@ let record_field (e : Table.entry) =
     | Duration _ | Count _ -> "int"
     | Budget _ -> "RetryBudget"
   in
-  P.field ~doc:e.docs
-    ~default:(P.Name (name e))
-    (Text.snake e.name) (P.Name type_)
+  P.field ~doc:e.docs ~default:(value e) (Text.snake e.name) (P.Name type_)
 
 let record (t : Table.t) record =
   P.frozen_dataclass (Table.record_name record)
@@ -44,12 +42,13 @@ let text (t : Table.t) =
           "The timing a Xynolog client keeps: its deadlines, its retry \
            budgets, the\n\
            cadence of its stream, and what it keeps count of.\n\n\
-           Each constant is an entry of the table every SDK generates from, \
-           under the\n\
-           entry's own name: `emitRetry` is `EMIT_RETRY`. `ClientTiming` and\n\
-           `TransportTiming` hold the entries a caller may set. `TIMING_NAMES` \
-           lists\n\
-           the names as the table states them.\n";
+           Each constant is an entry of the table every SDK generates from \
+           that no\n\
+           caller sets, under the entry's own name: `refreshRetry` is\n\
+           `REFRESH_RETRY`. `ClientTiming` and `TransportTiming` hold the \
+           entries a\n\
+           caller may set, with the table's values as their defaults.\n\
+           `TIMING_NAMES` lists every name as the table states it.\n";
       imports =
         [
           [
@@ -68,12 +67,12 @@ let text (t : Table.t) =
                      (List.sort compare
                         ("TIMING_NAMES"
                         :: (List.map Table.record_name Table.records
-                           @ List.map name t))))))
+                           @ List.map name (Table.fixed t)))))))
         :: List.map
              (fun (e : Table.entry) ->
                P.assign ~about:[ Prose e.docs ] ~annotation:(P.Name "Final")
                  ~value:(value e) (name e))
-             t
+             (Table.fixed t)
         @ [
             P.assign
               ~about:[ Line "Every entry's name, as the table states it." ]

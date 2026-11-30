@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.io.TempDir
 import xynolog.Spec
+import xynolog.TransportTiming
 import xynolog.http.renewKept
 import xynolog.types.StoredSession
 import xynolog.types.wireJson
@@ -179,7 +180,7 @@ class SignInStoreTest {
             }
             val holding = row.textOrNull("holding")
 
-            val given = withTimeout(10_000) { renewKept(renewing, holding?.let(::named)) }
+            val given = withTimeout(10_000) { renewKept(renewing, holding?.let(::named), TransportTiming()) }
 
             assertEquals(listOfNotNull(row.textOrNull("spends")), issuer.spent.toList(), "the grants made")
             assertEquals(row.textOrNull("gives"), nameOf(given), "the access token given")

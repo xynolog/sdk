@@ -9,6 +9,7 @@ use xynolog::bus::{Bus, OPERATIONS, Questions};
 use xynolog::channels::{
     BrowseDirectoryFailed, BrowseDirectoryRequested, BrowseDirectoryResult, Channel,
 };
+use xynolog::client::ClientTiming;
 use xynolog::testing::FaultyTransport;
 use xynolog::transport::Frame;
 use xynolog::types::FrameRefusal;
@@ -33,7 +34,7 @@ fn object(value: Value) -> Map<String, Value> {
 
 fn world() -> (FaultyTransport, Questions<BrowseDirectoryRequested>) {
     let transport = FaultyTransport::new(&["browse:directory-requested"], vec![]);
-    let questions = Bus::new(Arc::new(transport.clone()))
+    let questions = Bus::new(Arc::new(transport.clone()), ClientTiming::default())
         .questions::<BrowseDirectoryRequested>()
         .expect("the requests are read");
     (transport, questions)

@@ -14,7 +14,13 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { BehaviorSubject } from 'rxjs';
-import { BRIDGED_CHANNELS, EventBus, baseUrl, resourceId } from '@xynolog/core';
+import {
+  BRIDGED_CHANNELS,
+  EventBus,
+  baseUrl,
+  resourceId,
+  DEFAULT_TRANSPORT_TIMING,
+} from '@xynolog/core';
 import { mockFetch, mockSSEResponse, sseChunkId } from './helpers/mock-conn';
 import { RESOURCE_SCOPED_CHANNELS } from '@xynolog/core';
 import { HttpTransport } from '../http-transport';
@@ -43,6 +49,7 @@ describe('multi-scope over the real HttpTransport + ActorStateUnit', () => {
       baseUrl: baseUrl('http://localhost:4000'),
       channels: BRIDGED_CHANNELS,
       token$: token$ as never,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const bus = new EventBus();
     transport.bridgeInto(bus);

@@ -18,6 +18,7 @@ import type { BusFrame } from '../event-bus';
 import type { TraceCarrier } from '../payload-types';
 import { annotationId, jobId, resourceId, userId } from '../identifiers';
 import type { EventMetadata, EventOfType, StoredEvent } from '../index';
+import { DEFAULT_CLIENT_TIMING } from '../client-timing';
 
 const RID = resourceId('res-1');
 const OTHER = resourceId('res-2');
@@ -59,7 +60,7 @@ function delivered<T>(heard: Heard<T>): Delivered<T> {
 describe('Bus.frames: a channel of no scope', () => {
   it('gives each frame with its envelope and who emitted it, as the gateway stamped it', () => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
-    const wire = new Bus(transport);
+    const wire = new Bus(transport, DEFAULT_CLIENT_TIMING);
     const { seen } = collect(wire.frames('beckon:focus'));
 
     const focus: EventMap['beckon:focus'] & { _userId: string } = {
@@ -83,7 +84,9 @@ describe('Bus.frames: a channel of no scope', () => {
 
   it('leaves out of a payload a stamp its channel does not declare, and keeps one it does', () => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
-    const { seen } = collect(new Bus(transport).frames('job:fail'));
+    const { seen } = collect(
+      new Bus(transport, DEFAULT_CLIENT_TIMING).frames('job:fail'),
+    );
 
     const failed = {
       resourceId: RID,
@@ -117,7 +120,9 @@ describe('Bus.frames: a channel of no scope', () => {
       }
     }
     const transport = new Traced({ channels: BRIDGED_CHANNELS });
-    const { seen } = collect(new Bus(transport).frames('beckon:focus'));
+    const { seen } = collect(
+      new Bus(transport, DEFAULT_CLIENT_TIMING).frames('beckon:focus'),
+    );
 
     void transport.emit('beckon:focus', {
       resourceId: RID,
@@ -131,8 +136,9 @@ describe('Bus.frames: a channel of no scope', () => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
     const held = vi.spyOn(transport, 'subscribeToResource');
 
+    const bus = new Bus(transport, DEFAULT_CLIENT_TIMING);
     // @ts-expect-error — mark:archived is delivered on its resource's scope, so a read of it names the resource
-    expect(() => new Bus(transport).frames('mark:archived')).toThrow(TypeError);
+    expect(() => bus.frames('mark:archived')).toThrow(TypeError);
     expect(held).not.toHaveBeenCalled();
   });
 });
@@ -164,7 +170,9 @@ describe("Bus.frames: a payload that is not its channel's", () => {
     const warned = vi.spyOn(console, 'warn');
     try {
       const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
-      const { seen } = collect(new Bus(transport).frames('job:fail'));
+      const { seen } = collect(
+        new Bus(transport, DEFAULT_CLIENT_TIMING).frames('job:fail'),
+      );
       const lacking = withNoJobId();
       void transport.emit('job:fail', lacking);
       void transport.emit('job:fail', failed);
@@ -217,7 +225,9 @@ describe("Bus.frames: a payload that is not its channel's", () => {
 
   it('is told the reader by the way to a member of a kind its schema does not allow, and by the first of two faults', () => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
-    const { seen } = collect(new Bus(transport).frames('job:fail'));
+    const { seen } = collect(
+      new Bus(transport, DEFAULT_CLIENT_TIMING).frames('job:fail'),
+    );
     // What a peer might send: what the payload's type says it cannot be.
     const numbered = { ...failed };
     Reflect.set(numbered, 'error', 1998);
@@ -261,7 +271,9 @@ describe("Bus.frames: a channel of a resource's scope", () => {
           release();
         };
       });
-    const reading = collect(new Bus(transport).frames('mark:archived', RID));
+    const reading = collect(
+      new Bus(transport, DEFAULT_CLIENT_TIMING).frames('mark:archived', RID),
+    );
     expect(held).toHaveBeenCalledExactlyOnceWith(RID);
 
     void transport.emit('mark:archived', archived(RID), { scope: RID });
@@ -286,7 +298,7 @@ describe("Bus.frames: a channel of a resource's scope", () => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
     const held = vi.spyOn(transport, 'subscribeToResource');
 
-    new Bus(transport).frames('mark:archived', RID);
+    new Bus(transport, DEFAULT_CLIENT_TIMING).frames('mark:archived', RID);
 
     expect(held).not.toHaveBeenCalled();
   });
@@ -295,10 +307,9 @@ describe("Bus.frames: a channel of a resource's scope", () => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
     const held = vi.spyOn(transport, 'subscribeToResource');
 
+    const bus = new Bus(transport, DEFAULT_CLIENT_TIMING);
     // @ts-expect-error — beckon:hover is no resource's channel
-    expect(() => new Bus(transport).frames('beckon:hover', RID)).toThrow(
-      TypeError,
-    );
+    expect(() => bus.frames('beckon:hover', RID)).toThrow(TypeError);
     expect(held).not.toHaveBeenCalled();
   });
 });
@@ -308,7 +319,7 @@ describe('Bus.emit', () => {
     const transport = new FaultyTransport({ channels: BRIDGED_CHANNELS });
     const { seen } = collect(transport.frames('beckon:sparkle'));
 
-    const count = await new Bus(transport).emit(
+    const count = await new Bus(transport, DEFAULT_CLIENT_TIMING).emit(
       'beckon:sparkle',
       { annotationId: annotationId('ann-1') },
       { correlationId: 'c-2' },

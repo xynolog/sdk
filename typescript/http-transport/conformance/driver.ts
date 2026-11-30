@@ -28,6 +28,7 @@ import {
   type PutBinaryRequest,
   type RetryBudget,
   type TransportTiming,
+  DEFAULT_CLIENT_TIMING,
 } from '@xynolog/core';
 import { HttpContentTransport, HttpTransport } from '@xynolog/http-transport';
 import {
@@ -168,7 +169,7 @@ const operations: Record<
   open(args) {
     if (transport) throw new Misuse('a transport is already open');
     const timing = args['timing'] === undefined ? {} : object(args, 'timing');
-    const transportTiming: Partial<TransportTiming> = {};
+    const transportTiming: TransportTiming = { ...DEFAULT_TRANSPORT_TIMING };
     for (const name of Object.keys(timing)) {
       if (!isTransportTiming(name))
         throw new Misuse(`this driver cannot override ${name}`);
@@ -270,7 +271,7 @@ const operations: Record<
     const caller = new AbortController();
     callers.set(id, caller);
     try {
-      return await new Bus(opened()).request(
+      return await new Bus(opened(), DEFAULT_CLIENT_TIMING).request(
         text(args, 'operation') as BusOperationKey,
         object(args, 'payload') as EventMap[BusOperationKey],
         count(args, 'timeoutMs'),

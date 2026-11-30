@@ -140,7 +140,7 @@ follow (Follower wire local clock timing lifetime) command verb resource stallMs
             writeTVar pollPlan (Just (identity, now + Timing.jobSilenceMs timing * 1000000, parent))
         stopPoll = atomically $ modifyTVar' pollEpoch (+ 1) >> writeTVar pollPlan Nothing
         creation = do
-          result <- try (Bus.request wire JobCreateOperation command (Timing.busRequestTimeoutMs timing))
+          result <- try (Bus.request wire JobCreateOperation command Nothing)
           atomically (writeTQueue events (CreatedAnswer result))
         pollTimer = forever $ do
           (generation, identity, due, parent) <- atomically $ do
@@ -165,7 +165,7 @@ follow (Follower wire local clock timing lifetime) command verb resource stallMs
                 result <-
                   try
                     $ withParent parent
-                    $ jobStatusResultResponse <$> Bus.request wire JobStatusRequestedOperation (JobStatusRequest identity) (Timing.busRequestTimeoutMs timing)
+                    $ jobStatusResultResponse <$> Bus.request wire JobStatusRequestedOperation (JobStatusRequest identity) Nothing
                 case result of
                   Left problem | Just (_ :: SomeAsyncException) <- fromException problem -> throwIO problem
                   _ -> atomically (writeTQueue events (Status generation result))
@@ -266,7 +266,7 @@ follow (Follower wire local clock timing lifetime) command verb resource stallMs
                   identity <- readTVarIO activeId
                   mapM_
                     ( \jobId -> void $ Lifetime.start lifetime $ withParent parent $ do
-                        result <- try (Bus.request wire JobCancelRequestedOperation (JobCancelRequest jobId) (Timing.busRequestTimeoutMs timing))
+                        result <- try (Bus.request wire JobCancelRequestedOperation (JobCancelRequest jobId) Nothing)
                         case result of
                           Left problem | Just (_ :: SomeAsyncException) <- fromException problem -> throwIO problem
                           _ -> pure ()

@@ -669,13 +669,11 @@ class ClaimLoop implements Holder {
   private readonly heldJobStallCheckMs: number;
   private readonly markCommitTimeoutMs: number;
 
-  private readonly wire: Bus;
-
   constructor(
     private readonly bus: BusPrimitive,
+    private readonly wire: Bus,
     options: ClaimOptions,
   ) {
-    this.wire = new Bus(bus);
     this.accepts = options.accepts;
     this.jobClaimTimeoutMs = options.jobClaimTimeoutMs ?? JOB_CLAIM_TIMEOUT_MS;
     this.heldJobStallMs = options.heldJobStallMs ?? HELD_JOB_STALL_MS;
@@ -986,12 +984,15 @@ class ClaimLoop implements Holder {
  * Claiming begins when the claims are first read (subscribed to), and they
  * are read once: one worker holds one job at a time. It ends when the reader
  * stops reading or `stop()` is called, and a job still held then is failed.
+ *
+ * `bus` is the transport whose frames wake the worker, and `wire` the typed
+ * bus over it that its claims and a held job's requests are asked through.
  */
 export class ClaimsObservable extends Observable<HeldJob> {
   private readonly loop: ClaimLoop;
 
-  constructor(bus: BusPrimitive, options: ClaimOptions) {
-    const loop = new ClaimLoop(bus, options);
+  constructor(bus: BusPrimitive, wire: Bus, options: ClaimOptions) {
+    const loop = new ClaimLoop(bus, wire, options);
     super((reader) => loop.read(reader));
     this.loop = loop;
   }

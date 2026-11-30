@@ -84,12 +84,14 @@ public func textDiscovery(_ read: @escaping @Sendable () async throws -> String)
 private actor HTTPDiscovery: DiscoveryTransport {
   let url: String
   let http: HTTPClient
+  let timing: TransportTiming
   let clock: any Clock<Duration>
   var tag: String?
 
-  init(url: String, http: HTTPClient, clock: any Clock<Duration>) {
+  init(url: String, http: HTTPClient, timing: TransportTiming, clock: any Clock<Duration>) {
     self.url = url
     self.http = http
+    self.timing = timing
     self.clock = clock
   }
 
@@ -99,7 +101,7 @@ private actor HTTPDiscovery: DiscoveryTransport {
     do {
       let http = http
       let (found, etag) = try await within(
-        .milliseconds(Timings.httpRequestTimeoutMs), on: clock
+        .milliseconds(timing.httpRequestTimeoutMs), on: clock
       ) { [request] in
         let response = try await http.execute(request, deadline: .distantFuture)
         if response.status.code == 304 {
@@ -131,9 +133,10 @@ private actor HTTPDiscovery: DiscoveryTransport {
 }
 
 public func httpDiscovery(
-  _ url: String, httpClient: HTTPClient, clock: any Clock<Duration> = ContinuousClock()
+  _ url: String, httpClient: HTTPClient, timing: TransportTiming,
+  clock: any Clock<Duration> = ContinuousClock()
 ) -> any DiscoveryTransport {
-  HTTPDiscovery(url: url, http: httpClient, clock: clock)
+  HTTPDiscovery(url: url, http: httpClient, timing: timing, clock: clock)
 }
 
 private func address(_ kb: DiscoveredKB) -> String { "\(kb.host):\(kb.port)" }

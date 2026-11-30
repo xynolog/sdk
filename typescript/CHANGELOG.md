@@ -281,7 +281,7 @@ the coming release's, and gathers its changes as they land.
   shows one whose total is unknown.
 - `XynologClient`'s options `busTimeoutMs`, `invalidationWindowMs`,
   `jobSilenceMs` and `jobStatusPollMs` are one, `timing`, a
-  `Partial<ClientTiming>`; `busTimeoutMs` is its `busRequestTimeoutMs`.
+  `ClientTiming`; `busTimeoutMs` is its `busRequestTimeoutMs`.
   `BrowseNamespace`, `GatherNamespace` and `MatchNamespace` take it as the
   `timing` of their options, in place of `busTimeoutMs` and
   `invalidationWindowMs`, and `MarkNamespace` and `YieldNamespace` take it as
@@ -289,12 +289,74 @@ the coming release's, and gathers its changes as they land.
   `timing` in place of `busTimeoutMs`.
 - `HttpTransport`'s config members `timeout`, `reconnectMs`,
   `streamOpenTimeoutMs`, `lazyRemoveMs`, `lingerMs`, `emitRetry` and
-  `seenEventIdsCount` are one, `timing`, a `Partial<TransportTiming>`;
+  `seenEventIdsCount` are one, `timing`, a `TransportTiming`;
   `timeout` is its `httpRequestTimeoutMs`.
 - `createHoverDwell`'s delay may be left out, and is then `HOVER_DELAY_MS`.
 - The client assertion's type and lifetime, which a key credential's
   assertion carries, are generated from Protocol's
   `session/client-assertion-cases.json`. Their values are unchanged.
+- **Breaking:** every request waits the timing its caller gives. The
+  constants of the eleven timing rows a caller may set,
+  `BUS_REQUEST_TIMEOUT_MS`, `INVALIDATION_WINDOW_MS`, `JOB_SILENCE_MS`,
+  `JOB_STATUS_POLL_MS`, `EMIT_RETRY`, `HTTP_REQUEST_TIMEOUT_MS`,
+  `STREAM_OPEN_TIMEOUT_MS`, `RECONNECT_MS`, `LINGER_MS`,
+  `SEEN_EVENT_IDS_COUNT` and `LAZY_REMOVE_MS`, are gone: each value is the
+  member of its name in `DEFAULT_CLIENT_TIMING` or `DEFAULT_TRANSPORT_TIMING`,
+  and nowhere else. The SDK reads neither record; a caller builds its own
+  from them (`{ ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 5_000 }`),
+  and a census holds the library source to that.
+  - Every maker of a request takes the record it waits, whole and required,
+    where it took a `Partial` the SDK filled in, or nothing:
+    `new XynologClient(transport, content, gateway, { timing })`;
+    `HttpTransportConfig.timing`; `new Bus(transport, clientTiming)`;
+    `new ServiceToken(credential, transportTiming, fetch?)`;
+    `currentUserOf(baseUrl, token, timing, fetch?)`; `agentToken`'s and
+    `startAgentSession`'s `timing`; `discoverIssuer(target, timing, fetch?)`,
+    `beginAuthorization(opts, pending, timing, fetch?)`,
+    `completeAuthorization(callbackUrl, pending, timing, fetch?)`,
+    `refreshAtIssuer(endpoint, clientId, refresh, timing, fetch?)`,
+    `revokeAtIssuer(endpoint, clientId, refresh, timing, fetch?)`,
+    `renewKept(kept, holding, timing, fetch?)` and `signInWithDeviceGrant`'s
+    `timing`; `signOut(kept, timing, fetch?)`;
+    `httpDiscovery(timing, url?, fetch?)`;
+    `describeConnection(target, access, clientTiming, transportTiming, fetch?)`;
+    `XynologSession.signInDevice`'s `transportTiming`; and `clientTiming` and
+    `transportTiming` of `XynologClient.fromHttp`, `XynologSession.fromHttp`
+    and `fromKept`, `XynologBrowser`, `getBrowser` and
+    `createHttpSessionFactory({ clientTiming, transportTiming, fetch? })`,
+    which took its `fetch` first. A `XynologSession`'s config carries its
+    `transportTiming`.
+  - A caller's record now reaches every request Protocol says it bounds.
+    These waited the table whatever the caller gave: each request to an
+    issuer (its discovery, the authorization code's and the device's grants,
+    refresh and revocation); a `ServiceToken`'s discovery and grant; who a
+    token is, asked by an agent's sign-in and by a session over a kept
+    sign-in; the launcher's discovery read; the connection a completed
+    sign-in describes; `mark`, `bind`, `frame`, `yield` and `job` over the
+    bus, the delegations and their job-status poll, `gather.annotation`,
+    `gather.resource`, `match.search` and `client.wire`'s requests;
+    `job.pollUntilComplete`'s wait for each status; and a session's backoff
+    after a renewal that got no answer, which starts at the transport's
+    `reconnectMs`.
+  - The client makes one `Bus` over its transport with its `ClientTiming`,
+    `client.wire`, and hands it to every namespace; no namespace makes its
+    own. `wire.request`'s deadline may be left out, and is then the client's
+    `busRequestTimeoutMs`. `FrameNamespace`, `BindNamespace` and
+    `BeckonNamespace` take the wire where they took the transport;
+    `MarkNamespace(wire, bus, timing)`, `YieldNamespace(wire, bus, content,
+    timing)`, `BrowseNamespace(transport, wire, bus, content, { timing,
+    cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
+    `JobNamespace(transport, wire, bus, timing)` take it with the client's
+    whole record; `ClaimsObservable(bus, wire, options)` takes the job
+    namespace's wire.
+  - `@xynolog/react-ui`'s `XynologProvider` takes `clientTiming` and
+    `transportTiming` (`XynologProviderBuilds`) unless it is given a
+    `browser`, and `useKBDiscovery(options)` reads with the `transport` or
+    the `timing` its options give.
+  - `@xynolog/sdk/testing`'s `createTestClient` takes its `timing` whole,
+    where it took what differed from the table; left out, it is
+    `DEFAULT_CLIENT_TIMING`. `createTestSession` builds its session over
+    `DEFAULT_TRANSPORT_TIMING`.
 
 ### Removed
 

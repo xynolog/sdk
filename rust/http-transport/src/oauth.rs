@@ -32,9 +32,7 @@ use xynolog::session::{
     BROWSER_CLIENT_ID, SCRIPT_CLIENT_ID, SIGN_IN_SCOPE, SignInKept, is_token_expired,
 };
 use xynolog::storage::SessionStorage;
-use xynolog::timing::{
-    DEVICE_POLL, DEVICE_POLL_FLOOR, DEVICE_SLOW_DOWN, HTTP_REQUEST_TIMEOUT, REFRESH_RETRY,
-};
+use xynolog::timing::{DEVICE_POLL, DEVICE_POLL_FLOOR, DEVICE_SLOW_DOWN, REFRESH_RETRY};
 use xynolog::transport::{GatewayOperations, Transport};
 use xynolog::types::StoredSession;
 use xynolog::types::{
@@ -52,10 +50,11 @@ fn gateway(target: &HttpEndpoint) -> Result<String, SignInError> {
 }
 
 /// Ask the knowledge base which issuer it trusts, and the issuer where its
-/// endpoints are.
+/// endpoints are: each request within `timing`'s `http_request_timeout`.
 pub async fn discover_issuer(
     target: &HttpEndpoint,
     http: &reqwest::Client,
+    timing: &TransportTiming,
 ) -> Result<PendingAuthorizationIssuer, SignInError> {
     let no_issuer = || {
         SignInError::new(
@@ -72,7 +71,7 @@ pub async fn discover_issuer(
         refresher: None,
         channels: Vec::new(),
         http: http.clone(),
-        timing: TransportTiming::default(),
+        timing: timing.clone(),
         random: None,
     });
     let metadata = transport.get_protected_resource_metadata().await;
@@ -101,10 +100,11 @@ pub async fn discover_issuer(
         "{}/.well-known/openid-configuration",
         issuer.trim_end_matches('/')
     );
+    let deadline = timing.http_request_timeout;
     let response = http
         .get(&url)
         .header("accept", "application/json")
-        .timeout(HTTP_REQUEST_TIMEOUT)
+        .timeout(deadline)
         .send()
         .await
         .map_err(|e| {
@@ -112,7 +112,7 @@ pub async fn discover_issuer(
                 SignInErrorCode::Discovery,
                 format!(
                     "Issuer {issuer}: discovery was not answered{}",
-                    why_unanswered(&e)
+                    why_unanswered(&e, deadline)
                 ),
             )
         })?;
@@ -186,13 +186,15 @@ fn query(pairs: &[(&str, &str)]) -> String {
 /// them is the host's act. The issuer sends them back only to a
 /// `redirect_uri` its registration of the client lists. A failure is a
 /// `SignInError`, or the storage's own error when it would not keep the
-/// pending sign-in.
+/// pending sign-in. The issuer is asked within `timing`'s
+/// `http_request_timeout`.
 pub async fn begin_authorization(
     options: BeginAuthorizationOptions,
     pending: &dyn SessionStorage,
     http: &reqwest::Client,
+    timing: &TransportTiming,
 ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
-    let issuer = discover_issuer(&options.target, http).await?;
+    let issuer = discover_issuer(&options.target, http, timing).await?;
     let record = PendingAuthorization {
         state: random_url_safe(24)?,
         verifier: random_url_safe(48)?,
@@ -246,11 +248,13 @@ pub fn stored_session_of(
 /// person back to. The pending record is taken before anything else
 /// happens: a code is good once, and a callback that is replayed finds
 /// nothing to complete. A failure is a `SignInError`, or the storage's own
-/// error when it would not give the pending sign-in up.
+/// error when it would not give the pending sign-in up. The issuer is asked
+/// within `timing`'s `http_request_timeout`.
 pub async fn complete_authorization(
     callback_url: &str,
     pending: &dyn SessionStorage,
     http: &reqwest::Client,
+    timing: &TransportTiming,
 ) -> Result<(PendingAuthorization, IssuedTokens), Box<dyn std::error::Error + Send + Sync>> {
     let mut taken = None;
     pending.update(PENDING_AUTHORIZATION_KEY, &mut |stored| {
@@ -301,6 +305,7 @@ pub async fn complete_authorization(
 
     let granted = token_grant(
         http,
+        timing,
         &record.issuer.token,
         &[
             ("grant_type", "authorization_code"),
@@ -337,21 +342,23 @@ fn no_refresh_token() -> SignInError {
 /// and the session waiting on it, for as long as the process lives.
 async fn post_form(
     http: &reqwest::Client,
+    timing: &TransportTiming,
     endpoint: &str,
     form: &[(&str, &str)],
 ) -> Result<(u16, Option<Map<String, Value>>), SignInError> {
+    let deadline = timing.http_request_timeout;
     let response = http
         .post(endpoint)
         .header("content-type", "application/x-www-form-urlencoded")
         .header("accept", "application/json")
         .body(query(form))
-        .timeout(HTTP_REQUEST_TIMEOUT)
+        .timeout(deadline)
         .send()
         .await
         .map_err(|e| {
             SignInError::new(
                 SignInErrorCode::Exchange,
-                format!("The issuer did not answer{}", why_unanswered(&e)),
+                format!("The issuer did not answer{}", why_unanswered(&e, deadline)),
             )
         })?;
     let status = response.status().as_u16();
@@ -382,10 +389,11 @@ struct Granted {
 
 async fn token_grant(
     http: &reqwest::Client,
+    timing: &TransportTiming,
     endpoint: &str,
     form: &[(&str, &str)],
 ) -> Result<Granted, SignInError> {
-    let (status, body) = post_form(http, endpoint, form).await?;
+    let (status, body) = post_form(http, timing, endpoint, form).await?;
     match (status, text(&body, "access_token")) {
         (200, Some(access)) => Ok(Granted {
             access: access.to_owned(),
@@ -402,16 +410,19 @@ async fn token_grant(
     }
 }
 
-/// The refresh grant. An issuer that does not rotate refresh tokens returns
-/// none, and the one held stays current.
+/// The refresh grant, within `timing`'s `http_request_timeout`. An issuer
+/// that does not rotate refresh tokens returns none, and the one held stays
+/// current.
 pub async fn refresh_at_issuer(
     http: &reqwest::Client,
+    timing: &TransportTiming,
     token_endpoint: &str,
     client_id: &str,
     refresh_token: &str,
 ) -> Result<IssuedTokens, SignInError> {
     let granted = token_grant(
         http,
+        timing,
         token_endpoint,
         &[
             ("grant_type", "refresh_token"),
@@ -433,8 +444,9 @@ pub async fn refresh_at_issuer(
 /// not expired, was renewed some other way meanwhile, and is given as it is,
 /// so no refresh token another program already replaced is spent. A renewal
 /// that fails says why in the issuer's own words, and, when the retry budget
-/// ran out, how many attempts it took to give up. The retries' jitter is
-/// drawn from `random`, the system's source when it is `None`.
+/// ran out, how many attempts it took to give up. Each attempt is within
+/// `timing`'s `http_request_timeout`. The retries' jitter is drawn from
+/// `random`, the system's source when it is `None`.
 ///
 /// What is kept is written against what is kept then
 /// (`SignInKept::renewed`; protocol/specs/src/sign-in-store/README.md,
@@ -448,6 +460,7 @@ pub async fn renew_kept(
     kept: &dyn SignInKept,
     holding: Option<&str>,
     http: &reqwest::Client,
+    timing: &TransportTiming,
     random: Option<&Mutex<dyn Rng + Send>>,
 ) -> Result<Option<String>, Box<dyn std::error::Error + Send + Sync>> {
     let Some(stored) = kept.held().await? else {
@@ -466,6 +479,7 @@ pub async fn renew_kept(
             attempts += 1;
             refresh_at_issuer(
                 http,
+                timing,
                 &stored.token_endpoint,
                 &stored.client_id,
                 &stored.refresh,
@@ -494,16 +508,19 @@ pub async fn renew_kept(
     }
 }
 
-/// RFC 7009. The issuer answers 200 for a token it has already forgotten,
-/// so revoking twice is revoking once.
+/// RFC 7009, within `timing`'s `http_request_timeout`. The issuer answers
+/// 200 for a token it has already forgotten, so revoking twice is revoking
+/// once.
 pub async fn revoke_at_issuer(
     http: &reqwest::Client,
+    timing: &TransportTiming,
     revocation_endpoint: &str,
     client_id: &str,
     refresh_token: &str,
 ) -> Result<(), SignInError> {
     let (status, _) = post_form(
         http,
+        timing,
         revocation_endpoint,
         &[
             ("token", refresh_token),
@@ -527,14 +544,16 @@ pub async fn revoke_at_issuer(
 
 /// Sign in as a person from a process with no browser: the issuer mints a
 /// code, `on_code` shows the person where to approve it, and the token
-/// endpoint is asked at the issuer's interval until the tokens arrive.
-/// Dropping the future abandons the sign-in.
+/// endpoint is asked at the issuer's interval until the tokens arrive, each
+/// request within `timing`'s `http_request_timeout`. Dropping the future
+/// abandons the sign-in.
 pub async fn sign_in_with_device_grant(
     target: &HttpEndpoint,
     on_code: impl FnOnce(DeviceCode),
     http: &reqwest::Client,
+    timing: &TransportTiming,
 ) -> Result<(PendingAuthorizationIssuer, IssuedTokens), SignInError> {
-    let issuer = discover_issuer(target, http).await?;
+    let issuer = discover_issuer(target, http, timing).await?;
     let Some(device) = issuer.device.clone() else {
         return Err(SignInError::new(
             SignInErrorCode::Discovery,
@@ -546,6 +565,7 @@ pub async fn sign_in_with_device_grant(
     };
     let (status, body) = post_form(
         http,
+        timing,
         &device,
         &[("client_id", SCRIPT_CLIENT_ID), ("scope", SIGN_IN_SCOPE)],
     )
@@ -602,6 +622,7 @@ pub async fn sign_in_with_device_grant(
         }
         let (status, answer) = post_form(
             http,
+            timing,
             &issuer.token,
             &[
                 ("grant_type", DEVICE_GRANT),

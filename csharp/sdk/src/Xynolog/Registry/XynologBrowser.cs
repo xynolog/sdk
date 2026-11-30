@@ -739,19 +739,22 @@ public sealed class XynologBrowser : IAsyncDisposable
 /// <see cref="XynologBrowser"/>.</summary>
 public static class BrowserSignIn
 {
-    /// <summary>Keeps a pending sign-in in the browser's storage and returns the address to send the person to.</summary>
+    /// <summary>Keeps a pending sign-in in the browser's storage and returns the address to send the person to. Each
+    /// request to the issuer keeps <paramref name="timing"/>.</summary>
     public static Task<string> BeginSignInAsync(XynologBrowser browser, BeginAuthorizationOptions options,
-        HttpClient? httpClient = null, CancellationToken cancellation = default) =>
-        RedirectSignIn.BeginAuthorizationAsync(options, browser.Storage, httpClient, browser.Clock, browser.Random, cancellation);
+        TransportTiming timing, HttpClient? httpClient = null, CancellationToken cancellation = default) =>
+        RedirectSignIn.BeginAuthorizationAsync(options, browser.Storage, timing, httpClient, browser.Clock, browser.Random, cancellation);
 
     /// <summary>Completes the pending sign-in from the address the person was sent back to, then registers and activates
-    /// the knowledge base it reached.</summary>
+    /// the knowledge base it reached. The exchange at the issuer keeps <paramref name="transportTiming"/>, and the
+    /// knowledge base is asked to describe itself by a client that keeps <paramref name="clientTiming"/> and
+    /// <paramref name="transportTiming"/>.</summary>
     public static async Task<SignInOutcome> CompleteSignInAsync(XynologBrowser browser, string callbackUrl,
-        HttpClient? httpClient = null, CancellationToken cancellation = default)
+        ClientTiming clientTiming, TransportTiming transportTiming, HttpClient? httpClient = null, CancellationToken cancellation = default)
     {
-        var (pending, session) = await RedirectSignIn.CompleteAuthorizationAsync(callbackUrl, browser.Storage, httpClient,
+        var (pending, session) = await RedirectSignIn.CompleteAuthorizationAsync(callbackUrl, browser.Storage, transportTiming, httpClient,
             browser.Clock, browser.Random, cancellation).ConfigureAwait(Spawning.Captures);
-        var identity = await RedirectSignIn.DescribeConnectionAsync(pending.Target, session.Access, httpClient,
+        var identity = await RedirectSignIn.DescribeConnectionAsync(pending.Target, session.Access, clientTiming, transportTiming, httpClient,
             browser.Clock, browser.Random, cancellation).ConfigureAwait(Spawning.Captures);
         return await browser.SignedInAsync(new SignedIn
         {

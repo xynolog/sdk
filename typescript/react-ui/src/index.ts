@@ -63,6 +63,7 @@ export * from './hooks/useKBDiscovery';
 export {
   XynologProvider,
   useXynolog,
+  type XynologProviderBuilds,
   type XynologProviderProps,
 } from './session/XynologProvider';
 export { WebBrowserStorage } from './session/web-browser-storage';

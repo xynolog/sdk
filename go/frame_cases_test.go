@@ -202,7 +202,7 @@ func TestEachFrameOfTheTableIsDeliveredAsItStatesOrRefusedAndToldToWhomItStates(
 	}
 	nextFrame, stopFrames := iter.Pull2(raw)
 	defer stopFrames()
-	wire := NewWire(transport)
+	wire := NewWire(transport, DefaultClientTiming())
 	nextFocus, stopFocus := pulledByType(t, reading, wire, bus.BeckonFocus)
 	defer stopFocus()
 	nextResult, stopResults := pulledByType(t, reading, wire, bus.BrowseResourceResult)

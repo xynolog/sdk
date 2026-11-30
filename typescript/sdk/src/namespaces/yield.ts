@@ -6,14 +6,13 @@ import type {
   components,
 } from '@xynolog/core';
 import {
-  DEFAULT_CLIENT_TIMING,
   cloneFormat,
   deriveStorageUri,
   getPrimaryRepresentation,
 } from '@xynolog/core';
 
-import type { ITransport, IContentTransport } from '@xynolog/core';
-import { Bus, isReportedJobResult, isYieldJobResult } from '@xynolog/core';
+import type { Bus, IContentTransport } from '@xynolog/core';
+import { isReportedJobResult, isYieldJobResult } from '@xynolog/core';
 import {
   UploadObservable,
   type DelegationObservable,
@@ -53,19 +52,13 @@ const YIELD: DelegatedVerb<YieldJobCompletion> = {
 };
 
 export class YieldNamespace implements IYieldNamespace {
-  private readonly wire: Bus;
-  /** What a job's follower keeps. */
-  private readonly timing: ClientTiming;
-
   constructor(
-    private readonly transport: ITransport,
+    private readonly wire: Bus,
     private readonly bus: EventBus,
     private readonly content: IContentTransport,
-    timing?: Partial<ClientTiming>,
-  ) {
-    this.wire = new Bus(transport);
-    this.timing = { ...DEFAULT_CLIENT_TIMING, ...timing };
-  }
+    /** What a job's follower keeps. */
+    private readonly timing: ClientTiming,
+  ) {}
 
   resource(data: PutBinaryRequest): UploadObservable {
     const totalBytes = data.file.size;
@@ -163,7 +156,7 @@ export class YieldNamespace implements IYieldNamespace {
       );
     }
     return delegated(
-      this.transport,
+      this.wire,
       this.bus,
       this.timing,
       { jobType: 'yield', params },

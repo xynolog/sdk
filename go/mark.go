@@ -20,32 +20,32 @@ type MarkNamespace struct {
 
 // Annotation creates an annotation on the resource its target names.
 func (n *MarkNamespace) Annotation(ctx context.Context, input api.CreateAnnotationRequest) (api.MarkCreateOkResponse, error) {
-	created, err := ask(ctx, n.links, bus.MarkCreateRequest, api.MarkCreateRequest{ResourceId: input.Target.Source, Request: input})
+	created, err := Request(ctx, n.links.wire, bus.MarkCreateRequest, api.MarkCreateRequest{ResourceId: input.Target.Source, Request: input})
 	return created.Response, err
 }
 
 // Delete deletes an annotation.
 func (n *MarkNamespace) Delete(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId) error {
-	_, err := ask(ctx, n.links, bus.MarkDelete, api.MarkDeleteCommand{AnnotationId: annotationID, ResourceId: &resourceID})
+	_, err := Request(ctx, n.links.wire, bus.MarkDelete, api.MarkDeleteCommand{AnnotationId: annotationID, ResourceId: &resourceID})
 	return err
 }
 
 // Archive archives a resource.
 func (n *MarkNamespace) Archive(ctx context.Context, resourceID api.ResourceId) error {
-	_, err := ask(ctx, n.links, bus.MarkArchive, api.MarkArchiveCommand{ResourceId: resourceID})
+	_, err := Request(ctx, n.links.wire, bus.MarkArchive, api.MarkArchiveCommand{ResourceId: resourceID})
 	return err
 }
 
 // Unarchive brings an archived resource back.
 func (n *MarkNamespace) Unarchive(ctx context.Context, resourceID api.ResourceId) error {
-	_, err := ask(ctx, n.links, bus.MarkUnarchive, api.MarkUnarchiveCommand{ResourceId: resourceID})
+	_, err := Request(ctx, n.links.wire, bus.MarkUnarchive, api.MarkUnarchiveCommand{ResourceId: resourceID})
 	return err
 }
 
 // UpdateEntityTypes replaces a resource's own entity types: current is what
 // it has now, updated the whole set it is to have.
 func (n *MarkNamespace) UpdateEntityTypes(ctx context.Context, resourceID api.ResourceId, current, updated []string) error {
-	_, err := ask(ctx, n.links, bus.MarkUpdateEntityTypes, api.MarkUpdateEntityTypesCommand{ResourceId: resourceID, CurrentEntityTypes: current, UpdatedEntityTypes: updated})
+	_, err := Request(ctx, n.links.wire, bus.MarkUpdateEntityTypes, api.MarkUpdateEntityTypesCommand{ResourceId: resourceID, CurrentEntityTypes: current, UpdatedEntityTypes: updated})
 	return err
 }
 

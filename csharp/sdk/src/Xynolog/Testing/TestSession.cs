@@ -14,8 +14,8 @@ namespace Xynolog.Testing;
 /// <param name="Kb">The knowledge base the session is to; <see cref="OptionDefaults.TestingCreateTestSessionKb"/> when null.</param>
 /// <param name="Kept">Where the sign-in is kept; in memory when null.</param>
 /// <param name="TimeProvider">The clock the session keeps; the system's when null.</param>
-/// <param name="ClientTiming">The timing the client keeps; the protocol's when null.</param>
-/// <param name="TransportTiming">The timing the transport keeps; the protocol's when null.</param>
+/// <param name="ClientTiming">The timing the client keeps; the default record when null.</param>
+/// <param name="TransportTiming">The timing the transport and the session keep; the default record when null.</param>
 /// <param name="Random">What the session's jitter is drawn from; the shared generator when null.</param>
 public sealed record TestSessionOptions(FaultyTransport? Transport = null, KbTarget? Kb = null,
     ISignInKept? Kept = null, TimeProvider? TimeProvider = null, ClientTiming? ClientTiming = null,
@@ -79,7 +79,8 @@ public static class TestSessions
         var transport = options.Transport ?? new FaultyTransport(timeProvider: clock);
         var http = new HttpClient(transport, disposeHandler: options.Transport is null) { Timeout = Timeout.InfiniteTimeSpan };
         var kept = options.Kept ?? new MemorySignIn();
-        var credentials = new KeptSession(kept,
+        var transportTiming = options.TransportTiming ?? new TransportTiming();
+        var credentials = new KeptSession(kept, transportTiming,
             (_, _) => throw new InvalidOperationException("An offline session does not renew."),
             (_, _) => throw new InvalidOperationException("An offline session does not validate."),
             clock, random, onAuthFailed: null, offline: true);
@@ -89,8 +90,8 @@ public static class TestSessions
             await credentials.ReadyAsync(cancellation).ConfigureAwait(Spawning.Captures);
             var bus = new HttpTransport(origin, credentials.State.Token,
                 BusRegistry.BridgedChannels,
-                timing: options.TransportTiming, refresher: credentials.RefreshAsync, httpClient: http, timeProvider: clock, random: random);
-            client = new XynologClient(bus, timing: options.ClientTiming);
+                transportTiming, refresher: credentials.RefreshAsync, httpClient: http, timeProvider: clock, random: random);
+            client = new XynologClient(bus, options.ClientTiming ?? new ClientTiming());
             return new TestSession(new XynologSession(kb, client, credentials), transport, kept, credentials, http);
         }
         catch

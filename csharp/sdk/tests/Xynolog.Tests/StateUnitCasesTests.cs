@@ -90,7 +90,7 @@ public sealed partial class TransportTests
                 unanswered.Enqueue(request);
             };
             http = new HttpClient(gateway);
-            client = new XynologClient("http://unit.test", "token", http, timeProvider: clock);
+            client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, timeProvider: clock);
             listening = client.Bus.Listen(row.TryGetProperty("listen", out var channels)
                 ? channels.EnumerateArray().Select(TextValue).ToArray() : []);
         }

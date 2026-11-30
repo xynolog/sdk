@@ -29,7 +29,6 @@ import {
   type TraceCarrier,
   type TransportErrorCode,
   type TransportTiming,
-  DEFAULT_TRANSPORT_TIMING,
   DEGRADED_THRESHOLD_MS,
   EMIT_TIMEOUT_MS,
   MAX_RECONNECT_MS,
@@ -69,8 +68,8 @@ export interface ActorStateUnitOptions {
   baseUrl: string;
   token: string | (() => string);
   channels: string[];
-  /** What of the stream's and the emits' timing differs from `DEFAULT_TRANSPORT_TIMING`. */
-  timing?: Partial<TransportTiming>;
+  /** The stream's and the emits' timing: the transport's. */
+  timing: TransportTiming;
   /**
    * The SAME hook `HttpTransportConfig.tokenRefresher` renews a refused
    * request's credential with — there is no second refresh mechanism.
@@ -257,7 +256,7 @@ export function createActorStateUnit(
     emitRetry,
     lingerMs,
     seenEventIdsCount,
-  } = { ...DEFAULT_TRANSPORT_TIMING, ...options.timing };
+  } = options.timing;
   const getToken =
     typeof tokenOrGetter === 'function' ? tokenOrGetter : () => tokenOrGetter;
 
@@ -356,7 +355,7 @@ export function createActorStateUnit(
 
   /**
    * Connections retired by a make-before-break handoff. A superseded
-   * connection lingers (still draining) for LINGER_MS before its abort; its
+   * connection lingers (still draining) for `lingerMs` before its abort; its
    * read loop ending — naturally or via that abort — must NOT drive the
    * actor-wide reconnect logic, which belongs to the live connection only.
    */
@@ -655,7 +654,7 @@ export function createActorStateUnit(
       // Make-before-break handoff: the new connection is established (the
       // gateway has answered it, and replays each watermarked scope on it),
       // so mark the previous connection(s) superseded and LINGER them — keep
-      // them draining for LINGER_MS before the abort. Aborting immediately
+      // them draining for `lingerMs` before the abort. Aborting immediately
       // here would discard replies already written to the old socket but not
       // yet read (buffered bytes are lost on abort); an event
       // delivered by both connections during the overlap is deduped by id in

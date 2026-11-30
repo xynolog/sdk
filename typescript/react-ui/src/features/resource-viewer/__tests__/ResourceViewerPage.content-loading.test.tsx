@@ -23,6 +23,7 @@ import { ResourceViewerPage } from '../components/ResourceViewerPage';
 import { ThemeProvider } from '../../../contexts/ThemeContext';
 import { renderWithProviders } from '../../../test-utils';
 import type { LinkComponentProps } from '../../../contexts/RoutingContext';
+import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
 
 // jsdom doesn't implement window.matchMedia — mock it for useTheme
 Object.defineProperty(window, 'matchMedia', {
@@ -103,6 +104,8 @@ async function mountPageFor(mediaType: string, bytes: string) {
   const browser = new XynologBrowser({
     storage,
     sessionFactory: () => session,
+    clientTiming: DEFAULT_CLIENT_TIMING,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
   });
   browser.activeSession$.next(session);
   browser.activeSignals$.next(createSessionSignals());

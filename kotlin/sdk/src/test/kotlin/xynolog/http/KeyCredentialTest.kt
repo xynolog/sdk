@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.Spec
+import xynolog.TransportTiming
 import xynolog.errors.SignInError
 import java.security.KeyPair
 import java.security.KeyPairGenerator
@@ -79,7 +80,7 @@ class KeyCredentialTest {
         val second = tokenFor("service-2")
         realm.script("/token", issued(first), issued(second))
         val pair = aKeyPair()
-        val service = ServiceToken(KeyCredential.fromPem(realm.origin, CLIENT, pem("PRIVATE KEY", pair.private.encoded)))
+        val service = ServiceToken(KeyCredential.fromPem(realm.origin, CLIENT, pem("PRIVATE KEY", pair.private.encoded)), TransportTiming())
 
         assertEquals("Bearer $first", service.authorization())
         assertEquals(second, service.token(renewed = true))
@@ -113,7 +114,7 @@ class KeyCredentialTest {
         val realm = realm()
         realm.script("/token", issued(tokenFor("service-1")))
         val pair = aKeyPair()
-        ServiceToken(KeyCredential(realm.origin, CLIENT, privateKeyOf(pair))).authorization()
+        ServiceToken(KeyCredential(realm.origin, CLIENT, privateKeyOf(pair)), TransportTiming()).authorization()
         val assertion = realm.of("/token").single().form.getValue("client_assertion")
         assertTrue(signedBy(assertion, pair.public))
         assertFalse(signedBy(assertion, aKeyPair().public))
@@ -140,7 +141,7 @@ class KeyCredentialTest {
                 },
             ),
         )
-        val refused = assertThrows(SignInError::class.java) { runBlocking { ServiceToken(credential).authorization() } }
+        val refused = assertThrows(SignInError::class.java) { runBlocking { ServiceToken(credential, TransportTiming()).authorization() } }
         assertEquals(401, refused.status)
         val message = checkNotNull(refused.message)
         assertTrue(message.startsWith("Client-credentials grant for $CLIENT at ") && message.endsWith(" failed (HTTP 401)"), message)

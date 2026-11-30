@@ -45,7 +45,6 @@ import Xynolog.Mark qualified as Mark
 import Xynolog.Match qualified as Match
 import Xynolog.Running qualified as Running
 import Xynolog.System qualified as System
-import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
@@ -150,7 +149,7 @@ withAnswers fixtures answerOverride action = do
       atomically (putTMVar inputCell input)
       Transport.setState input Transport.ConnectionStateConnecting
       Transport.setState input Transport.ConnectionStateOpen
-      bracket (Client.newClient carrier contents (Just gateway) clock Settings.protocolClientTiming Nothing) Client.dispose $ \client ->
+      bracket (Client.newClient carrier contents (Just gateway) clock Settings.protocolClientTiming Settings.protocolTransportTiming Nothing) Client.dispose $ \client ->
         action (Rig client input clock calls)
 
 surfaceCases :: FilePath -> Map.Map Text Value -> IO ()
@@ -434,7 +433,7 @@ searchFailureCase fixtures = do
       atomically (putTMVar inputCell source)
       Transport.setState source Transport.ConnectionStateConnecting
       Transport.setState source Transport.ConnectionStateOpen
-      outcome <- try (Bus.request (Bus.newBus options carrier) MatchSearchRequestedOperation input Timing.busRequestTimeoutMs)
+      outcome <- try (Bus.request (Bus.newBus options Settings.protocolClientTiming carrier) MatchSearchRequestedOperation input Nothing)
       case outcome of
         Left problem -> require "search failure lost its channel's words" (busRequestErrorMessage problem == "the search was refused")
         Right _ -> ioError (userError "refused search returned a result")

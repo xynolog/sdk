@@ -95,6 +95,48 @@ the coming release's, and gathers its changes as they land.
   its worker stops, or one dropped unsettled, is sent in the trace the
   job's reply arrived in, as every message a job sends is (Protocol's
   WORKER-CONTRACT T1). It was sent in no trace.
+- **Breaking:** Every request waits the timing its caller stated. The eleven
+  rows of the timing table a caller sets have no constant of their own:
+  `timing::BUS_REQUEST_TIMEOUT`, `INVALIDATION_WINDOW`, `JOB_SILENCE`,
+  `JOB_STATUS_POLL`, `EMIT_RETRY`, `HTTP_REQUEST_TIMEOUT`,
+  `STREAM_OPEN_TIMEOUT`, `RECONNECT`, `LINGER`, `SEEN_EVENT_IDS_COUNT` and
+  `LAZY_REMOVE` are gone, and `ClientTiming::default()` and
+  `TransportTiming::default()` are their one value. Neither crate builds a
+  default record: a census of their library source fails on one.
+  - Each maker that makes a request takes the caller's record, and it is
+    required. `oauth::discover_issuer`, `begin_authorization`,
+    `complete_authorization`, `sign_in_with_device_grant`,
+    `refresh_at_issuer`, `renew_kept` and `revoke_at_issuer`,
+    `session::sign_in_device`, `sign_out` and `begin_sign_in`,
+    `ServiceToken::new`, `AgentToken::sign_in` and
+    `discovery::http_discovery` take a `&TransportTiming`;
+    `session::describe_connection` and `complete_sign_in` take a
+    `ClientTiming` and a `&TransportTiming`. `XynologSessionConfig` has a
+    `transport_timing`. `ClientOptions` has no `Default`: a caller states its
+    `timing` and its `cache_persistence`.
+  - A caller's `http_request_timeout` now bounds every request Protocol says
+    it bounds. Each request to the issuer (its discovery, every grant, a
+    renewal, a revocation, the device grant), a service account's discovery
+    and grant, an agent's "who a token is", a launcher's discovery document,
+    and the resource metadata `discover_issuer` reads waited the table's 30 s
+    whatever the caller set, and so did a kept session's renewals and a
+    registry's revocations. `describe_connection`'s client waited the
+    table's timing on both records; it waits the caller's.
+  - A session's renewal that got no answer is tried again on the backoff
+    that steps from its `transport_timing.reconnect`, where it stepped from
+    the table's.
+  - `Bus::new(transport, timing)` takes the client's `ClientTiming`, and
+    `Bus::request(payload, within)` takes `within` as an `Option<Duration>`:
+    with none it waits the bus's `bus_request_timeout`, as Protocol's
+    `wire.request` does with its deadline left out. `client.wire()` is made
+    with the client's timing, and a worker's claims use it, where they made a
+    bus of their own. `bus::request` takes its deadline as before.
+  - A request that got no answer says the deadline that applied, in
+    milliseconds (`got no answer within 30000ms`), where it said the table's
+    in whole seconds (`within 30s`), so a deadline under a second read
+    `0s`. So does a launcher's discovery document that was not served
+    (`the document was not served within 30000ms`). A response body whose read times out by the caller's own
+    `reqwest::Client` says reqwest's words, not a deadline it did not have.
 - **Breaking:** `Bus` is typed alone. `Bus::emit_on` and `Bus::frames_on`
   are gone: a channel named at run time is emitted on and read with the
   transport's own `emit` and `frames`. `Bus::request_of` is
@@ -221,11 +263,11 @@ the coming release's, and gathers its changes as they land.
   fields, where they were its `entry`'s.
 - A retry budget is `types::RetryBudget`, the type of Protocol's
   `client/RetryBudget.json`, where it was `retry::RetryPolicy`:
-  `timing::EMIT_RETRY` and `timing::REFRESH_RETRY` are one,
-  `TransportTiming::emit_retry` is one, and `retry_with_backoff` takes one by
-  reference. Its delays are whole milliseconds, `initial_delay_ms` and
-  `max_delay_ms`, as Protocol states them, where they were `Duration`s,
-  `initial_delay` and `max_delay`, and its `attempts` is a `u64`.
+  `timing::REFRESH_RETRY` is one, `TransportTiming::emit_retry` is one, and
+  `retry_with_backoff` takes one by reference. Its delays are whole
+  milliseconds, `initial_delay_ms` and `max_delay_ms`, as Protocol states
+  them, where they were `Duration`s, `initial_delay` and `max_delay`, and its
+  `attempts` is a `u64`.
   `TransportTiming` is not `Copy`.
 - `ResourceUpload::file` is a `types::Binary`, the type of Protocol's bytes
   held whole, which is a `bytes::Bytes`, the type the SDK's transport holds

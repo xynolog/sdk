@@ -32,6 +32,7 @@ import {
   type CreateFromTokenOptions,
   type TagSchema,
   type components,
+  DEFAULT_CLIENT_TIMING,
 } from '@xynolog/core';
 import {
   CacheObservable,
@@ -355,6 +356,7 @@ function world() {
     transport,
     recordingContent(content),
     recordingGateway(gateway),
+    { timing: DEFAULT_CLIENT_TIMING },
   );
   const wire = vi.spyOn(transport, 'emit');
   const own = vi.spyOn(client.bus, 'emit');

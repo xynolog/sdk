@@ -23,6 +23,7 @@ import {
   resourceId,
   type AccessToken,
   type XynologError,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { HttpContentTransport } from '../http-content-transport';
 import { HttpTransport, currentUserOf } from '../http-transport';
@@ -63,6 +64,7 @@ function transportWith(
     baseUrl: address,
     channels: BRIDGED_CHANNELS,
     token$: new BehaviorSubject<AccessToken | null>(token),
+    timing: DEFAULT_TRANSPORT_TIMING,
     ...more,
   });
   open.push(transport);
@@ -159,7 +161,7 @@ describe('a request of a token that is no header value', () => {
   it('asked of a gateway with no transport: the asking rejects, and does not throw where it was called', async () => {
     let asking: Promise<unknown> | undefined;
     expect(() => {
-      asking = currentUserOf(GATEWAY, BROKEN);
+      asking = currentUserOf(GATEWAY, BROKEN, DEFAULT_TRANSPORT_TIMING);
     }).not.toThrow();
 
     const failure: unknown = await asking?.catch((e: unknown) => e);
@@ -218,7 +220,13 @@ describe('a request of an address that carries a credential', () => {
 
   it('asked of a gateway with no transport: the asking rejects, and says none of the address', async () => {
     const failure: unknown = await Promise.resolve()
-      .then(() => currentUserOf(CREDENTIALED, accessToken('a-token')))
+      .then(() =>
+        currentUserOf(
+          CREDENTIALED,
+          accessToken('a-token'),
+          DEFAULT_TRANSPORT_TIMING,
+        ),
+      )
       .catch((e: unknown) => e);
 
     expect(says(failure)).toBe(false);

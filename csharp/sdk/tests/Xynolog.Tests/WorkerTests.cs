@@ -60,8 +60,8 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, httpClient: http);
-        using var client = new XynologClient(transport);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
         var row = SurfaceMethod("job", "claim");
@@ -96,8 +96,8 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, httpClient: http);
-        using var client = new XynologClient(transport);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
         var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "mark", @params = new { motivation = "highlighting" } } }));
@@ -129,8 +129,8 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, httpClient: http);
-        using var client = new XynologClient(transport);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
         var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "yield" } }));
@@ -174,8 +174,8 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, httpClient: http);
-        using var client = new XynologClient(transport);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
         var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield" } }));
@@ -244,8 +244,8 @@ public sealed partial class TransportTests
                 ? acknowledged.Task.WaitAsync(cancellation) : Task.CompletedTask,
         };
         using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, httpClient: http);
-        using var client = new XynologClient(transport);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
         var example = SurfaceMethod("job", "claim").GetProperty("cases")[0];
@@ -278,8 +278,8 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, httpClient: http);
-        using var client = new XynologClient(transport);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
         var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
@@ -303,8 +303,8 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, httpClient: http);
-        using var client = new XynologClient(transport);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
         var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
@@ -328,8 +328,8 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, httpClient: http);
-        using var client = new XynologClient(transport);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
         var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
@@ -361,8 +361,8 @@ public sealed partial class TransportTests
         var details = Enumerable.Range(0, most + 3).Select(at => $"refusal {at}").ToArray();
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, httpClient: http);
-        using var client = new XynologClient(transport);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
         var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
@@ -405,8 +405,8 @@ public sealed partial class TransportTests
             var clock = new StateCaseClock(DateTimeOffset.UnixEpoch);
             using var server = new Handler();
             using var http = new HttpClient(server);
-            using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, httpClient: http, timeProvider: clock);
-            using var client = new XynologClient(transport);
+            using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http, timeProvider: clock);
+            using var client = new XynologClient(transport, new ClientTiming());
             await OpenAsync(transport);
             var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
             var claimedAt = new List<DateTimeOffset>();

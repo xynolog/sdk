@@ -65,9 +65,9 @@ final class WorkerTest {
         final AtomicInteger claimed = new AtomicInteger();
 
         Opened() throws Exception {
-            transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow("token"), WorkerChannelsKt.getJOB_CLAIM_CHANNELS());
+            transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow("token"), WorkerChannelsKt.getJOB_CLAIM_CHANNELS(), new TransportTiming());
             content = new HttpContentTransport(transport);
-            client = new XynologClient(transport, content, transport);
+            client = new XynologClient(transport, content, transport, new ClientTiming());
             gateway.answer = body -> {
                 if (!body.contains("\"channel\":\"job:claim\"")) return null;
                 String payload = claimed.getAndIncrement() == 0

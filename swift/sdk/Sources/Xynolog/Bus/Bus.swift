@@ -1,18 +1,18 @@
 import Foundation
 
-/// The typed bus over a transport. A request it sends has, from the call, its emit included,
-/// `busRequestTimeoutMs` on its clock to be answered, unless its caller gives another deadline,
-/// whatever the transport.
+/// The typed bus over a transport. A request it sends has, from the call, its emit included, its
+/// `timing`'s `busRequestTimeoutMs` on its clock to be answered, unless its caller gives another
+/// deadline, whatever the transport.
 public struct Bus: Sendable {
   private let transport: any Transport
   private let busRequestTimeoutMs: Int
   private let clock: any Clock<Duration>
   public init(
-    _ transport: any Transport, busRequestTimeoutMs: Int? = nil,
+    _ transport: any Transport, timing: ClientTiming,
     clock: any Clock<Duration> = ContinuousClock()
   ) {
     self.transport = transport
-    self.busRequestTimeoutMs = busRequestTimeoutMs ?? Timings.busRequestTimeoutMs
+    self.busRequestTimeoutMs = timing.busRequestTimeoutMs
     self.clock = clock
   }
   public func emit<Payload>(

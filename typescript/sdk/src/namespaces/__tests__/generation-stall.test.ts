@@ -19,6 +19,8 @@ import {
   resourceId,
   jobId,
   userId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
 } from '@xynolog/core';
 import type { ITransport, IContentTransport } from '@xynolog/core';
 import { resourceContextFor } from '../../__tests__/fixtures/gathered-context';
@@ -113,7 +115,12 @@ function harness() {
       response: { cancelled: true },
     }),
   });
-  const y = new YieldNamespace(transport, bus, makeMockContent());
+  const y = new YieldNamespace(
+    new Bus(transport, DEFAULT_CLIENT_TIMING),
+    bus,
+    makeMockContent(),
+    DEFAULT_CLIENT_TIMING,
+  );
   return { y, bus, emitSpy };
 }
 
@@ -201,7 +208,12 @@ describe('generation stall guard', () => {
     const bus = new EventBus();
     // The knowledge base never answers the job's creation.
     const { transport, emitSpy } = createMockTransport({});
-    const y = new YieldNamespace(transport, bus, makeMockContent());
+    const y = new YieldNamespace(
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      makeMockContent(),
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const p = y
       .delegate({ title: 'T', storageUri: 's', context: CTX_RES }, 5_000)
@@ -226,7 +238,12 @@ describe('generation stall guard', () => {
         response: { ...J1_STORED, status: 'cancelled' },
       }),
     });
-    const y = new YieldNamespace(transport, bus, makeMockContent());
+    const y = new YieldNamespace(
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      makeMockContent(),
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const p = y
       .delegate({

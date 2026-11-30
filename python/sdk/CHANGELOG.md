@@ -132,6 +132,37 @@ the coming release's, and gathers its changes as they land.
   such as a null where its schema allows only a text, is an entry the cache
   never kept, where the model read the null as absent. A `value` that is no
   shape of the protocol is refused as the persister is made.
+- **Breaking:** every request waits the timing its caller resolved.
+  `xynolog.timing` no longer has a constant for the 11 rows of
+  `client/timing.json` a caller may set (`BUS_REQUEST_TIMEOUT_MS`,
+  `INVALIDATION_WINDOW_MS`, `JOB_SILENCE_MS`, `JOB_STATUS_POLL_MS`,
+  `EMIT_RETRY`, `HTTP_REQUEST_TIMEOUT_MS`, `STREAM_OPEN_TIMEOUT_MS`,
+  `RECONNECT_MS`, `LINGER_MS`, `SEEN_EVENT_IDS_COUNT`, `LAZY_REMOVE_MS`): the
+  default record, `ClientTiming()` or `TransportTiming()`, is their one
+  value, and the package builds neither itself. The record is a required
+  argument of every maker. `XynologClient(timing=)` and `Bus(transport,
+  timing)` take a `ClientTiming`. A `TransportTiming` is taken as `timing=`
+  by `HttpTransport`, `ServiceToken`, `AgentToken`, `http_discovery`,
+  `sign_in_device`, `sign_out`, `begin_sign_in`, and `xynolog.http.oauth`'s
+  `discover_issuer`, `post_form`, `refresh_at_issuer`, `renew_kept`,
+  `revoke_at_issuer`, `begin_authorization`, `complete_authorization` and
+  `sign_in_with_device_grant`, and as `transport_timing=` by
+  `XynologSession`. `session_from_kept`, `HttpSessionFactory`, `describe_connection` and
+  `complete_sign_in` take both `client_timing` and `transport_timing`, where
+  the first two took them optionally. A caller's `http_request_timeout_ms` now
+  bounds every request Protocol says it bounds, where these waited the
+  table's 30 s: the issuer's discovery, every grant, a renewal and a
+  revocation, a service token's discovery and grant, an agent's "who a
+  token is", a launcher's discovery document (whose diagnostic names the
+  deadline in milliseconds), and the connection description after a
+  sign-in. A kept session's renewal backoff steps from its
+  `transport_timing`'s `reconnect_ms`, where it stepped from the table's.
+  The bus keeps its client's `bus_request_timeout_ms`: `client.wire.request`
+  left without a `timeout_ms` waits the client's, where it waited the
+  table's. `Claims` takes the client's wire, `Claims(transport, wire, run,
+  accepts)`, and sends a held job's frames over it, where it made a `Bus` of
+  its own. The free `xynolog.bus.request` takes its `timeout_ms` with no
+  default.
 - `as_read`, `fault_of` and `read_as` take a kind of id, an alias of a
   shape, a list of one, and a text, a number or a boolean, as Go's
   `required.ReadAs` does. `reader_of(declared)` is `as_read` of a `declared`
@@ -187,7 +218,7 @@ the coming release's, and gathers its changes as they land.
   `jobs` are its own, where they were its `entry`'s.
 - A retry budget is `xynolog.types.RetryBudget`, the model of Protocol's
   `client/RetryBudget.json`, where it was `xynolog.retry.RetryPolicy`:
-  `EMIT_RETRY` and `REFRESH_RETRY` are one, and `retry_with_backoff` and
+  `REFRESH_RETRY` and `TransportTiming().emit_retry` are one, and `retry_with_backoff` and
   `TransportTiming.emit_retry` take one. Its members are as they were.
 - `ResourceUpload.file` is a `Binary`, the type of Protocol's bytes held
   whole, which is `bytes`.

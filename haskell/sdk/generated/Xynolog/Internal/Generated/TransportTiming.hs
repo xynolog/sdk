@@ -7,8 +7,7 @@ module Xynolog.Internal.Generated.TransportTiming (TransportTiming (..), protoco
 import Control.Monad (unless)
 import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, (.:), (.=))
 import Data.Aeson.KeyMap qualified as KM
-import Xynolog.Timing qualified as Base
-import Xynolog.Types (RetryBudget)
+import Xynolog.Types (RetryBudget (..))
 
 -- | What a caller may set of the timing a transport keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another.
 data TransportTiming = TransportTiming
@@ -23,7 +22,7 @@ data TransportTiming = TransportTiming
   deriving (Eq, Show)
 
 protocolTransportTiming :: TransportTiming
-protocolTransportTiming = TransportTiming {emitRetry = Base.emitRetry, httpRequestTimeoutMs = Base.httpRequestTimeoutMs, streamOpenTimeoutMs = Base.streamOpenTimeoutMs, reconnectMs = Base.reconnectMs, lingerMs = Base.lingerMs, seenEventIdsCount = Base.seenEventIdsCount, lazyRemoveMs = Base.lazyRemoveMs}
+protocolTransportTiming = TransportTiming {emitRetry = RetryBudget {retryBudgetAttempts = 4, retryBudgetInitialDelayMs = 1000, retryBudgetMaxDelayMs = 4000}, httpRequestTimeoutMs = 30000, streamOpenTimeoutMs = 30000, reconnectMs = 5000, lingerMs = 1000, seenEventIdsCount = 512, lazyRemoveMs = 5000}
 
 instance ToJSON TransportTiming where toJSON value = object ["emitRetry" .= emitRetry value, "httpRequestTimeoutMs" .= httpRequestTimeoutMs value, "streamOpenTimeoutMs" .= streamOpenTimeoutMs value, "reconnectMs" .= reconnectMs value, "lingerMs" .= lingerMs value, "seenEventIdsCount" .= seenEventIdsCount value, "lazyRemoveMs" .= lazyRemoveMs value]
 

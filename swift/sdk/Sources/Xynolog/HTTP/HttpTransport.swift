@@ -50,7 +50,7 @@ public actor HttpTransport: Transport, GatewayOperations {
 
   public init(
     baseUrl: String, httpClient: HTTPClient, token: String?, channels: [String],
-    timing: TransportTiming = TransportTiming(), clock: any Clock<Duration> = ContinuousClock(),
+    timing: TransportTiming, clock: any Clock<Duration> = ContinuousClock(),
     random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator(),
     refresher: (@Sendable (String?) async throws -> String?)? = nil
   ) {

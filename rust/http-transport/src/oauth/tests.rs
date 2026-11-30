@@ -8,6 +8,7 @@
 mod quick_clock;
 
 use super::renew_kept;
+use crate::transport::TransportTiming;
 use axum::Router;
 use axum::extract::State;
 use axum::http::{StatusCode, header};
@@ -25,7 +26,7 @@ use xynolog::errors::SignInError;
 use xynolog::session::{MemorySignIn, SignInKept, kept_in, person_key};
 use xynolog::sign_in_store::{FILE_NAME, SignInStore};
 use xynolog::storage::{InMemorySessionStorage, SessionStorage};
-use xynolog::timing::{HTTP_REQUEST_TIMEOUT, REFRESH_RETRY};
+use xynolog::timing::REFRESH_RETRY;
 use xynolog::transport::BoxFuture;
 use xynolog::types::StoredSession;
 
@@ -195,9 +196,15 @@ async fn a_renewal_rides_out_an_issuer_that_says_not_now_and_keeps_the_rotation(
         granted("a2", Some("r2")),
     ]);
 
-    let renewed = renew_kept(kept.as_ref(), Some("a1"), &issuer.http, None)
-        .await
-        .expect("renewed");
+    let renewed = renew_kept(
+        kept.as_ref(),
+        Some("a1"),
+        &issuer.http,
+        &TransportTiming::default(),
+        None,
+    )
+    .await
+    .expect("renewed");
 
     assert_eq!(renewed, Some("a2".to_owned()));
     assert_eq!(issuer.forms().len(), 3);
@@ -217,9 +224,15 @@ async fn a_renewal_keeps_the_person_the_sign_in_names() {
     let kept = kept_holding(naming("a1", "r1")).await;
     issuer.answers([granted("a2", Some("r2"))]);
 
-    let renewed = renew_kept(kept.as_ref(), Some("a1"), &issuer.http, None)
-        .await
-        .expect("renewed");
+    let renewed = renew_kept(
+        kept.as_ref(),
+        Some("a1"),
+        &issuer.http,
+        &TransportTiming::default(),
+        None,
+    )
+    .await
+    .expect("renewed");
 
     assert_eq!(renewed, Some("a2".to_owned()));
     assert_eq!(held_by(kept.as_ref()).await, Some(naming("a2", "r2")));
@@ -231,9 +244,15 @@ async fn a_renewal_keeps_the_person_the_sign_in_names() {
 async fn with_nothing_kept_a_renewal_gives_nothing_and_asks_nobody() {
     let issuer = Issuer::start().await;
 
-    let renewed = renew_kept(&MemorySignIn::new(), Some("a1"), &issuer.http, None)
-        .await
-        .expect("no failure");
+    let renewed = renew_kept(
+        &MemorySignIn::new(),
+        Some("a1"),
+        &issuer.http,
+        &TransportTiming::default(),
+        None,
+    )
+    .await
+    .expect("no failure");
 
     assert_eq!(renewed, None);
     assert!(issuer.forms().is_empty());
@@ -251,10 +270,16 @@ async fn a_refused_grant_is_final_on_its_first_answer() {
         let before = issuer.forms().len();
         issuer.answers([refusal.clone(), granted("never", None)]);
 
-        let refused = renew_kept(kept.as_ref(), Some("a1"), &issuer.http, None)
-            .await
-            .map_err(sign_in_error)
-            .expect_err("the grant is refused");
+        let refused = renew_kept(
+            kept.as_ref(),
+            Some("a1"),
+            &issuer.http,
+            &TransportTiming::default(),
+            None,
+        )
+        .await
+        .map_err(sign_in_error)
+        .expect_err("the grant is refused");
 
         assert_eq!(refused.status, Some(refusal.0));
         assert!(
@@ -278,10 +303,16 @@ async fn a_renewal_that_is_never_answered_gives_up_and_says_how_hard_it_tried() 
     let kept = kept_holding(issuer.stored("a1", "r1")).await;
     issuer.answers((0..10).map(|_| (503, Value::Null)));
 
-    let refused = renew_kept(kept.as_ref(), Some("a1"), &issuer.http, None)
-        .await
-        .map_err(sign_in_error)
-        .expect_err("the budget is spent");
+    let refused = renew_kept(
+        kept.as_ref(),
+        Some("a1"),
+        &issuer.http,
+        &TransportTiming::default(),
+        None,
+    )
+    .await
+    .map_err(sign_in_error)
+    .expect_err("the budget is spent");
 
     assert_eq!(issuer.forms().len(), 4);
     assert_eq!(
@@ -295,10 +326,16 @@ async fn a_renewal_that_is_never_answered_gives_up_and_says_how_hard_it_tried() 
         ..issuer.stored("a1", "r1")
     })
     .await;
-    let unanswered = renew_kept(nowhere.as_ref(), Some("a1"), &issuer.http, None)
-        .await
-        .map_err(sign_in_error)
-        .expect_err("nothing is there");
+    let unanswered = renew_kept(
+        nowhere.as_ref(),
+        Some("a1"),
+        &issuer.http,
+        &TransportTiming::default(),
+        None,
+    )
+    .await
+    .map_err(sign_in_error)
+    .expect_err("nothing is there");
     assert_eq!(unanswered.status, None);
     assert!(
         unanswered
@@ -317,7 +354,13 @@ async fn a_renewal_the_issuer_never_answers_is_tried_inside_the_budget_and_then_
 
     let refused = tokio::time::timeout(
         Duration::from_secs(600),
-        renew_kept(kept.as_ref(), Some("a1"), &issuer.http, None),
+        renew_kept(
+            kept.as_ref(),
+            Some("a1"),
+            &issuer.http,
+            &TransportTiming::default(),
+            None,
+        ),
     )
     .await
     .expect("it ends")
@@ -329,12 +372,12 @@ async fn a_renewal_the_issuer_never_answers_is_tried_inside_the_budget_and_then_
     assert_eq!(
         refused.message,
         format!(
-            "The session could not be renewed after {attempts} attempts: The issuer did not answer within 30s"
+            "The session could not be renewed after {attempts} attempts: The issuer did not answer within 30000ms"
         )
     );
     // Each attempt waited out its deadline, and the backoff came between.
-    assert!(started.elapsed() >= HTTP_REQUEST_TIMEOUT * attempts);
-    assert!(started.elapsed() < HTTP_REQUEST_TIMEOUT * (attempts + 1));
+    assert!(started.elapsed() >= TransportTiming::default().http_request_timeout * attempts);
+    assert!(started.elapsed() < TransportTiming::default().http_request_timeout * (attempts + 1));
     // The sign-in it could not renew is still the one kept.
     assert_eq!(
         held_by(kept.as_ref()).await,
@@ -583,7 +626,14 @@ async fn renewed_as_the_row_says(row: &Value, store: &str) -> Vec<String> {
     };
     let holding = row["holding"].as_str().map(&token);
 
-    let given = renew_kept(renewing.as_ref(), holding.as_deref(), &issuer.http, None).await;
+    let given = renew_kept(
+        renewing.as_ref(),
+        holding.as_deref(),
+        &issuer.http,
+        &TransportTiming::default(),
+        None,
+    )
+    .await;
 
     let left = renewer.held().await.expect("what is kept is read");
     judged(&issuer, row, given, left)

@@ -25,6 +25,7 @@ from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import ResourceId
 from xynolog.model import written
 from xynolog.operations import BROWSE_RESOURCE_REQUESTED
+from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
 from xynolog.types import BeckonFocusEvent, BrowseResourceResult, CommandError, Delivered, FrameRefusal, GatherFailed, RetryBudget
 from xynolog.watched import Variable, reached
@@ -177,7 +178,7 @@ def test_a_frame_busframe_allows_is_delivered_as_it_states_it(case: DeliveredFra
         ):
             await soon(reached(transport.state, lambda state: state == "open"))
             frames, failures = transport.frames(channel), transport.failures()
-            typed = failure_by_type(Bus(transport), channel) if on_a_failure else None
+            typed = failure_by_type(Bus(transport, ClientTiming()), channel) if on_a_failure else None
             gateway.send("e-case", case.frame)
             delivered = await soon(anext(frames))
             heard = None if typed is None else await soon(anext(typed))
@@ -207,7 +208,7 @@ def test_a_refused_frame_is_told_to_whom_the_table_states_for_its_first_fault_an
             HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=CHANNELS, timing=QUICK) as transport,
         ):
             await soon(reached(transport.state, lambda state: state == "open"))
-            bus = Bus(transport)
+            bus = Bus(transport, ClientTiming())
             read, after, failures = by_type(bus, channel), bus.frames(BECKON_FOCUS), transport.failures()
             with transport.track_reply(AWAITED, (REPLY.name, FAILED.name)) as pending:
                 replied = asyncio.ensure_future(pending.frame())

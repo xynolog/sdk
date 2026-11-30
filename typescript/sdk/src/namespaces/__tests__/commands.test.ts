@@ -5,15 +5,14 @@ import {
 } from '../../__tests__/fixtures/gathered-context';
 import { mockResource } from '../../__tests__/fixtures/resource';
 import {
-  BUS_REQUEST_TIMEOUT_MS,
   EventBus,
   Refused,
-  JOB_SILENCE_MS,
-  JOB_STATUS_POLL_MS,
   resourceId,
   annotationId,
   jobId,
   userId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
 } from '@xynolog/core';
 import { MarkNamespace } from '../mark';
 import { BindNamespace } from '../bind';
@@ -134,7 +133,11 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    mark = new MarkNamespace(mock.transport, eventBus);
+    mark = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
   });
 
   it('annotation() emits mark:create-request on bus', async () => {
@@ -146,7 +149,11 @@ describe('MarkNamespace', () => {
           response: { annotationId: annotationId('ann-new') },
         }),
     });
-    const m = new MarkNamespace(mock.transport, eventBus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
     const result = await m.annotation({
       motivation: 'highlighting',
       target: { source: RID },
@@ -164,7 +171,11 @@ describe('MarkNamespace', () => {
       'mark:delete': (reply) =>
         reply('mark:delete-ok', { response: { annotationId: AID } }),
     });
-    const m = new MarkNamespace(mock.transport, eventBus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
     await m.delete(RID, AID);
     expect(mock.emitSpy).toHaveBeenCalledWith(
       'mark:delete',
@@ -175,7 +186,11 @@ describe('MarkNamespace', () => {
 
   it('delete() REJECTS on mark:delete-failed — a delete failure is not silently dropped', async () => {
     const mock = createMockTransport();
-    const m = new MarkNamespace(mock.transport, eventBus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
     const assertion = expect(m.delete(RID, AID)).rejects.toThrow(/denied/);
     await new Promise((r) => setTimeout(r, 10));
     const cid = mock.emitSpy.mock.calls[0]?.[2]?.correlationId as string;
@@ -191,7 +206,11 @@ describe('MarkNamespace', () => {
     const mock = createMockTransport({
       'mark:archive': (reply) => reply('mark:archive-ok', {}),
     });
-    const m = new MarkNamespace(mock.transport, eventBus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
     await m.archive(RID);
     expect(mock.emitSpy).toHaveBeenCalledWith(
       'mark:archive',
@@ -202,7 +221,11 @@ describe('MarkNamespace', () => {
 
   it('archive() REJECTS on mark:archive-failed — an archive failure is not silently dropped', async () => {
     const mock = createMockTransport();
-    const m = new MarkNamespace(mock.transport, eventBus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
     const assertion = expect(m.archive(RID)).rejects.toThrow(/archive boom/);
     await new Promise((r) => setTimeout(r, 10));
     const cid = mock.emitSpy.mock.calls[0]?.[2]?.correlationId as string;
@@ -218,7 +241,11 @@ describe('MarkNamespace', () => {
     const mock = createMockTransport({
       'mark:unarchive': (reply) => reply('mark:unarchive-ok', {}),
     });
-    const m = new MarkNamespace(mock.transport, eventBus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
     await m.unarchive(RID);
     expect(mock.emitSpy).toHaveBeenCalledWith(
       'mark:unarchive',
@@ -229,7 +256,11 @@ describe('MarkNamespace', () => {
 
   it('unarchive() REJECTS on mark:unarchive-failed (a failure is never a silent no-op)', async () => {
     const mock = createMockTransport();
-    const m = new MarkNamespace(mock.transport, eventBus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
     const assertion = expect(m.unarchive(RID)).rejects.toThrow(
       /file not found/,
     );
@@ -248,7 +279,11 @@ describe('MarkNamespace', () => {
       'mark:update-entity-types': (reply) =>
         reply('mark:update-entity-types-ok', {}),
     });
-    const m = new MarkNamespace(mock.transport, eventBus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
     await m.updateEntityTypes(RID, ['A'], ['A', 'B']);
     expect(mock.emitSpy).toHaveBeenCalledWith(
       'mark:update-entity-types',
@@ -263,7 +298,11 @@ describe('MarkNamespace', () => {
 
   it('updateEntityTypes() REJECTS on mark:update-entity-types-failed — a tag write failure is not silently dropped', async () => {
     const mock = createMockTransport();
-    const m = new MarkNamespace(mock.transport, eventBus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
     const assertion = expect(
       m.updateEntityTypes(RID, [], ['Person']),
     ).rejects.toThrow(/rejected/);
@@ -371,7 +410,11 @@ describe('MarkNamespace', () => {
           },
         }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const progress: JobEvent<JobCompletion>[] = [];
     let completed = false;
@@ -438,7 +481,11 @@ describe('MarkNamespace', () => {
           },
         }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     let failure: unknown;
     let completed = false;
@@ -495,7 +542,11 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     let completed = false;
     m.delegate(RID, {
@@ -529,7 +580,11 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     m.delegate(RID, { motivation: 'highlighting' }).subscribe({
       next: () => {},
@@ -571,7 +626,11 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const events: string[] = [];
     let errored: Error | null = null;
@@ -635,7 +694,11 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const events: JobEvent<JobCompletion>[] = [];
     let completed = false;
@@ -699,14 +762,20 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
     m.delegate(RID, { motivation: 'highlighting' }).subscribe({
       next: () => {},
       error: () => {},
     });
 
     await vi.advanceTimersByTimeAsync(100);
-    await vi.advanceTimersByTimeAsync(JOB_SILENCE_MS - 1_000);
+    await vi.advanceTimersByTimeAsync(
+      DEFAULT_CLIENT_TIMING.jobSilenceMs - 1_000,
+    );
     bus.emit(
       'job:complete',
       new Refused({
@@ -734,7 +803,11 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const err = await new Promise<Error>((resolve) => {
       m.delegate(RID, { motivation: 'highlighting' }).subscribe({
@@ -766,7 +839,11 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const err = await new Promise<Error>((resolve) => {
       m.delegate(RID, { motivation: 'highlighting' }).subscribe({
@@ -798,7 +875,11 @@ describe('MarkNamespace', () => {
           response: { ...J1_STORED, type: 'mark', status: 'cancelled' },
         }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     let failure: unknown;
     m.delegate(RID, { motivation: 'highlighting' }).subscribe({
@@ -841,7 +922,11 @@ describe('MarkNamespace', () => {
           },
         }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     let failure: unknown;
     m.delegate(RID, { motivation: 'highlighting' }).subscribe({
@@ -868,7 +953,11 @@ describe('MarkNamespace', () => {
       'job:status-requested': (reply) =>
         reply('job:status-failed', { message: 'the queue is not answering' }),
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     let ended = false;
     m.delegate(RID, { motivation: 'highlighting' }).subscribe({
@@ -902,7 +991,11 @@ describe('MarkNamespace', () => {
       // Never answered: each ask is settled only by its own deadline.
       'job:status-requested': () => {},
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
     const asked = () =>
       mock.emitSpy.mock.calls.filter(
         ([channel]) => channel === 'job:status-requested',
@@ -913,10 +1006,15 @@ describe('MarkNamespace', () => {
     });
     await vi.advanceTimersByTimeAsync(100);
     // The silence, then four polls, all inside the first ask's deadline.
-    await vi.advanceTimersByTimeAsync(JOB_SILENCE_MS + 4 * JOB_STATUS_POLL_MS);
+    await vi.advanceTimersByTimeAsync(
+      DEFAULT_CLIENT_TIMING.jobSilenceMs +
+        4 * DEFAULT_CLIENT_TIMING.jobStatusPollMs,
+    );
     expect(asked()).toHaveLength(1);
     // The first ask times out; the poll after that asks again.
-    await vi.advanceTimersByTimeAsync(BUS_REQUEST_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(
+      DEFAULT_CLIENT_TIMING.busRequestTimeoutMs,
+    );
     expect(asked()).toHaveLength(2);
     bus.destroy();
     vi.useRealTimers();
@@ -933,7 +1031,11 @@ describe('MarkNamespace', () => {
         throw broken;
       },
     });
-    const m = new MarkNamespace(mock.transport, bus);
+    const m = new MarkNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     let failure: unknown;
     m.delegate(RID, { motivation: 'highlighting' }).subscribe({
@@ -963,7 +1065,10 @@ describe('BindNamespace', () => {
     const mock = createMockTransport({
       'bind:update-body': (reply) => reply('bind:body-updated', {}),
     });
-    const bind = new BindNamespace(mock.transport, new EventBus());
+    const bind = new BindNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      new EventBus(),
+    );
     await bind.body(RID, AID, [
       {
         op: 'add',
@@ -983,7 +1088,10 @@ describe('BindNamespace', () => {
 
   it('body() REJECTS on bind:body-update-failed — a bind failure is not silently dropped', async () => {
     const mock = createMockTransport();
-    const bind = new BindNamespace(mock.transport, new EventBus());
+    const bind = new BindNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      new EventBus(),
+    );
     const assertion = expect(
       bind.body(RID, AID, [
         {
@@ -1014,7 +1122,12 @@ describe('GatherNamespace', () => {
     eventBus = new EventBus();
     const mock = createMockTransport();
     emitSpy = mock.emitSpy;
-    gather = new GatherNamespace(mock.transport, eventBus);
+    gather = new GatherNamespace(
+      mock.transport,
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
   });
 
   it('annotation() emits gather:requested on bus', () => {
@@ -1040,12 +1153,15 @@ describe('GatherNamespace', () => {
   });
 
   it('annotation() completes on gather:complete', async () => {
+    const answeredTransport = createMockTransport({
+      'gather:requested': (reply) =>
+        reply('gather:complete', { annotationId: AID, response: CTX_ANN }),
+    }).transport;
     const answered = new GatherNamespace(
-      createMockTransport({
-        'gather:requested': (reply) =>
-          reply('gather:complete', { annotationId: AID, response: CTX_ANN }),
-      }).transport,
+      answeredTransport,
+      new Bus(answeredTransport, DEFAULT_CLIENT_TIMING),
       eventBus,
+      DEFAULT_CLIENT_TIMING,
     );
     const gathered: unknown[] = [];
     await new Promise<void>((resolve) => {
@@ -1058,12 +1174,15 @@ describe('GatherNamespace', () => {
   });
 
   it('annotation() errors on gather:failed', async () => {
+    const refusedTransport = createMockTransport({
+      'gather:requested': (reply) =>
+        reply('gather:failed', { annotationId: AID, message: 'boom' }),
+    }).transport;
     const refused = new GatherNamespace(
-      createMockTransport({
-        'gather:requested': (reply) =>
-          reply('gather:failed', { annotationId: AID, message: 'boom' }),
-      }).transport,
+      refusedTransport,
+      new Bus(refusedTransport, DEFAULT_CLIENT_TIMING),
       eventBus,
+      DEFAULT_CLIENT_TIMING,
     );
     const err = await new Promise<Error>((resolve) => {
       refused
@@ -1085,7 +1204,12 @@ describe('MatchNamespace', () => {
     eventBus = new EventBus();
     const mock = createMockTransport();
     emitSpy = mock.emitSpy;
-    match = new MatchNamespace(mock.transport, eventBus);
+    match = new MatchNamespace(
+      mock.transport,
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      DEFAULT_CLIENT_TIMING,
+    );
   });
 
   it('search() emits match:search-requested on bus', () => {
@@ -1108,12 +1232,15 @@ describe('MatchNamespace', () => {
   });
 
   it('search() completes on match:search-results', async () => {
+    const answeredTransport = createMockTransport({
+      'match:search-requested': (reply) =>
+        reply('match:search-results', { referenceId: REF, response: [] }),
+    }).transport;
     const answered = new MatchNamespace(
-      createMockTransport({
-        'match:search-requested': (reply) =>
-          reply('match:search-results', { referenceId: REF, response: [] }),
-      }).transport,
+      answeredTransport,
+      new Bus(answeredTransport, DEFAULT_CLIENT_TIMING),
       eventBus,
+      DEFAULT_CLIENT_TIMING,
     );
     const results: unknown[] = [];
     await new Promise<void>((resolve) => {
@@ -1126,15 +1253,18 @@ describe('MatchNamespace', () => {
   });
 
   it('search() errors on match:search-failed, with what went wrong', async () => {
+    const refusedTransport = createMockTransport({
+      'match:search-requested': (reply) =>
+        reply('match:search-failed', {
+          referenceId: REF,
+          message: 'no results',
+        }),
+    }).transport;
     const refused = new MatchNamespace(
-      createMockTransport({
-        'match:search-requested': (reply) =>
-          reply('match:search-failed', {
-            referenceId: REF,
-            message: 'no results',
-          }),
-      }).transport,
+      refusedTransport,
+      new Bus(refusedTransport, DEFAULT_CLIENT_TIMING),
       eventBus,
+      DEFAULT_CLIENT_TIMING,
     );
     const err = await new Promise<Error>((resolve) => {
       refused
@@ -1156,7 +1286,12 @@ describe('JobNamespace', () => {
       'job:cancel-requested': (reply) =>
         reply('job:cancel-ok', { response: { cancelled: true } }),
     });
-    const j = new JobNamespace(mock.transport, bus);
+    const j = new JobNamespace(
+      mock.transport,
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     await expect(j.cancel(jobId('j-42'))).resolves.toBe(true);
     expect(mock.emitSpy).toHaveBeenCalledWith(
@@ -1169,7 +1304,12 @@ describe('JobNamespace', () => {
 
   it('cancel(jobId) REJECTS on job:cancel-failed (a queue error is not swallowed)', async () => {
     const mock = createMockTransport();
-    const job = new JobNamespace(mock.transport, new EventBus());
+    const job = new JobNamespace(
+      mock.transport,
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      new EventBus(),
+      DEFAULT_CLIENT_TIMING,
+    );
     const assertion = expect(job.cancel(jobId('j-42'))).rejects.toThrow(
       /queue down/,
     );
@@ -1193,7 +1333,12 @@ describe('JobNamespace.pollUntilComplete', () => {
           response: { ...J1_STORED, type: 'mark', status: 'running' },
         }),
     });
-    const job = new JobNamespace(mock.transport, new EventBus());
+    const job = new JobNamespace(
+      mock.transport,
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      new EventBus(),
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const polling = job.pollUntilComplete(jobId('j1'), {
       everyMs: 10,
@@ -1230,7 +1375,12 @@ describe('YieldNamespace', () => {
         reply('job:created', { response: { jobId: JID } }),
     });
     emitSpy = mock.emitSpy;
-    yld = new YieldNamespace(mock.transport, eventBus, content);
+    yld = new YieldNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      content,
+      DEFAULT_CLIENT_TIMING,
+    );
   });
 
   it('resource() delegates to content.putBinary', async () => {
@@ -1693,7 +1843,12 @@ describe('YieldNamespace', () => {
           },
         }),
     });
-    const y = new YieldNamespace(mock.transport, bus, makeMockContent());
+    const y = new YieldNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      makeMockContent(),
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const progress: unknown[] = [];
     let completed = false;
@@ -1729,7 +1884,12 @@ describe('YieldNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const y = new YieldNamespace(mock.transport, bus, makeMockContent());
+    const y = new YieldNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      makeMockContent(),
+      DEFAULT_CLIENT_TIMING,
+    );
 
     let completed = false;
     y.delegate({
@@ -1828,7 +1988,12 @@ describe('late-rejection guards', () => {
   it('gather.annotation does NOT propagate a rejection after the consumer unsubscribes', async () => {
     const { promise, reject } = makeDeferred<void>();
     const { transport, bus } = makeDeferredEmitTransport(promise);
-    const gather = new GatherNamespace(transport, new EventBus());
+    const gather = new GatherNamespace(
+      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      new EventBus(),
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const errors: Error[] = [];
     const sub = gather.annotation(RID, AID).subscribe({
@@ -1847,7 +2012,12 @@ describe('late-rejection guards', () => {
   it('match.search does NOT propagate a rejection after the consumer unsubscribes', async () => {
     const { promise, reject } = makeDeferred<void>();
     const { transport, bus } = makeDeferredEmitTransport(promise);
-    const match = new MatchNamespace(transport, new EventBus());
+    const match = new MatchNamespace(
+      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      new EventBus(),
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const errors: Error[] = [];
     const sub = match.search(RID, REF, CTX_REF).subscribe({
@@ -1870,7 +2040,11 @@ describe('late-rejection guards', () => {
     // cleanup() in the delegation's teardown.
     const { promise, reject } = makeDeferred<void>();
     const { transport, bus } = makeDeferredEmitTransport(promise);
-    const mark = new MarkNamespace(transport, new EventBus());
+    const mark = new MarkNamespace(
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      new EventBus(),
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const errors: Error[] = [];
     const sub = mark
@@ -1892,9 +2066,10 @@ describe('late-rejection guards', () => {
     const { promise, reject } = makeDeferred<void>();
     const { transport, bus } = makeDeferredEmitTransport(promise);
     const yld = new YieldNamespace(
-      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
       makeMockContent(),
+      DEFAULT_CLIENT_TIMING,
     );
 
     const errors: Error[] = [];
@@ -1932,7 +2107,12 @@ describe('YieldNamespace.resource — runtime fallback when Buffer is unavailabl
     eventBus = new EventBus();
     content = makeMockContent();
     const mock = createMockTransport();
-    yld = new YieldNamespace(mock.transport, eventBus, content);
+    yld = new YieldNamespace(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      content,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     // Remove the `Buffer` global to model a browser runtime. Its property
     // descriptor is saved so it can be put back exactly for sibling tests

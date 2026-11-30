@@ -17,14 +17,15 @@ public static class RunWorker
         bool commitsAnnotations = false, HttpClient? http = null,
         CancellationToken cancellation = default)
     {
-        using var agent = new AgentToken(endpoint, service, http);
+        var timing = new TransportTiming();
+        using var agent = new AgentToken(endpoint, service, timing, http);
         await agent.SignInAsync(cancellation);
 
         var channels = commitsAnnotations
             ? WorkerRules.JobClaimChannels.Concat(WorkerRules.JobCommitChannels)
             : WorkerRules.JobClaimChannels;
         using var client = new XynologClient(new HttpTransport(agent.Gateway, agent.Token,
-            channels, refresher: agent.RefreshAsync, httpClient: http));
+            channels, timing, refresher: agent.RefreshAsync, httpClient: http), new ClientTiming());
         using var updates = new CancellationTokenSource();
         var following = FollowTokensAsync(agent, client.Transport, updates.Token);
         var claims = client.Job.Claim(new ClaimOptions { Accepts = filters });

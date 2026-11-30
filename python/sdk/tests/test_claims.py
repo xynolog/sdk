@@ -48,7 +48,7 @@ from xynolog.testing import (
     RequestLogEntry,
     StubGateway,
 )
-from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MARK_COMMIT_TIMEOUT_MS
+from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MARK_COMMIT_TIMEOUT_MS, ClientTiming
 from xynolog.transport import Frame
 from xynolog.types import (
     Annotation,
@@ -190,7 +190,7 @@ class World:
         """The trace each claim was made in, in order: its id, or nothing for a claim made in none."""
         self.transport: Final = FaultyTransport(wire, make_response=self._answer, channels=channels)
         self.transport.refuse_when(self._refusal)
-        self.client: Final = XynologClient(self.transport, InMemoryContent(), StubGateway())
+        self.client: Final = XynologClient(self.transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
 
     def _refusal(self, operation: str, payload: Mapping[str, JsonValue]) -> JsonObject | None:
         match operation:

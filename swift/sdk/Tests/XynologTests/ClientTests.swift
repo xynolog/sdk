@@ -524,7 +524,8 @@ private let callsByName:
         let via = try required(row, "via").object
         let probe = ProbeTransport(channels: bridgedChannels + jobClaimChannels)
         surfaceReplies(probe, cloneAnswer: key == "yield.createFromToken" ? item["answers"] : nil)
-        let client = try await XynologClient(transport: probe, gateway: probe)
+        let client = try await XynologClient(
+          transport: probe, gateway: probe, timing: ClientTiming())
         defer { client.dispose() }
         let local = try via["local"].map { client.bus.listen([try $0.text]) }
         defer { local?.dispose() }
@@ -597,7 +598,7 @@ private let callsByName:
 
 @Test func typedWirePreservesEnvelopeRefusesBadPayloadsAndKeepsReading() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
-  let bus = Bus(probe)
+  let bus = Bus(probe, timing: ClientTiming())
   let source = try await bus.frames(Channels.beckonFocus)
   let trace = TraceCarrier(traceparent: "00-trace-parent-01")
   probe.deliver(
@@ -646,7 +647,7 @@ private let callsByName:
 }
 @Test func scopedReadsHoldOnlyTheirResourceAndReleaseAtTheEnd() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
-  let bus = Bus(probe)
+  let bus = Bus(probe, timing: ClientTiming())
   let resource = try ResourceId("res-1")
   let source = try await bus.frames(Channels.markAdded, resource: resource)
   #expect(probe.holds == 1)
@@ -677,7 +678,7 @@ private let callsByName:
 }
 @Test func clientsBridgeOnlyReceivedFramesAndDisposeExactlyOnce() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
-  var client: XynologClient? = try await XynologClient(transport: probe)
+  var client: XynologClient? = try await XynologClient(transport: probe, timing: ClientTiming())
   #expect(client?.auth == nil)
   #expect(client?.system == nil)
   let bus = try #require(client?.bus)
@@ -709,7 +710,7 @@ private let callsByName:
 }
 @Test func namespaceRequestsPropagateFailuresAndStopSequentialWrites() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   probe.setFailure(BusRequestError(.busRejected, "refused"))
   do {
@@ -726,7 +727,7 @@ private let callsByName:
 @Test func malformedOperationRepliesFailWithoutDiscardingARequiredName() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
   probe.handle { _, _ in [:] }
-  let bus = Bus(probe)
+  let bus = Bus(probe, timing: ClientTiming())
   do {
     _ = try await bus.request(
       Operations.browseResourceRequested, BrowseResourceRequest(resourceId: ResourceId("res-1")))
@@ -782,7 +783,8 @@ private func admitsNull(_ schema: [String: JSONValue]) -> Bool {
   let probe = ProbeTransport(channels: bridgedChannels)
   let task = Task {
     withUnsafeCurrentTask { $0?.cancel() }
-    return try await Bus(probe).frames(Channels.markAdded, resource: ResourceId("res-1"))
+    return try await Bus(probe, timing: ClientTiming()).frames(
+      Channels.markAdded, resource: ResourceId("res-1"))
   }
   do {
     _ = try await task.value
@@ -793,14 +795,16 @@ private func admitsNull(_ schema: [String: JSONValue]) -> Bool {
 
 @Test func breakingOrCancellingATypedReadReleasesItsScopeWhileTheSequenceIsHeld() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
-  let source = try await Bus(probe).frames(Channels.markAdded, resource: ResourceId("res-1"))
+  let source = try await Bus(probe, timing: ClientTiming()).frames(
+    Channels.markAdded, resource: ResourceId("res-1"))
   probe.deliver(
     .frame(
       ReceivedFrame(channel: Channels.markAdded.name, payload: [:], scope: try ResourceId("res-1")))
   )
   for try await _ in source { break }
   #expect(probe.holds == 0)
-  let waiting = try await Bus(probe).frames(Channels.markAdded, resource: ResourceId("res-2"))
+  let waiting = try await Bus(probe, timing: ClientTiming()).frames(
+    Channels.markAdded, resource: ResourceId("res-2"))
   #expect(probe.holds == 1)
   let task = Task { for try await _ in waiting {} }
   task.cancel()
@@ -831,7 +835,7 @@ private let eventReadersByName:
 @Test func cancelledClientConstructionReleasesItsListenerBeforeTakingOwnership() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
   probe.onFrames { withUnsafeCurrentTask { $0?.cancel() } }
-  let task = Task { try await XynologClient(transport: probe) }
+  let task = Task { try await XynologClient(transport: probe, timing: ClientTiming()) }
   do {
     _ = try await task.value
     Issue.record("Cancelled constructor succeeded")

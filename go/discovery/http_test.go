@@ -65,7 +65,7 @@ func launcher(t *testing.T) (*served, discovery.DiscoveryTransport) {
 	routes.Handle(discovery.DiscoveryURLPath, document)
 	server := httptest.NewServer(routes)
 	t.Cleanup(server.Close)
-	return document, discovery.HttpDiscovery(server.URL+discovery.DiscoveryURLPath, server.Client())
+	return document, discovery.HttpDiscovery(server.URL+discovery.DiscoveryURLPath, server.Client(), xynolog.DefaultTransportTiming())
 }
 
 func absentFor(t *testing.T, read api.DiscoveryRead) (api.DiscoveryAbsentReason, bool) {
@@ -124,7 +124,7 @@ func TestWhatIsNotADocumentAtTheAddressIsAbsent(t *testing.T) {
 	document.serve(http.StatusOK, "application/json", "{", `"bad"`)
 	absentAs(api.DiscoveryAbsentReasonNotJson, "the document that is not JSON again")
 
-	nowhere := discovery.HttpDiscovery("http://127.0.0.1:9"+discovery.DiscoveryURLPath, &http.Client{})
+	nowhere := discovery.HttpDiscovery("http://127.0.0.1:9"+discovery.DiscoveryURLPath, &http.Client{}, xynolog.DefaultTransportTiming())
 	if got, isAbsent := absentFor(t, readFrom(t, ctx, nowhere)); !isAbsent || got != api.DiscoveryAbsentReasonUnreadable {
 		t.Errorf("a launcher that is not there read as %#v", got)
 	}
@@ -139,18 +139,19 @@ func (neverAnswers) RoundTrip(request *http.Request) (*http.Response, error) {
 	return nil, request.Context().Err()
 }
 
-func TestALaunchersDocumentThatIsNeverServedIsUnreadableAtTheDeadline(t *testing.T) {
+func TestALaunchersDocumentThatIsNeverServedIsUnreadableAtTheCallersDeadline(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		reader := discovery.HttpDiscovery("http://launcher.test"+discovery.DiscoveryURLPath, &http.Client{Transport: neverAnswers{}})
+		timing := xynolog.DefaultTransportTiming()
+		timing.HttpRequestTimeout = 7 * time.Second
+		reader := discovery.HttpDiscovery("http://launcher.test"+discovery.DiscoveryURLPath, &http.Client{Transport: neverAnswers{}}, timing)
 		started := time.Now()
 
 		read := readFrom(t, context.Background(), reader)
 
-		deadline := xynolog.DefaultTransportTiming().HttpRequestTimeout
-		if took := time.Since(started); took < deadline || took >= deadline+2*time.Second {
+		if took := time.Since(started); took < timing.HttpRequestTimeout || took >= timing.HttpRequestTimeout+2*time.Second {
 			t.Errorf("took %s", took)
 		}
-		if got, want := memberOf(t, read), absent(api.DiscoveryAbsentReasonUnreadable, new("the document was not served within 30s")); !reflect.DeepEqual(got, want) {
+		if got, want := memberOf(t, read), absent(api.DiscoveryAbsentReasonUnreadable, new("the document was not served within 7000ms")); !reflect.DeepEqual(got, want) {
 			t.Errorf("read %#v, not %#v", got, want)
 		}
 	})

@@ -21,7 +21,7 @@ import { clientAssertion } from './client-assertion';
 import { JWT_BEARER } from './client-assertion-facts';
 import { withinDeadline } from './deadline';
 import type { ClientSecretForm } from './gateway-http';
-import { HTTP_REQUEST_TIMEOUT_MS } from './client-timing';
+import type { TransportTiming } from './client-timing';
 import { uuidV4 } from './id-generation';
 import { SignInError } from './sign-in-error';
 import { isObject, isString } from './type-guards';
@@ -94,8 +94,9 @@ async function proof(
 
 /**
  * A service account's token, fetched on first use and held until it is due
- * for renewal. A process makes one for its account, with the `fetch` its
- * issuer is asked with, and asks it for the token whenever it needs one.
+ * for renewal. A process makes one for its account, with its transport's
+ * `timing` and the `fetch` its issuer is asked with, and asks it for the
+ * token whenever it needs one.
  *
  * The issuer's token endpoint is discovered by the first ask, and kept for as
  * long as the holder is. A discovery that failed, because the issuer was still
@@ -117,6 +118,7 @@ export class ServiceToken {
 
   constructor(
     private readonly credential: ServiceAccountCredential,
+    private readonly timing: TransportTiming,
     private readonly fetch?: typeof globalThis.fetch,
   ) {}
 
@@ -134,7 +136,7 @@ export class ServiceToken {
     const unanswered = (error: unknown) =>
       new UnansweredError(`OIDC discovery for ${issuer}`, error);
     const document = await withinDeadline(
-      HTTP_REQUEST_TIMEOUT_MS,
+      this.timing.httpRequestTimeoutMs,
       async (signal) => {
         const response = await fetchOf(this.fetch)(url, { signal }).catch(
           (error: unknown) => {
@@ -176,8 +178,9 @@ export class ServiceToken {
    * carrying the status the issuer answered with; a request that got no
    * answer is an `UnansweredError`.
    *
-   * Both requests, the issuer's discovery and the grant, are bounded by
-   * `httpRequestTimeoutMs` (protocol/specs/src/client/timing.json): an issuer that
+   * Both requests, the issuer's discovery and the grant, are bounded by the
+   * `httpRequestTimeoutMs` of the timing this was made with
+   * (protocol/specs/src/client/timing.json): an issuer that
    * accepts a connection and never answers would otherwise hold a process's
    * start, and every renewal after it, for as long as the process lives. Both
    * are sent with the `fetch` this was made with, or the runtime's own.
@@ -214,7 +217,7 @@ export class ServiceToken {
         error,
       );
     const body = await withinDeadline(
-      HTTP_REQUEST_TIMEOUT_MS,
+      this.timing.httpRequestTimeoutMs,
       async (signal) => {
         const response = await fetchOf(this.fetch)(endpoint, {
           method: 'POST',
