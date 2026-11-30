@@ -20,13 +20,20 @@ module H = Haskell_syntax
 let ( let* ) = Result.bind
 let banner from_ = Banner.lines ~from_ __FILE__
 
-(* The client types the SDK models, as their group states them. *)
-let adapters (spec : Spec.t) =
-  let* model = Client_types.Model.derive spec in
-  Client_types.Haskell.adapters
-    ~names:(Client_types.Haskell.adapted spec)
-    ~shape:(Client_types.Model.shape model)
-    ~whole:(Client_types.Haskell.whole spec)
+(* The client types the SDK models ([Typing.D.client_types]), each read
+   whole, as a writer of types reads it ([Typing.D.typed]). *)
+let client_types (spec : Spec.t) =
+  let typed = Typing.D.typed spec in
+  Spec.all
+    (List.map
+       (fun name ->
+         let file = Roots.client_types ^ name ^ ".json" in
+         Result.map_error
+           (fun message -> [ { Decode.file; pointer = ""; message } ])
+           (Result.map
+              (fun s -> (name, s))
+              (typed (List.assoc file spec.schemas))))
+       (Typing.D.client_types spec))
 
 (* The package's manifest: its template with the model modules listed, at
    the version the committed manifest states, which scripts/sdk_version.py
@@ -114,10 +121,10 @@ let files ~root (spec : Spec.t) =
   let* bus =
     within "bus/registry.json" (Channels.derive spec.tables.bus_registry)
   in
-  let* adapters = adapters spec in
+  let* client_types = client_types spec in
   let* definitions, validated_roots =
     within "openapi.json"
-      (Definitions.derive spec ~adapters
+      (Definitions.derive spec ~client_types
          ~http:(http.schemas @ archivist.schemas)
          ~envelopes:bus.envelopes)
   in

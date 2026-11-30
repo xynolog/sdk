@@ -194,8 +194,80 @@ let cases =
                })));
     case "a record of no fields is refused"
       (refuses (decl (H.record "Empty" ~constructor:"Empty" [])));
-    case "a doc comment's line is one line"
-      (refuses (decl (H.alias ~about:[ "two\nlines" ] "A" (T_name "B"))));
+    case
+      "a type some of whose constructors have doc comments writes each on a \
+       line of its own, as Ormolu lays it out"
+      (writes
+         "data K\n\
+         \  = -- | It is A.\n\
+         \    KA\n\
+         \  | KB\n\
+         \  | -- | It is C.\n\
+         \    KC Text\n\
+         \  deriving (Eq, Show)"
+         (decl
+            (H.data "K" ~deriving:[ "Eq"; "Show" ]
+               [
+                 H.constructor "KA" ~about:[ "It is A." ];
+                 H.constructor "KB";
+                 H.constructor "KC" ~about:[ "It is C." ]
+                   ~fields:[ T_name "Text" ];
+               ])));
+    case
+      "a doc comment of several lines, and of a line that holds two, writes \
+       each below the first, a blank line as a bare comment, as Ormolu lays it \
+       out"
+      (writes
+         "-- | A type said of\n\
+          -- over two lines.\n\
+          data L\n\
+         \  = LA\n\
+         \  | -- | It is B,\n\
+         \    -- said over two lines.\n\
+         \    --\n\
+         \    -- And a paragraph after.\n\
+         \    LB Text Int"
+         (decl
+            (H.data "L"
+               ~about:[ "A type said of"; "over two lines." ]
+               [
+                 H.constructor "LA";
+                 H.constructor "LB"
+                   ~about:
+                     [
+                       "It is B,";
+                       "said over two lines.\n\nAnd a paragraph after.";
+                     ]
+                   ~fields:[ T_name "Text"; T_name "Int" ];
+               ])));
+    case
+      "a doc comment's prose is written as Haddock reads it literally: its \
+       markup escaped, as Ormolu keeps it"
+      (writes
+         "-- | The job\\'s \\`kind\\`, \\<x> \\@y\\@ \\/z\\/ \\\"q\\\" a\\_b \
+          \\#c\\# \\&d \\$e \\\\f &#91;g].\n\
+          -- \\* not a list\n\
+          -- \\- not a list\n\
+          -- \\> not code\n\
+          -- \\1. not numbered\n\
+          -- (\\2) not numbered\n\
+          -- \\= not a heading\n\
+          -- \\| not another comment\n\
+          data N = N"
+         (decl
+            (H.data "N"
+               ~about:
+                 [
+                   "The job's `kind`, <x> @y@ /z/ \"q\" a_b #c# &d $e \\f [g].";
+                   "* not a list";
+                   "- not a list";
+                   "> not code";
+                   "1. not numbered";
+                   "(2) not numbered";
+                   "= not a heading";
+                   "| not another comment";
+                 ]
+               [ H.constructor "N" ])));
     case
       "a module exports what it declares, in order, a blank line between its \
        parts"

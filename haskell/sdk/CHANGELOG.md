@@ -66,6 +66,29 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** The types Protocol states in `client/types` are written by
+  the one models writer, as every other SDK's, and `Xynolog.Types` exports
+  each:
+  - `JobEvent c`'s constructors are `JobEventCreated`, `JobEventProgress`,
+    `JobEventFailed`, `JobEventRefused` and `JobEventComplete`, and it reads
+    and writes its JSON form (`FromJSON`, `ToJSON`). A refused frame is a
+    `JobEventRefusedData`, its `channel`, `member` and `reason`, in place of
+    the `FrameRefusal`. `Xynolog.Delegation` no longer exports it.
+  - `UploadEvent` is removed: `Yield.resource` reports, and
+    `Content.putBinary`'s callback takes, Protocol's `UploadProgress`, its
+    `UploadProgressStarted`, `UploadProgressProgress` and
+    `UploadProgressFinished` each holding its record.
+  - `PendingAnnotation` is no longer exported by `Xynolog.State.Mark`.
+  - `ReconciledSpan`'s constructors are `ReconciledSpanUniqueMatch`,
+    `ReconciledSpanContextRecovered`, `ReconciledSpanFirstOfMany` and
+    `ReconciledSpanFuzzyMatch`, each holding its record, built by
+    `MkReconciledSpanUniqueMatch` and the like.
+- A worker reads a claimed job's params as the schema Protocol's
+  `JobCreateCommand` pairs with its job type, by the generated
+  `jobTypeParamsSchema`, in place of a schema it named itself.
+- Haddock comments carry Protocol's doc text as it reads: each character
+  Haddock gives a meaning to is escaped, and a doc of several lines or
+  paragraphs keeps them.
 - A key credential's grant states its `grant_type` as the generated
   `ClientSecretFormGrantType`, and a client secret's form the word
   `ClientSecretForm.json` states, where both took the word from
@@ -79,11 +102,12 @@ the coming release's, and gathers its changes as they land.
   one, and claim again (Protocol's WORKER-CONTRACT R3). A held `yield` job's
   `annotationId` is read once, as the job is claimed; a job whose params did
   not read as `GenerationJobParams` was held, and anchored to none.
-- `CacheState` is generated from Protocol's `client/types/CacheState.json`
-  (`Xynolog.Internal.Generated.CacheState`), its `Pending`, `Ready` and
-  `Failed` and its `Functor` as they were; `Xynolog.Cache` still exports it.
-  It has no JSON form, and derives `Show` and `Functor`: the `SomeException`
-  it fails with has no `Eq`.
+- **Breaking:** `CacheState` is generated from Protocol's
+  `client/types/CacheState.json` by the one models writer, and
+  `Xynolog.Types` exports it, as every other Protocol type; `Xynolog.Cache`
+  no longer does. Its constructors are `CacheStatePending`,
+  `CacheStateReady` and `CacheStateFailed`. It has no JSON form, and derives
+  `Functor` alone: the `SomeException` it fails with has no `Eq`.
 - `JobEvent` derives `Functor`, as every report of one type parameter does.
 - **Breaking:** `Xynolog.Content.getBinaryStream` and
   `Xynolog.Browse.resourceRepresentationStream` hand their callback the
