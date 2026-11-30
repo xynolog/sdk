@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ClientRefresh = ClientRefresh
   { clientRefreshComment :: Text,
@@ -19,6 +20,8 @@ data ClientRefresh = ClientRefresh
 instance FromJSON ClientRefresh where parseJSON = checked "ClientRefresh" $ withObject "ClientRefresh" (\fields -> ClientRefresh <$> (fields .: "$comment") <*> (fields .: "queries") <*> (fields .: "refresh"))
 
 instance ToJSON ClientRefresh where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (clientRefreshComment value))], [("queries", toJSON (clientRefreshQueries value))], [("refresh", toJSON (clientRefreshRefresh value))]]))
+
+instance Held ClientRefresh where heldAs _ = Component "ClientRefresh"
 
 data ClientRefreshQueriesItem = ClientRefreshQueriesItemAsks ClientRefreshQueriesItemAsks | ClientRefreshQueriesItemReads ClientRefreshQueriesItemReads deriving (Eq, Show)
 

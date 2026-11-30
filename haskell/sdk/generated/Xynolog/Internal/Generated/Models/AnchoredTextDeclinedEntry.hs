@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ExtractionDeclinedReason
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnchoredTextDeclinedEntry = AnchoredTextDeclinedEntry
   { anchoredTextDeclinedEntryV :: AnchoredTextDeclinedEntryV,
@@ -20,6 +21,8 @@ data AnchoredTextDeclinedEntry = AnchoredTextDeclinedEntry
 instance FromJSON AnchoredTextDeclinedEntry where parseJSON = checked "AnchoredTextDeclinedEntry" $ withObject "AnchoredTextDeclinedEntry" (\fields -> AnchoredTextDeclinedEntry <$> (fields .: "v") <*> (fields .: "stamp") <*> (fields .: "declined"))
 
 instance ToJSON AnchoredTextDeclinedEntry where toJSON value = Object (KM.fromList (concat [[("v", toJSON (anchoredTextDeclinedEntryV value))], [("stamp", toJSON (anchoredTextDeclinedEntryStamp value))], [("declined", toJSON (anchoredTextDeclinedEntryDeclined value))]]))
+
+instance Held AnchoredTextDeclinedEntry where heldAs _ = Component "AnchoredTextDeclinedEntry"
 
 data AnchoredTextDeclinedEntryV = AnchoredTextDeclinedEntryV3 deriving (Eq, Show)
 

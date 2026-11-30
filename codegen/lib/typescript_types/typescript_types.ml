@@ -2,8 +2,9 @@
    component schema of the gateway's document as a member of
    [components['schemas']], and every record Protocol states in its tables
    ([Table_records]), with every other schema only they reach, as a member of
-   [records]; every table the SDK carries as a value, with what only it
-   reaches, as a member of [tables]; each written as the schema states it,
+   [records], but a client type that is never JSON, which is a type of its
+   own; every table the SDK carries as a value, with what only it reaches,
+   as a member of [tables]; each written as the schema states it,
    each type of its own written in place an alias of the name [Typing] gives
    it, and each kind of id branded, so that a property of one kind is of no
    other. *)
@@ -89,15 +90,15 @@ let generic name (parameters : Typing.parameter list) : T.type_ =
 
 (* A type's TypeScript type, each schema it names and each type of its own in
    place by its name in [names], any other written in place as the schema
-   states it. *)
+   states it: the SDK's own error an [Error], what the SDK's caches hold of
+   whatever a fetch threw, and a read-once stream a [ReadableStream] of
+   bytes. *)
 let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
   match ty with
   | Typing.Named name -> names.named name
   | Parameter p -> T_name p.name
-  | Sdk_error | Stream ->
-      Definitions.refuse "%s"
-        "the SDK's own error or a read-once stream, which this writer does not \
-         write"
+  | Sdk_error -> T_name "Error"
+  | Stream -> T_generic ("ReadableStream", [ T_name "Uint8Array" ])
   | Null -> T_name "null"
   | Any -> unknown
   | Nothing -> T_name "never"
@@ -229,7 +230,7 @@ let text (spec : Spec.t) =
       (fun name -> not (List.mem name components))
       (Typing.reached typing.find
          (List.map (fun (_, name, _) -> name) (Definitions.records spec)
-         @ Definitions.generated_client_types spec))
+         @ Definitions.client_types spec))
   in
   let table_names =
     List.filter
@@ -239,38 +240,50 @@ let text (spec : Spec.t) =
             (fun table -> Definitions.stem (Places.schema_of table))
             tables))
   in
-  let stated_records = records in
-  let generics, records =
-    List.partition (fun name -> (typing.find name).parameters <> []) records
+  (* A type that is never JSON is no record: the required table holds each
+     record's rules, and such a type has none. It is a type of its own. *)
+  let unwritten, stated_records =
+    List.partition
+      (fun name -> not (Typing.has_wire_form typing (Named name)))
+      records
   in
+  let generic name = (typing.find name).parameters <> [] in
+  let generics, records = List.partition generic stated_records in
   let named name =
-    if List.mem name generics then
+    if List.mem name generics || (List.mem name unwritten && generic name) then
       Definitions.refuse "%s is generic, and named with no type arguments" name
     else if List.mem name records then record name
+    else if List.mem name unwritten then T.T_name name
     else if List.mem name table_names then table name
     else T.schema name
   in
   let names = names ~typing named in
-  let declare_generic name =
+  let declare name =
     let d = typing.find name in
     T.type_alias name ~about:(about d.description)
       ~params:(type_params ~names d.parameters)
       (declared ~names d)
   in
-  let generics = List.map declare_generic generics in
+  let declarations = List.map declare (generics @ unwritten) in
   let schema name =
     let d = typing.find name in
     T.member (key name) (declared ~names d) ~about:(about d.description)
   in
   (* A generic record is held as a value of any type where its parameters
-     stand, so its name is among the records'. *)
+     stand, each at its bound where it has one, so its name is among the
+     records'. *)
   let record_member name =
     let d = typing.find name in
     match d.parameters with
     | [] -> schema name
     | parameters ->
         T.member (key name)
-          (T_generic (name, List.map (fun _ -> T.T_name "unknown") parameters))
+          (T_generic
+             ( name,
+               List.map
+                 (fun (p : Typing.parameter) ->
+                   Option.fold ~none:unknown ~some:named p.bound)
+                 parameters ))
           ~about:(about d.description)
   in
   let interfaces =
@@ -294,8 +307,8 @@ let text (spec : Spec.t) =
                 [
                   Text.Words
                     "The records Protocol states in its tables and the client \
-                     types, which no wire message carries, and what only they \
-                     reach.";
+                     types that are JSON, which no wire message carries, and \
+                     what only they reach.";
                 ];
             ];
           export = true;
@@ -343,7 +356,7 @@ let text (spec : Spec.t) =
                   (List.map (fun v -> fst (Code_names.named v)) vocabularies)
                   "./error-codes";
               ])
-        @ interfaces @ generics @ aliases names;
+        @ interfaces @ declarations @ aliases names;
     }
 
 (* The launcher's control API as the TypeScript SDK reads it

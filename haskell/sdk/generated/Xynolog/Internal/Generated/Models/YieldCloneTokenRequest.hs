@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data YieldCloneTokenRequest = YieldCloneTokenRequest
   { yieldCloneTokenRequestResourceId :: ResourceId
@@ -17,3 +18,5 @@ data YieldCloneTokenRequest = YieldCloneTokenRequest
 instance FromJSON YieldCloneTokenRequest where parseJSON = checked "YieldCloneTokenRequest" $ withObject "YieldCloneTokenRequest" (\fields -> YieldCloneTokenRequest <$> (fields .: "resourceId"))
 
 instance ToJSON YieldCloneTokenRequest where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (yieldCloneTokenRequestResourceId value))]]))
+
+instance Held YieldCloneTokenRequest where heldAs _ = Component "YieldCloneTokenRequest"

@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BeckonFocusEvent = BeckonFocusEvent
   { beckonFocusEventAnnotationId :: Maybe AnnotationId,
@@ -19,3 +20,5 @@ data BeckonFocusEvent = BeckonFocusEvent
 instance FromJSON BeckonFocusEvent where parseJSON = checked "BeckonFocusEvent" $ withObject "BeckonFocusEvent" (\fields -> BeckonFocusEvent <$> optional fields "annotationId" <*> (fields .: "resourceId"))
 
 instance ToJSON BeckonFocusEvent where toJSON value = Object (KM.fromList (concat [optionalPair "annotationId" (beckonFocusEventAnnotationId value), [("resourceId", toJSON (beckonFocusEventResourceId value))]]))
+
+instance Held BeckonFocusEvent where heldAs _ = Component "BeckonFocusEvent"

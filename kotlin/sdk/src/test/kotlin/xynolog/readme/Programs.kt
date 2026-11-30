@@ -2,17 +2,16 @@ package xynolog.readme
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import xynolog.ClientTiming
-import xynolog.JobCompleted
-import xynolog.JobProgressed
 import xynolog.TransportTiming
 import xynolog.XynologClient
-import xynolog.cache.CacheState
 import xynolog.channels.BRIDGED_CHANNELS
 import xynolog.http.HttpContentTransport
 import xynolog.http.HttpTransport
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
+import xynolog.types.CacheState
 import xynolog.types.GenerationJobParams
+import xynolog.types.JobEvent
 
 /*
  * The README's Kotlin programs. Each region between `// readme: <name>` and
@@ -36,8 +35,8 @@ internal suspend fun gatherThenDelegate(client: XynologClient, resource: Resourc
     val params = GenerationJobParams(title = "A summary", storageUri = "file://summary.md", context = context)
     client.yield.delegate(params).collect { event ->
         when (event) {
-            is JobProgressed -> println("${event.data.percentage}%")
-            is JobCompleted -> println("made ${event.data.result}")
+            is JobEvent.Progress -> println("${event.data.percentage}%")
+            is JobEvent.Complete -> println("made ${event.data.result}")
             else -> {}
         }
     }

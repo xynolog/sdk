@@ -6,14 +6,6 @@ type failure = {
   message : string;
 }
 
-type request_code =
-  | Bus of Error_codes.Bus_request.t
-  | Transport of Error_codes.Transport.t
-
-let request_code = function
-  | Bus code -> Error_codes.Bus_request.code code
-  | Transport code -> Error_codes.Transport.code code
-
 exception Failed of failure
 exception Deadline
 
@@ -249,17 +241,6 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
         ~attempts:retry.attempts ~initial_delay:retry.initial_delay_ms
         ~max_delay:retry.max_delay_ms ~jitter:true Gateway_http.emit_on_bus
         read_text)
-
-let bus_failure payload =
-  Http_facts.bus_failure
-    (match Models.decode Models.command_error (Bus_registry.encode payload) with
-    | Ok failure ->
-        Option.map
-          (fun code ->
-            Http_facts.Failure_code.of_wire
-              (Records.Command_error.Code.to_string code))
-          (Records.Command_error.of_model failure).code
-    | Error _ -> None)
 
 let json_get t ?(auth = true) path =
   exchange t ~auth ~timeout_ms:t.timing.http_request_timeout_ms ~attempts:2

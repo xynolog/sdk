@@ -100,7 +100,7 @@ withAnswers fixtures answerOverride action = do
               pure created
           )
           (\_ identity -> recordContent "getBinary" identity >> pure (ResourceRepresentation {resourceRepresentationData = Binary "surface", resourceRepresentationContentType = "text/plain"}))
-          (\_ identity consume -> recordContent "getBinaryStream" identity >> consume "text/plain" (Stream.yield "surface"))
+          (\_ identity consume -> recordContent "getBinaryStream" identity >> consume ResourceRepresentationStream {resourceRepresentationStreamStream = Stream.yield "surface", resourceRepresentationStreamContentType = "text/plain"})
           (\_ identity -> recordContent "getResourceGraph" identity >> fixture fixtures "GetResourceResponse")
           (\_ identity -> recordContent "getAnnotations" identity >> fixture fixtures "GetAnnotationsResponse")
           (\_ identity -> recordContent "getAnchoredText" identity >> fixture fixtures "AnchoredTextAnswer")
@@ -292,7 +292,7 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
   ("browse", "resourceRepresentation") -> field "resourceId" args >>= void . Browse.resourceRepresentation (Client.browse client)
   ("browse", "resourceRepresentationStream") -> do
     identity <- field "resourceId" args
-    Browse.resourceRepresentationStream (Client.browse client) identity (\_ -> Stream.mapM_ (const (pure ())))
+    Browse.resourceRepresentationStream (Client.browse client) identity (Stream.mapM_ (const (pure ())) . resourceRepresentationStreamStream)
   ("browse", "resourceEvents") -> field "resourceId" args >>= void . Browse.resourceEvents (Client.browse client)
   ("browse", "annotationHistory") -> do
     identity <- field "resourceId" args

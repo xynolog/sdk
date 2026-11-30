@@ -28,7 +28,6 @@ from protocol import (
 )
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
-from xynolog.cache import CacheState, Failed, Pending, Ready
 from xynolog.cached import Cached
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import CachePersistence, XynologClient
@@ -37,12 +36,16 @@ from xynolog.events import Events
 from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, InvalidIdentifier, ResourceId
 from xynolog.model import WireModel
-from xynolog.namespaces.follow import Delegation, JobRefused
+from xynolog.namespaces.follow import Delegation
 from xynolog.refresh import CACHE_QUERIES, CacheQuery
 from xynolog.storage import MemoryStorage
 from xynolog.storage_keys import person_key
 from xynolog.transport import ConnectionState
 from xynolog.types import (
+    CacheState,
+    CacheStateFailed,
+    CacheStatePending,
+    CacheStateReady,
     ConformanceDriverLineCompleted,
     ConformanceDriverLineEmission,
     ConformanceDriverLineEmissionEmission,
@@ -53,6 +56,7 @@ from xynolog.types import (
     ConformanceDriverLineState,
     GenerationJobParams,
     JobCompleteCommand,
+    JobEventRefused,
     MarkJobParams,
     ResourceSearchFilters,
 )
@@ -100,11 +104,11 @@ type _Emitted = (
 
 def _state(state: CacheState[_Shown]) -> _Emitted:
     match state:
-        case Pending():
+        case CacheStatePending():
             return ConformanceDriverLineEmissionEmissionStatePending(status="pending")
-        case Ready(value=value):
+        case CacheStateReady(value=value):
             return ConformanceDriverLineEmissionEmissionStateReady(status="ready", value=_as_the_wire_had_it(value))
-        case Failed(error=error):
+        case CacheStateFailed(error=error):
             return ConformanceDriverLineEmissionEmissionStateFailed(status="failed", error=failure(error))
 
 
@@ -289,7 +293,7 @@ class Live:
             async for event in job:
                 data: JsonValue
                 match event:
-                    case JobRefused(data=refused):
+                    case JobEventRefused(data=refused):
                         data = {"channel": refused.channel, "member": refused.member, "reason": refused.reason}
                     case _:
                         data = event.data.model_dump(mode="json", exclude_unset=True)

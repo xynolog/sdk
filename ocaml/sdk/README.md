@@ -70,9 +70,7 @@ let () =
   in
   (match Client.Browse.kb client request with
   | Ok description -> print_endline (Bus_registry.encode description)
-  | Error (Client.Http { message; _ } | Client.Refused message) ->
-      prerr_endline message
-  | Error (Client.Transport _) -> prerr_endline "The bus gave no reply");
+  | Error { Request_failure.message; _ } -> prerr_endline message);
   Client.close client;
   Session.close session
 ```
@@ -97,7 +95,7 @@ The client's eight verb namespaces are `Client.Yield`, `Client.Mark`, `Client.Bi
 
 Get a query from `Client.Browse`, `Client.Match`, or `Client.Gather`. Use `Client.fresh` for a fresh answer, or `Client.observe` for state updates until you release the observation. The [checked example](https://github.com/xynolog/sdk/blob/v0.8.2/ocaml/sdk/examples/builder.ml) reads and watches a resource.
 
-For a durable cache, pass a `Storage_persister` to `Client.connect`. Give it a key scoped to the knowledge base and signed-in principal. The client debounces cache writes and advances a stored replay cursor only when the matching scoped cache values can be saved with it. A write the storage refuses stays owed, and the client says it on `Client.errors` as `session.save-refused`.
+For a durable cache, pass a `Storage_persister.persistence` to `Client.connect`: the storage, the knowledge base's id, and the key of the person signed in (`Storage_persister.person_key` of the did the gateway answers for their token). The client keeps each query `Kept_queries` names as a document of its own, under the keys every SDK uses, so a client of another SDK over the same storage reads what it wrote. Each stored value is held to its schema before it is read, and an entry that does not hold is skipped. The client debounces its writes, and writes where its stream was only after the queries' documents, while no kept query is fetching. A write the storage refuses stays owed, and the client says it on `Client.errors` as `session.save-refused`.
 
 ## Delegate work
 

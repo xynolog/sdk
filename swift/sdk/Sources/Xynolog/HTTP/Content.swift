@@ -31,16 +31,9 @@ public final class Upload: AsyncSequence, Sendable {
     progress.dispose()
   }
 }
-public final class ContentStream: AsyncSequence, Sendable {
-  public typealias Element = Data
-  public typealias AsyncIterator = Events<Data>.AsyncIterator
-  public let contentType: String
-  private let bytes: Events<Data>
-  public init(contentType: String, bytes: Events<Data>) {
-    self.contentType = contentType
-    self.bytes = bytes
-  }
-  convenience init(
+extension ResourceRepresentationStream {
+  /// A content response's bytes as they arrive, each read when its reader asks for it.
+  init(
     response: HTTPClientResponse, lifetime: Lifetime,
     onEnd: @escaping @Sendable () async -> Void = {}
   ) throws {
@@ -69,18 +62,15 @@ public final class ContentStream: AsyncSequence, Sendable {
     }
     lifetime.keep(task, id: id)
     self.init(
-      contentType: contentType,
-      bytes: Events(
+      stream: Events(
         stream, demand: { demand.yield(()) },
         stop: {
           demand.finish()
           task.cancel()
           continuation.finish()
-        }))
-
+        }),
+      contentType: contentType)
   }
-  public func makeAsyncIterator() -> AsyncIterator { bytes.makeAsyncIterator() }
-  public func dispose() { bytes.dispose() }
 }
 
 private struct Multipart: Sendable {
@@ -267,7 +257,9 @@ extension HttpTransport: ContentTransport {
       }
     }
   }
-  public func getBinaryStream(_ resource: ResourceId) async throws -> ContentStream {
+  public func getBinaryStream(_ resource: ResourceId) async throws
+    -> ResourceRepresentationStream
+  {
     try await owned { owner in
       let read = StreamingReadTrace(resource)
       do {
@@ -277,7 +269,7 @@ extension HttpTransport: ContentTransport {
         let exchange = try await owner.begin(
           method: GatewayRoute.getResourceRepresentation.method,
           path: GatewayRoute.getResourceRepresentation.path(for: resource), trace: read.headers())
-        return try ContentStream(
+        return try ResourceRepresentationStream(
           response: exchange.response, lifetime: owner.lifetime, onEnd: { await read.end() })
       } catch {
         await read.end()
@@ -297,12 +289,13 @@ extension HttpTransport: ContentTransport {
         method: GatewayRoute.getResourceRepresentation.method,
         path: GatewayRoute.getResourceRepresentation.path(for: resource), trace: traceCarrier(read))
       do {
-        let stream = try ContentStream(response: exchange.response, lifetime: owner.lifetime)
-        defer { stream.dispose() }
+        let read = try ResourceRepresentationStream(
+          response: exchange.response, lifetime: owner.lifetime)
+        defer { read.stream.dispose() }
         return try await within(exchange.remaining(), on: owner.clock) {
           var data = Data()
-          for try await chunk in stream { data.append(chunk) }
-          return ResourceRepresentation(data: data, contentType: stream.contentType)
+          for try await chunk in read.stream { data.append(chunk) }
+          return ResourceRepresentation(data: data, contentType: read.contentType)
         }
       } catch {
         if Task.isCancelled || owner.lifetime.ended { throw CancellationError() }

@@ -168,8 +168,8 @@ public sealed class MarkStateUnit : IStateUnit
                     if (!work.Active || revision != selected) return;
                     switch (reader.Current)
                     {
-                        case JobEvent<MarkJobCompleteCommand>.Created(var created): JobId.Set(created.JobId); break;
-                        case JobEvent<MarkJobCompleteCommand>.Progress(var progress): Progress.Set(progress); break;
+                        case JobEvent<MarkJobCompleteCommand>.Created({ Data: var created }): JobId.Set(created.JobId); break;
+                        case JobEvent<MarkJobCompleteCommand>.Progress({ Data: var progress }): Progress.Set(progress); break;
                     }
                 }
                 // A refused frame is no word of the job: the silence goes on being counted through it.

@@ -278,10 +278,9 @@ from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import XynologClient
 from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, ResourceId
-from xynolog.namespaces.follow import JobAttemptFailed, JobCompleted, JobCreated, JobProgressed, JobRefused
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Transport
-from xynolog.types import HighlightingJobParams
+from xynolog.types import HighlightingJobParams, JobEventComplete, JobEventCreated, JobEventFailed, JobEventProgress, JobEventRefused
 from xynolog.watched import Variable
 
 
@@ -292,15 +291,15 @@ async def annotate(client: XynologClient[Transport], resource: ResourceId, annot
 
     async for event in client.mark.delegate(resource, HighlightingJobParams(motivation="highlighting")):  # a job, followed
         match event:
-            case JobCreated(data=created):
+            case JobEventCreated(data=created):
                 print("to cancel it:", created.job_id)  # what client.job.cancel names
-            case JobProgressed(data=progress):
+            case JobEventProgress(data=progress):
                 print(progress.percentage)
-            case JobAttemptFailed(data=setback):
+            case JobEventFailed(data=setback):
                 print("trying again after:", setback.error)
-            case JobRefused(data=refused):
+            case JobEventRefused(data=refused):
                 print("a frame refused on", refused.channel)  # some job's, maybe this one's
-            case JobCompleted(data=done):
+            case JobEventComplete(data=done):
                 print(done.result)
 
     reached = await client.beckon.attention(resource, annotation)  # a drive: how many the gateway reached
@@ -376,31 +375,31 @@ the client closes.
 ```python
 from typing import assert_never
 
-from xynolog.cache import Failed, Pending, Ready
 from xynolog.client import XynologClient
 from xynolog.errors import XynologError
 from xynolog.identifiers import ResourceId
 from xynolog.transport import Transport
+from xynolog.types import CacheStateFailed, CacheStatePending, CacheStateReady
 
 
 async def watch(client: XynologClient[Transport], resource: ResourceId) -> None:
     async with client.browse.annotations(resource) as live:  # holds the resource's scope
         async for state in live:
             match state:
-                case Pending():
+                case CacheStatePending():
                     print("asking")
-                case Ready(value=annotations):
+                case CacheStateReady(value=annotations):
                     print(len(annotations), "annotations")
-                case Failed(error=XynologError() as error):  # a state, not a raise: the query lives on
+                case CacheStateFailed(error=XynologError() as error):  # a state, not a raise: the query lives on
                     print("failed:", error.code)
-                case Failed(error=error):  # whatever else the request failed with
+                case CacheStateFailed(error=error):  # whatever else the request failed with
                     print("failed:", error)
                 case _:
                     assert_never(state)
 ```
 
 - **A state is one of three**, and a `match` that leaves one out does not
-  type-check. `Failed` is the state of a query with no value whose request
+  type-check. `CacheStateFailed` is the state of a query with no value whose request
   failed and failed again, and holds what it failed with: the SDK's error,
   with its `code`, or any other. It is not the end: the next watcher, an event or
   `query.invalidate()` asks again, and every watcher is shown what comes.
@@ -1030,6 +1029,8 @@ back, and the transport itself asks the gateway what a gateway answers for
 itself.
 
 ```python
+from contextlib import aclosing
+
 from xynolog.http import HttpTransport
 from xynolog.identifiers import ResourceId
 from xynolog.types import PutBinaryRequest, UploadProgressFinished, UploadProgressProgress, UploadProgressStarted
@@ -1051,8 +1052,9 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
 
     stored = await transport.content.get_binary(created.resource_id)
     assert (stored.data, stored.content_type) == (page, "text/markdown")
-    async with await transport.content.get_binary_stream(created.resource_id) as arriving:
-        async for piece in arriving:
+    streamed = await transport.content.get_binary_stream(created.resource_id)
+    async with aclosing(streamed.stream) as pieces:  # however the read ends, the stream is closed
+        async for piece in pieces:
             print(len(piece))
 
     me = await transport.get_current_user()
@@ -1069,6 +1071,10 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
 - **What is read is what was stored**, byte for byte, with its media type. A
   time or a URI in an answer is the text the gateway sent, and a field it sent
   as null is `None`.
+- **A streamed read** is a `ResourceRepresentationStream`: its media type,
+  and its `stream`, a `ByteStream`, the bytes as they arrive, read once. Its
+  holder closes it, as `async with aclosing(streamed.stream)` does however the
+  read ends, and a read left early takes nothing more from the gateway.
 - **A resource's description and its anchored text are read here too**, by
   `get_resource_graph` and `get_anchored_text`, which are what
   `client.browse.resource_graph` and `client.browse.resource_anchored_text`
@@ -1139,18 +1145,18 @@ resource is cloned by, `password`, `apiKey` and the rest of the
 | Module | What it holds |
 |---|---|
 | `xynolog.client` | `XynologClient`, and the timing it keeps to |
-| `xynolog.namespaces` | The methods of each namespace; and in `xynolog.namespaces.follow`, `Delegation[C]`, what a delegated job returns, with the events of a job |
+| `xynolog.namespaces` | The methods of each namespace; and in `xynolog.namespaces.follow`, `Delegation[C]`, what a delegated job returns |
 | `xynolog.running`, `xynolog.cached` | `Running[T]` and `Cached[T]`: what long-running operations and queries return |
 | `xynolog.annotations` | The readers of an annotation: the resource it is on and the one it links to, the text it quotes, its entity types, its tag, and what kind it is, whatever shape its target, its selector and its body take. And the builders of one: `reconcile`, `annotation_of_span` and `annotation_of_resource`, with `QuotedText`, `TextSpan`, `ReconciledSpan` and `SpanRefusedError` |
 | `xynolog.claims`, `xynolog.job_filter` | `Claims`, what `job.claim` returns, with the jobs a worker holds, the channels its stream names and the retry rule; and whether a job matches a filter |
-| `xynolog.cache`, `xynolog.refresh`, `xynolog.resume` | The cache queries answer from and its three states, which queries each event asks again, and where a stream resumes after a restart |
+| `xynolog.cache`, `xynolog.refresh`, `xynolog.resume` | The cache queries answer from, which queries each event asks again, and where a stream resumes after a restart |
 | `xynolog.storage` | Where a client keeps what must outlive it: `SessionStorage`, and `MemoryStorage` |
 | `xynolog.session` | `XynologSession`, and `MemorySignIn` |
 | `xynolog.http` | `HttpTransport`, and signing in: `ServiceToken`, `AgentToken`, `sign_in_device`, `session_from_kept`, `sign_out`; a gateway's origin from its endpoint, `gateway_url`. And in `xynolog.http.oauth`, the redirect sign-in (`begin_authorization`, `complete_authorization`, and `stored_session_of`, what is kept of one); in `xynolog.http.session`, a registry's sessions and sign-in over HTTP (`HttpSessionFactory`, `begin_sign_in`, `complete_sign_in`, `describe_connection`); in `xynolog.http.discovery`, a launcher's document over HTTP; in `xynolog.http.gateway_http`, the gateway's routes, the media types each sends and answers with, and the headers they name; in `xynolog.http.archivist_http`, the Archivist's routes |
 | `xynolog.registry`, `xynolog.stored`, `xynolog.storage_keys` | A registry of knowledge bases, `XynologBrowser`: the ones registered, the active one's session, what is open in each; what it keeps in its storage, and the keys it keeps each under |
 | `xynolog.discovery` | The knowledge bases a launcher manages, as it publishes them, and what changed since they were last read |
 | `xynolog.sign_in_store` | The sign-ins `xynolog login` keeps, and where each system keeps them |
-| `xynolog.identifiers`, `xynolog.types` | The kinds of id, and every request, response and event |
+| `xynolog.identifiers`, `xynolog.types` | The kinds of id, and every request, response and event: a delegated job's (`JobEvent`) and a query's states (`CacheState`) among them |
 | `xynolog.required` | What each schema requires of a value, read as every SDK reads it: a value's first fault (`fault_of`), the value as read and decoded (`as_read`, `read_as`, and `reader_of` for what reads many), and the sizes and bounds a member's schema states (`bounds_of`) |
 | `xynolog.channels`, `xynolog.operations` | The bus's channels and its operations, each a constant that carries its payload's type |
 | `xynolog.control`, `xynolog.control_methods` | The launcher's control API: what a method and a notification are, and each one it has, with the models it is asked with and answers, as `control/methods.json` states them; `CONTROL_API_VERSION`, which every request states. Why one failed is `xynolog.error_codes.ControlErrorCode` |

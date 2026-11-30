@@ -1,5 +1,6 @@
 import { Observable, combineLatest, map } from 'rxjs';
 import { CacheObservable } from '../awaitable';
+import type { CacheState } from '@xynolog/core';
 import { decodeRepresentation } from '@xynolog/core';
 import type { AnchoredTextAnswer } from '@xynolog/core';
 import type {
@@ -43,7 +44,6 @@ import {
 import {
   createCache,
   createPersistableCache,
-  type CacheState,
   type Cache,
   type PersistableCache,
 } from '../cache';

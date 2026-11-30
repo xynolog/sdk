@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ExtractedText
 import Xynolog.Internal.Generated.Models.ExtractionDeclined
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ExtractionOutcome = ExtractionOutcomeExtractedText ExtractedText | ExtractionOutcomeExtractionDeclined ExtractionDeclined deriving (Eq, Show)
 
@@ -16,3 +17,5 @@ instance FromJSON ExtractionOutcome where parseJSON = checked "ExtractionOutcome
 instance ToJSON ExtractionOutcome where
   toJSON (ExtractionOutcomeExtractedText value) = toJSON value
   toJSON (ExtractionOutcomeExtractionDeclined value) = toJSON value
+
+instance Held ExtractionOutcome where heldAs _ = Component "ExtractionOutcome"

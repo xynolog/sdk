@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Expected = Expected
   { expectedDid :: Text,
@@ -18,3 +19,5 @@ data Expected = Expected
 instance FromJSON Expected where parseJSON = checked "Expected" $ withObject "Expected" (\fields -> Expected <$> (fields .: "did") <*> optional fields "name")
 
 instance ToJSON Expected where toJSON value = Object (KM.fromList (concat [[("did", toJSON (expectedDid value))], optionalPair "name" (expectedName value)]))
+
+instance Held Expected where heldAs _ = Component "Expected"

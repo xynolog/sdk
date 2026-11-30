@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BusSubscribeRequest = BusSubscribeRequest
   { busSubscribeRequestGlobal :: Maybe [Text],
@@ -21,6 +22,8 @@ data BusSubscribeRequest = BusSubscribeRequest
 instance FromJSON BusSubscribeRequest where parseJSON = checked "BusSubscribeRequest" $ withObject "BusSubscribeRequest" (\fields -> BusSubscribeRequest <$> optional fields "global" <*> optional fields "pendingReplies" <*> optional fields "scoped" <*> (fields .: "clientId"))
 
 instance ToJSON BusSubscribeRequest where toJSON value = Object (KM.fromList (concat [optionalPair "global" (busSubscribeRequestGlobal value), optionalPair "pendingReplies" (busSubscribeRequestPendingReplies value), optionalPair "scoped" (busSubscribeRequestScoped value), [("clientId", toJSON (busSubscribeRequestClientId value))]]))
+
+instance Held BusSubscribeRequest where heldAs _ = Component "BusSubscribeRequest"
 
 data BusSubscribeRequestScopedItem = BusSubscribeRequestScopedItem
   { busSubscribeRequestScopedItemScope :: ResourceId,

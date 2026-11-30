@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkArchiveCommand = MarkArchiveCommand
   { markArchiveCommandUserId :: Maybe UserId,
@@ -22,3 +23,5 @@ data MarkArchiveCommand = MarkArchiveCommand
 instance FromJSON MarkArchiveCommand where parseJSON = checked "MarkArchiveCommand" $ withObject "MarkArchiveCommand" (\fields -> MarkArchiveCommand <$> optional fields "_userId" <*> (fields .: "resourceId") <*> optional fields "storageUri" <*> optional fields "keepFile")
 
 instance ToJSON MarkArchiveCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (markArchiveCommandUserId value), [("resourceId", toJSON (markArchiveCommandResourceId value))], optionalPair "storageUri" (markArchiveCommandStorageUri value), optionalPair "keepFile" (markArchiveCommandKeepFile value)]))
+
+instance Held MarkArchiveCommand where heldAs _ = Component "MarkArchiveCommand"

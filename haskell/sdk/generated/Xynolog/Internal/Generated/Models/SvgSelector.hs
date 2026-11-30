@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SvgSelector = SvgSelector
   { svgSelectorType :: SvgSelectorType,
@@ -18,6 +19,8 @@ data SvgSelector = SvgSelector
 instance FromJSON SvgSelector where parseJSON = checked "SvgSelector" $ withObject "SvgSelector" (\fields -> SvgSelector <$> (fields .: "type") <*> (fields .: "value"))
 
 instance ToJSON SvgSelector where toJSON value = Object (KM.fromList (concat [[("type", toJSON (svgSelectorType value))], [("value", toJSON (svgSelectorValue value))]]))
+
+instance Held SvgSelector where heldAs _ = Component "SvgSelector"
 
 data SvgSelectorType = SvgSelectorTypeSvgSelector deriving (Eq, Show)
 

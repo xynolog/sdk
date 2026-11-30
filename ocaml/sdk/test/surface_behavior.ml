@@ -289,7 +289,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | "browse.resourceRepresentationStream" ->
         ignore
           (C.Browse.resource_representation_stream client (resource ())
-             (fun ~content_type:_ _ -> ()))
+             (fun _ -> ()))
     | "gather.annotation" ->
         ignore
           (Running.await
@@ -321,7 +321,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | "mark.delegate" | "yield.delegate" ->
         let descriptor = field "params" args |> json in
         let follower = C.delegation client in
-        let on_report _ _ = () and on_failure _ = () and on_close () = () in
+        let on_report _ = () and on_failure _ = () and on_close () = () in
         let _release =
           if name = "mark.delegate" then
             C.Mark.delegate follower ~resource:(resource ())
@@ -330,7 +330,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
           else
             C.Yield.delegate follower
               ~params:
-                (get (Models.decode Models.generation_job_request descriptor))
+                (get (Models.decode Models.generation_job_params descriptor))
               ~on_report ~on_failure ~on_close ()
         in
         ()

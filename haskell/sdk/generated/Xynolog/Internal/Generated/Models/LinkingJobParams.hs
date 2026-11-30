@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LinkingJobParams = LinkingJobParams
   { linkingJobParamsMotivation :: LinkingJobParamsMotivation,
@@ -21,6 +22,8 @@ data LinkingJobParams = LinkingJobParams
 instance FromJSON LinkingJobParams where parseJSON = checked "LinkingJobParams" $ withObject "LinkingJobParams" (\fields -> LinkingJobParams <$> (fields .: "motivation") <*> (fields .: "entityTypes") <*> optional fields "includeDescriptiveReferences" <*> optional fields "language" <*> optional fields "sourceLanguage")
 
 instance ToJSON LinkingJobParams where toJSON value = Object (KM.fromList (concat [[("motivation", toJSON (linkingJobParamsMotivation value))], [("entityTypes", toJSON (linkingJobParamsEntityTypes value))], optionalPair "includeDescriptiveReferences" (linkingJobParamsIncludeDescriptiveReferences value), optionalPair "language" (linkingJobParamsLanguage value), optionalPair "sourceLanguage" (linkingJobParamsSourceLanguage value)]))
+
+instance Held LinkingJobParams where heldAs _ = Component "LinkingJobParams"
 
 data LinkingJobParamsMotivation = LinkingJobParamsMotivationLinking deriving (Eq, Show)
 

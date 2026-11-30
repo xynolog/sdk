@@ -2,13 +2,10 @@
 
 type t
 type release = unit -> unit
-type report_kind = Created | Progress | Complete | Retrying | Refused
 
 (** What a delegated job failed with: the job's own code, or the code of a
     request made to follow it. *)
-type failure_code =
-  | Job of Error_codes.Job.t
-  | Request of Http_wire.request_code
+type failure_code = Job of Error_codes.Job.t | Request of Request_code.t
 
 val failure_code : failure_code -> string
 (** The code, as protocol/specs/src/errors/codes.json states it. *)
@@ -35,17 +32,20 @@ val on_frame : t -> (Wire_stream.frame, Wire_stream.refusal) result -> unit
 
 val start :
   t ->
-  verb:Enums.Job_type.t ->
-  ?resource:string ->
+  command:[ `JobCreateCommand ] Models.t ->
+  resource:Identifiers.Resource_id.t ->
   ?stall_ms:int ->
-  params:Yojson.Safe.t ->
-  on_report:(report_kind -> Yojson.Safe.t -> unit) ->
+  completion:'completion Models.descriptor ->
+  on_report:('completion Models.t Records.Job_event.t -> unit) ->
   on_failure:(failure -> unit) ->
   on_close:(unit -> unit) ->
   unit ->
   unit ->
   unit
-(** Start following a job. The returned function releases the observer. *)
+(** Start following the job [command] creates, of [resource], which its
+    completion names: each report as Protocol's JobEvent, completing with the
+    verb's [completion]. A report that does not read as its schema states fails
+    the delegation. The returned function releases the observer. *)
 
 val close : t -> unit
 (** Releases all followers and prevents new delegations. *)

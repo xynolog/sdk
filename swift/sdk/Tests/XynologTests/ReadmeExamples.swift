@@ -47,8 +47,8 @@ func watchResource(
   for await state in client.browse.resource(resource) {
     switch state {
     case .pending: show(.pending)
-    case .ready(let resource): show(.ready(resource))
-    case .failed(let error): show(.failed(error))
+    case .ready(let resource): show(.ready(value: resource))
+    case .failed(let error): show(.failed(error: error))
     }
   }
 }

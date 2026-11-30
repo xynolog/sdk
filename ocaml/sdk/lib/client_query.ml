@@ -21,21 +21,12 @@ let request ?(on_sent = ignore) ~timeout_ms bus http ~client_id ~key operation
     on_sent ()
   in
   try
-    match
-      Subscription.request bus ~timeout_ms ~correlation_id operation ~send
-    with
-    | Ok (Subscription.Result response) ->
-        Ok (J.member "response" (Yojson.Safe.from_string (B.encode response)))
-    | Ok (Subscription.Failure failure) ->
-        Error (Http_wire.Bus (Http_wire.bus_failure failure))
-    | Error Subscription.Timeout ->
-        Error (Http_wire.Bus Error_codes.Bus_request.Timeout)
-    | Error Subscription.Transport_closed ->
-        Error (Http_wire.Bus Error_codes.Bus_request.Closed)
-    | Error Subscription.Unsubscribed ->
-        Error (Http_wire.Bus Error_codes.Bus_request.Unsubscribed)
-    | Error _ -> Error (Http_wire.Bus Error_codes.Bus_request.Rejected)
-  with Http_wire.Failed failure -> Error (Http_wire.Transport failure.code)
+    Subscription.request bus ~timeout_ms ~correlation_id operation ~send
+    |> Request_failure.of_reply
+    |> Result.map (fun response ->
+        J.member "response" (Yojson.Safe.from_string (B.encode response)))
+    |> Result.map_error (fun (failure : Request_failure.t) -> failure.code)
+  with Http_wire.Failed failure -> Error (Request_code.Transport failure.code)
 
 let join_limits engines limits =
   let list = function `List values -> values | _ -> [] in
@@ -83,12 +74,9 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
     match asked query with
     | None -> invalid_arg (misused query)
     | Some (Annotations id) -> (
-        try
-          Ok
-            (J.member "annotations"
-               (Yojson.Safe.from_string (Http_wire.annotations http id)))
+        try Ok (Yojson.Safe.from_string (Http_wire.annotations http id))
         with Http_wire.Failed failure ->
-          Error (Http_wire.Transport failure.code))
+          Error (Request_code.Transport failure.code))
     | Some (Operation (B.Operation operation)) ->
         let field name = Option.map (fun value -> (name, `String value)) in
         let payload =
@@ -107,7 +95,7 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
         in
         if name = Live_facts.Query.engines then (
           let answer =
-            ref (Error (Http_wire.Bus Error_codes.Bus_request.Closed))
+            ref (Error (Request_code.Bus Error_codes.Bus_request.Closed))
           in
           let limits = ref [] in
           let sent, mark_sent = Promise.create () in

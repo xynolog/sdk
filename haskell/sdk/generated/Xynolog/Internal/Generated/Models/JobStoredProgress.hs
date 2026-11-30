@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject)
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobProgress
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobStoredProgress = JobStoredProgressJobProgress JobProgress | JobStoredProgressEmpty JobStoredProgressEmpty deriving (Eq, Show)
 
@@ -16,6 +17,8 @@ instance FromJSON JobStoredProgress where parseJSON = checked "JobStoredProgress
 instance ToJSON JobStoredProgress where
   toJSON (JobStoredProgressJobProgress value) = toJSON value
   toJSON (JobStoredProgressEmpty value) = toJSON value
+
+instance Held JobStoredProgress where heldAs _ = Component "JobStoredProgress"
 
 data JobStoredProgressEmpty = MkJobStoredProgressEmpty
   { jobStoredProgressEmptyAdditionalProperties :: KM.KeyMap Value

@@ -11,7 +11,6 @@ from kb import OTHER, RESOURCE, answer, asked_for, descriptor, knowing, knowing_
 from pydantic import JsonValue
 from spec import JsonObject
 
-from xynolog.cache import Ready
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import CachePersistence, XynologClient
 from xynolog.http import HttpTransport, TransportTiming
@@ -21,6 +20,7 @@ from xynolog.storage import MemoryStorage, SessionStorage
 from xynolog.storage_keys import cache_key, last_event_id_key, person_key
 from xynolog.testing import DropReply, FaultyTransport, StubGateway
 from xynolog.timing import SAVE_DEBOUNCE_MS, ClientTiming
+from xynolog.types import CacheStateReady
 from xynolog.watched import Variable, reached
 
 PERSON = person_key("did:web:example.org:users:alice")
@@ -90,7 +90,7 @@ def test_a_place_waits_for_the_client_it_is_coupled_to_to_be_at_rest() -> None:
 
             # The answer comes, and the resource's cache keeps it: the client is at rest, and the place rides that write.
             answer(transport, asked, {"resource": descriptor(RESOURCE), "lastSequence": 1})
-            while not isinstance(await soon(anext(live)), Ready):
+            while not isinstance(await soon(anext(live)), CacheStateReady):
                 pass
             await pass_time(SAVE_DEBOUNCE_MS / 1000 + 0.02, step=0.01)
             assert settled()
@@ -243,7 +243,7 @@ def test_a_place_is_noted_only_once_the_refresher_has_taken_its_event() -> None:
 
             await soon(reached(transport.state, lambda state: state == "open"))
             async with client, client.browse.resource(RESOURCE) as live:
-                while not isinstance(await soon(anext(live)), Ready):
+                while not isinstance(await soon(anext(live)), CacheStateReady):
                     pass
                 # The stream holds the resource's scope, on a connection that replaced the first, which is gone.
                 await soon(places_asked_from(gateway, 1))

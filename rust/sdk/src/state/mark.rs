@@ -34,10 +34,10 @@ use crate::channels::{Channel, MarkCreateError, MarkDelegateTimeout, MarkRequest
 use crate::client::XynologClient;
 use crate::errors::XynologError;
 use crate::event_bus::BusFrames;
-use crate::namespaces::JobEvent;
 use crate::state_unit::StateUnit;
 use crate::timing::DELEGATE_SILENCE;
 use crate::types::Envelope;
+use crate::types::JobEvent;
 use crate::types::{
     AnnotationTarget, CreateAnnotationRequest, JobProgress, MarkDelegateTimeoutEvent,
     MarkJobParams, MarkSubmitEvent, Motivation, PendingAnnotation, ResourceErrorEvent,
@@ -244,15 +244,17 @@ async fn delegate(shared: Arc<Shared>, params: MarkJobParams, motivation: Motiva
             quiet_at = Some(Instant::now() + DELEGATE_SILENCE);
         }
         match event {
-            Some(Ok(JobEvent::Created(job))) => {
+            Some(Ok(JobEvent::Created { data: job })) => {
                 shared.job_id.set(Some(job.job_id.clone()));
                 created = Some(job.job_id);
             }
-            Some(Ok(JobEvent::Progress(progress))) => shared.progress.set(Some(progress)),
+            Some(Ok(JobEvent::Progress { data: progress })) => shared.progress.set(Some(progress)),
             // An attempt that will be tried again, a frame refused, which
             // names no job, or the completion, which the stream's end
             // follows.
-            Some(Ok(JobEvent::Failed(_) | JobEvent::Refused { .. } | JobEvent::Complete(_))) => {}
+            Some(Ok(
+                JobEvent::Failed { .. } | JobEvent::Refused { .. } | JobEvent::Complete { .. },
+            )) => {}
             Some(Err(error)) => {
                 // Why it ended is said before the end itself. A cancelled
                 // job's commits stand, and its display stays to say so.

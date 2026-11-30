@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobCancelRequest = JobCancelRequest
   { jobCancelRequestJobId :: JobId
@@ -17,3 +18,5 @@ data JobCancelRequest = JobCancelRequest
 instance FromJSON JobCancelRequest where parseJSON = checked "JobCancelRequest" $ withObject "JobCancelRequest" (\fields -> JobCancelRequest <$> (fields .: "jobId"))
 
 instance ToJSON JobCancelRequest where toJSON value = Object (KM.fromList (concat [[("jobId", toJSON (jobCancelRequestJobId value))]]))
+
+instance Held JobCancelRequest where heldAs _ = Component "JobCancelRequest"

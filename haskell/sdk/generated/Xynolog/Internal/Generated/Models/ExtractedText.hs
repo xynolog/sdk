@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.ExtractionMethod
 import Xynolog.Internal.Generated.Models.OcrConfidence
 import Xynolog.Internal.Generated.Models.PdfClass
 import Xynolog.Internal.Generated.Models.PdfTextItem
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ExtractedText = ExtractedText
   { extractedTextText :: Text,
@@ -27,6 +28,8 @@ data ExtractedText = ExtractedText
 instance FromJSON ExtractedText where parseJSON = checked "ExtractedText" $ withObject "ExtractedText" (\fields -> ExtractedText <$> (fields .: "text") <*> (fields .: "items") <*> (fields .: "kind") <*> (fields .: "method") <*> optional fields "pdfClass" <*> optional fields "ocrConfidence" <*> optional fields "unreadPages")
 
 instance ToJSON ExtractedText where toJSON value = Object (KM.fromList (concat [[("text", toJSON (extractedTextText value))], [("items", toJSON (extractedTextItems value))], [("kind", toJSON (extractedTextKind value))], [("method", toJSON (extractedTextMethod value))], optionalPair "pdfClass" (extractedTextPdfClass value), optionalPair "ocrConfidence" (extractedTextOcrConfidence value), optionalPair "unreadPages" (extractedTextUnreadPages value)]))
+
+instance Held ExtractedText where heldAs _ = Component "ExtractedText"
 
 data ExtractedTextKind = ExtractedTextKindExtracted deriving (Eq, Show)
 

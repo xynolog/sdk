@@ -31,7 +31,6 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::{mpsc, watch};
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
-use xynolog::cache::CacheState;
 use xynolog::cached::Observed;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientOptions, ClientTiming, XynologClient};
@@ -52,6 +51,7 @@ use xynolog::testing::{FaultyTransport, InMemoryContent, SharedStorage, as_id};
 use xynolog::transport::{
     BoxFuture, FailureListener, Failures, Frames, PendingReply, ResourceHold, Transport,
 };
+use xynolog::types::CacheState;
 use xynolog::types::StoredSession;
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{
@@ -604,9 +604,9 @@ async fn next_state(
 async fn next_value(watcher: &mut Observed<ResourceDescriptor>) -> Option<ResourceDescriptor> {
     loop {
         match next_state(watcher).await? {
-            CacheState::Ready(value) => return Some(value),
+            CacheState::Ready { value } => return Some(value),
             CacheState::Pending => {}
-            CacheState::Failed(_) => return None,
+            CacheState::Failed { .. } => return None,
         }
     }
 }
@@ -618,7 +618,7 @@ async fn given_as(watcher: &mut Observed<ResourceDescriptor>, said: &str) -> Opt
     let first = next_state(watcher).await;
     match said {
         "kept" => {
-            let Some(CacheState::Ready(kept)) = &first else {
+            let Some(CacheState::Ready { value: kept }) = &first else {
                 return Some(format!("was given {first:?} at once, not the kept value"));
             };
             if kept.name != "kept" {
@@ -630,9 +630,9 @@ async fn given_as(watcher: &mut Observed<ResourceDescriptor>, said: &str) -> Opt
         }
         "fresh" => {
             let value = match first {
-                Some(CacheState::Ready(value)) => Some(value),
+                Some(CacheState::Ready { value }) => Some(value),
                 Some(CacheState::Pending) => next_value(watcher).await,
-                Some(CacheState::Failed(_)) | None => None,
+                Some(CacheState::Failed { .. }) | None => None,
             };
             (value.as_ref().map(|value| value.name.as_str()) != Some("fresh"))
                 .then(|| format!("was given {value:?}, not the gateway's answer"))

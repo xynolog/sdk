@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data YieldUpdateCommand = YieldUpdateCommand
   { yieldUpdateCommandUserId :: Maybe UserId,
@@ -23,3 +24,5 @@ data YieldUpdateCommand = YieldUpdateCommand
 instance FromJSON YieldUpdateCommand where parseJSON = checked "YieldUpdateCommand" $ withObject "YieldUpdateCommand" (\fields -> YieldUpdateCommand <$> optional fields "_userId" <*> (fields .: "resourceId") <*> (fields .: "storageUri") <*> (fields .: "contentChecksum") <*> (fields .: "byteSize"))
 
 instance ToJSON YieldUpdateCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (yieldUpdateCommandUserId value), [("resourceId", toJSON (yieldUpdateCommandResourceId value))], [("storageUri", toJSON (yieldUpdateCommandStorageUri value))], [("contentChecksum", toJSON (yieldUpdateCommandContentChecksum value))], [("byteSize", toJSON (yieldUpdateCommandByteSize value))]]))
+
+instance Held YieldUpdateCommand where heldAs _ = Component "YieldUpdateCommand"

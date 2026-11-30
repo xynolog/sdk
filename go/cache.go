@@ -15,41 +15,6 @@ import (
 	"github.com/xynolog/sdk/go/internal/timing"
 )
 
-// CacheState is the state of a key of V, the same for every observer of the
-// key, told apart by its Status: Pending (no value yet; a fetch may be in
-// flight), Ready (a value, which may be the one shown while a newer is
-// fetched), or Failed (a key with no value whose fetch, and its one retry,
-// failed). Failed is a state, not the end of anything: an observer lives
-// through it, and the next act on the key tries again. Read it with a type
-// switch.
-type CacheState[V any] interface {
-	// Status is which state it is.
-	Status() api.CacheStatus
-	cacheStateOf(V)
-}
-
-// Pending is a key with no value yet.
-type Pending[V any] struct{}
-
-// Ready is a key's value.
-type Ready[V any] struct {
-	Value V
-}
-
-// Failed is a key with no value, whose fetch for one failed, and failed
-// again; or a key whose entity is gone.
-type Failed[V any] struct {
-	Error error
-}
-
-func (Pending[V]) Status() api.CacheStatus { return api.CacheStatusPending }
-func (Ready[V]) Status() api.CacheStatus   { return api.CacheStatusReady }
-func (Failed[V]) Status() api.CacheStatus  { return api.CacheStatusFailed }
-
-func (Pending[V]) cacheStateOf(V) {}
-func (Ready[V]) cacheStateOf(V)   {}
-func (Failed[V]) cacheStateOf(V)  {}
-
 // CachePersister is where a cache keeps its values, so a later one begins
 // with them.
 type CachePersister[K comparable, V any] interface {
@@ -94,7 +59,7 @@ const (
 
 // cacheKey is one key's: its state, and its current fetch.
 type cacheKey[V any] struct {
-	state CacheState[V]
+	state api.CacheState[V]
 	// changed is closed when the state changes, and replaced.
 	changed chan struct{}
 	// inFlight is the key's current fetch. One an Invalidate, a Set or a
@@ -105,7 +70,7 @@ type cacheKey[V any] struct {
 
 // known reports whether anything asked for the key and has not let go of it.
 func (k *cacheKey[V]) known() bool {
-	_, pending := k.state.(Pending[V])
+	_, pending := k.state.(api.CacheStatePending[V])
 	return k.inFlight != nil || !pending
 }
 
@@ -181,7 +146,7 @@ func (c *Cache[K, V]) attach(persister CachePersister[K, V], refused func(error)
 		if _, held := c.keys[key]; held {
 			continue
 		}
-		c.keys[key] = &cacheKey[V]{state: Ready[V]{Value: value}, changed: make(chan struct{})}
+		c.keys[key] = &cacheKey[V]{state: api.CacheStateReady[V]{Value: value}, changed: make(chan struct{})}
 		c.kept[key] = true
 	}
 }
@@ -191,14 +156,14 @@ func (c *Cache[K, V]) attach(persister CachePersister[K, V], refused func(error)
 func (c *Cache[K, V]) held(key K) *cacheKey[V] {
 	k, ok := c.keys[key]
 	if !ok {
-		k = &cacheKey[V]{state: Pending[V]{}, changed: make(chan struct{})}
+		k = &cacheKey[V]{state: api.CacheStatePending[V]{}, changed: make(chan struct{})}
 		c.keys[key] = k
 	}
 	return k
 }
 
 // set makes state the key's, and tells its observers. Called with mu held.
-func (k *cacheKey[V]) set(state CacheState[V]) {
+func (k *cacheKey[V]) set(state api.CacheState[V]) {
 	k.state = state
 	close(k.changed)
 	k.changed = make(chan struct{})
@@ -208,7 +173,7 @@ func (k *cacheKey[V]) set(state CacheState[V]) {
 func (c *Cache[K, V]) values() map[K]V {
 	values := map[K]V{}
 	for key, k := range c.keys {
-		if ready, ok := k.state.(Ready[V]); ok {
+		if ready, ok := k.state.(api.CacheStateReady[V]); ok {
 			values[key] = ready.Value
 		}
 	}
@@ -285,7 +250,7 @@ func (c *Cache[K, V]) fetching(key K) *flight[V] {
 				for _, change := range f.patches {
 					value = change(value)
 				}
-				k.set(Ready[V]{Value: value})
+				k.set(api.CacheStateReady[V]{Value: value})
 				c.oweASave()
 			} else if retried(err) {
 				c.failed(key, k, f, err)
@@ -332,8 +297,8 @@ func (c *Cache[K, V]) failed(key K, k *cacheKey[V], f *flight[V], err error) {
 	case firstLiveAsk:
 		c.fetching(key).asked = retryLiveAsk
 	case retryLiveAsk:
-		if _, ready := k.state.(Ready[V]); !ready {
-			k.set(Failed[V]{Error: err})
+		if _, ready := k.state.(api.CacheStateReady[V]); !ready {
+			k.set(api.CacheStateFailed[V]{Error: err})
 		}
 	}
 }
@@ -349,8 +314,8 @@ func retried(err error) bool {
 // closed or ctx is done. Observing is what asks, once the sequence is
 // ranged over: a key with nothing is fetched, a failed key is tried again,
 // and a value an earlier cache kept is asked for anew while it is shown.
-func (c *Cache[K, V]) Observe(ctx context.Context, key K) iter.Seq[CacheState[V]] {
-	return func(yield func(CacheState[V]) bool) {
+func (c *Cache[K, V]) Observe(ctx context.Context, key K) iter.Seq[api.CacheState[V]] {
+	return func(yield func(api.CacheState[V]) bool) {
 		c.mu.Lock()
 		if c.closed {
 			c.mu.Unlock()
@@ -360,11 +325,11 @@ func (c *Cache[K, V]) Observe(ctx context.Context, key K) iter.Seq[CacheState[V]
 		k := c.held(key)
 		asks := false
 		switch k.state.(type) {
-		case Failed[V]:
+		case api.CacheStateFailed[V]:
 			// An observer arriving at a failed key starts over, for everyone: a fetch is in flight for all of them.
-			k.set(Pending[V]{})
+			k.set(api.CacheStatePending[V]{})
 			asks = true
-		case Ready[V]:
+		case api.CacheStateReady[V]:
 			asks = wasKept
 		default:
 			asks = k.inFlight == nil
@@ -410,7 +375,7 @@ func (c *Cache[K, V]) Get(key K) (V, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if k, ok := c.keys[key]; ok {
-		if ready, ok := k.state.(Ready[V]); ok {
+		if ready, ok := k.state.(api.CacheStateReady[V]); ok {
 			return ready.Value, true
 		}
 	}
@@ -477,8 +442,8 @@ func (c *Cache[K, V]) Invalidate(key K) {
 	}
 	k := c.held(key)
 	k.inFlight = nil
-	if _, failed := k.state.(Failed[V]); failed {
-		k.set(Pending[V]{})
+	if _, failed := k.state.(api.CacheStateFailed[V]); failed {
+		k.set(api.CacheStatePending[V]{})
 	}
 	c.revalidate(key)
 }
@@ -501,7 +466,7 @@ func (c *Cache[K, V]) Remove(key K, gone error) {
 	}
 	k := c.held(key)
 	k.inFlight = nil
-	k.set(Failed[V]{Error: gone})
+	k.set(api.CacheStateFailed[V]{Error: gone})
 	c.oweASave()
 }
 
@@ -518,7 +483,7 @@ func (c *Cache[K, V]) Set(key K, value V) {
 	delete(c.kept, key)
 	k := c.held(key)
 	k.inFlight = nil
-	k.set(Ready[V]{Value: value})
+	k.set(api.CacheStateReady[V]{Value: value})
 	c.oweASave()
 }
 
@@ -543,8 +508,8 @@ func (c *Cache[K, V]) Patch(key K, change func(V) V) {
 	if k.inFlight != nil {
 		k.inFlight.patches = append(k.inFlight.patches, change)
 	}
-	if ready, isReady := k.state.(Ready[V]); isReady {
-		k.set(Ready[V]{Value: change(ready.Value)})
+	if ready, isReady := k.state.(api.CacheStateReady[V]); isReady {
+		k.set(api.CacheStateReady[V]{Value: change(ready.Value)})
 		c.oweASave()
 	}
 }

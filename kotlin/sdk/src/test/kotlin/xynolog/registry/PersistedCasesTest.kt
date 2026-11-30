@@ -29,7 +29,6 @@ import xynolog.ClientTiming
 import xynolog.Spec
 import xynolog.TransportTiming
 import xynolog.XynologClient
-import xynolog.cache.CacheState
 import xynolog.cache.PERSISTED_QUERIES
 import xynolog.http.HttpSessionFactory
 import xynolog.http.Realm
@@ -48,6 +47,7 @@ import xynolog.storage.MemoryStorage
 import xynolog.storage.SessionStorage
 import xynolog.testing.ScriptedSessions
 import xynolog.testing.SharedStorage
+import xynolog.types.CacheState
 import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
 import xynolog.types.KbTarget

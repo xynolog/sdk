@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceDescriptor
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MatchResourcesResponse = MatchResourcesResponse
   { matchResourcesResponseResources :: [ResourceDescriptor],
@@ -22,6 +23,8 @@ data MatchResourcesResponse = MatchResourcesResponse
 instance FromJSON MatchResourcesResponse where parseJSON = checked "MatchResourcesResponse" $ withObject "MatchResourcesResponse" (\fields -> MatchResourcesResponse <$> (fields .: "resources") <*> (fields .: "total") <*> (fields .: "offset") <*> (fields .: "limit") <*> (fields .: "matchKind"))
 
 instance ToJSON MatchResourcesResponse where toJSON value = Object (KM.fromList (concat [[("resources", toJSON (matchResourcesResponseResources value))], [("total", toJSON (matchResourcesResponseTotal value))], [("offset", toJSON (matchResourcesResponseOffset value))], [("limit", toJSON (matchResourcesResponseLimit value))], [("matchKind", toJSON (matchResourcesResponseMatchKind value))]]))
+
+instance Held MatchResourcesResponse where heldAs _ = Component "MatchResourcesResponse"
 
 data MatchResourcesResponseMatchKind = MatchResourcesResponseMatchKindLexical | MatchResourcesResponseMatchKindSemantic deriving (Eq, Show)
 

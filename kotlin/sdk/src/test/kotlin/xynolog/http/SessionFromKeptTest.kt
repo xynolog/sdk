@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.ClientTiming
 import xynolog.TransportTiming
-import xynolog.cache.CacheState
 import xynolog.cache.PERSISTED_QUERIES
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
@@ -48,6 +47,7 @@ import xynolog.signin.SignInKept
 import xynolog.storage.CoupledBookmarks
 import xynolog.storage.MemoryStorage
 import xynolog.storage.SessionStorage
+import xynolog.types.CacheState
 import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
 import xynolog.types.KbTarget

@@ -8,6 +8,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Kept_queries`, the queries a client keeps across a restart, as Protocol's
+  `client/refresh.json` marks them `persisted`: each with what its entries
+  are keyed by and the type of its value, generated with
+  `session/stored.json`.
+- `Models.read`: a parsed value held to its schema's shape and read as the
+  table reads it, a member whose code the table does not recognize left out.
+- `Storage_persister.person_key`, `cache_key` and `last_event_id_key`: the
+  keys `session/stored.json` gives what a client keeps for one person on one
+  knowledge base.
 - Each constructor of `Enums.Discovery_absent_reason` carries what it means as
   its doc, from Protocol's `client/discovery-absent.json`, as the other SDKs'
   do.
@@ -81,6 +90,90 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `Http_wire.request_code`, what a request over the bus fails
+  with, is `Request_code.t`, its `Bus` and `Transport` as they were, and
+  `Http_wire.request_code` the function is `Request_code.code`. It sits below
+  `Records`, which names it as the SDK's own error. `Http_wire` keeps neither.
+- **Breaking:** `CacheState` is generated from Protocol's
+  `client/types/CacheState.json` as `Records.Cache_state`, `'v t` of
+  `Pending`, `Ready of { value : 'v }` and `Failed of { error : Request_code.t }`:
+  a live query's state, as `Live_query`, `Client.observe` and
+  `Cache_state.observe` hand it over. `Live_query.cache_state` is gone, and
+  so is its census. It has no JSON form, and no codec.
+- **Breaking:** `Yield.delegate` and `Yield_state.generate` take
+  `GenerationJobParams`, as Protocol's surface states, in place of
+  `GenerationJobRequest`. The job's resource is the one its context's focus
+  names: the resource focused, or the one holding the annotation focused.
+- **Breaking:** a delegation reports Protocol's `JobEvent`, generated from
+  `client/types/JobEvent.json` as `Records.Job_event`: `Mark.delegate` and
+  `Yield.delegate` hand `on_report` a `'c Models.t Records.Job_event.t`,
+  `Created`, `Progress`, `Failed` (a failure the queue tries again), `Refused`
+  (its `Job_event_refused_data`) and `Complete`, each with its `data`, `'c`
+  the verb's completion: `MarkJobCompleteCommand` or `YieldJobCompleteCommand`.
+  A completion found by asking the job's status is one too. A report that
+  does not read as its schema states fails the delegation, and a report of
+  progress that states none is no report. `Delegation.start` takes the job's
+  `JobCreateCommand`, its resource and the verb's completion.
+  `Delegation.report_kind` is gone, and so is its census.
+- **Breaking:** `Browse.resource_representation_stream` hands its callback the
+  generated `Records.Resource_representation_stream.t`, its `stream` and its
+  `content_type`, in place of `~content_type` and the stream as two
+  arguments. `Records.Byte_stream.t` is the read-once stream it holds, Eio's
+  `Eio.Flow.source_ty Eio.Resource.t`. Neither has a JSON form, or a codec.
+- **Breaking:** a request over the bus fails with `Request_failure.t`: its
+  `Request_code.t`, its `message`, and the `status` the gateway answered with
+  when it answered. A failure the peer answers with keeps its own words, as
+  Protocol's `job:cancel-failed` and every other failure carries them, and a
+  frame refused on the request's reply channels says so in Protocol's words.
+  `Client_core.ask`, and every namespace method that is one operation
+  (`Job.cancel`, `Job.status`, `Browse.*`, `Mark.*` and the rest), fail with
+  it, and so do `Client_core.drive` and `Client_core.content`.
+  `Client_core.error` is gone: its `Transport` handed over the transport's
+  request error raw, for each caller to map, and its `Refused` dropped the
+  failure's words.
+- **Breaking:** every request over the bus is told at once of a frame refused
+  on its reply channels, as Protocol states. `Subscription.request` and
+  `Client_core.request` no longer take `?normalize_refusals`.
+  `Subscription.Unrecognized_failure`, `Invalid_reply` and `Invalid_frame` are
+  gone: a code the wire does not list is read as absent, so its failure is
+  `bus.rejected`, and a reply with a fault is a `Frame_refusal`.
+  `Http_wire.bus_failure` is `Request_failure.read_failure`, which reads the
+  failure's words with its code.
+- `Worker.annotation_id` is the annotation a yield job's context focuses on,
+  as the other SDKs read it. It read a member of the params that no job
+  carries, so it was always none.
+- **Breaking:** a held job's lifecycle messages are their generated records,
+  and each carries the job's `annotationId` when the job is anchored to one,
+  as WORKER-CONTRACT L1 and L2 state: `job:start`, `job:report-progress` and
+  its progress, `job:fail`, `job:cancel`, and a yield job's `job:complete`.
+  `Worker.progress` takes a `Records.Job_progress.t`. `Worker.complete`, which
+  took any JSON as the result, is gone: `Worker.Mark.complete` and
+  `Worker.Yield.complete` take the verb's result.
+- **Breaking:** `Storage_persister` keeps one kept query, as the other SDKs'
+  persisters do: one `session/stored.json` `cacheDocument` under the query's
+  key, its entries keyed by a resource's id, an annotation's id or the whole
+  key. `Storage_persister.make` takes the witnesses of its key and its value
+  (`Resource_id`, `Annotation_id`, `Whole`; `Model`, `List`, `String`,
+  `Bool`, `Int`, `Float`), so a value type that is no shape of the protocol
+  does not compile. `load` holds each stored value to the Required table
+  before it is decoded, and skips an entry whose key does not read or whose
+  value has a fault, keeping the rest; `save` writes what the query holds in
+  place of what was there.
+- **Breaking:** `Client.connect` takes `?persistence`, a
+  `Storage_persister.persistence` (a storage, a knowledge base's id and a
+  person's key), in place of `?persister`. The client keeps only the queries
+  `Kept_queries` names, each under its own key, and where its stream was as
+  `lastEventIds` under the knowledge base's key: written after the queries'
+  documents, and only while no kept query has a fetch in flight and no
+  refetch is owed.
+- **Breaking:** a client's cache holds a resource's annotations as Protocol's
+  `GetAnnotationsResponse`, the annotations and their total, where it held
+  the list alone, as `client/refresh.json`'s `value` states and the other
+  SDKs hold it; what `?restore` gives and `?save` is handed is that
+  response. `Client.observe` and `Client.fresh` of the query still give the
+  annotations alone.
+- **Breaking:** `Live_query.quiet` says whether a place may be written, in
+  place of `Live_query.ready_for_replay`.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `Records.Search_state`, `'r t` with its `of_json` and `to_json` taking
   the result's reader and writer. `Search_pipeline`'s state is a
@@ -388,6 +481,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Removed
 
+- **Breaking:** `Storage_persister.restore`, `positions`, `save_batch` and
+  `save_covered`, and `make`'s `~version`: a document's version is
+  Protocol's.
 - `Subscription.timing`, `Subscription.default_timing`, `Http_wire.timing` and
   `Http_wire.default_timing`. `max_reconnect_ms`, `degraded_threshold_ms`,
   `reconnect_debounce_ms` and `emit_timeout_ms` cannot be set: each is

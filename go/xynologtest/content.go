@@ -148,13 +148,13 @@ func (c *InMemoryContent) GetBinary(_ context.Context, resource api.ResourceId) 
 	return read(c, c.stored, "content", resource)
 }
 
-func (c *InMemoryContent) GetBinaryStream(_ context.Context, resource api.ResourceId) (xynolog.ContentStream, error) {
+func (c *InMemoryContent) GetBinaryStream(_ context.Context, resource api.ResourceId) (api.ResourceRepresentationStream, error) {
 	c.record(ContentCall{Operation: "getBinaryStream", Resource: resource})
 	content, err := read(c, c.stored, "content", resource)
 	if err != nil {
-		return xynolog.ContentStream{}, err
+		return api.ResourceRepresentationStream{}, err
 	}
-	return xynolog.ContentStream{Bytes: io.NopCloser(bytes.NewReader(content.Data)), ContentType: content.ContentType}, nil
+	return api.ResourceRepresentationStream{Stream: io.NopCloser(bytes.NewReader(content.Data)), ContentType: content.ContentType}, nil
 }
 
 func (c *InMemoryContent) GetResourceGraph(_ context.Context, resource api.ResourceId) (api.GetResourceResponse, error) {

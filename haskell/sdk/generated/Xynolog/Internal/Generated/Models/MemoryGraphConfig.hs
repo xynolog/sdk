@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MemoryGraphConfig = MemoryGraphConfig
   { memoryGraphConfigType :: MemoryGraphConfigType
@@ -17,6 +18,8 @@ data MemoryGraphConfig = MemoryGraphConfig
 instance FromJSON MemoryGraphConfig where parseJSON = checked "MemoryGraphConfig" $ withObject "MemoryGraphConfig" (\fields -> MemoryGraphConfig <$> (fields .: "type"))
 
 instance ToJSON MemoryGraphConfig where toJSON value = Object (KM.fromList (concat [[("type", toJSON (memoryGraphConfigType value))]]))
+
+instance Held MemoryGraphConfig where heldAs _ = Component "MemoryGraphConfig"
 
 data MemoryGraphConfigType = MemoryGraphConfigTypeMemory deriving (Eq, Show)
 

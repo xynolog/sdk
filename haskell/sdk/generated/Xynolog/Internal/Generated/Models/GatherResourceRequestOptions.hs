@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GatherResourceRequestOptions = GatherResourceRequestOptions
   { gatherResourceRequestOptionsDepth :: Integer,
@@ -21,3 +22,5 @@ data GatherResourceRequestOptions = GatherResourceRequestOptions
 instance FromJSON GatherResourceRequestOptions where parseJSON = checked "GatherResourceRequestOptions" $ withObject "GatherResourceRequestOptions" (\fields -> GatherResourceRequestOptions <$> (fields .: "depth") <*> (fields .: "maxResources") <*> (fields .: "includeContent") <*> (fields .: "includeSummary") <*> optional fields "excludeEntityTypes")
 
 instance ToJSON GatherResourceRequestOptions where toJSON value = Object (KM.fromList (concat [[("depth", toJSON (gatherResourceRequestOptionsDepth value))], [("maxResources", toJSON (gatherResourceRequestOptionsMaxResources value))], [("includeContent", toJSON (gatherResourceRequestOptionsIncludeContent value))], [("includeSummary", toJSON (gatherResourceRequestOptionsIncludeSummary value))], optionalPair "excludeEntityTypes" (gatherResourceRequestOptionsExcludeEntityTypes value)]))
+
+instance Held GatherResourceRequestOptions where heldAs _ = Component "GatherResourceRequestOptions"

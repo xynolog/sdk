@@ -315,7 +315,7 @@ let run_case ~fixture (row : Units.cases_item) =
               Y.generate unit
                 ?stall_ms:(option elapsed_json (field "stallDeadlineMs" args))
                 (Result.get_ok
-                   (Models.decode Models.generation_job_request
+                   (Models.decode Models.generation_job_params
                       (json (field "params" args))))
           | _ -> assert false
         in

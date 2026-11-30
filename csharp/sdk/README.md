@@ -253,8 +253,8 @@ public static class WatchResource
             var message = state switch
             {
                 CacheState<ResourceDescriptor>.Pending => "Loading…",
-                CacheState<ResourceDescriptor>.Ready(var resource) => resource.Name,
-                CacheState<ResourceDescriptor>.Failed(var error) => error.Message,
+                CacheState<ResourceDescriptor>.Ready({ Value: var resource }) => resource.Name,
+                CacheState<ResourceDescriptor>.Failed({ Error: var error }) => error.Message,
             };
             await output.WriteLineAsync(message);
         }
@@ -454,7 +454,7 @@ of the codes `CommandError` names is read with no code, its other members kept, 
 read and by the request it answers alike.
 
 A delegation's events tell a refused `job:report-progress`, `job:fail` or `job:complete` as
-`JobEvent<T>.Refused`, naming its channel, member and reason: it names no job, is no word of
+`JobEvent<T>.Refused`, its `Data` naming the channel, member and reason: it names no job, is no word of
 the job, and starts the silence again neither for the follower nor for a `MarkStateUnit`.
 
 `client.Bus` carries local signals and receives frames from the wire.

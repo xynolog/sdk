@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject)
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseResourcesRequest = BrowseResourcesRequest
   { browseResourcesRequestArchived :: Maybe Bool,
@@ -20,3 +21,5 @@ data BrowseResourcesRequest = BrowseResourcesRequest
 instance FromJSON BrowseResourcesRequest where parseJSON = checked "BrowseResourcesRequest" $ withObject "BrowseResourcesRequest" (\fields -> BrowseResourcesRequest <$> optional fields "archived" <*> optional fields "entityType" <*> optional fields "offset" <*> optional fields "limit")
 
 instance ToJSON BrowseResourcesRequest where toJSON value = Object (KM.fromList (concat [optionalPair "archived" (browseResourcesRequestArchived value), optionalPair "entityType" (browseResourcesRequestEntityType value), optionalPair "offset" (browseResourcesRequestOffset value), optionalPair "limit" (browseResourcesRequestLimit value)]))
+
+instance Held BrowseResourcesRequest where heldAs _ = Component "BrowseResourcesRequest"

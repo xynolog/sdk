@@ -21,10 +21,10 @@ import (
 func TestAFollowerThatEndsOnAnythingButACompletionIsNoCompletion(t *testing.T) {
 	life, end := context.WithCancel(context.Background())
 	defer end()
-	early := &Delegation[api.MarkJobCompleteCommand]{following: &Running[JobEvent]{
+	early := &Delegation[api.MarkJobCompleteCommand]{following: &Running[api.JobEvent[api.MarkJobCompleteCommand]]{
 		links: &links{life: life, end: end},
-		work: func(context.Context, func(JobEvent)) (JobEvent, error) {
-			return JobProgressed{Data: api.JobProgress{Percentage: 50}}, nil
+		work: func(context.Context, func(api.JobEvent[api.MarkJobCompleteCommand])) (api.JobEvent[api.MarkJobCompleteCommand], error) {
+			return api.JobEventProgress[api.MarkJobCompleteCommand]{Data: api.JobProgress{Percentage: 50}}, nil
 		},
 	}}
 	if _, err := early.Wait(context.Background()); err == nil || !strings.Contains(err.Error(), "not on its completion") {

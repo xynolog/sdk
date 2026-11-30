@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Annotation
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ResourceAnnotations = ResourceAnnotations
   { resourceAnnotationsResourceId :: ResourceId,
@@ -22,3 +23,5 @@ data ResourceAnnotations = ResourceAnnotations
 instance FromJSON ResourceAnnotations where parseJSON = checked "ResourceAnnotations" $ withObject "ResourceAnnotations" (\fields -> ResourceAnnotations <$> (fields .: "resourceId") <*> (fields .: "annotations") <*> (fields .: "version") <*> (fields .: "updatedAt"))
 
 instance ToJSON ResourceAnnotations where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (resourceAnnotationsResourceId value))], [("annotations", toJSON (resourceAnnotationsAnnotations value))], [("version", toJSON (resourceAnnotationsVersion value))], [("updatedAt", toJSON (resourceAnnotationsUpdatedAt value))]]))
+
+instance Held ResourceAnnotations where heldAs _ = Component "ResourceAnnotations"

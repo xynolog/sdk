@@ -123,35 +123,35 @@
     "lib/auth.ml": "95cbd3eef3820adfbff02c0ace52d195c7fd35022c2a2a7c6a49d7402880e4f2",
     "lib/beckon_state.ml": "3b37bcacd3c2fc058e2040672ffa1e5e5a456d2bb7e061559df3107cfe180b2b",
     "lib/beckon_state.mli": "fa367fbd741509c89d05c49b9a8c45eb507ae5e4aaef46ba295e5045014b1820",
-    "lib/browse.ml": "3fb2151cf9e901a38b2f1208eb4a3b7991d9a60b07511e5be80101dacb3501cc",
-    "lib/browse.mli": "7dddea6c86b80254154f5cc53dea06f67d34983c53cf1ae80be8aa977da51c52",
-    "lib/bus.ml": "6f173de2a6bcc5606e6e9d47fb6208e6143d7aec30a4c5772c2f4d19e5d70831",
+    "lib/browse.ml": "038592b028c6f2926d8c36b099c2a4cebeef6b6422e1c4cf89386576ae28f187",
+    "lib/browse.mli": "4bd1674319bfe6d27abeabb1f7efd4cfeeaee29b821650b70d263c05cdad861f",
+    "lib/bus.ml": "ad01d4cc50ce74af78eb923d91fedfa318e5efbcadfc30209ae27dcc5a6b637b",
     "lib/bus_log.ml": "00e4974f4e6dd715a28ae8e7a7488e122a5cc961103db1dafa34119489216731",
     "lib/bus_registry.ml": "774b546fe1a08bd92e870d4ec63452c7c287ea8ce54d0db46aec0f838a4c481a",
     "lib/bus_registry.mli": "cc1a1822db770fca84ba3263e7513ea6318bc998652d03ae9ace8b3b13aebfdf",
     "lib/bus_reply_bounds.ml": "f2b227aadf8284d8a8060f036e4d159f057d26f7ee21dc97af938c699b53d66c",
     "lib/cache_state.ml": "0b00f0d4561973a8c898c7bf6c70240c7bf10ba3f0015c21aace8733d727492c",
-    "lib/cache_state.mli": "0a8e4694aea2d5c7813f7394adcc70424e334722652aba76e6be36252cd92a90",
+    "lib/cache_state.mli": "b2c46773ac14b2864b1b0ab36ce3ab9ef15db582c2b8ef9bc5b48a4bab09e87c",
     "lib/claims.ml": "2d608ffa74f24bf688f106408e03caff5b031b0f36b810b12f020a40f26a445e",
     "lib/claims.mli": "4996e729b6dc400b97b4854e7f00e3b07e8a5a956d67441d2bd6f54d0250cf2d",
     "lib/client.ml": "bd8b8934d2931bd1037c34763287324828ae26e726ecaa832e3e11cbc91340ad",
     "lib/client.mli": "6e08b6b7851820acced98ca320e6ec093455f2d0340828149b2f43e255d30e39",
-    "lib/client_core.ml": "2957529be15f55cae5481277e399f44b95f3785b3ddde1bdfc9c07bc7f2c07f2",
-    "lib/client_core.mli": "09173673809b9c5b25bc36dc81ef6e3d399497b7402d38478d81147b0e9b291e",
-    "lib/client_query.ml": "85f1c76ab5544a47873786d9c6a55f4c3b5bcf77692812c94268c05f233e87f2",
+    "lib/client_core.ml": "deb4b68bcf244bffa2f534421355ae20db766ff57b89e238b9f9a805c44997fa",
+    "lib/client_core.mli": "774aa21a34c4718d27085450f3ba251da9f5643b203c00ed7aa3e4bb2886090a",
+    "lib/client_query.ml": "ffb1c23eb2c214755e640745ac66eda5b07b2763614e68039b622777551c3937",
     "lib/client_record.ml": "d09a4ac6b0d5158b9250a03ae798ff8237d2f2ef5c1482990ffb1f3f9b207f77",
     "lib/client_timing.ml": "4864cea0fc85d7cf29ebec45f3f70ce5e2c73d5fec7d17c185fd0a08699be03e",
     "lib/client_timing.mli": "5e25767afc9b5f688c9a99d98606e622e27da952497185a7c3e7abd1b5f3e770",
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
     "lib/control.ml": "1a8991f00221f2d47425beb0992ca7189631df63f0db36a895390b8968c78b31",
-    "lib/delegation.ml": "f1eb245d3502fd367ea2949a82dad001f3c410770bcae54b5186551ccbdc6fdd",
-    "lib/delegation.mli": "0dcdae948af0e08c22563faa760b21033203ed07c63207d6c36299308dda290c",
+    "lib/delegation.ml": "44d19d54cabdc94bd0f70f731d510e802d15d7b6b30f1eb55647a3f076c0cb85",
+    "lib/delegation.mli": "8a2e674774832ef3f2628945dbfe2d13b449a348a535ecd2d16cde924407f2fd",
     "lib/discovery.ml": "6e47c8299b41a246167b9db8153adb5cd3bcfc7bd79d5cbf946a982fd1c47d32",
     "lib/discovery.mli": "e6586a0ebc2fbd8529b253677c619bf90b1f0f1c9ca7adab7f1a70807f58450a",
     "lib/discovery_url_path.ml": "68d586e56767a12ccba8624b58da93855c8b0a8f38230b38dd223c6a442b6ceb",
     "lib/dispatcher_messages.ml": "de3216f424fe297f08f80696f2aa490f004c8995568fca13ee3f3bdccd5065d8",
-    "lib/dune": "287e05e8fca8e4c377435d981223e791ea62343445a70928859c70810230ea64",
+    "lib/dune": "39c250c8dd4b60bee35daaabc1645a2e0df6e77896498075206daf210dcb4183",
     "lib/embedding_requests.ml": "cae3ff1469b45d5421de0048d70e2fea9d2f0e5f5a060de176910b70aefec950",
     "lib/encoding_facts.ml": "dc9602d08894d9a3bd5334cb3254218f7a74dad0528d552acb00cec4061bb9bb",
     "lib/enums.ml": "4b1255508aee4b92c10a5c626033063a1fbfac5b952849510e21901a5e471bd0",
@@ -163,7 +163,7 @@
     "lib/gateway_messages.ml": "25f713862810dc3325fd6068e96c752bc0765e6eaa4ca8956cbe012a22764765",
     "lib/gateway_response_headers.ml": "ec26450be954b4758c1ac2d5e0568cc0d89feb3fecde9097a33c254b32ed6275",
     "lib/gather.ml": "79ce316d7cb74f60d07da80acbf3570d57ba949e4a3fbec81e4da34a6ca9ce6f",
-    "lib/gather_state.ml": "b2c08c9ffb9cfd9a4169fdd988be8291f31428b2f6d84160633c7e490c6803f2",
+    "lib/gather_state.ml": "63d875f983e1955963a39bee923fb544bb17a655ff688e798ed644e38c869c9b",
     "lib/gather_state.mli": "f5da939b80588f462f13befe2c6974e46448be17e64bb43bfaabfaf848cfe6ae",
     "lib/graph_schema.ml": "60629639fec1c9666f455a28e28eb511500f519c604d138363bd3b6246837c40",
     "lib/held_job_members.ml": "956498482537e526b9c0a187437d0c7342ac30423088d882eff2600fc46d097f",
@@ -172,35 +172,38 @@
     "lib/hover_dwell.ml": "2a8e9fef90c75ce18569793c04f553523e3dc523d53d869ceef4dab6a7702122",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "22bb288902aa4a0b628b9d02e7b694480c375b2b9e7ae856c3e27965055271d8",
-    "lib/http_wire.ml": "0f2d4e796792fe61ce4cd480008474719623f3ff729575179c7a97a7644e137c",
-    "lib/http_wire.mli": "9779d9bb0b7482e148d1c6354f5a3bc904f054237f709082064df23c91117658",
+    "lib/http_wire.ml": "bb320fbe9bd3bd8f283edcea181f5f3c964ee54ead7d37bd12c1e1d6417dc4d1",
+    "lib/http_wire.mli": "219254f0257cf1c76135eef4e194e0022549245251d41041832731700da99ca0",
     "lib/identifiers.ml": "1ee61e8298715512590d2e8045869efb0687ace6df642970da0d54baffe26448",
     "lib/identifiers.mli": "d344831d9323c9ab0934e9027f4e8269b5d3554ef347c1d71b04cedc65d6a92b",
     "lib/identity.ml": "926a5ae2b89b08a294af2bbee6975347194bdaea78109f82a777b9fcff388e58",
-    "lib/job.ml": "eb488290e756157d2369bfd6265e76c7b4f12722915251e14dc456d56f460913",
+    "lib/job.ml": "61f8b3d73d8eede20568ec0a749dc161e486e74a364bf5676b4b250a51e1ce23",
     "lib/job_filter.ml": "d0b6bff412af0031c187c9f667c7d75cbff5d486f48c24d34d6441e4d13e4c01",
     "lib/job_filter.mli": "b6990830290c4a2b5d24abce0d0da6f5138eb7abd7799cd8674b97e2918d9b42",
     "lib/jobs_budgets.ml": "baa4064ef32f548e293980ac7e9002877b7572d0da176037a97471db3f84b141",
     "lib/jobs_storage.ml": "8e2542a55c07ec74a64679c0933ad10989291703016ed04a133e871c4b219d5c",
+    "lib/kept_cache.ml": "564659b254108ab41616098a5cd3b3dc5ea21a41dce72e804bd87152a0499756",
     "lib/kept_for_first_reader.ml": "6f853f2a44415317489ea3e910cbab9aaf6df0ba1960bed261f3503332f341ae",
+    "lib/kept_places.ml": "75c27c9d3e86c6c8adca7b56ffc0b60118db2f9356e5617975470cd6eec1a8e0",
+    "lib/kept_queries.ml": "a45ea31880a23fc9273e85a4e3f70a8c0bd4290bceb2e58e0b942c19ec95ad52",
     "lib/kept_renewal.ml": "3c69043d8304fa35dcbe80e5322ea71bb0f39d7ee57e4d772cc789b1de36ddee",
     "lib/live_facts.ml": "9f647efbe44a37bc76eb655ce6cbd34bd7f1ce8ea14e1fbf197bd5fc23e0411c",
-    "lib/live_query.ml": "9633129ca33eb6d6dba52fac5fab455cfb511dacda65dbe1eb704f1d660ec28c",
-    "lib/live_query.mli": "def46c6e4405950dbea18a0e054652dd8ef7aa79757510c3e1778941f4c26ffc",
+    "lib/live_query.ml": "e3d06d6bc4835664d3a366f622741505ffd56a0444b7128eeeb5c4f7f498c779",
+    "lib/live_query.mli": "9c85519e39f70ed4199ba1cbbce2579ea64b890d3ad2ca630db3fcc067969b00",
     "lib/log_facts.ml": "1bf6dc1bb379d78ebf88e28eaad640364552b8f2f469926f7f62333313d04d97",
-    "lib/mark.ml": "7bb5dc6de229d81c29c5349f719a2902263b1026d02a10e274facc4781d82b82",
-    "lib/mark.mli": "daa70a35284997cf8b5796bda5f3262c19e8690a40090dc415729c4e3dddbbb3",
-    "lib/mark_state.ml": "e1017d01a5d4ab81b4aa8b6bf71bc78b21bc529bb2b78c9d73e231cf0e919c82",
+    "lib/mark.ml": "0dcdfdbe1d2aa245233df5de4668c59e0f7079918cb145f9e577e5f4417d8de1",
+    "lib/mark.mli": "53f6bcbc307e6adaec1dc7bed890bb2e49087f4a5440aaafcc9d674cd537d251",
+    "lib/mark_state.ml": "64e90dadb31df6441e29d7d26e72d17f7e4a3fb616a599c1e3b22d71c4271eb3",
     "lib/mark_state.mli": "f58f22c5da0e978832c2dbfa15f1554472912379a798135f81640b812c25c90d",
     "lib/match.ml": "688566865cf768c0b4bfb6cddeda957366e7dedce57ddd19d8a2588927f821e6",
-    "lib/match.mli": "54ac094a6a9f8e8a09b7bc5f175ae198788c3d82b9b80a1f7efc9014fd135179",
-    "lib/match_state.ml": "d1239e06e357974f00824f4afdf5d3a1d0fb1e77752284977b2bf18ddbb79b1d",
+    "lib/match.mli": "4175709e9d148639acc4f131bc0fc0e1909fe1d9c48809a0972f18c1d6638b87",
+    "lib/match_state.ml": "2cbb9db7685bf1b7276ebe5748a7fc66286731f77b9eaa2846d52407242b7c61",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
     "lib/media_facts.ml": "462bb526a754d71c947d838d618ffdc3ad255ab8b61307ac3aa05ddc498fcf2a",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "8176bcc9dc5b9912d32ef2a8d9db01b15cccd72701bb19f4bd139983835bdd16",
-    "lib/models.mli": "2d7f83c2c8c5924f7cabd0117848072472530cb81afc3a28ec8943b67faf2684",
+    "lib/models.ml": "a2e2e99a97edd14cb2b7e78cb31e05238fb95b07414cf260748fe9ce059243af",
+    "lib/models.mli": "de7164720bae966c9ab9a62eb0823203a1e30eac34333eb656aa706d2016d1b0",
     "lib/namespace_methods.ml": "37178853cd16d5975132820d07bf0ee703039b946557167dd39560f0b5025147",
     "lib/oauth.ml": "579185c4d21a76b543fe58b85cd5ed090164aa2e719889ac319fc8cf6be4a9f3",
     "lib/oauth.mli": "d2b7f17dd93087938e24261b68248a48bd734d61a7765ea29ab48867a9d51f64",
@@ -210,23 +213,27 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "2ba77ff167980b557410a0cadcb3b83bea47593a52904ff6513e856c8004acf1",
     "lib/record_reader.mli": "a14cbaa76b5a05c6cacca54ab85396fb6ace8c19037f2c963424e7df05e289fa",
-    "lib/records.ml": "d8805975ae32e192e440a2cdd8d5c9ad0bb0d6404df328897d6a62b72c79eb48",
-    "lib/records.mli": "0ed6076eba991308f45ab2433fb74b9b04c9e11a5802022060116699b6f4c965",
+    "lib/records.ml": "89c0e447826f33c015264d124f8108d70981a221f2a247f78bed8d8846ab381b",
+    "lib/records.mli": "b9bcd4dd8920de260bd489a612ce29ea03d09d2c1ee76c4387ca88d142215b0c",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "b4b6618e21e7191cd186fdb36847992a2d6dddcb0e8ada2c42db11caaea9df4b",
-    "lib/registry.ml": "3f09c79bd35f37aa3bad679a2dfe0e974b977fe94be2a95267c02a83e9df3902",
+    "lib/registry.ml": "9d0c135090623e10fc2c64ad10de27d55287005a42b4841d3a998bb9e49560b1",
     "lib/registry.mli": "98ab1b15643f8f1f84d1358f4dd497a1ddf8f6d7556e07ff78f0d928017c6c07",
-    "lib/registry_facts.ml": "ad2d706c130785002585a0797b2ec8a070790257bd364a85b34f51f839dfcd63",
+    "lib/registry_facts.ml": "c50d0adbf3eed8e39d53eeb455bc8ce522ca077a891f1a707b05be459c3d66e3",
+    "lib/request_code.ml": "5f7bfe4b58600f4b723e43ddc64fc10e8d32b556d57267d06f892e966c9cfa02",
+    "lib/request_code.mli": "1eb305bdb4fddab64f8edcdbb1df5ce145d14d4ad33d6b062a372f3f09c870e6",
+    "lib/request_failure.ml": "127bebc6598714e30e7278758e3aee6071125e9f934646efd2a2c357fbe2be0b",
+    "lib/request_failure.mli": "1b8bfb2187c509d7b359ec557e55561f23364abbac2bd19dbd25b19b371015fd",
     "lib/resources.ml": "b5304c8b1d16637743f5036069431ea2b0f4f5ef4d856e76d14583178bf506f5",
-    "lib/resources.mli": "19c9a01b99a577f62cf85d1922c4abdf6584c5648321b6500602ee22f8429460",
+    "lib/resources.mli": "43df6393d55cbc2bb86600ae717216e60d80afaecb004381ba526bd248b99127",
     "lib/retry.ml": "a74f0e0249089f2f80a1f7eff45ab27bde0bc3a34ecfe0bc39b651b1414647be",
     "lib/retry.mli": "2792680b10e43d361d6c78bf5fe0758cd38adfd6fc6425ca333af18becd8202d",
     "lib/retry_rules.ml": "3b56c9a1889847ee2cf9c443c031a83a72a37e6b3cc560b76f55472808563920",
     "lib/running.ml": "d1e491aa088ca534f4668aa784ce843b98aea9c83b0dfe42c8f679dbb8c0cb03",
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
-    "lib/schema_codec.ml": "f5d9d46d9b2a438488161da04736adafe7c5f305df00bb1d23e7c6b2b07628ed",
+    "lib/schema_codec.ml": "1910be333768864403b63eb541afe40fce5e27c11af69aa6e09d96494620bc32",
     "lib/schema_shape.ml": "d81d5e9313ecb2bb7cb3613072538c36290c95c879c9cfe168d6f2b7e97b74ee",
-    "lib/schema_shapes.ml": "7ba4449213b98040fa8bddcf929cc6ad161e8a10524840423170ddb492695bec",
+    "lib/schema_shapes.ml": "fb7c9e024b39bdfbcd745ada0ce76831a78413973312bd629b0a5b97d8343f2e",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "be50256b0b16170c6fa81eb442d56962436126bc5640bdd8a9f4942884f59dbc",
@@ -258,14 +265,14 @@
     "lib/state_value.mli": "c84e7db498c8d1f618daa2e6572f8d529f7f6da07622b3cdb8c700de370fdec0",
     "lib/storage.ml": "505555eebf627916590432c9556fa670b586c47fd52cb01698470d01560f3cb6",
     "lib/storage.mli": "0d967c727c51cbf65bcfefd25b8cf75c656e0bc9ab582054117d1e5286514015",
-    "lib/storage_persister.ml": "5507a1c8cabf1c3cd3cde71c520319920b6632375bb27d5b2e6b508c09a7f285",
-    "lib/storage_persister.mli": "fdfcad14c314c05475eead1af50603793e2a30ced1c53bf686e3eeca91ff7cb6",
+    "lib/storage_persister.ml": "c15d0e74d46c692b9bef07e26ba1cfe1fc92c92213e57fea9140a569875dad50",
+    "lib/storage_persister.mli": "e66949568c4078e2bcacdfa9291569c3457b8af68d8154d80c6f12906659b2a8",
     "lib/store_lock.c": "eabd8be0cddddbbc42d15612aca09cadae3faff4b1da1dcb2b78df1c47e6c88f",
     "lib/store_policy.ml": "7bfd8187be45e4f0c13ed8ccfd0fb3de109e7437ad66d00f4e1de1cd4cbf68a6",
     "lib/strict_json.ml": "19a2f3c4c5a828e0fe55cd36eb25b685e965f0b79c21cd57cc4a17c53d0112d6",
     "lib/strict_json.mli": "818f38488855a5ce525bbf7fa483feb6aad993670115a63065029201999b50a7",
-    "lib/subscription.ml": "deded2427557b26262a2cafa808d90e00819996fcd507f4f7a60184b168cbd79",
-    "lib/subscription.mli": "a28f51d071d8c0712ae44dcedf5c8e8b68011105ae05e31fdc4648200bf7297e",
+    "lib/subscription.ml": "ddc0ad08ab0cbb2b44ab950f4dc5cd7c25b73a35e2db720db449d00565829525",
+    "lib/subscription.mli": "d50b3b0c5bb128bd585e95bf98a379f3d5f3916032f07846c1a17b82a4e34b60",
     "lib/system.ml": "2b48cd685aa8882505bcdb8b75ba376730082ff377aeb67caeaabde6b4070459",
     "lib/table_codec.ml": "962a3698c5b6a87649f40349ca5483f219ac30ce4abd0bf2b88099016b7ed900",
     "lib/telemetry.ml": "34a37e065b0e01d85e631334204d4f6df3432544a3909227ee3e9722841c6e61",
@@ -280,21 +287,21 @@
     "lib/tokens.mli": "97dc7110f327c05cad137497a82178180d6b227ae4cffa177c7b8210cb5ddf4f",
     "lib/types.ml": "5921efffb7596beb176e09960cdfa080ec954349ec2ce9d7e54bc7f638c808fe",
     "lib/types.mli": "3ec616457afe2af244044e7f01a04bc7fbc3489e0a78517526d34bcdf393fc81",
-    "lib/upload.ml": "fe94bfbfee4573abda5b6527367f76f8bce42459d5ae0a5bede7aebaaea35903",
-    "lib/upload.mli": "2da3e555f0e86db3441a21ce158920509c48a0bafd9d446d8c9d5dc428b658c6",
-    "lib/wire_stream.ml": "678fc0e40b59a572e6a19061179944200195a57c9dfb810517c36899107bdd09",
-    "lib/wire_stream.mli": "b82076c6a5355e185c5613e61217dd2838800984f597471e2c039b2ce0d5d31b",
-    "lib/worker.ml": "17031209705e16c5414e15531a74f401b99428dddb3786a966fd7e454478af41",
-    "lib/worker.mli": "1150f0a488fd3638c77f4b847cc4964d9b227ff652783d44091d7a4c9168b27d",
+    "lib/upload.ml": "1feb0370d1b0b84ee9b63363f9326b2529e4b56973380ff30f924b5f70f69fdb",
+    "lib/upload.mli": "2834a065ceda2509317fdda95b19ba79ba9814f39dad9988953c6111a6eb799c",
+    "lib/wire_stream.ml": "81de5d5e2e288d0eda577a1eea480e4599b88019c2bed59209071761597da1f4",
+    "lib/wire_stream.mli": "7ce0f79568ca6c33097f06716bfc84e2c86983f8614bb3f6d089b0aeb859b37c",
+    "lib/worker.ml": "3229c480469ee69ba6f3668e76d4c88890714e1dd15d69e8369f59f123a9f160",
+    "lib/worker.mli": "d176fcb4df531bffa2512a3628e5bcfbaa1ff1a59e67ceb3026b7417fa569e3e",
     "lib/worker_answer_formats.ml": "da2a821edb0788848608a6195f7fb7f2109cdeac8e29223064da7fcba0efaebe",
     "lib/worker_facts.ml": "2d7077df05d7d6f8099e878b30a29fefadb5d78f4078a57e9aa878cacb81557e",
     "lib/worker_messages.ml": "f1afd7b85f6a93528e39a878d15d51c8047c00320f07417fd85ccef28554cfc7",
-    "lib/xynolog.ml": "4c9707fa514d59dae65f66aeb34b10f5dc160faf9a32c714566f3f61ba53d2eb",
-    "lib/xynolog.mli": "7395698b09d8d2472d7ddfc09bdb04f6b97230e0c537912ad4aa322c1c8838fc",
-    "lib/yield.ml": "ff8a51de25737c5b7efc70837e8494690021c360f93e29c1a35a7b3b8f329a7c",
-    "lib/yield.mli": "f1955bb72f1d202e3ff0323ea5ca0053b9b7ad05d944212ddc96aa0e39719cf1",
-    "lib/yield_state.ml": "a309edbd34cbc30d13e6d4475e0e8f8ee7c8d025ff851e76daa4e3e03dc72472",
-    "lib/yield_state.mli": "fe746d0f5b1657d53c8a2856e1ee7b0626dd570e0c855ba57fe502958686b978",
+    "lib/xynolog.ml": "137f28bdc109d32f817414da2b41f7a533cd5b6de2fc68bc10a45e603f5f3f56",
+    "lib/xynolog.mli": "c542031e9b6068fffc7d488a044dea3649ffb048733949384b64409fbe7ad2fa",
+    "lib/yield.ml": "7e6606e6e97418e24e785ac384b4801bd957c507bceba01ac0bf0af83c5db86f",
+    "lib/yield.mli": "f7ea39c1b8ec0c49f5ee1dfcdc042dff97a290c6006fe626589417404a7314a6",
+    "lib/yield_state.ml": "4b0fac983eeb4ded39cca78517e27e2981875e0f53dd88fec326c3bcf5d22f48",
+    "lib/yield_state.mli": "7685f122def18109b730df1533a028cdf00ef128179801a6ae41c920656ea091",
     "probes/api_inventory.ml": "97b819335b2d6d55f2f4a7c73422ad4df34ca5e459fe4df300f01a0ff5efb36a",
     "probes/dune": "ec2eeed334c03aefcc76fcd653e8f237e7f41985beca342be06d2119d2d92cad",
     "public-api.inputs.json": "d51dffdaf5479e46082425ce99f6a1de24d4e0443fc1dff943e91df103ee14e0",
@@ -6582,6 +6589,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Models.read",
+      "declaration": "val read :\n  'schema descriptor -> Yojson.Raw.t -> ('schema t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Models.encode",
       "declaration": "val encode : 'schema t -> string"
     },
@@ -7834,6 +7846,11 @@
       "kind": "value",
       "path": "Xynolog.Models.job_declined",
       "declaration": "val job_declined : [ `JobDeclined ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.job_event",
+      "declaration": "val job_event : [ `JobEvent ] descriptor"
     },
     {
       "kind": "value",
@@ -9296,6 +9313,32 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Job_event_refused_data",
+      "declaration": "module Job_event_refused_data :\n  sig\n    type t = {\n      channel : string;\n      member : string;\n      reason : Xynolog__.Enums.Frame_refusal_reason.t;\n    }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Job_event_refused_data.t",
+      "declaration": "type t = {\n  channel : string;\n  member : string;\n  reason : Xynolog__.Enums.Frame_refusal_reason.t;\n}",
+      "representation": "record",
+      "fields": [
+        "channel",
+        "member",
+        "reason"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Job_event_refused_data.of_json",
+      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Job_event_refused_data.to_json",
+      "declaration": "val to_json : t -> Yojson.Safe.t"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Connection_identity",
       "declaration": "module Connection_identity :\n  sig\n    type t = {\n      did : Xynolog__.Identifiers.User_id.t;\n      description : [ `KbDescription ] Xynolog__.Models.t;\n    }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
     },
@@ -9513,6 +9556,54 @@
       "kind": "value",
       "path": "Xynolog.Records.Begin_authorization_options.to_json",
       "declaration": "val to_json : t -> Yojson.Safe.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Byte_stream",
+      "declaration": "module Byte_stream : sig type t = Eio.Flow.source_ty Eio.Resource.t end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Byte_stream.t",
+      "declaration": "type t = Eio.Flow.source_ty Eio.Resource.t",
+      "representation": "abstract"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Cache_state",
+      "declaration": "module Cache_state :\n  sig\n    type 'v t =\n        Pending\n      | Ready of { value : 'v; }\n      | Failed of { error : Xynolog__.Request_code.t; }\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Cache_state.t",
+      "declaration": "type 'v t =\n    Pending\n  | Ready of { value : 'v; }\n  | Failed of { error : Xynolog__.Request_code.t; }",
+      "representation": "variant",
+      "constructors": [
+        "Pending",
+        "Ready",
+        "Failed"
+      ],
+      "variants": [
+        {
+          "name": "Pending",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Ready",
+          "fields": [
+            "value"
+          ],
+          "unit": false
+        },
+        {
+          "name": "Failed",
+          "fields": [
+            "error"
+          ],
+          "unit": false
+        }
+      ]
     },
     {
       "kind": "module",
@@ -10695,6 +10786,86 @@
       "kind": "value",
       "path": "Xynolog.Records.Engines_with_limits.to_json",
       "declaration": "val to_json : t -> Yojson.Safe.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Job_event",
+      "declaration": "module Job_event :\n  sig\n    type 'c t =\n        Created of { data : [ `JobCreatedResultResponse ] Xynolog__.Models.t;\n        }\n      | Progress of { data : [ `JobProgress ] Xynolog__.Models.t; }\n      | Failed of { data : [ `JobFailCommand ] Xynolog__.Models.t; }\n      | Refused of { data : Job_event_refused_data.t; }\n      | Complete of { data : 'c; }\n    val of_json :\n      (Yojson.Safe.t -> ('c, Xynolog__.Fault.t) result) ->\n      Yojson.Safe.t -> ('c t, Xynolog__.Fault.t) result\n    val to_json : ('c -> Yojson.Safe.t) -> 'c t -> Yojson.Safe.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Job_event.t",
+      "declaration": "type 'c t =\n    Created of { data : [ `JobCreatedResultResponse ] Xynolog__.Models.t; }\n  | Progress of { data : [ `JobProgress ] Xynolog__.Models.t; }\n  | Failed of { data : [ `JobFailCommand ] Xynolog__.Models.t; }\n  | Refused of { data : Job_event_refused_data.t; }\n  | Complete of { data : 'c; }",
+      "representation": "variant",
+      "constructors": [
+        "Created",
+        "Progress",
+        "Failed",
+        "Refused",
+        "Complete"
+      ],
+      "variants": [
+        {
+          "name": "Created",
+          "fields": [
+            "data"
+          ],
+          "unit": false
+        },
+        {
+          "name": "Progress",
+          "fields": [
+            "data"
+          ],
+          "unit": false
+        },
+        {
+          "name": "Failed",
+          "fields": [
+            "data"
+          ],
+          "unit": false
+        },
+        {
+          "name": "Refused",
+          "fields": [
+            "data"
+          ],
+          "unit": false
+        },
+        {
+          "name": "Complete",
+          "fields": [
+            "data"
+          ],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Job_event.of_json",
+      "declaration": "val of_json :\n  (Yojson.Safe.t -> ('c, Xynolog__.Fault.t) result) ->\n  Yojson.Safe.t -> ('c t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Job_event.to_json",
+      "declaration": "val to_json : ('c -> Yojson.Safe.t) -> 'c t -> Yojson.Safe.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Resource_representation_stream",
+      "declaration": "module Resource_representation_stream :\n  sig type t = { stream : Byte_stream.t; content_type : string; } end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Resource_representation_stream.t",
+      "declaration": "type t = { stream : Byte_stream.t; content_type : string; }",
+      "representation": "record",
+      "fields": [
+        "stream",
+        "content_type"
+      ]
     },
     {
       "kind": "module",
@@ -35051,6 +35222,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Wire_stream.payload_refused",
+      "declaration": "val payload_refused :\n  route ->\n  Yojson.Safe.t ->\n  Xynolog__.Bus_registry.decode_error -> Xynolog__.Records.Frame_refusal.t"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Wire_stream.normalized",
       "declaration": "val normalized : (frame, refusal) result -> (frame, refused) result"
     },
@@ -35214,16 +35390,13 @@
     {
       "kind": "type",
       "path": "Xynolog.Subscription.request_error",
-      "declaration": "type request_error =\n    Transport_closed\n  | Timeout\n  | Duplicate_id\n  | Unsubscribed\n  | Unrecognized_failure\n  | Invalid_reply of Xynolog__.Bus_registry.decode_error\n  | Invalid_frame of Xynolog__.Models.decode_error\n  | Frame_refusal of Xynolog__.Records.Frame_refusal.t",
+      "declaration": "type request_error =\n    Transport_closed\n  | Timeout\n  | Duplicate_id\n  | Unsubscribed\n  | Frame_refusal of Xynolog__.Records.Frame_refusal.t",
       "representation": "variant",
       "constructors": [
         "Transport_closed",
         "Timeout",
         "Duplicate_id",
         "Unsubscribed",
-        "Unrecognized_failure",
-        "Invalid_reply",
-        "Invalid_frame",
         "Frame_refusal"
       ],
       "variants": [
@@ -35248,21 +35421,6 @@
           "unit": true
         },
         {
-          "name": "Unrecognized_failure",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Invalid_reply",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Invalid_frame",
-          "fields": [],
-          "unit": false
-        },
-        {
           "name": "Frame_refusal",
           "fields": [],
           "unit": false
@@ -35272,7 +35430,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Subscription.request",
-      "declaration": "val request :\n  t ->\n  timeout_ms:int ->\n  ?normalize_refusals:bool ->\n  correlation_id:string ->\n  ('request, 'result, 'failure) Xynolog__.Bus_registry.operation ->\n  send:(unit -> unit) -> (('result, 'failure) reply, request_error) result"
+      "declaration": "val request :\n  t ->\n  timeout_ms:int ->\n  correlation_id:string ->\n  ('request, 'result, 'failure) Xynolog__.Bus_registry.operation ->\n  send:(unit -> unit) -> (('result, 'failure) reply, request_error) result"
     },
     {
       "kind": "value",
@@ -35408,33 +35566,6 @@
       ]
     },
     {
-      "kind": "type",
-      "path": "Xynolog.Http_wire.request_code",
-      "declaration": "type request_code =\n    Bus of Xynolog__.Error_codes.Bus_request.t\n  | Transport of Xynolog__.Error_codes.Transport.t",
-      "representation": "variant",
-      "constructors": [
-        "Bus",
-        "Transport"
-      ],
-      "variants": [
-        {
-          "name": "Bus",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Transport",
-          "fields": [],
-          "unit": false
-        }
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Http_wire.request_code",
-      "declaration": "val request_code : request_code -> string"
-    },
-    {
       "kind": "extension",
       "path": "Xynolog.Http_wire.Failed",
       "declaration": "exception Failed of failure"
@@ -35453,11 +35584,6 @@
       "kind": "value",
       "path": "Xynolog.Http_wire.emit",
       "declaration": "val emit :\n  t ->\n  client_id:string ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  ?correlation_id:string ->\n  ?trace:Xynolog__.Records.Trace_carrier.t ->\n  'a Xynolog__.Bus_registry.channel -> string -> string"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Http_wire.bus_failure",
-      "declaration": "val bus_failure :\n  'a Xynolog__.Bus_registry.decoded -> Xynolog__.Error_codes.Bus_request.t"
     },
     {
       "kind": "value",
@@ -35513,6 +35639,81 @@
       "kind": "value",
       "path": "Xynolog.Http_wire.check_user",
       "declaration": "val check_user : t -> string -> (string, failure) result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Request_code",
+      "declaration": "module Request_code = Xynolog__.Request_code",
+      "alias": "Xynolog__.Request_code"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Request_code.t",
+      "declaration": "type t =\n    Bus of Xynolog__.Error_codes.Bus_request.t\n  | Transport of Xynolog__.Error_codes.Transport.t",
+      "representation": "variant",
+      "constructors": [
+        "Bus",
+        "Transport"
+      ],
+      "variants": [
+        {
+          "name": "Bus",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Transport",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Request_code.code",
+      "declaration": "val code : t -> string"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Request_failure",
+      "declaration": "module Request_failure = Xynolog__.Request_failure",
+      "alias": "Xynolog__.Request_failure"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Request_failure.t",
+      "declaration": "type t = {\n  code : Xynolog__.Request_code.t;\n  message : string;\n  status : int option;\n}",
+      "representation": "record",
+      "fields": [
+        "code",
+        "message",
+        "status"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Request_failure.of_reply",
+      "declaration": "val of_reply :\n  (('result, 'failure) Xynolog__.Subscription.reply,\n   Xynolog__.Subscription.request_error)\n  result -> ('result Xynolog__.Bus_registry.decoded, t) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Request_failure.read_failure",
+      "declaration": "val read_failure :\n  'failure Xynolog__.Bus_registry.decoded ->\n  Xynolog__.Error_codes.Bus_request.t * string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Request_failure.of_failure",
+      "declaration": "val of_failure : 'failure Xynolog__.Bus_registry.decoded -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Request_failure.of_error",
+      "declaration": "val of_error : Xynolog__.Subscription.request_error -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Request_failure.of_http",
+      "declaration": "val of_http : Xynolog__.Http_wire.failure -> t"
     },
     {
       "kind": "module",
@@ -36287,47 +36488,19 @@
       "representation": "abstract"
     },
     {
-      "kind": "type",
-      "path": "Xynolog.Live_query.cache_state",
-      "declaration": "type 'value cache_state =\n    Pending\n  | Ready of 'value\n  | Failed of Xynolog__.Http_wire.request_code",
-      "representation": "variant",
-      "constructors": [
-        "Pending",
-        "Ready",
-        "Failed"
-      ],
-      "variants": [
-        {
-          "name": "Pending",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Ready",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Failed",
-          "fields": [],
-          "unit": false
-        }
-      ]
-    },
-    {
       "kind": "value",
       "path": "Xynolog.Live_query.make",
-      "declaration": "val make :\n  window_ms:int ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  load:('key -> ('value, Xynolog__.Http_wire.request_code) result) ->\n  ?restore:('key -> 'value option) ->\n  ?save:('key -> 'value option -> unit) ->\n  hold:('key -> unit -> unit) -> unit -> ('key, 'value) t"
+      "declaration": "val make :\n  window_ms:int ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  load:('key -> ('value, Xynolog__.Request_code.t) result) ->\n  ?restore:('key -> 'value option) ->\n  ?save:('key -> 'value option -> unit) ->\n  hold:('key -> unit -> unit) -> unit -> ('key, 'value) t"
     },
     {
       "kind": "value",
       "path": "Xynolog.Live_query.observe",
-      "declaration": "val observe :\n  ('key, 'value) t ->\n  'key ->\n  on_state:('value cache_state -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit"
+      "declaration": "val observe :\n  ('key, 'value) t ->\n  'key ->\n  on_state:('value Xynolog__.Records.Cache_state.t -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit"
     },
     {
       "kind": "value",
       "path": "Xynolog.Live_query.fresh",
-      "declaration": "val fresh :\n  ('key, 'value) t ->\n  'key -> ('value, Xynolog__.Http_wire.request_code) result"
+      "declaration": "val fresh :\n  ('key, 'value) t -> 'key -> ('value, Xynolog__.Request_code.t) result"
     },
     {
       "kind": "value",
@@ -36388,7 +36561,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Live_query.remove",
-      "declaration": "val remove :\n  ('key, 'value) t -> 'key -> Xynolog__.Http_wire.request_code -> unit"
+      "declaration": "val remove : ('key, 'value) t -> 'key -> Xynolog__.Request_code.t -> unit"
     },
     {
       "kind": "value",
@@ -36397,8 +36570,8 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Live_query.ready_for_replay",
-      "declaration": "val ready_for_replay :\n  (key, 'value) t -> string -> (key * 'value option) list -> bool"
+      "path": "Xynolog.Live_query.quiet",
+      "declaration": "val quiet : (key, 'value) t -> kept:(string -> bool) -> bool"
     },
     {
       "kind": "module",
@@ -36513,7 +36686,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Worker.progress",
-      "declaration": "val progress : held -> percentage:int -> message:Yojson.Safe.t option -> unit"
+      "declaration": "val progress : held -> Xynolog__.Records.Job_progress.t -> unit"
     },
     {
       "kind": "value",
@@ -36524,11 +36697,6 @@
       "kind": "value",
       "path": "Xynolog.Worker.commit",
       "declaration": "val commit :\n  held ->\n  Xynolog__.Subscription.t ->\n  correlation_id:(unit -> string) ->\n  ?timeout_ms:int ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  annotations:Yojson.Safe.t list ->\n  unit -> (unit, Xynolog__.Error_codes.Bus_request.t) result"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Worker.complete",
-      "declaration": "val complete : held -> Yojson.Safe.t -> unit"
     },
     {
       "kind": "value",
@@ -36630,48 +36798,8 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Delegation.report_kind",
-      "declaration": "type report_kind = Created | Progress | Complete | Retrying | Refused",
-      "representation": "variant",
-      "constructors": [
-        "Created",
-        "Progress",
-        "Complete",
-        "Retrying",
-        "Refused"
-      ],
-      "variants": [
-        {
-          "name": "Created",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Progress",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Complete",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Retrying",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Refused",
-          "fields": [],
-          "unit": true
-        }
-      ]
-    },
-    {
-      "kind": "type",
       "path": "Xynolog.Delegation.failure_code",
-      "declaration": "type failure_code =\n    Job of Xynolog__.Error_codes.Job.t\n  | Request of Xynolog__.Http_wire.request_code",
+      "declaration": "type failure_code =\n    Job of Xynolog__.Error_codes.Job.t\n  | Request of Xynolog__.Request_code.t",
       "representation": "variant",
       "constructors": [
         "Job",
@@ -36719,7 +36847,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Delegation.start",
-      "declaration": "val start :\n  t ->\n  verb:Xynolog__.Enums.Job_type.t ->\n  ?resource:string ->\n  ?stall_ms:int ->\n  params:Yojson.Safe.t ->\n  on_report:(report_kind -> Yojson.Safe.t -> unit) ->\n  on_failure:(failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit -> unit"
+      "declaration": "val start :\n  t ->\n  command:[ `JobCreateCommand ] Xynolog__.Models.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  ?stall_ms:int ->\n  completion:'completion Xynolog__.Models.descriptor ->\n  on_report:('completion Xynolog__.Models.t Xynolog__.Records.Job_event.t ->\n             unit) ->\n  on_failure:(failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit -> unit"
     },
     {
       "kind": "value",
@@ -36735,27 +36863,27 @@
     {
       "kind": "value",
       "path": "Xynolog.Mark.annotation",
-      "declaration": "val annotation :\n  Xynolog__.Client_core.t ->\n  [ `MarkCreateRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MarkCreateOk ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val annotation :\n  Xynolog__.Client_core.t ->\n  [ `MarkCreateRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MarkCreateOk ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Mark.delete",
-      "declaration": "val delete :\n  Xynolog__.Client_core.t ->\n  [ `MarkDeleteCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MarkDeleteOk ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val delete :\n  Xynolog__.Client_core.t ->\n  [ `MarkDeleteCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MarkDeleteOk ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Mark.archive",
-      "declaration": "val archive :\n  Xynolog__.Client_core.t ->\n  [ `MarkArchiveCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Client_core.error)\n  result"
+      "declaration": "val archive :\n  Xynolog__.Client_core.t ->\n  [ `MarkArchiveCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Mark.unarchive",
-      "declaration": "val unarchive :\n  Xynolog__.Client_core.t ->\n  [ `MarkUnarchiveCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Client_core.error)\n  result"
+      "declaration": "val unarchive :\n  Xynolog__.Client_core.t ->\n  [ `MarkUnarchiveCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Mark.update_entity_types",
-      "declaration": "val update_entity_types :\n  Xynolog__.Client_core.t ->\n  [ `MarkUpdateEntityTypesCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Client_core.error)\n  result"
+      "declaration": "val update_entity_types :\n  Xynolog__.Client_core.t ->\n  [ `MarkUpdateEntityTypesCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -36775,7 +36903,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Mark.delegate",
-      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  params:[ `MarkJobParams ] Xynolog__.Models.t ->\n  on_report:(Xynolog__.Delegation.report_kind -> Yojson.Safe.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
+      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  params:[ `MarkJobParams ] Xynolog__.Models.t ->\n  on_report:([ `MarkJobCompleteCommand ] Xynolog__.Models.t\n             Xynolog__.Records.Job_event.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
     },
     {
       "kind": "module",
@@ -36786,12 +36914,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Yield.clone_token",
-      "declaration": "val clone_token :\n  Xynolog__.Client_core.t ->\n  [ `YieldCloneTokenRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `CloneResourceWithTokenResponse ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val clone_token :\n  Xynolog__.Client_core.t ->\n  [ `YieldCloneTokenRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `CloneResourceWithTokenResponse ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Yield.from_token",
-      "declaration": "val from_token :\n  Xynolog__.Client_core.t ->\n  [ `YieldCloneResourceRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GetResourceByTokenResponse ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val from_token :\n  Xynolog__.Client_core.t ->\n  [ `YieldCloneResourceRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GetResourceByTokenResponse ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -36801,7 +36929,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Yield.delegate",
-      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  ?stall_ms:int ->\n  params:[ `GenerationJobRequest ] Xynolog__.Models.t ->\n  on_report:(Xynolog__.Delegation.report_kind -> Yojson.Safe.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
+      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  ?stall_ms:int ->\n  params:[ `GenerationJobParams ] Xynolog__.Models.t ->\n  on_report:([ `YieldJobCompleteCommand ] Xynolog__.Models.t\n             Xynolog__.Records.Job_event.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
     },
     {
       "kind": "value",
@@ -36811,7 +36939,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Yield.create_from_token",
-      "declaration": "val create_from_token :\n  Xynolog__.Client_core.t ->\n  token:string ->\n  name:string ->\n  content:string ->\n  ?archive_original:bool ->\n  unit -> (string, Xynolog__.Client_core.error) result"
+      "declaration": "val create_from_token :\n  Xynolog__.Client_core.t ->\n  token:string ->\n  name:string ->\n  content:string ->\n  ?archive_original:bool ->\n  unit -> (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "module",
@@ -36860,7 +36988,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.connect",
-      "declaration": "val connect :\n  client_timing:Xynolog__.Client_timing.client ->\n  transport_timing:Xynolog__.Client_timing.transport ->\n  ?telemetry:Xynolog__.Telemetry.t ->\n  ?restore:(Xynolog__.Live_query.key -> Yojson.Safe.t option) ->\n  ?save:(Xynolog__.Live_query.key -> Yojson.Safe.t option -> unit) ->\n  ?persister:Xynolog__.Storage_persister.storage_persister ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  session:Xynolog__.Session.t ->\n  client_id:string ->\n  key:(unit -> string) ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        headers:(string * string) list ->\n        body:string ->\n        progress:(int -> unit) option ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  global:Xynolog__.Bus_registry.packed_channel list ->\n  on_event:((Xynolog__.Wire_stream.frame, Xynolog__.Wire_stream.refusal)\n            result -> unit) ->\n  unit -> t"
+      "declaration": "val connect :\n  client_timing:Xynolog__.Client_timing.client ->\n  transport_timing:Xynolog__.Client_timing.transport ->\n  ?telemetry:Xynolog__.Telemetry.t ->\n  ?restore:(Xynolog__.Live_query.key -> Yojson.Safe.t option) ->\n  ?save:(Xynolog__.Live_query.key -> Yojson.Safe.t option -> unit) ->\n  ?persistence:Xynolog__.Storage_persister.persistence ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  session:Xynolog__.Session.t ->\n  client_id:string ->\n  key:(unit -> string) ->\n  call:(sw:Eio.Switch.t ->\n        meth:string ->\n        path:string ->\n        headers:(string * string) list ->\n        body:string ->\n        progress:(int -> unit) option ->\n        int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->\n  global:Xynolog__.Bus_registry.packed_channel list ->\n  on_event:((Xynolog__.Wire_stream.frame, Xynolog__.Wire_stream.refusal)\n            result -> unit) ->\n  unit -> t"
     },
     {
       "kind": "value",
@@ -36910,7 +37038,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.request",
-      "declaration": "val request :\n  t ->\n  ?timeout_ms:int ->\n  ?normalize_refusals:bool ->\n  ('request, 'reply, 'failure) Xynolog__.Bus_registry.operation ->\n  'request Xynolog__.Bus_registry.decoded ->\n  (('reply, 'failure) Xynolog__.Subscription.reply,\n   Xynolog__.Subscription.request_error)\n  result"
+      "declaration": "val request :\n  t ->\n  ?timeout_ms:int ->\n  ('request, 'reply, 'failure) Xynolog__.Bus_registry.operation ->\n  'request Xynolog__.Bus_registry.decoded ->\n  (('reply, 'failure) Xynolog__.Subscription.reply,\n   Xynolog__.Subscription.request_error)\n  result"
     },
     {
       "kind": "value",
@@ -36928,37 +37056,9 @@
       "declaration": "val await_closed : t -> unit"
     },
     {
-      "kind": "type",
-      "path": "Xynolog.Client.error",
-      "declaration": "type error =\n  Xynolog__Client_core.error =\n    Transport of Xynolog__.Subscription.request_error\n  | Refused of Xynolog__.Http_wire.request_code\n  | Http of Xynolog__.Http_wire.failure",
-      "representation": "variant",
-      "constructors": [
-        "Transport",
-        "Refused",
-        "Http"
-      ],
-      "variants": [
-        {
-          "name": "Transport",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Refused",
-          "fields": [],
-          "unit": false
-        },
-        {
-          "name": "Http",
-          "fields": [],
-          "unit": false
-        }
-      ]
-    },
-    {
       "kind": "value",
       "path": "Xynolog.Client.ask",
-      "declaration": "val ask :\n  t ->\n  ('request, 'reply, 'failure) Xynolog__.Bus_registry.operation ->\n  'request Xynolog__.Bus_registry.decoded ->\n  ('reply Xynolog__.Bus_registry.decoded, error) result"
+      "declaration": "val ask :\n  t ->\n  ('request, 'reply, 'failure) Xynolog__.Bus_registry.operation ->\n  'request Xynolog__.Bus_registry.decoded ->\n  ('reply Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
@@ -36973,7 +37073,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.drive",
-      "declaration": "val drive :\n  t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  'a Xynolog__.Bus_registry.channel ->\n  'a Xynolog__.Bus_registry.decoded -> (int option, error) result"
+      "declaration": "val drive :\n  t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  'a Xynolog__.Bus_registry.channel ->\n  'a Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "type",
@@ -36989,12 +37089,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.observe",
-      "declaration": "val observe :\n  query ->\n  on_state:(Yojson.Safe.t Xynolog__.Live_query.cache_state -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit"
+      "declaration": "val observe :\n  query ->\n  on_state:(Yojson.Safe.t Xynolog__.Records.Cache_state.t -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.fresh",
-      "declaration": "val fresh : query -> (Yojson.Safe.t, Xynolog__.Http_wire.request_code) result"
+      "declaration": "val fresh : query -> (Yojson.Safe.t, Xynolog__.Request_code.t) result"
     },
     {
       "kind": "value",
@@ -37015,7 +37115,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.content",
-      "declaration": "val content : (unit -> 'a) -> ('a, error) result"
+      "declaration": "val content : (unit -> 'a) -> ('a, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
@@ -37031,17 +37131,17 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Frame.add_entity_type",
-      "declaration": "val add_entity_type :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddEntityTypeCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Client_core.error)\n  result"
+      "declaration": "val add_entity_type :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddEntityTypeCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Frame.add_tag_schema",
-      "declaration": "val add_tag_schema :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddTagSchemaCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Client_core.error)\n  result"
+      "declaration": "val add_tag_schema :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddTagSchemaCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Frame.add_entity_types",
-      "declaration": "val add_entity_types :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddEntityTypeCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded list ->\n  (unit, Xynolog__.Client_core.error) result"
+      "declaration": "val add_entity_types :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddEntityTypeCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded list ->\n  (unit, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "module",
@@ -37052,22 +37152,22 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Browse.resource_events",
-      "declaration": "val resource_events :\n  Xynolog__.Client_core.t ->\n  [ `BrowseEventsRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseEventsResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val resource_events :\n  Xynolog__.Client_core.t ->\n  [ `BrowseEventsRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseEventsResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Browse.annotation_history",
-      "declaration": "val annotation_history :\n  Xynolog__.Client_core.t ->\n  [ `BrowseAnnotationHistoryRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseAnnotationHistoryResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val annotation_history :\n  Xynolog__.Client_core.t ->\n  [ `BrowseAnnotationHistoryRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseAnnotationHistoryResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Browse.files",
-      "declaration": "val files :\n  Xynolog__.Client_core.t ->\n  [ `BrowseDirectoryRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseDirectoryResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val files :\n  Xynolog__.Client_core.t ->\n  [ `BrowseDirectoryRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseDirectoryResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Browse.kb",
-      "declaration": "val kb :\n  Xynolog__.Client_core.t ->\n  [ `BrowseKbRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseKbResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val kb :\n  Xynolog__.Client_core.t ->\n  [ `BrowseKbRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseKbResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -37087,27 +37187,27 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Browse.resource_content",
-      "declaration": "val resource_content :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string * string, Xynolog__.Client_core.error) result"
+      "declaration": "val resource_content :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string * string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Browse.resource_representation",
-      "declaration": "val resource_representation :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (Xynolog__.Records.Resource_representation.t, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val resource_representation :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (Xynolog__.Records.Resource_representation.t, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Browse.resource_representation_stream",
-      "declaration": "val resource_representation_stream :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (content_type:string -> Eio.Flow.source_ty Eio.Resource.t -> 'a) ->\n  ('a, Xynolog__.Client_core.error) result"
+      "declaration": "val resource_representation_stream :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (Xynolog__.Records.Resource_representation_stream.t -> 'a) ->\n  ('a, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Browse.resource_graph",
-      "declaration": "val resource_graph :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Client_core.error) result"
+      "declaration": "val resource_graph :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Browse.resource_anchored_text",
-      "declaration": "val resource_anchored_text :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Client_core.error) result"
+      "declaration": "val resource_anchored_text :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
@@ -37158,27 +37258,27 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Mark.annotation",
-      "declaration": "val annotation :\n  Xynolog__.Client_core.t ->\n  [ `MarkCreateRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MarkCreateOk ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val annotation :\n  Xynolog__.Client_core.t ->\n  [ `MarkCreateRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MarkCreateOk ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Mark.delete",
-      "declaration": "val delete :\n  Xynolog__.Client_core.t ->\n  [ `MarkDeleteCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MarkDeleteOk ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val delete :\n  Xynolog__.Client_core.t ->\n  [ `MarkDeleteCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MarkDeleteOk ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Mark.archive",
-      "declaration": "val archive :\n  Xynolog__.Client_core.t ->\n  [ `MarkArchiveCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Client_core.error)\n  result"
+      "declaration": "val archive :\n  Xynolog__.Client_core.t ->\n  [ `MarkArchiveCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Mark.unarchive",
-      "declaration": "val unarchive :\n  Xynolog__.Client_core.t ->\n  [ `MarkUnarchiveCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Client_core.error)\n  result"
+      "declaration": "val unarchive :\n  Xynolog__.Client_core.t ->\n  [ `MarkUnarchiveCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Mark.update_entity_types",
-      "declaration": "val update_entity_types :\n  Xynolog__.Client_core.t ->\n  [ `MarkUpdateEntityTypesCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Client_core.error)\n  result"
+      "declaration": "val update_entity_types :\n  Xynolog__.Client_core.t ->\n  [ `MarkUpdateEntityTypesCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -37198,7 +37298,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Mark.delegate",
-      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  params:[ `MarkJobParams ] Xynolog__.Models.t ->\n  on_report:(Xynolog__.Delegation.report_kind -> Yojson.Safe.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
+      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  params:[ `MarkJobParams ] Xynolog__.Models.t ->\n  on_report:([ `MarkJobCompleteCommand ] Xynolog__.Models.t\n             Xynolog__.Records.Job_event.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
     },
     {
       "kind": "module",
@@ -37209,7 +37309,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Bind.body",
-      "declaration": "val body :\n  Xynolog__.Client_core.t ->\n  [ `BindUpdateBodyCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BindBodyUpdated ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val body :\n  Xynolog__.Client_core.t ->\n  [ `BindUpdateBodyCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BindBodyUpdated ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -37230,7 +37330,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Gather.resource",
-      "declaration": "val resource :\n  Xynolog__.Client_core.t ->\n  [ `GatherResourceRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GatherResourceComplete ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val resource :\n  Xynolog__.Client_core.t ->\n  [ `GatherResourceRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GatherResourceComplete ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -37240,7 +37340,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Gather.annotation",
-      "declaration": "val annotation :\n  Xynolog__.Client_core.t ->\n  [ `GatherAnnotationRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GatherAnnotationComplete ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result Xynolog__.Running.t"
+      "declaration": "val annotation :\n  Xynolog__.Client_core.t ->\n  [ `GatherAnnotationRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GatherAnnotationComplete ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result Xynolog__.Running.t"
     },
     {
       "kind": "module",
@@ -37261,7 +37361,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Match.search",
-      "declaration": "val search :\n  Xynolog__.Client_core.t ->\n  [ `MatchSearchRequest ] Xynolog__.Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MatchSearchResult ] Xynolog__.Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result Xynolog__.Running.t"
+      "declaration": "val search :\n  Xynolog__.Client_core.t ->\n  [ `MatchSearchRequest ] Xynolog__.Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MatchSearchResult ] Xynolog__.Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result Xynolog__.Running.t"
     },
     {
       "kind": "module",
@@ -37272,12 +37372,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Yield.clone_token",
-      "declaration": "val clone_token :\n  Xynolog__.Client_core.t ->\n  [ `YieldCloneTokenRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `CloneResourceWithTokenResponse ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val clone_token :\n  Xynolog__.Client_core.t ->\n  [ `YieldCloneTokenRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `CloneResourceWithTokenResponse ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Yield.from_token",
-      "declaration": "val from_token :\n  Xynolog__.Client_core.t ->\n  [ `YieldCloneResourceRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GetResourceByTokenResponse ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val from_token :\n  Xynolog__.Client_core.t ->\n  [ `YieldCloneResourceRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GetResourceByTokenResponse ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -37287,7 +37387,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Yield.delegate",
-      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  ?stall_ms:int ->\n  params:[ `GenerationJobRequest ] Xynolog__.Models.t ->\n  on_report:(Xynolog__.Delegation.report_kind -> Yojson.Safe.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
+      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  ?stall_ms:int ->\n  params:[ `GenerationJobParams ] Xynolog__.Models.t ->\n  on_report:([ `YieldJobCompleteCommand ] Xynolog__.Models.t\n             Xynolog__.Records.Job_event.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
     },
     {
       "kind": "value",
@@ -37297,7 +37397,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Yield.create_from_token",
-      "declaration": "val create_from_token :\n  Xynolog__.Client_core.t ->\n  token:string ->\n  name:string ->\n  content:string ->\n  ?archive_original:bool ->\n  unit -> (string, Xynolog__.Client_core.error) result"
+      "declaration": "val create_from_token :\n  Xynolog__.Client_core.t ->\n  token:string ->\n  name:string ->\n  content:string ->\n  ?archive_original:bool ->\n  unit -> (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "module",
@@ -37308,22 +37408,22 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Beckon.attention",
-      "declaration": "val attention :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BeckonFocusEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Client_core.error) result"
+      "declaration": "val attention :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BeckonFocusEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Beckon.click",
-      "declaration": "val click :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BrowseClickEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Client_core.error) result"
+      "declaration": "val click :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BrowseClickEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Beckon.open_resource",
-      "declaration": "val open_resource :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BrowseResourceOpenEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Client_core.error) result"
+      "declaration": "val open_resource :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BrowseResourceOpenEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Beckon.sparkle_all",
-      "declaration": "val sparkle_all :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BeckonSparkleEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Client_core.error) result"
+      "declaration": "val sparkle_all :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BeckonSparkleEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
@@ -37344,12 +37444,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Job.status",
-      "declaration": "val status :\n  Xynolog__.Client_core.t ->\n  [ `JobStatusRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobStatusResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val status :\n  Xynolog__.Client_core.t ->\n  [ `JobStatusRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobStatusResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Job.cancel",
-      "declaration": "val cancel :\n  Xynolog__.Client_core.t ->\n  [ `JobCancelRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobCancelResult ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val cancel :\n  Xynolog__.Client_core.t ->\n  [ `JobCancelRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobCancelResult ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "module",
@@ -38853,7 +38953,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Job.poll_until_complete",
-      "declaration": "val poll_until_complete :\n  Xynolog__.Client_core.t ->\n  ?every_ms:int ->\n  ?within_ms:int ->\n  on_status:([ `JobStatusResult ] Xynolog__Bus_registry.component\n             Xynolog__.Bus_registry.decoded -> 'a) ->\n  [ `JobStatusRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobStatusResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val poll_until_complete :\n  Xynolog__.Client_core.t ->\n  ?every_ms:int ->\n  ?within_ms:int ->\n  on_status:([ `JobStatusResult ] Xynolog__Bus_registry.component\n             Xynolog__.Bus_registry.decoded -> 'a) ->\n  [ `JobStatusRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobStatusResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -38869,17 +38969,17 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Auth.me",
-      "declaration": "val me :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Client_core.error) result"
+      "declaration": "val me :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Auth.media_token",
-      "declaration": "val media_token :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Client_core.error) result"
+      "declaration": "val media_token :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Auth.protected_resource_metadata",
-      "declaration": "val protected_resource_metadata :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Client_core.error) result"
+      "declaration": "val protected_resource_metadata :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "module",
@@ -38890,12 +38990,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.System.health_check",
-      "declaration": "val health_check :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Client_core.error) result"
+      "declaration": "val health_check :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.System.status",
-      "declaration": "val status :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Client_core.error) result"
+      "declaration": "val status :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
@@ -39253,17 +39353,17 @@
     {
       "kind": "value",
       "path": "Xynolog.Frame.add_entity_type",
-      "declaration": "val add_entity_type :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddEntityTypeCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Client_core.error)\n  result"
+      "declaration": "val add_entity_type :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddEntityTypeCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Frame.add_tag_schema",
-      "declaration": "val add_tag_schema :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddTagSchemaCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Client_core.error)\n  result"
+      "declaration": "val add_tag_schema :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddTagSchemaCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (Xynolog__Bus_registry.empty Xynolog__.Bus_registry.decoded,\n   Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Frame.add_entity_types",
-      "declaration": "val add_entity_types :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddEntityTypeCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded list ->\n  (unit, Xynolog__.Client_core.error) result"
+      "declaration": "val add_entity_types :\n  Xynolog__.Client_core.t ->\n  [ `FrameAddEntityTypeCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded list ->\n  (unit, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "module",
@@ -39274,22 +39374,22 @@
     {
       "kind": "value",
       "path": "Xynolog.Browse.resource_events",
-      "declaration": "val resource_events :\n  Xynolog__.Client_core.t ->\n  [ `BrowseEventsRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseEventsResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val resource_events :\n  Xynolog__.Client_core.t ->\n  [ `BrowseEventsRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseEventsResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Browse.annotation_history",
-      "declaration": "val annotation_history :\n  Xynolog__.Client_core.t ->\n  [ `BrowseAnnotationHistoryRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseAnnotationHistoryResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val annotation_history :\n  Xynolog__.Client_core.t ->\n  [ `BrowseAnnotationHistoryRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseAnnotationHistoryResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Browse.files",
-      "declaration": "val files :\n  Xynolog__.Client_core.t ->\n  [ `BrowseDirectoryRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseDirectoryResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val files :\n  Xynolog__.Client_core.t ->\n  [ `BrowseDirectoryRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseDirectoryResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Browse.kb",
-      "declaration": "val kb :\n  Xynolog__.Client_core.t ->\n  [ `BrowseKbRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseKbResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val kb :\n  Xynolog__.Client_core.t ->\n  [ `BrowseKbRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BrowseKbResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -39309,27 +39409,27 @@
     {
       "kind": "value",
       "path": "Xynolog.Browse.resource_content",
-      "declaration": "val resource_content :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string * string, Xynolog__.Client_core.error) result"
+      "declaration": "val resource_content :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string * string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Browse.resource_representation",
-      "declaration": "val resource_representation :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (Xynolog__.Records.Resource_representation.t, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val resource_representation :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (Xynolog__.Records.Resource_representation.t, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Browse.resource_representation_stream",
-      "declaration": "val resource_representation_stream :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (content_type:string -> Eio.Flow.source_ty Eio.Resource.t -> 'a) ->\n  ('a, Xynolog__.Client_core.error) result"
+      "declaration": "val resource_representation_stream :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (Xynolog__.Records.Resource_representation_stream.t -> 'a) ->\n  ('a, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Browse.resource_graph",
-      "declaration": "val resource_graph :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Client_core.error) result"
+      "declaration": "val resource_graph :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Browse.resource_anchored_text",
-      "declaration": "val resource_anchored_text :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Client_core.error) result"
+      "declaration": "val resource_anchored_text :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
@@ -39380,7 +39480,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Bind.body",
-      "declaration": "val body :\n  Xynolog__.Client_core.t ->\n  [ `BindUpdateBodyCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BindBodyUpdated ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val body :\n  Xynolog__.Client_core.t ->\n  [ `BindUpdateBodyCommand ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `BindBodyUpdated ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -39401,7 +39501,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Gather.resource",
-      "declaration": "val resource :\n  Xynolog__.Client_core.t ->\n  [ `GatherResourceRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GatherResourceComplete ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val resource :\n  Xynolog__.Client_core.t ->\n  [ `GatherResourceRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GatherResourceComplete ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -39411,7 +39511,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Gather.annotation",
-      "declaration": "val annotation :\n  Xynolog__.Client_core.t ->\n  [ `GatherAnnotationRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GatherAnnotationComplete ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result Xynolog__.Running.t"
+      "declaration": "val annotation :\n  Xynolog__.Client_core.t ->\n  [ `GatherAnnotationRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `GatherAnnotationComplete ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result Xynolog__.Running.t"
     },
     {
       "kind": "module",
@@ -39432,7 +39532,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Match.search",
-      "declaration": "val search :\n  Xynolog__.Client_core.t ->\n  [ `MatchSearchRequest ] Xynolog__.Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MatchSearchResult ] Xynolog__.Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result Xynolog__.Running.t"
+      "declaration": "val search :\n  Xynolog__.Client_core.t ->\n  [ `MatchSearchRequest ] Xynolog__.Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `MatchSearchResult ] Xynolog__.Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result Xynolog__.Running.t"
     },
     {
       "kind": "module",
@@ -39443,22 +39543,22 @@
     {
       "kind": "value",
       "path": "Xynolog.Beckon.attention",
-      "declaration": "val attention :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BeckonFocusEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Client_core.error) result"
+      "declaration": "val attention :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BeckonFocusEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Beckon.click",
-      "declaration": "val click :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BrowseClickEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Client_core.error) result"
+      "declaration": "val click :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BrowseClickEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Beckon.open_resource",
-      "declaration": "val open_resource :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BrowseResourceOpenEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Client_core.error) result"
+      "declaration": "val open_resource :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BrowseResourceOpenEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Beckon.sparkle_all",
-      "declaration": "val sparkle_all :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BeckonSparkleEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Client_core.error) result"
+      "declaration": "val sparkle_all :\n  Xynolog__.Client_core.t ->\n  ?scope:Xynolog__.Identifiers.Resource_id.t ->\n  [ `BeckonSparkleEvent ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  (int option, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
@@ -39479,12 +39579,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Job.status",
-      "declaration": "val status :\n  Xynolog__.Client_core.t ->\n  [ `JobStatusRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobStatusResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val status :\n  Xynolog__.Client_core.t ->\n  [ `JobStatusRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobStatusResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Job.cancel",
-      "declaration": "val cancel :\n  Xynolog__.Client_core.t ->\n  [ `JobCancelRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobCancelResult ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val cancel :\n  Xynolog__.Client_core.t ->\n  [ `JobCancelRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobCancelResult ] Xynolog__Bus_registry.envelope\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "module",
@@ -40988,7 +41088,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Job.poll_until_complete",
-      "declaration": "val poll_until_complete :\n  Xynolog__.Client_core.t ->\n  ?every_ms:int ->\n  ?within_ms:int ->\n  on_status:([ `JobStatusResult ] Xynolog__Bus_registry.component\n             Xynolog__.Bus_registry.decoded -> 'a) ->\n  [ `JobStatusRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobStatusResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Client_core.error)\n  result"
+      "declaration": "val poll_until_complete :\n  Xynolog__.Client_core.t ->\n  ?every_ms:int ->\n  ?within_ms:int ->\n  on_status:([ `JobStatusResult ] Xynolog__Bus_registry.component\n             Xynolog__.Bus_registry.decoded -> 'a) ->\n  [ `JobStatusRequest ] Xynolog__Bus_registry.component\n  Xynolog__.Bus_registry.decoded ->\n  ([ `JobStatusResult ] Xynolog__Bus_registry.component\n   Xynolog__.Bus_registry.decoded, Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "value",
@@ -41004,17 +41104,17 @@
     {
       "kind": "value",
       "path": "Xynolog.Auth.me",
-      "declaration": "val me :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Client_core.error) result"
+      "declaration": "val me :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Auth.media_token",
-      "declaration": "val media_token :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Client_core.error) result"
+      "declaration": "val media_token :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Auth.protected_resource_metadata",
-      "declaration": "val protected_resource_metadata :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Client_core.error) result"
+      "declaration": "val protected_resource_metadata :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "module",
@@ -41025,12 +41125,12 @@
     {
       "kind": "value",
       "path": "Xynolog.System.health_check",
-      "declaration": "val health_check :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Client_core.error) result"
+      "declaration": "val health_check :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.System.status",
-      "declaration": "val status :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Client_core.error) result"
+      "declaration": "val status :\n  Xynolog__.Client_core.t -> (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "module",
@@ -41069,12 +41169,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Upload.make",
-      "declaration": "val make : (unit -> (string, Xynolog__.Client_core.error) result) -> t"
+      "declaration": "val make : (unit -> (string, Xynolog__.Request_failure.t) result) -> t"
     },
     {
       "kind": "value",
       "path": "Xynolog.Upload.await",
-      "declaration": "val await : t -> (string, Xynolog__.Client_core.error) result"
+      "declaration": "val await : t -> (string, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "module",
@@ -41830,17 +41930,17 @@
     {
       "kind": "value",
       "path": "Xynolog.State_units.Cache.make",
-      "declaration": "val make :\n  timing:Xynolog__.Client_timing.client ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  load:(string -> (Yojson.Safe.t, Xynolog__.Http_wire.request_code) result) ->\n  ?restore:(string -> Yojson.Safe.t option) ->\n  ?save:((string * Yojson.Safe.t option) list -> unit) -> unit -> t"
+      "declaration": "val make :\n  timing:Xynolog__.Client_timing.client ->\n  sw:Eio.Switch.t ->\n  clock:Xynolog__.Clock.t ->\n  load:(string -> (Yojson.Safe.t, Xynolog__.Request_code.t) result) ->\n  ?restore:(string -> Yojson.Safe.t option) ->\n  ?save:((string * Yojson.Safe.t option) list -> unit) -> unit -> t"
     },
     {
       "kind": "value",
       "path": "Xynolog.State_units.Cache.observe",
-      "declaration": "val observe :\n  t ->\n  string ->\n  on_state:(Yojson.Safe.t Xynolog__.Live_query.cache_state -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit"
+      "declaration": "val observe :\n  t ->\n  string ->\n  on_state:(Yojson.Safe.t Xynolog__.Records.Cache_state.t -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit"
     },
     {
       "kind": "value",
       "path": "Xynolog.State_units.Cache.fetch",
-      "declaration": "val fetch :\n  t -> string -> (Yojson.Safe.t, Xynolog__.Http_wire.request_code) result"
+      "declaration": "val fetch : t -> string -> (Yojson.Safe.t, Xynolog__.Request_code.t) result"
     },
     {
       "kind": "value",
@@ -41870,7 +41970,7 @@
     {
       "kind": "value",
       "path": "Xynolog.State_units.Cache.remove",
-      "declaration": "val remove : t -> string -> Xynolog__.Http_wire.request_code -> unit"
+      "declaration": "val remove : t -> string -> Xynolog__.Request_code.t -> unit"
     },
     {
       "kind": "value",
@@ -42004,7 +42104,7 @@
     {
       "kind": "value",
       "path": "Xynolog.State_units.Yield.generate",
-      "declaration": "val generate :\n  t -> ?stall_ms:int -> [ `GenerationJobRequest ] Xynolog__.Models.t -> unit"
+      "declaration": "val generate :\n  t -> ?stall_ms:int -> [ `GenerationJobParams ] Xynolog__.Models.t -> unit"
     },
     {
       "kind": "value",
@@ -42505,7 +42605,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Resources.resource_text",
-      "declaration": "val resource_text :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  ((string, Xynolog__.Text_encoding.refusal) result,\n   Xynolog__.Client_core.error)\n  result"
+      "declaration": "val resource_text :\n  Xynolog__.Client_core.t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  ((string, Xynolog__.Text_encoding.refusal) result,\n   Xynolog__.Request_failure.t)\n  result"
     },
     {
       "kind": "module",
@@ -42840,39 +42940,162 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Storage_persister.storage_persister",
-      "declaration": "type storage_persister",
+      "path": "Xynolog.Storage_persister.key",
+      "declaration": "type _ key =\n    Resource_id : Xynolog__.Identifiers.Resource_id.t key\n  | Annotation_id : Xynolog__.Identifiers.Annotation_id.t key\n  | Whole : unit key",
+      "representation": "variant",
+      "constructors": [
+        "Resource_id",
+        "Annotation_id",
+        "Whole"
+      ],
+      "variants": [
+        {
+          "name": "Resource_id",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Annotation_id",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Whole",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Storage_persister.value",
+      "declaration": "type 'value value",
+      "representation": "abstract"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Storage_persister.model",
+      "declaration": "val model :\n  'schema Xynolog__.Models.descriptor -> 'schema Xynolog__.Models.t value"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Storage_persister.list",
+      "declaration": "val list : 'value value -> 'value list value"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Storage_persister.string",
+      "declaration": "val string : string value"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Storage_persister.bool",
+      "declaration": "val bool : bool value"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Storage_persister.int",
+      "declaration": "val int : int value"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Storage_persister.float",
+      "declaration": "val float : float value"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Storage_persister.read",
+      "declaration": "val read : 'value value -> Yojson.Raw.t -> ('value, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Storage_persister.json",
+      "declaration": "val json : 'value value -> 'value -> Yojson.Raw.t"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Storage_persister.t",
+      "declaration": "type ('key, 'value) t",
       "representation": "abstract"
     },
     {
       "kind": "value",
       "path": "Xynolog.Storage_persister.make",
-      "declaration": "val make :\n  storage:Xynolog__.Storage.t ->\n  key:string -> version:int -> clock:Xynolog__.Clock.t -> storage_persister"
+      "declaration": "val make :\n  storage:Xynolog__.Storage.t ->\n  key:string ->\n  clock:Xynolog__.Clock.t -> 'key key -> 'value value -> ('key, 'value) t"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Storage_persister.restore",
-      "declaration": "val restore :\n  storage_persister -> Xynolog__.Live_query.key -> Yojson.Safe.t option"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Storage_persister.positions",
-      "declaration": "val positions : storage_persister -> (string * string) list"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Storage_persister.save_batch",
-      "declaration": "val save_batch :\n  storage_persister ->\n  ?positions:(string * string) list ->\n  (Xynolog__.Live_query.key * Yojson.Safe.t option) list -> unit"
+      "path": "Xynolog.Storage_persister.load",
+      "declaration": "val load : ('key, 'value) t -> ('key * 'value) list"
     },
     {
       "kind": "value",
       "path": "Xynolog.Storage_persister.save",
-      "declaration": "val save :\n  storage_persister ->\n  Xynolog__.Live_query.key -> Yojson.Safe.t option -> unit"
+      "declaration": "val save : ('key, 'value) t -> ('key * 'value) list -> unit"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Storage_persister.persistence",
+      "declaration": "type persistence = {\n  storage : Xynolog__.Storage.t;\n  kb_id : string;\n  person_key : string;\n}",
+      "representation": "record",
+      "fields": [
+        "storage",
+        "kb_id",
+        "person_key"
+      ]
     },
     {
       "kind": "value",
-      "path": "Xynolog.Storage_persister.save_covered",
-      "declaration": "val save_covered :\n  storage_persister ->\n  positions:(string * string) list ->\n  (Xynolog__.Live_query.key * Yojson.Safe.t option) list -> unit"
+      "path": "Xynolog.Storage_persister.person_key",
+      "declaration": "val person_key : string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Storage_persister.cache_key",
+      "declaration": "val cache_key : persistence -> string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Storage_persister.last_event_id_key",
+      "declaration": "val last_event_id_key : persistence -> string"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Kept_queries",
+      "declaration": "module Kept_queries = Xynolog__.Kept_queries",
+      "alias": "Xynolog__.Kept_queries"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Kept_queries.t",
+      "declaration": "type ('key, 'value) t = {\n  name : string;\n  key : 'key Xynolog__.Storage_persister.key;\n  value : 'value Xynolog__.Storage_persister.value;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "key",
+        "value"
+      ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Kept_queries.kept",
+      "declaration": "type kept = Kept : ('key, 'value) t -> kept",
+      "representation": "variant",
+      "constructors": [
+        "Kept"
+      ],
+      "variants": [
+        {
+          "name": "Kept",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Kept_queries.all",
+      "declaration": "val all : kept list"
     },
     {
       "kind": "module",

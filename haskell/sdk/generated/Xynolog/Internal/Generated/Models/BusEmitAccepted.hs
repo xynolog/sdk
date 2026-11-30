@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.BusEmitAccepted (BusEmitAccepted (..)) 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject)
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BusEmitAccepted = BusEmitAccepted
   { busEmitAcceptedSubscribers :: Maybe Integer
@@ -16,3 +17,5 @@ data BusEmitAccepted = BusEmitAccepted
 instance FromJSON BusEmitAccepted where parseJSON = checked "BusEmitAccepted" $ withObject "BusEmitAccepted" (\fields -> BusEmitAccepted <$> optional fields "subscribers")
 
 instance ToJSON BusEmitAccepted where toJSON value = Object (KM.fromList (concat [optionalPair "subscribers" (busEmitAcceptedSubscribers value)]))
+
+instance Held BusEmitAccepted where heldAs _ = Component "BusEmitAccepted"

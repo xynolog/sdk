@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SdkTelemetryTelemetry = SdkTelemetryTelemetry
   { sdkTelemetryTelemetryComment :: Text,
@@ -19,6 +20,8 @@ data SdkTelemetryTelemetry = SdkTelemetryTelemetry
 instance FromJSON SdkTelemetryTelemetry where parseJSON = checked "SdkTelemetryTelemetry" $ withObject "SdkTelemetryTelemetry" (\fields -> SdkTelemetryTelemetry <$> (fields .: "$comment") <*> (fields .: "spans") <*> (fields .: "metrics"))
 
 instance ToJSON SdkTelemetryTelemetry where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (sdkTelemetryTelemetryComment value))], [("spans", toJSON (sdkTelemetryTelemetrySpans value))], [("metrics", toJSON (sdkTelemetryTelemetryMetrics value))]]))
+
+instance Held SdkTelemetryTelemetry where heldAs _ = Component "SdkTelemetryTelemetry"
 
 data SdkTelemetryTelemetryMetricsItem = SdkTelemetryTelemetryMetricsItem
   { sdkTelemetryTelemetryMetricsItemName :: Text,

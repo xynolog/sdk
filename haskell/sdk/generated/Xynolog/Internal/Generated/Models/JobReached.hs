@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.UnitCursor
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobReached = JobReached
   { jobReachedCompletedUnits :: Maybe [Text],
@@ -19,3 +20,5 @@ data JobReached = JobReached
 instance FromJSON JobReached where parseJSON = checked "JobReached" $ withObject "JobReached" (\fields -> JobReached <$> optional fields "completedUnits" <*> optional fields "unitCursors")
 
 instance ToJSON JobReached where toJSON value = Object (KM.fromList (concat [optionalPair "completedUnits" (jobReachedCompletedUnits value), optionalPair "unitCursors" (jobReachedUnitCursors value)]))
+
+instance Held JobReached where heldAs _ = Component "JobReached"

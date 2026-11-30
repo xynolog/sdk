@@ -413,13 +413,13 @@ func Annotate(ctx context.Context, client *xynolog.Client, resource api.Resource
 			return err
 		}
 		switch event := event.(type) {
-		case xynolog.JobCreated:
+		case api.JobEventCreated[api.MarkJobCompleteCommand]:
 			fmt.Println("to cancel it:", event.Data.JobId) // what client.Job.Cancel names
-		case xynolog.JobProgressed:
+		case api.JobEventProgress[api.MarkJobCompleteCommand]:
 			fmt.Println(event.Data.Percentage)
-		case xynolog.JobAttemptFailed:
+		case api.JobEventFailed[api.MarkJobCompleteCommand]:
 			fmt.Println("trying again after:", event.Data.Error)
-		case xynolog.JobCompleted[api.MarkJobCompleteCommand]:
+		case api.JobEventComplete[api.MarkJobCompleteCommand]:
 			fmt.Println(event.Data.Result)
 		}
 	}
@@ -456,11 +456,12 @@ Every method returns one of nine shapes, and the table says which:
   verb's completion: an `api.MarkJobCompleteCommand`, whose `Result` is the
   job's counts (`MarkJobDone`) or a decline (`JobDeclined`), or an
   `api.YieldJobCompleteCommand`, whose `Result` is the resource the job made
-  (`YieldJobDone`) or a decline. Ranged over, its events are `JobCreated`,
-  `JobProgressed`, `JobAttemptFailed`, `JobRefused` and `JobCompleted[C]`,
-  read with a type switch. A `JobRefused` is a frame of a job's progress,
-  completion or failure that was refused, naming its channel and the member
-  and reason of its fault: it names no job, and the job goes on being
+  (`YieldJobDone`) or a decline. Ranged over, its events are
+  `api.JobEvent[C]`: `api.JobEventCreated[C]`, `api.JobEventProgress[C]`,
+  `api.JobEventFailed[C]`, `api.JobEventRefused[C]` and
+  `api.JobEventComplete[C]`, read with a type switch. A `JobEventRefused` is
+  a frame of a job's progress, completion or failure that was refused, naming
+  its channel and the member and reason of its fault: it names no job, and the job goes on being
   followed. A job that says nothing is asked for its status, so a completion
   the stream did not carry is still heard. It ends as a `*JobError` when the
   job failed for good, was cancelled, or (a generation) said nothing for
@@ -504,19 +505,21 @@ import (
 func Watch(ctx context.Context, client *xynolog.Client, resource api.ResourceId) {
 	for state := range client.Browse.Annotations(resource).States(ctx) { // holds the resource's scope
 		switch state := state.(type) {
-		case xynolog.Pending[[]api.Annotation]:
+		case api.CacheStatePending[[]api.Annotation]:
 			fmt.Println("asking")
-		case xynolog.Ready[[]api.Annotation]:
+		case api.CacheStateReady[[]api.Annotation]:
 			fmt.Println(len(state.Value), "annotations")
-		case xynolog.Failed[[]api.Annotation]: // a state, not the end: the query lives on
+		case api.CacheStateFailed[[]api.Annotation]: // a state, not the end: the query lives on
 			fmt.Println("failed:", state.Error)
 		}
 	}
 }
 ```
 
-- **A state is one of three**: `Pending`, `Ready[T]` or `Failed`. `Failed` is
-  the state of a query with no value whose request failed and failed again.
+- **A state is one of three**, an `api.CacheState[T]`:
+  `api.CacheStatePending[T]`, `api.CacheStateReady[T]` or
+  `api.CacheStateFailed[T]`. `Failed` is the state of a query with no value
+  whose request failed and failed again.
   It is not the end: the next watcher, an event or `Invalidate` asks again,
   and every watcher is shown what comes.
 - **Watching is what asks.** The first watcher of a query starts its request,

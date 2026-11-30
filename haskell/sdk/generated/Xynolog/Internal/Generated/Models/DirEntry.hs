@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DirEntry = DirEntry
   { dirEntryType :: DirEntryType,
@@ -20,6 +21,8 @@ data DirEntry = DirEntry
 instance FromJSON DirEntry where parseJSON = checked "DirEntry" $ withObject "DirEntry" (\fields -> DirEntry <$> (fields .: "type") <*> (fields .: "name") <*> (fields .: "path") <*> (fields .: "mtime"))
 
 instance ToJSON DirEntry where toJSON value = Object (KM.fromList (concat [[("type", toJSON (dirEntryType value))], [("name", toJSON (dirEntryName value))], [("path", toJSON (dirEntryPath value))], [("mtime", toJSON (dirEntryMtime value))]]))
+
+instance Held DirEntry where heldAs _ = Component "DirEntry"
 
 data DirEntryType = DirEntryTypeDir deriving (Eq, Show)
 

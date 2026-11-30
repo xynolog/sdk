@@ -1,9 +1,27 @@
 include Namespace_methods.Yield
 
+(* The job's resource is the one its context's focus names, as the dispatcher
+   derives it: the resource focused, or the one holding the annotation. *)
 let delegate follower ?stall_ms ~params ~on_report ~on_failure ~on_close () =
-  Delegation.start follower ~verb:Enums.Job_type.Yield ?stall_ms
-    ~params:(Yojson.Safe.from_string (Models.encode params))
-    ~on_report ~on_failure ~on_close ()
+  let resource =
+    match (Records.Generation_job_params.of_model params).context.focus with
+    | Resource { resource; _ } -> resource.field_id
+    | Annotation { source_resource; _ } -> source_resource.field_id
+  in
+  let command =
+    `Assoc
+      [
+        ("jobType", `String (Enums.Job_type.to_string Yield));
+        ("params", Yojson.Safe.from_string (Models.encode params));
+      ]
+  in
+  Delegation.start follower
+    ~command:
+      (Models.decode Models.job_create_command (Yojson.Safe.to_string command)
+      |> Result.get_ok)
+    ~resource:(Identifiers.Resource_id.of_string resource |> Result.get_ok)
+    ?stall_ms ~completion:Models.yield_job_complete_command ~on_report
+    ~on_failure ~on_close ()
 
 let resource client request ~on_progress =
   Upload.make (fun () ->
@@ -16,8 +34,12 @@ let create_from_token client ~token ~name ~content ?archive_original () =
   match B.decode B.Channels.yield_clone_resource_requested request with
   | Error _ ->
       Error
-        (Client_core.Refused
-           (Http_wire.Transport Error_codes.Transport.Bad_request))
+        {
+          Request_failure.code =
+            Request_code.Transport Error_codes.Transport.Bad_request;
+          message = "The clone token does not read as a clone request.";
+          status = None;
+        }
   | Ok payload ->
       Result.bind (from_token client payload) (fun reply ->
           let open Yojson.Safe.Util in

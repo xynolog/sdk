@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Scientific (Scientific)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceDescriptor
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ListResourcesResponse = ListResourcesResponse
   { listResourcesResponseResources :: [ResourceDescriptor],
@@ -21,3 +22,5 @@ data ListResourcesResponse = ListResourcesResponse
 instance FromJSON ListResourcesResponse where parseJSON = checked "ListResourcesResponse" $ withObject "ListResourcesResponse" (\fields -> ListResourcesResponse <$> (fields .: "resources") <*> (fields .: "total") <*> (fields .: "offset") <*> (fields .: "limit"))
 
 instance ToJSON ListResourcesResponse where toJSON value = Object (KM.fromList (concat [[("resources", toJSON (listResourcesResponseResources value))], [("total", toJSON (listResourcesResponseTotal value))], [("offset", toJSON (listResourcesResponseOffset value))], [("limit", toJSON (listResourcesResponseLimit value))]]))
+
+instance Held ListResourcesResponse where heldAs _ = Component "ListResourcesResponse"

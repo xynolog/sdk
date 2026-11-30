@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.ConnectionState (ConnectionState (..), 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ConnectionState = ConnectionStateInitial | ConnectionStateConnecting | ConnectionStateOpen | ConnectionStateReconnecting | ConnectionStateDegraded | ConnectionStateUnauthenticated | ConnectionStateClosed deriving (Eq, Show)
 
@@ -29,3 +30,5 @@ connectionStateText ConnectionStateReconnecting = "reconnecting"
 connectionStateText ConnectionStateDegraded = "degraded"
 connectionStateText ConnectionStateUnauthenticated = "unauthenticated"
 connectionStateText ConnectionStateClosed = "closed"
+
+instance Held ConnectionState where heldAs _ = Component "ConnectionState"

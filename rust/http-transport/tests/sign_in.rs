@@ -33,7 +33,6 @@ use tokio::sync::mpsc;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use xynolog::annotations::{annotation_of_span, reconcile};
-use xynolog::cache::CacheState;
 use xynolog::channels::{BRIDGED_CHANNELS, PrincipalProfile};
 use xynolog::claims::{HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
 use xynolog::client::{ClientOptions, ClientTiming};
@@ -62,6 +61,7 @@ use xynolog::testing::as_id;
 use xynolog::testing::examples::{assert_blocks_are_examples, assert_readme_shows};
 use xynolog::timing::{DEVICE_SLOW_DOWN, REFRESH_RETRY, SAVE_DEBOUNCE};
 use xynolog::transport::{BoxFuture, Events, Lagged};
+use xynolog::types::CacheState;
 use xynolog::types::{
     AgentSoftware, Annotation, BeginAuthorizationOptions, DeviceCode, Envelope, FailureClass,
     HttpEndpoint, HttpEndpointProtocol, JobCompleteCommand, JobProgress, KbEndpoint, KbTarget,
@@ -1678,7 +1678,7 @@ async fn startup_without_asking_keeps_for_the_person_the_sign_in_names() {
     let first = tokio::time::timeout(Duration::from_secs(10), res_1.next())
         .await
         .expect("a state at once");
-    let Some(CacheState::Ready(given)) = &first else {
+    let Some(CacheState::Ready { value: given }) = &first else {
         panic!("was given {first:?} at once, not the kept value");
     };
     assert_eq!(given.name, "kept");

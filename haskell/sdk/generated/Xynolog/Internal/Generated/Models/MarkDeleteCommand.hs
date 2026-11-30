@@ -10,6 +10,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkDeleteCommand = MarkDeleteCommand
   { markDeleteCommandUserId :: Maybe UserId,
@@ -21,3 +22,5 @@ data MarkDeleteCommand = MarkDeleteCommand
 instance FromJSON MarkDeleteCommand where parseJSON = checked "MarkDeleteCommand" $ withObject "MarkDeleteCommand" (\fields -> MarkDeleteCommand <$> optional fields "_userId" <*> (fields .: "annotationId") <*> optional fields "resourceId")
 
 instance ToJSON MarkDeleteCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (markDeleteCommandUserId value), [("annotationId", toJSON (markDeleteCommandAnnotationId value))], optionalPair "resourceId" (markDeleteCommandResourceId value)]))
+
+instance Held MarkDeleteCommand where heldAs _ = Component "MarkDeleteCommand"

@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.AttributedEvent
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GetAnnotationHistoryResponse = GetAnnotationHistoryResponse
   { getAnnotationHistoryResponseEvents :: [AttributedEvent],
@@ -23,3 +24,5 @@ data GetAnnotationHistoryResponse = GetAnnotationHistoryResponse
 instance FromJSON GetAnnotationHistoryResponse where parseJSON = checked "GetAnnotationHistoryResponse" $ withObject "GetAnnotationHistoryResponse" (\fields -> GetAnnotationHistoryResponse <$> (fields .: "events") <*> (fields .: "total") <*> (fields .: "annotationId") <*> (fields .: "resourceId"))
 
 instance ToJSON GetAnnotationHistoryResponse where toJSON value = Object (KM.fromList (concat [[("events", toJSON (getAnnotationHistoryResponseEvents value))], [("total", toJSON (getAnnotationHistoryResponseTotal value))], [("annotationId", toJSON (getAnnotationHistoryResponseAnnotationId value))], [("resourceId", toJSON (getAnnotationHistoryResponseResourceId value))]]))
+
+instance Held GetAnnotationHistoryResponse where heldAs _ = Component "GetAnnotationHistoryResponse"

@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationBody
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BindBodyOperation = BindBodyOperation
   { bindBodyOperationOp :: BindBodyOperationOp,
@@ -21,6 +22,8 @@ data BindBodyOperation = BindBodyOperation
 instance FromJSON BindBodyOperation where parseJSON = checked "BindBodyOperation" $ withObject "BindBodyOperation" (\fields -> BindBodyOperation <$> (fields .: "op") <*> optional fields "item" <*> optional fields "oldItem" <*> optional fields "newItem")
 
 instance ToJSON BindBodyOperation where toJSON value = Object (KM.fromList (concat [[("op", toJSON (bindBodyOperationOp value))], optionalPair "item" (bindBodyOperationItem value), optionalPair "oldItem" (bindBodyOperationOldItem value), optionalPair "newItem" (bindBodyOperationNewItem value)]))
+
+instance Held BindBodyOperation where heldAs _ = Component "BindBodyOperation"
 
 data BindBodyOperationOp = BindBodyOperationOpAdd | BindBodyOperationOpRemove | BindBodyOperationOpReplace deriving (Eq, Show)
 

@@ -182,6 +182,7 @@ let cases =
                     ];
                   vis = Pub;
                   name = "E";
+                  generics = [];
                   variants = [ R.variant "A" ];
                 };
             ]));

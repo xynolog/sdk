@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LogsFollowResult = LogsFollowResult
   { logsFollowResultServices :: [Text]
@@ -17,3 +18,5 @@ data LogsFollowResult = LogsFollowResult
 instance FromJSON LogsFollowResult where parseJSON = checked "LogsFollowResult" $ withObject "LogsFollowResult" (\fields -> LogsFollowResult <$> (fields .: "services"))
 
 instance ToJSON LogsFollowResult where toJSON value = Object (KM.fromList (concat [[("services", toJSON (logsFollowResultServices value))]]))
+
+instance Held LogsFollowResult where heldAs _ = Component "LogsFollowResult"

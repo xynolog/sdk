@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.DiscoveredKB
 import Xynolog.Internal.Generated.Models.DiscoveryState
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DiscoveryDiff = DiscoveryDiff
   { discoveryDiffState :: DiscoveryState,
@@ -23,3 +24,5 @@ data DiscoveryDiff = DiscoveryDiff
 instance FromJSON DiscoveryDiff where parseJSON = checked "DiscoveryDiff" $ withObject "DiscoveryDiff" (\fields -> DiscoveryDiff <$> (fields .: "state") <*> (fields .: "added") <*> (fields .: "updated") <*> (fields .: "removed") <*> (fields .: "duplicated"))
 
 instance ToJSON DiscoveryDiff where toJSON value = Object (KM.fromList (concat [[("state", toJSON (discoveryDiffState value))], [("added", toJSON (discoveryDiffAdded value))], [("updated", toJSON (discoveryDiffUpdated value))], [("removed", toJSON (discoveryDiffRemoved value))], [("duplicated", toJSON (discoveryDiffDuplicated value))]]))
+
+instance Held DiscoveryDiff where heldAs _ = Component "DiscoveryDiff"

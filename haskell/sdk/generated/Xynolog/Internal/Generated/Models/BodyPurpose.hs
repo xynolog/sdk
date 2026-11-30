@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.BodyPurpose (BodyPurpose (..), bodyPurp
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BodyPurpose = BodyPurposeAssessing | BodyPurposeBookmarking | BodyPurposeClassifying | BodyPurposeCommenting | BodyPurposeDescribing | BodyPurposeEditing | BodyPurposeHighlighting | BodyPurposeIdentifying | BodyPurposeLinking | BodyPurposeModerating | BodyPurposeQuestioning | BodyPurposeReplying | BodyPurposeTagging deriving (Eq, Show)
 
@@ -41,3 +42,5 @@ bodyPurposeText BodyPurposeModerating = "moderating"
 bodyPurposeText BodyPurposeQuestioning = "questioning"
 bodyPurposeText BodyPurposeReplying = "replying"
 bodyPurposeText BodyPurposeTagging = "tagging"
+
+instance Held BodyPurpose where heldAs _ = Component "BodyPurpose"

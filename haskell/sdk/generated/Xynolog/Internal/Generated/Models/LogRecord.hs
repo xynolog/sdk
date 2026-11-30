@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.OutputStream
 import Xynolog.Internal.Generated.Models.RequestId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LogRecord = LogRecord
   { logRecordRequestId :: RequestId,
@@ -23,3 +24,5 @@ data LogRecord = LogRecord
 instance FromJSON LogRecord where parseJSON = checked "LogRecord" $ withObject "LogRecord" (\fields -> LogRecord <$> (fields .: "requestId") <*> (fields .: "service") <*> (fields .: "stream") <*> (fields .: "line") <*> (fields .: "receivedAt"))
 
 instance ToJSON LogRecord where toJSON value = Object (KM.fromList (concat [[("requestId", toJSON (logRecordRequestId value))], [("service", toJSON (logRecordService value))], [("stream", toJSON (logRecordStream value))], [("line", toJSON (logRecordLine value))], [("receivedAt", toJSON (logRecordReceivedAt value))]]))
+
+instance Held LogRecord where heldAs _ = Component "LogRecord"

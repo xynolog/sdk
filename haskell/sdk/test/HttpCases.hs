@@ -250,7 +250,7 @@ httpCases root fixtures = do
           Content.getAnchoredText contents (Just "content-override") resource >>= require "explicit anchored text response changed" . (== fromFixture "AnchoredTextAnswer")
           explicitBinary <- Content.getBinary contents (Just "content-override") resource
           require "explicit download changed bytes" (binaryValue (resourceRepresentationData explicitBinary) == encodeUtf8 "hello λ")
-          Content.getBinaryStream contents (Just "content-override") resource (\_ chunks -> Stream.effects chunks)
+          Content.getBinaryStream contents (Just "content-override") resource (Stream.effects . resourceRepresentationStreamStream)
           overrideState <- readState peer
           let explicitReads = [value | value <- values "requests" overrideState, field "token" value == Just (String "Bearer content-override")]
           require "not every content reader sent its explicit credential" (length explicitReads == 5)
@@ -260,7 +260,7 @@ httpCases root fixtures = do
           contextKey <- Context.newKey "HTTP consumer context"
           beforeContext <- getContext
           bracket (attachContext (Context.insert contextKey ("consumer" :: Text) beforeContext)) detachContext $ \_ ->
-            Content.getBinaryStream contents Nothing resource $ \_ chunks -> do
+            Content.getBinaryStream contents Nothing resource $ \(ResourceRepresentationStream chunks _) -> do
               actualContext <- getContext
               require "HTTP callback lost the caller's trace context" (Context.lookup contextKey actualContext == Just "consumer")
               Stream.effects chunks
@@ -268,7 +268,7 @@ httpCases root fixtures = do
           require "HTTP callback leaked its context to the caller" (Context.lookup contextKey afterContext == Context.lookup contextKey beforeContext)
           binary <- Content.getBinary contents Nothing resource
           require "download did not preserve bytes/media type" (binaryValue (resourceRepresentationData binary) == encodeUtf8 "hello λ" && resourceRepresentationContentType binary == "text/plain; charset=utf-8")
-          escaped <- Content.getBinaryStream contents Nothing resource (\_ chunks -> pure chunks)
+          escaped <- Content.getBinaryStream contents Nothing resource (pure . resourceRepresentationStreamStream)
           outside <- try (Stream.effects escaped) :: IO (Either TransportError ())
           require "escaped content reader was usable" (either (const True) (const False) outside)
           reach peer "uploads"
@@ -451,7 +451,7 @@ httpFaults peer http client resource clock waits = do
     entered <- newEmptyTMVarIO
     reader <-
       async
-        ( Content.getBinaryStream (Http.content http) Nothing bodyResource $ \_ chunks -> do
+        ( Content.getBinaryStream (Http.content http) Nothing bodyResource $ \(ResourceRepresentationStream chunks _) -> do
             first <- Stream.next chunks
             case first of
               Left () -> ioError (userError "body stream ended before its first byte")

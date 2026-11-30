@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobDeclined
 import Xynolog.Internal.Generated.Models.MarkJobDone
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkJobResult = MarkJobResultMarkJobDone MarkJobDone | MarkJobResultJobDeclined JobDeclined deriving (Eq, Show)
 
@@ -16,3 +17,5 @@ instance FromJSON MarkJobResult where parseJSON = checked "MarkJobResult" $ \val
 instance ToJSON MarkJobResult where
   toJSON (MarkJobResultMarkJobDone value) = toJSON value
   toJSON (MarkJobResultJobDeclined value) = toJSON value
+
+instance Held MarkJobResult where heldAs _ = Component "MarkJobResult"

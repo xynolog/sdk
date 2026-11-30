@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ApiVersion
 import Xynolog.Internal.Generated.Models.LocalTarget
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data IdentityUseraddParams = IdentityUseraddParams
   { identityUseraddParamsApiVersion :: ApiVersion,
@@ -23,3 +24,5 @@ data IdentityUseraddParams = IdentityUseraddParams
 instance FromJSON IdentityUseraddParams where parseJSON = checked "IdentityUseraddParams" $ withObject "IdentityUseraddParams" (\fields -> IdentityUseraddParams <$> (fields .: "apiVersion") <*> (fields .: "target") <*> (fields .: "email") <*> optional fields "password" <*> (fields .: "generatePassword"))
 
 instance ToJSON IdentityUseraddParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (identityUseraddParamsApiVersion value))], [("target", toJSON (identityUseraddParamsTarget value))], [("email", toJSON (identityUseraddParamsEmail value))], optionalPair "password" (identityUseraddParamsPassword value), [("generatePassword", toJSON (identityUseraddParamsGeneratePassword value))]]))
+
+instance Held IdentityUseraddParams where heldAs _ = Component "IdentityUseraddParams"

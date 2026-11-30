@@ -170,15 +170,15 @@ func watchResource(
   for await state in client.browse.resource(resource) {
     switch state {
     case .pending: show(.pending)
-    case .ready(let resource): show(.ready(resource))
-    case .failed(let error): show(.failed(error))
+    case .ready(let resource): show(.ready(value: resource))
+    case .failed(let error): show(.failed(error: error))
     }
   }
 }
 ```
 
 Iterate a live query's `Cached` sequence for `CacheState.pending`,
-`.ready(value)`, and `.failed(error)`. Iterating a resource-scoped query holds
+`.ready(value:)`, and `.failed(error:)`. Iterating a resource-scoped query holds
 the resource's event subscription until iteration ends. Call `fresh()` to ask
 the service directly and share its answer with observers. Disposing the client
 ends the sequences.

@@ -397,8 +397,7 @@ let controlled () =
               in
               let _release =
                 Client.Mark.delegate (Client.delegation client) ~resource
-                  ~params
-                  ~on_report:(fun _ _ -> ())
+                  ~params ~on_report:ignore
                   ~on_failure:(fun failure ->
                     failwith (Delegation.failure_code failure.Delegation.code))
                   ~on_close:ignore ()
@@ -422,7 +421,12 @@ let controlled () =
                          job )
                    with
                   | ( Clock_cases.Job_poll_timeout,
-                      Error (Client.Transport Subscription.Timeout) ) ->
+                      Error
+                        {
+                          Request_failure.code =
+                            Bus Error_codes.Bus_request.Timeout;
+                          _;
+                        } ) ->
                       incr count
                   | Clock_cases.Job_poll_timeout, _ ->
                       Alcotest.fail "the poll did not time out"
@@ -443,7 +447,12 @@ let controlled () =
               Fiber.fork_daemon ~sw (fun () ->
                   let job = Option.get (Claims.next claims) in
                   (act :=
-                     fun () -> Worker.progress job ~percentage:10 ~message:None);
+                     fun () ->
+                       Worker.progress job
+                         (Records.Job_progress.of_model
+                            (Result.get_ok
+                               (Models.decode Models.job_progress
+                                  {|{"percentage":10}|}))));
                   `Stop_daemon))
       | (Clock_cases.Refused_bus_request | Clock_cases.Timed_out_bus_request) as
         subject ->
@@ -1194,7 +1203,7 @@ let query_refused () =
   let resource = Result.get_ok (Identifiers.Resource_id.of_string "res-1") in
   assert (
     Client.fresh (Client.Browse.resource client resource)
-    = Error (Http_wire.Bus Error_codes.Bus_request.Not_found));
+    = Error (Request_code.Bus Error_codes.Bus_request.Not_found));
   Client.close client
 
 let claims_refused () =
@@ -1384,12 +1393,47 @@ let claims_stalled () =
   Client.close client
 
 (* Each command a held job settles or checkpoints with carries every member
-   of the record it is given, as the record writes it. *)
+   of the record it is given, as the record writes it; and each lifecycle
+   message of a yield job whose context focuses on an annotation names it
+   (WORKER-CONTRACT L1, L2). *)
 let held_job_commands () =
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let _, clock = mock_clock () in
   let claimed = ref 0 and sent = ref [] in
+  let resource =
+    `Assoc
+      [
+        ("@context", text "https://schema.org");
+        ("@id", text "res-1");
+        ("name", text "A resource");
+        ( "representations",
+          `List [ `Assoc [ ("mediaType", text "text/plain") ] ] );
+      ]
+  in
+  let anchored_context =
+    `Assoc
+      [
+        ( "focus",
+          `Assoc
+            [
+              ("kind", text "annotation");
+              ( "annotation",
+                `Assoc
+                  [
+                    ("@context", text "http://www.w3.org/ns/anno.jsonld");
+                    ("type", text "Annotation");
+                    ("id", text "ann-1");
+                    ("motivation", text "linking");
+                    ("target", text "res-1");
+                    ("created", text "2026-01-01T00:00:00Z");
+                  ] );
+              ("sourceResource", resource);
+            ] );
+        ("graph", `Assoc [ ("nodes", `List []); ("edges", `List []) ]);
+        ("metadata", `Assoc []);
+      ]
+  in
   let held_job id =
     `Assoc
       [
@@ -1401,7 +1445,7 @@ let held_job_commands () =
                 `Assoc
                   [
                     ("id", text id);
-                    ("type", text "mark");
+                    ("type", text "yield");
                     ("userId", text "did:web:kb.example:users:one");
                     ("created", text "2026-01-01T00:00:00Z");
                     ("retryCount", `Int 0);
@@ -1411,7 +1455,9 @@ let held_job_commands () =
                 `Assoc
                   [
                     ("resourceId", text "res-1");
-                    ("motivation", text "highlighting");
+                    ("title", text "A summary");
+                    ("storageUri", text "file://summary.md");
+                    ("context", anchored_context);
                   ] );
               ("startedAt", text "2026-01-01T00:00:01Z");
               ("progress", `Assoc []);
@@ -1461,7 +1507,24 @@ let held_job_commands () =
           members
     | _ -> Alcotest.fail (channel ^ " was not sent as an object")
   in
+  let anchored = `Assoc [ ("annotationId", text "ann-1") ] in
   let first = Eio.Stream.take held in
+  Worker.start first;
+  carries "job:start" anchored;
+  Worker.progress first
+    (Records.Job_progress.of_model
+       (decode Models.job_progress (`Assoc [ ("percentage", `Int 40) ])));
+  carries "job:report-progress" anchored;
+  (match List.assoc_opt "job:report-progress" !sent with
+  | Some (`Assoc payload) -> (
+      match List.assoc_opt "progress" payload with
+      | Some (`Assoc progress) ->
+          Alcotest.(check (option string))
+            "its progress names the annotation" (Some {|"ann-1"|})
+            (Option.map Yojson.Safe.to_string
+               (List.assoc_opt "annotationId" progress))
+      | _ -> Alcotest.fail "job:report-progress carries no progress")
+  | _ -> Alcotest.fail "job:report-progress was not sent as an object");
   let checkpoint : Records.Job_checkpoint.t =
     {
       completed_units = [ "highlighting" ];
@@ -1479,6 +1542,7 @@ let held_job_commands () =
   in
   Worker.fail first ~failure ~error:"failed";
   carries "job:fail" (Records.Job_failure.to_json failure);
+  carries "job:fail" anchored;
   let reached : Records.Job_reached.t =
     {
       completed_units = Some [ "highlighting" ];
@@ -1487,7 +1551,52 @@ let held_job_commands () =
   in
   Worker.cancel (Eio.Stream.take held) ~reached;
   carries "job:cancel" (Records.Job_reached.to_json reached);
+  carries "job:cancel" anchored;
   Claims.stop claims;
+  Client.close client
+
+(* contract/JOBS.md § job:cancel-requested: a cancel the store fails is
+   job:cancel-failed, a CommandError with the store's words and no code. Its
+   caller is told bus.rejected, in those words. *)
+let job_cancel_failed () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let testing =
+    Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel _ ->
+        match channel with
+        | "job:cancel-requested" ->
+            Some
+              ( "job:cancel-failed",
+                `Assoc [ ("message", text "the store is read-only") ] )
+        | _ -> None)
+  in
+  let session =
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let client =
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"cancel"
+      ~key:(fun () -> "cancel-1")
+      ~call:(Testing.call testing)
+      ~global:
+        (Bus.reply_channels_for Bus_registry.Operations.job_cancel_requested)
+      ~on_event:ignore ()
+  in
+  (match
+     Client.Job.cancel client
+       (Result.get_ok
+          (Bus_registry.decode Bus_registry.Channels.job_cancel_requested
+             {|{"jobId":"job-1"}|}))
+   with
+  | Error { Request_failure.code; message; _ } ->
+      Alcotest.(check string) "its code" "bus.rejected" (Request_code.code code);
+      Alcotest.(check string) "its words" "the store is read-only" message
+  | Ok _ -> Alcotest.fail "the cancel did not fail");
   Client.close client
 
 (* protocol/specs/src/session/registry-errors-cases.json: a registry reads the
@@ -1543,8 +1652,8 @@ let errors_browser ~clock factory =
 
 (* The knowledge base's session over the testing transport: the gateway names
    one person, and each renewal records the token it is handed. Its client
-   keeps in [persister] when given one. *)
-let scripted_session ~sw ~clock ~handed ?persister
+   keeps in [persistence] when given one. *)
+let scripted_session ~sw ~clock ~handed ?persistence
     (options : R.session_factory_options) =
   let transport =
     Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel:_ _ ->
@@ -1567,7 +1676,7 @@ let scripted_session ~sw ~clock ~handed ?persister
             {|{"did":"did:web:kb.example.org:users:jo","email":null,"name":"Jo","image":null,"domain":"kb.example.org"}|}
         )
     | "/resources/res-1/annotations" ->
-        (200, [], Eio.Flow.string_source {|{"annotations":[]}|})
+        (200, [], Eio.Flow.string_source {|{"annotations":[],"total":0}|})
     | _ -> Alcotest.fail ("fetches an unexpected path " ^ path)
   in
   let client =
@@ -1576,7 +1685,7 @@ let scripted_session ~sw ~clock ~handed ?persister
       ~session:credentials ~client_id:"kb-a"
       ~key:(fun () -> "key")
       ~call:(Testing.call ~content transport)
-      ?persister ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+      ?persistence ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
   State_units.Session.make ~id:"session-a" ~kb:(kb_target options.kb) client
 
@@ -1654,14 +1763,14 @@ let registry_closing (row : Errors_cases.closing_item) () =
       ~update:(fun _ _ -> failwith "the storage refuses every write")
       ()
   in
-  let persister =
-    Storage_persister.make ~storage:refusing ~key:"kept" ~version:1 ~clock
+  let persistence =
+    { Storage_persister.storage = refusing; kb_id = "kb-a"; person_key = "jo" }
   in
   let handed = ref [] in
   let built = ref None in
   let script = Testing.scripted_sessions () in
   Testing.queue_session script "kb-a" (fun options ->
-      let session = scripted_session ~sw ~clock ~handed ~persister options in
+      let session = scripted_session ~sw ~clock ~handed ~persistence options in
       built := Some session;
       Ok (session, errors_identity));
   let browser = errors_browser ~clock (Testing.factory script) in
@@ -2000,6 +2109,8 @@ let () =
             claims_stalled;
           Alcotest.test_case "commands carry every member of their record"
             `Quick held_job_commands;
+          Alcotest.test_case "a cancel the store fails keeps its words" `Quick
+            job_cancel_failed;
         ] );
       ( "registry errors",
         List.map

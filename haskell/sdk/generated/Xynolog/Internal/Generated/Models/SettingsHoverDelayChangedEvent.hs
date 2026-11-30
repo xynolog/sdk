@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.SettingsHoverDelayChangedEvent (Setting
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SettingsHoverDelayChangedEvent = SettingsHoverDelayChangedEvent
   { settingsHoverDelayChangedEventHoverDelayMs :: Integer
@@ -16,3 +17,5 @@ data SettingsHoverDelayChangedEvent = SettingsHoverDelayChangedEvent
 instance FromJSON SettingsHoverDelayChangedEvent where parseJSON = checked "SettingsHoverDelayChangedEvent" $ withObject "SettingsHoverDelayChangedEvent" (\fields -> SettingsHoverDelayChangedEvent <$> (fields .: "hoverDelayMs"))
 
 instance ToJSON SettingsHoverDelayChangedEvent where toJSON value = Object (KM.fromList (concat [[("hoverDelayMs", toJSON (settingsHoverDelayChangedEventHoverDelayMs value))]]))
+
+instance Held SettingsHoverDelayChangedEvent where heldAs _ = Component "SettingsHoverDelayChangedEvent"

@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.OutputStream (OutputStream (..), output
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data OutputStream = OutputStreamStdout | OutputStreamStderr deriving (Eq, Show)
 
@@ -19,3 +20,5 @@ instance ToJSON OutputStream where
 outputStreamText :: OutputStream -> Text
 outputStreamText OutputStreamStdout = "stdout"
 outputStreamText OutputStreamStderr = "stderr"
+
+instance Held OutputStream where heldAs _ = Component "OutputStream"

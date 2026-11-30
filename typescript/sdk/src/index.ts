@@ -50,7 +50,6 @@ export {
   DelegationObservable,
   UploadObservable,
   type JobCompletion,
-  type JobEvent,
   type MarkJobCompletion,
   type YieldJobCompletion,
 } from './awaitable';
@@ -66,6 +65,7 @@ export {
 } from './claims';
 export type {
   ClaimRefusal,
+  JobEvent,
   HeldJobRecord,
   HeldJobStall,
   JobCheckpoint,
@@ -82,13 +82,8 @@ export * from './option-defaults';
 // consumers of its observables (react-ui's `trackList`) can be tested against
 // the REAL B14/B15 semantics instead of mock subjects — mock-only coverage is
 // how a two-state consumer of a three-outcome cache shipped twice.
-export {
-  createCache,
-  isReady,
-  readyValue,
-  type CacheState,
-  type Cache,
-} from './cache';
+export { createCache, isReady, readyValue, type Cache } from './cache';
+export type { CacheState } from '@xynolog/core';
 // Where a client keeps its persisted queries: `XynologClient`'s `cachePersistence` option.
 export type { CachePersistence } from './cache-persister';
 

@@ -25,7 +25,7 @@ let refusal ?(identifiers = []) ?(name = "Fixture") json =
               Typing.make definitions ~roots:[ name ] ~identifiers
                 ~value_docs:[];
             ]
-            ~schema:definitions.schema
+            ~schema:definitions.schema ~held:[]
         in
         M.generate models;
         M.declarations models
@@ -47,7 +47,7 @@ let written json =
             Typing.make definitions ~roots:[ "Fixture" ] ~identifiers:[]
               ~value_docs:[];
           ]
-          ~schema:definitions.schema
+          ~schema:definitions.schema ~held:[ "Fixture" ]
       in
       M.generate models;
       Swift_syntax.print
@@ -63,6 +63,12 @@ let holds what json expected =
       let swift = written json in
       if List.length (Text.split ~sub:expected swift) < 2 then
         Alcotest.failf "%s holds no %s:\n%s" what expected swift)
+
+let lacks what json unexpected =
+  case what (fun () ->
+      let swift = written json in
+      if List.length (Text.split ~sub:unexpected swift) > 1 then
+        Alcotest.failf "%s holds %s:\n%s" what unexpected swift)
 
 let refused ?identifiers ?name what json expected =
   case what (fun () ->
@@ -105,5 +111,12 @@ let () =
           holds "a named list as an alias of its array"
             {|{"type":"array","items":{"type":"string"}}|}
             "public typealias Fixture = [String]";
+          holds "a type of a schema the table holds a value to as Held"
+            {|{"type":"object","required":["x"],"properties":{"x":{"type":"string"}}}|}
+            "extension Fixture: Held {\n\
+            \  public static var heldShape: Shape { Shape(ref: \"Fixture\") }\n\
+             }";
+          lacks "a typealias as Held, which is held as what it names"
+            {|{"type":"array","items":{"type":"string"}}|} "Held";
         ] );
     ]

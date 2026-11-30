@@ -5,5 +5,5 @@ type t
     answer that names no resource fails the upload, and an upload that fails
     reports no [Finished]. *)
 
-val make : (unit -> (string, Client_core.error) result) -> t
-val await : t -> (string, Client_core.error) result
+val make : (unit -> (string, Request_failure.t) result) -> t
+val await : t -> (string, Request_failure.t) result

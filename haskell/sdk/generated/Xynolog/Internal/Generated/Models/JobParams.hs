@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.TagSchema
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobParams = JobParams
   { jobParamsResourceId :: ResourceId,
@@ -20,3 +21,5 @@ data JobParams = JobParams
 instance FromJSON JobParams where parseJSON = checked "JobParams" $ withObject "JobParams" (\fields -> JobParams <$> (fields .: "resourceId") <*> optional fields "schema" <*> traverse parseJSON (withoutFields ["resourceId", "schema"] fields))
 
 instance ToJSON JobParams where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (jobParamsResourceId value))], optionalPair "schema" (jobParamsSchema value)]) <> fmap toJSON (withoutFields ["resourceId", "schema"] (jobParamsAdditionalProperties value)))
+
+instance Held JobParams where heldAs _ = Component "JobParams"

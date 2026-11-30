@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.Runtime (Runtime (..), runtimeText) whe
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Runtime = RuntimeContainer | RuntimeDocker | RuntimePodman deriving (Eq, Show)
 
@@ -21,3 +22,5 @@ runtimeText :: Runtime -> Text
 runtimeText RuntimeContainer = "container"
 runtimeText RuntimeDocker = "docker"
 runtimeText RuntimePodman = "podman"
+
+instance Held Runtime where heldAs _ = Component "Runtime"

@@ -15,13 +15,6 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import xynolog.Delegation
-import xynolog.JobAttemptFailed
-import xynolog.JobCompleted
-import xynolog.JobCreated
-import xynolog.JobEvent
-import xynolog.JobProgressed
-import xynolog.JobRefused
-import xynolog.RefusedFrame
 import xynolog.Running
 import xynolog.bus.Operations
 import xynolog.bus.UNDECODED
@@ -48,6 +41,8 @@ import xynolog.types.JobCancelRequest
 import xynolog.types.JobCompleteCommand
 import xynolog.types.JobCreateCommand
 import xynolog.types.JobCreatedResult
+import xynolog.types.JobEvent
+import xynolog.types.JobEventRefusedData
 import xynolog.types.JobFailCommand
 import xynolog.types.JobReportProgressCommand
 import xynolog.types.JobStatusRequest
@@ -171,7 +166,7 @@ private class Follower<C : JobCompleteCommand>(
                         creating = null
                         jobId = woke.result.response.jobId
                         // Ahead of the frames held for it: the job's id is the first thing its follower gives.
-                        report(JobCreated(woke.result.response))
+                        report(JobEvent.Created(woke.result.response))
                         askAt = at + silence
                         heard.addAll(held)
                         held = mutableListOf()
@@ -207,13 +202,13 @@ private class Follower<C : JobCompleteCommand>(
                 for (said in heard) {
                     // A refused frame names no job: it may be this job's or another's, and it is no word of the job.
                     if (said is Refused) {
-                        report(JobRefused(RefusedFrame(said.channel, said.refusal.member, said.refusal.reason)))
+                        report(JobEvent.Refused(JobEventRefusedData(said.channel, said.refusal.member, said.refusal.reason)))
                         continue
                     }
                     if (jobOf(said) != id) continue
                     when (said) {
                         is JobReportProgressCommand -> {
-                            said.progress?.let { report(JobProgressed(it)) }
+                            said.progress?.let { report(JobEvent.Progress(it)) }
                             askAt = at + silence
                             stallAt = stallMs?.let { at + it }
                         }
@@ -225,11 +220,11 @@ private class Follower<C : JobCompleteCommand>(
                             // cancel the attempt that is coming.
                             askAt = null
                             stallAt = stallMs?.let { at + it }
-                            report(JobAttemptFailed(said))
+                            report(JobEvent.Failed(said))
                         }
                         is JobCompleteCommand -> {
                             // The third thing a job says: that it completed, read as the delegated verb's completion.
-                            if (completion.isInstance(said)) return JobCompleted(completion.cast(said))
+                            if (completion.isInstance(said)) return JobEvent.Complete(completion.cast(said))
                             throw TransportError(
                                 TransportErrorCode.Error,
                                 "The job:complete of job ${said.job.value} is a ${said.verb} job's, and the job delegated is a ${create.delegated} job",
@@ -266,7 +261,7 @@ private class Follower<C : JobCompleteCommand>(
 
     /** How a status ends the follower: with the completion it stands for, or with the job's failure. A job not yet ended goes on. */
     private fun ended(status: JobStatusResponse): JobEvent<C>? = when (status.status) {
-        JobStatusResponseStatus.Complete -> JobCompleted(learned(status))
+        JobStatusResponseStatus.Complete -> JobEvent.Complete(learned(status))
         JobStatusResponseStatus.Failed -> throw JobError(JobErrorCode.Failed, status.error ?: "Job failed", status.jobId, status.failureClass)
         // Nothing announces a cancellation: this is where its follower learns of one.
         JobStatusResponseStatus.Cancelled -> throw JobError(JobErrorCode.Cancelled, "The job was cancelled", status.jobId, null)

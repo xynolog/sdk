@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.BrowseTagSchemasRequest (BrowseTagSchem
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject)
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseTagSchemasRequest = BrowseTagSchemasRequest
   { browseTagSchemasRequestAdditionalProperties :: KM.KeyMap Value
@@ -16,3 +17,5 @@ data BrowseTagSchemasRequest = BrowseTagSchemasRequest
 instance FromJSON BrowseTagSchemasRequest where parseJSON = checked "BrowseTagSchemasRequest" $ withObject "BrowseTagSchemasRequest" (\fields -> BrowseTagSchemasRequest <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON BrowseTagSchemasRequest where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (browseTagSchemasRequestAdditionalProperties value)))
+
+instance Held BrowseTagSchemasRequest where heldAs _ = Component "BrowseTagSchemasRequest"

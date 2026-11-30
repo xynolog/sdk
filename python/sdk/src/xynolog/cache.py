@@ -1,11 +1,12 @@
 """A read-through cache: what a client's live queries answer from (`protocol/contract/CACHE-SEMANTICS.md`, B1 to B20).
 
-**A key has one state, and every observer of the key holds it**: `Pending`
-(no value yet; a fetch may be in flight), `Ready` (a value, which may be the
-one shown while a newer is fetched), or `Failed` (a key with no value whose
-fetch, and its one retry, failed). `Failed` is a state, not the end of
-anything: an observer lives through it, and the next act on the key tries
-again.
+**A key has one state, and every observer of the key holds it**, a
+`CacheState`: `CacheStatePending` (no value yet; a fetch may be in flight),
+`CacheStateReady` (a value, which may be the one shown while a newer is
+fetched), or `CacheStateFailed` (a key with no value whose fetch, and its one
+retry, failed, holding what the retry failed with, whatever it was). A failed
+state is not the end of anything: an observer lives through it, and the next
+act on the key tries again.
 
 Two ways to read:
 
@@ -35,47 +36,16 @@ missed: a state is what is true now.
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine, Hashable, Mapping
-from dataclasses import dataclass, field
 from typing import Final, Literal, Protocol, final, override
 
 from xynolog._shared_task import heard
 from xynolog.errors import BusRequestError
 from xynolog.state_unit import StateUnit
 from xynolog.timing import SAVE_DEBOUNCE_MS
-from xynolog.types import CacheStatus
+from xynolog.types import CacheState, CacheStateFailed, CacheStatePending, CacheStateReady
 from xynolog.watched import Variable
 
-__all__ = ["Cache", "CachePersister", "CacheState", "Failed", "Pending", "Ready", "Runs", "closed"]
-
-
-@final
-@dataclass(frozen=True, slots=True)
-class Pending:
-    """No value yet."""
-
-    status: CacheStatus = field(default="pending", init=False)
-
-
-@final
-@dataclass(frozen=True, slots=True)
-class Ready[T]:
-    """A value."""
-
-    value: T
-    status: CacheStatus = field(default="ready", init=False)
-
-
-@final
-@dataclass(frozen=True, slots=True)
-class Failed:
-    """No value, and the fetch for one failed, and failed again: `error` is what the second failed with, whatever it was."""
-
-    error: Exception
-    status: CacheStatus = field(default="failed", init=False)
-
-
-type CacheState[T] = Pending | Ready[T] | Failed
-"""The state of a key. A `match` over one names all three."""
+__all__ = ["Cache", "CachePersister", "Runs", "closed"]
 
 
 class CachePersister[K, V](Protocol):
@@ -127,7 +97,7 @@ class _Key[V]:
 
     def known(self) -> bool:
         """Whether anything asked for the key and has not let go of it."""
-        return self.in_flight is not None or not isinstance(self.state.value, Pending)
+        return self.in_flight is not None or not isinstance(self.state.value, CacheStatePending)
 
 
 async def _joined[V](fetch: asyncio.Task[V]) -> V:
@@ -207,17 +177,17 @@ class Cache[K: Hashable, V](StateUnit):
         for key, value in kept.items():
             held = self._keys.get(key)
             if held is None or not held.known():
-                self._held(key).state.set(Ready(value))
+                self._held(key).state.set(CacheStateReady(status="ready", value=value))
                 self._kept.add(key)
 
     def _held(self, key: K) -> _Key[V]:
         held = self._keys.get(key)
         if held is None:
-            held = self._keys[key] = _Key(Pending())
+            held = self._keys[key] = _Key(CacheStatePending(status="pending"))
         return held
 
     def _values(self) -> dict[K, V]:
-        return {key: held.state.value.value for key, held in self._keys.items() if isinstance(held.state.value, Ready)}
+        return {key: held.state.value.value for key, held in self._keys.items() if isinstance(held.state.value, CacheStateReady)}
 
     def _owe_a_save(self) -> None:
         """The values changed: save them once they have stopped changing."""
@@ -290,7 +260,7 @@ class Cache[K: Hashable, V](StateUnit):
         held, flight = settling
         for change in flight.patches:
             value = change(value)
-        held.state.set(Ready(value))
+        held.state.set(CacheStateReady(status="ready", value=value))
         self._owe_a_save()
         return value
 
@@ -307,11 +277,11 @@ class Cache[K: Hashable, V](StateUnit):
         held, flight = settling
         if flight.ask == "first":
             self._fetching(key).ask = "retry"
-        elif flight.ask == "retry" and not isinstance(held.state.value, Ready):
-            held.state.set(Failed(failure))
+        elif flight.ask == "retry" and not isinstance(held.state.value, CacheStateReady):
+            held.state.set(CacheStateFailed(status="failed", error=failure))
 
     def _revalidate(self, key: K) -> None:
-        """Fetch for the live view: a failure is tried once more, and a key with no value whose retry also fails becomes `Failed`."""
+        """Fetch for the live view: a failure is tried once more, and a key with no value whose retry fails too is failed."""
         self._fetching(key).ask = "first"
 
     def observe(self, key: K) -> AsyncIterator[CacheState[V]]:
@@ -326,11 +296,11 @@ class Cache[K: Hashable, V](StateUnit):
         was_kept = key in self._kept
         held = self._held(key)
         state = held.state.value
-        if isinstance(state, Failed):
+        if isinstance(state, CacheStateFailed):
             # An observer arriving at a failed key starts over, for everyone: a fetch is in flight for all of them.
-            held.state.set(Pending())
+            held.state.set(CacheStatePending(status="pending"))
             asks = True
-        elif isinstance(state, Ready):
+        elif isinstance(state, CacheStateReady):
             asks = was_kept
         else:
             asks = held.in_flight is None
@@ -355,7 +325,7 @@ class Cache[K: Hashable, V](StateUnit):
         """The key's value now, asking for nothing."""
         held = self._keys.get(key)
         state = None if held is None else held.state.value
-        return state.value if isinstance(state, Ready) else None
+        return state.value if isinstance(state, CacheStateReady) else None
 
     def known(self, key: K) -> bool:
         """Whether anything has asked for the key and not let go of it: it has a value or a failure, or a fetch for it is in flight."""
@@ -398,8 +368,8 @@ class Cache[K: Hashable, V](StateUnit):
             return
         held = self._held(key)
         held.in_flight = None
-        if isinstance(held.state.value, Failed):
-            held.state.set(Pending())
+        if isinstance(held.state.value, CacheStateFailed):
+            held.state.set(CacheStatePending(status="pending"))
         self._revalidate(key)
 
     def invalidate_all(self) -> None:
@@ -416,7 +386,7 @@ class Cache[K: Hashable, V](StateUnit):
             return
         held = self._held(key)
         held.in_flight = None
-        held.state.set(Failed(gone))
+        held.state.set(CacheStateFailed(status="failed", error=gone))
         self._owe_a_save()
 
     def set(self, key: K, value: V) -> None:
@@ -431,7 +401,7 @@ class Cache[K: Hashable, V](StateUnit):
         self._kept.discard(key)
         held = self._held(key)
         held.in_flight = None
-        held.state.set(Ready(value))
+        held.state.set(CacheStateReady(status="ready", value=value))
         self._owe_a_save()
 
     def patch(self, key: K, change: Callable[[V], V]) -> None:
@@ -452,8 +422,8 @@ class Cache[K: Hashable, V](StateUnit):
         if held.in_flight is not None:
             held.in_flight.patches.append(change)
         state = held.state.value
-        if isinstance(state, Ready):
-            held.state.set(Ready(change(state.value)))
+        if isinstance(state, CacheStateReady):
+            held.state.set(CacheStateReady(status="ready", value=change(state.value)))
             self._owe_a_save()
 
     @override

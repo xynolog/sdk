@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.DiscoveryAbsent
 import Xynolog.Internal.Generated.Models.DiscoveryManaged
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DiscoveryState = DiscoveryStateDiscoveryAbsent DiscoveryAbsent | DiscoveryStateDiscoveryManaged DiscoveryManaged deriving (Eq, Show)
 
@@ -16,3 +17,5 @@ instance FromJSON DiscoveryState where parseJSON = checked "DiscoveryState" $ \v
 instance ToJSON DiscoveryState where
   toJSON (DiscoveryStateDiscoveryAbsent value) = toJSON value
   toJSON (DiscoveryStateDiscoveryManaged value) = toJSON value
+
+instance Held DiscoveryState where heldAs _ = Component "DiscoveryState"

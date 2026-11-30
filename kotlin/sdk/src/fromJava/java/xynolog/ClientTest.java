@@ -1,5 +1,11 @@
 package xynolog;
 
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Flow;
+import kotlinx.coroutines.flow.StateFlowKt;
+import org.junit.jupiter.api.Test;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -7,17 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.Flow;
-import kotlinx.coroutines.flow.StateFlowKt;
-import org.junit.jupiter.api.Test;
 import xynolog.annotations.AnnotationsKt;
-import xynolog.cache.CacheState;
-import xynolog.cache.Cached;
 import xynolog.bus.Typed;
+import xynolog.cache.Cached;
 import xynolog.channels.Channels;
 import xynolog.channels.ChannelsKt;
 import xynolog.errors.BusRequestError;
@@ -33,11 +31,13 @@ import xynolog.transport.Upload;
 import xynolog.types.AgentSoftware;
 import xynolog.types.Annotation;
 import xynolog.types.BeckonHoverEvent;
+import xynolog.types.CacheState;
 import xynolog.types.CreateFromTokenOptions;
 import xynolog.types.Delivered;
 import xynolog.types.GatherAnnotationComplete;
 import xynolog.types.HighlightingJobParams;
 import xynolog.types.JobCompleteCommand;
+import xynolog.types.JobEvent;
 import xynolog.types.JobEventKind;
 import xynolog.types.MarkJobCompleteCommand;
 import xynolog.types.Motivation;
@@ -47,6 +47,7 @@ import xynolog.types.ReconciledSpan;
 import xynolog.types.ReconciledSpanUniqueMatch;
 import xynolog.types.TagSchema;
 import xynolog.types.TextSpan;
+
 
 /**
  * The client as a Java program calls it: each shape of what its namespaces
@@ -195,8 +196,8 @@ final class ClientTest {
             assertTrue(opened.gateway.next().contains("\"jobType\":\"mark\""));
             opened.gateway.send("{\"channel\":\"job:complete\",\"payload\":{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"mark\"}}");
             List<JobEvent<MarkJobCompleteCommand>> followed = events.get(10, SECONDS);
-            assertEquals(List.of(JobEventKind.Created, JobEventKind.Complete), followed.stream().map(JobEvent::getKind).toList());
-            assertEquals(new JobId("job-1"), assertInstanceOf(JobCreated.class, followed.get(0)).getData().getJobId());
+            assertEquals(List.of(JobEventKind.Created, JobEventKind.Complete), followed.stream().map(DelegationKt::getKind).toList());
+            assertEquals(new JobId("job-1"), assertInstanceOf(JobEvent.Created.class, followed.get(0)).getData().getJobId());
 
             CompletableFuture<MarkJobCompleteCommand> awaited = opened.client.getMark().delegate(new ResourceId("res-1"), HighlightingJobParams.builder().build()).awaitFuture();
             opened.gateway.next();

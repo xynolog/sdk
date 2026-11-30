@@ -718,14 +718,15 @@ public sealed partial class TransportTests
         var buffered = await content.GetBinaryAsync(uploaded);
         Assert.Equal("image/png", buffered.ContentType);
         Assert.Equal(payload, buffered.Data);
-        using var streamed = await content.GetBinaryStreamAsync(uploaded);
+        var streamed = await content.GetBinaryStreamAsync(uploaded);
+        using var stream = streamed.Stream;
         using var destination = new MemoryStream();
-        await streamed.Stream.CopyToAsync(destination);
+        await stream.CopyToAsync(destination);
         Assert.Equal("image/png", streamed.ContentType);
         Assert.Equal(payload, destination.ToArray());
         content.Dispose();
         content.Dispose();
-        Assert.False(streamed.Stream.CanRead);
+        Assert.False(stream.CanRead);
         Assert.Equal(ConnectionState.Open, transport.State);
     }
 

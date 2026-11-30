@@ -34,7 +34,6 @@ from pydantic import JsonValue, TypeAdapter
 from spec import SPEC, JsonObject, objects, read, strings, text
 from tokens import expired, token
 
-from xynolog.cache import CacheState, Pending, Ready
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.http.session import HttpSessionFactory, session_from_kept
 from xynolog.identifiers import ResourceId
@@ -55,7 +54,16 @@ from xynolog.storage_keys import cache_key, last_event_id_key, person_key, sessi
 from xynolog.stored import ACTIVE_KEY, KEPT_QUERIES
 from xynolog.testing import FaultyTransport, ScriptedSessions, SharedStorage
 from xynolog.timing import ClientTiming, TransportTiming
-from xynolog.types import HttpEndpoint, KnowledgeBase, ResourceDescriptor, StoredSession, UserResponse
+from xynolog.types import (
+    CacheState,
+    CacheStatePending,
+    CacheStateReady,
+    HttpEndpoint,
+    KnowledgeBase,
+    ResourceDescriptor,
+    StoredSession,
+    UserResponse,
+)
 from xynolog.watched import reached
 
 _JSON: Final = TypeAdapter[JsonValue](JsonValue)
@@ -376,9 +384,9 @@ def registered(gateway: GatewayServer) -> KnowledgeBase:
 async def shown(live: AsyncIterator[CacheState[ResourceDescriptor]]) -> str:
     """The name of the first value a watcher is shown: `kept`, what the storage kept, or `fresh`, the gateway's answer."""
     async for state in live:
-        if isinstance(state, Ready):
+        if isinstance(state, CacheStateReady):
             return state.value.name
-        assert isinstance(state, Pending), f"a read of a resource failed: {state}"
+        assert isinstance(state, CacheStatePending), f"a read of a resource failed: {state}"
     raise AssertionError("the watcher was shown no value")
 
 

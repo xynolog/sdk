@@ -8,6 +8,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.types.ByteStream`, Protocol's bytes read once as they arrive:
+  `Events<ByteArray>`.
 - `xynolog.types.JobEventKind`, Protocol's kinds of a delegation's event.
 - A type for ten of Protocol's tables that no service keeps, each typed by
   the table's own schema: `ClientDiscoveryAbsent`, `ClientRefresh`,
@@ -80,6 +82,24 @@ the coming release's, and gathers its changes as they land.
   where it was the table's. `client.wire` is made with the client's record,
   and a worker's claims ask over it. The free `request` takes its
   `timeoutMs` with no default.
+- **Breaking:** `CacheState` and `JobEvent` are generated from Protocol's
+  `client/types/CacheState.json` and `client/types/JobEvent.json` as
+  `xynolog.types.CacheState` and `xynolog.types.JobEvent`.
+  `xynolog.cache.CacheState` is gone, and so are `xynolog.JobEvent`,
+  `JobCreated`, `JobProgressed`, `JobAttemptFailed`, `JobRefused`,
+  `JobCompleted` and `RefusedFrame`: a job's events are `JobEvent.Created`,
+  `JobEvent.Progress`, `JobEvent.Failed`, `JobEvent.Refused`, whose `data` is a
+  `JobEventRefusedData`, and `JobEvent.Complete`. `JobEvent` is
+  `@Serializable`. A state's `status` and an event's `kind` are extension
+  properties (`xynolog.cache.status`, `xynolog.kind`), which Java reads as
+  `CacheStateKt.getStatus` and `DelegationKt.getKind`. Their own census is
+  gone.
+- **Breaking:** `xynolog.transport.ContentStream` is gone.
+  `getBinaryStream` and `browse.resourceRepresentationStream` give a
+  `xynolog.types.ResourceRepresentationStream`, generated from Protocol's
+  `client/types/ResourceRepresentationStream.json`: its `stream` is the bytes,
+  a `ByteStream` (Java reads it through `getStream().asPublisher()`), and its
+  `contentType` their media type.
 - A key credential's grant states its `grant_type` as the generated
   `ClientSecretFormGrantType`, as the secret's form does, where it wrote the
   value by hand.

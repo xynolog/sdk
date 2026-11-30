@@ -20,7 +20,7 @@ import { describe, expect, it } from 'vitest';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { jobId as toJobId, resourceId as toResourceId } from '@xynolog/core';
-import type { CacheState } from '../cache';
+import type { CacheState } from '@xynolog/core';
 import {
   CacheObservable,
   DelegationObservable,

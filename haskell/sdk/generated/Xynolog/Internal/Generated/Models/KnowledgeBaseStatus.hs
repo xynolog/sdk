@@ -14,6 +14,7 @@ import Xynolog.Internal.Generated.Models.Runtime
 import Xynolog.Internal.Generated.Models.ServiceStatus
 import Xynolog.Internal.Generated.Models.Session
 import Xynolog.Internal.Generated.Models.WorkloadStatus
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data KnowledgeBaseStatus = KnowledgeBaseStatus
   { knowledgeBaseStatusName :: Text,
@@ -41,3 +42,5 @@ data KnowledgeBaseStatus = KnowledgeBaseStatus
 instance FromJSON KnowledgeBaseStatus where parseJSON = checked "KnowledgeBaseStatus" $ withObject "KnowledgeBaseStatus" (\fields -> KnowledgeBaseStatus <$> (fields .: "name") <*> (fields .: "key") <*> (fields .: "recorded") <*> (fields .: "placement") <*> optional fields "root" <*> optional fields "repo" <*> optional fields "did" <*> optional fields "siteName" <*> optional fields "identityError" <*> optional fields "kb" <*> optional fields "runtime" <*> optional fields "gateway" <*> optional fields "secretStore" <*> optional fields "lan" <*> (fields .: "starting") <*> optional fields "session" <*> (fields .: "healthy") <*> (fields .: "services") <*> optional fields "workload")
 
 instance ToJSON KnowledgeBaseStatus where toJSON value = Object (KM.fromList (concat [[("name", toJSON (knowledgeBaseStatusName value))], [("key", toJSON (knowledgeBaseStatusKey value))], [("recorded", toJSON (knowledgeBaseStatusRecorded value))], [("placement", toJSON (knowledgeBaseStatusPlacement value))], optionalPair "root" (knowledgeBaseStatusRoot value), optionalPair "repo" (knowledgeBaseStatusRepo value), optionalPair "did" (knowledgeBaseStatusDid value), optionalPair "siteName" (knowledgeBaseStatusSiteName value), optionalPair "identityError" (knowledgeBaseStatusIdentityError value), optionalPair "kb" (knowledgeBaseStatusKb value), optionalPair "runtime" (knowledgeBaseStatusRuntime value), optionalPair "gateway" (knowledgeBaseStatusGateway value), optionalPair "secretStore" (knowledgeBaseStatusSecretStore value), optionalPair "lan" (knowledgeBaseStatusLan value), [("starting", toJSON (knowledgeBaseStatusStarting value))], optionalPair "session" (knowledgeBaseStatusSession value), [("healthy", toJSON (knowledgeBaseStatusHealthy value))], [("services", toJSON (knowledgeBaseStatusServices value))], optionalPair "workload" (knowledgeBaseStatusWorkload value)]))
+
+instance Held KnowledgeBaseStatus where heldAs _ = Component "KnowledgeBaseStatus"

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DispatcherHealth = DispatcherHealth
   { dispatcherHealthStatus :: DispatcherHealthStatus,
@@ -18,6 +19,8 @@ data DispatcherHealth = DispatcherHealth
 instance FromJSON DispatcherHealth where parseJSON = checked "DispatcherHealth" $ withObject "DispatcherHealth" (\fields -> DispatcherHealth <$> (fields .: "status") <*> (fields .: "queue"))
 
 instance ToJSON DispatcherHealth where toJSON value = Object (KM.fromList (concat [[("status", toJSON (dispatcherHealthStatus value))], [("queue", toJSON (dispatcherHealthQueue value))]]))
+
+instance Held DispatcherHealth where heldAs _ = Component "DispatcherHealth"
 
 data DispatcherHealthQueue = DispatcherHealthQueueJetstream deriving (Eq, Show)
 

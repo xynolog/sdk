@@ -2,12 +2,15 @@
 
 module Valid where
 
+import Data.Aeson (parseJSON)
 import Data.Text (Text)
 import qualified Data.Text.IO as Text
 import qualified Xynolog.Bus as Bus
+import qualified Xynolog.Cache as Cache
 import qualified Xynolog.Channels as Channels
 import Xynolog.Discovery (readDiscovery, textDiscovery)
-import Xynolog.Types (DiscoveryRead, EmptyBusPayload, FrameAddEntityTypeCommand, ResourceId, mkResourceId)
+import qualified Xynolog.StoragePersister as Stored
+import Xynolog.Types (DiscoveryRead, EmptyBusPayload, FrameAddEntityTypeCommand, ResourceDescriptor, ResourceId, mkResourceId)
 
 identifier :: Either String ResourceId
 identifier = mkResourceId "probe"
@@ -23,3 +26,6 @@ ask bus payload = Bus.request bus Channels.FrameAddEntityTypeOperation payload N
 
 observe :: Bus.Bus -> ResourceId -> IO ()
 observe bus resource = Bus.frames bus Channels.MarkAdded (Channels.InScope resource) (const (pure ()))
+
+kept :: Stored.StoragePersister -> IO (Cache.CachePersister ResourceId [ResourceDescriptor])
+kept config = Stored.newStoragePersister config (\key _ -> parseJSON key)

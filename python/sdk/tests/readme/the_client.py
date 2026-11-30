@@ -2,10 +2,9 @@ from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import XynologClient
 from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, ResourceId
-from xynolog.namespaces.follow import JobAttemptFailed, JobCompleted, JobCreated, JobProgressed, JobRefused
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Transport
-from xynolog.types import HighlightingJobParams
+from xynolog.types import HighlightingJobParams, JobEventComplete, JobEventCreated, JobEventFailed, JobEventProgress, JobEventRefused
 from xynolog.watched import Variable
 
 
@@ -16,15 +15,15 @@ async def annotate(client: XynologClient[Transport], resource: ResourceId, annot
 
     async for event in client.mark.delegate(resource, HighlightingJobParams(motivation="highlighting")):  # a job, followed
         match event:
-            case JobCreated(data=created):
+            case JobEventCreated(data=created):
                 print("to cancel it:", created.job_id)  # what client.job.cancel names
-            case JobProgressed(data=progress):
+            case JobEventProgress(data=progress):
                 print(progress.percentage)
-            case JobAttemptFailed(data=setback):
+            case JobEventFailed(data=setback):
                 print("trying again after:", setback.error)
-            case JobRefused(data=refused):
+            case JobEventRefused(data=refused):
                 print("a frame refused on", refused.channel)  # some job's, maybe this one's
-            case JobCompleted(data=done):
+            case JobEventComplete(data=done):
                 print(done.result)
 
     reached = await client.beckon.attention(resource, annotation)  # a drive: how many the gateway reached

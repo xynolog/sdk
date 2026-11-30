@@ -122,14 +122,14 @@ func (u *YieldStateUnit) run(run *xynolog.Delegation[api.YieldJobCompleteCommand
 			return
 		}
 		switch event := event.(type) {
-		case xynolog.JobCreated:
+		case api.JobEventCreated[api.YieldJobCompleteCommand]:
 			u.jobID.Set(event.Data.JobId)
 			created = event.Data.JobId
-		case xynolog.JobProgressed:
+		case api.JobEventProgress[api.YieldJobCompleteCommand]:
 			progress := event.Data
 			u.progress.Set(&progress)
 			u.generating.Set(true)
-		case xynolog.JobCompleted[api.YieldJobCompleteCommand]:
+		case api.JobEventComplete[api.YieldJobCompleteCommand]:
 			if done := generated(event.Data.Result); done != nil {
 				u.outcome.Set(done)
 			}

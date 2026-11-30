@@ -55,13 +55,14 @@ public sealed partial class TransportTests
                     Assert.Equal("hello", Encoding.UTF8.GetString(bytes.Data));
                     break;
                 case "resourceRepresentationStream":
-                    using (var stream = await client.Browse.ResourceRepresentationStreamAsync(resource, deadline.Token))
+                    var streamed = await client.Browse.ResourceRepresentationStreamAsync(resource, deadline.Token);
+                    using (streamed.Stream)
                     {
-                        Assert.StartsWith("text/plain", stream.ContentType);
-                        using var text = new StreamReader(stream.Stream, leaveOpen: true);
+                        Assert.StartsWith("text/plain", streamed.ContentType);
+                        using var text = new StreamReader(streamed.Stream, leaveOpen: true);
                         Assert.Equal("hello", await text.ReadToEndAsync(deadline.Token));
                         client.Dispose();
-                        Assert.False(stream.Stream.CanRead);
+                        Assert.False(streamed.Stream.CanRead);
                     }
                     break;
                 default: throw new InvalidOperationException("Unknown content method " + method);

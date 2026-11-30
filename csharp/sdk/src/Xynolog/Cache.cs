@@ -1,5 +1,6 @@
 using Xynolog.Protocol;
 using Xynolog.State;
+using Xynolog.Types;
 
 namespace Xynolog;
 
