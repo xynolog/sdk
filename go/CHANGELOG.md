@@ -60,6 +60,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The retry rules and the services' tables are read by one reader, the
+  internal `protocoltable.Read`, where `retry.go` and `servicetables` each
+  kept a copy of it.
 - The SDK takes protocol#134. `api.RequestFailureCode`, a bus or a transport
   code, and `api.DelegationFailureCode`, a job's code or its request's, are
   generated, each made from a code of each of its vocabularies
