@@ -46,32 +46,34 @@ public sealed class XynologSession : IStateUnit
     /// opened session ends the client, waits for its closing save, and then ends the session, so what that save says
     /// reaches the session's errors. A renewal under way at the issuer then is not ended: the close waits for it, and the
     /// tokens it brings are kept in <paramref name="kept"/>, not taken by the session. Its client keeps
-    /// <paramref name="clientTiming"/>, and its transport <paramref name="transportTiming"/>: each the protocol's when
-    /// null.
+    /// <paramref name="clientTiming"/>; its transport, its renewals at the issuer and its questions of who its token is keep
+    /// <paramref name="transportTiming"/>.
     /// </summary>
-    public static async Task<OpenedSession> FromKeptAsync(KbTarget kb, ISignInKept kept, ISessionStorage? storage = null,
-        HttpClient? httpClient = null, TimeProvider? timeProvider = null, Random? random = null, bool validate = OptionDefaults.KeptSignInSessionFromKeptValidate,
-        Action<SessionEndReason>? onAuthFailed = null, ClientTiming? clientTiming = null, TransportTiming? transportTiming = null,
-        CancellationToken cancellation = default)
+    public static async Task<OpenedSession> FromKeptAsync(KbTarget kb, ISignInKept kept, ClientTiming clientTiming,
+        TransportTiming transportTiming, ISessionStorage? storage = null, HttpClient? httpClient = null, TimeProvider? timeProvider = null,
+        Random? random = null, bool validate = OptionDefaults.KeptSignInSessionFromKeptValidate,
+        Action<SessionEndReason>? onAuthFailed = null, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(kb);
         ArgumentNullException.ThrowIfNull(kept);
+        ArgumentNullException.ThrowIfNull(clientTiming);
+        ArgumentNullException.ThrowIfNull(transportTiming);
         if (kb.Endpoint is not KbEndpoint.HttpEndpoint(var endpoint))
             throw new SessionError(SessionErrorCode.ConstructFailed, "A session from a kept sign-in requires an HTTP endpoint.");
         var held = await kept.HeldAsync(cancellation).ConfigureAwait(Spawning.Captures);
         var errors = new Broadcast<XynologError>(keptForFirst: XynologError.KeptForFirstReader);
         var persistence = storage is null ? null : new CachePersistence(storage, kb.Id, kept, errors.Publish);
         if (persistence is not null && held is { PersonKey: { } named }) persistence.Attach(named);
-        var credentials = new KeptSession(endpoint, kept, httpClient, timeProvider, random, errors, validate,
+        var credentials = new KeptSession(endpoint, kept, transportTiming, httpClient, timeProvider, random, errors, validate,
             answered: (token, user, recording) => persistence is null ? Task.CompletedTask : persistence.RecordAsync(token, user, recording),
             onAuthFailed: onAuthFailed);
         HttpTransport? transport = null;
         try
         {
             transport = new HttpTransport(Gateway.Origin(endpoint), credentials.State.Token, BusRegistry.BridgedChannels,
-                timing: transportTiming, refresher: credentials.RefreshAsync, httpClient: httpClient,
+                transportTiming, refresher: credentials.RefreshAsync, httpClient: httpClient,
                 timeProvider: timeProvider, random: random);
-            var client = new XynologClient(transport, persistence, clientTiming);
+            var client = new XynologClient(transport, clientTiming, persistence);
             var session = new XynologSession(kb, client, credentials);
             return new OpenedSession(client, async () =>
             {

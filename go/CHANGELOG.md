@@ -60,6 +60,33 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Every request waits the timing its caller stated. The eleven
+  rows of the timing table a caller sets (`busRequestTimeoutMs`,
+  `invalidationWindowMs`, `jobSilenceMs`, `jobStatusPollMs`, `emitRetry`,
+  `httpRequestTimeoutMs`, `streamOpenTimeoutMs`, `reconnectMs`, `lingerMs`,
+  `seenEventIdsCount`, `lazyRemoveMs`) have no constant of their own:
+  `DefaultClientTiming()` and `DefaultTransportTiming()` are their one value,
+  and the SDK builds neither, so every maker takes the caller's record.
+  - `discovery.HttpDiscovery(url, client, timing)` takes the caller's
+    `TransportTiming`, which is required: a launcher's discovery document is
+    read within its `HttpRequestTimeout`, where it waited the table's 30 s
+    whatever the caller set. One not served by then says so in milliseconds
+    (`within 30000ms`), not seconds.
+  - `NewWire(transport, timing)` takes a `ClientTiming`, which is required,
+    and `Request(ctx, wire, op, payload)` takes no deadline: it waits the
+    wire's `BusRequestTimeout`, the client's for `Client.Wire`, as Protocol's
+    `wire.request` does with its deadline left out. A caller that must have
+    it sooner gives `ctx` a deadline; none longer than the wire's is left.
+    `RequestOf` takes its deadline as before.
+  - A zero `ClientTiming` or `TransportTiming` states no wait at all, and is
+    refused where it is made (`ClientTiming.Refused`,
+    `TransportTiming.Refused`), where every request it bounded failed at once
+    as unanswered. `StartSession`, `ResumeSession` and `SessionFromKept` fail
+    as `session.construct-failed`; `SignInAgent`, `DescribeConnection`,
+    `CompleteAuthorization` and `Issuer`'s `Discover`, `Refresh`, `Revoke`
+    and `SignInWithDeviceGrant` return the error before anything is asked;
+    `NewHTTPTransport`, `NewClient`, `NewWire`, `NewServiceToken` and
+    `discovery.HttpDiscovery` panic.
 - **Breaking:** `Wire` is typed alone. `Wire.EmitOn` and `Wire.FramesOn` are
   gone: a channel named at run time is emitted on and read with the
   transport's own `Emit` and `Frames`. `Wire.RequestOf` is

@@ -40,7 +40,7 @@ public sealed class SessionTests
             TokenEndpoint = "https://issuer.example/token",
         });
         var endpoint = JsonSerializer.Deserialize<HttpEndpoint>("{\"kind\":\"http\",\"host\":\"kb.example\",\"port\":443,\"protocol\":\"https\"}") ?? throw new InvalidOperationException("No endpoint");
-        using (var session = new KeptSession(endpoint, kept, client, clock, new ZeroRandom(), new Broadcast<XynologError>(keptForFirst: XynologError.KeptForFirstReader), validates: true,
+        using (var session = new KeptSession(endpoint, kept, new TransportTiming(), client, clock, new ZeroRandom(), new Broadcast<XynologError>(keptForFirst: XynologError.KeptForFirstReader), validates: true,
             static (_, _, _) => Task.CompletedTask, onAuthFailed: null))
         {
             await session.ReadyAsync();
@@ -61,7 +61,7 @@ public sealed class SessionTests
         var endpoint = JsonSerializer.Deserialize<HttpEndpoint>("{\"kind\":\"http\",\"host\":\"kb.example/path\",\"port\":443,\"protocol\":\"https\"}") ?? throw new InvalidOperationException("No endpoint");
         var error = Assert.Throws<SessionError>(() =>
         {
-            using var session = new KeptSession(endpoint, new MemorySignIn(), null, new TestClock(), new ZeroRandom(),
+            using var session = new KeptSession(endpoint, new MemorySignIn(), new TransportTiming(), null, new TestClock(), new ZeroRandom(),
                 new Broadcast<XynologError>(keptForFirst: XynologError.KeptForFirstReader), validates: true, static (_, _, _) => Task.CompletedTask, onAuthFailed: null);
         });
         Assert.Equal("session.construct-failed", error.Code);
@@ -98,7 +98,7 @@ public sealed class SessionTests
             entered.TrySetResult();
             return await issued.Task.WaitAsync(cancellation);
         }
-        using var session = new KeptSession(kept, Renew, (_, _) => Task.FromResult(User()), clock, new ZeroRandom(), onAuthFailed: null);
+        using var session = new KeptSession(kept, new TransportTiming(), Renew, (_, _) => Task.FromResult(User()), clock, new ZeroRandom(), onAuthFailed: null);
         await session.ReadyAsync();
         var token = session.State.Token;
         using var cancellation = new CancellationTokenSource();
@@ -137,7 +137,7 @@ public sealed class SessionTests
             return new IssuedTokens { Access = late, Refresh = "refresh-3" };
         }
         var ended = new ConcurrentQueue<SessionEndReason>();
-        using var session = new KeptSession(kept, (holding, cancellation) => KeptRenewal.RenewAsync(kept, holding, Grant, clock, cancellation),
+        using var session = new KeptSession(kept, new TransportTiming(), (holding, cancellation) => KeptRenewal.RenewAsync(kept, holding, Grant, clock, cancellation),
             (_, _) => Task.FromResult(User()), clock, new ZeroRandom(), ended.Enqueue);
         await session.ReadyAsync();
         Assert.Equal(renewed, await session.RefreshAsync(stored));
@@ -186,7 +186,7 @@ public sealed class SessionTests
             await refuse.Task.WaitAsync(cancellation);
             throw new TransportError(TransportErrorCode.Unauthorized, "refused");
         }
-        using var session = new KeptSession(kept, (_, _) => { renewals++; return Task.FromResult<string?>("renewed"); }, Validate, clock, new ZeroRandom(), onAuthFailed: null);
+        using var session = new KeptSession(kept, new TransportTiming(), (_, _) => { renewals++; return Task.FromResult<string?>("renewed"); }, Validate, clock, new ZeroRandom(), onAuthFailed: null);
         await validating.Task;
         var waiting = session.RefreshAsync(session.State.Token);
         refuse.SetResult();
@@ -201,7 +201,7 @@ public sealed class SessionTests
         var clock = new TestClock();
         var kept = Stored(clock);
         var failure = new IOException("Storage was read-only.");
-        using var session = new KeptSession(kept, (_, _) => Task.FromException<string?>(failure),
+        using var session = new KeptSession(kept, new TransportTiming(), (_, _) => Task.FromException<string?>(failure),
             (_, _) => Task.FromResult(User()), clock, new ZeroRandom(), onAuthFailed: null);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await session.ReadyAsync(deadline.Token);
@@ -221,7 +221,7 @@ public sealed class SessionTests
     {
         var clock = new TestClock();
         var most = Timings.ErrorsKeptForFirstReaderCount;
-        using var session = new KeptSession(Stored(clock), (_, _) => Task.FromResult<string?>(null), (_, _) => Task.FromResult(User()),
+        using var session = new KeptSession(Stored(clock), new TransportTiming(), (_, _) => Task.FromResult<string?>(null), (_, _) => Task.FromResult(User()),
             clock, new ZeroRandom(), onAuthFailed: null);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await session.ReadyAsync(deadline.Token);
@@ -243,7 +243,7 @@ public sealed class SessionTests
         var kept = Stored(clock);
         var asks = 0;
         var renewed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var session = new KeptSession(kept, (_, _) =>
+        using var session = new KeptSession(kept, new TransportTiming(), (_, _) =>
         {
             renewed.TrySetResult();
             return Task.FromResult<string?>(TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 3600 }));
@@ -268,7 +268,7 @@ public sealed class SessionTests
         var clock = new TestClock();
         var kept = Stored(clock);
         var ended = new ConcurrentQueue<SessionEndReason>();
-        using var session = new KeptSession(kept, (_, _) => Task.FromResult<string?>(null), (_, _) => Task.FromResult(User()),
+        using var session = new KeptSession(kept, new TransportTiming(), (_, _) => Task.FromResult<string?>(null), (_, _) => Task.FromResult(User()),
             clock, new ZeroRandom(), ended.Enqueue);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var errors = session.Errors(deadline.Token).GetAsyncEnumerator();
@@ -296,7 +296,7 @@ public sealed class SessionTests
             TokenEndpoint = "https://issuer.example/token",
         });
         var ended = new ConcurrentQueue<SessionEndReason>();
-        using var session = new KeptSession(kept, (_, _) => Task.FromResult<string?>(null), (_, _) => Task.FromResult(User()),
+        using var session = new KeptSession(kept, new TransportTiming(), (_, _) => Task.FromResult<string?>(null), (_, _) => Task.FromResult(User()),
             clock, new ZeroRandom(), ended.Enqueue);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var said = FirstSaidAsync(session.Errors(deadline.Token));
@@ -323,8 +323,8 @@ public sealed class SessionTests
         };
         var signIn = new MemorySignIn(stored);
         var kept = new SignInUnreadableAfter(signIn, reads: 1);
-        using var issuer = new SignIn.Issuer(timeProvider: clock, random: new ZeroRandom());
-        using var session = new KeptSession(kept, (holding, cancellation) => issuer.RenewAsync(kept, holding, cancellation),
+        using var issuer = new SignIn.Issuer(new TransportTiming(), timeProvider: clock, random: new ZeroRandom());
+        using var session = new KeptSession(kept, new TransportTiming(), (holding, cancellation) => issuer.RenewAsync(kept, holding, cancellation),
             (_, _) => Task.FromResult(User()), clock, new ZeroRandom(), onAuthFailed: null);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var errors = session.Errors(deadline.Token).GetAsyncEnumerator();
@@ -354,8 +354,8 @@ public sealed class SessionTests
         var signIn = Stored(clock);
         var stored = await signIn.HeldAsync();
         var kept = new SignInUnreadableAfter(signIn, reads: 1);
-        using var issuer = new SignIn.Issuer(timeProvider: clock, random: new ZeroRandom());
-        using var session = new KeptSession(kept, (holding, cancellation) => issuer.RenewAsync(kept, holding, cancellation),
+        using var issuer = new SignIn.Issuer(new TransportTiming(), timeProvider: clock, random: new ZeroRandom());
+        using var session = new KeptSession(kept, new TransportTiming(), (holding, cancellation) => issuer.RenewAsync(kept, holding, cancellation),
             (_, _) => Task.FromResult(User()), clock, new ZeroRandom(), onAuthFailed: null);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var errors = session.Errors(deadline.Token).GetAsyncEnumerator();
@@ -398,7 +398,7 @@ public sealed class SessionTests
             handed.Enqueue(holding);
             return KeptRenewal.RenewAsync(kept, holding, Grant, clock, cancellation);
         }
-        using var session = new KeptSession(kept, Renew, (_, _) => Task.FromResult(User()), clock, new ZeroRandom(), onAuthFailed: null);
+        using var session = new KeptSession(kept, new TransportTiming(), Renew, (_, _) => Task.FromResult(User()), clock, new ZeroRandom(), onAuthFailed: null);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         await session.ReadyAsync(deadline.Token);
@@ -420,7 +420,7 @@ public sealed class SessionTests
     /// to maxReconnectMs.</summary>
     private static IEnumerable<TimeSpan> Backoff()
     {
-        var step = TimeSpan.FromMilliseconds(Timings.ReconnectMs);
+        var step = TimeSpan.FromMilliseconds(new TransportTiming().ReconnectMs);
         var most = TimeSpan.FromMilliseconds(Timings.MaxReconnectMs);
         while (true)
         {
@@ -474,7 +474,7 @@ public sealed class SessionTests
                 return await kept.RenewedAsync(found, renewed, "refresh-" + renewals, cancellation);
             }
             var ended = new ConcurrentQueue<SessionEndReason>();
-            using var session = new KeptSession(kept, Renew, Validate, clock, new ZeroRandom(), ended.Enqueue);
+            using var session = new KeptSession(kept, new TransportTiming(), Renew, Validate, clock, new ZeroRandom(), ended.Enqueue);
             var errorRead = FirstSaidAsync(session.Errors());
             await session.ReadyAsync();
             running = true;
@@ -503,7 +503,7 @@ public sealed class SessionTests
             else Assert.False(errorRead.IsCompleted);
             if (row.TryGetProperty("then", out var next))
             {
-                var pause = TimeSpan.FromMilliseconds(Timings.ReconnectMs / 2.0);
+                var pause = TimeSpan.FromMilliseconds(new TransportTiming().ReconnectMs / 2.0);
                 await clock.WaitForAsync(pause);
                 clock.Advance(pause);
                 await EventuallyAsync(() => renewals == next.GetProperty("renewals").GetInt32() && asks == next.GetProperty("asks").GetInt32() && End(session) == next.GetProperty("ends").GetString());

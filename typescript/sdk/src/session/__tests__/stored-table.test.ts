@@ -30,6 +30,8 @@ import {
   resourceId,
   type CachePer,
   type PersistedQuery,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import {
   KEPT_QUERIES,
@@ -123,6 +125,8 @@ async function writtenOpenResources(): Promise<Record<string, object>> {
   const browser = new XynologBrowser({
     storage,
     sessionFactory: () => session,
+    clientTiming: DEFAULT_CLIENT_TIMING,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
   });
   await firstValueFrom(
     browser.activeSession$.pipe(filter((live) => live !== null)),

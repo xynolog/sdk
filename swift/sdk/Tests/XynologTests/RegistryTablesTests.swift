@@ -215,6 +215,7 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
   let jo = personKey(try UserId("did:web:kb.example.org:users:jo%40example.org"))
   let client = try await XynologClient(
     transport: ProbeTransport(channels: bridgedChannels),
+    timing: ClientTiming(),
     persistence: CachePersistence(storage: storage, kbId: "kb-a", personKey: jo))
   for query in CacheQuery.allCases { try await hold(query, in: client.browse.live) }
   client.dispose()

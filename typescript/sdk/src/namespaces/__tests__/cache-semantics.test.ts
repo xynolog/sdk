@@ -14,10 +14,11 @@ import { map, firstValueFrom, filter, BehaviorSubject } from 'rxjs';
 import {
   EventBus,
   Refused,
-  INVALIDATION_WINDOW_MS,
   SAVE_DEBOUNCE_MS,
   resourceId,
   annotationId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
 } from '@xynolog/core';
 import type {
   components,
@@ -361,9 +362,13 @@ function createHarness(opts: HarnessOptions = {}) {
   const { transport, content, emitSpy, getAnnotations, state } =
     createWire(opts);
   const eventBus = new EventBus();
-  const browse = new BrowseNamespace(transport, eventBus, content, {
-    timing: opts.timing,
-  });
+  const browse = new BrowseNamespace(
+    transport,
+    new Bus(transport, { ...DEFAULT_CLIENT_TIMING, ...opts.timing }),
+    eventBus,
+    content,
+    { timing: { ...DEFAULT_CLIENT_TIMING, ...opts.timing } },
+  );
 
   return { browse, eventBus, emitSpy, getAnnotations, state };
 }
@@ -702,7 +707,9 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against BrowseName
         eventBus.emit('mark:removed', fakeMarkRemoved(RID, AID));
         // Each is independent; mark:removed also fires annotations + events
         // refetch — owed to the window mark:added opened on those keys (B19).
-        await vi.advanceTimersByTimeAsync(INVALIDATION_WINDOW_MS);
+        await vi.advanceTimersByTimeAsync(
+          DEFAULT_CLIENT_TIMING.invalidationWindowMs,
+        );
         expect(getAnnotations).toHaveBeenCalledTimes(2);
         expect(emitSpy).toHaveBeenCalledTimes(2);
       } finally {
@@ -1014,7 +1021,10 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against BrowseName
     const STORM_SPACING_MS = 10;
     // At most once per window while the storm lasts, and once after it.
     const BOUND =
-      Math.ceil((STORM_EVENTS * STORM_SPACING_MS) / INVALIDATION_WINDOW_MS) + 1;
+      Math.ceil(
+        (STORM_EVENTS * STORM_SPACING_MS) /
+          DEFAULT_CLIENT_TIMING.invalidationWindowMs,
+      ) + 1;
     const requests = (
       emitSpy: ReturnType<typeof createHarness>['emitSpy'],
       channel: string,
@@ -1037,7 +1047,9 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against BrowseName
           );
           await vi.advanceTimersByTimeAsync(STORM_SPACING_MS);
         }
-        await vi.advanceTimersByTimeAsync(INVALIDATION_WINDOW_MS);
+        await vi.advanceTimersByTimeAsync(
+          DEFAULT_CLIENT_TIMING.invalidationWindowMs,
+        );
         const after = requests(emitSpy, 'browse:resources-requested');
         expect(
           after - before,
@@ -1068,7 +1080,9 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against BrowseName
           eventBus.emit('mark:added', fakeMarkAdded(RID, `ann-storm-${i}`));
           await vi.advanceTimersByTimeAsync(STORM_SPACING_MS);
         }
-        await vi.advanceTimersByTimeAsync(INVALIDATION_WINDOW_MS);
+        await vi.advanceTimersByTimeAsync(
+          DEFAULT_CLIENT_TIMING.invalidationWindowMs,
+        );
         expect(
           getAnnotations.mock.calls.length - before,
           `annotation refetches during ${STORM_EVENTS} marks`,
@@ -1115,7 +1129,9 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against BrowseName
         expect(vi.getTimerCount(), 'timers left running after disposal').toBe(
           0,
         );
-        await vi.advanceTimersByTimeAsync(INVALIDATION_WINDOW_MS * 2);
+        await vi.advanceTimersByTimeAsync(
+          DEFAULT_CLIENT_TIMING.invalidationWindowMs * 2,
+        );
         expect(
           getAnnotations.mock.calls.length,
           'nothing is requested after disposal',
@@ -1139,7 +1155,9 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against BrowseName
           browse.persistenceSettled(),
           'the second mark is owed to the window',
         ).toBe(false);
-        await vi.advanceTimersByTimeAsync(INVALIDATION_WINDOW_MS);
+        await vi.advanceTimersByTimeAsync(
+          DEFAULT_CLIENT_TIMING.invalidationWindowMs,
+        );
         expect(
           browse.persistenceSettled(),
           'the window has run what it owed',
@@ -1171,7 +1189,7 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against BrowseName
           kbId: 'kb-1',
           personKey: PERSON,
         },
-        timing: options.timing,
+        timing: { ...DEFAULT_CLIENT_TIMING, ...options.timing },
       });
       places.coupleTo(client);
       return {

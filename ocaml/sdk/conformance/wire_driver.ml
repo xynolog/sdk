@@ -314,7 +314,7 @@ let run mode env =
         ~jitter:(Random.State.make_self_init ())
     in
     let session =
-      Session.start ~sw ~clock
+      Session.start ~timing:Xynolog.Client_timing.transport_defaults ~sw ~clock
         ~initial_token:(optional J.to_string "token" input)
         ~renew:(fun ~holding:_ ->
           match !renewals with

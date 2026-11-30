@@ -25,7 +25,7 @@ public final class Cached<Value: Sendable>: AsyncSequence, Sendable {
   init(
     lifetime: Lifetime, hold: (@Sendable () async -> ResourceHold)? = nil,
     kept: KeptValue<Value>? = nil, owed: Unsettled?,
-    invalidationWindowMs: Int = Timings.invalidationWindowMs, clock: any Clock<Duration>,
+    invalidationWindowMs: Int, clock: any Clock<Duration>,
     fetch: @escaping @Sendable () async throws -> Value
   ) {
     let entry = CacheEntry(

@@ -120,7 +120,7 @@ public sealed partial class TransportTests
             }),
         };
         using var http = new HttpClient(gateway, disposeHandler: false);
-        using var service = new ServiceToken("https://issuer.example", "worker", "secret", http);
+        using var service = new ServiceToken("https://issuer.example", "worker", "secret", new TransportTiming(), http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
         var endpoint = new HttpEndpoint { Host = "kb.example", Port = 443, Protocol = HttpEndpointProtocol.Https };

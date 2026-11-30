@@ -24,7 +24,6 @@ import { Observable } from 'rxjs';
 import {
   DISCOVERY_INTERVAL_MS,
   DISCOVERY_URL_PATH,
-  HTTP_REQUEST_TIMEOUT_MS,
   faultOf,
   isNumber,
   isObject,
@@ -38,6 +37,7 @@ import type {
   DiscoveryDocument,
   DiscoveryRead,
   DiscoveryState,
+  TransportTiming,
 } from '@xynolog/core';
 import { fetchOf } from './fetch-of';
 
@@ -119,9 +119,11 @@ export function textDiscovery(
  * comes back as `unchanged`, short-circuiting the diff pass), and
  * content-type-checks so the SPA fallback's index.html-at-200 — what a
  * frontend image without the discovery mount serves — reads as absent, not
- * as junk. Each read is sent with `fetch`, or the runtime's own.
+ * as junk. Each read has `timing`'s `httpRequestTimeoutMs`, and is sent with
+ * `fetch`, or the runtime's own.
  */
 export function httpDiscovery(
+  timing: TransportTiming,
   url: string = DISCOVERY_URL_PATH,
   fetch?: typeof globalThis.fetch,
 ): DiscoveryTransport {
@@ -131,7 +133,7 @@ export function httpDiscovery(
     // that awaits it, and every poll after it, for good.
     read: () =>
       withinDeadline(
-        HTTP_REQUEST_TIMEOUT_MS,
+        timing.httpRequestTimeoutMs,
         async (signal): Promise<DiscoveryRead> => {
           let response: Response;
           try {

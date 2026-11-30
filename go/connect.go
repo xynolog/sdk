@@ -19,8 +19,11 @@ import (
 // token just issued, the jitter of its emit's retries drawn from random as
 // EqualJitter draws it. The failure is an *IdentityUnverifiableError: the
 // knowledge base was not reached, or it answered that it cannot say what it
-// is.
+// is. A zero timing is refused before anything is asked.
 func DescribeConnection(ctx context.Context, target api.HttpEndpoint, access string, client *http.Client, clientTiming ClientTiming, transportTiming TransportTiming, random *rand.Rand) (api.ConnectionIdentity, error) {
+	if err := errors.Join(clientTiming.Refused(), transportTiming.Refused()); err != nil {
+		return api.ConnectionIdentity{}, err
+	}
 	baseURL, err := GatewayURL(target)
 	if err != nil {
 		return api.ConnectionIdentity{}, &IdentityUnverifiableError{Reason: api.IdentityUnverifiableReasonUnreachable, Detail: err.Error()}

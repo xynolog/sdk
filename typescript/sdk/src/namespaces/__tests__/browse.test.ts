@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { map, firstValueFrom, filter, BehaviorSubject } from 'rxjs';
-import { EventBus, resourceId, annotationId, userId } from '@xynolog/core';
+import {
+  EventBus,
+  resourceId,
+  annotationId,
+  userId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
+} from '@xynolog/core';
 import { BrowseNamespace } from '../browse';
 import { isReady } from '../../cache';
 import type {
@@ -202,7 +209,13 @@ describe('BrowseNamespace', () => {
     const mock = createMockTransport(defaultResponses());
     emitSpy = mock.emitSpy;
     state$ = mock.state$;
-    browse = new BrowseNamespace(mock.transport, eventBus, content);
+    browse = new BrowseNamespace(
+      mock.transport,
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      eventBus,
+      content,
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
   });
 
   // ── Annotation caching ────────────────────────────────────────────────
@@ -306,10 +319,16 @@ describe('BrowseNamespace', () => {
     const getAnchoredText = vi
       .fn<IContentTransport['getAnchoredText']>()
       .mockResolvedValue(ANSWER);
-    const b = new BrowseNamespace(mock.transport, new EventBus(), {
-      ...makeContent(),
-      getAnchoredText,
-    });
+    const b = new BrowseNamespace(
+      mock.transport,
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      new EventBus(),
+      {
+        ...makeContent(),
+        getAnchoredText,
+      },
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
 
     await expect(b.resourceAnchoredText(RID)).resolves.toBe(ANSWER);
 
@@ -327,8 +346,10 @@ describe('BrowseNamespace', () => {
     const mock = createMockTransport(responses);
     const b = new BrowseNamespace(
       mock.transport,
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
       makeContent(),
+      { timing: DEFAULT_CLIENT_TIMING },
     );
 
     await expect(b.kb()).resolves.toEqual({

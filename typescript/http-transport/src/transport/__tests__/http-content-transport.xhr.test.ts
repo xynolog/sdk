@@ -18,6 +18,7 @@ import {
   baseUrl,
   jobId,
   resourceId,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import type { KyInstance } from 'ky';
 
@@ -124,6 +125,7 @@ function makeTransportAndContent(
     channels: BRIDGED_CHANNELS,
     token$: token$ as never,
     ...(tokenRefresher ? { tokenRefresher } : {}),
+    timing: DEFAULT_TRANSPORT_TIMING,
   });
   const content = new HttpContentTransport(transport);
   return { transport, content, mockKy, token$ };

@@ -55,7 +55,6 @@ import Xynolog.Internal.Coupled qualified as Coupled
 import Xynolog.Internal.Generated.CachePersistence qualified as Persisted
 import Xynolog.Internal.Generated.CacheRefresh qualified as Fact
 import Xynolog.Internal.Generated.OptionDefaults qualified as Option
-import Xynolog.Internal.Generated.TimingSettings qualified as Timing
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Local qualified as Local
 import Xynolog.Internal.Persistence qualified as Persistence
@@ -76,7 +75,6 @@ data BrowseNamespace = BrowseNamespace
     wire :: Bus.Bus,
     local :: LocalBus.EventBus,
     content :: Content.ContentTransport,
-    timing :: Timing.Settings,
     resourceCache :: Cache.Cache ResourceId Fact.ResourceValue,
     resourcesCache :: Cache.Cache BrowseResourcesRequest Fact.ResourcesValue,
     annotationsCache :: Cache.Cache ResourceId Fact.AnnotationsValue,
@@ -88,9 +86,9 @@ data BrowseNamespace = BrowseNamespace
     eventsCache :: Cache.Cache ResourceId Fact.EventsValue
   }
 
-newBrowse :: Bus.Bus -> LocalBus.EventBus -> Transport.Transport -> Content.ContentTransport -> Bus.BusOptions -> Timing.Settings -> IO BrowseNamespace
-newBrowse bus signals carrier contents clock settings = do
-  let ask operation input = Bus.request bus operation input (Timing.busRequestTimeoutMs settings)
+newBrowse :: Bus.Bus -> LocalBus.EventBus -> Transport.Transport -> Content.ContentTransport -> Bus.BusOptions -> IO BrowseNamespace
+newBrowse bus signals carrier contents clock = do
+  let ask operation input = Bus.request bus operation input Nothing
       unscoped = cacheOptions clock (const (pure (pure ())))
       scoped = cacheOptions clock (Transport.subscribeToResource carrier)
   descriptors <-
@@ -124,7 +122,7 @@ newBrowse bus signals carrier contents clock settings = do
       (\identity -> getEventsResponseEvents . browseEventsResultResponse <$> ask BrowseEventsRequestedOperation (BrowseEventsRequest {browseEventsRequestLimit = Nothing, browseEventsRequestResourceId = identity, browseEventsRequestType = Nothing, browseEventsRequestUserId = Nothing}))
       scoped
   life <- Lifetime.newLifetime "browse is disposed"
-  pure (BrowseNamespace life carrier bus signals contents settings descriptors pages lists details vocabulary schemas models limits history)
+  pure (BrowseNamespace life carrier bus signals contents descriptors pages lists details vocabulary schemas models limits history)
 
 resource :: BrowseNamespace -> ResourceId -> Cache.Query ResourceDescriptor
 resource namespace = Cache.query (resourceCache namespace)
@@ -194,12 +192,12 @@ resourceRepresentationStream namespace identity consume = Content.getBinaryStrea
 resourceEvents :: BrowseNamespace -> ResourceId -> IO [AttributedEvent]
 resourceEvents namespace identity =
   getEventsResponseEvents . browseEventsResultResponse
-    <$> Bus.request (wire namespace) BrowseEventsRequestedOperation (BrowseEventsRequest {browseEventsRequestLimit = Nothing, browseEventsRequestResourceId = identity, browseEventsRequestType = Nothing, browseEventsRequestUserId = Nothing}) (Timing.busRequestTimeoutMs (timing namespace))
+    <$> Bus.request (wire namespace) BrowseEventsRequestedOperation (BrowseEventsRequest {browseEventsRequestLimit = Nothing, browseEventsRequestResourceId = identity, browseEventsRequestType = Nothing, browseEventsRequestUserId = Nothing}) Nothing
 
 annotationHistory :: BrowseNamespace -> ResourceId -> AnnotationId -> IO GetAnnotationHistoryResponse
 annotationHistory namespace identity mark =
   browseAnnotationHistoryResultResponse
-    <$> Bus.request (wire namespace) BrowseAnnotationHistoryRequestedOperation (BrowseAnnotationHistoryRequest {browseAnnotationHistoryRequestAnnotationId = mark, browseAnnotationHistoryRequestResourceId = identity}) (Timing.busRequestTimeoutMs (timing namespace))
+    <$> Bus.request (wire namespace) BrowseAnnotationHistoryRequestedOperation (BrowseAnnotationHistoryRequest {browseAnnotationHistoryRequestAnnotationId = mark, browseAnnotationHistoryRequestResourceId = identity}) Nothing
 
 files :: BrowseNamespace -> Maybe Text -> Maybe BrowseDirectoryRequestSort -> IO BrowseDirectoryResultResponse
 files namespace path sort =
@@ -208,10 +206,10 @@ files namespace path sort =
       (wire namespace)
       BrowseDirectoryRequestedOperation
       (BrowseDirectoryRequest (fromMaybe Option.browseFilesDirPath path) (Just (fromMaybe Option.browseFilesSort sort)))
-      (Timing.busRequestTimeoutMs (timing namespace))
+      Nothing
 
 kb :: BrowseNamespace -> IO KbDescription
-kb namespace = browseKbResultResponse <$> Bus.request (wire namespace) BrowseKbRequestedOperation (BrowseKbRequest mempty) (Timing.busRequestTimeoutMs (timing namespace))
+kb namespace = browseKbResultResponse <$> Bus.request (wire namespace) BrowseKbRequestedOperation (BrowseKbRequest mempty) Nothing
 
 -- | Open an annotation for this viewer, and where it is on this viewer's
 -- screen when that is known.

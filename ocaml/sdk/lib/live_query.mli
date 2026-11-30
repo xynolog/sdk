@@ -8,7 +8,7 @@ type 'value cache_state =
   | Failed of Http_wire.request_code
 
 val make :
-  ?window_ms:int ->
+  window_ms:int ->
   sw:Eio.Switch.t ->
   clock:Clock.t ->
   load:('key -> ('value, Http_wire.request_code) result) ->

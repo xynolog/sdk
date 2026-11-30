@@ -16,9 +16,8 @@ from typing import Final, Protocol, TypedDict, final, get_type_hints
 import pytest
 from aio import pass_time, run_still, turns
 from pydantic import JsonValue, TypeAdapter
-from spec import SPEC, JsonObject, objects, read, strings, text
+from spec import SPEC, JsonObject, objects, read, strings, text, timing_row
 
-from xynolog import timing
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import XynologClient
 from xynolog.errors import XynologError
@@ -146,7 +145,7 @@ def duration_ms(value: JsonValue) -> float:
     if isinstance(value, int):
         return value
     assert isinstance(value, dict), "a duration is milliseconds, or a timing"
-    base: object = getattr(timing, snake(text(value["timing"], "a timing")).upper())
+    base = timing_row(text(value["timing"], "a timing"))
     assert isinstance(base, int), f"{value['timing']} is no duration of this SDK's timing"
     times = value.get("times", 1)
     plus = value.get("plusMs", 0)

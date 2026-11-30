@@ -1,16 +1,16 @@
 import { merge } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
 import type {
+  Bus,
   ClientTiming,
   EventBus,
   EventMap,
-  ITransport,
   JobId,
   ResourceId,
   TransportErrorCode,
   components,
 } from '@xynolog/core';
-import { Bus, XynologError } from '@xynolog/core';
+import { XynologError } from '@xynolog/core';
 import { DelegationObservable, type JobCompletion } from '../awaitable';
 import { GenerationStallError } from './generation-stall';
 import {
@@ -74,7 +74,7 @@ export interface DelegatedVerb<C extends JobCompletion> {
  * `GenerationStallError`.
  */
 export function delegated<C extends JobCompletion>(
-  transport: ITransport,
+  wire: Bus,
   bus: EventBus,
   timing: ClientTiming,
   job: EventMap['job:create'],
@@ -82,7 +82,6 @@ export function delegated<C extends JobCompletion>(
   resourceId: ResourceId,
   stallMs?: number,
 ): DelegationObservable<C> {
-  const wire = new Bus(transport);
   return new DelegationObservable<C>((subscriber) => {
     let done = false;
     // The end: the job's completion, read as the verb's.
@@ -102,7 +101,7 @@ export function delegated<C extends JobCompletion>(
     let stallTimer: ReturnType<typeof setTimeout> | null = null;
 
     const poll = new JobStatusPoll(
-      transport,
+      wire,
       (status) => {
         if (done) return;
         if (status.status === 'complete') {

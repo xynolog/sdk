@@ -1,8 +1,10 @@
 package xynolog.readme
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import xynolog.ClientTiming
 import xynolog.JobCompleted
 import xynolog.JobProgressed
+import xynolog.TransportTiming
 import xynolog.XynologClient
 import xynolog.cache.CacheState
 import xynolog.channels.BRIDGED_CHANNELS
@@ -21,8 +23,8 @@ import xynolog.types.GenerationJobParams
 /** Open a client of the knowledge base at `baseUrl`, signed in with `token`. */
 internal fun connect(baseUrl: String, token: String): XynologClient {
     // readme: connect
-    val transport = HttpTransport(baseUrl, MutableStateFlow(token), BRIDGED_CHANNELS)
-    val client = XynologClient(transport, HttpContentTransport(transport), transport)
+    val transport = HttpTransport(baseUrl, MutableStateFlow(token), BRIDGED_CHANNELS, TransportTiming())
+    val client = XynologClient(transport, HttpContentTransport(transport), transport, ClientTiming())
     // readme: end
     return client
 }

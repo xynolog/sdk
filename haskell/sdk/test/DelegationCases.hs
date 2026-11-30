@@ -113,7 +113,7 @@ newRig samples clock = do
   atomically (putTMVar sourceCell source)
   Transport.setState source Transport.ConnectionStateConnecting
   Transport.setState source Transport.ConnectionStateOpen
-  owned <- Client.newClient carrier content Nothing options Settings.protocolClientTiming Nothing
+  owned <- Client.newClient carrier content Nothing options Settings.protocolClientTiming Settings.protocolTransportTiming Nothing
   pure (Rig owned source clock calls createHeld statusHeld current identity resource samples count)
 
 withRig :: Map.Map Text Value -> (Rig -> IO result) -> IO result
@@ -198,7 +198,7 @@ retryCases samples = withRig samples $ \rig -> do
   void (nextRequest rig (Channel.channelName Channel.JobCreate))
   atomically (readTQueue notices) >>= \notice -> require "creation was not the first report" (case notice of Report.Created _ -> True; _ -> False)
   atomically (writeTVar (holdStatus rig) True)
-  Time.advance (time rig) (Timing.jobSilenceMs * 1000000)
+  Time.advance (time rig) ((Settings.jobSilenceMs Settings.protocolClientTiming) * 1000000)
   oldAsk <- nextRequest rig (Channel.channelName Channel.JobStatusRequested)
   failure <- fixture samples "JobFailCommand"
   Transport.receive
@@ -220,7 +220,7 @@ retryCases samples = withRig samples $ \rig -> do
         (payload Channel.JobStatusResult (JobStatusResult failed))
         Nothing
     )
-  Time.advance (time rig) (Timing.jobSilenceMs * 1000000)
+  Time.advance (time rig) ((Settings.jobSilenceMs Settings.protocolClientTiming) * 1000000)
   atomically (isEmptyTQueue (requests rig)) >>= require "a failed attempt continued polling before another progress report"
   progress rig
   atomically (readTQueue notices) >>= \notice -> require "progress after a retry was lost" (case notice of Report.Progress _ -> True; _ -> False)
@@ -235,7 +235,7 @@ statusCases samples = do
     operation <- markRun rig
     worker <- async (try (Running.await operation) :: IO (Either Report.JobError MarkJobCompleteCommand))
     void (nextRequest rig (Channel.channelName Channel.JobCreate))
-    Time.advance (time rig) (Timing.jobSilenceMs * 1000000)
+    Time.advance (time rig) ((Settings.jobSilenceMs Settings.protocolClientTiming) * 1000000)
     outcome <- wait worker
     case ending of
       Nothing -> require "a status completion lost its unreported result" (either (const False) ((== Nothing) . markJobCompleteCommandResult) outcome)
@@ -262,7 +262,7 @@ statusCases samples = do
     operation <- markRun rig
     worker <- async (try (Running.await operation) :: IO (Either TransportError MarkJobCompleteCommand))
     void (nextRequest rig (Channel.channelName Channel.JobCreate))
-    Time.advance (time rig) (Timing.jobSilenceMs * 1000000)
+    Time.advance (time rig) ((Settings.jobSilenceMs Settings.protocolClientTiming) * 1000000)
     wait worker >>= require "another verb's status became this job's completion" . either ((== Code.TransportError) . transportErrorCode) (const False)
 
 stallCases :: Map.Map Text Value -> IO ()

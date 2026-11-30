@@ -4,6 +4,7 @@ import { decodeRepresentation } from '@xynolog/core';
 import type { AnchoredTextAnswer } from '@xynolog/core';
 import type {
   Annotation,
+  Bus,
   EventBus,
   ResourceDescriptor,
   ResourceId,
@@ -24,12 +25,7 @@ import type {
   ResourceRepresentation,
   ResourceRepresentationStream,
 } from '@xynolog/core';
-import {
-  Bus,
-  BusRequestError,
-  DEFAULT_CLIENT_TIMING,
-  LIMITS_OPERATIONS,
-} from '@xynolog/core';
+import { BusRequestError, LIMITS_OPERATIONS } from '@xynolog/core';
 import {
   PERSISTED_QUERIES,
   WHOLE_KEY,
@@ -166,9 +162,6 @@ export class BrowseNamespace implements IBrowseNamespace {
   /** Subscribing to a resource-scoped query acquires the resource's scope. */
   private readonly scoped: ScopedSources;
 
-  /** The deadline of every `Bus.request` this namespace issues. */
-  private readonly busRequestTimeoutMs: number;
-
   /** Applies the refresh table to this namespace's queries; B16 detaches it. */
   private readonly refresher: CacheRefresher<BrowseQuery>;
 
@@ -227,15 +220,14 @@ export class BrowseNamespace implements IBrowseNamespace {
     ) => PersistableCache<KeptKey<Q>, CacheValues[Q]>;
   };
 
-  private readonly wire: Bus;
-
   constructor(
     private readonly transport: ITransport,
+    private readonly wire: Bus,
     private readonly bus: EventBus,
     private readonly content: IContentTransport,
-    options?: {
-      /** What of the client's timing differs from `DEFAULT_CLIENT_TIMING`. */
-      timing?: Partial<ClientTiming>;
+    options: {
+      /** The client's timing: how long its invalidations fold together. */
+      timing: ClientTiming;
       /**
        * B17 — keep the persisted queries' values from construction on, for
        * the person signed in. Omitted = in-memory only until
@@ -244,12 +236,7 @@ export class BrowseNamespace implements IBrowseNamespace {
       cachePersistence?: CachePersistence;
     },
   ) {
-    this.wire = new Bus(transport);
-    const { busRequestTimeoutMs, invalidationWindowMs } = {
-      ...DEFAULT_CLIENT_TIMING,
-      ...options?.timing,
-    };
-    this.busRequestTimeoutMs = busRequestTimeoutMs;
+    const { invalidationWindowMs } = options.timing;
     this.scoped = new ScopedSources(this.transport);
 
     const resource = createPersistableCache<
@@ -259,7 +246,6 @@ export class BrowseNamespace implements IBrowseNamespace {
       const { response: result } = await this.wire.request(
         'browse:resource-requested',
         { resourceId: id },
-        this.busRequestTimeoutMs,
       );
       return result.resource as ResourceDescriptor;
     });
@@ -276,7 +262,6 @@ export class BrowseNamespace implements IBrowseNamespace {
             limit: filters.limit,
             offset: filters.offset,
           },
-          this.busRequestTimeoutMs,
         );
         // Brand the wire type (unbranded @id: string) to the SDK's ResourceDescriptor
         // (@id: ResourceId) at the boundary — same as resourceCache above.
@@ -306,7 +291,6 @@ export class BrowseNamespace implements IBrowseNamespace {
       const { response: result } = await this.wire.request(
         'browse:annotation-requested',
         { resourceId, annotationId },
-        this.busRequestTimeoutMs,
       );
       return result.annotation as Annotation;
     });
@@ -319,7 +303,6 @@ export class BrowseNamespace implements IBrowseNamespace {
       const { response: result } = await this.wire.request(
         'browse:entity-types-requested',
         {},
-        this.busRequestTimeoutMs,
       );
       return result.entityTypes;
     });
@@ -332,7 +315,6 @@ export class BrowseNamespace implements IBrowseNamespace {
       const { response: result } = await this.wire.request(
         'browse:tag-schemas-requested',
         {},
-        this.busRequestTimeoutMs,
       );
       return result.tagSchemas;
     });
@@ -359,7 +341,7 @@ export class BrowseNamespace implements IBrowseNamespace {
       entityTypes: keeping('entityTypes', entityTypes),
       tagSchemas: keeping('tagSchemas', tagSchemas),
     };
-    if (options?.cachePersistence)
+    if (options.cachePersistence)
       this.attachPersistence(options.cachePersistence);
 
     this.enginesCache = createCache<WholeKey, CacheValues['engines']>(
@@ -367,7 +349,6 @@ export class BrowseNamespace implements IBrowseNamespace {
         const { response: result } = await this.wire.request(
           'browse:engines-requested',
           {},
-          this.busRequestTimeoutMs,
         );
         // Entries pass through unreshaped: `{ engine, jobs? }` — the jobs are
         // the point of the wrapper.
@@ -381,7 +362,7 @@ export class BrowseNamespace implements IBrowseNamespace {
     // own report, never the engines.
     this.limitsCache = createCache<LimitsOperation, EngineLimits[]>(
       async (operation) =>
-        this.wire.request(operation, {}, this.busRequestTimeoutMs).then(
+        this.wire.request(operation, {}).then(
           ({ response }) => response.limits,
           () => [],
         ),
@@ -411,7 +392,6 @@ export class BrowseNamespace implements IBrowseNamespace {
         const { response: result } = await this.wire.request(
           'browse:events-requested',
           { resourceId },
-          this.busRequestTimeoutMs,
         );
         return result.events;
       },
@@ -588,7 +568,6 @@ export class BrowseNamespace implements IBrowseNamespace {
     const { response: result } = await this.wire.request(
       'browse:events-requested',
       { resourceId },
-      this.busRequestTimeoutMs,
     );
     return result.events;
   }
@@ -598,11 +577,10 @@ export class BrowseNamespace implements IBrowseNamespace {
     annotationId: AnnotationId,
   ): Promise<AnnotationHistoryResponse> {
     return (
-      await this.wire.request(
-        'browse:annotation-history-requested',
-        { resourceId, annotationId },
-        this.busRequestTimeoutMs,
-      )
+      await this.wire.request('browse:annotation-history-requested', {
+        resourceId,
+        annotationId,
+      })
     ).response;
   }
 
@@ -611,25 +589,15 @@ export class BrowseNamespace implements IBrowseNamespace {
     sort?: components['schemas']['BrowseDirectoryRequest']['sort'],
   ): Promise<components['schemas']['BrowseFilesResponse']> {
     return (
-      await this.wire.request(
-        'browse:directory-requested',
-        {
-          path: dirPath ?? BROWSE_FILES_DIR_PATH,
-          sort: sort ?? BROWSE_FILES_SORT,
-        },
-        this.busRequestTimeoutMs,
-      )
+      await this.wire.request('browse:directory-requested', {
+        path: dirPath ?? BROWSE_FILES_DIR_PATH,
+        sort: sort ?? BROWSE_FILES_SORT,
+      })
     ).response;
   }
 
   async kb(): Promise<KbDescription> {
-    return (
-      await this.wire.request(
-        'browse:kb-requested',
-        {},
-        this.busRequestTimeoutMs,
-      )
-    ).response;
+    return (await this.wire.request('browse:kb-requested', {})).response;
   }
 
   // ── UI signals (local bus fan-out) ────────────────────────────────────

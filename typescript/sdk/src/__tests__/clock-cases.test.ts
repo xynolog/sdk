@@ -33,6 +33,8 @@ import {
   type EventMap,
   type HttpEndpoint,
   type JobFilter,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { agentToken, APIError, HttpTransport } from '@xynolog/http-transport';
 import { createCache, type CachePersister } from '../cache';
@@ -324,6 +326,7 @@ class Gateway {
       ),
       channels: BRIDGED_CHANNELS,
       fetch: this.fetch,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     this.held.later(() => transport.dispose());
     return transport;
@@ -461,7 +464,7 @@ function refusedRequest(
     given?.retryAfterSeconds,
     new Set([EMIT]),
   );
-  const asked = new Bus(gateway.transport()).request(
+  const asked = new Bus(gateway.transport(), DEFAULT_CLIENT_TIMING).request(
     'browse:events-requested',
     { resourceId: RESOURCE },
   );
@@ -590,6 +593,7 @@ async function deviceGrant(
       onCode: () => {},
       signal: abandoned.signal,
       fetch: issuer.fetch,
+      timing: DEFAULT_TRANSPORT_TIMING,
     }),
     'the sign-in',
   );
@@ -645,6 +649,7 @@ async function renewal(given: Given | undefined, held: Held): Promise<Subject> {
       return token(lifetime, renewals);
     },
     validate: async () => ALICE,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
   });
   held.later(() => client.dispose());
   held.later(() => session.dispose());
@@ -713,9 +718,15 @@ async function agentSignIn(
   };
   const service = new ServiceToken(
     { issuer: ISSUER, clientId: 'smelter', clientSecret: 'a-client-secret' },
+    DEFAULT_TRANSPORT_TIMING,
     answer,
   );
-  agentToken({ baseUrl: KB_GATEWAY, service, fetch: answer }).then(
+  agentToken({
+    baseUrl: KB_GATEWAY,
+    service,
+    fetch: answer,
+    timing: DEFAULT_TRANSPORT_TIMING,
+  }).then(
     () => held.wrong.push('the agent signed in'),
     () => {},
   );
@@ -803,7 +814,9 @@ async function heldJobStall(
     channels: JOB_CLAIM_CHANNELS,
     makeResponse: answering(held, { 'job:claim': () => CLAIMED }),
   });
-  const client = new XynologClient(transport, inMemoryContent());
+  const client = new XynologClient(transport, inMemoryContent(), undefined, {
+    timing: DEFAULT_CLIENT_TIMING,
+  });
   held.later(() => client.dispose());
   const claims = client.job.claim({ accepts: MARK_JOBS });
   let job: HeldJob | undefined;

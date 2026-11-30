@@ -200,7 +200,7 @@ clientCases fixtures = do
         atomically (putTMVar inputCell input)
         Transport.setState input Transport.ConnectionStateConnecting
         Transport.setState input Transport.ConnectionStateOpen
-        Client.newClient carrier contents Nothing options Settings.protocolClientTiming persistence
+        Client.newClient carrier contents Nothing options Settings.protocolClientTiming Settings.protocolTransportTiming persistence
       load namespace = do
         _ <- Cache.fresh (Browse.resource namespace resource)
         _ <- Cache.fresh (Browse.annotations namespace resource)

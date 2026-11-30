@@ -105,7 +105,7 @@ livenessCases fixtures = do
           Time.advance time 100000000
           wait running
       good busOptions over consume = bracket
-        (async (void (Bus.request (Bus.newBus busOptions (Faulty.carrier over)) Channel.BrowseKbRequestedOperation (BrowseKbRequest mempty) 10)))
+        (async (void (Bus.request (Bus.newBus busOptions Settings.protocolClientTiming (Faulty.carrier over)) Channel.BrowseKbRequestedOperation (BrowseKbRequest mempty) (Just 10))))
         cancel
         $ \request ->
           consume (Live.LivenessScenario [void (tryWait request)] [void (tryWait request)])
@@ -126,7 +126,7 @@ livenessCases fixtures = do
     (Transport.dispose . Faulty.carrier)
     $ \over -> do
       Faulty.queueReply over (Channel.channelName Channel.BrowseKbRequested) [Just (toJSON (description :: KbDescription)), Just (toJSON description {kbDescriptionName = "next answer"})]
-      let ask = Bus.request (Bus.newBus busOptions (Faulty.carrier over)) Channel.BrowseKbRequestedOperation (BrowseKbRequest mempty) 10
+      let ask = Bus.request (Bus.newBus busOptions Settings.protocolClientTiming (Faulty.carrier over)) Channel.BrowseKbRequestedOperation (BrowseKbRequest mempty) (Just 10)
       bracket (async (void ask)) cancel $ \request -> do
         Time.advance time 10000000
         result <- tryWait request

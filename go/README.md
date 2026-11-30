@@ -325,13 +325,19 @@ func AsMe(ctx context.Context, kb api.KbTarget, home string) error {
   The examples give `http.DefaultClient`, Go's own.
 - **A caller sets only the timing
   [the timing table](https://github.com/xynolog/protocol/blob/main/specs/src/client/timing.json)
-  lets one set**: a client's in a `ClientTiming` (`ClientConfig.Timing`), and a
-  transport's in a `TransportTiming` (`HTTPTransportConfig.Timing`, and the
-  `Timing` of `Issuer`, `AgentConfig`, `SessionConfig` and `ResumeConfig`).
-  `SessionFromKeptConfig` and `registry.HttpSessionFactory` take both, and
+  lets one set**: a client's in a `ClientTiming` (`ClientConfig.Timing`, and
+  `NewWire`'s), and a transport's in a `TransportTiming`
+  (`HTTPTransportConfig.Timing`, the `Timing` of `Issuer`, `AgentConfig`,
+  `SessionConfig` and `ResumeConfig`, and `discovery.HttpDiscovery`'s).
+  `SessionFromKeptConfig`, `registry.HttpSessionFactory` and
+  `DescribeConnection` take both. The caller states each:
   `DefaultClientTiming()` and `DefaultTransportTiming()` are the table's
-  values. A wait `api.ClaimOptions` or `api.JobPollOptions` leaves nil is the
-  table's. `state.NewHoverDwell` is given its delay, `state.NewSearchPipeline`
+  values, and the SDK builds neither, so what a caller sets is what every
+  request the row bounds waits, the issuer's and a launcher's discovery
+  document's among them. A zero record states no wait at all, and is refused:
+  a maker that gives an error gives one, and `NewHTTPTransport`, `NewClient`,
+  `NewWire`, `NewServiceToken` and `discovery.HttpDiscovery` panic. A wait
+  `api.ClaimOptions` or `api.JobPollOptions` leaves nil is the table's. `state.NewHoverDwell` is given its delay, `state.NewSearchPipeline`
   its debounce and `discovery.SubscribeDiscovery` its interval, whose values in
   the table are `state.HoverDelay`, `state.SearchDebounce` and
   `discovery.DiscoveryInterval`. Every other wait is the table's.
@@ -930,9 +936,9 @@ func Read(ctx context.Context, origin, token string, resource api.ResourceId) er
 		BaseURL: origin, Token: xynolog.NewVariable(token), Channels: bus.BridgedChannels, HTTP: http.DefaultClient, Timing: xynolog.DefaultTransportTiming(),
 	})
 	defer transport.Close()
-	wire := xynolog.NewWire(transport)
+	wire := xynolog.NewWire(transport, xynolog.DefaultClientTiming())
 
-	reply, err := xynolog.Request(ctx, wire, bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource}, xynolog.DefaultClientTiming().BusRequestTimeout)
+	reply, err := xynolog.Request(ctx, wire, bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource})
 	var refused *xynolog.BusRequestError
 	if errors.As(err, &refused) {
 		fmt.Println(refused.Code) // "bus.not-found", "bus.timeout", …: a closed vocabulary
@@ -966,7 +972,11 @@ func Read(ctx context.Context, origin, token string, resource api.ResourceId) er
   objects, it is the transport's own `Emit` and `Frames`, and
   `xynolog.RequestOf` over a transport.
 - **A request** waits for the stream to be open before it is sent, is
-  answered once, and is abandoned by cancelling its context.
+  answered once, and is abandoned by cancelling its context. `xynolog.Request`
+  has the wire's `BusRequestTimeout`, the client's for `client.Wire`: a caller
+  that must have it sooner gives `ctx` a deadline. Unlike Protocol's
+  `wire.request`, it takes no deadline of its own, so none longer than the
+  wire's. `xynolog.RequestOf` takes its deadline.
 - **Frames** are a sequence: each reader is given every one, in order, however
   far behind it falls, until its loop stops or its context is done.
 - **A resource's channel is read for the resource.** `mark:added` and the

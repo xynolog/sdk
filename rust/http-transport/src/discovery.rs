@@ -4,10 +4,9 @@
 //! at the URL is not JSON, which is what a server that answers every path
 //! with its own page gives.
 
-use crate::transport::locked;
+use crate::transport::{TransportTiming, locked};
 use std::sync::Mutex;
 use xynolog::discovery::{DiscoveryTransport, parse_discovery_document};
-use xynolog::timing::HTTP_REQUEST_TIMEOUT;
 use xynolog::transport::BoxFuture;
 use xynolog::types::{
     DiscoveryAbsent, DiscoveryAbsentReason, DiscoveryRead, DiscoveryState, DiscoveryUnchanged,
@@ -16,6 +15,7 @@ use xynolog::types::{
 struct HttpDiscovery {
     url: String,
     http: reqwest::Client,
+    timing: TransportTiming,
     /// The tag of the last document that read as managed.
     etag: Mutex<Option<String>>,
 }
@@ -36,14 +36,15 @@ impl DiscoveryTransport for HttpDiscovery {
             }
             // With a deadline: a read that is never answered would hold the
             // poll that awaits it, and every poll after it, for good.
-            let response = match request.timeout(HTTP_REQUEST_TIMEOUT).send().await {
+            let deadline = self.timing.http_request_timeout;
+            let response = match request.timeout(deadline).send().await {
                 Ok(response) => response,
                 Err(error) if error.is_timeout() => {
                     return absent(
                         DiscoveryAbsentReason::Unreadable,
                         format!(
-                            "the document was not served within {}s",
-                            HTTP_REQUEST_TIMEOUT.as_secs()
+                            "the document was not served within {}ms",
+                            deadline.as_millis()
                         ),
                     );
                 }
@@ -93,11 +94,17 @@ impl DiscoveryTransport for HttpDiscovery {
     }
 }
 
-/// A transport that reads the discovery document at `url`.
-pub fn http_discovery(url: &str, http: reqwest::Client) -> impl DiscoveryTransport {
+/// A transport that reads the discovery document at `url`, each read within
+/// `timing`'s `http_request_timeout`.
+pub fn http_discovery(
+    url: &str,
+    http: reqwest::Client,
+    timing: &TransportTiming,
+) -> impl DiscoveryTransport {
     HttpDiscovery {
         url: url.to_owned(),
         http,
+        timing: timing.clone(),
         etag: Mutex::new(None),
     }
 }

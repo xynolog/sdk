@@ -90,6 +90,8 @@ import {
   PENDING_AUTHORIZATION_KEY,
   STORAGE_KEY,
   resourceId,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import type { XynologError } from '@xynolog/core';
 // The cases of protocol/specs/src/session/open-resource-cases.json.
@@ -166,7 +168,12 @@ let storage: TestStorage;
 const makeBrowser = (s: TestStorage = storage) =>
   new XynologBrowser({
     storage: s,
-    sessionFactory: createHttpSessionFactory(),
+    sessionFactory: createHttpSessionFactory({
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
+    }),
+    clientTiming: DEFAULT_CLIENT_TIMING,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
   });
 
 beforeEach(() => {
@@ -204,11 +211,21 @@ describe('XynologBrowser — registry singleton', () => {
   it('getBrowser() returns the same instance across calls', () => {
     const a = getBrowser({
       storage,
-      sessionFactory: createHttpSessionFactory(),
+      sessionFactory: createHttpSessionFactory({
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
+      }),
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const b = getBrowser({
       storage,
-      sessionFactory: createHttpSessionFactory(),
+      sessionFactory: createHttpSessionFactory({
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
+      }),
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     expect(a).toBe(b);
   });
@@ -216,12 +233,22 @@ describe('XynologBrowser — registry singleton', () => {
   it('__resetForTests clears the singleton so a subsequent getBrowser() returns a new instance', async () => {
     const a = getBrowser({
       storage,
-      sessionFactory: createHttpSessionFactory(),
+      sessionFactory: createHttpSessionFactory({
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
+      }),
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     await __resetForTests();
     const b = getBrowser({
       storage: new TestStorage(),
-      sessionFactory: createHttpSessionFactory(),
+      sessionFactory: createHttpSessionFactory({
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
+      }),
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     expect(a).not.toBe(b);
   });
@@ -818,11 +845,21 @@ describe('XynologBrowser — open resources (KB-scoped)', () => {
     here.set(ACTIVE_KEY, KB_A.id);
     const first = new XynologBrowser({
       storage: here,
-      sessionFactory: createHttpSessionFactory(),
+      sessionFactory: createHttpSessionFactory({
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
+      }),
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     const second = new XynologBrowser({
       storage: there,
-      sessionFactory: createHttpSessionFactory(),
+      sessionFactory: createHttpSessionFactory({
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
+      }),
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     await liveSession(first);
     await liveSession(second);
@@ -1752,8 +1789,14 @@ describe('XynologBrowser — sign-in through the issuer', () => {
     vi.stubGlobal('fetch', runtimes);
     const browser = new XynologBrowser({
       storage,
-      sessionFactory: createHttpSessionFactory(given),
+      sessionFactory: createHttpSessionFactory({
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
+        fetch: given,
+      }),
       fetch: given,
+      clientTiming: DEFAULT_CLIENT_TIMING,
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
 
     const { callback } = await begin(browser);

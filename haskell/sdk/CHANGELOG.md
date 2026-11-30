@@ -79,6 +79,27 @@ the coming release's, and gathers its changes as they land.
 - `JobEvent`'s type variable is `c`, the type parameter `C` Protocol states
   for a delegation's completion. It was `completion`, a rule of the
   generator's own. What a `JobEvent` holds is unchanged.
+- **Breaking:** `Xynolog.Timing` no longer exports the eleven rows a caller
+  may set: `busRequestTimeoutMs`, `invalidationWindowMs`, `jobSilenceMs` and
+  `jobStatusPollMs` (the client's), and `emitRetry`, `httpRequestTimeoutMs`,
+  `streamOpenTimeoutMs`, `reconnectMs`, `lingerMs`, `seenEventIdsCount` and
+  `lazyRemoveMs` (the transport's). Their one value is the default record's,
+  `protocolClientTiming` or `protocolTransportTiming` of
+  `Xynolog.Timing.Settings`, and a caller reads it there. The record is a
+  required argument wherever a request it bounds is made, and the library
+  builds none of its own: `Client.newClient` takes the `TransportTiming` its
+  transport was made with after the client's `ClientTiming`, where it built
+  the default record; `Bus.newBus` takes the `ClientTiming` its requests wait;
+  and `Worker.newClaims` takes the `ClientTiming` of the bus it makes, which
+  `Job.claim` passes from its client. The issuer, service-token, agent,
+  discovery and session makers took the caller's record already. `Bus.request`
+  takes its deadline as `Maybe Integer`: `Nothing` waits the bus's
+  `busRequestTimeoutMs`, as Protocol's `client/surface.json` states for
+  `wire.request`, and every namespace of a client asks through the client's
+  wire with `Nothing`. `Frame.newFrame` and `Bind.newBind` take no
+  `ClientTiming`. No request waited the table's value where a caller's record
+  was in scope, so what a request waits is unchanged; the default transport
+  record `newClient` held was never read.
 - **Breaking:** `Session.signInDevice` and `Session.fromIssuedSession` take
   `KeptSessionOptions`, as `Session.fromKeptSession` does, in place of
   `SessionOptions`, so the session each opens over the sign-in it keeps asks

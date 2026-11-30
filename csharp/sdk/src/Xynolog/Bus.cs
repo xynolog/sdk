@@ -105,15 +105,13 @@ public sealed class Bus
     private readonly HttpTransport transport;
     private readonly int requestTimeoutMs;
 
-    /// <summary>Reads and writes the bus through a transport.</summary>
-    public Bus(HttpTransport transport) : this(transport, Timings.BusRequestTimeoutMs)
+    /// <summary>Reads and writes the bus through a transport. A request given no deadline has
+    /// <paramref name="timing"/>'s busRequestTimeoutMs.</summary>
+    public Bus(HttpTransport transport, ClientTiming timing)
     {
-    }
-
-    internal Bus(HttpTransport transport, int requestTimeoutMs)
-    {
+        ArgumentNullException.ThrowIfNull(timing);
         this.transport = transport;
-        this.requestTimeoutMs = requestTimeoutMs;
+        requestTimeoutMs = timing.BusRequestTimeoutMs;
     }
 
     /// <summary>Emits a payload on a channel; the result is how many subscribers the gateway delivered it to, or null when
@@ -132,8 +130,8 @@ public sealed class Bus
         return DecodeFrames<T>(transport.ReceivedFrames([channel.Name], resource, cancellation), resource, cancellation);
     }
 
-    /// <summary>Emits a request and waits for its reply, giving the decoded result; a failure reply, or none within the
-    /// timeout, throws.</summary>
+    /// <summary>Emits a request and waits for its reply, giving the decoded result; a failure reply, or none within
+    /// <paramref name="timeoutMs"/> (the busRequestTimeoutMs of the timing the bus was made with when null), throws.</summary>
     public async Task<TResult> RequestAsync<TRequest, TResult, TFailure>(
         BusOperation<TRequest, TResult, TFailure> operation, TRequest payload, int? timeoutMs = null,
         CancellationToken cancellation = default)

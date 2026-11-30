@@ -54,6 +54,7 @@ from xynolog.storage import MemoryStorage, SessionStorage
 from xynolog.storage_keys import cache_key, last_event_id_key, person_key, session_key
 from xynolog.stored import ACTIVE_KEY, KEPT_QUERIES
 from xynolog.testing import FaultyTransport, ScriptedSessions, SharedStorage
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import HttpEndpoint, KnowledgeBase, ResourceDescriptor, StoredSession, UserResponse
 from xynolog.watched import reached
 
@@ -275,7 +276,11 @@ async def forgotten_by_the_session(row: JsonObject) -> SessionStorage:
         if stored is not None:
             store_session(storage, KB, stored)
 
-        async with XynologBrowser(XynologBrowserConfig(storage=storage, session_factory=HttpSessionFactory())) as browser:
+        async with XynologBrowser(
+            XynologBrowserConfig(
+                storage=storage, session_factory=HttpSessionFactory(client_timing=ClientTiming(), transport_timing=TransportTiming())
+            )
+        ) as browser:
             session = await soon(reached(browser.active_session, lambda session: session is not None), within=10)
             assert session is not None
             # Ended as the row says, with its client still open.
@@ -424,7 +429,7 @@ def test_a_registrys_session_reads_and_records_what_the_table_says(row: JsonObje
                     raise AssertionError(f"a stored sign-in the table does not state at startup: {other}")
             options = SessionFactoryOptions(kb=registered(gateway), storage=storage, signals=SessionSignals())
 
-            async with HttpSessionFactory().session(options) as session:
+            async with HttpSessionFactory(client_timing=ClientTiming(), transport_timing=TransportTiming()).session(options) as session:
                 client = session.client
                 await soon(reached(client.transport.state, lambda state: state == "open"))
                 await soon(gateway.arrived("GET", ME))
@@ -456,7 +461,13 @@ def test_a_session_that_does_not_ask_who_its_token_is_keeps_for_the_person_its_s
             store_session(storage, KB, signed_in(JO))
 
             async with session_from_kept(
-                gateway.target(KB), kept=kept_in(storage, KB), validate=False, storage=storage, channels=BRIDGED_CHANNELS
+                gateway.target(KB),
+                kept=kept_in(storage, KB),
+                validate=False,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
             ) as session:
                 client = session.client
                 await soon(reached(client.transport.state, lambda state: state == "open"))
@@ -493,7 +504,11 @@ def test_a_session_whose_stored_sign_in_another_context_changes_writes_what_the_
             save_knowledge_bases(storage, [registered(gateway)])
             store_session(storage, KB, signed_in(JO))
 
-            async with XynologBrowser(XynologBrowserConfig(storage=storage, session_factory=HttpSessionFactory())) as browser:
+            async with XynologBrowser(
+                XynologBrowserConfig(
+                    storage=storage, session_factory=HttpSessionFactory(client_timing=ClientTiming(), transport_timing=TransportTiming())
+                )
+            ) as browser:
                 session = await soon(reached(browser.active_session, lambda session: session is not None), within=10)
                 assert session is not None
                 client = session.client
@@ -547,7 +562,14 @@ def test_a_session_whose_sign_in_what_holds_it_changes_writes_what_the_table_say
             read = held_by(gateway, JO, 1)
             kept = MemorySignIn(read)
 
-            async with session_from_kept(gateway.target(KB), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
+            async with session_from_kept(
+                gateway.target(KB),
+                kept=kept,
+                storage=storage,
+                channels=BRIDGED_CHANNELS,
+                client_timing=ClientTiming(),
+                transport_timing=TransportTiming(),
+            ) as session:
                 client = session.client
                 assert (await soon(client.browse.resource(ResourceId("res-1")).fresh())).name == "fresh"
                 # Held, and not yet written.
@@ -583,7 +605,11 @@ def test_a_scope_resumes_from_the_place_the_table_says(row: JsonObject) -> None:
             save_knowledge_bases(storage, [registered(gateway)])
             store_session(storage, KB, signed_in(JO))
 
-            async with XynologBrowser(XynologBrowserConfig(storage=storage, session_factory=HttpSessionFactory())) as browser:
+            async with XynologBrowser(
+                XynologBrowserConfig(
+                    storage=storage, session_factory=HttpSessionFactory(client_timing=ClientTiming(), transport_timing=TransportTiming())
+                )
+            ) as browser:
                 session = await soon(reached(browser.active_session, lambda session: session is not None), within=10)
                 assert session is not None
                 await soon(session.ready())

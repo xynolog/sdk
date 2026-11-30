@@ -9,7 +9,7 @@ import XynologTesting
   let storage = MemorySessionStorage()
   let persisted = { StoragePersister<String, String>(storage: storage, storageKey: "parity-cache") }
   let calls = Mutex<[String]>([])
-  let cache = Cache<String, String>(persister: persisted()) { key in
+  let cache = Cache<String, String>(persister: persisted(), timing: ClientTiming()) { key in
     calls.withLock { $0.append(key) }
     return "value for \(key)"
   }
@@ -38,7 +38,9 @@ import XynologTesting
   #expect(await watched.value)
   #expect(!(await cache.known("a")))
   #expect(!cache.persistencePending())
-  let restored = Cache<String, String>(persister: persisted()) { _ in "fresh" }
+  let restored = Cache<String, String>(persister: persisted(), timing: ClientTiming()) { _ in
+    "fresh"
+  }
   defer { restored.dispose() }
   #expect(await restored.get("b") == "written")
   #expect(Set(await restored.keys()) == ["a", "b"])

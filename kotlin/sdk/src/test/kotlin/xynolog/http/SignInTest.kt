@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import xynolog.TransportTiming
 import xynolog.errors.SignInError
 import xynolog.errors.SignInErrorCode
 import xynolog.identifiers.UserId
@@ -308,7 +309,7 @@ class SignInTest {
         realm.script("/token", error("authorization_pending"), error("slow_down"), issued(access, "refresh-1"))
         val kept = MemorySignIn()
         val shown = mutableListOf<DeviceCode>()
-        signInDevice(kb(realm), kept) { shown += it }
+        signInDevice(kb(realm), kept, TransportTiming()) { shown += it }
         assertEquals(listOf(DeviceCode(userCode = "ABCD-EFGH", verificationUri = "https://issuer.example/device", expiresIn = 600)), shown)
         assertEquals(StoredSession(access, "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null), kept.held())
         assertEquals(listOf("device-1", "device-1", "device-1"), realm.of("/token").map { it.form.getValue("device_code") })
@@ -320,7 +321,7 @@ class SignInTest {
         realm.script("/device", devicesCode)
         realm.script("/token", error("access_denied"))
         val kept = MemorySignIn()
-        val refused = assertThrows(SignInError::class.java) { runBlocking { signInDevice(kb(realm), kept) {} } }
+        val refused = assertThrows(SignInError::class.java) { runBlocking { signInDevice(kb(realm), kept, TransportTiming()) {} } }
         assertEquals(SignInErrorCode.Denied, refused.reason)
         assertNull(kept.held())
     }
@@ -332,7 +333,7 @@ class SignInTest {
         realm.script("/device", Said(200, JsonObject(devicesCode.body - "expires_in")))
         val kept = MemorySignIn()
         val shown = mutableListOf<String>()
-        val refused = assertThrows(SignInError::class.java) { runBlocking { signInDevice(kb(realm), kept) { shown += it.userCode } } }
+        val refused = assertThrows(SignInError::class.java) { runBlocking { signInDevice(kb(realm), kept, TransportTiming()) { shown += it.userCode } } }
         assertEquals(SignInErrorCode.Exchange, refused.reason)
         assertEquals("The issuer refused the device authorization request (HTTP 200)", refused.message)
         assertEquals(emptyList<String>(), shown)
@@ -347,7 +348,7 @@ class SignInTest {
         realm.script("/device", Said(200, JsonObject(devicesCode.body + ("expires_in" to JsonPrimitive(599.5)))))
         val kept = MemorySignIn()
         val shown = mutableListOf<String>()
-        val refused = assertThrows(SignInError::class.java) { runBlocking { signInDevice(kb(realm), kept) { shown += it.userCode } } }
+        val refused = assertThrows(SignInError::class.java) { runBlocking { signInDevice(kb(realm), kept, TransportTiming()) { shown += it.userCode } } }
         assertEquals(SignInErrorCode.Exchange, refused.reason)
         assertEquals(200, refused.status)
         assertEquals(emptyList<String>(), shown)
@@ -357,7 +358,7 @@ class SignInTest {
 
     @Test
     fun aKnowledgeBaseThatTrustsNoIssuerHasNowhereToSignIn() = runBlocking {
-        val refused = assertThrows(SignInError::class.java) { runBlocking { signInDevice(kb(realm(trustsAnIssuer = false)), MemorySignIn()) {} } }
+        val refused = assertThrows(SignInError::class.java) { runBlocking { signInDevice(kb(realm(trustsAnIssuer = false)), MemorySignIn(), TransportTiming()) {} } }
         assertEquals(SignInErrorCode.NoIssuer, refused.reason)
     }
 
@@ -366,7 +367,7 @@ class SignInTest {
         val realm = realm()
         realm.script("/revoke", Said(200, JsonObject(emptyMap())))
         val kept = MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null))
-        signOut(kept)
+        signOut(kept, TransportTiming())
         assertEquals("refresh-1", realm.of("/revoke").single().form["token"])
         assertNull(kept.held())
     }
@@ -376,7 +377,7 @@ class SignInTest {
         val realm = realm()
         realm.script("/revoke", error("server_error", 500))
         val kept = MemorySignIn(StoredSession(tokenFor("access-1"), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null))
-        signOut(kept)
+        signOut(kept, TransportTiming())
         assertNull(kept.held())
     }
 
@@ -385,7 +386,7 @@ class SignInTest {
         val realm = realm()
         val service = tokenFor("service-1")
         realm.script("/token", issued(service))
-        val token = ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"))
+        val token = ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"), TransportTiming())
         assertEquals("Bearer $service", token.authorization())
         assertEquals("Bearer $service", token.authorization())
         val grant = realm.of("/token").single().form
@@ -405,7 +406,7 @@ class SignInTest {
                 },
             ),
         )
-        val refused = assertThrows(SignInError::class.java) { runBlocking { ServiceToken(SecretCredential(realm.origin, "worker", "the-secret")).authorization() } }
+        val refused = assertThrows(SignInError::class.java) { runBlocking { ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"), TransportTiming()).authorization() } }
         assertEquals(401, refused.status)
         assertTrue(refused.message.contains("worker") && !refused.message.contains("the-secret"), refused.message)
         assertTrue(!SecretCredential(realm.origin, "worker", "the-secret").toString().contains("the-secret"))
@@ -418,7 +419,7 @@ class SignInTest {
         val second = tokenFor("service-2")
         realm.script("/token", issued(first), issued(second))
         realm.script("/api/users/me", named(AGENT_DID))
-        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"))).use { agent ->
+        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"), TransportTiming()), TransportTiming()).use { agent ->
             assertThrows(IllegalStateException::class.java) { agent.did }
             agent.signIn()
             // The bearer is the issuer's token, and the gateway names its account.
@@ -443,7 +444,7 @@ class SignInTest {
         // A third grant is there to be made, so that a refusal that made one would be given it.
         realm.script("/token", issued(first), issued(tokenFor("service-3")))
         realm.script("/api/users/me", named(AGENT_DID))
-        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"))).use { agent ->
+        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"), TransportTiming()), TransportTiming()).use { agent ->
             agent.signIn()
             // The issuer holds its answer to the first refusal's grant while the second refusal arrives.
             realm.hold("/token")
@@ -465,7 +466,7 @@ class SignInTest {
         val second = tokenFor("service-2")
         realm.script("/token", issued(first), issued(second))
         realm.script("/api/users/me", named(AGENT_DID))
-        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"))).use { agent ->
+        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"), TransportTiming()), TransportTiming()).use { agent ->
             agent.signIn()
             assertEquals(second, agent.refresh(first))
             // The issuer holds its answer to the next refusal's grant while the agent closes.
@@ -490,7 +491,7 @@ class SignInTest {
     private fun refusal(status: Int, error: String) = Said(status, buildJsonObject { put("error", error) })
 
     private suspend fun signInFails(realm: Realm): SignInError =
-        assertThrows(SignInError::class.java) { runBlocking { signInDevice(kb(realm), MemorySignIn()) {} } }
+        assertThrows(SignInError::class.java) { runBlocking { signInDevice(kb(realm), MemorySignIn(), TransportTiming()) {} } }
 
     @Test
     fun anIssuerThatDescribesAnotherIsNoIssuerToSignInAt() = runBlocking {
@@ -594,7 +595,7 @@ class SignInTest {
                 },
             ),
         )
-        val failed = assertThrows(SignInError::class.java) { runBlocking { renewKept(kept(realm, tokenFor("access-1")), tokenFor("access-1")) } }
+        val failed = assertThrows(SignInError::class.java) { runBlocking { renewKept(kept(realm, tokenFor("access-1")), tokenFor("access-1"), TransportTiming()) } }
         assertEquals(400, failed.status)
         assertTrue(failed.message.contains("invalid_grant: the refresh token was revoked"), failed.message)
     }
@@ -604,7 +605,7 @@ class SignInTest {
         val realm = realm()
         repeat(4) { realm.script("/token", refusal(503, "unavailable")) }
         val access = tokenFor("access-1")
-        val failed = assertThrows(SignInError::class.java) { runBlocking { renewKept(kept(realm, access), access) } }
+        val failed = assertThrows(SignInError::class.java) { runBlocking { renewKept(kept(realm, access), access, TransportTiming()) } }
         assertEquals(4, realm.of("/token").size)
         assertTrue(failed.message.contains("after 4 attempts"), failed.message)
     }
@@ -613,15 +614,26 @@ class SignInTest {
     fun aServiceWhoseIssuerFailsDiscoveryIsNotSignedIn() = runBlocking {
         val realm = realm()
         realm.script("/.well-known/openid-configuration", refusal(502, "bad gateway"))
-        val failed = assertThrows(SignInError::class.java) { runBlocking { ServiceToken(SecretCredential(realm.origin, "worker", "s")).authorization() } }
+        val failed = assertThrows(SignInError::class.java) { runBlocking { ServiceToken(SecretCredential(realm.origin, "worker", "s"), TransportTiming()).authorization() } }
         assertEquals(SignInErrorCode.Discovery to 502, failed.reason to failed.status)
+    }
+
+    @Test
+    fun anIssuerThatDoesNotAnswerIsGivenUpAtTheCallersDeadline() = runBlocking {
+        val realm = realm()
+        realm.hold("/.well-known/openid-configuration")
+        val started = System.nanoTime()
+        val failed = assertThrows(SignInError::class.java) { runBlocking { ServiceToken(SecretCredential(realm.origin, "worker", "s"), TransportTiming(httpRequestTimeoutMs = 200)).authorization() } }
+        val tookMs = (System.nanoTime() - started) / 1_000_000
+        assertTrue(tookMs in 200..2_200, "took ${tookMs}ms")
+        assertEquals("OIDC discovery for ${realm.origin} got no answer within 200ms", failed.message)
     }
 
     @Test
     fun aGrantThatIssuesNoTokenIsNoSignIn() = runBlocking {
         val realm = realm()
         realm.script("/token", Said(200, buildJsonObject { put("token_type", "Bearer") }))
-        val failed = assertThrows(SignInError::class.java) { runBlocking { ServiceToken(SecretCredential(realm.origin, "worker", "s")).authorization() } }
+        val failed = assertThrows(SignInError::class.java) { runBlocking { ServiceToken(SecretCredential(realm.origin, "worker", "s"), TransportTiming()).authorization() } }
         assertEquals(SignInErrorCode.Exchange, failed.reason)
     }
 
@@ -638,7 +650,7 @@ class SignInTest {
                 },
             ),
         )
-        val token = ServiceToken(SecretCredential(realm.origin, "worker", "s"))
+        val token = ServiceToken(SecretCredential(realm.origin, "worker", "s"), TransportTiming())
         assertEquals("Bearer opaque-1", token.authorization())
         assertEquals("Bearer opaque-1", token.authorizationFuture().get())
         assertEquals(1, realm.of("/token").size)
@@ -646,7 +658,7 @@ class SignInTest {
 
     private fun agent(realm: Realm): AgentToken {
         realm.script("/token", issued(tokenFor("service-1")))
-        return AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "s")))
+        return AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "s"), TransportTiming()), TransportTiming())
     }
 
     @Test
@@ -684,7 +696,7 @@ class SignInTest {
     fun anAgentWhoseAccountCannotSignInNeverAsksTheGateway() = runBlocking {
         val realm = realm()
         realm.script("/token", Said(401, buildJsonObject { put("error", "invalid_client") }))
-        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "s"))).use { agent ->
+        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "s"), TransportTiming()), TransportTiming()).use { agent ->
             val failed = assertThrows(SignInError::class.java) { runBlocking { agent.signIn() } }
             assertEquals(SignInErrorCode.Exchange to 401, failed.reason to failed.status)
         }
@@ -712,7 +724,7 @@ class SignInTest {
         realm.script("/device", devicesCode)
         realm.script("/token", issued(tokenFor("access-1"), "refresh-1"))
         val http = CallersHttp()
-        signInDevice(kb(realm), MemorySignIn(), http) {}
+        signInDevice(kb(realm), MemorySignIn(), TransportTiming(), http) {}
         assertEquals(listOf("/.well-known/oauth-protected-resource", "/.well-known/openid-configuration", "/device", "/token"), http.made.toList())
         assertEquals(realm.asked.map { it.path }, http.made.toList())
     }
@@ -725,8 +737,8 @@ class SignInTest {
         val access = tokenFor("access-1")
         val kept = MemorySignIn(StoredSession(access, "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", "${realm.origin}/revoke", null))
         val http = CallersHttp()
-        renewKept(kept, access, http)
-        signOut(kept, http)
+        renewKept(kept, access, TransportTiming(), http)
+        signOut(kept, TransportTiming(), http)
         assertEquals(listOf("/token", "/revoke"), http.made.toList())
         assertEquals(realm.asked.map { it.path }, http.made.toList())
     }
@@ -737,7 +749,7 @@ class SignInTest {
         realm.script("/token", issued(tokenFor("service-1")))
         realm.script("/api/users/me", named(AGENT_DID))
         val http = CallersHttp()
-        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"), http), http).use { agent -> agent.signIn() }
+        AgentToken(realm.origin, ServiceToken(SecretCredential(realm.origin, "worker", "the-secret"), TransportTiming(), http), TransportTiming(), http).use { agent -> agent.signIn() }
         assertEquals(listOf("/.well-known/openid-configuration", "/token", "/api/users/me"), http.made.toList())
         assertEquals(realm.asked.map { it.path }, http.made.toList())
     }

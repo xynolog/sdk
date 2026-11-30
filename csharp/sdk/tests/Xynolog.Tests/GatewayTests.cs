@@ -31,7 +31,7 @@ public sealed class GatewayTests
     {
         using var handler = new Handler(status);
         using var client = new HttpClient(handler);
-        await Assert.ThrowsAsync<TransportError>(() => Gateway.GetCurrentUserAsync("https://gateway.example", "token", client));
+        await Assert.ThrowsAsync<TransportError>(() => Gateway.GetCurrentUserAsync("https://gateway.example", "token", new TransportTiming(), client));
         Assert.Equal(1, handler.Calls);
     }
 

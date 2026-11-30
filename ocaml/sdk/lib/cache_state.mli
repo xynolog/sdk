@@ -1,6 +1,7 @@
 type t
 
 val make :
+  timing:Client_timing.client ->
   sw:Eio.Switch.t ->
   clock:Clock.t ->
   load:(string -> (Yojson.Safe.t, Http_wire.request_code) result) ->

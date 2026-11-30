@@ -123,14 +123,14 @@ func (n *BrowseNamespace) ResourceRepresentationStream(ctx context.Context, reso
 // ResourceEvents is a resource's events, each with who it is attributed to,
 // asked for now.
 func (n *BrowseNamespace) ResourceEvents(ctx context.Context, resourceID api.ResourceId) ([]api.AttributedEvent, error) {
-	answer, err := ask(ctx, n.links, bus.BrowseEventsRequested, api.BrowseEventsRequest{ResourceId: resourceID})
+	answer, err := Request(ctx, n.links.wire, bus.BrowseEventsRequested, api.BrowseEventsRequest{ResourceId: resourceID})
 	return answer.Response.Events, err
 }
 
 // AnnotationHistory is an annotation's history: the events of the record
 // that made it what it is.
 func (n *BrowseNamespace) AnnotationHistory(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId) (api.GetAnnotationHistoryResponse, error) {
-	answer, err := ask(ctx, n.links, bus.BrowseAnnotationHistoryRequested, api.BrowseAnnotationHistoryRequest{ResourceId: resourceID, AnnotationId: annotationID})
+	answer, err := Request(ctx, n.links.wire, bus.BrowseAnnotationHistoryRequested, api.BrowseAnnotationHistoryRequest{ResourceId: resourceID, AnnotationId: annotationID})
 	return answer.Response, err
 }
 
@@ -144,14 +144,14 @@ func (n *BrowseNamespace) Files(ctx context.Context, dirPath string, sort api.Br
 	if sort == "" {
 		sort = browseFilesSort
 	}
-	answer, err := ask(ctx, n.links, bus.BrowseDirectoryRequested, api.BrowseDirectoryRequest{Path: dirPath, Sort: &sort})
+	answer, err := Request(ctx, n.links.wire, bus.BrowseDirectoryRequested, api.BrowseDirectoryRequest{Path: dirPath, Sort: &sort})
 	return answer.Response, err
 }
 
 // Kb is what the knowledge base says of itself. Asked every time: a branch
 // changes with no event to say so.
 func (n *BrowseNamespace) Kb(ctx context.Context) (api.KbDescription, error) {
-	answer, err := ask(ctx, n.links, bus.BrowseKbRequested, api.BrowseKbRequest{})
+	answer, err := Request(ctx, n.links.wire, bus.BrowseKbRequested, api.BrowseKbRequest{})
 	return answer.Response, err
 }
 

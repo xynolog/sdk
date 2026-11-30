@@ -23,6 +23,7 @@ use crate::locked;
 use crate::session::{
     SessionFactory, SessionFactoryOptions, XynologSession, XynologSessionConfig, kept_in,
 };
+use crate::timing::TransportTiming;
 use crate::transport::BoxFuture;
 use crate::types::{StoredSession, UserResponse};
 use rand_core::Rng;
@@ -234,6 +235,7 @@ impl SessionFactory for ScriptedSessions {
                 signals.notify_session_ended(reason);
             })),
             random: self.inner.random.clone(),
+            transport_timing: TransportTiming::default(),
         }))
     }
 

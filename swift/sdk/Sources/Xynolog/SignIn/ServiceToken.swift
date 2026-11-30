@@ -70,16 +70,19 @@ func clientProof(_ credential: Credential, endpoint: String) throws -> [(String,
 public actor ServiceToken {
   private let credential: Credential
   private let http: HTTPClient
+  private let timing: TransportTiming
   nonisolated let clock: any Clock<Duration>
   private var endpoint: String?
   private var held: (token: String, age: @Sendable () -> Duration, until: Duration)?
   private var asking: Task<String, any Error>?
   private let lifetime = Lifetime()
   public init(
-    credential: Credential, httpClient: HTTPClient, clock: any Clock<Duration> = ContinuousClock()
+    credential: Credential, httpClient: HTTPClient, timing: TransportTiming,
+    clock: any Clock<Duration> = ContinuousClock()
   ) {
     self.credential = credential
     http = httpClient
+    self.timing = timing
     self.clock = clock
   }
   public func authorization() async throws -> String {
@@ -100,7 +103,8 @@ public actor ServiceToken {
     if let endpoint {
       tokenEndpoint = endpoint
     } else {
-      let document = try await oidcConfiguration(credential.issuer, http: http, clock: clock)
+      let document = try await oidcConfiguration(
+        credential.issuer, http: http, timing: timing, clock: clock)
       guard (200..<300).contains(document.status), let found = document.text("token_endpoint")
       else {
         throw SignInError(
@@ -110,7 +114,7 @@ public actor ServiceToken {
       tokenEndpoint = found
     }
     let answer = try await issuerAnswer(
-      tokenEndpoint, http: http, clock: clock,
+      tokenEndpoint, http: http, timing: timing, clock: clock,
       form: clientProof(credential, endpoint: tokenEndpoint))
     guard (200..<300).contains(answer.status), let token = answer.text("access_token") else {
       throw SignInError(
@@ -139,6 +143,7 @@ public actor AgentToken {
   public nonisolated let token = Watched<String?>(nil)
   private let service: ServiceToken
   private let http: HTTPClient
+  private let timing: TransportTiming
   private nonisolated let random: RandomSource
   private nonisolated let lifetime = Lifetime()
   private var signedInAs: UserId?
@@ -146,12 +151,13 @@ public actor AgentToken {
   private var renewal: Task<String?, any Error>?
   private var scheduled: UUID?
   public init(
-    gateway: String, service: ServiceToken, httpClient: HTTPClient,
+    gateway: String, service: ServiceToken, httpClient: HTTPClient, timing: TransportTiming,
     random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator()
   ) {
     self.gateway = gateway.hasSuffix("/") ? String(gateway.dropLast()) : gateway
     self.service = service
     self.http = httpClient
+    self.timing = timing
     self.random = RandomSource(random)
     let token = token
     lifetime.onEnd { token.finish(with: token.value) }
@@ -170,7 +176,8 @@ public actor AgentToken {
       defer { agent.lifetime.forget(id) }
       let current = try await agent.service.token(renewed: false)
       let named = try await whoAmI(
-        baseUrl: agent.gateway, token: current, httpClient: agent.http, clock: agent.service.clock)
+        baseUrl: agent.gateway, token: current, httpClient: agent.http, timing: agent.timing,
+        clock: agent.service.clock)
       try Task.checkCancellation()
       guard !agent.lifetime.ended else { throw CancellationError() }
       agent.signedInAs = named.did

@@ -63,8 +63,8 @@ internal sealed class LiveDriver : IDisposable
             ? new CachePersistence(kept, "conformance", DriverKey) : null;
         var rows = StatedTiming.Rows(args);
         var clientTiming = StatedTiming.Read<ClientTiming>(StatedTiming.Take<ClientTiming>(rows));
-        var opened = new XynologClient(Text(args, "baseUrl"), Text(args, "token"), clientTiming: clientTiming,
-            transportTiming: StatedTiming.Read<TransportTiming>(rows), persistence: persistence);
+        var opened = new XynologClient(Text(args, "baseUrl"), clientTiming, StatedTiming.Read<TransportTiming>(rows),
+            Text(args, "token"), persistence: persistence);
         lock (gate)
         {
             reported = null;

@@ -141,7 +141,7 @@ httpCases root fixtures = do
             }
       http <- Http.newHttpTransport (options pool)
       let busOptions = Bus.BusOptions (Retry.retryNow time) (Retry.retryWaitUntil time) (UUID.toText <$> fresh)
-      client <- Client.newClient (Http.transport http) (Http.content http) (Just (Http.gateway http)) busOptions Settings.protocolClientTiming Nothing
+      client <- Client.newClient (Http.transport http) (Http.content http) (Just (Http.gateway http)) busOptions Settings.protocolClientTiming Settings.protocolTransportTiming Nothing
       let contents = Client.content client
           fromFixture name = case Map.lookup name fixtures of
             Nothing -> error ("test fixture missing: " ++ Text.unpack name)
@@ -390,7 +390,7 @@ httpFaults peer http client resource clock waits = do
       require "overlapping streams duplicated a reply" (map Transport.carriedCorrelationId seen == [Just "first", Just "second"])
     state <- readState peer
     require "old stream was aborted before its drain window" (count "disconnected" state == beforeDisconnected)
-    let retiredAt = began + (Timing.reconnectDebounceMs + Timing.lingerMs) * 1000000
+    let retiredAt = began + (Timing.reconnectDebounceMs + (Settings.lingerMs Settings.protocolTransportTiming)) * 1000000
     waitForDeadline waits retiredAt
     atomically (writeTVar clock retiredAt)
     _ <- awaitState peer ((>= beforeDisconnected + 1) . count "disconnected")
@@ -419,8 +419,8 @@ httpFaults peer http client resource clock waits = do
     atomically (writeTVar waits Set.empty)
     retryAt <- readTVarIO clock
     retrying <- async (Frame.addEntityType (Client.frame client) "Retried")
-    let firstWait = retryAt + retryBudgetInitialDelayMs Timing.emitRetry * 1000000 `div` 2
-        secondWait = firstWait + retryBudgetInitialDelayMs Timing.emitRetry * 1000000
+    let firstWait = retryAt + retryBudgetInitialDelayMs (Settings.emitRetry Settings.protocolTransportTiming) * 1000000 `div` 2
+        secondWait = firstWait + retryBudgetInitialDelayMs (Settings.emitRetry Settings.protocolTransportTiming) * 1000000
     waitForDeadline waits firstWait
     atomically (writeTVar clock firstWait)
     waitForDeadline waits secondWait
@@ -436,7 +436,7 @@ httpFaults peer http client resource clock waits = do
     headerResource <- either (ioError . userError) pure (mkResourceId "headers")
     headerStart <- readTVarIO clock
     stalled <- async (try (Content.getBinary (Http.content http) Nothing headerResource) :: IO (Either TransportError ResourceRepresentation))
-    let headerDeadline = headerStart + Timing.httpRequestTimeoutMs * 1000000
+    let headerDeadline = headerStart + (Settings.httpRequestTimeoutMs Settings.protocolTransportTiming) * 1000000
     waitForDeadline waits headerDeadline
     let headerPath = Text.replace "{id}" (resourceIdValue headerResource) (Routes.routePath Routes.GetResourceRepresentation)
     _ <- awaitState peer (any (\value -> field "path" value == Just (String headerPath)) . values "requests")
@@ -458,7 +458,7 @@ httpFaults peer http client resource clock waits = do
               Right (_, rest) -> atomically (putTMVar entered ()) >> Stream.effects rest
         )
     atomically (takeTMVar entered)
-    atomically (modifyTVar' clock (+ (Timing.httpRequestTimeoutMs * 2000000)))
+    atomically (modifyTVar' clock (+ ((Settings.httpRequestTimeoutMs Settings.protocolTransportTiming) * 2000000)))
     stillOpen <- atomically (State.current (Client.state client))
     require "idle SSE stream inherited an HTTP response timeout" (stillOpen == Transport.ConnectionStateOpen)
     cancel reader
@@ -488,8 +488,8 @@ credentialCases peer options supplied renewals clock waits = do
                   )
                   (values "requests" state)
               )
-          firstPoll = began + Timing.reconnectMs * 1000000
-          secondPoll = began + Timing.reconnectMs * 2000000
+          firstPoll = began + (Settings.reconnectMs Settings.protocolTransportTiming) * 1000000
+          secondPoll = began + (Settings.reconnectMs Settings.protocolTransportTiming) * 2000000
       waitForDeadline waits firstPoll
       atomically (writeTVar clock firstPoll)
       waitForDeadline waits secondPoll

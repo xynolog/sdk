@@ -619,12 +619,14 @@ class Claims:
     the oldest dropped beyond them. Claiming begins when the claims are first
     read. It ends when `aclose` is called, which leaving `async with` does,
     or when the transport's stream ends; a job still held when it is stopped
-    is failed first.
+    is failed first. What a held job says of itself is sent over `wire`, the
+    client's bus over `transport`.
     """
 
     def __init__(
         self,
         transport: Transport,
+        wire: Bus,
         run: Callable[[Coroutine[object, object, None]], asyncio.Task[None]],
         accepts: Sequence[JobFilter],
         *,
@@ -644,7 +646,7 @@ class Claims:
         self._held_job_stall_check_ms: Final = held_job_stall_check_ms
         self._holder: Final = _Holder(
             transport=transport,
-            wire=Bus(transport),
+            wire=wire,
             mark_commit_timeout_ms=mark_commit_timeout_ms,
             filters=self._filters,
             active=self._active,

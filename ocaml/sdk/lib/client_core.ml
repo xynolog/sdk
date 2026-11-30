@@ -1,9 +1,8 @@
 open Eio.Std
 include Client_record
 
-let connect ?(client_timing = Client_timing.client_defaults) ?transport_timing
-    ?telemetry ?restore ?save ?persister ~sw ~clock ~session ~client_id ~key
-    ~call ~global ~on_event () =
+let connect ~client_timing ~transport_timing ?telemetry ?restore ?save
+    ?persister ~sw ~clock ~session ~client_id ~key ~call ~global ~on_event () =
   let restore, save =
     match (persister, restore, save) with
     | Some store, None, None -> (Some (Storage_persister.restore store), None)
@@ -15,7 +14,7 @@ let connect ?(client_timing = Client_timing.client_defaults) ?transport_timing
     Kept_for_first_reader.say said (Transport_failure failure)
   in
   let http =
-    Http_wire.make ?timing:transport_timing ?telemetry ~clock ~session ~key
+    Http_wire.make ~timing:transport_timing ?telemetry ~clock ~session ~key
       ~on_error:report ~call ()
   in
   let follower = ref None in
@@ -55,7 +54,7 @@ let connect ?(client_timing = Client_timing.client_defaults) ?transport_timing
     deliver frame
   in
   let bus =
-    Subscription.start ?timing:transport_timing ?telemetry
+    Subscription.start ~timing:transport_timing ?telemetry
       ?positions:(Option.map Storage_persister.positions persister)
       ~sw ~clock ~client_id ~global ~scopes:[] ~connect ~on_event ()
   in

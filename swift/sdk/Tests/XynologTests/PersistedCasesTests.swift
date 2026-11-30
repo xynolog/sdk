@@ -325,7 +325,9 @@ private final class ClosingWrites: SessionFactory {
             session: signIn(
               personKey: named, expired: expired, tokenEndpoint: "http://127.0.0.1:\(port)/token"))
         }
-        let opened = try await HttpSessionFactory(httpClient: http).session(
+        let opened = try await HttpSessionFactory(
+          httpClient: http, clientTiming: ClientTiming(), transportTiming: TransportTiming()
+        ).session(
           SessionFactoryOptions(
             kb: knowledgeBase("kb-a", port: port), storage: storage, signals: SessionSignals()))
         defer { opened.dispose() }
@@ -669,7 +671,9 @@ private func overGateway(
       session: signIn(
         personKey: namedIn(row, jo: jo), expired: false, tokenEndpoint: unaskedIssuer))
     try await overGateway(whoAmI, issuer: .unasked, user: user) { gateway, port, http in
-      let opened = try await HttpSessionFactory(httpClient: http).session(
+      let opened = try await HttpSessionFactory(
+        httpClient: http, clientTiming: ClientTiming(), transportTiming: TransportTiming()
+      ).session(
         SessionFactoryOptions(
           kb: knowledgeBase("kb-a", port: port), storage: storage, signals: SessionSignals()))
       defer { opened.dispose() }
@@ -747,7 +751,9 @@ private func archivedEvent(of scope: ResourceId, id: String) throws -> String {
       storage, kbId: "kb-a",
       session: signIn(personKey: jo, expired: false, tokenEndpoint: unaskedIssuer))
     try await overGateway(.names, issuer: .unasked, user: user) { gateway, port, http in
-      let opened = try await HttpSessionFactory(httpClient: http).session(
+      let opened = try await HttpSessionFactory(
+        httpClient: http, clientTiming: ClientTiming(), transportTiming: TransportTiming()
+      ).session(
         SessionFactoryOptions(
           kb: knowledgeBase("kb-a", port: port), storage: storage, signals: SessionSignals()))
       defer { opened.dispose() }
@@ -831,7 +837,9 @@ private enum SignInChange: Sendable {
       let browser = try await newXynologBrowser(
         XynologBrowserConfig(
           storage: storage,
-          sessionFactory: HttpSessionFactory(httpClient: http, clock: TestClock())))
+          sessionFactory: HttpSessionFactory(
+            httpClient: http, clientTiming: ClientTiming(), transportTiming: TransportTiming(),
+            clock: TestClock())))
       do {
         let opened = try await withinTestDeadline { () async throws -> OpenedSession in
           for await opened in browser.activeSession {
@@ -890,7 +898,8 @@ private enum SignInChange: Sendable {
       // On a clock that never moves, every save waits for the client's close.
       let opened = try await sessionFromKept(
         kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: memory,
-        httpClient: http, storage: caches, clock: TestClock())
+        httpClient: http, storage: caches, clientTiming: ClientTiming(),
+        transportTiming: TransportTiming(), clock: TestClock())
       defer { opened.dispose() }
       try await withinTestDeadline { try await opened.session.ready() }
       let observed = Observed(opened.client.browse.resource(asked))
@@ -994,7 +1003,8 @@ private func sessionErrors(_ said: [any Error], _ reason: SessionErrorCode) -> [
     let clock = TestClock()
     let opened = try await sessionFromKept(
       kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: kept,
-      httpClient: http, storage: caches, clock: clock)
+      httpClient: http, storage: caches, clientTiming: ClientTiming(),
+      transportTiming: TransportTiming(), clock: clock)
     defer { opened.dispose() }
     let session = opened.session
     let heard = HeardErrors(session)
@@ -1045,7 +1055,8 @@ private func sessionErrors(_ said: [any Error], _ reason: SessionErrorCode) -> [
     let clock = TestClock()
     let opened = try await sessionFromKept(
       kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: kept,
-      httpClient: http, storage: caches, clock: clock)
+      httpClient: http, storage: caches, clientTiming: ClientTiming(),
+      transportTiming: TransportTiming(), clock: clock)
     defer { opened.dispose() }
     let session = opened.session
     let heard = HeardErrors(session)
@@ -1103,7 +1114,8 @@ private struct UnrecordedPerson: Error {}
     let kb = knowledgeBase("kb-a", port: port)
     let opened = try await sessionFromKept(
       kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: kept,
-      httpClient: http, storage: caches, clock: TestClock())
+      httpClient: http, storage: caches, clientTiming: ClientTiming(),
+      transportTiming: TransportTiming(), clock: TestClock())
     defer { opened.dispose() }
     let session = opened.session
     // The gateway names the person once the session's errors are heard.
@@ -1142,7 +1154,8 @@ private struct UnrecordedPerson: Error {}
     await #expect(throws: UnreadableSignInStore.self) {
       try await sessionFromKept(
         kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: kept,
-        httpClient: http, storage: ListedStorage(), clock: TestClock())
+        httpClient: http, storage: ListedStorage(), clientTiming: ClientTiming(),
+        transportTiming: TransportTiming(), clock: TestClock())
     }
   }
 }
@@ -1200,7 +1213,8 @@ private func owingASave(
     let clock = TestClock()
     let opened = try await sessionFromKept(
       kb: KbTarget(id: kb.id, label: kb.label, endpoint: kb.endpoint), kept: kept,
-      httpClient: http, storage: caches, clock: clock)
+      httpClient: http, storage: caches, clientTiming: ClientTiming(),
+      transportTiming: TransportTiming(), clock: clock)
     defer { opened.dispose() }
     let heard = HeardErrors(opened.session)
     try await withinTestDeadline { try await opened.session.ready() }
@@ -1284,7 +1298,10 @@ func closeARegistry(
     let clock = TestClock()
     let browser = try await newXynologBrowser(
       XynologBrowserConfig(
-        storage: storage, sessionFactory: HttpSessionFactory(httpClient: http, clock: clock)))
+        storage: storage,
+        sessionFactory: HttpSessionFactory(
+          httpClient: http, clientTiming: ClientTiming(), transportTiming: TransportTiming(),
+          clock: clock)))
     do {
       let opened = try await withinTestDeadline { () async throws -> OpenedSession in
         for await opened in browser.activeSession {
@@ -1439,7 +1456,10 @@ private final class HoldingStorage: SessionStorage {
       session: signIn(
         personKey: jo, expired: false, tokenEndpoint: "http://127.0.0.1:\(port)/token"))
     let clock = TestClock()
-    let opened = try await HttpSessionFactory(httpClient: http, clock: clock).session(
+    let opened = try await HttpSessionFactory(
+      httpClient: http, clientTiming: ClientTiming(), transportTiming: TransportTiming(),
+      clock: clock
+    ).session(
       SessionFactoryOptions(
         kb: knowledgeBase("kb-a", port: port), storage: storage, signals: SessionSignals()))
     defer { opened.dispose() }

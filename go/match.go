@@ -27,7 +27,7 @@ func (n *MatchNamespace) Search(resourceID api.ResourceId, referenceID api.Annot
 	}
 	request := api.MatchSearchRequest{ResourceId: resourceID, ReferenceId: referenceID, Context: gathered, Limit: &limit, UseSemanticScoring: options.UseSemanticScoring}
 	return &Running[api.MatchSearchResult]{links: n.links, work: func(ctx context.Context, _ func(api.MatchSearchResult)) (api.MatchSearchResult, error) {
-		return ask(ctx, n.links, bus.MatchSearchRequested, request)
+		return Request(ctx, n.links.wire, bus.MatchSearchRequested, request)
 	}}
 }
 

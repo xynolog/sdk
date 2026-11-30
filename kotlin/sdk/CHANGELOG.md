@@ -53,6 +53,33 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** every request waits the timing its caller resolved. The 11
+  rows of `client/timing.json` a caller may set (`busRequestTimeoutMs`,
+  `invalidationWindowMs`, `jobSilenceMs`, `jobStatusPollMs`, `emitRetry`,
+  `httpRequestTimeoutMs`, `streamOpenTimeoutMs`, `reconnectMs`, `lingerMs`,
+  `seenEventIdsCount`, `lazyRemoveMs`) have no constant in `Timings`: the
+  default record, `ClientTiming()` or `TransportTiming()`, is their one
+  value. The record is required, with no default, wherever it is taken:
+  `XynologClient` and `HttpTransport`; `Bus`, which takes a `ClientTiming`;
+  `sessionFromKept`, `sessionFromKeptFuture` and `HttpSessionFactory`, which
+  take both, ahead of `http`; `signInDevice`, `signOut`, `renewKept`,
+  `beginAuthorization`, `completeAuthorization`, `beginSignIn`,
+  `ServiceToken`, `AgentToken` and `httpDiscovery`, which take a
+  `TransportTiming`; and `completeSignIn` and `describeConnection`, which
+  take both; each `Future` form too. The library makes no record of its own,
+  and a census test holds it to that. So a caller's `httpRequestTimeoutMs`
+  now bounds every request Protocol says it bounds, where these waited the
+  table's 30 s: issuer discovery, every grant (code, refresh, device),
+  revocation, a service token's discovery and grant, an agent's and a
+  session's "who a token is", a launcher discovery read, and the
+  description asked for after a sign-in; and a kept session's renewal
+  backoff steps from the session's `reconnectMs`. An error that names a
+  deadline names the one that applied, in milliseconds.
+- **Breaking:** a `Bus` holds its client's `busRequestTimeoutMs`:
+  `request`'s `timeoutMs`, and `requestFuture`'s, left out, is that value,
+  where it was the table's. `client.wire` is made with the client's record,
+  and a worker's claims ask over it. The free `request` takes its
+  `timeoutMs` with no default.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `xynolog.types.SearchState`, `@Serializable`, with a `builder` for Java.
   `xynolog.state.SearchState` is gone. Its own census is gone.

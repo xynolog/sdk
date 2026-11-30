@@ -36,8 +36,8 @@ type ('key, 'value) t = {
   stop : unit Promise.u;
 }
 
-let make ?(window_ms = Client_timing.invalidation_window_ms) ~sw ~clock ~load
-    ?(restore = fun _ -> None) ?(save = fun _ _ -> ()) ~hold () =
+let make ~window_ms ~sw ~clock ~load ?(restore = fun _ -> None)
+    ?(save = fun _ _ -> ()) ~hold () =
   let stopped, stop = Promise.create () in
   {
     sw;

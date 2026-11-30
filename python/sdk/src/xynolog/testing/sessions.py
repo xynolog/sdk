@@ -28,6 +28,7 @@ from xynolog.registry import SessionFactory, SessionFactoryOptions, kept_in
 from xynolog.session import XynologSession
 from xynolog.testing.client import create_test_client
 from xynolog.testing.transport import FaultyTransport
+from xynolog.timing import TransportTiming
 from xynolog.types import KbTarget, StoredSession, UserResponse
 from xynolog.watched import Variable
 
@@ -143,6 +144,7 @@ class ScriptedSessions(SessionFactory):
             client=client,
             token=Variable[str | None](None),
             kept=kept_in(options.storage, kb_id),
+            transport_timing=TransportTiming(),
             refresh=renew,
             validate=validate,
             on_auth_failed=options.signals.notify_session_ended,

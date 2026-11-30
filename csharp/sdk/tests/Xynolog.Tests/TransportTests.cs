@@ -23,7 +23,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         var row = SurfaceMethod(space, method);
         var expected = row.GetProperty("via").GetProperty("local").GetString();
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -71,7 +71,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler { EmitReply = JsonSerializer.Serialize(new BusEmitAccepted { Subscribers = count }) };
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         var row = SurfaceMethod("beckon", method);
         var expected = row.GetProperty("via").GetProperty("emit").GetString();
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -103,7 +103,7 @@ public sealed partial class TransportTests
         var expected = row.GetProperty("via").GetProperty("request").GetString();
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var pending = client.Bind.BodyAsync(args.GetProperty("resourceId").Deserialize<ResourceId>(),
             args.GetProperty("annotationId").Deserialize<AnnotationId>(),
@@ -128,7 +128,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         await OpenAsync(client.Transport);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var local = client.Bus.Frames(BusChannels.BeckonSparkle, cancellation: deadline.Token).GetAsyncEnumerator();
@@ -161,7 +161,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         await OpenAsync(client.Transport);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var frames = client.Wire.Frames(BusChannels.BeckonFocus, cancellation: deadline.Token).GetAsyncEnumerator();
@@ -186,7 +186,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         await OpenAsync(client.Transport);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var frames = client.Wire.Frames(BusChannels.BeckonFocus, cancellation: deadline.Token).GetAsyncEnumerator();
@@ -207,7 +207,7 @@ public sealed partial class TransportTests
         using var http = new HttpClient(server);
         using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"],
             new TransportTiming { LazyRemoveMs = 0, LingerMs = 0 }, httpClient: http);
-        var bus = new Bus(transport);
+        var bus = new Bus(transport, new ClientTiming());
         await OpenAsync(transport);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await server.Subscriptions.Reader.ReadAsync(deadline.Token);
@@ -231,7 +231,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         await OpenAsync(client.Transport);
         await client.Wire.EmitAsync(BusChannels.BeckonFocus, new BeckonFocusEvent { ResourceId = ResourceId.Parse("r1") },
             correlationId: "typed-emit");
@@ -248,7 +248,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         await OpenAsync(client.Transport);
         server.Answer = sent =>
         {
@@ -280,7 +280,7 @@ public sealed partial class TransportTests
 
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "credential", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "credential", http);
         await OpenAsync(client.Transport);
 
         var call = method switch
@@ -353,7 +353,7 @@ public sealed partial class TransportTests
             },
         };
         using var http = new HttpClient(server);
-        using var client = new XynologClient(new HttpTransport("http://unit.test", "credential", [], httpClient: http));
+        using var client = new XynologClient(new HttpTransport("http://unit.test", "credential", [], new TransportTiming(), httpClient: http), new ClientTiming());
         var actual = method switch
         {
             "me" => JsonSerializer.SerializeToElement(await client.Auth.MeAsync()),
@@ -382,10 +382,10 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "secret", ["browse:resource-result", "browse:resource-failed"], httpClient: client);
+        using var transport = new HttpTransport("http://unit.test", "secret", ["browse:resource-result", "browse:resource-failed"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         server.Answer = body => server.Stream.Push("event: bus-event\ndata: {\"channel\":\"browse:resource-result\",\"correlationId\":" + body.GetProperty("correlationId").GetRawText() + ",\"payload\":{\"response\":{\"value\":3}}}\n\n");
-        var result = await transport.RequestAsync("browse:resource-requested", JsonSerializer.SerializeToElement(new { resourceId = "r1" }));
+        var result = await transport.RequestAsync("browse:resource-requested", JsonSerializer.SerializeToElement(new { resourceId = "r1" }), new ClientTiming().BusRequestTimeoutMs);
         Assert.Equal(3, result?.GetProperty("value").GetInt32());
         var emit = await server.Emits.Reader.ReadAsync();
         Assert.Equal("secret", emit.Token);
@@ -405,10 +405,10 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "secret", ["browse:resource-result", "browse:resource-failed"], httpClient: client);
+        using var transport = new HttpTransport("http://unit.test", "secret", ["browse:resource-result", "browse:resource-failed"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         server.Answer = body => server.Stream.Push("event: bus-event\ndata: {\"channel\":\"browse:resource-failed\",\"correlationId\":" + body.GetProperty("correlationId").GetRawText() + ",\"payload\":" + failure + "}\n\n");
-        var error = await Assert.ThrowsAnyAsync<XynologError>(() => transport.RequestAsync("browse:resource-requested", JsonSerializer.SerializeToElement(new { resourceId = "r1" })));
+        var error = await Assert.ThrowsAnyAsync<XynologError>(() => transport.RequestAsync("browse:resource-requested", JsonSerializer.SerializeToElement(new { resourceId = "r1" }), new ClientTiming().BusRequestTimeoutMs));
         Assert.IsType(code == "error" ? typeof(TransportError) : typeof(BusRequestError), error);
         Assert.Equal(code, error.Code);
         Assert.Equal(message, error.Message);
@@ -420,7 +420,7 @@ public sealed partial class TransportTests
         var clock = new TestClock();
         using var server = new Handler();
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", ["browse:resource-result", "browse:resource-failed"], httpClient: client, timeProvider: clock);
+        using var transport = new HttpTransport("http://unit.test", "token", ["browse:resource-result", "browse:resource-failed"], new TransportTiming(), httpClient: client, timeProvider: clock);
         await OpenAsync(transport);
         var waiting = transport.RequestAsync("browse:resource-requested", JsonSerializer.SerializeToElement(new { resourceId = "r1" }), 1000);
         await server.Emits.Reader.ReadAsync();
@@ -436,11 +436,11 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var client = new HttpClient(server);
-        var transport = new HttpTransport("http://unit.test", "token", ["browse:resource-result", "browse:resource-failed"], httpClient: client);
+        var transport = new HttpTransport("http://unit.test", "token", ["browse:resource-result", "browse:resource-failed"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         await using var frames = transport.Frames("browse:resource-result").GetAsyncEnumerator();
         var next = frames.MoveNextAsync().AsTask();
-        var waiting = transport.RequestAsync("browse:resource-requested", JsonSerializer.SerializeToElement(new { resourceId = "r1" }));
+        var waiting = transport.RequestAsync("browse:resource-requested", JsonSerializer.SerializeToElement(new { resourceId = "r1" }), new ClientTiming().BusRequestTimeoutMs);
         await server.Emits.Reader.ReadAsync();
         transport.Dispose();
         transport.Dispose();
@@ -455,7 +455,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], httpClient: client);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         using var cancellation = new CancellationTokenSource();
         await using var first = transport.Frames("beckon:focus", cancellation.Token).GetAsyncEnumerator();
@@ -478,7 +478,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus", "beckon:sparkle"], httpClient: client);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus", "beckon:sparkle"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         await using var events = transport.Frames(new[] { "beckon:focus", "beckon:sparkle" }).GetAsyncEnumerator();
         var first = events.MoveNextAsync().AsTask();
@@ -498,7 +498,7 @@ public sealed partial class TransportTests
         var renewed = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
         CancellationToken refreshToken = default;
-        using var transport = new HttpTransport("http://unit.test", "old", ["beckon:focus"], httpClient: client,
+        using var transport = new HttpTransport("http://unit.test", "old", ["beckon:focus"], new TransportTiming(), httpClient: client,
             refresher: async (_, cancellation) =>
             {
                 Interlocked.Increment(ref calls);
@@ -584,7 +584,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler { Other = (_, _) => Task.FromResult(new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent("{\"error\":\"refused\"}") }) };
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], httpClient: client);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         await using var errors = transport.Errors().GetAsyncEnumerator();
         var next = errors.MoveNextAsync().AsTask();
@@ -616,7 +616,7 @@ public sealed partial class TransportTests
             return Task.FromResult(response);
         };
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", [], httpClient: client, timeProvider: clock);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: clock);
         var request = transport.GetCurrentUserAsync();
         if (retries)
         {
@@ -679,7 +679,7 @@ public sealed partial class TransportTests
             return Task.FromResult(response);
         };
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", [], httpClient: client, timeProvider: clock);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: clock);
         var request = transport.GetCurrentUserAsync();
         await clock.WaitForAsync(TimeSpan.FromSeconds(2));
         transport.Dispose();
@@ -710,7 +710,7 @@ public sealed partial class TransportTests
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
         };
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], httpClient: client);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         using var content = new HttpContentTransport(transport);
         var uploaded = await content.PutBinaryAsync(new PutBinaryRequest { Name = "A name", Format = "image/png", StorageUri = "file:///upload", File = payload, EntityTypes = ["Person"] });
@@ -744,7 +744,7 @@ public sealed partial class TransportTests
                 : new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
         };
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", [], httpClient: client, timeProvider: clock);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: clock);
         using var content = new HttpContentTransport(transport);
         var uploading = content.PutBinaryAsync(upload);
         await clock.WaitForAsync(RequestRetryPause);
@@ -770,7 +770,7 @@ public sealed partial class TransportTests
             return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
         };
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", [], httpClient: client, timeProvider: clock);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: clock);
         using var content = new HttpContentTransport(transport);
         var uploading = content.PutBinaryAsync(SampleUpload());
         await clock.WaitForAsync(RequestRetryPause);
@@ -794,7 +794,7 @@ public sealed partial class TransportTests
             return Task.FromResult(new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent("{\"error\":\"refused\"}") });
         };
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", [], httpClient: client, timeProvider: new TestClock());
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
         using var content = new HttpContentTransport(transport);
         var error = await Assert.ThrowsAsync<TransportError>(() => content.PutBinaryAsync(SampleUpload()).WaitAsync(TimeSpan.FromSeconds(10)));
         Assert.Equal(status, error.Status);
@@ -813,7 +813,7 @@ public sealed partial class TransportTests
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("{}") });
         };
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", [], httpClient: client, timeProvider: clock);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: clock);
         using var content = new HttpContentTransport(transport);
         using var cancellation = new CancellationTokenSource();
         var uploading = content.PutBinaryAsync(SampleUpload(), cancellation: cancellation.Token);
@@ -872,7 +872,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler { SubscribeStatus = token => token == "new" ? HttpStatusCode.OK : HttpStatusCode.Unauthorized };
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "old", ["beckon:focus"], httpClient: client);
+        using var transport = new HttpTransport("http://unit.test", "old", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await using var errors = transport.Errors().GetAsyncEnumerator();
         Assert.True(await errors.MoveNextAsync());
         Assert.Equal("unauthorized", errors.Current.Code);
@@ -935,7 +935,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], httpClient: client);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         await using var errors = transport.Errors().GetAsyncEnumerator();
         var failed = errors.MoveNextAsync().AsTask();
@@ -975,7 +975,7 @@ public sealed partial class TransportTests
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
         };
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], httpClient: client);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         Assert.Equal("healthy", (await transport.HealthCheckAsync()).Status);
         Assert.Equal("ready", (await transport.GetStatusAsync()).Status);
@@ -995,7 +995,7 @@ public sealed partial class TransportTests
         using var server = new Handler();
         server.Other = (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(status) });
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], httpClient: client);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         Assert.Null((await transport.GetStatusAsync()).AuthenticatedAs);
         status = "{\"status\":\"ready\",\"message\":\"ready\",\"features\":{\"semanticContent\":\"ready\",\"collaboration\":\"ready\"}}";
@@ -1010,7 +1010,7 @@ public sealed partial class TransportTests
         var sent = Channel.CreateUnbounded<string?>();
         using var server = new Handler();
         using var client = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "old", ["beckon:focus"],
+        using var transport = new HttpTransport("http://unit.test", "old", ["beckon:focus"], new TransportTiming(),
             refresher: (_, _) => Task.FromResult<string?>("renewed"), httpClient: client);
         // The session withdraws its token once the renewal has answered and before the refused request is sent again, as
         // one whose renewed token its gateway then refuses ends.

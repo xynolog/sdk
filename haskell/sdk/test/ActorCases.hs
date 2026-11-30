@@ -222,7 +222,7 @@ makeRig time config = do
   atomically (putTMVar inputCell input)
   Transport.setState input Transport.ConnectionStateConnecting
   Transport.setState input Transport.ConnectionStateOpen
-  client <- Client.newClient carrier content Nothing clock Settings.protocolClientTiming Nothing
+  client <- Client.newClient carrier content Nothing clock Settings.protocolClientTiming Settings.protocolTransportTiming Nothing
   pure (Rig client input sent replies tasks)
   where
     unexpected :: IO result

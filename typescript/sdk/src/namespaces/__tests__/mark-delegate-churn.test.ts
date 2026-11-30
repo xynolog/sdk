@@ -23,6 +23,8 @@ import {
   Refused,
   resourceId as makeResourceId,
   jobId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
 } from '@xynolog/core';
 import type { ResourceId } from '@xynolog/core';
 import { MarkNamespace } from '../mark';
@@ -72,7 +74,11 @@ describe('mark.delegate — no SSE churn', () => {
 
   it('does not subscribe to the resource scope (which would churn the SSE)', () => {
     const { transport, subscribeToResource } = makeFakeTransport();
-    const mark = new MarkNamespace(transport, bus);
+    const mark = new MarkNamespace(
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const sub = mark
       .delegate(rId, { motivation: 'linking', entityTypes: ['Person'] })
@@ -84,7 +90,11 @@ describe('mark.delegate — no SSE churn', () => {
 
   it('completes on a globally-delivered job:complete (no scoped subscription needed)', async () => {
     const { transport } = makeFakeTransport();
-    const mark = new MarkNamespace(transport, bus);
+    const mark = new MarkNamespace(
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const events: JobEvent[] = [];
     let completed = false;
@@ -127,7 +137,11 @@ describe('mark.delegate — frames that arrive before the job has its id', () =>
 
   it("are held, and this job's delivered in order once the reply to job:create has settled", async () => {
     const { transport } = makeFakeTransport();
-    const mark = new MarkNamespace(transport, bus);
+    const mark = new MarkNamespace(
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const kinds: string[] = [];
     let completed = false;
@@ -190,7 +204,11 @@ describe('job:complete delivered twice', () => {
 
   it('mark.delegate collapses a doubled job:complete into a single completion', async () => {
     const { transport } = makeFakeTransport();
-    const mark = new MarkNamespace(transport, bus);
+    const mark = new MarkNamespace(
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const completes: JobEvent[] = [];
     let completeCount = 0;
@@ -217,7 +235,12 @@ describe('job:complete delivered twice', () => {
 
   it('job.complete$ is a raw passthrough — each delivery is observed (consumers must key on jobId)', () => {
     const { transport } = makeFakeTransport();
-    const job = new JobNamespace(transport, bus);
+    const job = new JobNamespace(
+      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
 
     const seen: string[] = [];
     job.complete$.subscribe((e) =>

@@ -12,7 +12,9 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import xynolog.ClientTiming
 import xynolog.Recording
+import xynolog.TransportTiming
 import xynolog.XynologClient
 import xynolog.errors.SessionError
 import xynolog.errors.SignInError
@@ -137,8 +139,8 @@ internal class SessionWorld(kept: String? = null, renewals: List<Any?> = emptyLi
         val recording = Recording()
         val test = currentCoroutineContext()
         val scheduler = checkNotNull(test[TestCoroutineScheduler]) { "a session world's session is made under runTest" }
-        val client = XynologClient(recording, recording, recording, context = test.minusKey(Job), clock = scheduler.timeSource)
-        val session = XynologSession(TARGET, client, token, held, renew, asking, { told += it }, Random(0))
+        val client = XynologClient(recording, recording, recording, ClientTiming(), context = test.minusKey(Job), clock = scheduler.timeSource)
+        val session = XynologSession(TARGET, client, token, held, renew, asking, { told += it }, Random(0), TransportTiming())
         val said = session.errors()
         CoroutineScope(Dispatchers.Unconfined).launch { said.collect { if (it is SessionError) errors += it } }
         return session

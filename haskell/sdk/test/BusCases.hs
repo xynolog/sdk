@@ -24,6 +24,7 @@ import Xynolog.EventBus qualified as Local
 import Xynolog.Internal.Running qualified as Running
 import Xynolog.StateValue qualified as State
 import Xynolog.Timing qualified as Timing
+import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Transport.Facts (traceField, userField)
 import Xynolog.Types
@@ -101,7 +102,7 @@ requestFailures command browse failureRows = do
           clock <- newTVarIO 0
           waits <- newTQueueIO
           options <- requestOptions clock waits
-          outcome <- try (Bus.request (Bus.newBus options transport) operation command Timing.busRequestTimeoutMs) :: IO (Either BusRequestError EmptyBusPayload)
+          outcome <- try (Bus.request (Bus.newBus options Settings.protocolClientTiming transport) operation command Nothing) :: IO (Either BusRequestError EmptyBusPayload)
           case outcome of
             Left problem ->
               require
@@ -126,7 +127,7 @@ requestFailures command browse failureRows = do
           waits <- newTQueueIO
           options <- requestOptions clock waits
           Transport.errors transport $ \observations -> do
-            outcome <- try (Bus.request (Bus.newBus options transport) operation command Timing.busRequestTimeoutMs) :: IO (Either TransportError EmptyBusPayload)
+            outcome <- try (Bus.request (Bus.newBus options Settings.protocolClientTiming transport) operation command Nothing) :: IO (Either TransportError EmptyBusPayload)
             case outcome of
               Left problem ->
                 require
@@ -155,7 +156,7 @@ requestFailures command browse failureRows = do
     waits <- newTQueueIO
     options <- requestOptions clock waits
     Transport.errors transport $ \observations -> do
-      outcome <- try (Bus.request (Bus.newBus options transport) BrowseResourceRequestedOperation browse Timing.busRequestTimeoutMs) :: IO (Either TransportError BrowseResourceResult)
+      outcome <- try (Bus.request (Bus.newBus options Settings.protocolClientTiming transport) BrowseResourceRequestedOperation browse Nothing) :: IO (Either TransportError BrowseResourceResult)
       case outcome of
         Left problem -> require "malformed result did not name its missing member" (transportErrorCode problem == Code.TransportError && Text.isInfixOf "it has no `response`" (transportErrorMessage problem))
         Right _ -> ioError (userError "malformed result was accepted")
@@ -174,7 +175,7 @@ requestFailures command browse failureRows = do
       clock <- newTVarIO 0
       waits <- newTQueueIO
       options <- requestOptions clock waits
-      outcome <- try (Bus.request (Bus.newBus options transport) operation command Timing.busRequestTimeoutMs) :: IO (Either BusRequestError EmptyBusPayload)
+      outcome <- try (Bus.request (Bus.newBus options Settings.protocolClientTiming transport) operation command Nothing) :: IO (Either BusRequestError EmptyBusPayload)
       require "unsubscribed request waited or emitted" (fmap busRequestErrorCode (either Just (const Nothing) outcome) == Just Code.BusRequestUnsubscribed)
   rig (const (ioError (userError "invalid-correlation request emitted"))) (pure ()) $ \transport input -> do
     ready input
@@ -182,7 +183,7 @@ requestFailures command browse failureRows = do
     waits <- newTQueueIO
     options <- requestOptions clock waits
     let invalid = options {Bus.nextCorrelationId = pure ""}
-    outcome <- try (Bus.request (Bus.newBus invalid transport) operation command Timing.busRequestTimeoutMs) :: IO (Either TransportError EmptyBusPayload)
+    outcome <- try (Bus.request (Bus.newBus invalid Settings.protocolClientTiming transport) operation command Nothing) :: IO (Either TransportError EmptyBusPayload)
     require "invalid correlation was not refused" (fmap transportErrorCode (either Just (const Nothing) outcome) == Just Code.TransportError)
     (_, _, pending, _) <- atomically (Transport.subscriptions input)
     require "invalid correlation entered the retention snapshot" (null pending)
@@ -193,10 +194,10 @@ requestFailures command browse failureRows = do
     waits <- newTQueueIO
     options <- requestOptions clock waits
     let repeated = options {Bus.nextCorrelationId = pure "same-correlation"}
-        bus = Bus.newBus repeated transport
-    first <- async (Bus.request bus operation command Timing.busRequestTimeoutMs)
+        bus = Bus.newBus repeated Settings.protocolClientTiming transport
+    first <- async (Bus.request bus operation command Nothing)
     atomically (takeTMVar sent)
-    second <- try (Bus.request bus operation command Timing.busRequestTimeoutMs) :: IO (Either TransportError EmptyBusPayload)
+    second <- try (Bus.request bus operation command Nothing) :: IO (Either TransportError EmptyBusPayload)
     require "duplicate correlation replaced a live request" (fmap transportErrorCode (either Just (const Nothing) second) == Just Code.TransportConflict)
     (_, _, pending, _) <- atomically (Transport.subscriptions input)
     require "duplicate refusal forgot the first request" (pending == ["same-correlation"])
@@ -227,14 +228,14 @@ requests command = do
     local <- Local.newEventBus
     releaseOne <- Transport.bridgeInto transport local
     releaseTwo <- Transport.bridgeInto transport local
-    let bus = Bus.newBus options transport
+    let bus = Bus.newBus options Settings.protocolClientTiming {Settings.busRequestTimeoutMs = 4321} transport
     Local.events local resultName $ \observations -> do
       worker <- async $ do
-        value <- Bus.request bus operation command Timing.busRequestTimeoutMs
+        value <- Bus.request bus operation command Nothing
         Local.local local (Transport.Frame (BusFrame resultName Nothing (body (toJSON value)) Nothing) Nothing)
         pure value
       deadline <- atomically (readTQueue waits)
-      require "request deadline did not use the caller's time" (deadline == Timing.busRequestTimeoutMs * 1000000)
+      require "a request given no deadline did not wait its client's" (deadline == 4321 * 1000000)
       before <- atomically (tryReadTQueue emitted)
       require "request emitted before the stream opened" (before == Nothing)
       ready input
@@ -254,8 +255,8 @@ requests command = do
   sent <- newTVarIO (0 :: Int)
   rig (\_ -> atomically (modifyTVar' sent (+ 1)) >> pure Nothing) (pure ()) $ \transport input -> do
     busOptions <- requestOptions clock waits
-    let bus = Bus.newBus busOptions transport
-    worker <- async (Bus.request bus operation command Timing.busRequestTimeoutMs)
+    let bus = Bus.newBus busOptions Settings.protocolClientTiming transport
+    worker <- async (Bus.request bus operation command Nothing)
     _ <- atomically (readTQueue waits)
     cancel worker
     ready input
@@ -265,8 +266,8 @@ requests command = do
   atomically (writeTVar clock 0)
   rig (\_ -> atomically (modifyTVar' sent (+ 1)) >> pure Nothing) (pure ()) $ \transport input -> do
     busOptions <- requestOptions clock waits
-    let bus = Bus.newBus busOptions transport
-    worker <- async (try (Bus.request bus operation command Timing.busRequestTimeoutMs) :: IO (Either BusRequestError EmptyBusPayload))
+    let bus = Bus.newBus busOptions Settings.protocolClientTiming transport
+    worker <- async (try (Bus.request bus operation command Nothing) :: IO (Either BusRequestError EmptyBusPayload))
     deadline <- atomically (readTQueue waits)
     atomically (writeTVar clock deadline)
     outcome <- wait worker
@@ -279,10 +280,11 @@ requests command = do
   rig (\frame -> atomically (writeTQueue emitted frame) >> pure Nothing) (pure ()) $ \transport input -> do
     ready input
     busOptions <- requestOptions clock waits
-    let bus = Bus.newBus busOptions transport
-    worker <- async (try (Bus.request bus operation command Timing.busRequestTimeoutMs) :: IO (Either BusRequestError EmptyBusPayload))
+    let bus = Bus.newBus busOptions Settings.protocolClientTiming transport
+    worker <- async (try (Bus.request bus operation command (Just 250)) :: IO (Either BusRequestError EmptyBusPayload))
     _ <- atomically (readTQueue emitted)
     deadline <- atomically (readTQueue waits)
+    require "a request's own deadline did not replace its client's" (deadline == 250 * 1000000)
     atomically (writeTVar clock (deadline - 1))
     (_, _, pending, _) <- atomically (Transport.subscriptions input)
     require "request released tracking before its deadline" (pending == ["request-1"])
@@ -298,7 +300,7 @@ requests command = do
   rig (\_ -> (atomically (putTMVar entered ()) >> atomically retry) `finally` atomically (putTMVar released ())) (pure ()) $ \transport input -> do
     ready input
     busOptions <- requestOptions clock waits
-    worker <- async (try (Bus.request (Bus.newBus busOptions transport) operation command Timing.busRequestTimeoutMs) :: IO (Either BusRequestError EmptyBusPayload))
+    worker <- async (try (Bus.request (Bus.newBus busOptions Settings.protocolClientTiming transport) operation command Nothing) :: IO (Either BusRequestError EmptyBusPayload))
     atomically (takeTMVar entered)
     Transport.dispose transport
     outcome <- wait worker
@@ -319,7 +321,7 @@ scopesAndFrames event = rig (const (pure Nothing)) (pure ()) $ \transport input 
       payload = traced carrier
       refusedTrace = traced (carrier {traceCarrierTracestate = Just ""})
       frame scope value = BusFrame (channelName MarkAdded) Nothing (body value) (Just scope)
-      bus = Bus.newBus options transport
+      bus = Bus.newBus options Settings.protocolClientTiming transport
   one <- Transport.subscribeToResource transport resource
   two <- Transport.subscribeToResource transport resource
   different <- Transport.subscribeToResource transport other
@@ -469,7 +471,7 @@ contextCases command = do
       clock <- newTVarIO 0
       waits <- newTQueueIO
       options <- requestOptions clock waits
-      _ <- Bus.request (Bus.newBus options transport) FrameAddEntityTypeOperation command Timing.busRequestTimeoutMs
+      _ <- Bus.request (Bus.newBus options Settings.protocolClientTiming transport) FrameAddEntityTypeOperation command Nothing
       heard <- newEmptyTMVarIO
       release <- Transport.on transport (channelName BeckonFocus) (\_ -> inherited >> atomically (putTMVar heard ()))
       Transport.receive input (BusFrame (channelName BeckonFocus) Nothing (BusFramePayload KM.empty) Nothing)

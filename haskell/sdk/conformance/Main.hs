@@ -164,7 +164,7 @@ request driver args = do
   name <- need args "operation"
   payload <- need args "payload"
   timeoutMs <- need args "timeoutMs"
-  let bus = Bus.newBus (Bus.BusOptions now waitUntil (UUID.toText <$> UUID.nextRandom)) (Http.transport http)
+  let bus = Bus.newBus (Bus.BusOptions now waitUntil (UUID.toText <$> UUID.nextRandom)) Timing.protocolClientTiming (Http.transport http)
       find [] = throwIO (Misuse ("Unknown bus operation " ++ Text.unpack name))
       find (SomeOperation operation : rest) =
         let (asked, answered, _) = operationChannels operation
@@ -172,7 +172,7 @@ request driver args = do
               then find rest
               else do
                 input <- either (throwIO . Misuse) pure (decodePayload asked payload)
-                response <- encodePayload answered <$> Bus.request bus operation input timeoutMs
+                response <- encodePayload answered <$> Bus.request bus operation input (Just timeoutMs)
                 case response of
                   Object fields -> pure (object (maybe [] (\value -> ["response" .= value]) (KM.lookup "response" fields)))
                   _ -> throwIO (Misuse "Operation answered without an object")
@@ -330,7 +330,7 @@ workerPerform driver identifier operation args = case operation of
     options <- decode (Object (KM.union args waits))
     http <- opened driver
     let clock = Bus.BusOptions now waitUntil (UUID.toText <$> UUID.nextRandom)
-    worker <- Worker.newClaims (Http.transport http) clock options
+    worker <- Worker.newClaims (Http.transport http) clock Timing.protocolClientTiming options
     atomically (writeTVar (claims driver) (Just worker))
     reporter driver $ \ready -> Worker.refused worker $ \events ->
       ready

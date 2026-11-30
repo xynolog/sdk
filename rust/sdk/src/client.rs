@@ -61,7 +61,7 @@ pub(crate) struct Owner {
 }
 
 /// What a client is built with, beyond what it speaks through.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct ClientOptions {
     pub timing: ClientTiming,
     /// Absent, the client's caches live as long as it does, until it is
@@ -82,14 +82,13 @@ pub(crate) struct Links {
 }
 
 impl Links {
-    /// A request of the operation `R`, within the client's deadline.
+    /// A request of the operation `R`, within the wire's deadline, which is
+    /// the client's.
     pub async fn request<R: Request>(
         &self,
         payload: &R::Payload,
     ) -> Result<<R::Result as Channel>::Payload, XynologError> {
-        self.wire
-            .request::<R>(payload, self.timing.bus_request_timeout)
-            .await
+        self.wire.request::<R>(payload, None).await
     }
 
     /// A drive at the other participants: one frame over the wire, and how
@@ -169,7 +168,7 @@ impl XynologClient {
     ) -> XynologClient {
         let own = EventBus::new();
         transport.bridge_into(Arc::new(own.clone()));
-        let wire = Bus::new(transport.clone());
+        let wire = Bus::new(transport.clone(), options.timing);
         let links = Links {
             transport: transport.clone(),
             wire: wire.clone(),

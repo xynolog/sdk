@@ -14,17 +14,28 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { httpDiscovery, subscribeDiscovery } from '@xynolog/sdk';
-import type { DiscoveryState, DiscoveryTransport } from '@xynolog/sdk';
+import type {
+  DiscoveryState,
+  DiscoveryTransport,
+  TransportTiming,
+} from '@xynolog/sdk';
 import type { DiscoveredKB } from '@xynolog/core';
 
-export interface KBDiscoveryOptions {
+export type KBDiscoveryOptions = {
   /** Pause entirely (e.g. the KB panel is closed). Default true. */
   enabled?: boolean;
   /** Poll interval, forwarded to the sdk subscription (sdk default applies when omitted). */
   intervalMs?: number;
-  /** Transport override (tests, non-default URL). Default: same-origin `httpDiscovery()`. */
-  transport?: DiscoveryTransport;
-}
+} & (
+  | {
+      /** What the document is read with (tests, non-default URL). */
+      transport: DiscoveryTransport;
+    }
+  | {
+      /** The timing of the same-origin `httpDiscovery` the document is read with: one record for the hook's life, as a new one starts a new transport. */
+      timing: TransportTiming;
+    }
+);
 
 export interface KBDiscoveryResult {
   /**
@@ -37,18 +48,17 @@ export interface KBDiscoveryResult {
   kbs: DiscoveredKB[];
 }
 
-export function useKBDiscovery(
-  options?: KBDiscoveryOptions,
-): KBDiscoveryResult {
-  const enabled = options?.enabled ?? true;
-  const intervalMs = options?.intervalMs;
-  const externalTransport = options?.transport;
+export function useKBDiscovery(options: KBDiscoveryOptions): KBDiscoveryResult {
+  const enabled = options.enabled ?? true;
+  const intervalMs = options.intervalMs;
+  const source = 'transport' in options ? options.transport : options.timing;
 
-  // One transport per hook life (or per override change): httpDiscovery holds
-  // the last good ETag, which must survive pause/resume to 304 on resume.
+  // One transport per hook life (or per transport or timing change):
+  // httpDiscovery holds the last good ETag, which must survive pause/resume
+  // to 304 on resume.
   const transport = useMemo(
-    () => externalTransport ?? httpDiscovery(),
-    [externalTransport],
+    () => ('read' in source ? source : httpDiscovery(source)),
+    [source],
   );
 
   const [visible, setVisible] = useState(

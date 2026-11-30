@@ -15,7 +15,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { FrameNamespace } from '../frame';
-import { EventBus } from '@xynolog/core';
+import { EventBus, DEFAULT_CLIENT_TIMING, Bus } from '@xynolog/core';
 import type { EventMap, ITransport, TagSchema } from '@xynolog/core';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
 
@@ -86,7 +86,7 @@ describe('FrameNamespace', () => {
   beforeEach(() => {
     const mock = createMockTransport();
     emitSpy = mock.emitSpy;
-    frame = new FrameNamespace(mock.transport);
+    frame = new FrameNamespace(new Bus(mock.transport, DEFAULT_CLIENT_TIMING));
   });
 
   it('addEntityType() emits frame:add-entity-type with the tag (+ a correlationId) and resolves on the ok reply', async () => {
@@ -129,7 +129,9 @@ describe('FrameNamespace', () => {
 
   it('REJECTS when the gateway replies *-add-failed — a remote add-failure is not silently dropped', async () => {
     const { transport } = createMockTransport({ fail: true });
-    const failing = new FrameNamespace(transport);
+    const failing = new FrameNamespace(
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+    );
     await expect(failing.addEntityType('Person')).rejects.toThrow(
       /gateway add failed/,
     );

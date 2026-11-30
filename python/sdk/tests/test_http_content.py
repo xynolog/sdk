@@ -223,7 +223,7 @@ def test_a_transport_closed_under_an_upload_and_a_read_ends_each_as_a_request_th
         async with GatewayServer() as gateway:
             gateway.scripted[("POST", "/resources")] = [Answer(hold=True)]
             gateway.scripted[("GET", "/api/health")] = [Answer(hold=True)]
-            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",))
+            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=TransportTiming())
             async with transport:
                 upload = transport.content.put_binary(PutBinaryRequest(name="n", file=b"abc", format="text/plain", storage_uri="file://n"))
 
@@ -255,7 +255,9 @@ def test_a_transport_over_its_caller_s_client_closed_under_an_upload_a_read_and_
             gateway.scripted[("POST", "/resources")] = [Answer(hold=True)]
             gateway.scripted[("GET", "/api/health")] = [Answer(hold=True)]
             gateway.stored[RESOURCE] = ("application/octet-stream", EVERY_BYTE)
-            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), http=http)
+            transport = HttpTransport(
+                gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), http=http, timing=TransportTiming()
+            )
             async with transport:
                 upload = transport.content.put_binary(PutBinaryRequest(name="n", file=b"abc", format="text/plain", storage_uri="file://n"))
 

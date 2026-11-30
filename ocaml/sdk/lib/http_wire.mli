@@ -20,7 +20,7 @@ val request_code : request_code -> string
 exception Failed of failure
 
 val make :
-  ?timing:Client_timing.transport ->
+  timing:Client_timing.transport ->
   ?telemetry:Telemetry.t ->
   clock:Clock.t ->
   session:Session.t ->

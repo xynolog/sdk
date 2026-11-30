@@ -100,6 +100,51 @@ let discovery () =
     = Records.Discovery_read.Absent
         { reason = Enums.Discovery_absent_reason.Not_found; diagnostic = None })
 
+(* A launcher's document the fetch does not serve within the caller's request
+   timeout is unreadable, and the read after it asks with no tag. *)
+let unanswered_discovery () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let mono = Eio_mock.Clock.Mono.make () in
+  let clock =
+    Clock.make ~monotonic:mono ~wall:(Eio_mock.Clock.make ())
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let timing =
+    {
+      Client_timing.transport_defaults with
+      Client_timing.http_request_timeout_ms = 1234;
+    }
+  in
+  let tags = ref [] in
+  let read =
+    D.http_discovery ~clock ~timing (fun ~etag ->
+        tags := etag :: !tags;
+        match etag with
+        | None -> (200, Some "first", {|{"version":1,"kbs":[]}|})
+        | Some _ -> Fiber.await_cancel ())
+  in
+  ignore (read ());
+  let at milliseconds =
+    Mtime.of_uint64_ns (Int64.of_int (milliseconds * 1_000_000))
+  in
+  let unread = Fiber.fork_promise ~sw read in
+  Eio_mock.Clock.Mono.set_time mono (at 1233);
+  Fiber.yield ();
+  Alcotest.(check bool)
+    "unread before the caller's timeout" false
+    (Promise.is_resolved unread);
+  Eio_mock.Clock.Mono.set_time mono (at 1234);
+  assert (
+    Promise.await_exn unread
+    = Records.Discovery_read.Absent
+        { reason = Enums.Discovery_absent_reason.Unreadable; diagnostic = None });
+  ignore (read ());
+  Alcotest.(check (list (option string)))
+    "tags asked with"
+    [ None; Some "first"; None ]
+    (List.rev !tags)
+
 (* Discovery and deviceGrant rows from client/clock-cases.json. *)
 let controlled () =
   (* A timing of client/timing.json, by its name, or by its name and the
@@ -152,7 +197,8 @@ let controlled () =
           ()
       | Clock_cases.Save_debounce ->
           let cache =
-            State_units.Cache.make ~sw ~clock
+            State_units.Cache.make ~timing:Client_timing.client_defaults ~sw
+              ~clock
               ~load:(fun _ -> assert false)
               ~save:(fun _ -> incr count)
               ()
@@ -177,7 +223,7 @@ let controlled () =
             ^ ".signature"
           in
           ignore
-            (Session.start ~sw ~clock
+            (Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
                ~initial_token:(Some (token ()))
                ~renew:(fun ~holding:_ ->
                  incr count;
@@ -189,7 +235,8 @@ let controlled () =
         -> (
           let clock = Clock.with_jitter clock (fun () -> 0.) in
           let session =
-            Session.start ~sw ~clock ~initial_token:(Some "token")
+            Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+              ~initial_token:(Some "token")
               ~renew:(fun ~holding:_ -> Session.Refused)
               ()
           in
@@ -217,7 +264,9 @@ let controlled () =
             | _ -> (200, [], source)
           in
           let client =
-            Client.connect ~sw ~clock ~session ~client_id:"clock-test"
+            Client.connect ~client_timing:Client_timing.client_defaults
+              ~transport_timing:Client_timing.transport_defaults ~sw ~clock
+              ~session ~client_id:"clock-test"
               ~key:(fun () -> "clock-key")
               ~call ~global:[] ~on_event:ignore ()
           in
@@ -266,7 +315,8 @@ let controlled () =
         | Clock_cases.Job_follower | Clock_cases.Job_poll
         | Clock_cases.Job_poll_timeout ) as subject -> (
           let session =
-            Session.start ~sw ~clock ~initial_token:(Some "token")
+            Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+              ~initial_token:(Some "token")
               ~renew:(fun ~holding:_ -> Session.Refused)
               ()
           in
@@ -316,7 +366,9 @@ let controlled () =
           in
           let serial = ref 0 in
           let client =
-            Client.connect ~sw ~clock ~session ~client_id:"clock-test"
+            Client.connect ~client_timing:Client_timing.client_defaults
+              ~transport_timing:Client_timing.transport_defaults ~sw ~clock
+              ~session ~client_id:"clock-test"
               ~key:(fun () ->
                 incr serial;
                 "clock-" ^ string_of_int !serial)
@@ -398,7 +450,8 @@ let controlled () =
           let count_attempts = subject = Clock_cases.Refused_bus_request in
           let clock = Clock.with_jitter clock (fun () -> 0.) in
           let session =
-            Session.start ~sw ~clock ~initial_token:(Some "token")
+            Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+              ~initial_token:(Some "token")
               ~renew:(fun ~holding:_ -> Session.Refused)
               ()
           in
@@ -417,7 +470,9 @@ let controlled () =
             else fallback ~sw ~meth ~path ~headers ~body ~progress
           in
           let client =
-            Client.connect ~sw ~clock ~session ~client_id:"clock-test"
+            Client.connect ~client_timing:Client_timing.client_defaults
+              ~transport_timing:Client_timing.transport_defaults ~sw ~clock
+              ~session ~client_id:"clock-test"
               ~key:(fun () -> "clock-request")
               ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
           in
@@ -444,7 +499,8 @@ let controlled () =
           let emit = subject = Clock_cases.Unanswered_emit in
           let clock = Clock.with_jitter clock (fun () -> 0.) in
           let session =
-            Session.start ~sw ~clock ~initial_token:(Some "token")
+            Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+              ~initial_token:(Some "token")
               ~renew:(fun ~holding:_ -> Session.Refused)
               ()
           in
@@ -457,7 +513,8 @@ let controlled () =
             Promise.await never
           in
           let http =
-            Http_wire.make ~clock ~session
+            Http_wire.make ~timing:Client_timing.transport_defaults ~clock
+              ~session
               ~key:(fun () -> "clock-test")
               ~on_error:ignore ~call ()
           in
@@ -480,7 +537,8 @@ let controlled () =
           let endpoint = "https://issuer.example/token" in
           let issuer =
             Result.get_ok
-              (OAuth.discover ~issuer:"https://issuer.example" (fun _ ->
+              (OAuth.discover ~clock ~timing:Client_timing.transport_defaults
+                 ~issuer:"https://issuer.example" (fun _ ->
                    ( 200,
                      {|{"issuer":"https://issuer.example","authorization_endpoint":"https://issuer.example/auth","token_endpoint":"https://issuer.example/token","device_authorization_endpoint":"https://issuer.example/device"}|}
                    )))
@@ -500,7 +558,8 @@ let controlled () =
           in
           let device =
             Result.get_ok
-              (OAuth.begin_device
+              (OAuth.begin_device ~clock
+                 ~timing:Client_timing.transport_defaults
                  (fun _ -> (200, Yojson.Safe.to_string (`Assoc fields)))
                  issuer)
           in
@@ -508,6 +567,7 @@ let controlled () =
           Fiber.fork_daemon ~sw (fun () ->
               ignore
                 (OAuth.await_device ~clock
+                   ~timing:Client_timing.transport_defaults
                    (fun (request : OAuth.request) ->
                      assert (request.url = endpoint);
                      let code =
@@ -527,7 +587,8 @@ let controlled () =
           let endpoint = "https://issuer.example/token" in
           let issuer =
             Result.get_ok
-              (OAuth.discover ~issuer:"https://issuer.example" (fun _ ->
+              (OAuth.discover ~clock ~timing:Client_timing.transport_defaults
+                 ~issuer:"https://issuer.example" (fun _ ->
                    ( 200,
                      {|{"issuer":"https://issuer.example","authorization_endpoint":"https://issuer.example/auth","token_endpoint":"https://issuer.example/token"}|}
                    )))
@@ -554,7 +615,8 @@ let controlled () =
           in
           Fiber.fork_daemon ~sw (fun () ->
               (match
-                 Agent.sign_in ~sw ~clock ~issuer ~http ~client_id:"smelter"
+                 Agent.sign_in ~timing:Client_timing.transport_defaults ~sw
+                   ~clock ~issuer ~http ~client_id:"smelter"
                    ~proof:(Agent.Secret "a-client-secret")
                    ~key:(fun () -> "agent-key")
                    ~call ()
@@ -615,6 +677,7 @@ let sign_in () =
       {
         storage;
         clock;
+        transport_timing = Client_timing.transport_defaults;
         fresh_id =
           (fun () ->
             incr serial;
@@ -704,6 +767,7 @@ let redirect () =
     {
       storage;
       clock;
+      transport_timing = Client_timing.transport_defaults;
       fresh_id = (fun () -> "kb-redirect");
       factory = (fun _ -> assert false);
     }
@@ -851,6 +915,7 @@ let open_resource_census () =
             ~monotonic:(Eio_mock.Clock.Mono.make ())
             ~wall:(Eio_mock.Clock.make ())
             ~jitter:(Random.State.make [| 1 |]);
+        transport_timing = Client_timing.transport_defaults;
         fresh_id = (fun () -> "kb-1");
         factory = (fun _ -> assert false);
       }
@@ -902,6 +967,7 @@ let session_unit startup () =
       {
         storage;
         clock;
+        transport_timing = Client_timing.transport_defaults;
         fresh_id = (fun () -> "kb");
         factory = (fun _ -> assert false);
       }
@@ -972,7 +1038,9 @@ let session_unit startup () =
     | _ -> assert false
   in
   let client =
-    Client.connect ~sw ~clock ~session:credentials ~client_id:"test"
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock
+      ~session:credentials ~client_id:"test"
       ~key:(fun () -> "test")
       ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
@@ -1026,13 +1094,16 @@ let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms answer =
   in
   transport := Some testing;
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some "token")
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
       ~renew:(fun ~holding:_ -> Session.Refused)
       ()
   in
   let serial = ref 0 in
   let client =
-    Client.connect ~sw ~clock ~session ~client_id:"claims"
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"claims"
       ~key:(fun () ->
         incr serial;
         "claims-" ^ string_of_int !serial)
@@ -1100,12 +1171,15 @@ let query_refused () =
             `Assoc [ ("message", text "absent"); ("code", text "not-found") ] ))
   in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some "token")
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
       ~renew:(fun ~holding:_ -> Session.Refused)
       ()
   in
   let client =
-    Client.connect ~sw ~clock ~session ~client_id:"query"
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"query"
       ~key:(fun () -> "query-1")
       ~call:(Testing.call testing)
       ~global:
@@ -1459,7 +1533,13 @@ let errors_browser ~clock factory =
   in
   R.save_knowledge_bases storage [ errors_kb ];
   R.new_xynolog_browser
-    { storage; clock; fresh_id = (fun () -> "kb-fresh"); factory }
+    {
+      storage;
+      clock;
+      transport_timing = Client_timing.transport_defaults;
+      fresh_id = (fun () -> "kb-fresh");
+      factory;
+    }
 
 (* The knowledge base's session over the testing transport: the gateway names
    one person, and each renewal records the token it is handed. Its client
@@ -1471,7 +1551,8 @@ let scripted_session ~sw ~clock ~handed ?persister
         None)
   in
   let credentials =
-    Session.start ~sw ~clock ~initial_token:(Some "token")
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
       ~renew:(fun ~holding ->
         handed := !handed @ [ holding ];
         Session.Refused)
@@ -1490,7 +1571,9 @@ let scripted_session ~sw ~clock ~handed ?persister
     | _ -> Alcotest.fail ("fetches an unexpected path " ^ path)
   in
   let client =
-    Client.connect ~sw ~clock ~session:credentials ~client_id:"kb-a"
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock
+      ~session:credentials ~client_id:"kb-a"
       ~key:(fun () -> "key")
       ~call:(Testing.call ~content transport)
       ?persister ~global:Bus_registry.bridged_channels ~on_event:ignore ()
@@ -1690,12 +1773,15 @@ let client_errors_kept () =
     | _ -> Alcotest.fail ("fetches an unexpected path " ^ path)
   in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some "token")
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
       ~renew:(fun ~holding:_ -> Session.Refused)
       ()
   in
   let client =
-    Client.connect ~sw ~clock ~session ~client_id:"client-a"
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"client-a"
       ~key:(fun () -> "key")
       ~call:(Testing.call ~content transport)
       ~global:Bus_registry.bridged_channels ~on_event:ignore ()
@@ -1845,6 +1931,8 @@ let () =
       ( "discovery",
         [
           Alcotest.test_case "document and diff" `Quick discovery;
+          Alcotest.test_case "a fetch unanswered within the request timeout"
+            `Quick unanswered_discovery;
           Alcotest.test_case "shared clock" `Quick controlled;
         ] );
       ( "queries",

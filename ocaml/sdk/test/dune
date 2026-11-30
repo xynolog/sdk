@@ -19,6 +19,14 @@
  (libraries protocol_cases xynolog yojson alcotest))
 
 (test
+ (name timing_census)
+ (modules timing_census)
+ (libraries alcotest)
+ (deps
+  (glob_files ../lib/*.ml)
+  (glob_files ../lib/*.mli)))
+
+(test
  (name enums_cases)
  (modules enums_cases)
  (libraries xynolog alcotest))
@@ -51,6 +59,7 @@
   xynolog
   eio.mock
   ptime
+  mtime
   uri
   base64
   yojson

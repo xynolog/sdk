@@ -68,7 +68,7 @@ private func statedFault(_ row: [String: JSONValue]) throws -> Fault {
       ["response": .object(["resource": resource, "lastSequence": .number(1)])]
     }
     do {
-      _ = try await Bus(probe).request(
+      _ = try await Bus(probe, timing: ClientTiming()).request(
         Operations.browseResourceRequested,
         BrowseResourceRequest(resourceId: ResourceId("res-refused")))
       Issue.record("\(try required(row, "why").text): the reply was read")

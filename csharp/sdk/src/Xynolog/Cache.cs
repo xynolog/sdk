@@ -19,10 +19,11 @@ public sealed class Cache<TKey, T> : IStateUnit, IRefreshedCache where TKey : no
     /// <summary>Makes an empty cache that fetches a key's value with <paramref name="fetch"/> when it is first observed or
     /// is invalidated.</summary>
     /// <param name="fetch">Fetches a key's current value.</param>
-    /// <param name="timeProvider">The clock that times the Protocol's invalidation window; the system's when null.</param>
-    public Cache(Func<TKey, CancellationToken, Task<T>> fetch, TimeProvider? timeProvider = null)
+    /// <param name="timing">The client timing whose invalidationWindowMs folds a key's invalidations together.</param>
+    /// <param name="timeProvider">The clock that times the invalidation window; the system's when null.</param>
+    public Cache(Func<TKey, CancellationToken, Task<T>> fetch, ClientTiming timing, TimeProvider? timeProvider = null)
         : this(fetch, null, timeProvider ?? TimeProvider.System,
-            TimeSpan.FromMilliseconds(Timings.InvalidationWindowMs))
+            TimeSpan.FromMilliseconds(timing.InvalidationWindowMs))
     { }
 
     internal Cache(Func<TKey, CancellationToken, Task<T>> fetch, Func<TKey, IDisposable?>? hold, TimeProvider clock, TimeSpan window, Action? changed = null)

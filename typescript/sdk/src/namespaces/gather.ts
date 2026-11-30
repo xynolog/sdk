@@ -1,4 +1,5 @@
 import type {
+  Bus,
   AnnotationId,
   CacheQuery,
   CacheValues,
@@ -10,7 +11,6 @@ import type {
 } from '@xynolog/core';
 import type { GatherResourceOptions, ITransport } from '@xynolog/core';
 import { CacheObservable, StreamObservable } from '../awaitable';
-import { Bus, DEFAULT_CLIENT_TIMING } from '@xynolog/core';
 import { createCache, type Cache } from '../cache';
 import { CacheRefresher, ScopedSources } from '../cache-refresh';
 import {
@@ -43,21 +43,14 @@ export class GatherNamespace implements IGatherNamespace {
   private readonly scoped: ScopedSources;
   private readonly refresher: CacheRefresher<GatherQuery>;
 
-  private readonly wire: Bus;
-
   constructor(
     private readonly transport: ITransport,
+    private readonly wire: Bus,
     private readonly bus: EventBus,
-    options?: {
-      /** What of the client's timing differs from `DEFAULT_CLIENT_TIMING`. */
-      timing?: Partial<ClientTiming>;
-    },
+    /** The client's timing: how long its invalidations fold together. */
+    timing: ClientTiming,
   ) {
-    this.wire = new Bus(transport);
-    const { busRequestTimeoutMs, invalidationWindowMs } = {
-      ...DEFAULT_CLIENT_TIMING,
-      ...options?.timing,
-    };
+    const { invalidationWindowMs } = timing;
     this.scoped = new ScopedSources(this.transport);
 
     this.referencedByCache = createCache<
@@ -67,7 +60,6 @@ export class GatherNamespace implements IGatherNamespace {
       const { response: result } = await this.wire.request(
         'gather:referenced-by-requested',
         { resourceId },
-        busRequestTimeoutMs,
       );
       return result.referencedBy;
     });
