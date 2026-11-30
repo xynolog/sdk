@@ -55,8 +55,8 @@ message YieldCloneCreateOperation = Types.commandErrorMessage
 message YieldCloneResourceRequestedOperation = Types.commandErrorMessage
 message YieldCloneTokenRequestedOperation = Types.commandErrorMessage
 
--- | The bus request code of an operation's failure: the one its code is read as, and for no code the
--- unrecognized failure's.
+-- | The bus request code of an operation\'s failure: the one its code is read as, and for no code the
+-- unrecognized failure\'s.
 code :: Operation input output failure -> failure -> BusRequestCode
 code BindUpdateBodyOperation = fromCommandErrorCode . Types.commandErrorCode
 code BrowseResourceRequestedOperation = fromCommandErrorCode . Types.commandErrorCode

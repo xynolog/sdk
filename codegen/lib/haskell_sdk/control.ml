@@ -84,9 +84,9 @@ let module_ ~banner (t : C.t) =
               H.record
                 ~about:
                   [
-                    "A method of the control API: a request whose params are a \
-                     @params@,\
-                    \ answered with a @result@.";
+                    "A method of the control API: a request whose params are \
+                     its type variable params, answered with its type variable \
+                     result.";
                   ]
                 ~params:[ "params"; "result" ] ~deriving:[ "Eq"; "Show" ]
                 ~constructor:"ControlMethod" "ControlMethod"
@@ -98,8 +98,8 @@ let module_ ~banner (t : C.t) =
               H.record
                 ~about:
                   [
-                    "A notification of the control API, whose params are a \
-                     @params@.";
+                    "A notification of the control API, whose params are its \
+                     type variable params.";
                   ]
                 ~params:[ "params" ] ~deriving:[ "Eq"; "Show" ]
                 ~constructor:"ControlNotification" "ControlNotification"

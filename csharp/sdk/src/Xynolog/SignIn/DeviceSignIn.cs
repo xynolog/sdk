@@ -87,7 +87,7 @@ public sealed partial class Issuer
                 var issued = Issued(polled, null);
                 await kept.KeepAsync(new StoredSession
                 {
-                    Access = issued.Access,
+                    Access = new AccessToken(issued.Access),
                     Refresh = issued.Refresh,
                     ClientId = SignInPolicy.ScriptClientId,
                     TokenEndpoint = issuer.Token,

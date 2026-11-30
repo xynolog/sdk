@@ -316,7 +316,7 @@ public sealed class ClockCasesTests
         }
         var kept = new MemorySignIn(new StoredSession
         {
-            Access = Issued(),
+            Access = new AccessToken(Issued()),
             Refresh = "a-refresh-token",
             ClientId = SignInPolicy.ScriptClientId,
             TokenEndpoint = IssuerUrl + "/token",

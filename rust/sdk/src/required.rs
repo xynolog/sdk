@@ -200,9 +200,10 @@ pub(crate) fn schema(name: &str) -> &'static Shape {
     held(name).unwrap_or_else(|| panic!("{name} is no component schema of the spec"))
 }
 
-/// What the table states the schema `name` requires: none of a component
-/// that can be wrong in no way, which the table leaves out, nor of a type of
-/// the client's own, which is never read off the wire.
+/// What the table states the schema `name` requires: none of a table the SDK
+/// carries, which it reads from Protocol's own files and never off the wire,
+/// nor of a type of the client's own that is never JSON. A component that can
+/// be wrong in no way is in the table, as the empty shape.
 fn held(name: &str) -> Option<&'static Shape> {
     SCHEMAS
         .binary_search_by(|(named, _)| (*named).cmp(name))

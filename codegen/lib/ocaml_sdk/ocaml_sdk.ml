@@ -25,14 +25,14 @@ let files ~root (spec : Spec.t) =
         [ { Decode.file = "protocol/specs/src"; pointer = ""; message } ])
       (Table_records.all spec)
   in
-  let* enums = Enums.derive spec table in
-  let* selector = Selector.derive spec in
   let* typing =
     match Typing.of_spec spec ~tables:(Roots.service_tables spec) with
     | typing -> Ok typing
     | exception Definitions.Refused message ->
         Error [ { Decode.file = "protocol/specs/src"; pointer = ""; message } ]
   in
+  let* enums = Enums.derive spec typing table in
+  let* selector = Selector.derive spec in
   let* records = Records.derive spec typing table in
   let* held_job = Held_job_members.file spec records in
   let* codes =

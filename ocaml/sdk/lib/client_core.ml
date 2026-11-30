@@ -214,8 +214,8 @@ let close t =
 let await_closed t = Subscription.await_closed t.bus
 
 let ask t operation payload =
-  try Request_failure.of_reply (request t operation payload)
-  with Http_wire.Failed failure -> Error (Request_failure.of_http failure)
+  try Request_outcome.of_reply (request t operation payload)
+  with Http_wire.Failed failure -> Error (Request_outcome.of_http failure)
 
 let publish t ?correlation_id channel payload =
   if Subscription.state t.bus <> Enums.Connection_state.Closed then
@@ -251,7 +251,7 @@ let drive t ?scope channel payload =
     in
     Ok value
   with
-  | Http_wire.Failed failure -> Error (Request_failure.of_http failure)
+  | Http_wire.Failed failure -> Error (Request_outcome.of_http failure)
   | Yojson.Json_error _ -> Ok None
 
 type query = {
@@ -307,4 +307,4 @@ let on_channel t channel receive =
 
 let content run =
   try Ok (run ())
-  with Http_wire.Failed failure -> Error (Request_failure.of_http failure)
+  with Http_wire.Failed failure -> Error (Request_outcome.of_http failure)

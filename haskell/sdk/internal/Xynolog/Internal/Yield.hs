@@ -24,10 +24,10 @@ data YieldNamespace = YieldNamespace Bus.Bus LocalBus.EventBus Content.ContentTr
 newYield :: Bus.Bus -> LocalBus.EventBus -> Content.ContentTransport -> Delegation.Follower -> YieldNamespace
 newYield = YieldNamespace
 
-resource :: YieldNamespace -> ResourceUploadMetadata -> ByteSource -> IO (Running.Running Delegation.UploadEvent CreateResourceResponse)
+resource :: YieldNamespace -> ResourceUploadMetadata -> ByteSource -> IO (Running.Running UploadProgress CreateResourceResponse)
 resource (YieldNamespace _ _ content follower) metadata body = Running.newRunning $ \report -> Delegation.run follower (Content.putBinary content Nothing metadata body report)
 
-delegate :: YieldNamespace -> GenerationJobParams -> Maybe Scientific -> IO (Running.Running (Delegation.JobEvent YieldJobCompleteCommand) YieldJobCompleteCommand)
+delegate :: YieldNamespace -> GenerationJobParams -> Maybe Scientific -> IO (Running.Running (JobEvent YieldJobCompleteCommand) YieldJobCompleteCommand)
 delegate (YieldNamespace _ _ _ follower) params stall =
   Delegation.follow
     follower

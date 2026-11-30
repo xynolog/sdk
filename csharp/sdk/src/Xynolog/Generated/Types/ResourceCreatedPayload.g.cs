@@ -8,7 +8,7 @@ namespace Xynolog.Types;
 public sealed record ResourceCreatedPayload
 {
     [global::Xynolog.Serialization.Wire("name")] public required string Name { get; init; }
-    [global::Xynolog.Serialization.Wire("format")] public required string Format { get; init; }
+    [global::Xynolog.Serialization.Wire("format")] public required global::Xynolog.Types.ContentFormat Format { get; init; }
     [global::Xynolog.Serialization.Wire("contentChecksum")] public required string ContentChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("contentByteSize")] public long? ContentByteSize { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public global::System.Collections.Generic.IReadOnlyList<string>? EntityTypes { get; init; }

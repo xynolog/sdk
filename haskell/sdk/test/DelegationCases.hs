@@ -119,7 +119,7 @@ newRig samples clock = do
 withRig :: Map.Map Text Value -> (Rig -> IO result) -> IO result
 withRig samples action = Time.newTime >>= \clock -> bracket (newRig samples clock) (Client.dispose . client) action
 
-markRun :: Rig -> IO (Running.Running (Report.JobEvent MarkJobCompleteCommand) MarkJobCompleteCommand)
+markRun :: Rig -> IO (Running.Running (JobEvent MarkJobCompleteCommand) MarkJobCompleteCommand)
 markRun rig = fixture (fixtures rig) "MarkJobParams" >>= Mark.delegate (Client.mark (client rig)) (resourceId rig)
 
 nextRequest :: Rig -> Text -> IO BusFrame
@@ -184,7 +184,7 @@ bufferedCases samples = withRig samples $ \rig -> do
   creationAnswer rig asked
   wait consumer >>= require "report consumption lost its terminal result" . (== done)
   notices <- atomically (flushTQueue reports)
-  require "early frames were not released in order after creation" (case notices of [Report.Created _, Report.Progress _, Report.Complete value] -> value == done; _ -> False)
+  require "early frames were not released in order after creation" (case notices of [JobEventCreated _, JobEventProgress _, JobEventComplete value] -> value == done; _ -> False)
   twice <- try (Running.await operation) :: IO (Either Running.ConsumptionError MarkJobCompleteCommand)
   require "a delegated job could be created twice" (twice == Left Running.AlreadyConsumed)
   Time.advance (time rig) (3600 * 1000000000)
@@ -196,7 +196,7 @@ retryCases samples = withRig samples $ \rig -> do
   notices <- newTQueueIO
   consumer <- async (Running.withReports operation (Stream.mapM_ (atomically . writeTQueue notices)))
   void (nextRequest rig (Channel.channelName Channel.JobCreate))
-  atomically (readTQueue notices) >>= \notice -> require "creation was not the first report" (case notice of Report.Created _ -> True; _ -> False)
+  atomically (readTQueue notices) >>= \notice -> require "creation was not the first report" (case notice of JobEventCreated _ -> True; _ -> False)
   atomically (writeTVar (holdStatus rig) True)
   Time.advance (time rig) ((Settings.jobSilenceMs Settings.protocolClientTiming) * 1000000)
   oldAsk <- nextRequest rig (Channel.channelName Channel.JobStatusRequested)
@@ -209,7 +209,7 @@ retryCases samples = withRig samples $ \rig -> do
         (payload Channel.JobFail failure {jobFailCommandJobId = jobId rig, jobFailCommandResourceId = resourceId rig, jobFailCommandWillRetry = Just True})
         Nothing
     )
-  atomically (readTQueue notices) >>= \notice -> require "retryable failure ended the stream" (case notice of Report.Failed _ -> True; _ -> False)
+  atomically (readTQueue notices) >>= \notice -> require "retryable failure ended the stream" (case notice of JobEventFailed _ -> True; _ -> False)
   oldStatus <- readTVarIO (statusValue rig)
   let failed = oldStatus {jobStatusResponseStatus = JobStatusResponseStatusFailed}
   Transport.receive
@@ -223,7 +223,7 @@ retryCases samples = withRig samples $ \rig -> do
   Time.advance (time rig) ((Settings.jobSilenceMs Settings.protocolClientTiming) * 1000000)
   atomically (isEmptyTQueue (requests rig)) >>= require "a failed attempt continued polling before another progress report"
   progress rig
-  atomically (readTQueue notices) >>= \notice -> require "progress after a retry was lost" (case notice of Report.Progress _ -> True; _ -> False)
+  atomically (readTQueue notices) >>= \notice -> require "progress after a retry was lost" (case notice of JobEventProgress _ -> True; _ -> False)
   done <- markDone rig
   complete rig done
   wait consumer >>= require "a retry changed the completed job" . (== done)

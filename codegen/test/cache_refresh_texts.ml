@@ -441,7 +441,7 @@ import Xynolog.Internal.Generated.Models.Thing (Thing)
 
 data Query = Thing | Items | Names | Deep | Labels deriving (Eq, Ord, Show, Enum, Bounded)
 
--- | The type of the value each live query's cache holds for a key: the table's `value`, a component or a member
+-- | The type of the value each live query\'s cache holds for a key: the table\'s \`value\`, a component or a member
 -- within one.
 type ThingValue = Thing
 

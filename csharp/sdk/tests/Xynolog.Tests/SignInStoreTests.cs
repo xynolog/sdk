@@ -34,7 +34,7 @@ public sealed class SignInStoreTests
                 });
                 StoredSession Stored(JsonElement value) => new()
                 {
-                    Access = Access(value.GetProperty("token")) ?? throw new InvalidOperationException("Missing token"),
+                    Access = new AccessToken(Access(value.GetProperty("token")) ?? throw new InvalidOperationException("Missing token")),
                     Refresh = value.GetProperty("refreshToken").GetString() ?? throw new InvalidOperationException("Missing refresh"),
                     ClientId = SignInPolicy.ScriptClientId,
                     TokenEndpoint = "https://issuer.example/token",
@@ -85,7 +85,7 @@ public sealed class SignInStoreTests
             var entry = store.Entry("stack");
             var original = new StoredSession
             {
-                Access = TokenTests.Jwt(new { iss = "https://issuer.example", email = "alice@example.com", exp = 2000000000 }),
+                Access = new AccessToken(TokenTests.Jwt(new { iss = "https://issuer.example", email = "alice@example.com", exp = 2000000000 })),
                 Refresh = "refresh-1",
                 ClientId = SignInPolicy.ScriptClientId,
                 TokenEndpoint = "https://issuer.example/token",
@@ -136,7 +136,7 @@ public sealed class SignInStoreTests
                 return true;
             });
             Assert.Null(await store.Entry("empty").HeldAsync());
-            Assert.Equal("access-1", (await store.Entry("held").HeldAsync())?.Access);
+            Assert.Equal("access-1", (await store.Entry("held").HeldAsync())?.Access.Value);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }

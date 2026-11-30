@@ -18,6 +18,7 @@ import Xynolog.ErrorCodes (BusRequestCode (BusRequestClosed, BusRequestNotFound)
 import Xynolog.Errors (BusRequestError (..))
 import Xynolog.Internal.Cache qualified as Internal
 import Xynolog.Timing qualified as Timing
+import Xynolog.Types (CacheState (..))
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
@@ -50,23 +51,23 @@ reply (Harness _ requests _) key outcome = atomically $ do
 failure :: SomeException
 failure = toException (userError "controlled cache failure")
 
-subscriber :: Cache.Cache Int Int -> Int -> IO (Async (), TQueue (Cache.CacheState Int))
+subscriber :: Cache.Cache Int Int -> Int -> IO (Async (), TQueue (CacheState Int))
 subscriber cache key = do
   output <- newTQueueIO
   reader <- async (Cache.watch (Cache.query cache key) (Stream.mapM_ (atomically . writeTQueue output)))
   pure (reader, output)
 
-next :: TQueue (Cache.CacheState Int) -> IO (Cache.CacheState Int)
+next :: TQueue (CacheState Int) -> IO (CacheState Int)
 next = atomically . readTQueue
 
-pending :: TQueue (Cache.CacheState Int) -> IO ()
-pending output = next output >>= \state -> require "expected pending cache state" (case state of Cache.Pending -> True; _ -> False)
+pending :: TQueue (CacheState Int) -> IO ()
+pending output = next output >>= \state -> require "expected pending cache state" (case state of CacheStatePending -> True; _ -> False)
 
-ready :: Int -> TQueue (Cache.CacheState Int) -> IO ()
+ready :: Int -> TQueue (CacheState Int) -> IO ()
 ready value output = next output >>= \state -> require "expected ready cache value" (Cache.readyValue state == Just value)
 
-failed :: TQueue (Cache.CacheState Int) -> IO ()
-failed output = next output >>= \state -> require "failure must be an emission" (case state of Cache.Failed _ -> True; _ -> False)
+failed :: TQueue (CacheState Int) -> IO ()
+failed output = next output >>= \state -> require "failure must be an emission" (case state of CacheStateFailed _ -> True; _ -> False)
 
 noRequest :: Harness -> IO ()
 noRequest (Harness _ requests _) = atomically (isEmptyTQueue requests) >>= require "an inert cache act issued a fetch"
@@ -112,7 +113,7 @@ queryCases :: IO ()
 queryCases = bracket harness (\(Harness cache _ _) -> Cache.dispose cache) $ \h@(Harness cache _ scopes) -> do
   let view = Cache.query cache 1
   initial <- atomically (Cache.current view)
-  require "B1 accessor must be pure" (case initial of Cache.Pending -> True; _ -> False)
+  require "B1 accessor must be pure" (case initial of CacheStatePending -> True; _ -> False)
   atomically (Cache.known cache 1) >>= require "B20 merely allocating a query cannot make a key known" . not
   noRequest h
   (a, eventsA) <- subscriber cache 1
@@ -392,7 +393,7 @@ type Answer = TMVar (Either SomeException Int)
 
 -- | F0 asked by a read and joined by an observer, then F1 asked by an
 -- invalidation in its place (B9).
-withReplaced :: (Cache.Cache Int Int -> TQueue Integer -> TQueue (Cache.CacheState Int) -> Async Int -> Answer -> Answer -> IO ()) -> IO ()
+withReplaced :: (Cache.Cache Int Int -> TQueue Integer -> TQueue (CacheState Int) -> Async Int -> Answer -> Answer -> IO ()) -> IO ()
 withReplaced body = withKept [] $ \h@(Harness cache requests _) timers -> do
   older <- async (Cache.fetch cache 1)
   (_, f0) <- atomically (readTQueue requests)
@@ -423,7 +424,7 @@ newestWritesCases = do
     noSave timers
     noEmission events
     state <- atomically (Cache.current (Cache.query cache 1))
-    require "B9 a replaced fetch's earlier reply moved its key" (case state of Cache.Pending -> True; _ -> False)
+    require "B9 a replaced fetch's earlier reply moved its key" (case state of CacheStatePending -> True; _ -> False)
     atomically (putTMVar f1 (Right 1))
     ready 1 events
     atomically (Cache.get cache 1) >>= require "B9 the current fetch's reply was not stored" . (== Just 1)
@@ -449,7 +450,7 @@ newestWritesCases = do
     require
       "B13a a let-go fetch's reply undid the removal"
       ( case state of
-          Cache.Failed problem -> fmap busRequestErrorCode (fromException problem) == Just BusRequestNotFound
+          CacheStateFailed problem -> fmap busRequestErrorCode (fromException problem) == Just BusRequestNotFound
           _ -> False
       )
     noRequest h
@@ -605,7 +606,7 @@ atomicMutationCases = bracket harness (\(Harness cache _ _) -> Cache.dispose cac
   saving
   ending <- atomically (Internal.removeSTM cache 1 failure)
   state <- atomically (Cache.current (Cache.query cache 1))
-  require "removal did not commit with its frame" (case state of Cache.Failed _ -> True; _ -> False)
+  require "removal did not commit with its frame" (case state of CacheStateFailed _ -> True; _ -> False)
   ending
   noRequest h
 
@@ -613,10 +614,10 @@ projectedQueryCases :: IO ()
 projectedQueryCases = bracket harness (\(Harness cache _ _) -> Cache.dispose cache) $ \h@(Harness cache _ _) -> do
   Cache.set cache 1 10
   Cache.set cache 2 20
-  let combine (Cache.Ready a) (Cache.Ready b) = Cache.Ready (a + b)
-      combine (Cache.Failed problem) _ = Cache.Failed problem
-      combine _ (Cache.Failed problem) = Cache.Failed problem
-      combine _ _ = Cache.Pending
+  let combine (CacheStateReady a) (CacheStateReady b) = CacheStateReady (a + b)
+      combine (CacheStateFailed problem) _ = CacheStateFailed problem
+      combine _ (CacheStateFailed problem) = CacheStateFailed problem
+      combine _ _ = CacheStatePending
       joined = Internal.liftQuery2 combine (+) (Cache.query cache 1) ((+ 1) <$> Cache.query cache 2)
   atomically (Cache.current joined) >>= require "query projection lost its value" . ((== Just 31) . Cache.readyValue)
   notices <- newTQueueIO

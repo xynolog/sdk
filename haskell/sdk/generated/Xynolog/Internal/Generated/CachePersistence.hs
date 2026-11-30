@@ -6,7 +6,7 @@ module Xynolog.Internal.Generated.CachePersistence (KeptQuery (..), keptQueryNam
 
 import Data.Text (Text)
 
--- | The queries a client keeps across a restart, by their names in client/refresh.json.
+-- | The queries a client keeps across a restart, by their names in client\/refresh.json.
 data KeptQuery = Resource | Annotations | Annotation | EntityTypes | TagSchemas deriving (Eq, Ord, Show, Enum, Bounded)
 
 keptQueryName :: KeptQuery -> Text
@@ -16,7 +16,7 @@ keptQueryName Annotation = "annotation"
 keptQueryName EntityTypes = "entityTypes"
 keptQueryName TagSchemas = "tagSchemas"
 
--- | The key a kept query that is per nothing (a `queries` row of specs/src/client/refresh.json with no `per`) keeps its one entry under.
+-- | The key a kept query that is per nothing (a \`queries\` row of specs\/src\/client\/refresh.json with no \`per\`) keeps its one entry under.
 wholeKey :: Text
 wholeKey = "_"
 
