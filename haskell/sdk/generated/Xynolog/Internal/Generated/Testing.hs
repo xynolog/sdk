@@ -33,7 +33,7 @@ faultActions = oneof [pure Deliver, pure DropReply, Delay <$> chooseInteger (0, 
 scheduleLength :: (Int, Int)
 scheduleLength = (1, 8)
 
--- | How many times its reckoned bound a case is given: the room a scheduler's jitter takes.
+-- | How many times its reckoned bound a case is given: the room a scheduler\'s jitter takes.
 slack :: Integer
 slack = 4
 

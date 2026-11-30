@@ -183,7 +183,7 @@ writeCases fixtures = withCarrier $ \carrier input local -> do
       require
         "removal was not a not-found state"
         ( case state of
-            Cache.Failed problem -> case fromException problem of Just failure -> busRequestErrorCode failure == Code.BusRequestNotFound; Nothing -> False
+            CacheStateFailed problem -> case fromException problem of Just failure -> busRequestErrorCode failure == Code.BusRequestNotFound; Nothing -> False
             _ -> False
         )
       readTVarIO requests >>= require "a removal refetched its ended key" . (== 1)

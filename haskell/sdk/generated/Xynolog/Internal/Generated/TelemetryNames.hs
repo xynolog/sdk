@@ -6,7 +6,7 @@ module Xynolog.Internal.Generated.TelemetryNames (telemetryChannel, spanBusEmit,
 
 import Data.Text (Text)
 
--- | What stands for the bus channel in a span's name.
+-- | What stands for the bus channel in a span\'s name.
 telemetryChannel :: Text
 telemetryChannel = "{channel}"
 
@@ -23,19 +23,19 @@ spanBusRecv = "bus.recv:{channel}"
 spanContentPut :: Text
 spanContentPut = "content.put"
 
--- | A read of a resource's bytes.
+-- | A read of a resource\'s bytes.
 spanContentGet :: Text
 spanContentGet = "content.get"
 
--- | A read of a resource's description.
+-- | A read of a resource\'s description.
 spanContentGetGraph :: Text
 spanContentGetGraph = "content.get_graph"
 
--- | A read of a resource's anchored text.
+-- | A read of a resource\'s anchored text.
 spanContentGetAnchoredText :: Text
 spanContentGetAnchoredText = "content.get_anchored_text"
 
--- | A read of a resource's annotations.
+-- | A read of a resource\'s annotations.
 spanContentGetAnnotations :: Text
 spanContentGetAnnotations = "content.get_annotations"
 

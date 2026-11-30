@@ -1,7 +1,7 @@
 module IncompleteCacheState where
 
-import Xynolog.Cache (CacheState (..))
+import Xynolog.Types (CacheState (..))
 
 value :: CacheState Int -> Maybe Int
-value Pending = Nothing
-value (Ready answer) = Just answer
+value CacheStatePending = Nothing
+value (CacheStateReady answer) = Just answer
