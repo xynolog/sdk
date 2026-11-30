@@ -67,7 +67,9 @@ the coming release's, and gathers its changes as they land.
   of one holds a stored value to that schema, so an empty `AccessToken`, or
   an `HttpStatus` below 100, is an entry the cache never kept. Java reads a
   property or builder argument of a value class boxed, as it reads a kind of
-  id. `Bookmarks.load` gives a `LastEventIds`: Java reads it from
+  id, and makes a data class that holds one through its `builder`
+  (`StoredSession.builder(new AccessToken(...), ...)`), since its constructor
+  takes the value class. `Bookmarks.load` gives a `LastEventIds`: Java reads it from
   `CoupledBookmarks.load`, and can no longer implement `Bookmarks`.
 - **Breaking:** every request waits the timing its caller resolved. The 11
   rows of `client/timing.json` a caller may set (`busRequestTimeoutMs`,
