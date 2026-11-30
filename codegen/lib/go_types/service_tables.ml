@@ -22,7 +22,13 @@ let text ~root (spec : Spec.t) ~table_model =
             DO NOT EDIT.\n\n\
             Regenerate: make generate (" ^ Banner.writer __FILE__ ^ ")");
       package = "servicetables";
-      imports = [ [ "github.com/xynolog/sdk/go/api" ] ];
+      imports =
+        [
+          [
+            "github.com/xynolog/sdk/go/api";
+            "github.com/xynolog/sdk/go/internal/protocoltable";
+          ];
+        ];
       decls =
         [
           G.Vars
@@ -42,7 +48,8 @@ let text ~root (spec : Spec.t) ~table_model =
                       model
                       (G.Call
                          ( G.Instance
-                             (G.Name "read", [ G.Named ("api." ^ model) ]),
+                             ( G.Name "protocoltable.Read",
+                               [ G.Named ("api." ^ model) ] ),
                            [ G.Quoted (json table) ] )))
                   tables;
             };

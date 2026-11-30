@@ -10,8 +10,6 @@ package xynolog
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"math/rand/v2"
 	"regexp"
 	"slices"
@@ -111,19 +109,6 @@ var (
 // RetryRules is every rule of retry/rules.json.
 func RetryRules() []RetryRule {
 	return []RetryRule{RetryRuleBoot, RetryRuleJob, RetryRuleTransport, RetryRuleRefresh, RetryRuleFollow}
-}
-
-// readTable is a table of protocol/specs/src, as text, read as its schema's
-// type. The text is the package's own, so one that does not read is a defect
-// of the build.
-func readTable[T any](text string) T {
-	var table T
-	decoder := json.NewDecoder(strings.NewReader(text))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&table); err != nil {
-		panic(fmt.Sprintf("a table that does not read as %T: %v", table, err))
-	}
-	return table
 }
 
 var wholeSeconds = regexp.MustCompile(`^[0-9]+$`)
