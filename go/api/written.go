@@ -35,6 +35,16 @@ func writeOpen(known any, rest map[string]any) ([]byte, error) {
 	return json.Marshal(object)
 }
 
+// writeTold writes known, an object of a member of a union told apart by
+// property, with the value it states of it.
+func writeTold(known any, property, value string) ([]byte, error) {
+	raw, err := json.Marshal(known)
+	if err != nil {
+		return nil, err
+	}
+	return withProperty(raw, property, value)
+}
+
 // readOpen reads raw into known, a pointer to a struct of the members its
 // schema names, and the members it does not into rest, which is nil where
 // there are none.

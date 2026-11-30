@@ -38,11 +38,11 @@ func itself[T any](value T) any { return value }
 
 // liveQuery is q, its values written by show.
 func liveQuery[T any](q *xynolog.Cached[T], show func(T) any) query {
-	written := func(state xynolog.CacheState[T]) api.ConformanceDriverLineEmissionEmissionStateMember {
+	written := func(state api.CacheState[T]) api.ConformanceDriverLineEmissionEmissionStateMember {
 		switch s := state.(type) {
-		case xynolog.Ready[T]:
+		case api.CacheStateReady[T]:
 			return ready(show(s.Value))
-		case xynolog.Failed[T]:
+		case api.CacheStateFailed[T]:
 			return failed(s.Error)
 		}
 		return api.ConformanceDriverLineEmissionEmissionStatePending{Status: api.ConformanceDriverLineEmissionEmissionStatePendingStatusPending}
@@ -491,7 +491,7 @@ func (l *live) unobserve(args protocol.Arguments) error {
 // following reports a delegated job, followed to its end, as an observer:
 // each event it reports a ready state, its failure a failed one, its end a
 // completion.
-func following[C any](observer string, job *xynolog.Delegation[C], done func()) {
+func following[C api.JobCompleteCommandMember](observer string, job *xynolog.Delegation[C], done func()) {
 	defer done()
 	for event, err := range job.Events(context.Background()) {
 		if err != nil {
