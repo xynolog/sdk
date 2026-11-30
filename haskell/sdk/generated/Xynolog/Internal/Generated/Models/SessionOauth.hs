@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SessionOauth = SessionOauth
   { sessionOauthComment :: Text,
@@ -19,6 +20,8 @@ data SessionOauth = SessionOauth
 instance FromJSON SessionOauth where parseJSON = checked "SessionOauth" $ withObject "SessionOauth" (\fields -> SessionOauth <$> (fields .: "$comment") <*> (fields .: "clients") <*> (fields .: "scopes"))
 
 instance ToJSON SessionOauth where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (sessionOauthComment value))], [("clients", toJSON (sessionOauthClients value))], [("scopes", toJSON (sessionOauthScopes value))]]))
+
+instance Held SessionOauth where heldAs _ = Component "SessionOauth"
 
 data SessionOauthClientsItem = SessionOauthClientsItem
   { sessionOauthClientsItemName :: Text,

@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.TagCategory
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data TagSchema = TagSchema
   { tagSchemaId :: Text,
@@ -22,3 +23,5 @@ data TagSchema = TagSchema
 instance FromJSON TagSchema where parseJSON = checked "TagSchema" $ withObject "TagSchema" (\fields -> TagSchema <$> (fields .: "id") <*> (fields .: "name") <*> (fields .: "description") <*> (fields .: "domain") <*> (fields .: "tags"))
 
 instance ToJSON TagSchema where toJSON value = Object (KM.fromList (concat [[("id", toJSON (tagSchemaId value))], [("name", toJSON (tagSchemaName value))], [("description", toJSON (tagSchemaDescription value))], [("domain", toJSON (tagSchemaDomain value))], [("tags", toJSON (tagSchemaTags value))]]))
+
+instance Held TagSchema where heldAs _ = Component "TagSchema"

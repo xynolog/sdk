@@ -11,6 +11,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SemanticMatch = SemanticMatch
   { semanticMatchText :: Text,
@@ -26,3 +27,5 @@ data SemanticMatch = SemanticMatch
 instance FromJSON SemanticMatch where parseJSON = checked "SemanticMatch" $ withObject "SemanticMatch" (\fields -> SemanticMatch <$> (fields .: "text") <*> (fields .: "resourceId") <*> (fields .: "resourceName") <*> optional fields "annotationId" <*> (fields .: "score") <*> optional fields "entityTypes" <*> optional fields "machineRead")
 
 instance ToJSON SemanticMatch where toJSON value = Object (KM.fromList (concat [[("text", toJSON (semanticMatchText value))], [("resourceId", toJSON (semanticMatchResourceId value))], [("resourceName", toJSON (semanticMatchResourceName value))], optionalPair "annotationId" (semanticMatchAnnotationId value), [("score", toJSON (semanticMatchScore value))], optionalPair "entityTypes" (semanticMatchEntityTypes value), optionalPair "machineRead" (semanticMatchMachineRead value)]))
+
+instance Held SemanticMatch where heldAs _ = Component "SemanticMatch"

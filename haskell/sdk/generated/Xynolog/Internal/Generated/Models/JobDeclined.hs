@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobDeclined = JobDeclined
   { jobDeclinedDeclined :: JobDeclinedDeclined,
@@ -18,6 +19,8 @@ data JobDeclined = JobDeclined
 instance FromJSON JobDeclined where parseJSON = checked "JobDeclined" $ withObject "JobDeclined" (\fields -> JobDeclined <$> (fields .: "declined") <*> (fields .: "reason"))
 
 instance ToJSON JobDeclined where toJSON value = Object (KM.fromList (concat [[("declined", toJSON (jobDeclinedDeclined value))], [("reason", toJSON (jobDeclinedReason value))]]))
+
+instance Held JobDeclined where heldAs _ = Component "JobDeclined"
 
 data JobDeclinedDeclined = JobDeclinedDeclinedTrue deriving (Eq, Show)
 

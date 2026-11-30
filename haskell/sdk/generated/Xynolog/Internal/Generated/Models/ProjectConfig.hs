@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ProjectConfig = ProjectConfig
   { projectConfigProject :: ProjectConfigProject,
@@ -19,6 +20,8 @@ data ProjectConfig = ProjectConfig
 instance FromJSON ProjectConfig where parseJSON = checked "ProjectConfig" $ withObject "ProjectConfig" (\fields -> ProjectConfig <$> (fields .: "project") <*> (fields .: "git") <*> (fields .: "site"))
 
 instance ToJSON ProjectConfig where toJSON value = Object (KM.fromList (concat [[("project", toJSON (projectConfigProject value))], [("git", toJSON (projectConfigGit value))], [("site", toJSON (projectConfigSite value))]]))
+
+instance Held ProjectConfig where heldAs _ = Component "ProjectConfig"
 
 data ProjectConfigGit = ProjectConfigGit
   { projectConfigGitSync :: Bool

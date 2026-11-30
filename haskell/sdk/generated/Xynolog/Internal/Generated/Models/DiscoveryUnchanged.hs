@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data DiscoveryUnchanged = DiscoveryUnchanged
   { discoveryUnchangedKind :: DiscoveryUnchangedKind
@@ -17,6 +18,8 @@ data DiscoveryUnchanged = DiscoveryUnchanged
 instance FromJSON DiscoveryUnchanged where parseJSON = checked "DiscoveryUnchanged" $ withObject "DiscoveryUnchanged" (\fields -> DiscoveryUnchanged <$> (fields .: "kind"))
 
 instance ToJSON DiscoveryUnchanged where toJSON value = Object (KM.fromList (concat [[("kind", toJSON (discoveryUnchangedKind value))]]))
+
+instance Held DiscoveryUnchanged where heldAs _ = Component "DiscoveryUnchanged"
 
 data DiscoveryUnchangedKind = DiscoveryUnchangedKindUnchanged deriving (Eq, Show)
 

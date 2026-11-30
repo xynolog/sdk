@@ -10,6 +10,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ApiVersion
 import Xynolog.Internal.Generated.Models.Runtime
 import Xynolog.Internal.Generated.Models.Target
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AuthLogoutParams = AuthLogoutParams
   { authLogoutParamsApiVersion :: ApiVersion,
@@ -21,3 +22,5 @@ data AuthLogoutParams = AuthLogoutParams
 instance FromJSON AuthLogoutParams where parseJSON = checked "AuthLogoutParams" $ withObject "AuthLogoutParams" (\fields -> AuthLogoutParams <$> (fields .: "apiVersion") <*> optional fields "target" <*> optional fields "runtime")
 
 instance ToJSON AuthLogoutParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (authLogoutParamsApiVersion value))], optionalPair "target" (authLogoutParamsTarget value), optionalPair "runtime" (authLogoutParamsRuntime value)]))
+
+instance Held AuthLogoutParams where heldAs _ = Component "AuthLogoutParams"

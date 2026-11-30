@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.KbReadKind (KbReadKind (..), kbReadKind
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data KbReadKind = KbReadKindRecorded | KbReadKindConflict | KbReadKindNoVerdict deriving (Eq, Show)
 
@@ -21,3 +22,5 @@ kbReadKindText :: KbReadKind -> Text
 kbReadKindText KbReadKindRecorded = "recorded"
 kbReadKindText KbReadKindConflict = "conflict"
 kbReadKindText KbReadKindNoVerdict = "no-verdict"
+
+instance Held KbReadKind where heldAs _ = Component "KbReadKind"

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ProtectedResourceMetadata = ProtectedResourceMetadata
   { protectedResourceMetadataResource :: Text,
@@ -20,6 +21,8 @@ data ProtectedResourceMetadata = ProtectedResourceMetadata
 instance FromJSON ProtectedResourceMetadata where parseJSON = checked "ProtectedResourceMetadata" $ withObject "ProtectedResourceMetadata" (\fields -> ProtectedResourceMetadata <$> (fields .: "resource") <*> (fields .: "authorization_servers") <*> (fields .: "bearer_methods_supported") <*> optional fields "resource_name")
 
 instance ToJSON ProtectedResourceMetadata where toJSON value = Object (KM.fromList (concat [[("resource", toJSON (protectedResourceMetadataResource value))], [("authorization_servers", toJSON (protectedResourceMetadataAuthorizationServers value))], [("bearer_methods_supported", toJSON (protectedResourceMetadataBearerMethodsSupported value))], optionalPair "resource_name" (protectedResourceMetadataResourceName value)]))
+
+instance Held ProtectedResourceMetadata where heldAs _ = Component "ProtectedResourceMetadata"
 
 data ProtectedResourceMetadataBearerMethodsSupportedItem = ProtectedResourceMetadataBearerMethodsSupportedItemHeader deriving (Eq, Show)
 

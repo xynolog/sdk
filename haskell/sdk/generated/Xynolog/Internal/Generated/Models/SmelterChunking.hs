@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.SmelterChunking (SmelterChunking (..)) 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SmelterChunking = SmelterChunking
   { smelterChunkingChunkSize :: Integer,
@@ -17,3 +18,5 @@ data SmelterChunking = SmelterChunking
 instance FromJSON SmelterChunking where parseJSON = checked "SmelterChunking" $ withObject "SmelterChunking" (\fields -> SmelterChunking <$> (fields .: "chunkSize") <*> (fields .: "overlap"))
 
 instance ToJSON SmelterChunking where toJSON value = Object (KM.fromList (concat [[("chunkSize", toJSON (smelterChunkingChunkSize value))], [("overlap", toJSON (smelterChunkingOverlap value))]]))
+
+instance Held SmelterChunking where heldAs _ = Component "SmelterChunking"

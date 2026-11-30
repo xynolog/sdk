@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.GraphAnnotationNode
 import Xynolog.Internal.Generated.Models.GraphResourceNode
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data KnowledgeGraph = KnowledgeGraph
   { knowledgeGraphNodes :: [KnowledgeGraphNodesItem],
@@ -21,6 +22,8 @@ data KnowledgeGraph = KnowledgeGraph
 instance FromJSON KnowledgeGraph where parseJSON = checked "KnowledgeGraph" $ withObject "KnowledgeGraph" (\fields -> KnowledgeGraph <$> (fields .: "nodes") <*> (fields .: "edges") <*> optional fields "truncated")
 
 instance ToJSON KnowledgeGraph where toJSON value = Object (KM.fromList (concat [[("nodes", toJSON (knowledgeGraphNodes value))], [("edges", toJSON (knowledgeGraphEdges value))], optionalPair "truncated" (knowledgeGraphTruncated value)]))
+
+instance Held KnowledgeGraph where heldAs _ = Component "KnowledgeGraph"
 
 data KnowledgeGraphEdgesItem = KnowledgeGraphEdgesItem
   { knowledgeGraphEdgesItemSource :: Text,

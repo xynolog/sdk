@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.HttpEndpoint
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BeginAuthorizationOptions = BeginAuthorizationOptions
   { beginAuthorizationOptionsTarget :: HttpEndpoint,
@@ -22,3 +23,5 @@ data BeginAuthorizationOptions = BeginAuthorizationOptions
 instance FromJSON BeginAuthorizationOptions where parseJSON = checked "BeginAuthorizationOptions" $ withObject "BeginAuthorizationOptions" (\fields -> BeginAuthorizationOptions <$> (fields .: "target") <*> (fields .: "redirectUri") <*> optional fields "kbId" <*> optional fields "expectedDid" <*> optional fields "expectedName")
 
 instance ToJSON BeginAuthorizationOptions where toJSON value = Object (KM.fromList (concat [[("target", toJSON (beginAuthorizationOptionsTarget value))], [("redirectUri", toJSON (beginAuthorizationOptionsRedirectUri value))], optionalPair "kbId" (beginAuthorizationOptionsKbId value), optionalPair "expectedDid" (beginAuthorizationOptionsExpectedDid value), optionalPair "expectedName" (beginAuthorizationOptionsExpectedName value)]))
+
+instance Held BeginAuthorizationOptions where heldAs _ = Component "BeginAuthorizationOptions"

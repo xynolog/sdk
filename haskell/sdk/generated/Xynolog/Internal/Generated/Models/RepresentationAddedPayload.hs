@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Representation
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RepresentationAddedPayload = RepresentationAddedPayload
   { representationAddedPayloadRepresentation :: Representation
@@ -17,3 +18,5 @@ data RepresentationAddedPayload = RepresentationAddedPayload
 instance FromJSON RepresentationAddedPayload where parseJSON = checked "RepresentationAddedPayload" $ withObject "RepresentationAddedPayload" (\fields -> RepresentationAddedPayload <$> (fields .: "representation"))
 
 instance ToJSON RepresentationAddedPayload where toJSON value = Object (KM.fromList (concat [[("representation", toJSON (representationAddedPayloadRepresentation value))]]))
+
+instance Held RepresentationAddedPayload where heldAs _ = Component "RepresentationAddedPayload"

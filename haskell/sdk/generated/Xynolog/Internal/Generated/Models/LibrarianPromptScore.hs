@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Scientific (Scientific)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LibrarianPromptScore = LibrarianPromptScore
   { librarianPromptScoreCandidate :: Scientific,
@@ -18,3 +19,5 @@ data LibrarianPromptScore = LibrarianPromptScore
 instance FromJSON LibrarianPromptScore where parseJSON = checked "LibrarianPromptScore" $ withObject "LibrarianPromptScore" (\fields -> LibrarianPromptScore <$> (fields .: "candidate") <*> (fields .: "score"))
 
 instance ToJSON LibrarianPromptScore where toJSON value = Object (KM.fromList (concat [[("candidate", toJSON (librarianPromptScoreCandidate value))], [("score", toJSON (librarianPromptScoreScore value))]]))
+
+instance Held LibrarianPromptScore where heldAs _ = Component "LibrarianPromptScore"

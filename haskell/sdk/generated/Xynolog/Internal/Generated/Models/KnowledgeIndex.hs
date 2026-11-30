@@ -16,6 +16,7 @@ import Xynolog.Internal.Generated.Models.Resources
 import Xynolog.Internal.Generated.Models.Runner
 import Xynolog.Internal.Generated.Models.SecretRef
 import Xynolog.Internal.Generated.Models.StackApiVersion
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data KnowledgeIndex = KnowledgeIndex
   { knowledgeIndexApiVersion :: StackApiVersion,
@@ -28,6 +29,8 @@ data KnowledgeIndex = KnowledgeIndex
 instance FromJSON KnowledgeIndex where parseJSON = checked "KnowledgeIndex" $ withObject "KnowledgeIndex" (\fields -> KnowledgeIndex <$> (fields .: "apiVersion") <*> (fields .: "kind") <*> (fields .: "metadata") <*> (fields .: "spec"))
 
 instance ToJSON KnowledgeIndex where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (knowledgeIndexApiVersion value))], [("kind", toJSON (knowledgeIndexKind value))], [("metadata", toJSON (knowledgeIndexMetadata value))], [("spec", toJSON (knowledgeIndexSpec value))]]))
+
+instance Held KnowledgeIndex where heldAs _ = Component "KnowledgeIndex"
 
 data KnowledgeIndexKind = KnowledgeIndexKindKnowledgeIndex deriving (Eq, Show)
 

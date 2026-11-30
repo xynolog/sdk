@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.WorkerEngineConfig
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data WorkerKnowledgeBaseConfig = WorkerKnowledgeBaseConfig
   { workerKnowledgeBaseConfigDomain :: Text,
@@ -21,6 +22,8 @@ data WorkerKnowledgeBaseConfig = WorkerKnowledgeBaseConfig
 instance FromJSON WorkerKnowledgeBaseConfig where parseJSON = checked "WorkerKnowledgeBaseConfig" $ withObject "WorkerKnowledgeBaseConfig" (\fields -> WorkerKnowledgeBaseConfig <$> (fields .: "domain") <*> (fields .: "gatewayUrl") <*> (fields .: "identity") <*> (fields .: "engines"))
 
 instance ToJSON WorkerKnowledgeBaseConfig where toJSON value = Object (KM.fromList (concat [[("domain", toJSON (workerKnowledgeBaseConfigDomain value))], [("gatewayUrl", toJSON (workerKnowledgeBaseConfigGatewayUrl value))], [("identity", toJSON (workerKnowledgeBaseConfigIdentity value))], [("engines", toJSON (workerKnowledgeBaseConfigEngines value))]]))
+
+instance Held WorkerKnowledgeBaseConfig where heldAs _ = Component "WorkerKnowledgeBaseConfig"
 
 data WorkerKnowledgeBaseConfigIdentity = WorkerKnowledgeBaseConfigIdentity
   { workerKnowledgeBaseConfigIdentityIssuer :: Text,

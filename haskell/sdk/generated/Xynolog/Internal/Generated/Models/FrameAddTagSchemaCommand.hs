@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.TagSchema
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data FrameAddTagSchemaCommand = FrameAddTagSchemaCommand
   { frameAddTagSchemaCommandSchema :: TagSchema,
@@ -19,3 +20,5 @@ data FrameAddTagSchemaCommand = FrameAddTagSchemaCommand
 instance FromJSON FrameAddTagSchemaCommand where parseJSON = checked "FrameAddTagSchemaCommand" $ withObject "FrameAddTagSchemaCommand" (\fields -> FrameAddTagSchemaCommand <$> (fields .: "schema") <*> optional fields "_userId")
 
 instance ToJSON FrameAddTagSchemaCommand where toJSON value = Object (KM.fromList (concat [[("schema", toJSON (frameAddTagSchemaCommandSchema value))], optionalPair "_userId" (frameAddTagSchemaCommandUserId value)]))
+
+instance Held FrameAddTagSchemaCommand where heldAs _ = Component "FrameAddTagSchemaCommand"

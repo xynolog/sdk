@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.MatchQuality (MatchQuality (..), matchQ
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MatchQuality = MatchQualityNormalized | MatchQualityCaseInsensitive | MatchQualityFuzzy deriving (Eq, Show)
 
@@ -21,3 +22,5 @@ matchQualityText :: MatchQuality -> Text
 matchQualityText MatchQualityNormalized = "normalized"
 matchQualityText MatchQualityCaseInsensitive = "case-insensitive"
 matchQualityText MatchQualityFuzzy = "fuzzy"
+
+instance Held MatchQuality where heldAs _ = Component "MatchQuality"

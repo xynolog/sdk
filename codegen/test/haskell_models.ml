@@ -1,7 +1,8 @@
 (* What the Haskell models writer states bytes as: a named schema of them is
    a newtype of a ByteString, read and written as their base64, since aeson
    has no JSON of bytes; bytes stated in place have no such name, and are
-   refused. *)
+   refused. A type of a schema the Required table holds a value to is Held as
+   that schema. *)
 
 open Xynolog_codegen
 module M = Haskell_sdk.Models
@@ -19,7 +20,7 @@ let schema json =
 let generated definitions =
   M.generate ~banner:[] ~ids ~sources:[]
     ~referred:(fun _ -> false)
-    ~identifiers:[] ~value_docs:[]
+    ~identifiers:[] ~value_docs:[] ~held:(List.map fst definitions)
     (List.map (fun (name, json) -> (name, schema json)) definitions)
 
 let written definitions =
@@ -82,5 +83,14 @@ let () =
               );
             ]
             "bytes stated in place";
+        ] );
+      ( "held",
+        [
+          holds "a type of a schema the table holds a value to is Held"
+            [ ("Bytes", bytes) ]
+            [
+              "instance Held Bytes where heldAs _ = Component \"Bytes\"";
+              "import Xynolog.Internal.Held (Held (..), HeldAs (..))";
+            ];
         ] );
     ]

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data HealthResponse = HealthResponse
   { healthResponseStatus :: Text,
@@ -20,3 +21,5 @@ data HealthResponse = HealthResponse
 instance FromJSON HealthResponse where parseJSON = checked "HealthResponse" $ withObject "HealthResponse" (\fields -> HealthResponse <$> (fields .: "status") <*> (fields .: "message") <*> (fields .: "version") <*> (fields .: "timestamp"))
 
 instance ToJSON HealthResponse where toJSON value = Object (KM.fromList (concat [[("status", toJSON (healthResponseStatus value))], [("message", toJSON (healthResponseMessage value))], [("version", toJSON (healthResponseVersion value))], [("timestamp", toJSON (healthResponseTimestamp value))]]))
+
+instance Held HealthResponse where heldAs _ = Component "HealthResponse"

@@ -11,6 +11,7 @@ import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.BindBodyOperation
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BindUpdateBodyCommand = BindUpdateBodyCommand
   { bindUpdateBodyCommandUserId :: Maybe UserId,
@@ -23,3 +24,5 @@ data BindUpdateBodyCommand = BindUpdateBodyCommand
 instance FromJSON BindUpdateBodyCommand where parseJSON = checked "BindUpdateBodyCommand" $ withObject "BindUpdateBodyCommand" (\fields -> BindUpdateBodyCommand <$> optional fields "_userId" <*> (fields .: "annotationId") <*> (fields .: "resourceId") <*> (fields .: "operations"))
 
 instance ToJSON BindUpdateBodyCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (bindUpdateBodyCommandUserId value), [("annotationId", toJSON (bindUpdateBodyCommandAnnotationId value))], [("resourceId", toJSON (bindUpdateBodyCommandResourceId value))], [("operations", toJSON (bindUpdateBodyCommandOperations value))]]))
+
+instance Held BindUpdateBodyCommand where heldAs _ = Component "BindUpdateBodyCommand"

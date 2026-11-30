@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ClientTesting = ClientTesting
   { clientTestingComment :: Text,
@@ -23,6 +24,8 @@ data ClientTesting = ClientTesting
 instance FromJSON ClientTesting where parseJSON = checked "ClientTesting" $ withObject "ClientTesting" (\fields -> ClientTesting <$> (fields .: "$comment") <*> (fields .: "faultActions") <*> (fields .: "delayMs") <*> (fields .: "scheduleLength") <*> (fields .: "slack") <*> (fields .: "deliveryOps") <*> (fields .: "records"))
 
 instance ToJSON ClientTesting where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (clientTestingComment value))], [("faultActions", toJSON (clientTestingFaultActions value))], [("delayMs", toJSON (clientTestingDelayMs value))], [("scheduleLength", toJSON (clientTestingScheduleLength value))], [("slack", toJSON (clientTestingSlack value))], [("deliveryOps", toJSON (clientTestingDeliveryOps value))], [("records", toJSON (clientTestingRecords value))]]))
+
+instance Held ClientTesting where heldAs _ = Component "ClientTesting"
 
 data ClientTestingDelayMs = ClientTestingDelayMs
   { clientTestingDelayMsDocs :: Text,

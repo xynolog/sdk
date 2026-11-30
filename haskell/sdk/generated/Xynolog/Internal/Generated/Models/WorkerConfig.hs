@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.LogFormat
 import Xynolog.Internal.Generated.Models.LogLevel
 import Xynolog.Internal.Generated.Models.WorkerKnowledgeBaseConfig
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data WorkerConfig = WorkerConfig
   { workerConfigKnowledgeBases :: [WorkerKnowledgeBaseConfig],
@@ -24,3 +25,5 @@ data WorkerConfig = WorkerConfig
 instance FromJSON WorkerConfig where parseJSON = checked "WorkerConfig" $ withObject "WorkerConfig" (\fields -> WorkerConfig <$> (fields .: "knowledgeBases") <*> (fields .: "modelCatalogue") <*> (fields .: "port") <*> (fields .: "logLevel") <*> (fields .: "logFormat"))
 
 instance ToJSON WorkerConfig where toJSON value = Object (KM.fromList (concat [[("knowledgeBases", toJSON (workerConfigKnowledgeBases value))], [("modelCatalogue", toJSON (workerConfigModelCatalogue value))], [("port", toJSON (workerConfigPort value))], [("logLevel", toJSON (workerConfigLogLevel value))], [("logFormat", toJSON (workerConfigLogFormat value))]]))
+
+instance Held WorkerConfig where heldAs _ = Component "WorkerConfig"

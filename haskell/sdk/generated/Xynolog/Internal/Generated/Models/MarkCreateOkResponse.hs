@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkCreateOkResponse = MarkCreateOkResponse
   { markCreateOkResponseAnnotationId :: AnnotationId
@@ -17,3 +18,5 @@ data MarkCreateOkResponse = MarkCreateOkResponse
 instance FromJSON MarkCreateOkResponse where parseJSON = checked "MarkCreateOkResponse" $ withObject "MarkCreateOkResponse" (\fields -> MarkCreateOkResponse <$> (fields .: "annotationId"))
 
 instance ToJSON MarkCreateOkResponse where toJSON value = Object (KM.fromList (concat [[("annotationId", toJSON (markCreateOkResponseAnnotationId value))]]))
+
+instance Held MarkCreateOkResponse where heldAs _ = Component "MarkCreateOkResponse"

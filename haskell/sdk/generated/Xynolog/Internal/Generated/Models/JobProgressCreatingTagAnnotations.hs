@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobProgressCreatingTagAnnotations = JobProgressCreatingTagAnnotations
   { jobProgressCreatingTagAnnotationsCode :: JobProgressCreatingTagAnnotationsCode,
@@ -18,6 +19,8 @@ data JobProgressCreatingTagAnnotations = JobProgressCreatingTagAnnotations
 instance FromJSON JobProgressCreatingTagAnnotations where parseJSON = checked "JobProgressCreatingTagAnnotations" $ withObject "JobProgressCreatingTagAnnotations" (\fields -> JobProgressCreatingTagAnnotations <$> (fields .: "code") <*> (fields .: "count"))
 
 instance ToJSON JobProgressCreatingTagAnnotations where toJSON value = Object (KM.fromList (concat [[("code", toJSON (jobProgressCreatingTagAnnotationsCode value))], [("count", toJSON (jobProgressCreatingTagAnnotationsCount value))]]))
+
+instance Held JobProgressCreatingTagAnnotations where heldAs _ = Component "JobProgressCreatingTagAnnotations"
 
 data JobProgressCreatingTagAnnotationsCode = JobProgressCreatingTagAnnotationsCodeCreatingTagAnnotations deriving (Eq, Show)
 

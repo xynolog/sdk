@@ -25,7 +25,7 @@ let refusal ?(identifiers = []) ?(name = "Fixture") json =
               Typing.make definitions ~roots:[ name ] ~identifiers
                 ~value_docs:[];
             ]
-            ~schema:definitions.schema
+            ~schema:definitions.schema ~held:[]
         in
         M.generate models;
         M.declarations models
@@ -47,7 +47,7 @@ let written json =
             Typing.make definitions ~roots:[ "Fixture" ] ~identifiers:[]
               ~value_docs:[];
           ]
-          ~schema:definitions.schema
+          ~schema:definitions.schema ~held:[ "Fixture" ]
       in
       M.generate models;
       Swift_syntax.print
@@ -89,6 +89,10 @@ let () =
             ~identifiers:[ "FixtureId" ] ~name:"FixtureId"
             {|{"type":"string","pattern":"^(a|b)+$"}|}
             "FixtureId: unsupported identifier pattern";
+          refused "a named text with a constraint the table holds no value to"
+            {|{"type":"string","minLength":1}|}
+            "Fixture holds a value of another type, and the table holds no \
+             value to it";
         ] );
       ( "held",
         [
@@ -111,5 +115,15 @@ let () =
             {|{"type":"string","minLength":1}|}
             "public struct Fixture: Codable, Sendable, Hashable {\n\
             \  public var value: String";
+          holds "a type of a schema the table holds a value to as Held"
+            {|{"type":"object","required":["x"],"properties":{"x":{"type":"string"}}}|}
+            "extension Fixture: Held {\n\
+            \  public static var heldShape: Shape { Shape(ref: \"Fixture\") }\n\
+             }";
+          holds "a named list as Held as its own schema"
+            {|{"type":"array","items":{"type":"string"}}|}
+            "extension Fixture: Held {\n\
+            \  public static var heldShape: Shape { Shape(ref: \"Fixture\") }\n\
+             }";
         ] );
     ]

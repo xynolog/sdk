@@ -11,6 +11,7 @@ import Xynolog.ErrorCodes (ControlCode (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.FieldFault
 import Xynolog.Internal.Generated.Models.Target
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ErrorData = ErrorData
   { errorDataCode :: ControlCode,
@@ -25,3 +26,5 @@ data ErrorData = ErrorData
 instance FromJSON ErrorData where parseJSON = checked "ErrorData" $ withObject "ErrorData" (\fields -> ErrorData <$> (fields .: "code") <*> (fields .: "retryable") <*> optional fields "fields" <*> optional fields "choices" <*> optional fields "supported" <*> optional fields "mayStillRun")
 
 instance ToJSON ErrorData where toJSON value = Object (KM.fromList (concat [[("code", toJSON (errorDataCode value))], [("retryable", toJSON (errorDataRetryable value))], optionalPair "fields" (errorDataFields value), optionalPair "choices" (errorDataChoices value), optionalPair "supported" (errorDataSupported value), optionalPair "mayStillRun" (errorDataMayStillRun value)]))
+
+instance Held ErrorData where heldAs _ = Component "ErrorData"

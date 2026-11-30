@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data IdentityUseraddResult = IdentityUseraddResult
   { identityUseraddResultEmail :: Text,
@@ -20,3 +21,5 @@ data IdentityUseraddResult = IdentityUseraddResult
 instance FromJSON IdentityUseraddResult where parseJSON = checked "IdentityUseraddResult" $ withObject "IdentityUseraddResult" (\fields -> IdentityUseraddResult <$> (fields .: "email") <*> (fields .: "identity") <*> (fields .: "created") <*> optional fields "generatedPassword")
 
 instance ToJSON IdentityUseraddResult where toJSON value = Object (KM.fromList (concat [[("email", toJSON (identityUseraddResultEmail value))], [("identity", toJSON (identityUseraddResultIdentity value))], [("created", toJSON (identityUseraddResultCreated value))], optionalPair "generatedPassword" (identityUseraddResultGeneratedPassword value)]))
+
+instance Held IdentityUseraddResult where heldAs _ = Component "IdentityUseraddResult"

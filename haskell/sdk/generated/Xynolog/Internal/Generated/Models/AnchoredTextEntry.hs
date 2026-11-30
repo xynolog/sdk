@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnchoredTextDeclinedEntry
 import Xynolog.Internal.Generated.Models.AnchoredTextExtractedEntry
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnchoredTextEntry = AnchoredTextEntryAnchoredTextExtractedEntry AnchoredTextExtractedEntry | AnchoredTextEntryAnchoredTextDeclinedEntry AnchoredTextDeclinedEntry deriving (Eq, Show)
 
@@ -16,3 +17,5 @@ instance FromJSON AnchoredTextEntry where parseJSON = checked "AnchoredTextEntry
 instance ToJSON AnchoredTextEntry where
   toJSON (AnchoredTextEntryAnchoredTextExtractedEntry value) = toJSON value
   toJSON (AnchoredTextEntryAnchoredTextDeclinedEntry value) = toJSON value
+
+instance Held AnchoredTextEntry where heldAs _ = Component "AnchoredTextEntry"

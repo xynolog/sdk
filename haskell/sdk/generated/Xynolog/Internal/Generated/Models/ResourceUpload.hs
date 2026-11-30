@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.Binary
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ResourceUpload = ResourceUpload
   { resourceUploadName :: Text,
@@ -34,3 +35,5 @@ data ResourceUpload = ResourceUpload
 instance FromJSON ResourceUpload where parseJSON = checked "ResourceUpload" $ withObject "ResourceUpload" (\fields -> ResourceUpload <$> (fields .: "name") <*> (fields .: "file") <*> (fields .: "format") <*> (fields .: "storageUri") <*> optional fields "language" <*> optional fields "entityTypes" <*> optional fields "sourceAnnotationId" <*> optional fields "sourceResourceId" <*> optional fields "generationPrompt" <*> optional fields "generator" <*> optional fields "jobId" <*> optional fields "isDraft" <*> optional fields "cloneToken" <*> optional fields "archiveOriginal")
 
 instance ToJSON ResourceUpload where toJSON value = Object (KM.fromList (concat [[("name", toJSON (resourceUploadName value))], [("file", toJSON (resourceUploadFile value))], [("format", toJSON (resourceUploadFormat value))], [("storageUri", toJSON (resourceUploadStorageUri value))], optionalPair "language" (resourceUploadLanguage value), optionalPair "entityTypes" (resourceUploadEntityTypes value), optionalPair "sourceAnnotationId" (resourceUploadSourceAnnotationId value), optionalPair "sourceResourceId" (resourceUploadSourceResourceId value), optionalPair "generationPrompt" (resourceUploadGenerationPrompt value), optionalPair "generator" (resourceUploadGenerator value), optionalPair "jobId" (resourceUploadJobId value), optionalPair "isDraft" (resourceUploadIsDraft value), optionalPair "cloneToken" (resourceUploadCloneToken value), optionalPair "archiveOriginal" (resourceUploadArchiveOriginal value)]))
+
+instance Held ResourceUpload where heldAs _ = Component "ResourceUpload"

@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.Motivation (Motivation (..), motivation
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Motivation = MotivationAssessing | MotivationCommenting | MotivationHighlighting | MotivationLinking | MotivationTagging deriving (Eq, Show)
 
@@ -25,3 +26,5 @@ motivationText MotivationCommenting = "commenting"
 motivationText MotivationHighlighting = "highlighting"
 motivationText MotivationLinking = "linking"
 motivationText MotivationTagging = "tagging"
+
+instance Held Motivation where heldAs _ = Component "Motivation"

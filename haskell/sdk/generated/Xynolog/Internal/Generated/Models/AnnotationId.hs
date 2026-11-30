@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..))
 import Data.Aeson.Types (parseEither)
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 newtype AnnotationId = AnnotationId Text deriving (Eq, Ord, Show)
 
@@ -20,3 +21,5 @@ annotationIdValue (AnnotationId value) = value
 
 mkAnnotationId :: Text -> Either String AnnotationId
 mkAnnotationId value = parseEither parseJSON (toJSON value)
+
+instance Held AnnotationId where heldAs _ = Component "AnnotationId"

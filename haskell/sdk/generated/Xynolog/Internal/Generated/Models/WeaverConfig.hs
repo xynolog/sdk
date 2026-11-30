@@ -15,6 +15,7 @@ import Xynolog.Internal.Generated.Models.LogFormat
 import Xynolog.Internal.Generated.Models.LogLevel
 import Xynolog.Internal.Generated.Models.ServiceAddress
 import Xynolog.Internal.Generated.Models.ServiceIdentity
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data WeaverConfig = WeaverConfig
   { weaverConfigKb :: KbIdentity,
@@ -32,3 +33,5 @@ data WeaverConfig = WeaverConfig
 instance FromJSON WeaverConfig where parseJSON = checked "WeaverConfig" $ withObject "WeaverConfig" (\fields -> WeaverConfig <$> (fields .: "kb") <*> (fields .: "gatewayUrl") <*> (fields .: "identity") <*> (fields .: "archivist") <*> (fields .: "graph") <*> (fields .: "cursorsPath") <*> (fields .: "port") <*> (fields .: "logLevel") <*> (fields .: "logFormat"))
 
 instance ToJSON WeaverConfig where toJSON value = Object (KM.fromList (concat [[("kb", toJSON (weaverConfigKb value))], [("gatewayUrl", toJSON (weaverConfigGatewayUrl value))], [("identity", toJSON (weaverConfigIdentity value))], [("archivist", toJSON (weaverConfigArchivist value))], [("graph", toJSON (weaverConfigGraph value))], [("cursorsPath", toJSON (weaverConfigCursorsPath value))], [("port", toJSON (weaverConfigPort value))], [("logLevel", toJSON (weaverConfigLogLevel value))], [("logFormat", toJSON (weaverConfigLogFormat value))]]))
+
+instance Held WeaverConfig where heldAs _ = Component "WeaverConfig"

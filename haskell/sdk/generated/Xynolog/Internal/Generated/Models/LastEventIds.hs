@@ -9,9 +9,12 @@ import Data.Map.Strict qualified as Map
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.PersistedEventId
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 newtype LastEventIds = LastEventIds {lastEventIdsValue :: Map.Map ResourceId PersistedEventId} deriving (Eq, Show)
 
 instance FromJSON LastEventIds where parseJSON = checked "LastEventIds" $ \value -> LastEventIds <$> parseJSON value
 
 instance ToJSON LastEventIds where toJSON (LastEventIds value) = toJSON value
+
+instance Held LastEventIds where heldAs _ = Component "LastEventIds"

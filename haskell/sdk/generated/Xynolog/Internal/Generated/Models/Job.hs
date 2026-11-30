@@ -11,6 +11,7 @@ import Xynolog.Internal.Generated.Models.JobComplete
 import Xynolog.Internal.Generated.Models.JobFailed
 import Xynolog.Internal.Generated.Models.JobPending
 import Xynolog.Internal.Generated.Models.JobRunning
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Job = JobJobPending JobPending | JobJobRunning JobRunning | JobJobComplete JobComplete | JobJobFailed JobFailed | JobJobCancelled JobCancelled deriving (Eq, Show)
 
@@ -22,3 +23,5 @@ instance ToJSON Job where
   toJSON (JobJobComplete value) = toJSON value
   toJSON (JobJobFailed value) = toJSON value
   toJSON (JobJobCancelled value) = toJSON value
+
+instance Held Job where heldAs _ = Component "Job"

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GetEntityTypesResponse = GetEntityTypesResponse
   { getEntityTypesResponseEntityTypes :: [Text]
@@ -17,3 +18,5 @@ data GetEntityTypesResponse = GetEntityTypesResponse
 instance FromJSON GetEntityTypesResponse where parseJSON = checked "GetEntityTypesResponse" $ withObject "GetEntityTypesResponse" (\fields -> GetEntityTypesResponse <$> (fields .: "entityTypes"))
 
 instance ToJSON GetEntityTypesResponse where toJSON value = Object (KM.fromList (concat [[("entityTypes", toJSON (getEntityTypesResponseEntityTypes value))]]))
+
+instance Held GetEntityTypesResponse where heldAs _ = Component "GetEntityTypesResponse"

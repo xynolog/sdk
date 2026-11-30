@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data HttpEndpoint = HttpEndpoint
   { httpEndpointKind :: HttpEndpointKind,
@@ -20,6 +21,8 @@ data HttpEndpoint = HttpEndpoint
 instance FromJSON HttpEndpoint where parseJSON = checked "HttpEndpoint" $ withObject "HttpEndpoint" (\fields -> HttpEndpoint <$> (fields .: "kind") <*> (fields .: "host") <*> (fields .: "port") <*> (fields .: "protocol"))
 
 instance ToJSON HttpEndpoint where toJSON value = Object (KM.fromList (concat [[("kind", toJSON (httpEndpointKind value))], [("host", toJSON (httpEndpointHost value))], [("port", toJSON (httpEndpointPort value))], [("protocol", toJSON (httpEndpointProtocol value))]]))
+
+instance Held HttpEndpoint where heldAs _ = Component "HttpEndpoint"
 
 data HttpEndpointKind = HttpEndpointKindHttp deriving (Eq, Show)
 

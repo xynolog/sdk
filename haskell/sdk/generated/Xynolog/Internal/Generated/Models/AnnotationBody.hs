@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.SpecificResource
 import Xynolog.Internal.Generated.Models.TextualBody
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnnotationBody = AnnotationBodyTextualBody TextualBody | AnnotationBodySpecificResource SpecificResource deriving (Eq, Show)
 
@@ -16,3 +17,5 @@ instance FromJSON AnnotationBody where parseJSON = checked "AnnotationBody" $ \v
 instance ToJSON AnnotationBody where
   toJSON (AnnotationBodyTextualBody value) = toJSON value
   toJSON (AnnotationBodySpecificResource value) = toJSON value
+
+instance Held AnnotationBody where heldAs _ = Component "AnnotationBody"

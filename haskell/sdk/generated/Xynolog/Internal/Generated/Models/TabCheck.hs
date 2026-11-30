@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.TabVerdict
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data TabCheck = TabCheckGone TabCheckGone | TabCheckReady TabCheckReady | TabCheckUnknown TabCheckUnknown deriving (Eq, Show)
 
@@ -18,6 +19,8 @@ instance ToJSON TabCheck where
   toJSON (TabCheckGone value) = toJSON value
   toJSON (TabCheckReady value) = toJSON value
   toJSON (TabCheckUnknown value) = toJSON value
+
+instance Held TabCheck where heldAs _ = Component "TabCheck"
 
 data TabCheckGone = MkTabCheckGone
   { tabCheckGoneVerdict :: TabVerdict

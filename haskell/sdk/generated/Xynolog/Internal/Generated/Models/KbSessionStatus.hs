@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.KbSessionStatus (KbSessionStatus (..), 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data KbSessionStatus = KbSessionStatusAuthenticated | KbSessionStatusExpired | KbSessionStatusSignedOut deriving (Eq, Show)
 
@@ -21,3 +22,5 @@ kbSessionStatusText :: KbSessionStatus -> Text
 kbSessionStatusText KbSessionStatusAuthenticated = "authenticated"
 kbSessionStatusText KbSessionStatusExpired = "expired"
 kbSessionStatusText KbSessionStatusSignedOut = "signed-out"
+
+instance Held KbSessionStatus where heldAs _ = Component "KbSessionStatus"

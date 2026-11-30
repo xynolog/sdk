@@ -18,6 +18,10 @@ public struct AboutParams: Codable, Sendable, Hashable {
   }
 }
 
+extension AboutParams: Held {
+  public static var heldShape: Shape { Shape(ref: "AboutParams") }
+}
+
 public struct AboutResult: Codable, Sendable, Hashable {
   public var version: String?
   public var development: Bool
@@ -63,6 +67,10 @@ public struct AboutResult: Codable, Sendable, Hashable {
   }
 }
 
+extension AboutResult: Held {
+  public static var heldShape: Shape { Shape(ref: "AboutResult") }
+}
+
 public struct AccessToken: Codable, Sendable, Hashable {
   public var value: String
   public init(_ value: String) { self.value = value }
@@ -74,6 +82,10 @@ public struct AccessToken: Codable, Sendable, Hashable {
     var c = encoder.singleValueContainer()
     try c.encode(value)
   }
+}
+
+extension AccessToken: Held {
+  public static var heldShape: Shape { Shape(ref: "AccessToken") }
 }
 
 public indirect enum Agent: Codable, Sendable, Hashable {
@@ -118,6 +130,10 @@ public indirect enum Agent: Codable, Sendable, Hashable {
   }
 }
 
+extension Agent: Held {
+  public static var heldShape: Shape { Shape(ref: "Agent") }
+}
+
 public struct AgentOrganization: Codable, Sendable, Hashable {
   public let type: AgentOrganizationType
   public var id: String?
@@ -150,6 +166,10 @@ public struct AgentOrganization: Codable, Sendable, Hashable {
     try c.encode(self.name, as: "name")
     try c.encodeIfPresent(self.homepage, as: "homepage")
   }
+}
+
+extension AgentOrganization: Held {
+  public static var heldShape: Shape { Shape(ref: "AgentOrganization") }
 }
 
 public enum AgentOrganizationType: String, Codable, Sendable, CaseIterable {
@@ -207,6 +227,10 @@ public struct AgentPerson: Codable, Sendable, Hashable {
   }
 }
 
+extension AgentPerson: Held {
+  public static var heldShape: Shape { Shape(ref: "AgentPerson") }
+}
+
 public enum AgentPersonType: String, Codable, Sendable, CaseIterable {
   case person = "Person"
 }
@@ -255,6 +279,10 @@ public struct AgentSoftware: Codable, Sendable, Hashable {
   }
 }
 
+extension AgentSoftware: Held {
+  public static var heldShape: Shape { Shape(ref: "AgentSoftware") }
+}
+
 public enum AgentSoftwareType: String, Codable, Sendable, CaseIterable {
   case software = "Software"
 }
@@ -264,6 +292,10 @@ public enum AnchorMethod: String, Codable, Sendable, CaseIterable {
   case contextRecovered = "context-recovered"
   case firstOfMany = "first-of-many"
   case fuzzyMatch = "fuzzy-match"
+}
+
+extension AnchorMethod: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchorMethod") }
 }
 
 public struct AnchorRect: Codable, Sendable, Hashable {
@@ -312,6 +344,10 @@ public struct AnchorRect: Codable, Sendable, Hashable {
   }
 }
 
+extension AnchorRect: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchorRect") }
+}
+
 public struct AnchoredText: Codable, Sendable, Hashable {
   public var text: String
   public var items: [PdfTextItem]
@@ -331,6 +367,10 @@ public struct AnchoredText: Codable, Sendable, Hashable {
   }
 }
 
+extension AnchoredText: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredText") }
+}
+
 public struct AnchoredTextAbsent: Codable, Sendable, Hashable {
   public var kind: AnchoredTextAbsentKind
   public init(kind: AnchoredTextAbsentKind) {
@@ -344,6 +384,10 @@ public struct AnchoredTextAbsent: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.kind, as: "kind")
   }
+}
+
+extension AnchoredTextAbsent: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextAbsent") }
 }
 
 public enum AnchoredTextAbsentKind: String, Codable, Sendable, CaseIterable {
@@ -419,6 +463,10 @@ public indirect enum AnchoredTextAnswer: Codable, Sendable, Hashable {
   }
 }
 
+extension AnchoredTextAnswer: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextAnswer") }
+}
+
 public struct AnchoredTextDeclinedEntry: Codable, Sendable, Hashable {
   public let v: AnchoredTextDeclinedEntryV
   public var stamp: String
@@ -441,6 +489,10 @@ public struct AnchoredTextDeclinedEntry: Codable, Sendable, Hashable {
     try c.encode(self.stamp, as: "stamp")
     try c.encode(self.declined, as: "declined")
   }
+}
+
+extension AnchoredTextDeclinedEntry: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextDeclinedEntry") }
 }
 
 public enum AnchoredTextDeclinedEntryV: Codable, Sendable, Hashable {
@@ -472,6 +524,10 @@ public struct AnchoredTextEntries: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.checksums, as: "checksums")
   }
+}
+
+extension AnchoredTextEntries: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextEntries") }
 }
 
 public indirect enum AnchoredTextEntry: Codable, Sendable, Hashable {
@@ -537,6 +593,10 @@ public indirect enum AnchoredTextEntry: Codable, Sendable, Hashable {
   }
 }
 
+extension AnchoredTextEntry: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextEntry") }
+}
+
 public struct AnchoredTextExtractedEntry: Codable, Sendable, Hashable {
   public let v: AnchoredTextExtractedEntryV
   public var stamp: String
@@ -585,6 +645,10 @@ public struct AnchoredTextExtractedEntry: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.ocrConfidence, as: "ocrConfidence")
     try c.encodeIfPresent(self.unreadPages, as: "unreadPages")
   }
+}
+
+extension AnchoredTextExtractedEntry: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextExtractedEntry") }
 }
 
 public struct AnchoredTextExtractedEntryLinesItem: Codable, Sendable, Hashable {
@@ -646,6 +710,10 @@ public struct AnchoredTextStamp: Codable, Sendable, Hashable {
   }
 }
 
+extension AnchoredTextStamp: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextStamp") }
+}
+
 public struct AnchoredTextWrite: Codable, Sendable, Hashable {
   public var contentChecksum: String
   public var entry: AnchoredTextEntry
@@ -664,6 +732,10 @@ public struct AnchoredTextWrite: Codable, Sendable, Hashable {
     try c.encode(self.contentChecksum, as: "contentChecksum")
     try c.encode(self.entry, as: "entry")
   }
+}
+
+extension AnchoredTextWrite: Held {
+  public static var heldShape: Shape { Shape(ref: "AnchoredTextWrite") }
 }
 
 public struct Annotation: Codable, Sendable, Hashable {
@@ -725,6 +797,10 @@ public struct Annotation: Codable, Sendable, Hashable {
   }
 }
 
+extension Annotation: Held {
+  public static var heldShape: Shape { Shape(ref: "Annotation") }
+}
+
 public struct AnnotationAddedPayload: Codable, Sendable, Hashable {
   public var annotation: Annotation
   public var contentChecksum: String?
@@ -742,6 +818,10 @@ public struct AnnotationAddedPayload: Codable, Sendable, Hashable {
     try c.encode(self.annotation, as: "annotation")
     try c.encodeIfPresent(self.contentChecksum, as: "contentChecksum")
   }
+}
+
+extension AnnotationAddedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "AnnotationAddedPayload") }
 }
 
 public indirect enum AnnotationBodies: Codable, Sendable, Hashable {
@@ -794,6 +874,10 @@ public indirect enum AnnotationBodies: Codable, Sendable, Hashable {
     case .list(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension AnnotationBodies: Held {
+  public static var heldShape: Shape { Shape(ref: "AnnotationBodies") }
 }
 
 public indirect enum AnnotationBody: Codable, Sendable, Hashable {
@@ -850,6 +934,10 @@ public indirect enum AnnotationBody: Codable, Sendable, Hashable {
   }
 }
 
+extension AnnotationBody: Held {
+  public static var heldShape: Shape { Shape(ref: "AnnotationBody") }
+}
+
 public struct AnnotationBodyUpdatedPayload: Codable, Sendable, Hashable {
   public var annotationId: AnnotationId
   public var operations: [BodyOperation]
@@ -867,6 +955,10 @@ public struct AnnotationBodyUpdatedPayload: Codable, Sendable, Hashable {
     try c.encode(self.annotationId, as: "annotationId")
     try c.encode(self.operations, as: "operations")
   }
+}
+
+extension AnnotationBodyUpdatedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "AnnotationBodyUpdatedPayload") }
 }
 
 public enum AnnotationContext: String, Codable, Sendable, CaseIterable {
@@ -909,6 +1001,10 @@ public struct AnnotationId: Identifier {
   }
 }
 
+extension AnnotationId: Held {
+  public static var heldShape: Shape { Shape(ref: "AnnotationId") }
+}
+
 public struct AnnotationRemovedPayload: Codable, Sendable, Hashable {
   public var annotationId: AnnotationId
   public init(annotationId: AnnotationId) {
@@ -922,6 +1018,10 @@ public struct AnnotationRemovedPayload: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.annotationId, as: "annotationId")
   }
+}
+
+extension AnnotationRemovedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "AnnotationRemovedPayload") }
 }
 
 public indirect enum AnnotationSelector: Codable, Sendable, Hashable {
@@ -962,6 +1062,10 @@ public indirect enum AnnotationSelector: Codable, Sendable, Hashable {
   }
 }
 
+extension AnnotationSelector: Held {
+  public static var heldShape: Shape { Shape(ref: "AnnotationSelector") }
+}
+
 public struct AnnotationTarget: Codable, Sendable, Hashable {
   public var type: AnnotationTargetType?
   public var source: ResourceId
@@ -985,6 +1089,10 @@ public struct AnnotationTarget: Codable, Sendable, Hashable {
     try c.encode(self.source, as: "source")
     try c.encodeIfPresent(self.selector, as: "selector")
   }
+}
+
+extension AnnotationTarget: Held {
+  public static var heldShape: Shape { Shape(ref: "AnnotationTarget") }
 }
 
 public enum AnnotationTargetType: String, Codable, Sendable, CaseIterable {
@@ -1029,6 +1137,10 @@ public enum AnnotationType: String, Codable, Sendable, CaseIterable {
 
 public enum ApiVersion: String, Codable, Sendable, CaseIterable {
   case controlXynologOrgV1alpha1 = "control.xynolog.org/v1alpha1"
+}
+
+extension ApiVersion: Held {
+  public static var heldShape: Shape { Shape(ref: "ApiVersion") }
 }
 
 public struct ArchivistConfig: Codable, Sendable, Hashable {
@@ -1095,6 +1207,10 @@ public struct ArchivistConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension ArchivistConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "ArchivistConfig") }
+}
+
 public struct ArchivistConfigStaging: Codable, Sendable, Hashable {
   public var flushMs: Int
   public var maxWaitMs: Int
@@ -1153,6 +1269,10 @@ public struct ArchivistEngines: Codable, Sendable, Hashable {
     try c.encode(self.jobs, as: "jobs")
     try c.encode(self.actors, as: "actors")
   }
+}
+
+extension ArchivistEngines: Held {
+  public static var heldShape: Shape { Shape(ref: "ArchivistEngines") }
 }
 
 public struct ArchivistEnginesActors: Codable, Sendable, Hashable {
@@ -1251,6 +1371,10 @@ public struct ArchivistEventsResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension ArchivistEventsResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "ArchivistEventsResponse") }
+}
+
 public struct ArchivistHealth: Codable, Sendable, Hashable {
   public let status: ArchivistHealthStatus
   public var actors: [ArchivistHealthActorsItem]
@@ -1268,6 +1392,10 @@ public struct ArchivistHealth: Codable, Sendable, Hashable {
     try c.encode(self.status, as: "status")
     try c.encode(self.actors, as: "actors")
   }
+}
+
+extension ArchivistHealth: Held {
+  public static var heldShape: Shape { Shape(ref: "ArchivistHealth") }
 }
 
 public enum ArchivistHealthActorsItem: String, Codable, Sendable, CaseIterable {
@@ -1822,6 +1950,10 @@ public struct ArchivistStream: Codable, Sendable, Hashable {
   }
 }
 
+extension ArchivistStream: Held {
+  public static var heldShape: Shape { Shape(ref: "ArchivistStream") }
+}
+
 public struct ArchivistStreamsResponse: Codable, Sendable, Hashable {
   public var streams: [ArchivistStream]
   public init(streams: [ArchivistStream]) {
@@ -1836,6 +1968,10 @@ public struct ArchivistStreamsResponse: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.streams, as: "streams")
   }
+}
+
+extension ArchivistStreamsResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "ArchivistStreamsResponse") }
 }
 
 public struct AssessingJobParams: Codable, Sendable, Hashable {
@@ -1877,6 +2013,10 @@ public struct AssessingJobParams: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.language, as: "language")
     try c.encodeIfPresent(self.sourceLanguage, as: "sourceLanguage")
   }
+}
+
+extension AssessingJobParams: Held {
+  public static var heldShape: Shape { Shape(ref: "AssessingJobParams") }
 }
 
 public enum AssessingJobParamsMotivation: String, Codable, Sendable, CaseIterable {
@@ -1940,6 +2080,10 @@ public struct AttributedEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension AttributedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "AttributedEvent") }
+}
+
 public struct AuthLoginParams: Codable, Sendable, Hashable {
   public var apiVersion: ApiVersion
   public var target: Target?
@@ -1962,6 +2106,10 @@ public struct AuthLoginParams: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.target, as: "target")
     try c.encodeIfPresent(self.runtime, as: "runtime")
   }
+}
+
+extension AuthLoginParams: Held {
+  public static var heldShape: Shape { Shape(ref: "AuthLoginParams") }
 }
 
 public struct AuthLoginResult: Codable, Sendable, Hashable {
@@ -1988,6 +2136,10 @@ public struct AuthLoginResult: Codable, Sendable, Hashable {
   }
 }
 
+extension AuthLoginResult: Held {
+  public static var heldShape: Shape { Shape(ref: "AuthLoginResult") }
+}
+
 public struct AuthLogoutParams: Codable, Sendable, Hashable {
   public var apiVersion: ApiVersion
   public var target: Target?
@@ -2010,6 +2162,10 @@ public struct AuthLogoutParams: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.target, as: "target")
     try c.encodeIfPresent(self.runtime, as: "runtime")
   }
+}
+
+extension AuthLogoutParams: Held {
+  public static var heldShape: Shape { Shape(ref: "AuthLogoutParams") }
 }
 
 public struct AuthLogoutResult: Codable, Sendable, Hashable {
@@ -2036,6 +2192,10 @@ public struct AuthLogoutResult: Codable, Sendable, Hashable {
   }
 }
 
+extension AuthLogoutResult: Held {
+  public static var heldShape: Shape { Shape(ref: "AuthLogoutResult") }
+}
+
 public struct BeckonFocusEvent: Codable, Sendable, Hashable {
   public var annotationId: AnnotationId?
   public var resourceId: ResourceId
@@ -2055,6 +2215,10 @@ public struct BeckonFocusEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension BeckonFocusEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BeckonFocusEvent") }
+}
+
 public struct BeckonHoverEvent: Codable, Sendable, Hashable {
   public var annotationId: AnnotationId?
   public init(annotationId: AnnotationId?) {
@@ -2070,6 +2234,10 @@ public struct BeckonHoverEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension BeckonHoverEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BeckonHoverEvent") }
+}
+
 public struct BeckonSparkleEvent: Codable, Sendable, Hashable {
   public var annotationId: AnnotationId
   public init(annotationId: AnnotationId) {
@@ -2083,6 +2251,10 @@ public struct BeckonSparkleEvent: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.annotationId, as: "annotationId")
   }
+}
+
+extension BeckonSparkleEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BeckonSparkleEvent") }
 }
 
 public struct BeginAuthorizationOptions: Codable, Sendable, Hashable {
@@ -2122,6 +2294,10 @@ public struct BeginAuthorizationOptions: Codable, Sendable, Hashable {
   }
 }
 
+extension BeginAuthorizationOptions: Held {
+  public static var heldShape: Shape { Shape(ref: "BeginAuthorizationOptions") }
+}
+
 public struct Binary: Codable, Sendable, Hashable {
   public var value: Data
   public init(_ value: Data) { self.value = value }
@@ -2133,6 +2309,10 @@ public struct Binary: Codable, Sendable, Hashable {
     var c = encoder.singleValueContainer()
     try c.encode(value)
   }
+}
+
+extension Binary: Held {
+  public static var heldShape: Shape { Shape(ref: "Binary") }
 }
 
 public struct BindBodyOperation: Codable, Sendable, Hashable {
@@ -2165,6 +2345,10 @@ public struct BindBodyOperation: Codable, Sendable, Hashable {
   }
 }
 
+extension BindBodyOperation: Held {
+  public static var heldShape: Shape { Shape(ref: "BindBodyOperation") }
+}
+
 public enum BindBodyOperationOp: String, Codable, Sendable, CaseIterable {
   case add = "add"
   case remove = "remove"
@@ -2180,6 +2364,10 @@ public struct BindBodyUpdated: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     _ = encoder.container(keyedBy: WireKey.self)
   }
+}
+
+extension BindBodyUpdated: Held {
+  public static var heldShape: Shape { Shape(ref: "BindBodyUpdated") }
 }
 
 public struct BindInitiateCommand: Codable, Sendable, Hashable {
@@ -2211,6 +2399,10 @@ public struct BindInitiateCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension BindInitiateCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "BindInitiateCommand") }
+}
+
 public struct BindUpdateBodyCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var annotationId: AnnotationId
@@ -2239,6 +2431,10 @@ public struct BindUpdateBodyCommand: Codable, Sendable, Hashable {
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.operations, as: "operations")
   }
+}
+
+extension BindUpdateBodyCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "BindUpdateBodyCommand") }
 }
 
 public indirect enum BodyOperation: Codable, Sendable, Hashable {
@@ -2289,6 +2485,10 @@ public indirect enum BodyOperation: Codable, Sendable, Hashable {
   }
 }
 
+extension BodyOperation: Held {
+  public static var heldShape: Shape { Shape(ref: "BodyOperation") }
+}
+
 public struct BodyOperationAdd: Codable, Sendable, Hashable {
   public let op: BodyOperationAddOp
   public var item: AnnotationBody
@@ -2306,6 +2506,10 @@ public struct BodyOperationAdd: Codable, Sendable, Hashable {
     try c.encode(self.op, as: "op")
     try c.encode(self.item, as: "item")
   }
+}
+
+extension BodyOperationAdd: Held {
+  public static var heldShape: Shape { Shape(ref: "BodyOperationAdd") }
 }
 
 public enum BodyOperationAddOp: String, Codable, Sendable, CaseIterable {
@@ -2329,6 +2533,10 @@ public struct BodyOperationRemove: Codable, Sendable, Hashable {
     try c.encode(self.op, as: "op")
     try c.encode(self.item, as: "item")
   }
+}
+
+extension BodyOperationRemove: Held {
+  public static var heldShape: Shape { Shape(ref: "BodyOperationRemove") }
 }
 
 public enum BodyOperationRemoveOp: String, Codable, Sendable, CaseIterable {
@@ -2358,6 +2566,10 @@ public struct BodyOperationReplace: Codable, Sendable, Hashable {
   }
 }
 
+extension BodyOperationReplace: Held {
+  public static var heldShape: Shape { Shape(ref: "BodyOperationReplace") }
+}
+
 public enum BodyOperationReplaceOp: String, Codable, Sendable, CaseIterable {
   case replace = "replace"
 }
@@ -2376,6 +2588,10 @@ public enum BodyPurpose: String, Codable, Sendable, CaseIterable {
   case questioning = "questioning"
   case replying = "replying"
   case tagging = "tagging"
+}
+
+extension BodyPurpose: Held {
+  public static var heldShape: Shape { Shape(ref: "BodyPurpose") }
 }
 
 public struct BrowseAnnotationHistoryRequest: Codable, Sendable, Hashable {
@@ -2397,6 +2613,10 @@ public struct BrowseAnnotationHistoryRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseAnnotationHistoryRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseAnnotationHistoryRequest") }
+}
+
 public struct BrowseAnnotationHistoryResult: Codable, Sendable, Hashable {
   public var response: GetAnnotationHistoryResponse
   public init(response: GetAnnotationHistoryResponse) {
@@ -2410,6 +2630,10 @@ public struct BrowseAnnotationHistoryResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension BrowseAnnotationHistoryResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseAnnotationHistoryResult") }
 }
 
 public struct BrowseAnnotationRequest: Codable, Sendable, Hashable {
@@ -2431,6 +2655,10 @@ public struct BrowseAnnotationRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseAnnotationRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseAnnotationRequest") }
+}
+
 public struct BrowseAnnotationResult: Codable, Sendable, Hashable {
   public var response: GetAnnotationResponse
   public init(response: GetAnnotationResponse) {
@@ -2444,6 +2672,10 @@ public struct BrowseAnnotationResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension BrowseAnnotationResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseAnnotationResult") }
 }
 
 public struct BrowseClickEvent: Codable, Sendable, Hashable {
@@ -2463,6 +2695,10 @@ public struct BrowseClickEvent: Codable, Sendable, Hashable {
     try c.encode(self.annotationId, as: "annotationId")
     try c.encodeIfPresent(self.anchorRect, as: "anchorRect")
   }
+}
+
+extension BrowseClickEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseClickEvent") }
 }
 
 public struct BrowseDirectoryFailed: Codable, Sendable, Hashable {
@@ -2493,6 +2729,10 @@ public struct BrowseDirectoryFailed: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseDirectoryFailed: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseDirectoryFailed") }
+}
+
 public struct BrowseDirectoryRequest: Codable, Sendable, Hashable {
   public var path: String
   public var sort: BrowseDirectoryRequestSort?
@@ -2510,6 +2750,10 @@ public struct BrowseDirectoryRequest: Codable, Sendable, Hashable {
     try c.encode(self.path, as: "path")
     try c.encodeIfPresent(self.sort, as: "sort")
   }
+}
+
+extension BrowseDirectoryRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseDirectoryRequest") }
 }
 
 public enum BrowseDirectoryRequestSort: String, Codable, Sendable, CaseIterable {
@@ -2533,6 +2777,10 @@ public struct BrowseDirectoryResult: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseDirectoryResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseDirectoryResult") }
+}
+
 public struct BrowseDirectoryResultResponse: Codable, Sendable, Hashable {
   public var path: String
   public var entries: [DirectoryEntry]
@@ -2552,6 +2800,10 @@ public struct BrowseDirectoryResultResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseDirectoryResultResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseDirectoryResultResponse") }
+}
+
 public struct BrowseEnginesRequest: Codable, Sendable, Hashable {
   public init() {
   }
@@ -2561,6 +2813,10 @@ public struct BrowseEnginesRequest: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     _ = encoder.container(keyedBy: WireKey.self)
   }
+}
+
+extension BrowseEnginesRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseEnginesRequest") }
 }
 
 public struct BrowseEnginesResult: Codable, Sendable, Hashable {
@@ -2576,6 +2832,10 @@ public struct BrowseEnginesResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension BrowseEnginesResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseEnginesResult") }
 }
 
 public struct BrowseEnginesResultResponse: Codable, Sendable, Hashable {
@@ -2608,6 +2868,10 @@ public struct BrowseEntityTypeClickedEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseEntityTypeClickedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseEntityTypeClickedEvent") }
+}
+
 public struct BrowseEntityTypesRequest: Codable, Sendable, Hashable {
   public init() {
   }
@@ -2617,6 +2881,10 @@ public struct BrowseEntityTypesRequest: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     _ = encoder.container(keyedBy: WireKey.self)
   }
+}
+
+extension BrowseEntityTypesRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseEntityTypesRequest") }
 }
 
 public struct BrowseEntityTypesResult: Codable, Sendable, Hashable {
@@ -2632,6 +2900,10 @@ public struct BrowseEntityTypesResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension BrowseEntityTypesResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseEntityTypesResult") }
 }
 
 public struct BrowseEventsRequest: Codable, Sendable, Hashable {
@@ -2662,6 +2934,10 @@ public struct BrowseEventsRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseEventsRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseEventsRequest") }
+}
+
 public struct BrowseEventsResult: Codable, Sendable, Hashable {
   public var response: GetEventsResponse
   public init(response: GetEventsResponse) {
@@ -2675,6 +2951,10 @@ public struct BrowseEventsResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension BrowseEventsResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseEventsResult") }
 }
 
 public struct BrowseExternalNavigateEvent: Codable, Sendable, Hashable {
@@ -2694,6 +2974,10 @@ public struct BrowseExternalNavigateEvent: Codable, Sendable, Hashable {
     try c.encode(self.url, as: "url")
     try c.encodeIfPresent(self.resourceId, as: "resourceId")
   }
+}
+
+extension BrowseExternalNavigateEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseExternalNavigateEvent") }
 }
 
 public struct BrowseFilesResponse: Codable, Sendable, Hashable {
@@ -2716,6 +3000,10 @@ public struct BrowseFilesResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseFilesResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseFilesResponse") }
+}
+
 public struct BrowseKbRequest: Codable, Sendable, Hashable {
   public init() {
   }
@@ -2725,6 +3013,10 @@ public struct BrowseKbRequest: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     _ = encoder.container(keyedBy: WireKey.self)
   }
+}
+
+extension BrowseKbRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseKbRequest") }
 }
 
 public struct BrowseKbResult: Codable, Sendable, Hashable {
@@ -2740,6 +3032,10 @@ public struct BrowseKbResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension BrowseKbResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseKbResult") }
 }
 
 public struct BrowseLinkClickedEvent: Codable, Sendable, Hashable {
@@ -2759,6 +3055,10 @@ public struct BrowseLinkClickedEvent: Codable, Sendable, Hashable {
     try c.encode(self.href, as: "href")
     try c.encodeIfPresent(self.label, as: "label")
   }
+}
+
+extension BrowseLinkClickedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseLinkClickedEvent") }
 }
 
 public struct BrowsePanelOpenEvent: Codable, Sendable, Hashable {
@@ -2786,6 +3086,10 @@ public struct BrowsePanelOpenEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowsePanelOpenEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowsePanelOpenEvent") }
+}
+
 public struct BrowsePanelToggleEvent: Codable, Sendable, Hashable {
   public var panel: String
   public init(panel: String) {
@@ -2799,6 +3103,10 @@ public struct BrowsePanelToggleEvent: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.panel, as: "panel")
   }
+}
+
+extension BrowsePanelToggleEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowsePanelToggleEvent") }
 }
 
 public struct BrowseProfilesRequest: Codable, Sendable, Hashable {
@@ -2817,6 +3125,10 @@ public struct BrowseProfilesRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseProfilesRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseProfilesRequest") }
+}
+
 public struct BrowseProfilesResult: Codable, Sendable, Hashable {
   public var response: BrowseProfilesResultResponse
   public init(response: BrowseProfilesResultResponse) {
@@ -2830,6 +3142,10 @@ public struct BrowseProfilesResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension BrowseProfilesResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseProfilesResult") }
 }
 
 public struct BrowseProfilesResultResponse: Codable, Sendable, Hashable {
@@ -2863,6 +3179,10 @@ public struct BrowseResourceCloseEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseResourceCloseEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseResourceCloseEvent") }
+}
+
 public struct BrowseResourceOpenEvent: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public init(resourceId: ResourceId) {
@@ -2876,6 +3196,10 @@ public struct BrowseResourceOpenEvent: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.resourceId, as: "resourceId")
   }
+}
+
+extension BrowseResourceOpenEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseResourceOpenEvent") }
 }
 
 public struct BrowseResourceReorderEvent: Codable, Sendable, Hashable {
@@ -2897,6 +3221,10 @@ public struct BrowseResourceReorderEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseResourceReorderEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseResourceReorderEvent") }
+}
+
 public struct BrowseResourceRequest: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public init(resourceId: ResourceId) {
@@ -2912,6 +3240,10 @@ public struct BrowseResourceRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseResourceRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseResourceRequest") }
+}
+
 public struct BrowseResourceResult: Codable, Sendable, Hashable {
   public var response: BrowseResourceResultResponse
   public init(response: BrowseResourceResultResponse) {
@@ -2925,6 +3257,10 @@ public struct BrowseResourceResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension BrowseResourceResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseResourceResult") }
 }
 
 public struct BrowseResourceResultResponse: Codable, Sendable, Hashable {
@@ -2962,6 +3298,10 @@ public struct BrowseResourceViewedEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseResourceViewedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseResourceViewedEvent") }
+}
+
 public struct BrowseResourcesRequest: Codable, Sendable, Hashable {
   public var archived: Bool?
   public var entityType: String?
@@ -2991,6 +3331,10 @@ public struct BrowseResourcesRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseResourcesRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseResourcesRequest") }
+}
+
 public struct BrowseResourcesResult: Codable, Sendable, Hashable {
   public var response: ListResourcesResponse
   public init(response: ListResourcesResponse) {
@@ -3004,6 +3348,10 @@ public struct BrowseResourcesResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension BrowseResourcesResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseResourcesResult") }
 }
 
 public struct BrowseRouterPushEvent: Codable, Sendable, Hashable {
@@ -3025,6 +3373,10 @@ public struct BrowseRouterPushEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension BrowseRouterPushEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseRouterPushEvent") }
+}
+
 public struct BrowseTagSchemasRequest: Codable, Sendable, Hashable {
   public init() {
   }
@@ -3034,6 +3386,10 @@ public struct BrowseTagSchemasRequest: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     _ = encoder.container(keyedBy: WireKey.self)
   }
+}
+
+extension BrowseTagSchemasRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseTagSchemasRequest") }
 }
 
 public struct BrowseTagSchemasResult: Codable, Sendable, Hashable {
@@ -3049,6 +3405,10 @@ public struct BrowseTagSchemasResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension BrowseTagSchemasResult: Held {
+  public static var heldShape: Shape { Shape(ref: "BrowseTagSchemasResult") }
 }
 
 public struct Browser: Codable, Sendable, Hashable {
@@ -3077,6 +3437,10 @@ public struct Browser: Codable, Sendable, Hashable {
     try c.encode(self.metadata, as: "metadata")
     try c.encode(self.spec, as: "spec")
   }
+}
+
+extension Browser: Held {
+  public static var heldShape: Shape { Shape(ref: "Browser") }
 }
 
 public enum BrowserKind: String, Codable, Sendable, CaseIterable {
@@ -3122,6 +3486,10 @@ public struct BusEmitAccepted: Codable, Sendable, Hashable {
   }
 }
 
+extension BusEmitAccepted: Held {
+  public static var heldShape: Shape { Shape(ref: "BusEmitAccepted") }
+}
+
 public struct BusEmitRequest: Codable, Sendable, Hashable {
   public var channel: String
   public var payload: [String: JSONValue]
@@ -3154,6 +3522,10 @@ public struct BusEmitRequest: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.clientId, as: "clientId")
     try c.encodeIfPresent(self.correlationId, as: "correlationId")
   }
+}
+
+extension BusEmitRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BusEmitRequest") }
 }
 
 public struct BusEmptyPayload: Codable, Sendable, Hashable {
@@ -3192,6 +3564,10 @@ public struct BusEventMessage: Codable, Sendable, Hashable {
   }
 }
 
+extension BusEventMessage: Held {
+  public static var heldShape: Shape { Shape(ref: "BusEventMessage") }
+}
+
 public enum BusEventMessageEvent: String, Codable, Sendable, CaseIterable {
   case busEvent = "bus-event"
 }
@@ -3227,6 +3603,10 @@ public struct BusFrame: Codable, Sendable, Hashable {
   }
 }
 
+extension BusFrame: Held {
+  public static var heldShape: Shape { Shape(ref: "BusFrame") }
+}
+
 public struct BusPingMessage: Codable, Sendable, Hashable {
   public let event: BusPingMessageEvent
   public var data: String
@@ -3245,6 +3625,10 @@ public struct BusPingMessage: Codable, Sendable, Hashable {
     try c.encode(self.event, as: "event")
     try c.encode(self.data, as: "data")
   }
+}
+
+extension BusPingMessage: Held {
+  public static var heldShape: Shape { Shape(ref: "BusPingMessage") }
 }
 
 public enum BusPingMessageEvent: String, Codable, Sendable, CaseIterable {
@@ -3357,6 +3741,10 @@ public struct BusResumeGap: Codable, Sendable, Hashable {
   }
 }
 
+extension BusResumeGap: Held {
+  public static var heldShape: Shape { Shape(ref: "BusResumeGap") }
+}
+
 public enum BusResumeGapReason: String, Codable, Sendable, CaseIterable {
   case unparseableLastEventId = "unparseable-last-event-id"
   case scopeMismatch = "scope-mismatch"
@@ -3397,6 +3785,10 @@ public indirect enum BusStreamMessage: Codable, Sendable, Hashable {
   }
 }
 
+extension BusStreamMessage: Held {
+  public static var heldShape: Shape { Shape(ref: "BusStreamMessage") }
+}
+
 public struct BusSubscribeRequest: Codable, Sendable, Hashable {
   public var global: [String]?
   public var pendingReplies: [String]?
@@ -3427,6 +3819,10 @@ public struct BusSubscribeRequest: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.scoped, as: "scoped")
     try c.encode(self.clientId, as: "clientId")
   }
+}
+
+extension BusSubscribeRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "BusSubscribeRequest") }
 }
 
 public struct BusSubscribeRequestScopedItem: Codable, Sendable, Hashable {
@@ -3466,10 +3862,18 @@ public struct ByteSource: Codable, Sendable, Hashable {
   }
 }
 
+extension ByteSource: Held {
+  public static var heldShape: Shape { Shape(ref: "ByteSource") }
+}
+
 public enum CacheStatus: String, Codable, Sendable, CaseIterable {
   case pending = "pending"
   case ready = "ready"
   case failed = "failed"
+}
+
+extension CacheStatus: Held {
+  public static var heldShape: Shape { Shape(ref: "CacheStatus") }
 }
 
 public struct Cancelled: Codable, Sendable, Hashable {
@@ -3490,6 +3894,10 @@ public struct Cancelled: Codable, Sendable, Hashable {
     try c.encode(self.requestId, as: "requestId")
     try c.encodeIfPresent(self.reason, as: "reason")
   }
+}
+
+extension Cancelled: Held {
+  public static var heldShape: Shape { Shape(ref: "Cancelled") }
 }
 
 public enum ChannelName: String, Codable, Sendable, CaseIterable {
@@ -3682,6 +4090,10 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case sessionLeft = "session:left"
 }
 
+extension ChannelName: Held {
+  public static var heldShape: Shape { Shape(ref: "ChannelName") }
+}
+
 public struct ClaimOptions: Codable, Sendable, Hashable {
   public var accepts: [JobFilter]
   public var jobClaimTimeoutMs: Int?
@@ -3721,6 +4133,10 @@ public struct ClaimOptions: Codable, Sendable, Hashable {
   }
 }
 
+extension ClaimOptions: Held {
+  public static var heldShape: Shape { Shape(ref: "ClaimOptions") }
+}
+
 public struct ClaimRefusal: Codable, Sendable, Hashable {
   public var code: BusRequestErrorCode?
   public var message: String
@@ -3741,6 +4157,10 @@ public struct ClaimRefusal: Codable, Sendable, Hashable {
   }
 }
 
+extension ClaimRefusal: Held {
+  public static var heldShape: Shape { Shape(ref: "ClaimRefusal") }
+}
+
 public struct ClientConnectionStates: Codable, Sendable, Hashable {
   public var comment: String
   public var states: [ClientConnectionStatesStatesItem]
@@ -3759,6 +4179,10 @@ public struct ClientConnectionStates: Codable, Sendable, Hashable {
     try c.encode(self.comment, as: "$comment")
     try c.encode(self.states, as: "states")
   }
+}
+
+extension ClientConnectionStates: Held {
+  public static var heldShape: Shape { Shape(ref: "ClientConnectionStates") }
 }
 
 public struct ClientConnectionStatesStatesItem: Codable, Sendable, Hashable {
@@ -3805,6 +4229,10 @@ public struct ClientDiscoveryAbsent: Codable, Sendable, Hashable {
   }
 }
 
+extension ClientDiscoveryAbsent: Held {
+  public static var heldShape: Shape { Shape(ref: "ClientDiscoveryAbsent") }
+}
+
 public struct ClientDiscoveryAbsentReasonsItem: Codable, Sendable, Hashable {
   public var reason: DiscoveryAbsentReason
   public var docs: String
@@ -3843,6 +4271,10 @@ public struct ClientOptionDefaults: Codable, Sendable, Hashable {
     try c.encode(self.comment, as: "$comment")
     try c.encode(self.defaults, as: "defaults")
   }
+}
+
+extension ClientOptionDefaults: Held {
+  public static var heldShape: Shape { Shape(ref: "ClientOptionDefaults") }
 }
 
 public struct ClientOptionDefaultsDefaultsItem: Codable, Sendable, Hashable {
@@ -4427,6 +4859,10 @@ public struct ClientRefresh: Codable, Sendable, Hashable {
   }
 }
 
+extension ClientRefresh: Held {
+  public static var heldShape: Shape { Shape(ref: "ClientRefresh") }
+}
+
 public indirect enum ClientRefreshQueriesItem: Codable, Sendable, Hashable {
   case asks(ClientRefreshQueriesItemAsks)
   case reads(ClientRefreshQueriesItemReads)
@@ -4812,6 +5248,10 @@ public struct ClientSecretForm: Codable, Sendable, Hashable {
   }
 }
 
+extension ClientSecretForm: Held {
+  public static var heldShape: Shape { Shape(ref: "ClientSecretForm") }
+}
+
 public enum ClientSecretFormGrantType: String, Codable, Sendable, CaseIterable {
   case clientCredentials = "client_credentials"
 }
@@ -4860,6 +5300,10 @@ public struct ClientTesting: Codable, Sendable, Hashable {
     try c.encode(self.deliveryOps, as: "deliveryOps")
     try c.encode(self.records, as: "records")
   }
+}
+
+extension ClientTesting: Held {
+  public static var heldShape: Shape { Shape(ref: "ClientTesting") }
 }
 
 public struct ClientTestingDelayMs: Codable, Sendable, Hashable {
@@ -5025,6 +5469,10 @@ public struct CloneResourceWithTokenResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension CloneResourceWithTokenResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "CloneResourceWithTokenResponse") }
+}
+
 public struct CommandError: Codable, Sendable, Hashable {
   public var code: CommandErrorCode?
   public var message: String
@@ -5046,6 +5494,10 @@ public struct CommandError: Codable, Sendable, Hashable {
     try c.encode(self.message, as: "message")
     try c.encodeIfPresent(self.details, as: "details")
   }
+}
+
+extension CommandError: Held {
+  public static var heldShape: Shape { Shape(ref: "CommandError") }
 }
 
 public enum CommandErrorCode: String, Codable, Sendable, CaseIterable {
@@ -5096,6 +5548,10 @@ public struct CommentingJobParams: Codable, Sendable, Hashable {
   }
 }
 
+extension CommentingJobParams: Held {
+  public static var heldShape: Shape { Shape(ref: "CommentingJobParams") }
+}
+
 public enum CommentingJobParamsMotivation: String, Codable, Sendable, CaseIterable {
   case commenting = "commenting"
 }
@@ -5129,6 +5585,10 @@ public struct ConformanceBusFetch: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.payload, as: "payload")
     try c.encode(self.`as`, as: "as")
   }
+}
+
+extension ConformanceBusFetch: Held {
+  public static var heldShape: Shape { Shape(ref: "ConformanceBusFetch") }
 }
 
 public struct ConformanceCase: Codable, Sendable, Hashable {
@@ -5170,6 +5630,10 @@ public struct ConformanceCase: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.telemetry, as: "telemetry")
     try c.encode(self.steps, as: "steps")
   }
+}
+
+extension ConformanceCase: Held {
+  public static var heldShape: Shape { Shape(ref: "ConformanceCase") }
 }
 
 public enum ConformanceCaseTelemetry: Codable, Sendable, Hashable {
@@ -5337,6 +5801,10 @@ public indirect enum ConformanceDriverLine: Codable, Sendable, Hashable {
     case .stalled(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension ConformanceDriverLine: Held {
+  public static var heldShape: Shape { Shape(ref: "ConformanceDriverLine") }
 }
 
 public struct ConformanceDriverLineAbandoned: Codable, Sendable, Hashable {
@@ -5899,6 +6367,10 @@ public struct ConformanceFailure: Codable, Sendable, Hashable {
   }
 }
 
+extension ConformanceFailure: Held {
+  public static var heldShape: Shape { Shape(ref: "ConformanceFailure") }
+}
+
 public struct ConformanceHttpFetch: Codable, Sendable, Hashable {
   public var fetch: String
   public var params: JSONValue?
@@ -5917,6 +6389,10 @@ public struct ConformanceHttpFetch: Codable, Sendable, Hashable {
     try c.encode(self.fetch, as: "fetch")
     try c.encodeIfPresent(self.params, as: "params")
   }
+}
+
+extension ConformanceHttpFetch: Held {
+  public static var heldShape: Shape { Shape(ref: "ConformanceHttpFetch") }
 }
 
 public struct ConformanceImplementations: Codable, Sendable, Hashable {
@@ -5949,6 +6425,10 @@ public struct ConformanceImplementations: Codable, Sendable, Hashable {
     try c.encode(self.sdks, as: "sdks")
     try c.encodeIfPresent(self.modelCatalogue, as: "modelCatalogue")
   }
+}
+
+extension ConformanceImplementations: Held {
+  public static var heldShape: Shape { Shape(ref: "ConformanceImplementations") }
 }
 
 public struct ConformanceImplementationsSdksValue: Codable, Sendable, Hashable {
@@ -6256,6 +6736,10 @@ public indirect enum ConformanceStep: Codable, Sendable, Hashable {
     case .stalled(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension ConformanceStep: Held {
+  public static var heldShape: Shape { Shape(ref: "ConformanceStep") }
 }
 
 public struct ConformanceStepAbandon: Codable, Sendable, Hashable {
@@ -6920,6 +7404,10 @@ public struct ConnectionIdentity: Codable, Sendable, Hashable {
   }
 }
 
+extension ConnectionIdentity: Held {
+  public static var heldShape: Shape { Shape(ref: "ConnectionIdentity") }
+}
+
 public enum ConnectionState: String, Codable, Sendable, CaseIterable {
   case initial = "initial"
   case connecting = "connecting"
@@ -6928,6 +7416,10 @@ public enum ConnectionState: String, Codable, Sendable, CaseIterable {
   case degraded = "degraded"
   case unauthenticated = "unauthenticated"
   case closed = "closed"
+}
+
+extension ConnectionState: Held {
+  public static var heldShape: Shape { Shape(ref: "ConnectionState") }
 }
 
 public struct ContentFormat: Codable, Sendable, Hashable {
@@ -6941,6 +7433,10 @@ public struct ContentFormat: Codable, Sendable, Hashable {
     var c = encoder.singleValueContainer()
     try c.encode(value)
   }
+}
+
+extension ContentFormat: Held {
+  public static var heldShape: Shape { Shape(ref: "ContentFormat") }
 }
 
 public struct ContextualSummaryResponse: Codable, Sendable, Hashable {
@@ -6967,6 +7463,10 @@ public struct ContextualSummaryResponse: Codable, Sendable, Hashable {
     try c.encode(self.relevantFields, as: "relevantFields")
     try c.encode(self.context, as: "context")
   }
+}
+
+extension ContextualSummaryResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "ContextualSummaryResponse") }
 }
 
 public struct ContextualSummaryResponseContext: Codable, Sendable, Hashable {
@@ -7035,6 +7535,10 @@ public struct ControlCli: Codable, Sendable, Hashable {
     try c.encode(self.comment, as: "$comment")
     try c.encode(self.commands, as: "commands")
   }
+}
+
+extension ControlCli: Held {
+  public static var heldShape: Shape { Shape(ref: "ControlCli") }
 }
 
 public struct ControlCliCommandsValue: Codable, Sendable, Hashable {
@@ -7266,6 +7770,10 @@ public struct ControlRpcCodes: Codable, Sendable, Hashable {
   }
 }
 
+extension ControlRpcCodes: Held {
+  public static var heldShape: Shape { Shape(ref: "ControlRpcCodes") }
+}
+
 public struct ControlRpcCodesCodesItem: Codable, Sendable, Hashable {
   public var number: Int
   public var name: String
@@ -7299,6 +7807,10 @@ public enum ControlSender: String, Codable, Sendable, CaseIterable {
   case launcher = "launcher"
 }
 
+extension ControlSender: Held {
+  public static var heldShape: Shape { Shape(ref: "ControlSender") }
+}
+
 public struct CreateAnnotationRequest: Codable, Sendable, Hashable {
   public var motivation: Motivation
   public var target: AnnotationTarget
@@ -7320,6 +7832,10 @@ public struct CreateAnnotationRequest: Codable, Sendable, Hashable {
     try c.encode(self.target, as: "target")
     try c.encodeIfPresent(self.body, as: "body")
   }
+}
+
+extension CreateAnnotationRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "CreateAnnotationRequest") }
 }
 
 public struct CreateFromTokenOptions: Codable, Sendable, Hashable {
@@ -7351,6 +7867,10 @@ public struct CreateFromTokenOptions: Codable, Sendable, Hashable {
   }
 }
 
+extension CreateFromTokenOptions: Held {
+  public static var heldShape: Shape { Shape(ref: "CreateFromTokenOptions") }
+}
+
 public struct CreateResourceResponse: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public init(resourceId: ResourceId) {
@@ -7366,6 +7886,10 @@ public struct CreateResourceResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension CreateResourceResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "CreateResourceResponse") }
+}
+
 public struct CursorsPath: Codable, Sendable, Hashable {
   public var value: String
   public init(_ value: String) { self.value = value }
@@ -7377,6 +7901,10 @@ public struct CursorsPath: Codable, Sendable, Hashable {
     var c = encoder.singleValueContainer()
     try c.encode(value)
   }
+}
+
+extension CursorsPath: Held {
+  public static var heldShape: Shape { Shape(ref: "CursorsPath") }
 }
 
 public struct Delivered<P: Sendable>: Sendable {
@@ -7423,6 +7951,10 @@ extension Delivered: Equatable where P: Equatable {
 extension Delivered: Hashable where P: Hashable {
 }
 
+extension Delivered: Held {
+  public static var heldShape: Shape { Shape(ref: "Delivered") }
+}
+
 public struct DeviceCode: Codable, Sendable, Hashable {
   public var userCode: String
   public var verificationUri: String
@@ -7455,6 +7987,10 @@ public struct DeviceCode: Codable, Sendable, Hashable {
   }
 }
 
+extension DeviceCode: Held {
+  public static var heldShape: Shape { Shape(ref: "DeviceCode") }
+}
+
 public struct DirEntry: Codable, Sendable, Hashable {
   public let type: DirEntryType
   public var name: String
@@ -7481,6 +8017,10 @@ public struct DirEntry: Codable, Sendable, Hashable {
     try c.encode(self.path, as: "path")
     try c.encode(self.mtime, as: "mtime")
   }
+}
+
+extension DirEntry: Held {
+  public static var heldShape: Shape { Shape(ref: "DirEntry") }
 }
 
 public enum DirEntryType: String, Codable, Sendable, CaseIterable {
@@ -7520,6 +8060,10 @@ public indirect enum DirectoryEntry: Codable, Sendable, Hashable {
     case .dirEntry(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension DirectoryEntry: Held {
+  public static var heldShape: Shape { Shape(ref: "DirectoryEntry") }
 }
 
 public struct DiscoveredKB: Codable, Sendable, Hashable {
@@ -7564,6 +8108,10 @@ public struct DiscoveredKB: Codable, Sendable, Hashable {
   }
 }
 
+extension DiscoveredKB: Held {
+  public static var heldShape: Shape { Shape(ref: "DiscoveredKB") }
+}
+
 public struct DiscoveryAbsent: Codable, Sendable, Hashable {
   public let kind: DiscoveryAbsentKind
   public var reason: DiscoveryAbsentReason
@@ -7588,6 +8136,10 @@ public struct DiscoveryAbsent: Codable, Sendable, Hashable {
   }
 }
 
+extension DiscoveryAbsent: Held {
+  public static var heldShape: Shape { Shape(ref: "DiscoveryAbsent") }
+}
+
 public enum DiscoveryAbsentKind: String, Codable, Sendable, CaseIterable {
   case absent = "absent"
 }
@@ -7607,6 +8159,10 @@ public enum DiscoveryAbsentReason: String, Codable, Sendable, CaseIterable {
   /// It could not be read at all: the file could not be opened or decoded, or the request got no
   /// answer by its deadline.
   case unreadable = "unreadable"
+}
+
+extension DiscoveryAbsentReason: Held {
+  public static var heldShape: Shape { Shape(ref: "DiscoveryAbsentReason") }
 }
 
 public struct DiscoveryDiff: Codable, Sendable, Hashable {
@@ -7645,6 +8201,10 @@ public struct DiscoveryDiff: Codable, Sendable, Hashable {
   }
 }
 
+extension DiscoveryDiff: Held {
+  public static var heldShape: Shape { Shape(ref: "DiscoveryDiff") }
+}
+
 public struct DiscoveryDocument: Codable, Sendable, Hashable {
   public let version: DiscoveryDocumentVersion
   public var kbs: [DiscoveredKB]
@@ -7662,6 +8222,10 @@ public struct DiscoveryDocument: Codable, Sendable, Hashable {
     try c.encode(self.version, as: "version")
     try c.encode(self.kbs, as: "kbs")
   }
+}
+
+extension DiscoveryDocument: Held {
+  public static var heldShape: Shape { Shape(ref: "DiscoveryDocument") }
 }
 
 public enum DiscoveryDocumentVersion: Codable, Sendable, Hashable {
@@ -7697,6 +8261,10 @@ public struct DiscoveryManaged: Codable, Sendable, Hashable {
     try c.encode(self.kind, as: "kind")
     try c.encode(self.kbs, as: "kbs")
   }
+}
+
+extension DiscoveryManaged: Held {
+  public static var heldShape: Shape { Shape(ref: "DiscoveryManaged") }
 }
 
 public enum DiscoveryManagedKind: String, Codable, Sendable, CaseIterable {
@@ -7758,6 +8326,10 @@ public indirect enum DiscoveryRead: Codable, Sendable, Hashable {
   }
 }
 
+extension DiscoveryRead: Held {
+  public static var heldShape: Shape { Shape(ref: "DiscoveryRead") }
+}
+
 public indirect enum DiscoveryState: Codable, Sendable, Hashable {
   case discoveryAbsent(DiscoveryAbsent)
   case discoveryManaged(DiscoveryManaged)
@@ -7802,6 +8374,10 @@ public indirect enum DiscoveryState: Codable, Sendable, Hashable {
   }
 }
 
+extension DiscoveryState: Held {
+  public static var heldShape: Shape { Shape(ref: "DiscoveryState") }
+}
+
 public struct DiscoveryUnchanged: Codable, Sendable, Hashable {
   public let kind: DiscoveryUnchangedKind
   public init() {
@@ -7816,6 +8392,10 @@ public struct DiscoveryUnchanged: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.kind, as: "kind")
   }
+}
+
+extension DiscoveryUnchanged: Held {
+  public static var heldShape: Shape { Shape(ref: "DiscoveryUnchanged") }
 }
 
 public enum DiscoveryUnchangedKind: String, Codable, Sendable, CaseIterable {
@@ -7869,6 +8449,10 @@ public struct DispatcherConfig: Codable, Sendable, Hashable {
     try c.encode(self.logLevel, as: "logLevel")
     try c.encode(self.logFormat, as: "logFormat")
   }
+}
+
+extension DispatcherConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "DispatcherConfig") }
 }
 
 public struct DispatcherConfigQueue: Codable, Sendable, Hashable {
@@ -7960,6 +8544,10 @@ public struct DispatcherHealth: Codable, Sendable, Hashable {
     try c.encode(self.status, as: "status")
     try c.encode(self.queue, as: "queue")
   }
+}
+
+extension DispatcherHealth: Held {
+  public static var heldShape: Shape { Shape(ref: "DispatcherHealth") }
 }
 
 public enum DispatcherHealthQueue: String, Codable, Sendable, CaseIterable {
@@ -8069,6 +8657,10 @@ public enum DurabilityEvidence: String, Codable, Sendable, CaseIterable {
   case probeUnreachable = "probe-unreachable"
 }
 
+extension DurabilityEvidence: Held {
+  public static var heldShape: Shape { Shape(ref: "DurabilityEvidence") }
+}
+
 public indirect enum EmbeddingConfig: Codable, Sendable, Hashable {
   case ollamaEmbeddingConfig(OllamaEmbeddingConfig)
   case voyageEmbeddingConfig(VoyageEmbeddingConfig)
@@ -8106,6 +8698,10 @@ public indirect enum EmbeddingConfig: Codable, Sendable, Hashable {
     case .voyageEmbeddingConfig(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension EmbeddingConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "EmbeddingConfig") }
 }
 
 public struct EmbeddingRequests: Codable, Sendable, Hashable {
@@ -8204,6 +8800,10 @@ public struct Engine: Codable, Sendable, Hashable {
   }
 }
 
+extension Engine: Held {
+  public static var heldShape: Shape { Shape(ref: "Engine") }
+}
+
 public struct EngineEntry: Codable, Sendable, Hashable {
   public var engine: Engine
   public var jobs: [JobFilter]?
@@ -8224,6 +8824,10 @@ public struct EngineEntry: Codable, Sendable, Hashable {
   }
 }
 
+extension EngineEntry: Held {
+  public static var heldShape: Shape { Shape(ref: "EngineEntry") }
+}
+
 public struct EngineLimits: Codable, Sendable, Hashable {
   public var engine: Engine
   public var limits: InferenceLimits
@@ -8242,6 +8846,10 @@ public struct EngineLimits: Codable, Sendable, Hashable {
     try c.encode(self.engine, as: "engine")
     try c.encode(self.limits, as: "limits")
   }
+}
+
+extension EngineLimits: Held {
+  public static var heldShape: Shape { Shape(ref: "EngineLimits") }
 }
 
 public struct EngineWithLimits: Codable, Sendable, Hashable {
@@ -8268,6 +8876,10 @@ public struct EngineWithLimits: Codable, Sendable, Hashable {
   }
 }
 
+extension EngineWithLimits: Held {
+  public static var heldShape: Shape { Shape(ref: "EngineWithLimits") }
+}
+
 public struct EnginesWithLimits: Codable, Sendable, Hashable {
   public var value: [EngineWithLimits]
   public init(_ value: [EngineWithLimits]) { self.value = value }
@@ -8279,6 +8891,10 @@ public struct EnginesWithLimits: Codable, Sendable, Hashable {
     var c = encoder.singleValueContainer()
     try c.encode(value)
   }
+}
+
+extension EnginesWithLimits: Held {
+  public static var heldShape: Shape { Shape(ref: "EnginesWithLimits") }
 }
 
 public struct EnrichedResourceEvent: Codable, Sendable, Hashable {
@@ -8332,6 +8948,10 @@ public struct EnrichedResourceEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension EnrichedResourceEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "EnrichedResourceEvent") }
+}
+
 public struct EntityTagChangedPayload: Codable, Sendable, Hashable {
   public var entityType: String
   public init(entityType: String) {
@@ -8345,6 +8965,10 @@ public struct EntityTagChangedPayload: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.entityType, as: "entityType")
   }
+}
+
+extension EntityTagChangedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "EntityTagChangedPayload") }
 }
 
 public struct EntityTypeAddedPayload: Codable, Sendable, Hashable {
@@ -8362,6 +8986,10 @@ public struct EntityTypeAddedPayload: Codable, Sendable, Hashable {
   }
 }
 
+extension EntityTypeAddedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "EntityTypeAddedPayload") }
+}
+
 public struct EntityTypesProjection: Codable, Sendable, Hashable {
   public var entityTypes: [String]
   public init(entityTypes: [String]) {
@@ -8376,6 +9004,10 @@ public struct EntityTypesProjection: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.entityTypes, as: "entityTypes")
   }
+}
+
+extension EntityTypesProjection: Held {
+  public static var heldShape: Shape { Shape(ref: "EntityTypesProjection") }
 }
 
 public struct Envelope: Codable, Sendable, Hashable {
@@ -8398,6 +9030,10 @@ public struct Envelope: Codable, Sendable, Hashable {
   }
 }
 
+extension Envelope: Held {
+  public static var heldShape: Shape { Shape(ref: "Envelope") }
+}
+
 public struct EphemeralEventId: Codable, Sendable, Hashable {
   public var value: String
   public init(_ value: String) { self.value = value }
@@ -8409,6 +9045,10 @@ public struct EphemeralEventId: Codable, Sendable, Hashable {
     var c = encoder.singleValueContainer()
     try c.encode(value)
   }
+}
+
+extension EphemeralEventId: Held {
+  public static var heldShape: Shape { Shape(ref: "EphemeralEventId") }
 }
 
 public struct ErrorData: Codable, Sendable, Hashable {
@@ -8451,6 +9091,10 @@ public struct ErrorData: Codable, Sendable, Hashable {
   }
 }
 
+extension ErrorData: Held {
+  public static var heldShape: Shape { Shape(ref: "ErrorData") }
+}
+
 public struct ErrorResponse: Codable, Sendable, Hashable {
   public var error: String
   public var code: String?
@@ -8476,6 +9120,10 @@ public struct ErrorResponse: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.hint, as: "hint")
     try c.encodeIfPresent(self.details, as: "details")
   }
+}
+
+extension ErrorResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "ErrorResponse") }
 }
 
 public struct ErrorsCodes: Codable, Sendable, Hashable {
@@ -8532,6 +9180,10 @@ public struct ErrorsCodes: Codable, Sendable, Hashable {
     try c.encode(self.spanRefusal, as: "spanRefusal")
     try c.encode(self.control, as: "control")
   }
+}
+
+extension ErrorsCodes: Held {
+  public static var heldShape: Shape { Shape(ref: "ErrorsCodes") }
 }
 
 public struct ErrorsCodesBusRequest: Codable, Sendable, Hashable {
@@ -8855,6 +9507,10 @@ public struct EventMetadata: Codable, Sendable, Hashable {
   }
 }
 
+extension EventMetadata: Held {
+  public static var heldShape: Shape { Shape(ref: "EventMetadata") }
+}
+
 public struct Expected: Codable, Sendable, Hashable {
   public var did: String
   public var name: String?
@@ -8873,6 +9529,10 @@ public struct Expected: Codable, Sendable, Hashable {
     try c.encode(self.did, as: "did")
     try c.encodeIfPresent(self.name, as: "name")
   }
+}
+
+extension Expected: Held {
+  public static var heldShape: Shape { Shape(ref: "Expected") }
 }
 
 public struct ExtractedText: Codable, Sendable, Hashable {
@@ -8917,6 +9577,10 @@ public struct ExtractedText: Codable, Sendable, Hashable {
   }
 }
 
+extension ExtractedText: Held {
+  public static var heldShape: Shape { Shape(ref: "ExtractedText") }
+}
+
 public enum ExtractedTextKind: String, Codable, Sendable, CaseIterable {
   case extracted = "extracted"
 }
@@ -8940,6 +9604,10 @@ public struct ExtractionDeclined: Codable, Sendable, Hashable {
   }
 }
 
+extension ExtractionDeclined: Held {
+  public static var heldShape: Shape { Shape(ref: "ExtractionDeclined") }
+}
+
 public enum ExtractionDeclinedKind: String, Codable, Sendable, CaseIterable {
   case declined = "declined"
 }
@@ -8951,12 +9619,20 @@ public enum ExtractionDeclinedReason: String, Codable, Sendable, CaseIterable {
   case tooLarge = "too-large"
 }
 
+extension ExtractionDeclinedReason: Held {
+  public static var heldShape: Shape { Shape(ref: "ExtractionDeclinedReason") }
+}
+
 public enum ExtractionMethod: String, Codable, Sendable, CaseIterable {
   case textPassthrough = "text-passthrough"
   case pdfTextLayer = "pdf-text-layer"
   case table = "table"
   case form = "form"
   case ocr = "ocr"
+}
+
+extension ExtractionMethod: Held {
+  public static var heldShape: Shape { Shape(ref: "ExtractionMethod") }
 }
 
 public indirect enum ExtractionOutcome: Codable, Sendable, Hashable {
@@ -9013,10 +9689,18 @@ public indirect enum ExtractionOutcome: Codable, Sendable, Hashable {
   }
 }
 
+extension ExtractionOutcome: Held {
+  public static var heldShape: Shape { Shape(ref: "ExtractionOutcome") }
+}
+
 public enum FailureClass: String, Codable, Sendable, CaseIterable {
   case transient = "transient"
   case deterministic = "deterministic"
   case withheld = "withheld"
+}
+
+extension FailureClass: Held {
+  public static var heldShape: Shape { Shape(ref: "FailureClass") }
 }
 
 public struct Fault: Codable, Sendable, Hashable {
@@ -9039,6 +9723,10 @@ public struct Fault: Codable, Sendable, Hashable {
   }
 }
 
+extension Fault: Held {
+  public static var heldShape: Shape { Shape(ref: "Fault") }
+}
+
 public struct FieldFault: Codable, Sendable, Hashable {
   public var field: String
   public var message: String
@@ -9057,6 +9745,10 @@ public struct FieldFault: Codable, Sendable, Hashable {
     try c.encode(self.field, as: "field")
     try c.encode(self.message, as: "message")
   }
+}
+
+extension FieldFault: Held {
+  public static var heldShape: Shape { Shape(ref: "FieldFault") }
 }
 
 public struct FileEntry: Codable, Sendable, Hashable {
@@ -9119,6 +9811,10 @@ public struct FileEntry: Codable, Sendable, Hashable {
   }
 }
 
+extension FileEntry: Held {
+  public static var heldShape: Shape { Shape(ref: "FileEntry") }
+}
+
 public enum FileEntryType: String, Codable, Sendable, CaseIterable {
   case file = "file"
 }
@@ -9151,6 +9847,10 @@ public struct FollowerFollowing: Codable, Sendable, Hashable {
   }
 }
 
+extension FollowerFollowing: Held {
+  public static var heldShape: Shape { Shape(ref: "FollowerFollowing") }
+}
+
 public enum FollowerFollowingSweep: String, Codable, Sendable, CaseIterable {
   case pending = "pending"
   case running = "running"
@@ -9181,6 +9881,10 @@ public struct FragmentSelector: Codable, Sendable, Hashable {
   }
 }
 
+extension FragmentSelector: Held {
+  public static var heldShape: Shape { Shape(ref: "FragmentSelector") }
+}
+
 public enum FragmentSelectorType: String, Codable, Sendable, CaseIterable {
   case fragmentSelector = "FragmentSelector"
 }
@@ -9204,6 +9908,10 @@ public struct FrameAddEntityTypeCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension FrameAddEntityTypeCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "FrameAddEntityTypeCommand") }
+}
+
 public struct FrameAddTagSchemaCommand: Codable, Sendable, Hashable {
   public var schema: TagSchema
   public var _userId: UserId?
@@ -9221,6 +9929,10 @@ public struct FrameAddTagSchemaCommand: Codable, Sendable, Hashable {
     try c.encode(self.schema, as: "schema")
     try c.encodeIfPresent(self._userId, as: "_userId")
   }
+}
+
+extension FrameAddTagSchemaCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "FrameAddTagSchemaCommand") }
 }
 
 public struct FrameRefusal: Codable, Sendable, Hashable {
@@ -9263,9 +9975,17 @@ public struct FrameRefusal: Codable, Sendable, Hashable {
   }
 }
 
+extension FrameRefusal: Held {
+  public static var heldShape: Shape { Shape(ref: "FrameRefusal") }
+}
+
 public enum FrameRefusalReason: String, Codable, Sendable, CaseIterable {
   case lacks = "lacks"
   case malformed = "malformed"
+}
+
+extension FrameRefusalReason: Held {
+  public static var heldShape: Shape { Shape(ref: "FrameRefusalReason") }
 }
 
 public struct GatewayConfig: Codable, Sendable, Hashable {
@@ -9322,6 +10042,10 @@ public struct GatewayConfig: Codable, Sendable, Hashable {
     try c.encode(self.logFormat, as: "logFormat")
     try c.encode(self.capacity, as: "capacity")
   }
+}
+
+extension GatewayConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "GatewayConfig") }
 }
 
 public struct GatewayConfigCapacity: Codable, Sendable, Hashable {
@@ -9763,6 +10487,10 @@ public struct GatherAnnotationComplete: Codable, Sendable, Hashable {
   }
 }
 
+extension GatherAnnotationComplete: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherAnnotationComplete") }
+}
+
 public struct GatherAnnotationOptions: Codable, Sendable, Hashable {
   public var includeSourceContext: Bool?
   public var includeTargetContext: Bool?
@@ -9788,6 +10516,10 @@ public struct GatherAnnotationOptions: Codable, Sendable, Hashable {
   }
 }
 
+extension GatherAnnotationOptions: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherAnnotationOptions") }
+}
+
 public struct GatherAnnotationRequest: Codable, Sendable, Hashable {
   public var annotationId: AnnotationId
   public var resourceId: ResourceId
@@ -9811,6 +10543,10 @@ public struct GatherAnnotationRequest: Codable, Sendable, Hashable {
     try c.encode(self.resourceId, as: "resourceId")
     try c.encodeIfPresent(self.options, as: "options")
   }
+}
+
+extension GatherAnnotationRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherAnnotationRequest") }
 }
 
 public struct GatherFailed: Codable, Sendable, Hashable {
@@ -9843,6 +10579,10 @@ public struct GatherFailed: Codable, Sendable, Hashable {
   }
 }
 
+extension GatherFailed: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherFailed") }
+}
+
 public struct GatherReferencedByRequest: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public var motivation: Motivation?
@@ -9862,6 +10602,10 @@ public struct GatherReferencedByRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension GatherReferencedByRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherReferencedByRequest") }
+}
+
 public struct GatherReferencedByResult: Codable, Sendable, Hashable {
   public var response: GetReferencedByResponse
   public init(response: GetReferencedByResponse) {
@@ -9875,6 +10619,10 @@ public struct GatherReferencedByResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension GatherReferencedByResult: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherReferencedByResult") }
 }
 
 public struct GatherResourceComplete: Codable, Sendable, Hashable {
@@ -9894,6 +10642,10 @@ public struct GatherResourceComplete: Codable, Sendable, Hashable {
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.response, as: "response")
   }
+}
+
+extension GatherResourceComplete: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherResourceComplete") }
 }
 
 public struct GatherResourceFailed: Codable, Sendable, Hashable {
@@ -9923,6 +10675,10 @@ public struct GatherResourceFailed: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.details, as: "details")
     try c.encode(self.resourceId, as: "resourceId")
   }
+}
+
+extension GatherResourceFailed: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherResourceFailed") }
 }
 
 public struct GatherResourceOptions: Codable, Sendable, Hashable {
@@ -9960,6 +10716,10 @@ public struct GatherResourceOptions: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.includeSummary, as: "includeSummary")
     try c.encodeIfPresent(self.excludeEntityTypes, as: "excludeEntityTypes")
   }
+}
+
+extension GatherResourceOptions: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherResourceOptions") }
 }
 
 public struct GatherResourceOptionsValue: Codable, Sendable, Hashable {
@@ -10018,6 +10778,10 @@ public struct GatherResourceRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension GatherResourceRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherResourceRequest") }
+}
+
 public struct GatherResourceRequestOptions: Codable, Sendable, Hashable {
   public var depth: Int
   public var maxResources: Int
@@ -10052,6 +10816,10 @@ public struct GatherResourceRequestOptions: Codable, Sendable, Hashable {
   }
 }
 
+extension GatherResourceRequestOptions: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherResourceRequestOptions") }
+}
+
 public struct GatherSummaryRequest: Codable, Sendable, Hashable {
   public var annotationId: AnnotationId
   public var resourceId: ResourceId
@@ -10069,6 +10837,10 @@ public struct GatherSummaryRequest: Codable, Sendable, Hashable {
     try c.encode(self.annotationId, as: "annotationId")
     try c.encode(self.resourceId, as: "resourceId")
   }
+}
+
+extension GatherSummaryRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "GatherSummaryRequest") }
 }
 
 public struct GatheredContext: Codable, Sendable, Hashable {
@@ -10104,6 +10876,10 @@ public struct GatheredContext: Codable, Sendable, Hashable {
     try c.encode(self.metadata, as: "metadata")
     try c.encodeIfPresent(self.inferredRelationshipSummary, as: "inferredRelationshipSummary")
   }
+}
+
+extension GatheredContext: Held {
+  public static var heldShape: Shape { Shape(ref: "GatheredContext") }
 }
 
 public indirect enum GatheredContextFocus: Codable, Sendable, Hashable {
@@ -10404,6 +11180,10 @@ public struct GenerationJobParams: Codable, Sendable, Hashable {
   }
 }
 
+extension GenerationJobParams: Held {
+  public static var heldShape: Shape { Shape(ref: "GenerationJobParams") }
+}
+
 public struct GenerationJobRequest: Codable, Sendable, Hashable {
   public var title: String
   public var storageUri: String
@@ -10468,6 +11248,10 @@ public struct GenerationJobRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension GenerationJobRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "GenerationJobRequest") }
+}
+
 public struct GetAnnotationHistoryResponse: Codable, Sendable, Hashable {
   public var events: [AttributedEvent]
   public var total: Double
@@ -10497,6 +11281,10 @@ public struct GetAnnotationHistoryResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension GetAnnotationHistoryResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "GetAnnotationHistoryResponse") }
+}
+
 public struct GetAnnotationResponse: Codable, Sendable, Hashable {
   public var annotation: Annotation
   public var resource: ResourceDescriptor?
@@ -10522,6 +11310,10 @@ public struct GetAnnotationResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension GetAnnotationResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "GetAnnotationResponse") }
+}
+
 public struct GetAnnotationsResponse: Codable, Sendable, Hashable {
   public var annotations: [Annotation]
   public var total: Double
@@ -10545,6 +11337,10 @@ public struct GetAnnotationsResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension GetAnnotationsResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "GetAnnotationsResponse") }
+}
+
 public struct GetEntityTypesResponse: Codable, Sendable, Hashable {
   public var entityTypes: [String]
   public init(entityTypes: [String]) {
@@ -10558,6 +11354,10 @@ public struct GetEntityTypesResponse: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.entityTypes, as: "entityTypes")
   }
+}
+
+extension GetEntityTypesResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "GetEntityTypesResponse") }
 }
 
 public struct GetEventsResponse: Codable, Sendable, Hashable {
@@ -10583,6 +11383,10 @@ public struct GetEventsResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension GetEventsResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "GetEventsResponse") }
+}
+
 public struct GetReferencedByResponse: Codable, Sendable, Hashable {
   public var referencedBy: [GetReferencedByResponseReferencedByItem]
   public init(referencedBy: [GetReferencedByResponseReferencedByItem]) {
@@ -10596,6 +11400,10 @@ public struct GetReferencedByResponse: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.referencedBy, as: "referencedBy")
   }
+}
+
+extension GetReferencedByResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "GetReferencedByResponse") }
 }
 
 public struct GetReferencedByResponseReferencedByItem: Codable, Sendable, Hashable {
@@ -10622,6 +11430,10 @@ public struct GetReferencedByResponseReferencedByItem: Codable, Sendable, Hashab
     try c.encodeIfPresent(self.resourceName, as: "resourceName")
     try c.encode(self.target, as: "target")
   }
+}
+
+extension GetReferencedByResponseReferencedByItem: Held {
+  public static var heldShape: Shape { Shape(ref: "GetReferencedByResponseReferencedByItem") }
 }
 
 public struct GetReferencedByResponseReferencedByItemTarget: Codable, Sendable, Hashable {
@@ -10677,6 +11489,10 @@ public struct GetResourceByTokenResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension GetResourceByTokenResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "GetResourceByTokenResponse") }
+}
+
 public struct GetResourceResponse: Codable, Sendable, Hashable {
   public var resource: ResourceDescriptor
   public var annotations: [Annotation]
@@ -10696,6 +11512,10 @@ public struct GetResourceResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension GetResourceResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "GetResourceResponse") }
+}
+
 public struct GetTagSchemasResponse: Codable, Sendable, Hashable {
   public var tagSchemas: [TagSchema]
   public init(tagSchemas: [TagSchema]) {
@@ -10709,6 +11529,10 @@ public struct GetTagSchemasResponse: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.tagSchemas, as: "tagSchemas")
   }
+}
+
+extension GetTagSchemasResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "GetTagSchemasResponse") }
 }
 
 public struct GraphAnnotationNode: Codable, Sendable, Hashable {
@@ -10747,6 +11571,10 @@ public struct GraphAnnotationNode: Codable, Sendable, Hashable {
     try c.encode(self.annotation, as: "annotation")
     try c.encodeIfPresent(self.metadata, as: "metadata")
   }
+}
+
+extension GraphAnnotationNode: Held {
+  public static var heldShape: Shape { Shape(ref: "GraphAnnotationNode") }
 }
 
 public enum GraphAnnotationNodeType: String, Codable, Sendable, CaseIterable {
@@ -10814,6 +11642,10 @@ public indirect enum GraphConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension GraphConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "GraphConfig") }
+}
+
 public struct GraphResourceNode: Codable, Sendable, Hashable {
   public var id: ResourceId
   public let type: GraphResourceNodeType
@@ -10846,6 +11678,10 @@ public struct GraphResourceNode: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.entityTypes, as: "entityTypes")
     try c.encodeIfPresent(self.metadata, as: "metadata")
   }
+}
+
+extension GraphResourceNode: Held {
+  public static var heldShape: Shape { Shape(ref: "GraphResourceNode") }
 }
 
 public enum GraphResourceNodeType: String, Codable, Sendable, CaseIterable {
@@ -11040,6 +11876,10 @@ public struct HealthResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension HealthResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "HealthResponse") }
+}
+
 public struct HeldJobRecord: Codable, Sendable, Hashable {
   public var jobId: JobId
   public var jobType: JobType
@@ -11091,6 +11931,10 @@ public struct HeldJobRecord: Codable, Sendable, Hashable {
   }
 }
 
+extension HeldJobRecord: Held {
+  public static var heldShape: Shape { Shape(ref: "HeldJobRecord") }
+}
+
 public struct HeldJobStall: Codable, Sendable, Hashable {
   public var jobId: JobId
   public var jobType: JobType
@@ -11132,6 +11976,10 @@ public struct HeldJobStall: Codable, Sendable, Hashable {
   }
 }
 
+extension HeldJobStall: Held {
+  public static var heldShape: Shape { Shape(ref: "HeldJobStall") }
+}
+
 public struct HighlightingJobParams: Codable, Sendable, Hashable {
   public let motivation: HighlightingJobParamsMotivation
   public var instructions: String?
@@ -11161,6 +12009,10 @@ public struct HighlightingJobParams: Codable, Sendable, Hashable {
   }
 }
 
+extension HighlightingJobParams: Held {
+  public static var heldShape: Shape { Shape(ref: "HighlightingJobParams") }
+}
+
 public enum HighlightingJobParamsMotivation: String, Codable, Sendable, CaseIterable {
   case highlighting = "highlighting"
 }
@@ -11183,6 +12035,10 @@ public struct HostPort: Codable, Sendable, Hashable {
     try c.encode(self.host, as: "host")
     try c.encode(self.port, as: "port")
   }
+}
+
+extension HostPort: Held {
+  public static var heldShape: Shape { Shape(ref: "HostPort") }
 }
 
 public struct HttpEndpoint: Codable, Sendable, Hashable {
@@ -11212,6 +12068,10 @@ public struct HttpEndpoint: Codable, Sendable, Hashable {
   }
 }
 
+extension HttpEndpoint: Held {
+  public static var heldShape: Shape { Shape(ref: "HttpEndpoint") }
+}
+
 public enum HttpEndpointKind: String, Codable, Sendable, CaseIterable {
   case http = "http"
 }
@@ -11232,6 +12092,10 @@ public struct HttpStatus: Codable, Sendable, Hashable {
     var c = encoder.singleValueContainer()
     try c.encode(value)
   }
+}
+
+extension HttpStatus: Held {
+  public static var heldShape: Shape { Shape(ref: "HttpStatus") }
 }
 
 public struct IdentifiersKinds: Codable, Sendable, Hashable {
@@ -11258,6 +12122,10 @@ public struct IdentifiersKinds: Codable, Sendable, Hashable {
     try c.encode(self.kinds, as: "kinds")
     try c.encode(self.others, as: "others")
   }
+}
+
+extension IdentifiersKinds: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentifiersKinds") }
 }
 
 public struct IdentifiersKindsKindsItem: Codable, Sendable, Hashable {
@@ -11356,6 +12224,10 @@ public struct IdentityUser: Codable, Sendable, Hashable {
   }
 }
 
+extension IdentityUser: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentityUser") }
+}
+
 public struct IdentityUseraddParams: Codable, Sendable, Hashable {
   public var apiVersion: ApiVersion
   public var target: LocalTarget
@@ -11393,6 +12265,10 @@ public struct IdentityUseraddParams: Codable, Sendable, Hashable {
   }
 }
 
+extension IdentityUseraddParams: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentityUseraddParams") }
+}
+
 public struct IdentityUseraddResult: Codable, Sendable, Hashable {
   public var email: String
   public var identity: String
@@ -11422,6 +12298,10 @@ public struct IdentityUseraddResult: Codable, Sendable, Hashable {
   }
 }
 
+extension IdentityUseraddResult: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentityUseraddResult") }
+}
+
 public struct IdentityUsersListParams: Codable, Sendable, Hashable {
   public var apiVersion: ApiVersion
   public var target: LocalTarget
@@ -11442,6 +12322,10 @@ public struct IdentityUsersListParams: Codable, Sendable, Hashable {
   }
 }
 
+extension IdentityUsersListParams: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentityUsersListParams") }
+}
+
 public struct IdentityUsersListResult: Codable, Sendable, Hashable {
   public var users: [IdentityUser]
   public init(users: [IdentityUser]) {
@@ -11458,6 +12342,10 @@ public struct IdentityUsersListResult: Codable, Sendable, Hashable {
   }
 }
 
+extension IdentityUsersListResult: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentityUsersListResult") }
+}
+
 public struct Image: Codable, Sendable, Hashable {
   public var value: String
   public init(_ value: String) { self.value = value }
@@ -11469,6 +12357,10 @@ public struct Image: Codable, Sendable, Hashable {
     var c = encoder.singleValueContainer()
     try c.encode(value)
   }
+}
+
+extension Image: Held {
+  public static var heldShape: Shape { Shape(ref: "Image") }
 }
 
 public struct Inference: Codable, Sendable, Hashable {
@@ -11499,6 +12391,10 @@ public struct Inference: Codable, Sendable, Hashable {
   }
 }
 
+extension Inference: Held {
+  public static var heldShape: Shape { Shape(ref: "Inference") }
+}
+
 public enum InferenceKind: String, Codable, Sendable, CaseIterable {
   case inference = "Inference"
 }
@@ -11526,6 +12422,10 @@ public struct InferenceLimits: Codable, Sendable, Hashable {
   }
 }
 
+extension InferenceLimits: Held {
+  public static var heldShape: Shape { Shape(ref: "InferenceLimits") }
+}
+
 public struct InferenceLimitsRequest: Codable, Sendable, Hashable {
   public init() {
   }
@@ -11535,6 +12435,10 @@ public struct InferenceLimitsRequest: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     _ = encoder.container(keyedBy: WireKey.self)
   }
+}
+
+extension InferenceLimitsRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "InferenceLimitsRequest") }
 }
 
 public struct InferenceLimitsResult: Codable, Sendable, Hashable {
@@ -11550,6 +12454,10 @@ public struct InferenceLimitsResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension InferenceLimitsResult: Held {
+  public static var heldShape: Shape { Shape(ref: "InferenceLimitsResult") }
 }
 
 public struct InferenceLimitsResultResponse: Codable, Sendable, Hashable {
@@ -11575,6 +12483,10 @@ public enum InferenceProvider: String, Codable, Sendable, CaseIterable, CodingKe
   case openai = "openai"
   case together = "together"
   case vllm = "vllm"
+}
+
+extension InferenceProvider: Held {
+  public static var heldShape: Shape { Shape(ref: "InferenceProvider") }
 }
 
 public struct InferenceSpec: Codable, Sendable, Hashable {
@@ -11617,6 +12529,10 @@ public struct IssuedTokens: Codable, Sendable, Hashable {
   }
 }
 
+extension IssuedTokens: Held {
+  public static var heldShape: Shape { Shape(ref: "IssuedTokens") }
+}
+
 public struct Issuer: Codable, Sendable, Hashable {
   public var apiVersion: StackApiVersion
   public let kind: IssuerKind
@@ -11643,6 +12559,10 @@ public struct Issuer: Codable, Sendable, Hashable {
     try c.encode(self.metadata, as: "metadata")
     try c.encode(self.spec, as: "spec")
   }
+}
+
+extension Issuer: Held {
+  public static var heldShape: Shape { Shape(ref: "Issuer") }
 }
 
 public enum IssuerKind: String, Codable, Sendable, CaseIterable {
@@ -11775,6 +12695,10 @@ public struct JanusGraphConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension JanusGraphConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "JanusGraphConfig") }
+}
+
 public enum JanusGraphConfigType: String, Codable, Sendable, CaseIterable {
   case janusgraph = "janusgraph"
 }
@@ -11847,6 +12771,10 @@ public indirect enum Job: Codable, Sendable, Hashable {
   }
 }
 
+extension Job: Held {
+  public static var heldShape: Shape { Shape(ref: "Job") }
+}
+
 public struct JobAssignCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var jobId: JobId
@@ -11885,6 +12813,10 @@ public struct JobAssignCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension JobAssignCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "JobAssignCommand") }
+}
+
 public struct JobAssignedPayload: Codable, Sendable, Hashable {
   public var jobId: JobId
   public var jobType: JobType
@@ -11916,6 +12848,10 @@ public struct JobAssignedPayload: Codable, Sendable, Hashable {
     try c.encode(self.holder, as: "holder")
     try c.encode(self.requester, as: "requester")
   }
+}
+
+extension JobAssignedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "JobAssignedPayload") }
 }
 
 public struct JobCancelCommand: Codable, Sendable, Hashable {
@@ -11961,6 +12897,10 @@ public struct JobCancelCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension JobCancelCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCancelCommand") }
+}
+
 public struct JobCancelRequest: Codable, Sendable, Hashable {
   public var jobId: JobId
   public init(jobId: JobId) {
@@ -11976,6 +12916,10 @@ public struct JobCancelRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension JobCancelRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCancelRequest") }
+}
+
 public struct JobCancelResult: Codable, Sendable, Hashable {
   public var cancelled: Bool
   public init(cancelled: Bool) {
@@ -11989,6 +12933,10 @@ public struct JobCancelResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.cancelled, as: "cancelled")
   }
+}
+
+extension JobCancelResult: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCancelResult") }
 }
 
 public struct JobCancelled: Codable, Sendable, Hashable {
@@ -12026,6 +12974,10 @@ public struct JobCancelled: Codable, Sendable, Hashable {
   }
 }
 
+extension JobCancelled: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCancelled") }
+}
+
 public enum JobCancelledStatus: String, Codable, Sendable, CaseIterable {
   case cancelled = "cancelled"
 }
@@ -12048,6 +13000,10 @@ public struct JobCheckpoint: Codable, Sendable, Hashable {
     try c.encode(self.completedUnits, as: "completedUnits")
     try c.encodeIfPresent(self.unitCursors, as: "unitCursors")
   }
+}
+
+extension JobCheckpoint: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCheckpoint") }
 }
 
 public struct JobCheckpointCommand: Codable, Sendable, Hashable {
@@ -12080,6 +13036,10 @@ public struct JobCheckpointCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension JobCheckpointCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCheckpointCommand") }
+}
+
 public struct JobClaimCommand: Codable, Sendable, Hashable {
   public var accepts: [JobFilter]
   public var _userId: UserId?
@@ -12103,6 +13063,10 @@ public struct JobClaimCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension JobClaimCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "JobClaimCommand") }
+}
+
 public struct JobClaimedResult: Codable, Sendable, Hashable {
   public var response: JobRunning
   public init(response: JobRunning) {
@@ -12117,6 +13081,10 @@ public struct JobClaimedResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension JobClaimedResult: Held {
+  public static var heldShape: Shape { Shape(ref: "JobClaimedResult") }
 }
 
 public struct JobComplete: Codable, Sendable, Hashable {
@@ -12157,6 +13125,10 @@ public struct JobComplete: Codable, Sendable, Hashable {
     try c.encode(self.completedAt, as: "completedAt")
     try c.encode(self.result, as: "result")
   }
+}
+
+extension JobComplete: Held {
+  public static var heldShape: Shape { Shape(ref: "JobComplete") }
 }
 
 public indirect enum JobCompleteCommand: Codable, Sendable, Hashable {
@@ -12210,6 +13182,10 @@ public indirect enum JobCompleteCommand: Codable, Sendable, Hashable {
     case .yieldJobCompleteCommand(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension JobCompleteCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCompleteCommand") }
 }
 
 public enum JobCompleteStatus: String, Codable, Sendable, CaseIterable {
@@ -12272,6 +13248,10 @@ public struct JobCompletedPayload: Codable, Sendable, Hashable {
   }
 }
 
+extension JobCompletedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCompletedPayload") }
+}
+
 public indirect enum JobCreateCommand: Codable, Sendable, Hashable {
   case markJobCreateCommand(MarkJobCreateCommand)
   case yieldJobCreateCommand(YieldJobCreateCommand)
@@ -12311,6 +13291,10 @@ public indirect enum JobCreateCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension JobCreateCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCreateCommand") }
+}
+
 public struct JobCreatedResult: Codable, Sendable, Hashable {
   public var response: JobCreatedResultResponse
   public init(response: JobCreatedResultResponse) {
@@ -12326,6 +13310,10 @@ public struct JobCreatedResult: Codable, Sendable, Hashable {
   }
 }
 
+extension JobCreatedResult: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCreatedResult") }
+}
+
 public struct JobCreatedResultResponse: Codable, Sendable, Hashable {
   public var jobId: JobId
   public init(jobId: JobId) {
@@ -12339,6 +13327,10 @@ public struct JobCreatedResultResponse: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.jobId, as: "jobId")
   }
+}
+
+extension JobCreatedResultResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCreatedResultResponse") }
 }
 
 public struct JobDeclined: Codable, Sendable, Hashable {
@@ -12359,6 +13351,10 @@ public struct JobDeclined: Codable, Sendable, Hashable {
     try c.encode(self.declined, as: "declined")
     try c.encode(self.reason, as: "reason")
   }
+}
+
+extension JobDeclined: Held {
+  public static var heldShape: Shape { Shape(ref: "JobDeclined") }
 }
 
 public enum JobDeclinedDeclined: Codable, Sendable, Hashable {
@@ -12390,6 +13386,10 @@ public enum JobEventKind: String, Codable, Sendable, CaseIterable {
   case failed = "failed"
   case refused = "refused"
   case complete = "complete"
+}
+
+extension JobEventKind: Held {
+  public static var heldShape: Shape { Shape(ref: "JobEventKind") }
 }
 
 public struct JobFailCommand: Codable, Sendable, Hashable {
@@ -12456,6 +13456,10 @@ public struct JobFailCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension JobFailCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "JobFailCommand") }
+}
+
 public struct JobFailed: Codable, Sendable, Hashable {
   public let status: JobFailedStatus
   public var metadata: JobMetadata
@@ -12499,6 +13503,10 @@ public struct JobFailed: Codable, Sendable, Hashable {
     try c.encode(self.error, as: "error")
     try c.encodeIfPresent(self.failureClass, as: "failureClass")
   }
+}
+
+extension JobFailed: Held {
+  public static var heldShape: Shape { Shape(ref: "JobFailed") }
 }
 
 public struct JobFailedPayload: Codable, Sendable, Hashable {
@@ -12548,6 +13556,10 @@ public struct JobFailedPayload: Codable, Sendable, Hashable {
   }
 }
 
+extension JobFailedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "JobFailedPayload") }
+}
+
 public enum JobFailedStatus: String, Codable, Sendable, CaseIterable {
   case failed = "failed"
 }
@@ -12579,6 +13591,10 @@ public struct JobFailure: Codable, Sendable, Hashable {
   }
 }
 
+extension JobFailure: Held {
+  public static var heldShape: Shape { Shape(ref: "JobFailure") }
+}
+
 public indirect enum JobFilter: Codable, Sendable, Hashable {
   case markJobFilter(MarkJobFilter)
   case yieldJobFilter(YieldJobFilter)
@@ -12608,6 +13624,10 @@ public indirect enum JobFilter: Codable, Sendable, Hashable {
     case .yieldJobFilter(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension JobFilter: Held {
+  public static var heldShape: Shape { Shape(ref: "JobFilter") }
 }
 
 public struct JobId: Identifier {
@@ -12642,6 +13662,10 @@ public struct JobId: Identifier {
     var c = encoder.singleValueContainer()
     try c.encode(value)
   }
+}
+
+extension JobId: Held {
+  public static var heldShape: Shape { Shape(ref: "JobId") }
 }
 
 public struct JobMetadata: Codable, Sendable, Hashable {
@@ -12695,6 +13719,10 @@ public struct JobMetadata: Codable, Sendable, Hashable {
   }
 }
 
+extension JobMetadata: Held {
+  public static var heldShape: Shape { Shape(ref: "JobMetadata") }
+}
+
 public struct JobParams: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public var schema: TagSchema?
@@ -12716,6 +13744,10 @@ public struct JobParams: Codable, Sendable, Hashable {
     try c.encode(self.resourceId, as: "resourceId")
     try c.encodeIfPresent(self.schema, as: "schema")
   }
+}
+
+extension JobParams: Held {
+  public static var heldShape: Shape { Shape(ref: "JobParams") }
 }
 
 public struct JobPending: Codable, Sendable, Hashable {
@@ -12742,6 +13774,10 @@ public struct JobPending: Codable, Sendable, Hashable {
   }
 }
 
+extension JobPending: Held {
+  public static var heldShape: Shape { Shape(ref: "JobPending") }
+}
+
 public enum JobPendingStatus: String, Codable, Sendable, CaseIterable {
   case pending = "pending"
 }
@@ -12764,6 +13800,10 @@ public struct JobPollOptions: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.everyMs, as: "everyMs")
     try c.encodeIfPresent(self.withinMs, as: "withinMs")
   }
+}
+
+extension JobPollOptions: Held {
+  public static var heldShape: Shape { Shape(ref: "JobPollOptions") }
 }
 
 public struct JobProgress: Codable, Sendable, Hashable {
@@ -12827,6 +13867,10 @@ public struct JobProgress: Codable, Sendable, Hashable {
   }
 }
 
+extension JobProgress: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgress") }
+}
+
 public struct JobProgressAnalyzing: Codable, Sendable, Hashable {
   public let code: JobProgressAnalyzingCode
   public init() {
@@ -12840,6 +13884,10 @@ public struct JobProgressAnalyzing: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.code, as: "code")
   }
+}
+
+extension JobProgressAnalyzing: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgressAnalyzing") }
 }
 
 public enum JobProgressAnalyzingCode: String, Codable, Sendable, CaseIterable {
@@ -12859,6 +13907,10 @@ public struct JobProgressAnalyzingTags: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.code, as: "code")
   }
+}
+
+extension JobProgressAnalyzingTags: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgressAnalyzingTags") }
 }
 
 public enum JobProgressAnalyzingTagsCode: String, Codable, Sendable, CaseIterable {
@@ -12888,6 +13940,10 @@ public struct JobProgressCompleteCreated: Codable, Sendable, Hashable {
   }
 }
 
+extension JobProgressCompleteCreated: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgressCompleteCreated") }
+}
+
 public enum JobProgressCompleteCreatedCode: String, Codable, Sendable, CaseIterable {
   case completeCreated = "complete-created"
 }
@@ -12909,6 +13965,10 @@ public struct JobProgressCompleteGenerated: Codable, Sendable, Hashable {
     try c.encode(self.code, as: "code")
     try c.encode(self.truncated, as: "truncated")
   }
+}
+
+extension JobProgressCompleteGenerated: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgressCompleteGenerated") }
 }
 
 public enum JobProgressCompleteGeneratedCode: String, Codable, Sendable, CaseIterable {
@@ -12987,6 +14047,10 @@ public struct JobProgressCreatingAnnotations: Codable, Sendable, Hashable {
   }
 }
 
+extension JobProgressCreatingAnnotations: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgressCreatingAnnotations") }
+}
+
 public enum JobProgressCreatingAnnotationsCode: String, Codable, Sendable, CaseIterable {
   case creatingAnnotations = "creating-annotations"
 }
@@ -13004,6 +14068,10 @@ public struct JobProgressCreatingResource: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.code, as: "code")
   }
+}
+
+extension JobProgressCreatingResource: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgressCreatingResource") }
 }
 
 public enum JobProgressCreatingResourceCode: String, Codable, Sendable, CaseIterable {
@@ -13027,6 +14095,10 @@ public struct JobProgressCreatingTagAnnotations: Codable, Sendable, Hashable {
     try c.encode(self.code, as: "code")
     try c.encode(self.count, as: "count")
   }
+}
+
+extension JobProgressCreatingTagAnnotations: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgressCreatingTagAnnotations") }
 }
 
 public enum JobProgressCreatingTagAnnotationsCode: String, Codable, Sendable, CaseIterable {
@@ -13076,6 +14148,10 @@ public struct JobProgressDetectingEntities: Codable, Sendable, Hashable {
   }
 }
 
+extension JobProgressDetectingEntities: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgressDetectingEntities") }
+}
+
 public enum JobProgressDetectingEntitiesCode: String, Codable, Sendable, CaseIterable {
   case detectingEntities = "detecting-entities"
 }
@@ -13095,6 +14171,10 @@ public struct JobProgressGeneratingResource: Codable, Sendable, Hashable {
   }
 }
 
+extension JobProgressGeneratingResource: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgressGeneratingResource") }
+}
+
 public enum JobProgressGeneratingResourceCode: String, Codable, Sendable, CaseIterable {
   case generatingResource = "generating-resource"
 }
@@ -13112,6 +14192,10 @@ public struct JobProgressLoading: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.code, as: "code")
   }
+}
+
+extension JobProgressLoading: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgressLoading") }
 }
 
 public enum JobProgressLoadingCode: String, Codable, Sendable, CaseIterable {
@@ -13266,6 +14350,10 @@ public indirect enum JobProgressMessage: Codable, Sendable, Hashable {
   }
 }
 
+extension JobProgressMessage: Held {
+  public static var heldShape: Shape { Shape(ref: "JobProgressMessage") }
+}
+
 public struct JobProgressRequestParamsItem: Codable, Sendable, Hashable {
   public var label: JobProgressRequestParamsItemLabel
   public var value: String
@@ -13329,6 +14417,10 @@ public indirect enum JobQueuedEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension JobQueuedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "JobQueuedEvent") }
+}
+
 public struct JobReached: Codable, Sendable, Hashable {
   public var completedUnits: [String]?
   public var unitCursors: [String: UnitCursor]?
@@ -13349,6 +14441,10 @@ public struct JobReached: Codable, Sendable, Hashable {
   }
 }
 
+extension JobReached: Held {
+  public static var heldShape: Shape { Shape(ref: "JobReached") }
+}
+
 public struct JobRecord: Codable, Sendable, Hashable {
   public var job: Job
   public var lastProgressAt: String
@@ -13367,6 +14463,10 @@ public struct JobRecord: Codable, Sendable, Hashable {
     try c.encode(self.job, as: "job")
     try c.encode(self.lastProgressAt, as: "lastProgressAt")
   }
+}
+
+extension JobRecord: Held {
+  public static var heldShape: Shape { Shape(ref: "JobRecord") }
 }
 
 public struct JobReportProgressCommand: Codable, Sendable, Hashable {
@@ -13414,6 +14514,10 @@ public struct JobReportProgressCommand: Codable, Sendable, Hashable {
     try c.encode(self.percentage, as: "percentage")
     try c.encodeIfPresent(self.progress, as: "progress")
   }
+}
+
+extension JobReportProgressCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "JobReportProgressCommand") }
 }
 
 public indirect enum JobResult: Codable, Sendable, Hashable {
@@ -13465,6 +14569,10 @@ public indirect enum JobResult: Codable, Sendable, Hashable {
   }
 }
 
+extension JobResult: Held {
+  public static var heldShape: Shape { Shape(ref: "JobResult") }
+}
+
 public struct JobRunning: Codable, Sendable, Hashable {
   public let status: JobRunningStatus
   public var metadata: JobMetadata
@@ -13498,6 +14606,10 @@ public struct JobRunning: Codable, Sendable, Hashable {
     try c.encode(self.startedAt, as: "startedAt")
     try c.encode(self.progress, as: "progress")
   }
+}
+
+extension JobRunning: Held {
+  public static var heldShape: Shape { Shape(ref: "JobRunning") }
 }
 
 public enum JobRunningStatus: String, Codable, Sendable, CaseIterable {
@@ -13542,6 +14654,10 @@ public struct JobStartCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension JobStartCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "JobStartCommand") }
+}
+
 public struct JobStartedPayload: Codable, Sendable, Hashable {
   public var jobId: JobId
   public var jobType: JobType
@@ -13571,6 +14687,10 @@ public struct JobStartedPayload: Codable, Sendable, Hashable {
   }
 }
 
+extension JobStartedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "JobStartedPayload") }
+}
+
 public struct JobStatusRequest: Codable, Sendable, Hashable {
   public var jobId: JobId
   public init(jobId: JobId) {
@@ -13584,6 +14704,10 @@ public struct JobStatusRequest: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.jobId, as: "jobId")
   }
+}
+
+extension JobStatusRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "JobStatusRequest") }
 }
 
 public struct JobStatusResponse: Codable, Sendable, Hashable {
@@ -13646,6 +14770,10 @@ public struct JobStatusResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension JobStatusResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "JobStatusResponse") }
+}
+
 public enum JobStatusResponseStatus: String, Codable, Sendable, CaseIterable {
   case pending = "pending"
   case running = "running"
@@ -13667,6 +14795,10 @@ public struct JobStatusResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension JobStatusResult: Held {
+  public static var heldShape: Shape { Shape(ref: "JobStatusResult") }
 }
 
 public indirect enum JobStoredProgress: Codable, Sendable, Hashable {
@@ -13694,6 +14826,10 @@ public indirect enum JobStoredProgress: Codable, Sendable, Hashable {
     case .empty(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension JobStoredProgress: Held {
+  public static var heldShape: Shape { Shape(ref: "JobStoredProgress") }
 }
 
 public struct JobStoredProgressEmpty: Codable, Sendable, Hashable {
@@ -13753,6 +14889,10 @@ public indirect enum JobStoredResult: Codable, Sendable, Hashable {
   }
 }
 
+extension JobStoredResult: Held {
+  public static var heldShape: Shape { Shape(ref: "JobStoredResult") }
+}
+
 public struct JobStoredResultEmpty: Codable, Sendable, Hashable {
   public init() {
   }
@@ -13768,6 +14908,10 @@ public struct JobStoredResultEmpty: Codable, Sendable, Hashable {
 public enum JobType: String, Codable, Sendable, CaseIterable {
   case mark = "mark"
   case yield = "yield"
+}
+
+extension JobType: Held {
+  public static var heldShape: Shape { Shape(ref: "JobType") }
 }
 
 public struct JobsBudgets: Codable, Sendable, Hashable {
@@ -13920,6 +15064,10 @@ public struct KbDescription: Codable, Sendable, Hashable {
   }
 }
 
+extension KbDescription: Held {
+  public static var heldShape: Shape { Shape(ref: "KbDescription") }
+}
+
 public struct KbDid: Codable, Sendable, Hashable {
   public var value: String
   public init(_ value: String) { self.value = value }
@@ -13931,6 +15079,10 @@ public struct KbDid: Codable, Sendable, Hashable {
     var c = encoder.singleValueContainer()
     try c.encode(value)
   }
+}
+
+extension KbDid: Held {
+  public static var heldShape: Shape { Shape(ref: "KbDid") }
 }
 
 public indirect enum KbEndpoint: Codable, Sendable, Hashable {
@@ -13967,6 +15119,10 @@ public indirect enum KbEndpoint: Codable, Sendable, Hashable {
   }
 }
 
+extension KbEndpoint: Held {
+  public static var heldShape: Shape { Shape(ref: "KbEndpoint") }
+}
+
 public struct KbIdentity: Codable, Sendable, Hashable {
   public var name: String
   public var domain: String
@@ -13985,6 +15141,10 @@ public struct KbIdentity: Codable, Sendable, Hashable {
     try c.encode(self.name, as: "name")
     try c.encode(self.domain, as: "domain")
   }
+}
+
+extension KbIdentity: Held {
+  public static var heldShape: Shape { Shape(ref: "KbIdentity") }
 }
 
 public struct KbIdentityConflict: Codable, Sendable, Hashable {
@@ -14007,9 +15167,17 @@ public struct KbIdentityConflict: Codable, Sendable, Hashable {
   }
 }
 
+extension KbIdentityConflict: Held {
+  public static var heldShape: Shape { Shape(ref: "KbIdentityConflict") }
+}
+
 public enum KbPlacement: String, Codable, Sendable, CaseIterable {
   case local = "local"
   case codespace = "codespace"
+}
+
+extension KbPlacement: Held {
+  public static var heldShape: Shape { Shape(ref: "KbPlacement") }
 }
 
 public struct KbRead: Codable, Sendable, Hashable {
@@ -14031,10 +15199,18 @@ public struct KbRead: Codable, Sendable, Hashable {
   }
 }
 
+extension KbRead: Held {
+  public static var heldShape: Shape { Shape(ref: "KbRead") }
+}
+
 public enum KbReadKind: String, Codable, Sendable, CaseIterable {
   case recorded = "recorded"
   case conflict = "conflict"
   case noVerdict = "no-verdict"
+}
+
+extension KbReadKind: Held {
+  public static var heldShape: Shape { Shape(ref: "KbReadKind") }
 }
 
 public indirect enum KbReadVerdict: Codable, Sendable, Hashable {
@@ -14075,6 +15251,10 @@ public indirect enum KbReadVerdict: Codable, Sendable, Hashable {
     case .noVerdict(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension KbReadVerdict: Held {
+  public static var heldShape: Shape { Shape(ref: "KbReadVerdict") }
 }
 
 public struct KbReadVerdictConflict: Codable, Sendable, Hashable {
@@ -14139,6 +15319,10 @@ public enum KbSessionStatus: String, Codable, Sendable, CaseIterable {
   case signedOut = "signed-out"
 }
 
+extension KbSessionStatus: Held {
+  public static var heldShape: Shape { Shape(ref: "KbSessionStatus") }
+}
+
 public struct KbTarget: Codable, Sendable, Hashable {
   public var id: String
   public var label: String
@@ -14160,6 +15344,10 @@ public struct KbTarget: Codable, Sendable, Hashable {
     try c.encode(self.label, as: "label")
     try c.encode(self.endpoint, as: "endpoint")
   }
+}
+
+extension KbTarget: Held {
+  public static var heldShape: Shape { Shape(ref: "KbTarget") }
 }
 
 public struct KnowledgeBase: Codable, Sendable, Hashable {
@@ -14192,6 +15380,10 @@ public struct KnowledgeBase: Codable, Sendable, Hashable {
     try c.encode(self.did, as: "did")
     try c.encodeIfPresent(self.lastRead, as: "lastRead")
   }
+}
+
+extension KnowledgeBase: Held {
+  public static var heldShape: Shape { Shape(ref: "KnowledgeBase") }
 }
 
 public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
@@ -14293,6 +15485,10 @@ public struct KnowledgeBaseStatus: Codable, Sendable, Hashable {
   }
 }
 
+extension KnowledgeBaseStatus: Held {
+  public static var heldShape: Shape { Shape(ref: "KnowledgeBaseStatus") }
+}
+
 public struct KnowledgeGraph: Codable, Sendable, Hashable {
   public var nodes: [KnowledgeGraphNodesItem]
   public var edges: [KnowledgeGraphEdgesItem]
@@ -14316,6 +15512,10 @@ public struct KnowledgeGraph: Codable, Sendable, Hashable {
     try c.encode(self.edges, as: "edges")
     try c.encodeIfPresent(self.truncated, as: "truncated")
   }
+}
+
+extension KnowledgeGraph: Held {
+  public static var heldShape: Shape { Shape(ref: "KnowledgeGraph") }
 }
 
 public struct KnowledgeGraphEdgesItem: Codable, Sendable, Hashable {
@@ -14415,6 +15615,10 @@ public struct KnowledgeIndex: Codable, Sendable, Hashable {
     try c.encode(self.metadata, as: "metadata")
     try c.encode(self.spec, as: "spec")
   }
+}
+
+extension KnowledgeIndex: Held {
+  public static var heldShape: Shape { Shape(ref: "KnowledgeIndex") }
 }
 
 public enum KnowledgeIndexKind: String, Codable, Sendable, CaseIterable {
@@ -14727,6 +15931,10 @@ public struct LastEventIds: Codable, Sendable, Hashable {
   }
 }
 
+extension LastEventIds: Held {
+  public static var heldShape: Shape { Shape(ref: "LastEventIds") }
+}
+
 public struct LibrarianConfig: Codable, Sendable, Hashable {
   public var kb: KbIdentity
   public var gatewayUrl: String
@@ -14809,6 +16017,10 @@ public struct LibrarianConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension LibrarianConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "LibrarianConfig") }
+}
+
 public struct LibrarianConfigGather: Codable, Sendable, Hashable {
   public var settleTimeoutMs: Int
   public init(settleTimeoutMs: Int) {
@@ -14865,6 +16077,10 @@ public struct LibrarianEngineConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension LibrarianEngineConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "LibrarianEngineConfig") }
+}
+
 public struct LibrarianHealth: Codable, Sendable, Hashable {
   public let status: LibrarianHealthStatus
   public var kb: KbDid
@@ -14887,6 +16103,10 @@ public struct LibrarianHealth: Codable, Sendable, Hashable {
     try c.encode(self.kb, as: "kb")
     try c.encode(self.actors, as: "actors")
   }
+}
+
+extension LibrarianHealth: Held {
+  public static var heldShape: Shape { Shape(ref: "LibrarianHealth") }
 }
 
 public enum LibrarianHealthActorsItem: String, Codable, Sendable, CaseIterable {
@@ -14918,6 +16138,10 @@ public struct LibrarianPromptScore: Codable, Sendable, Hashable {
   }
 }
 
+extension LibrarianPromptScore: Held {
+  public static var heldShape: Shape { Shape(ref: "LibrarianPromptScore") }
+}
+
 public struct LimitRefusal: Codable, Sendable, Hashable {
   public var error: String
   public var code: LimitRefusalCode
@@ -14944,6 +16168,10 @@ public struct LimitRefusal: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.hint, as: "hint")
     try c.encodeIfPresent(self.details, as: "details")
   }
+}
+
+extension LimitRefusal: Held {
+  public static var heldShape: Shape { Shape(ref: "LimitRefusal") }
 }
 
 public enum LimitRefusalCode: String, Codable, Sendable, CaseIterable {
@@ -14999,6 +16227,10 @@ public struct LinkingJobParams: Codable, Sendable, Hashable {
   }
 }
 
+extension LinkingJobParams: Held {
+  public static var heldShape: Shape { Shape(ref: "LinkingJobParams") }
+}
+
 public enum LinkingJobParamsMotivation: String, Codable, Sendable, CaseIterable {
   case linking = "linking"
 }
@@ -15030,6 +16262,10 @@ public struct ListResourcesResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension ListResourcesResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "ListResourcesResponse") }
+}
+
 public struct LocalEndpoint: Codable, Sendable, Hashable {
   public let kind: LocalEndpointKind
   public var kbId: String
@@ -15047,6 +16283,10 @@ public struct LocalEndpoint: Codable, Sendable, Hashable {
     try c.encode(self.kind, as: "kind")
     try c.encode(self.kbId, as: "kbId")
   }
+}
+
+extension LocalEndpoint: Held {
+  public static var heldShape: Shape { Shape(ref: "LocalEndpoint") }
 }
 
 public enum LocalEndpointKind: String, Codable, Sendable, CaseIterable {
@@ -15073,6 +16313,10 @@ public struct LocalTarget: Codable, Sendable, Hashable {
   }
 }
 
+extension LocalTarget: Held {
+  public static var heldShape: Shape { Shape(ref: "LocalTarget") }
+}
+
 public enum LocalTargetKind: String, Codable, Sendable, CaseIterable {
   case local = "local"
 }
@@ -15082,12 +16326,20 @@ public enum LogFormat: String, Codable, Sendable, CaseIterable {
   case simple = "simple"
 }
 
+extension LogFormat: Held {
+  public static var heldShape: Shape { Shape(ref: "LogFormat") }
+}
+
 public enum LogLevel: String, Codable, Sendable, CaseIterable {
   case error = "error"
   case warn = "warn"
   case info = "info"
   case http = "http"
   case debug = "debug"
+}
+
+extension LogLevel: Held {
+  public static var heldShape: Shape { Shape(ref: "LogLevel") }
 }
 
 public struct LogRecord: Codable, Sendable, Hashable {
@@ -15124,6 +16376,10 @@ public struct LogRecord: Codable, Sendable, Hashable {
   }
 }
 
+extension LogRecord: Held {
+  public static var heldShape: Shape { Shape(ref: "LogRecord") }
+}
+
 public struct LogsFollowParams: Codable, Sendable, Hashable {
   public var apiVersion: ApiVersion
   public var target: Target?
@@ -15154,6 +16410,10 @@ public struct LogsFollowParams: Codable, Sendable, Hashable {
   }
 }
 
+extension LogsFollowParams: Held {
+  public static var heldShape: Shape { Shape(ref: "LogsFollowParams") }
+}
+
 public struct LogsFollowResult: Codable, Sendable, Hashable {
   public var services: [String]
   public init(services: [String]) {
@@ -15168,6 +16428,10 @@ public struct LogsFollowResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.services, as: "services")
   }
+}
+
+extension LogsFollowResult: Held {
+  public static var heldShape: Shape { Shape(ref: "LogsFollowResult") }
 }
 
 public struct MarkArchiveCommand: Codable, Sendable, Hashable {
@@ -15197,6 +16461,10 @@ public struct MarkArchiveCommand: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.storageUri, as: "storageUri")
     try c.encodeIfPresent(self.keepFile, as: "keepFile")
   }
+}
+
+extension MarkArchiveCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkArchiveCommand") }
 }
 
 public struct MarkCommitCommand: Codable, Sendable, Hashable {
@@ -15233,6 +16501,10 @@ public struct MarkCommitCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension MarkCommitCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkCommitCommand") }
+}
+
 public struct MarkCommitOk: Codable, Sendable, Hashable {
   public var response: MarkCommitOkResponse
   public init(response: MarkCommitOkResponse) {
@@ -15246,6 +16518,10 @@ public struct MarkCommitOk: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension MarkCommitOk: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkCommitOk") }
 }
 
 public struct MarkCommitOkResponse: Codable, Sendable, Hashable {
@@ -15282,6 +16558,10 @@ public struct MarkCreateOk: Codable, Sendable, Hashable {
   }
 }
 
+extension MarkCreateOk: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkCreateOk") }
+}
+
 public struct MarkCreateOkResponse: Codable, Sendable, Hashable {
   public var annotationId: AnnotationId
   public init(annotationId: AnnotationId) {
@@ -15295,6 +16575,10 @@ public struct MarkCreateOkResponse: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.annotationId, as: "annotationId")
   }
+}
+
+extension MarkCreateOkResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkCreateOkResponse") }
 }
 
 public struct MarkCreateRequest: Codable, Sendable, Hashable {
@@ -15316,6 +16600,10 @@ public struct MarkCreateRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension MarkCreateRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkCreateRequest") }
+}
+
 public struct MarkDelegateTimeoutEvent: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public var motivation: Motivation
@@ -15333,6 +16621,10 @@ public struct MarkDelegateTimeoutEvent: Codable, Sendable, Hashable {
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.motivation, as: "motivation")
   }
+}
+
+extension MarkDelegateTimeoutEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkDelegateTimeoutEvent") }
 }
 
 public struct MarkDeleteCommand: Codable, Sendable, Hashable {
@@ -15358,6 +16650,10 @@ public struct MarkDeleteCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension MarkDeleteCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkDeleteCommand") }
+}
+
 public struct MarkDeleteOk: Codable, Sendable, Hashable {
   public var response: MarkDeleteOkResponse
   public init(response: MarkDeleteOkResponse) {
@@ -15371,6 +16667,10 @@ public struct MarkDeleteOk: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension MarkDeleteOk: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkDeleteOk") }
 }
 
 public struct MarkDeleteOkResponse: Codable, Sendable, Hashable {
@@ -15430,6 +16730,10 @@ public struct MarkJobCompleteCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension MarkJobCompleteCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkJobCompleteCommand") }
+}
+
 public enum MarkJobCompleteCommandJobType: String, Codable, Sendable, CaseIterable {
   case mark = "mark"
 }
@@ -15467,6 +16771,10 @@ public struct MarkJobCreateCommand: Codable, Sendable, Hashable {
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.params, as: "params")
   }
+}
+
+extension MarkJobCreateCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkJobCreateCommand") }
 }
 
 public enum MarkJobCreateCommandJobType: String, Codable, Sendable, CaseIterable {
@@ -15514,6 +16822,10 @@ public struct MarkJobDone: Codable, Sendable, Hashable {
   }
 }
 
+extension MarkJobDone: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkJobDone") }
+}
+
 public struct MarkJobFilter: Codable, Sendable, Hashable {
   public let jobType: MarkJobFilterJobType
   public var params: MarkJobFilterParams
@@ -15532,6 +16844,10 @@ public struct MarkJobFilter: Codable, Sendable, Hashable {
     try c.encode(self.jobType, as: "jobType")
     try c.encode(self.params, as: "params")
   }
+}
+
+extension MarkJobFilter: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkJobFilter") }
 }
 
 public enum MarkJobFilterJobType: String, Codable, Sendable, CaseIterable {
@@ -15644,6 +16960,10 @@ public indirect enum MarkJobParams: Codable, Sendable, Hashable {
   }
 }
 
+extension MarkJobParams: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkJobParams") }
+}
+
 public struct MarkJobQueuedEvent: Codable, Sendable, Hashable {
   public var jobId: JobId
   public let jobType: MarkJobQueuedEventJobType
@@ -15673,6 +16993,10 @@ public struct MarkJobQueuedEvent: Codable, Sendable, Hashable {
     try c.encode(self.userId, as: "userId")
     try c.encode(self.params, as: "params")
   }
+}
+
+extension MarkJobQueuedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkJobQueuedEvent") }
 }
 
 public enum MarkJobQueuedEventJobType: String, Codable, Sendable, CaseIterable {
@@ -15720,6 +17044,10 @@ public indirect enum MarkJobResult: Codable, Sendable, Hashable {
   }
 }
 
+extension MarkJobResult: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkJobResult") }
+}
+
 public struct MarkRequestedEvent: Codable, Sendable, Hashable {
   public var source: ResourceId
   public var selector: AnnotationSelector
@@ -15741,6 +17069,10 @@ public struct MarkRequestedEvent: Codable, Sendable, Hashable {
     try c.encode(self.selector, as: "selector")
     try c.encode(self.motivation, as: "motivation")
   }
+}
+
+extension MarkRequestedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkRequestedEvent") }
 }
 
 public struct MarkSubmitEvent: Codable, Sendable, Hashable {
@@ -15773,6 +17105,10 @@ public struct MarkSubmitEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension MarkSubmitEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkSubmitEvent") }
+}
+
 public struct MarkUnarchiveCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var resourceId: ResourceId
@@ -15794,6 +17130,10 @@ public struct MarkUnarchiveCommand: Codable, Sendable, Hashable {
     try c.encode(self.resourceId, as: "resourceId")
     try c.encodeIfPresent(self.storageUri, as: "storageUri")
   }
+}
+
+extension MarkUnarchiveCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkUnarchiveCommand") }
 }
 
 public struct MarkUpdateBodyCommand: Codable, Sendable, Hashable {
@@ -15826,6 +17166,10 @@ public struct MarkUpdateBodyCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension MarkUpdateBodyCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkUpdateBodyCommand") }
+}
+
 public struct MarkUpdateEntityTypesCommand: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public var _userId: UserId?
@@ -15856,10 +17200,18 @@ public struct MarkUpdateEntityTypesCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension MarkUpdateEntityTypesCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "MarkUpdateEntityTypesCommand") }
+}
+
 public enum MatchQuality: String, Codable, Sendable, CaseIterable {
   case normalized = "normalized"
   case caseInsensitive = "case-insensitive"
   case fuzzy = "fuzzy"
+}
+
+extension MatchQuality: Held {
+  public static var heldShape: Shape { Shape(ref: "MatchQuality") }
 }
 
 public struct MatchResourcesRequest: Codable, Sendable, Hashable {
@@ -15896,6 +17248,10 @@ public struct MatchResourcesRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension MatchResourcesRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "MatchResourcesRequest") }
+}
+
 public struct MatchResourcesResponse: Codable, Sendable, Hashable {
   public var resources: [ResourceDescriptor]
   public var total: Int
@@ -15930,6 +17286,10 @@ public struct MatchResourcesResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension MatchResourcesResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "MatchResourcesResponse") }
+}
+
 public enum MatchResourcesResponseMatchKind: String, Codable, Sendable, CaseIterable {
   case lexical = "lexical"
   case semantic = "semantic"
@@ -15948,6 +17308,10 @@ public struct MatchResourcesResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension MatchResourcesResult: Held {
+  public static var heldShape: Shape { Shape(ref: "MatchResourcesResult") }
 }
 
 public struct MatchSearchFailed: Codable, Sendable, Hashable {
@@ -15980,6 +17344,10 @@ public struct MatchSearchFailed: Codable, Sendable, Hashable {
   }
 }
 
+extension MatchSearchFailed: Held {
+  public static var heldShape: Shape { Shape(ref: "MatchSearchFailed") }
+}
+
 public struct MatchSearchOptions: Codable, Sendable, Hashable {
   public var limit: Int?
   public var useSemanticScoring: Bool?
@@ -15998,6 +17366,10 @@ public struct MatchSearchOptions: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.limit, as: "limit")
     try c.encodeIfPresent(self.useSemanticScoring, as: "useSemanticScoring")
   }
+}
+
+extension MatchSearchOptions: Held {
+  public static var heldShape: Shape { Shape(ref: "MatchSearchOptions") }
 }
 
 public struct MatchSearchRequest: Codable, Sendable, Hashable {
@@ -16034,6 +17406,10 @@ public struct MatchSearchRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension MatchSearchRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "MatchSearchRequest") }
+}
+
 public struct MatchSearchResult: Codable, Sendable, Hashable {
   public var referenceId: AnnotationId
   public var response: [ScoredResource]
@@ -16053,6 +17429,10 @@ public struct MatchSearchResult: Codable, Sendable, Hashable {
   }
 }
 
+extension MatchSearchResult: Held {
+  public static var heldShape: Shape { Shape(ref: "MatchSearchResult") }
+}
+
 public struct MediaTokenRequest: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public init(resourceId: ResourceId) {
@@ -16068,6 +17448,10 @@ public struct MediaTokenRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension MediaTokenRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "MediaTokenRequest") }
+}
+
 public struct MediaTokenResponse: Codable, Sendable, Hashable {
   public var token: String
   public init(token: String) {
@@ -16081,6 +17465,10 @@ public struct MediaTokenResponse: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.token, as: "token")
   }
+}
+
+extension MediaTokenResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "MediaTokenResponse") }
 }
 
 public struct MediaTypesRegistry: Codable, Sendable, Hashable {
@@ -16122,6 +17510,10 @@ public struct MediaTypesRegistry: Codable, Sendable, Hashable {
     try c.encode(self.extensionAliases, as: "extensionAliases")
     try c.encode(self.mediaTypes, as: "mediaTypes")
   }
+}
+
+extension MediaTypesRegistry: Held {
+  public static var heldShape: Shape { Shape(ref: "MediaTypesRegistry") }
 }
 
 public struct MediaTypesRegistryMediaTypesItem: Codable, Sendable, Hashable {
@@ -16195,6 +17587,10 @@ public struct MemoryGraphConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension MemoryGraphConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "MemoryGraphConfig") }
+}
+
 public enum MemoryGraphConfigType: String, Codable, Sendable, CaseIterable {
   case memory = "memory"
 }
@@ -16213,6 +17609,10 @@ public struct MemoryVectorsConfig: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.type, as: "type")
   }
+}
+
+extension MemoryVectorsConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "MemoryVectorsConfig") }
 }
 
 public enum MemoryVectorsConfigType: String, Codable, Sendable, CaseIterable {
@@ -16250,12 +17650,20 @@ public struct Metadata: Codable, Sendable, Hashable {
   }
 }
 
+extension Metadata: Held {
+  public static var heldShape: Shape { Shape(ref: "Metadata") }
+}
+
 public enum Motivation: String, Codable, Sendable, CaseIterable {
   case assessing = "assessing"
   case commenting = "commenting"
   case highlighting = "highlighting"
   case linking = "linking"
   case tagging = "tagging"
+}
+
+extension Motivation: Held {
+  public static var heldShape: Shape { Shape(ref: "Motivation") }
 }
 
 public struct Neo4jGraphConfig: Codable, Sendable, Hashable {
@@ -16291,6 +17699,10 @@ public struct Neo4jGraphConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension Neo4jGraphConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "Neo4jGraphConfig") }
+}
+
 public enum Neo4jGraphConfigType: String, Codable, Sendable, CaseIterable {
   case neo4j = "neo4j"
 }
@@ -16317,6 +17729,10 @@ public struct NeptuneGraphConfig: Codable, Sendable, Hashable {
     try c.encode(self.endpoint, as: "endpoint")
     try c.encode(self.port, as: "port")
   }
+}
+
+extension NeptuneGraphConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "NeptuneGraphConfig") }
 }
 
 public enum NeptuneGraphConfigType: String, Codable, Sendable, CaseIterable {
@@ -16350,6 +17766,10 @@ public struct NewKnowledgeBase: Codable, Sendable, Hashable {
   }
 }
 
+extension NewKnowledgeBase: Held {
+  public static var heldShape: Shape { Shape(ref: "NewKnowledgeBase") }
+}
+
 public struct OcrConfidence: Codable, Sendable, Hashable {
   public var mean: Double
   public var lowConfidenceWords: Int
@@ -16371,6 +17791,10 @@ public struct OcrConfidence: Codable, Sendable, Hashable {
     try c.encode(self.lowConfidenceWords, as: "lowConfidenceWords")
     try c.encode(self.totalWords, as: "totalWords")
   }
+}
+
+extension OcrConfidence: Held {
+  public static var heldShape: Shape { Shape(ref: "OcrConfidence") }
 }
 
 public struct OllamaEmbeddingConfig: Codable, Sendable, Hashable {
@@ -16395,6 +17819,10 @@ public struct OllamaEmbeddingConfig: Codable, Sendable, Hashable {
     try c.encode(self.model, as: "model")
     try c.encode(self.baseUrl, as: "baseUrl")
   }
+}
+
+extension OllamaEmbeddingConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "OllamaEmbeddingConfig") }
 }
 
 public enum OllamaEmbeddingConfigType: String, Codable, Sendable, CaseIterable {
@@ -16436,6 +17864,10 @@ public indirect enum OneOrMoreAgents: Codable, Sendable, Hashable {
   }
 }
 
+extension OneOrMoreAgents: Held {
+  public static var heldShape: Shape { Shape(ref: "OneOrMoreAgents") }
+}
+
 public indirect enum OneOrMoreStrings: Codable, Sendable, Hashable {
   case text(String)
   case list([String])
@@ -16463,6 +17895,10 @@ public indirect enum OneOrMoreStrings: Codable, Sendable, Hashable {
   }
 }
 
+extension OneOrMoreStrings: Held {
+  public static var heldShape: Shape { Shape(ref: "OneOrMoreStrings") }
+}
+
 public indirect enum OneOrMoreUris: Codable, Sendable, Hashable {
   case text(String)
   case list([String])
@@ -16488,6 +17924,10 @@ public indirect enum OneOrMoreUris: Codable, Sendable, Hashable {
     case .list(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension OneOrMoreUris: Held {
+  public static var heldShape: Shape { Shape(ref: "OneOrMoreUris") }
 }
 
 public struct OpenResource: Codable, Sendable, Hashable {
@@ -16526,6 +17966,10 @@ public struct OpenResource: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.mediaType, as: "mediaType")
     try c.encodeIfPresent(self.storageUri, as: "storageUri")
   }
+}
+
+extension OpenResource: Held {
+  public static var heldShape: Shape { Shape(ref: "OpenResource") }
 }
 
 public enum OperationName: String, Codable, Sendable, CaseIterable {
@@ -16572,9 +18016,17 @@ public enum OperationName: String, Codable, Sendable, CaseIterable {
   case yieldCloneTokenRequested = "yield:clone-token-requested"
 }
 
+extension OperationName: Held {
+  public static var heldShape: Shape { Shape(ref: "OperationName") }
+}
+
 public enum OutputStream: String, Codable, Sendable, CaseIterable {
   case stdout = "stdout"
   case stderr = "stderr"
+}
+
+extension OutputStream: Held {
+  public static var heldShape: Shape { Shape(ref: "OutputStream") }
 }
 
 public enum PdfClass: String, Codable, Sendable, CaseIterable {
@@ -16585,6 +18037,10 @@ public enum PdfClass: String, Codable, Sendable, CaseIterable {
   case e = "E"
   case f = "F"
   case g = "G"
+}
+
+extension PdfClass: Held {
+  public static var heldShape: Shape { Shape(ref: "PdfClass") }
 }
 
 public struct PdfCoordinate: Codable, Sendable, Hashable {
@@ -16617,6 +18073,10 @@ public struct PdfCoordinate: Codable, Sendable, Hashable {
     try c.encode(self.width, as: "width")
     try c.encode(self.height, as: "height")
   }
+}
+
+extension PdfCoordinate: Held {
+  public static var heldShape: Shape { Shape(ref: "PdfCoordinate") }
 }
 
 public struct PdfTextItem: Codable, Sendable, Hashable {
@@ -16659,6 +18119,10 @@ public struct PdfTextItem: Codable, Sendable, Hashable {
   }
 }
 
+extension PdfTextItem: Held {
+  public static var heldShape: Shape { Shape(ref: "PdfTextItem") }
+}
+
 public struct PendingAnnotation: Codable, Sendable, Hashable {
   public var selector: AnnotationSelector
   public var motivation: Motivation
@@ -16677,6 +18141,10 @@ public struct PendingAnnotation: Codable, Sendable, Hashable {
     try c.encode(self.selector, as: "selector")
     try c.encode(self.motivation, as: "motivation")
   }
+}
+
+extension PendingAnnotation: Held {
+  public static var heldShape: Shape { Shape(ref: "PendingAnnotation") }
 }
 
 public struct PendingAuthorization: Codable, Sendable, Hashable {
@@ -16724,6 +18192,10 @@ public struct PendingAuthorization: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.expectedDid, as: "expectedDid")
     try c.encodeIfPresent(self.expectedName, as: "expectedName")
   }
+}
+
+extension PendingAuthorization: Held {
+  public static var heldShape: Shape { Shape(ref: "PendingAuthorization") }
 }
 
 public struct PendingAuthorizationIssuer: Codable, Sendable, Hashable {
@@ -16776,6 +18248,10 @@ public struct PermissionDenied: Codable, Sendable, Hashable {
   }
 }
 
+extension PermissionDenied: Held {
+  public static var heldShape: Shape { Shape(ref: "PermissionDenied") }
+}
+
 public struct PersistedEventId: Codable, Sendable, Hashable {
   public var value: String
   public init(_ value: String) { self.value = value }
@@ -16787,6 +18263,10 @@ public struct PersistedEventId: Codable, Sendable, Hashable {
     var c = encoder.singleValueContainer()
     try c.encode(value)
   }
+}
+
+extension PersistedEventId: Held {
+  public static var heldShape: Shape { Shape(ref: "PersistedEventId") }
 }
 
 public struct PrincipalProfileCommand: Codable, Sendable, Hashable {
@@ -16808,6 +18288,10 @@ public struct PrincipalProfileCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension PrincipalProfileCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "PrincipalProfileCommand") }
+}
+
 public struct PrincipalProfiledPayload: Codable, Sendable, Hashable {
   public var name: String
   public init(name: String) {
@@ -16821,6 +18305,10 @@ public struct PrincipalProfiledPayload: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.name, as: "name")
   }
+}
+
+extension PrincipalProfiledPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "PrincipalProfiledPayload") }
 }
 
 public struct PrincipalsRoles: Codable, Sendable, Hashable {
@@ -16857,6 +18345,10 @@ public struct PrincipalsRoles: Codable, Sendable, Hashable {
     try c.encode(self.kindClaim, as: "kindClaim")
     try c.encode(self.agentKind, as: "agentKind")
   }
+}
+
+extension PrincipalsRoles: Held {
+  public static var heldShape: Shape { Shape(ref: "PrincipalsRoles") }
 }
 
 public struct PrincipalsRolesRolesItem: Codable, Sendable, Hashable {
@@ -16899,6 +18391,10 @@ public struct Profile: Codable, Sendable, Hashable {
   }
 }
 
+extension Profile: Held {
+  public static var heldShape: Shape { Shape(ref: "Profile") }
+}
+
 public struct ProfilesProjection: Codable, Sendable, Hashable {
   public var profiles: [String: Profile]
   public init(profiles: [String: Profile]) {
@@ -16913,6 +18409,10 @@ public struct ProfilesProjection: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.profiles, as: "profiles")
   }
+}
+
+extension ProfilesProjection: Held {
+  public static var heldShape: Shape { Shape(ref: "ProfilesProjection") }
 }
 
 public struct Progress: Codable, Sendable, Hashable {
@@ -16937,6 +18437,10 @@ public struct Progress: Codable, Sendable, Hashable {
     try c.encode(self.kind, as: "kind")
     try c.encode(self.text, as: "text")
   }
+}
+
+extension Progress: Held {
+  public static var heldShape: Shape { Shape(ref: "Progress") }
 }
 
 public enum ProgressKind: String, Codable, Sendable, CaseIterable {
@@ -16974,6 +18478,10 @@ public struct ProjectConfig: Codable, Sendable, Hashable {
     try c.encode(self.git, as: "git")
     try c.encode(self.site, as: "site")
   }
+}
+
+extension ProjectConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "ProjectConfig") }
 }
 
 public struct ProjectConfigGit: Codable, Sendable, Hashable {
@@ -17066,6 +18574,10 @@ public struct ProtectedResourceMetadata: Codable, Sendable, Hashable {
   }
 }
 
+extension ProtectedResourceMetadata: Held {
+  public static var heldShape: Shape { Shape(ref: "ProtectedResourceMetadata") }
+}
+
 public enum ProtectedResourceMetadataBearerMethodsSupportedItem: String, Codable, Sendable,
   CaseIterable
 {
@@ -17090,6 +18602,10 @@ public struct Provider: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.baseURL, as: "baseURL")
     try c.encodeIfPresent(self.apiKey, as: "apiKey")
   }
+}
+
+extension Provider: Held {
+  public static var heldShape: Shape { Shape(ref: "Provider") }
 }
 
 public struct PutBinaryRequest: Codable, Sendable, Hashable {
@@ -17171,6 +18687,10 @@ public struct PutBinaryRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension PutBinaryRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "PutBinaryRequest") }
+}
+
 public struct QdrantVectorsConfig: Codable, Sendable, Hashable {
   public let type: QdrantVectorsConfigType
   public var host: String
@@ -17199,6 +18719,10 @@ public struct QdrantVectorsConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension QdrantVectorsConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "QdrantVectorsConfig") }
+}
+
 public enum QdrantVectorsConfigType: String, Codable, Sendable, CaseIterable {
   case qdrant = "qdrant"
 }
@@ -17225,6 +18749,10 @@ public struct QuotedText: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.prefix, as: "prefix")
     try c.encodeIfPresent(self.suffix, as: "suffix")
   }
+}
+
+extension QuotedText: Held {
+  public static var heldShape: Shape { Shape(ref: "QuotedText") }
 }
 
 public struct ReceivedFrame: Codable, Sendable, Hashable {
@@ -17330,6 +18858,10 @@ public indirect enum ReconciledSpan: Codable, Sendable, Hashable {
     case .fuzzyMatch(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension ReconciledSpan: Held {
+  public static var heldShape: Shape { Shape(ref: "ReconciledSpan") }
 }
 
 public struct ReconciledSpanContextRecovered: Codable, Sendable, Hashable {
@@ -17520,6 +19052,10 @@ public struct ReplyEventId: Codable, Sendable, Hashable {
   }
 }
 
+extension ReplyEventId: Held {
+  public static var heldShape: Shape { Shape(ref: "ReplyEventId") }
+}
+
 public struct Representation: Codable, Sendable, Hashable {
   public var id: String?
   public var type: OneOrMoreStrings?
@@ -17618,6 +19154,10 @@ public struct Representation: Codable, Sendable, Hashable {
   }
 }
 
+extension Representation: Held {
+  public static var heldShape: Shape { Shape(ref: "Representation") }
+}
+
 public struct RepresentationAddedPayload: Codable, Sendable, Hashable {
   public var representation: Representation
   public init(representation: Representation) {
@@ -17631,6 +19171,10 @@ public struct RepresentationAddedPayload: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.representation, as: "representation")
   }
+}
+
+extension RepresentationAddedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "RepresentationAddedPayload") }
 }
 
 public struct RepresentationNotFound: Codable, Sendable, Hashable {
@@ -17662,6 +19206,10 @@ public struct RepresentationNotFound: Codable, Sendable, Hashable {
   }
 }
 
+extension RepresentationNotFound: Held {
+  public static var heldShape: Shape { Shape(ref: "RepresentationNotFound") }
+}
+
 public enum RepresentationNotFoundCode: String, Codable, Sendable, CaseIterable {
   case resource = "resource"
   case representation = "representation"
@@ -17691,6 +19239,10 @@ public struct RepresentationRemovedPayload: Codable, Sendable, Hashable {
   }
 }
 
+extension RepresentationRemovedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "RepresentationRemovedPayload") }
+}
+
 public indirect enum RequestId: Codable, Sendable, Hashable {
   case text(String)
   case integer(Int)
@@ -17716,6 +19268,10 @@ public indirect enum RequestId: Codable, Sendable, Hashable {
     case .integer(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension RequestId: Held {
+  public static var heldShape: Shape { Shape(ref: "RequestId") }
 }
 
 public struct ResourceAnnotations: Codable, Sendable, Hashable {
@@ -17747,6 +19303,10 @@ public struct ResourceAnnotations: Codable, Sendable, Hashable {
   }
 }
 
+extension ResourceAnnotations: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceAnnotations") }
+}
+
 public struct ResourceArchivedPayload: Codable, Sendable, Hashable {
   public var reason: String?
   public init(reason: String? = nil) {
@@ -17760,6 +19320,10 @@ public struct ResourceArchivedPayload: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self.reason, as: "reason")
   }
+}
+
+extension ResourceArchivedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceArchivedPayload") }
 }
 
 public struct ResourceClonedPayload: Codable, Sendable, Hashable {
@@ -17815,6 +19379,10 @@ public struct ResourceClonedPayload: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.creator, as: "creator")
     try c.encodeIfPresent(self.wasAttributedTo, as: "wasAttributedTo")
   }
+}
+
+extension ResourceClonedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceClonedPayload") }
 }
 
 public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
@@ -17889,6 +19457,10 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.creator, as: "creator")
     try c.encodeIfPresent(self.wasAttributedTo, as: "wasAttributedTo")
   }
+}
+
+extension ResourceCreatedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceCreatedPayload") }
 }
 
 public struct ResourceCreatedPayloadGeneratedFrom: Codable, Sendable, Hashable {
@@ -18054,6 +19626,10 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.sourceResourceId, as: "sourceResourceId")
     try c.encodeIfPresent(self.originatedFrom, as: "originatedFrom")
   }
+}
+
+extension ResourceDescriptor: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceDescriptor") }
 }
 
 public indirect enum ResourceDescriptorContext: Codable, Sendable, Hashable {
@@ -18264,6 +19840,10 @@ public struct ResourceErrorEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension ResourceErrorEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceErrorEvent") }
+}
+
 public struct ResourceId: Identifier {
   public let value: String
   public var description: String { value }
@@ -18300,6 +19880,10 @@ public struct ResourceId: Identifier {
   }
 }
 
+extension ResourceId: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceId") }
+}
+
 public struct ResourceMovedPayload: Codable, Sendable, Hashable {
   public var fromUri: String
   public var toUri: String
@@ -18317,6 +19901,10 @@ public struct ResourceMovedPayload: Codable, Sendable, Hashable {
     try c.encode(self.fromUri, as: "fromUri")
     try c.encode(self.toUri, as: "toUri")
   }
+}
+
+extension ResourceMovedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceMovedPayload") }
 }
 
 public struct ResourceRepresentation: Codable, Sendable, Hashable {
@@ -18337,6 +19925,10 @@ public struct ResourceRepresentation: Codable, Sendable, Hashable {
     try c.encode(self.data, as: "data")
     try c.encode(self.contentType, as: "contentType")
   }
+}
+
+extension ResourceRepresentation: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceRepresentation") }
 }
 
 public struct ResourceSearchFilters: Codable, Sendable, Hashable {
@@ -18369,6 +19961,10 @@ public struct ResourceSearchFilters: Codable, Sendable, Hashable {
   }
 }
 
+extension ResourceSearchFilters: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceSearchFilters") }
+}
+
 public struct ResourceUnarchivedPayload: Codable, Sendable, Hashable {
   public init() {
   }
@@ -18378,6 +19974,10 @@ public struct ResourceUnarchivedPayload: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     _ = encoder.container(keyedBy: WireKey.self)
   }
+}
+
+extension ResourceUnarchivedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceUnarchivedPayload") }
 }
 
 public struct ResourceUpdatedPayload: Codable, Sendable, Hashable {
@@ -18397,6 +19997,10 @@ public struct ResourceUpdatedPayload: Codable, Sendable, Hashable {
     try c.encode(self.contentChecksum, as: "contentChecksum")
     try c.encodeIfPresent(self.contentByteSize, as: "contentByteSize")
   }
+}
+
+extension ResourceUpdatedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceUpdatedPayload") }
 }
 
 public struct ResourceUpload: Codable, Sendable, Hashable {
@@ -18472,6 +20076,10 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
   }
 }
 
+extension ResourceUpload: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceUpload") }
+}
+
 public struct ResourceView: Codable, Sendable, Hashable {
   public var resource: ResourceDescriptor
   public var annotations: ResourceAnnotations
@@ -18496,6 +20104,10 @@ public struct ResourceView: Codable, Sendable, Hashable {
   }
 }
 
+extension ResourceView: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceView") }
+}
+
 public struct Resources: Codable, Sendable, Hashable {
   public var limits: ResourcesLimits
   public init(limits: ResourcesLimits) {
@@ -18510,6 +20122,10 @@ public struct Resources: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.limits, as: "limits")
   }
+}
+
+extension Resources: Held {
+  public static var heldShape: Shape { Shape(ref: "Resources") }
 }
 
 public struct ResourcesLimits: Codable, Sendable, Hashable {
@@ -18550,6 +20166,10 @@ public struct RetryBudget: Codable, Sendable, Hashable {
     try c.encode(self.initialDelayMs, as: "initialDelayMs")
     try c.encode(self.maxDelayMs, as: "maxDelayMs")
   }
+}
+
+extension RetryBudget: Held {
+  public static var heldShape: Shape { Shape(ref: "RetryBudget") }
 }
 
 public struct RetryRules: Codable, Sendable, Hashable {
@@ -18763,6 +20383,10 @@ public struct Root: Codable, Sendable, Hashable {
   }
 }
 
+extension Root: Held {
+  public static var heldShape: Shape { Shape(ref: "Root") }
+}
+
 public enum RootCurrent: String, Codable, Sendable, CaseIterable {
   case cwd = "cwd"
   case xynologRoot = "xynolog-root"
@@ -18788,6 +20412,10 @@ public struct RootsForgetParams: Codable, Sendable, Hashable {
   }
 }
 
+extension RootsForgetParams: Held {
+  public static var heldShape: Shape { Shape(ref: "RootsForgetParams") }
+}
+
 public struct RootsForgetResult: Codable, Sendable, Hashable {
   public var path: String
   public var directoryMissing: Bool
@@ -18810,6 +20438,10 @@ public struct RootsForgetResult: Codable, Sendable, Hashable {
     try c.encode(self.directoryMissing, as: "directoryMissing")
     try c.encodeIfPresent(self.persistentState, as: "persistentState")
   }
+}
+
+extension RootsForgetResult: Held {
+  public static var heldShape: Shape { Shape(ref: "RootsForgetResult") }
 }
 
 public struct RootsInitParams: Codable, Sendable, Hashable {
@@ -18885,6 +20517,10 @@ public struct RootsInitParams: Codable, Sendable, Hashable {
   }
 }
 
+extension RootsInitParams: Held {
+  public static var heldShape: Shape { Shape(ref: "RootsInitParams") }
+}
+
 public enum RootsInitParamsInference: String, Codable, Sendable, CaseIterable {
   case anthropic = "anthropic"
   case ollama = "ollama"
@@ -18906,6 +20542,10 @@ public struct RootsInitResult: Codable, Sendable, Hashable {
   }
 }
 
+extension RootsInitResult: Held {
+  public static var heldShape: Shape { Shape(ref: "RootsInitResult") }
+}
+
 public struct RootsListParams: Codable, Sendable, Hashable {
   public var apiVersion: ApiVersion
   public init(apiVersion: ApiVersion) {
@@ -18920,6 +20560,10 @@ public struct RootsListParams: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.apiVersion, as: "apiVersion")
   }
+}
+
+extension RootsListParams: Held {
+  public static var heldShape: Shape { Shape(ref: "RootsListParams") }
 }
 
 public struct RootsListResult: Codable, Sendable, Hashable {
@@ -18942,6 +20586,10 @@ public struct RootsListResult: Codable, Sendable, Hashable {
   }
 }
 
+extension RootsListResult: Held {
+  public static var heldShape: Shape { Shape(ref: "RootsListResult") }
+}
+
 public struct RunInstance: Codable, Sendable, Hashable {
   public var value: String
   public init(_ value: String) { self.value = value }
@@ -18955,6 +20603,10 @@ public struct RunInstance: Codable, Sendable, Hashable {
   }
 }
 
+extension RunInstance: Held {
+  public static var heldShape: Shape { Shape(ref: "RunInstance") }
+}
+
 public enum RunService: String, Codable, Sendable, CaseIterable {
   case archivist = "archivist"
   case dispatcher = "dispatcher"
@@ -18963,6 +20615,10 @@ public enum RunService: String, Codable, Sendable, CaseIterable {
   case smelter = "smelter"
   case weaver = "weaver"
   case worker = "worker"
+}
+
+extension RunService: Held {
+  public static var heldShape: Shape { Shape(ref: "RunService") }
 }
 
 public struct Runner: Codable, Sendable, Hashable {
@@ -18976,10 +20632,18 @@ public struct Runner: Codable, Sendable, Hashable {
   }
 }
 
+extension Runner: Held {
+  public static var heldShape: Shape { Shape(ref: "Runner") }
+}
+
 public enum Runtime: String, Codable, Sendable, CaseIterable {
   case container = "container"
   case docker = "docker"
   case podman = "podman"
+}
+
+extension Runtime: Held {
+  public static var heldShape: Shape { Shape(ref: "Runtime") }
 }
 
 public struct RuntimeState: Codable, Sendable, Hashable {
@@ -19002,6 +20666,10 @@ public struct RuntimeState: Codable, Sendable, Hashable {
   }
 }
 
+extension RuntimeState: Held {
+  public static var heldShape: Shape { Shape(ref: "RuntimeState") }
+}
+
 public enum ScopedChannelName: String, Codable, Sendable, CaseIterable {
   case yieldRepresentationAdded = "yield:representation-added"
   case yieldRepresentationRemoved = "yield:representation-removed"
@@ -19016,6 +20684,10 @@ public enum ScopedChannelName: String, Codable, Sendable, CaseIterable {
   case jobAssigned = "job:assigned"
   case jobCompleted = "job:completed"
   case jobFailed = "job:failed"
+}
+
+extension ScopedChannelName: Held {
+  public static var heldShape: Shape { Shape(ref: "ScopedChannelName") }
 }
 
 public struct ScoredResource: Codable, Sendable, Hashable {
@@ -19172,6 +20844,10 @@ public struct ScoredResource: Codable, Sendable, Hashable {
   }
 }
 
+extension ScoredResource: Held {
+  public static var heldShape: Shape { Shape(ref: "ScoredResource") }
+}
+
 public struct SdkTelemetryTelemetry: Codable, Sendable, Hashable {
   public var comment: String
   public var spans: [SdkTelemetryTelemetrySpansItem]
@@ -19197,6 +20873,10 @@ public struct SdkTelemetryTelemetry: Codable, Sendable, Hashable {
     try c.encode(self.spans, as: "spans")
     try c.encode(self.metrics, as: "metrics")
   }
+}
+
+extension SdkTelemetryTelemetry: Held {
+  public static var heldShape: Shape { Shape(ref: "SdkTelemetryTelemetry") }
 }
 
 public struct SdkTelemetryTelemetryMetricsItem: Codable, Sendable, Hashable {
@@ -19424,6 +21104,10 @@ extension SearchState: Equatable where R: Equatable {
 extension SearchState: Hashable where R: Hashable {
 }
 
+extension SearchState: Held {
+  public static var heldShape: Shape { Shape(ref: "SearchState") }
+}
+
 public struct SecretRef: Codable, Sendable, Hashable {
   public var fromEnv: String
   public init(fromEnv: String) {
@@ -19438,6 +21122,10 @@ public struct SecretRef: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.fromEnv, as: "fromEnv")
   }
+}
+
+extension SecretRef: Held {
+  public static var heldShape: Shape { Shape(ref: "SecretRef") }
 }
 
 public indirect enum Selector: Codable, Sendable, Hashable {
@@ -19496,6 +21184,10 @@ public indirect enum Selector: Codable, Sendable, Hashable {
   }
 }
 
+extension Selector: Held {
+  public static var heldShape: Shape { Shape(ref: "Selector") }
+}
+
 public struct SemanticMatch: Codable, Sendable, Hashable {
   public var text: String
   public var resourceId: ResourceId
@@ -19538,6 +21230,10 @@ public struct SemanticMatch: Codable, Sendable, Hashable {
   }
 }
 
+extension SemanticMatch: Held {
+  public static var heldShape: Shape { Shape(ref: "SemanticMatch") }
+}
+
 public struct ServiceAddress: Codable, Sendable, Hashable {
   public var host: String
   public var port: Int
@@ -19556,6 +21252,10 @@ public struct ServiceAddress: Codable, Sendable, Hashable {
     try c.encode(self.host, as: "host")
     try c.encode(self.port, as: "port")
   }
+}
+
+extension ServiceAddress: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceAddress") }
 }
 
 public struct ServiceEnvironmentBootRefusals: Codable, Sendable, Hashable {
@@ -19735,6 +21435,10 @@ public enum ServiceGroup: String, Codable, Sendable, CaseIterable {
   case telemetry = "telemetry"
 }
 
+extension ServiceGroup: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceGroup") }
+}
+
 public struct ServiceHostParams: Codable, Sendable, Hashable {
   public var apiVersion: ApiVersion
   public var runtime: Runtime?
@@ -19753,6 +21457,10 @@ public struct ServiceHostParams: Codable, Sendable, Hashable {
     try c.encode(self.apiVersion, as: "apiVersion")
     try c.encodeIfPresent(self.runtime, as: "runtime")
   }
+}
+
+extension ServiceHostParams: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceHostParams") }
 }
 
 public struct ServiceHostResult: Codable, Sendable, Hashable {
@@ -19775,6 +21483,10 @@ public struct ServiceHostResult: Codable, Sendable, Hashable {
   }
 }
 
+extension ServiceHostResult: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceHostResult") }
+}
+
 public struct ServiceIdentity: Codable, Sendable, Hashable {
   public var issuer: String
   public init(issuer: String) {
@@ -19789,6 +21501,10 @@ public struct ServiceIdentity: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.issuer, as: "issuer")
   }
+}
+
+extension ServiceIdentity: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceIdentity") }
 }
 
 public struct ServiceOutput: Codable, Sendable, Hashable {
@@ -19817,6 +21533,10 @@ public struct ServiceOutput: Codable, Sendable, Hashable {
     try c.encode(self.stream, as: "stream")
     try c.encode(self.line, as: "line")
   }
+}
+
+extension ServiceOutput: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceOutput") }
 }
 
 public struct ServiceRunParams: Codable, Sendable, Hashable {
@@ -19883,6 +21603,10 @@ public struct ServiceRunParams: Codable, Sendable, Hashable {
   }
 }
 
+extension ServiceRunParams: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceRunParams") }
+}
+
 public struct ServiceRunResult: Codable, Sendable, Hashable {
   public var instance: RunInstance
   public var exitCode: Int
@@ -19905,6 +21629,10 @@ public struct ServiceRunResult: Codable, Sendable, Hashable {
     try c.encode(self.exitCode, as: "exitCode")
     try c.encode(self.ranMs, as: "ranMs")
   }
+}
+
+extension ServiceRunResult: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceRunResult") }
 }
 
 public struct ServiceSignalParams: Codable, Sendable, Hashable {
@@ -19943,6 +21671,10 @@ public struct ServiceSignalParams: Codable, Sendable, Hashable {
   }
 }
 
+extension ServiceSignalParams: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceSignalParams") }
+}
+
 public enum ServiceSignalParamsSignal: String, Codable, Sendable, CaseIterable {
   case term = "term"
   case kill = "kill"
@@ -19962,6 +21694,10 @@ public struct ServiceSignalResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.delivered, as: "delivered")
   }
+}
+
+extension ServiceSignalResult: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceSignalResult") }
 }
 
 public struct ServiceStarted: Codable, Sendable, Hashable {
@@ -19998,6 +21734,10 @@ public struct ServiceStarted: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.documentPath, as: "documentPath")
     try c.encode(self.address, as: "address")
   }
+}
+
+extension ServiceStarted: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceStarted") }
 }
 
 public struct ServiceStatus: Codable, Sendable, Hashable {
@@ -20066,6 +21806,10 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.realm, as: "realm")
     try c.encodeIfPresent(self.serves, as: "serves")
   }
+}
+
+extension ServiceStatus: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceStatus") }
 }
 
 public enum ServiceStatusState: String, Codable, Sendable, CaseIterable {
@@ -20568,9 +22312,17 @@ public struct Session: Codable, Sendable, Hashable {
   }
 }
 
+extension Session: Held {
+  public static var heldShape: Shape { Shape(ref: "Session") }
+}
+
 public enum SessionEndReason: String, Codable, Sendable, CaseIterable {
   case expired = "expired"
   case refused = "refused"
+}
+
+extension SessionEndReason: Held {
+  public static var heldShape: Shape { Shape(ref: "SessionEndReason") }
 }
 
 public struct SessionEnded: Codable, Sendable, Hashable {
@@ -20587,6 +22339,10 @@ public struct SessionEnded: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.reason, as: "reason")
   }
+}
+
+extension SessionEnded: Held {
+  public static var heldShape: Shape { Shape(ref: "SessionEnded") }
 }
 
 public struct SessionJoinedEvent: Codable, Sendable, Hashable {
@@ -20608,6 +22364,10 @@ public struct SessionJoinedEvent: Codable, Sendable, Hashable {
   }
 }
 
+extension SessionJoinedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "SessionJoinedEvent") }
+}
+
 public struct SessionLeftEvent: Codable, Sendable, Hashable {
   public var participant: UserId
   public var connectionId: String
@@ -20625,6 +22385,10 @@ public struct SessionLeftEvent: Codable, Sendable, Hashable {
     try c.encode(self.participant, as: "participant")
     try c.encode(self.connectionId, as: "connectionId")
   }
+}
+
+extension SessionLeftEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "SessionLeftEvent") }
 }
 
 public struct SessionOauth: Codable, Sendable, Hashable {
@@ -20649,6 +22413,10 @@ public struct SessionOauth: Codable, Sendable, Hashable {
     try c.encode(self.clients, as: "clients")
     try c.encode(self.scopes, as: "scopes")
   }
+}
+
+extension SessionOauth: Held {
+  public static var heldShape: Shape { Shape(ref: "SessionOauth") }
 }
 
 public struct SessionOauthClientsItem: Codable, Sendable, Hashable {
@@ -20742,6 +22510,10 @@ public struct Setting: Codable, Sendable, Hashable {
   }
 }
 
+extension Setting: Held {
+  public static var heldShape: Shape { Shape(ref: "Setting") }
+}
+
 public enum SettingAppliesTo: String, Codable, Sendable, CaseIterable {
   case machine = "machine"
   case knowledgeBase = "knowledge-base"
@@ -20765,6 +22537,10 @@ public struct SettingLine: Codable, Sendable, Hashable {
     try c.encode(self.value, as: "value")
     try c.encode(self.source, as: "source")
   }
+}
+
+extension SettingLine: Held {
+  public static var heldShape: Shape { Shape(ref: "SettingLine") }
 }
 
 public struct SettingsGetParams: Codable, Sendable, Hashable {
@@ -20795,6 +22571,10 @@ public struct SettingsGetParams: Codable, Sendable, Hashable {
   }
 }
 
+extension SettingsGetParams: Held {
+  public static var heldShape: Shape { Shape(ref: "SettingsGetParams") }
+}
+
 public struct SettingsHoverDelayChangedEvent: Codable, Sendable, Hashable {
   public var hoverDelayMs: Int
   public init(hoverDelayMs: Int) {
@@ -20808,6 +22588,10 @@ public struct SettingsHoverDelayChangedEvent: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.hoverDelayMs, as: "hoverDelayMs")
   }
+}
+
+extension SettingsHoverDelayChangedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "SettingsHoverDelayChangedEvent") }
 }
 
 public struct SettingsListParams: Codable, Sendable, Hashable {
@@ -20828,6 +22612,10 @@ public struct SettingsListParams: Codable, Sendable, Hashable {
     try c.encode(self.apiVersion, as: "apiVersion")
     try c.encodeIfPresent(self.root, as: "root")
   }
+}
+
+extension SettingsListParams: Held {
+  public static var heldShape: Shape { Shape(ref: "SettingsListParams") }
 }
 
 public struct SettingsListResult: Codable, Sendable, Hashable {
@@ -20854,6 +22642,10 @@ public struct SettingsListResult: Codable, Sendable, Hashable {
   }
 }
 
+extension SettingsListResult: Held {
+  public static var heldShape: Shape { Shape(ref: "SettingsListResult") }
+}
+
 public struct SettingsLocaleChangedEvent: Codable, Sendable, Hashable {
   public var locale: String
   public init(locale: String) {
@@ -20867,6 +22659,10 @@ public struct SettingsLocaleChangedEvent: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.locale, as: "locale")
   }
+}
+
+extension SettingsLocaleChangedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "SettingsLocaleChangedEvent") }
 }
 
 public struct SettingsPathParams: Codable, Sendable, Hashable {
@@ -20887,6 +22683,10 @@ public struct SettingsPathParams: Codable, Sendable, Hashable {
     try c.encode(self.apiVersion, as: "apiVersion")
     try c.encode(self.document, as: "document")
   }
+}
+
+extension SettingsPathParams: Held {
+  public static var heldShape: Shape { Shape(ref: "SettingsPathParams") }
 }
 
 public enum SettingsPathParamsDocument: String, Codable, Sendable, CaseIterable {
@@ -20910,6 +22710,10 @@ public struct SettingsPathResult: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.path, as: "path")
   }
+}
+
+extension SettingsPathResult: Held {
+  public static var heldShape: Shape { Shape(ref: "SettingsPathResult") }
 }
 
 public struct SettingsSetParams: Codable, Sendable, Hashable {
@@ -20947,6 +22751,10 @@ public struct SettingsSetParams: Codable, Sendable, Hashable {
   }
 }
 
+extension SettingsSetParams: Held {
+  public static var heldShape: Shape { Shape(ref: "SettingsSetParams") }
+}
+
 public struct SettingsThemeChangedEvent: Codable, Sendable, Hashable {
   public var theme: SettingsThemeChangedEventTheme
   public init(theme: SettingsThemeChangedEventTheme) {
@@ -20960,6 +22768,10 @@ public struct SettingsThemeChangedEvent: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.theme, as: "theme")
   }
+}
+
+extension SettingsThemeChangedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "SettingsThemeChangedEvent") }
 }
 
 public enum SettingsThemeChangedEventTheme: String, Codable, Sendable, CaseIterable {
@@ -20994,6 +22806,10 @@ public struct SettingsUnsetParams: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.`default`, as: "default")
     try c.encodeIfPresent(self.root, as: "root")
   }
+}
+
+extension SettingsUnsetParams: Held {
+  public static var heldShape: Shape { Shape(ref: "SettingsUnsetParams") }
 }
 
 public struct SignIn: Codable, Sendable, Hashable {
@@ -21043,6 +22859,10 @@ public struct SignIn: Codable, Sendable, Hashable {
   }
 }
 
+extension SignIn: Held {
+  public static var heldShape: Shape { Shape(ref: "SignIn") }
+}
+
 public struct SignInOutcome: Codable, Sendable, Hashable {
   public var kb: KnowledgeBase
   public var expected: Expected?
@@ -21061,6 +22881,10 @@ public struct SignInOutcome: Codable, Sendable, Hashable {
     try c.encode(self.kb, as: "kb")
     try c.encodeIfPresent(self.expected, as: "expected")
   }
+}
+
+extension SignInOutcome: Held {
+  public static var heldShape: Shape { Shape(ref: "SignInOutcome") }
 }
 
 public struct SignInStoreOwnerOnly: Codable, Sendable, Hashable {
@@ -21100,6 +22924,10 @@ public struct SignInStoreOwnerOnly: Codable, Sendable, Hashable {
     try c.encode(self.directoryAccessList, as: "directoryAccessList")
     try c.encode(self.fileAccessList, as: "fileAccessList")
   }
+}
+
+extension SignInStoreOwnerOnly: Held {
+  public static var heldShape: Shape { Shape(ref: "SignInStoreOwnerOnly") }
 }
 
 public struct SignInStoreOwnerOnlyDirectoryAccessList: Codable, Sendable, Hashable {
@@ -21182,6 +23010,10 @@ public struct SignedIn: Codable, Sendable, Hashable {
   }
 }
 
+extension SignedIn: Held {
+  public static var heldShape: Shape { Shape(ref: "SignedIn") }
+}
+
 public struct SmeltRebuildAnchorsCommand: Codable, Sendable, Hashable {
   public var resourceId: ResourceId?
   public var _userId: UserId?
@@ -21199,6 +23031,10 @@ public struct SmeltRebuildAnchorsCommand: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.resourceId, as: "resourceId")
     try c.encodeIfPresent(self._userId, as: "_userId")
   }
+}
+
+extension SmeltRebuildAnchorsCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "SmeltRebuildAnchorsCommand") }
 }
 
 public struct SmeltSettled: Codable, Sendable, Hashable {
@@ -21229,6 +23065,10 @@ public struct SmeltSettled: Codable, Sendable, Hashable {
     try c.encode(self.outcome, as: "outcome")
     try c.encodeIfPresent(self.reason, as: "reason")
   }
+}
+
+extension SmeltSettled: Held {
+  public static var heldShape: Shape { Shape(ref: "SmeltSettled") }
 }
 
 public enum SmeltSettledOutcome: String, Codable, Sendable, CaseIterable {
@@ -21263,6 +23103,10 @@ public struct SmelterChunking: Codable, Sendable, Hashable {
     try c.encode(self.chunkSize, as: "chunkSize")
     try c.encode(self.overlap, as: "overlap")
   }
+}
+
+extension SmelterChunking: Held {
+  public static var heldShape: Shape { Shape(ref: "SmelterChunking") }
 }
 
 public struct SmelterConfig: Codable, Sendable, Hashable {
@@ -21333,6 +23177,10 @@ public struct SmelterConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension SmelterConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "SmelterConfig") }
+}
+
 public struct SmelterHealth: Codable, Sendable, Hashable {
   public let status: SmelterHealthStatus
   public var kb: KbDid
@@ -21376,6 +23224,10 @@ public struct SmelterHealth: Codable, Sendable, Hashable {
     try c.encode(self.reconcile, as: "reconcile")
     try c.encode(self.index, as: "index")
   }
+}
+
+extension SmelterHealth: Held {
+  public static var heldShape: Shape { Shape(ref: "SmelterHealth") }
 }
 
 public struct SmelterHealthIndex: Codable, Sendable, Hashable {
@@ -21641,6 +23493,10 @@ public struct SmelterReconcileSummary: Codable, Sendable, Hashable {
     try c.encode(self.resourcesEligible, as: "resourcesEligible")
     try c.encode(self.resourcesIndexed, as: "resourcesIndexed")
   }
+}
+
+extension SmelterReconcileSummary: Held {
+  public static var heldShape: Shape { Shape(ref: "SmelterReconcileSummary") }
 }
 
 public struct SpecCacheQueriesItem: Codable, Sendable, Hashable {
@@ -22024,12 +23880,20 @@ public struct SpecificResource: Codable, Sendable, Hashable {
   }
 }
 
+extension SpecificResource: Held {
+  public static var heldShape: Shape { Shape(ref: "SpecificResource") }
+}
+
 public enum SpecificResourceType: String, Codable, Sendable, CaseIterable {
   case specificResource = "SpecificResource"
 }
 
 public enum StackApiVersion: String, Codable, Sendable, CaseIterable {
   case xynologOrgV1alpha1 = "xynolog.org/v1alpha1"
+}
+
+extension StackApiVersion: Held {
+  public static var heldShape: Shape { Shape(ref: "StackApiVersion") }
 }
 
 public struct StackKnowledgeBase: Codable, Sendable, Hashable {
@@ -22058,6 +23922,10 @@ public struct StackKnowledgeBase: Codable, Sendable, Hashable {
     try c.encode(self.metadata, as: "metadata")
     try c.encode(self.spec, as: "spec")
   }
+}
+
+extension StackKnowledgeBase: Held {
+  public static var heldShape: Shape { Shape(ref: "StackKnowledgeBase") }
 }
 
 public enum StackKnowledgeBaseKind: String, Codable, Sendable, CaseIterable {
@@ -22315,6 +24183,10 @@ public struct StackStartParams: Codable, Sendable, Hashable {
   }
 }
 
+extension StackStartParams: Held {
+  public static var heldShape: Shape { Shape(ref: "StackStartParams") }
+}
+
 public enum StackStartParamsOllamaCache: String, Codable, Sendable, CaseIterable {
   case host = "host"
   case volume = "volume"
@@ -22344,6 +24216,10 @@ public struct StackStartResult: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.knowledgeBase, as: "knowledgeBase")
     try c.encodeIfPresent(self.shared, as: "shared")
   }
+}
+
+extension StackStartResult: Held {
+  public static var heldShape: Shape { Shape(ref: "StackStartResult") }
 }
 
 public struct StackStopParams: Codable, Sendable, Hashable {
@@ -22398,6 +24274,10 @@ public struct StackStopParams: Codable, Sendable, Hashable {
   }
 }
 
+extension StackStopParams: Held {
+  public static var heldShape: Shape { Shape(ref: "StackStopParams") }
+}
+
 public struct StackStopResult: Codable, Sendable, Hashable {
   public var dryRun: Bool
   public var knowledgeBases: [KnowledgeBaseStatus]?
@@ -22422,6 +24302,10 @@ public struct StackStopResult: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.knowledgeBases, as: "knowledgeBases")
     try c.encodeIfPresent(self.shared, as: "shared")
   }
+}
+
+extension StackStopResult: Held {
+  public static var heldShape: Shape { Shape(ref: "StackStopResult") }
 }
 
 public struct StatusResponse: Codable, Sendable, Hashable {
@@ -22456,6 +24340,10 @@ public struct StatusResponse: Codable, Sendable, Hashable {
     try c.encode(self.message, as: "message")
     try c.encodeIfPresent(self.authenticatedAs, as: "authenticatedAs")
   }
+}
+
+extension StatusResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "StatusResponse") }
 }
 
 public struct StatusResponseFeatures: Codable, Sendable, Hashable {
@@ -22501,6 +24389,10 @@ public struct StatusSnapshotParams: Codable, Sendable, Hashable {
   }
 }
 
+extension StatusSnapshotParams: Held {
+  public static var heldShape: Shape { Shape(ref: "StatusSnapshotParams") }
+}
+
 public struct StatusSnapshotResult: Codable, Sendable, Hashable {
   public var knowledgeBases: [KnowledgeBaseStatus]
   public var shared: [ServiceStatus]
@@ -22521,6 +24413,10 @@ public struct StatusSnapshotResult: Codable, Sendable, Hashable {
   }
 }
 
+extension StatusSnapshotResult: Held {
+  public static var heldShape: Shape { Shape(ref: "StatusSnapshotResult") }
+}
+
 public struct StorageUriEntry: Codable, Sendable, Hashable {
   public var uri: String
   public var resourceId: ResourceId
@@ -22539,6 +24435,10 @@ public struct StorageUriEntry: Codable, Sendable, Hashable {
     try c.encode(self.uri, as: "uri")
     try c.encode(self.resourceId, as: "resourceId")
   }
+}
+
+extension StorageUriEntry: Held {
+  public static var heldShape: Shape { Shape(ref: "StorageUriEntry") }
 }
 
 public struct StoredEventResponse: Codable, Sendable, Hashable {
@@ -22587,6 +24487,10 @@ public struct StoredEventResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension StoredEventResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "StoredEventResponse") }
+}
+
 public struct StoredSession: Codable, Sendable, Hashable {
   public var access: AccessToken
   public var refresh: String
@@ -22623,6 +24527,10 @@ public struct StoredSession: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.revocationEndpoint, as: "revocationEndpoint")
     try c.encodeIfPresent(self.personKey, as: "personKey")
   }
+}
+
+extension StoredSession: Held {
+  public static var heldShape: Shape { Shape(ref: "StoredSession") }
 }
 
 public enum SupportedMediaType: String, Codable, Sendable, CaseIterable {
@@ -22694,6 +24602,10 @@ public enum SupportedMediaType: String, Codable, Sendable, CaseIterable {
   case fontOtf = "font/otf"
 }
 
+extension SupportedMediaType: Held {
+  public static var heldShape: Shape { Shape(ref: "SupportedMediaType") }
+}
+
 public struct SvgSelector: Codable, Sendable, Hashable {
   public let type: SvgSelectorType
   public var value: String
@@ -22713,6 +24625,10 @@ public struct SvgSelector: Codable, Sendable, Hashable {
   }
 }
 
+extension SvgSelector: Held {
+  public static var heldShape: Shape { Shape(ref: "SvgSelector") }
+}
+
 public enum SvgSelectorType: String, Codable, Sendable, CaseIterable {
   case svgSelector = "SvgSelector"
 }
@@ -22721,6 +24637,10 @@ public enum System: String, Codable, Sendable, CaseIterable {
   case macos = "macos"
   case windows = "windows"
   case other = "other"
+}
+
+extension System: Held {
+  public static var heldShape: Shape { Shape(ref: "System") }
 }
 
 public indirect enum TabCheck: Codable, Sendable, Hashable {
@@ -22760,6 +24680,10 @@ public indirect enum TabCheck: Codable, Sendable, Hashable {
     case .unknown(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension TabCheck: Held {
+  public static var heldShape: Shape { Shape(ref: "TabCheck") }
 }
 
 public struct TabCheckGone: Codable, Sendable, Hashable {
@@ -22824,6 +24748,10 @@ public enum TabVerdict: String, Codable, Sendable, CaseIterable {
   case unknown = "unknown"
 }
 
+extension TabVerdict: Held {
+  public static var heldShape: Shape { Shape(ref: "TabVerdict") }
+}
+
 public struct TagCategory: Codable, Sendable, Hashable {
   public var name: String
   public var description: String
@@ -22845,6 +24773,10 @@ public struct TagCategory: Codable, Sendable, Hashable {
     try c.encode(self.description, as: "description")
     try c.encode(self.examples, as: "examples")
   }
+}
+
+extension TagCategory: Held {
+  public static var heldShape: Shape { Shape(ref: "TagCategory") }
 }
 
 public struct TagSchema: Codable, Sendable, Hashable {
@@ -22878,6 +24810,10 @@ public struct TagSchema: Codable, Sendable, Hashable {
   }
 }
 
+extension TagSchema: Held {
+  public static var heldShape: Shape { Shape(ref: "TagSchema") }
+}
+
 public struct TagSchemaAddedPayload: Codable, Sendable, Hashable {
   public var schema: TagSchema
   public init(schema: TagSchema) {
@@ -22891,6 +24827,10 @@ public struct TagSchemaAddedPayload: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.schema, as: "schema")
   }
+}
+
+extension TagSchemaAddedPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "TagSchemaAddedPayload") }
 }
 
 public struct TagSchemasProjection: Codable, Sendable, Hashable {
@@ -22907,6 +24847,10 @@ public struct TagSchemasProjection: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.tagSchemas, as: "tagSchemas")
   }
+}
+
+extension TagSchemasProjection: Held {
+  public static var heldShape: Shape { Shape(ref: "TagSchemasProjection") }
 }
 
 public struct TaggingJobParams: Codable, Sendable, Hashable {
@@ -22945,6 +24889,10 @@ public struct TaggingJobParams: Codable, Sendable, Hashable {
   }
 }
 
+extension TaggingJobParams: Held {
+  public static var heldShape: Shape { Shape(ref: "TaggingJobParams") }
+}
+
 public enum TaggingJobParamsMotivation: String, Codable, Sendable, CaseIterable {
   case tagging = "tagging"
 }
@@ -22973,6 +24921,10 @@ public struct Target: Codable, Sendable, Hashable {
   }
 }
 
+extension Target: Held {
+  public static var heldShape: Shape { Shape(ref: "Target") }
+}
+
 public struct TextPositionSelector: Codable, Sendable, Hashable {
   public let type: TextPositionSelectorType
   public var start: Int
@@ -22994,6 +24946,10 @@ public struct TextPositionSelector: Codable, Sendable, Hashable {
     try c.encode(self.start, as: "start")
     try c.encode(self.end, as: "end")
   }
+}
+
+extension TextPositionSelector: Held {
+  public static var heldShape: Shape { Shape(ref: "TextPositionSelector") }
 }
 
 public enum TextPositionSelectorType: String, Codable, Sendable, CaseIterable {
@@ -23025,6 +24981,10 @@ public struct TextQuoteSelector: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.prefix, as: "prefix")
     try c.encodeIfPresent(self.suffix, as: "suffix")
   }
+}
+
+extension TextQuoteSelector: Held {
+  public static var heldShape: Shape { Shape(ref: "TextQuoteSelector") }
 }
 
 public enum TextQuoteSelectorType: String, Codable, Sendable, CaseIterable {
@@ -23069,6 +25029,10 @@ public struct TextSpan: Codable, Sendable, Hashable {
   }
 }
 
+extension TextSpan: Held {
+  public static var heldShape: Shape { Shape(ref: "TextSpan") }
+}
+
 public struct TextualBody: Codable, Sendable, Hashable {
   public let type: TextualBodyType
   public var value: String
@@ -23102,6 +25066,10 @@ public struct TextualBody: Codable, Sendable, Hashable {
   }
 }
 
+extension TextualBody: Held {
+  public static var heldShape: Shape { Shape(ref: "TextualBody") }
+}
+
 public enum TextualBodyType: String, Codable, Sendable, CaseIterable {
   case textualBody = "TextualBody"
 }
@@ -23124,6 +25092,10 @@ public struct TraceCarrier: Codable, Sendable, Hashable {
     try c.encode(self.traceparent, as: "traceparent")
     try c.encodeIfPresent(self.tracestate, as: "tracestate")
   }
+}
+
+extension TraceCarrier: Held {
+  public static var heldShape: Shape { Shape(ref: "TraceCarrier") }
 }
 
 public struct UnitCursor: Codable, Sendable, Hashable {
@@ -23155,6 +25127,10 @@ public struct UnitCursor: Codable, Sendable, Hashable {
     try c.encode(self.emitted, as: "emitted")
     try c.encode(self.errors, as: "errors")
   }
+}
+
+extension UnitCursor: Held {
+  public static var heldShape: Shape { Shape(ref: "UnitCursor") }
 }
 
 public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
@@ -23334,6 +25310,10 @@ public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
   case sessionLeft = "session:left"
 }
 
+extension UnscopedChannelName: Held {
+  public static var heldShape: Shape { Shape(ref: "UnscopedChannelName") }
+}
+
 public struct UpdateAnnotationBodyRequest: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public var operations: [BodyOperation]
@@ -23351,6 +25331,10 @@ public struct UpdateAnnotationBodyRequest: Codable, Sendable, Hashable {
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.operations, as: "operations")
   }
+}
+
+extension UpdateAnnotationBodyRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "UpdateAnnotationBodyRequest") }
 }
 
 public indirect enum UploadProgress: Codable, Sendable, Hashable {
@@ -23391,6 +25375,10 @@ public indirect enum UploadProgress: Codable, Sendable, Hashable {
     case .finished(let value): try value.encode(to: encoder)
     }
   }
+}
+
+extension UploadProgress: Held {
+  public static var heldShape: Shape { Shape(ref: "UploadProgress") }
 }
 
 public struct UploadProgressFinished: Codable, Sendable, Hashable {
@@ -23506,6 +25494,10 @@ public struct UserAction: Codable, Sendable, Hashable {
   }
 }
 
+extension UserAction: Held {
+  public static var heldShape: Shape { Shape(ref: "UserAction") }
+}
+
 public struct UserId: Identifier {
   public let value: String
   public var description: String { value }
@@ -23542,6 +25534,10 @@ public struct UserId: Identifier {
   }
 }
 
+extension UserId: Held {
+  public static var heldShape: Shape { Shape(ref: "UserId") }
+}
+
 public struct UserResponse: Codable, Sendable, Hashable {
   public var did: UserId
   public var email: String?
@@ -23573,6 +25569,10 @@ public struct UserResponse: Codable, Sendable, Hashable {
   }
 }
 
+extension UserResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "UserResponse") }
+}
+
 public struct VectorStore: Codable, Sendable, Hashable {
   public var apiVersion: StackApiVersion
   public let kind: VectorStoreKind
@@ -23599,6 +25599,10 @@ public struct VectorStore: Codable, Sendable, Hashable {
     try c.encode(self.metadata, as: "metadata")
     try c.encode(self.spec, as: "spec")
   }
+}
+
+extension VectorStore: Held {
+  public static var heldShape: Shape { Shape(ref: "VectorStore") }
 }
 
 public enum VectorStoreKind: String, Codable, Sendable, CaseIterable {
@@ -23671,6 +25675,10 @@ public indirect enum VectorsConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension VectorsConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "VectorsConfig") }
+}
+
 public struct VoyageEmbeddingConfig: Codable, Sendable, Hashable {
   public let type: VoyageEmbeddingConfigType
   public var model: String
@@ -23699,6 +25707,10 @@ public struct VoyageEmbeddingConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension VoyageEmbeddingConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "VoyageEmbeddingConfig") }
+}
+
 public enum VoyageEmbeddingConfigType: String, Codable, Sendable, CaseIterable {
   case voyage = "voyage"
 }
@@ -23722,6 +25734,10 @@ public struct WeaveApplied: Codable, Sendable, Hashable {
   }
 }
 
+extension WeaveApplied: Held {
+  public static var heldShape: Shape { Shape(ref: "WeaveApplied") }
+}
+
 public struct WeaveRebuildCommand: Codable, Sendable, Hashable {
   public var resourceId: ResourceId?
   public var _userId: UserId?
@@ -23739,6 +25755,10 @@ public struct WeaveRebuildCommand: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.resourceId, as: "resourceId")
     try c.encodeIfPresent(self._userId, as: "_userId")
   }
+}
+
+extension WeaveRebuildCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "WeaveRebuildCommand") }
 }
 
 public struct WeaverConfig: Codable, Sendable, Hashable {
@@ -23797,6 +25817,10 @@ public struct WeaverConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension WeaverConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "WeaverConfig") }
+}
+
 public struct WeaverHealth: Codable, Sendable, Hashable {
   public let status: WeaverHealthStatus
   public var kb: KbDid
@@ -23823,6 +25847,10 @@ public struct WeaverHealth: Codable, Sendable, Hashable {
     try c.encode(self.following, as: "following")
     try c.encode(self.reconcile, as: "reconcile")
   }
+}
+
+extension WeaverHealth: Held {
+  public static var heldShape: Shape { Shape(ref: "WeaverHealth") }
 }
 
 public struct WeaverHealthReconcile: Codable, Sendable, Hashable {
@@ -23922,6 +25950,10 @@ public struct WorkerActiveJob: Codable, Sendable, Hashable {
   }
 }
 
+extension WorkerActiveJob: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerActiveJob") }
+}
+
 public struct WorkerAnswerFormats: Codable, Sendable, Hashable {
   public var comment: String
   public var formats: [WorkerAnswerFormatsFormatsItem]
@@ -24002,6 +26034,10 @@ public struct WorkerConfig: Codable, Sendable, Hashable {
   }
 }
 
+extension WorkerConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerConfig") }
+}
+
 public struct WorkerEngineConfig: Codable, Sendable, Hashable {
   public var engine: Engine
   public var jobs: [JobFilter]
@@ -24028,6 +26064,10 @@ public struct WorkerEngineConfig: Codable, Sendable, Hashable {
     try c.encode(self.baseUrl, as: "baseUrl")
     try c.encodeIfPresent(self.apiKeyEnv, as: "apiKeyEnv")
   }
+}
+
+extension WorkerEngineConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerEngineConfig") }
 }
 
 public struct WorkerEngineHealth: Codable, Sendable, Hashable {
@@ -24082,6 +26122,10 @@ public struct WorkerEngineHealth: Codable, Sendable, Hashable {
   }
 }
 
+extension WorkerEngineHealth: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerEngineHealth") }
+}
+
 public struct WorkerHealth: Codable, Sendable, Hashable {
   public let status: WorkerHealthStatus
   public var knowledgeBases: [WorkerKnowledgeBaseHealth]
@@ -24100,6 +26144,10 @@ public struct WorkerHealth: Codable, Sendable, Hashable {
     try c.encode(self.status, as: "status")
     try c.encode(self.knowledgeBases, as: "knowledgeBases")
   }
+}
+
+extension WorkerHealth: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerHealth") }
 }
 
 public enum WorkerHealthStatus: String, Codable, Sendable, CaseIterable {
@@ -24136,6 +26184,10 @@ public struct WorkerKnowledgeBaseConfig: Codable, Sendable, Hashable {
     try c.encode(self.identity, as: "identity")
     try c.encode(self.engines, as: "engines")
   }
+}
+
+extension WorkerKnowledgeBaseConfig: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerKnowledgeBaseConfig") }
 }
 
 public struct WorkerKnowledgeBaseConfigIdentity: Codable, Sendable, Hashable {
@@ -24187,6 +26239,10 @@ public struct WorkerKnowledgeBaseHealth: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.did, as: "did")
     try c.encodeIfPresent(self.engines, as: "engines")
   }
+}
+
+extension WorkerKnowledgeBaseHealth: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerKnowledgeBaseHealth") }
 }
 
 public enum WorkerKnowledgeBaseHealthState: String, Codable, Sendable, CaseIterable {
@@ -24480,6 +26536,10 @@ public struct WorkerPool: Codable, Sendable, Hashable {
   }
 }
 
+extension WorkerPool: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerPool") }
+}
+
 public enum WorkerPoolKind: String, Codable, Sendable, CaseIterable {
   case workerPool = "WorkerPool"
 }
@@ -24567,6 +26627,10 @@ public struct WorkerVitals: Codable, Sendable, Hashable {
   }
 }
 
+extension WorkerVitals: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerVitals") }
+}
+
 public struct WorkloadStatus: Codable, Sendable, Hashable {
   public var ledger: WorkloadStatusLedger?
   public var queue: WorkloadStatusQueue?
@@ -24585,6 +26649,10 @@ public struct WorkloadStatus: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.ledger, as: "ledger")
     try c.encodeIfPresent(self.queue, as: "queue")
   }
+}
+
+extension WorkloadStatus: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkloadStatus") }
 }
 
 public struct WorkloadStatusLedger: Codable, Sendable, Hashable {
@@ -24681,6 +26749,10 @@ public struct YieldCloneCreateCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension YieldCloneCreateCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldCloneCreateCommand") }
+}
+
 public struct YieldCloneCreated: Codable, Sendable, Hashable {
   public var response: YieldedResource
   public init(response: YieldedResource) {
@@ -24694,6 +26766,10 @@ public struct YieldCloneCreated: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension YieldCloneCreated: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldCloneCreated") }
 }
 
 public struct YieldClonePersistCommand: Codable, Sendable, Hashable {
@@ -24747,6 +26823,10 @@ public struct YieldClonePersistCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension YieldClonePersistCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldClonePersistCommand") }
+}
+
 public struct YieldClonePersistOk: Codable, Sendable, Hashable {
   public var response: YieldedResource
   public init(response: YieldedResource) {
@@ -24760,6 +26840,10 @@ public struct YieldClonePersistOk: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension YieldClonePersistOk: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldClonePersistOk") }
 }
 
 public struct YieldCloneResourceRequest: Codable, Sendable, Hashable {
@@ -24777,6 +26861,10 @@ public struct YieldCloneResourceRequest: Codable, Sendable, Hashable {
   }
 }
 
+extension YieldCloneResourceRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldCloneResourceRequest") }
+}
+
 public struct YieldCloneTokenRequest: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public init(resourceId: ResourceId) {
@@ -24790,6 +26878,10 @@ public struct YieldCloneTokenRequest: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.resourceId, as: "resourceId")
   }
+}
+
+extension YieldCloneTokenRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldCloneTokenRequest") }
 }
 
 public struct YieldCreateCommand: Codable, Sendable, Hashable {
@@ -24865,6 +26957,10 @@ public struct YieldCreateCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension YieldCreateCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldCreateCommand") }
+}
+
 public struct YieldCreateCommandGeneratedFrom: Codable, Sendable, Hashable {
   public var resourceId: ResourceId?
   public var annotationId: AnnotationId?
@@ -24897,6 +26993,10 @@ public struct YieldCreateOk: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.response, as: "response")
   }
+}
+
+extension YieldCreateOk: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldCreateOk") }
 }
 
 public struct YieldJobCompleteCommand: Codable, Sendable, Hashable {
@@ -24946,6 +27046,10 @@ public struct YieldJobCompleteCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension YieldJobCompleteCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldJobCompleteCommand") }
+}
+
 public enum YieldJobCompleteCommandJobType: String, Codable, Sendable, CaseIterable {
   case yield = "yield"
 }
@@ -24978,6 +27082,10 @@ public struct YieldJobCreateCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension YieldJobCreateCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldJobCreateCommand") }
+}
+
 public enum YieldJobCreateCommandJobType: String, Codable, Sendable, CaseIterable {
   case yield = "yield"
 }
@@ -25006,6 +27114,10 @@ public struct YieldJobDone: Codable, Sendable, Hashable {
   }
 }
 
+extension YieldJobDone: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldJobDone") }
+}
+
 public struct YieldJobFilter: Codable, Sendable, Hashable {
   public let jobType: YieldJobFilterJobType
   public init() {
@@ -25020,6 +27132,10 @@ public struct YieldJobFilter: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.jobType, as: "jobType")
   }
+}
+
+extension YieldJobFilter: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldJobFilter") }
 }
 
 public enum YieldJobFilterJobType: String, Codable, Sendable, CaseIterable {
@@ -25055,6 +27171,10 @@ public struct YieldJobQueuedEvent: Codable, Sendable, Hashable {
     try c.encode(self.userId, as: "userId")
     try c.encode(self.params, as: "params")
   }
+}
+
+extension YieldJobQueuedEvent: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldJobQueuedEvent") }
 }
 
 public enum YieldJobQueuedEventJobType: String, Codable, Sendable, CaseIterable {
@@ -25100,6 +27220,10 @@ public indirect enum YieldJobResult: Codable, Sendable, Hashable {
   }
 }
 
+extension YieldJobResult: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldJobResult") }
+}
+
 public struct YieldUpdateCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var resourceId: ResourceId
@@ -25134,6 +27258,10 @@ public struct YieldUpdateCommand: Codable, Sendable, Hashable {
   }
 }
 
+extension YieldUpdateCommand: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldUpdateCommand") }
+}
+
 public struct YieldUpdateOk: Codable, Sendable, Hashable {
   public var response: YieldedResource
   public init(response: YieldedResource) {
@@ -25149,6 +27277,10 @@ public struct YieldUpdateOk: Codable, Sendable, Hashable {
   }
 }
 
+extension YieldUpdateOk: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldUpdateOk") }
+}
+
 public struct YieldedResource: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public init(resourceId: ResourceId) {
@@ -25162,6 +27294,10 @@ public struct YieldedResource: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.resourceId, as: "resourceId")
   }
+}
+
+extension YieldedResource: Held {
+  public static var heldShape: Shape { Shape(ref: "YieldedResource") }
 }
 
 extension ReceivedFrame {

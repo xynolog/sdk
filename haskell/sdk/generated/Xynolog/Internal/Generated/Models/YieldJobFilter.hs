@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data YieldJobFilter = YieldJobFilter
   { yieldJobFilterJobType :: YieldJobFilterJobType
@@ -17,6 +18,8 @@ data YieldJobFilter = YieldJobFilter
 instance FromJSON YieldJobFilter where parseJSON = checked "YieldJobFilter" $ withObject "YieldJobFilter" (\fields -> YieldJobFilter <$> (fields .: "jobType"))
 
 instance ToJSON YieldJobFilter where toJSON value = Object (KM.fromList (concat [[("jobType", toJSON (yieldJobFilterJobType value))]]))
+
+instance Held YieldJobFilter where heldAs _ = Component "YieldJobFilter"
 
 data YieldJobFilterJobType = YieldJobFilterJobTypeYield deriving (Eq, Show)
 

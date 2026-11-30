@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnchoredTextStamp = AnchoredTextStamp
   { anchoredTextStampStamp :: Text
@@ -17,3 +18,5 @@ data AnchoredTextStamp = AnchoredTextStamp
 instance FromJSON AnchoredTextStamp where parseJSON = checked "AnchoredTextStamp" $ withObject "AnchoredTextStamp" (\fields -> AnchoredTextStamp <$> (fields .: "stamp"))
 
 instance ToJSON AnchoredTextStamp where toJSON value = Object (KM.fromList (concat [[("stamp", toJSON (anchoredTextStampStamp value))]]))
+
+instance Held AnchoredTextStamp where heldAs _ = Component "AnchoredTextStamp"

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.RunInstance
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ServiceRunResult = ServiceRunResult
   { serviceRunResultInstance :: RunInstance,
@@ -19,3 +20,5 @@ data ServiceRunResult = ServiceRunResult
 instance FromJSON ServiceRunResult where parseJSON = checked "ServiceRunResult" $ withObject "ServiceRunResult" (\fields -> ServiceRunResult <$> (fields .: "instance") <*> (fields .: "exitCode") <*> (fields .: "ranMs"))
 
 instance ToJSON ServiceRunResult where toJSON value = Object (KM.fromList (concat [[("instance", toJSON (serviceRunResultInstance value))], [("exitCode", toJSON (serviceRunResultExitCode value))], [("ranMs", toJSON (serviceRunResultRanMs value))]]))
+
+instance Held ServiceRunResult where heldAs _ = Component "ServiceRunResult"

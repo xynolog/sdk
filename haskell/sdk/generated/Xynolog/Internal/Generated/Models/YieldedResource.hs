@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data YieldedResource = YieldedResource
   { yieldedResourceResourceId :: ResourceId
@@ -17,3 +18,5 @@ data YieldedResource = YieldedResource
 instance FromJSON YieldedResource where parseJSON = checked "YieldedResource" $ withObject "YieldedResource" (\fields -> YieldedResource <$> (fields .: "resourceId"))
 
 instance ToJSON YieldedResource where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (yieldedResourceResourceId value))]]))
+
+instance Held YieldedResource where heldAs _ = Component "YieldedResource"

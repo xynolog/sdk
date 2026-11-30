@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseResourceOpenEvent = BrowseResourceOpenEvent
   { browseResourceOpenEventResourceId :: ResourceId
@@ -17,3 +18,5 @@ data BrowseResourceOpenEvent = BrowseResourceOpenEvent
 instance FromJSON BrowseResourceOpenEvent where parseJSON = checked "BrowseResourceOpenEvent" $ withObject "BrowseResourceOpenEvent" (\fields -> BrowseResourceOpenEvent <$> (fields .: "resourceId"))
 
 instance ToJSON BrowseResourceOpenEvent where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (browseResourceOpenEventResourceId value))]]))
+
+instance Held BrowseResourceOpenEvent where heldAs _ = Component "BrowseResourceOpenEvent"

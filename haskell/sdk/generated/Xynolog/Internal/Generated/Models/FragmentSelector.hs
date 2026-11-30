@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data FragmentSelector = FragmentSelector
   { fragmentSelectorType :: FragmentSelectorType,
@@ -19,6 +20,8 @@ data FragmentSelector = FragmentSelector
 instance FromJSON FragmentSelector where parseJSON = checked "FragmentSelector" $ withObject "FragmentSelector" (\fields -> FragmentSelector <$> (fields .: "type") <*> (fields .: "value") <*> optional fields "conformsTo")
 
 instance ToJSON FragmentSelector where toJSON value = Object (KM.fromList (concat [[("type", toJSON (fragmentSelectorType value))], [("value", toJSON (fragmentSelectorValue value))], optionalPair "conformsTo" (fragmentSelectorConformsTo value)]))
+
+instance Held FragmentSelector where heldAs _ = Component "FragmentSelector"
 
 data FragmentSelectorType = FragmentSelectorTypeFragmentSelector deriving (Eq, Show)
 

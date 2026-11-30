@@ -6,13 +6,12 @@ module PersistenceCases (persistenceCases) where
 
 import Control.Concurrent.Async (async, cancel)
 import Control.Concurrent.STM
-import Control.Exception (IOException, bracket, try)
+import Control.Exception (bracket)
 import Control.Monad (forM_, unless)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, parseJSON, toJSON)
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Lazy qualified as Lazy
-import Data.Either (isLeft)
 import Data.List (find)
 import Data.Map.Strict qualified as Map
 import Data.Scientific (Scientific)
@@ -83,8 +82,7 @@ persistenceCases fixtures = do
   putStrLn "PASS versioned cache documents, UTF-8 byte eviction, stable write stamps and quiescent bookmark coupling"
 
 -- | Each stored value is held to the Required table as its type's shape
--- states it before it is decoded, and a persister of a value type that is no
--- shape of the protocol is refused when it is made.
+-- states it before it is decoded.
 walkedCases :: Map.Map Text Value -> Storage.SessionStorage -> IO ()
 walkedCases fixtures storage = do
   fields <- case Map.lookup "ResourceDescriptor" fixtures of
@@ -104,9 +102,6 @@ walkedCases fixtures storage = do
   store [(String "a", Object (KM.fromList [("res-1", String "p-res-1-1")]), 1), (String "b", Object (KM.fromList [("a/b", String "p-a-1")]), 2)]
   placed <- Stored.newStoragePersister config (\key _ -> parseJSON key) :: IO (Cache.CachePersister Text LastEventIds)
   require "a stored map of stream places keyed by no resource's id reached a cache, or the one beside it did not" . (== ["a"]) . map fst =<< Cache.load placed
-  bare <- try (Stored.newStoragePersister config (\key _ -> parseJSON key)) :: IO (Either IOException (Cache.CachePersister Text Value))
-  characters <- try (Stored.newStoragePersister config (\key _ -> parseJSON key)) :: IO (Either IOException (Cache.CachePersister Text String))
-  require "a persister of a value type that is no shape of the protocol was made" (isLeft bare && isLeft characters)
 
 -- | A save's follow-up runs once the cache has recorded the save, so a place
 -- written in it is gated by the cache it follows as by every other.

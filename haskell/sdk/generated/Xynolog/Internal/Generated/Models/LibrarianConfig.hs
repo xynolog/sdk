@@ -18,6 +18,7 @@ import Xynolog.Internal.Generated.Models.LogLevel
 import Xynolog.Internal.Generated.Models.ServiceAddress
 import Xynolog.Internal.Generated.Models.ServiceIdentity
 import Xynolog.Internal.Generated.Models.VectorsConfig
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LibrarianConfig = LibrarianConfig
   { librarianConfigKb :: KbIdentity,
@@ -41,6 +42,8 @@ data LibrarianConfig = LibrarianConfig
 instance FromJSON LibrarianConfig where parseJSON = checked "LibrarianConfig" $ withObject "LibrarianConfig" (\fields -> LibrarianConfig <$> (fields .: "kb") <*> (fields .: "gatewayUrl") <*> (fields .: "identity") <*> (fields .: "archivist") <*> (fields .: "graph") <*> (fields .: "vectors") <*> (fields .: "embedding") <*> (fields .: "matcher") <*> (fields .: "gatherer") <*> (fields .: "modelCatalogue") <*> (fields .: "gather") <*> (fields .: "search") <*> (fields .: "port") <*> (fields .: "logLevel") <*> (fields .: "logFormat"))
 
 instance ToJSON LibrarianConfig where toJSON value = Object (KM.fromList (concat [[("kb", toJSON (librarianConfigKb value))], [("gatewayUrl", toJSON (librarianConfigGatewayUrl value))], [("identity", toJSON (librarianConfigIdentity value))], [("archivist", toJSON (librarianConfigArchivist value))], [("graph", toJSON (librarianConfigGraph value))], [("vectors", toJSON (librarianConfigVectors value))], [("embedding", toJSON (librarianConfigEmbedding value))], [("matcher", toJSON (librarianConfigMatcher value))], [("gatherer", toJSON (librarianConfigGatherer value))], [("modelCatalogue", toJSON (librarianConfigModelCatalogue value))], [("gather", toJSON (librarianConfigGather value))], [("search", toJSON (librarianConfigSearch value))], [("port", toJSON (librarianConfigPort value))], [("logLevel", toJSON (librarianConfigLogLevel value))], [("logFormat", toJSON (librarianConfigLogFormat value))]]))
+
+instance Held LibrarianConfig where heldAs _ = Component "LibrarianConfig"
 
 data LibrarianConfigGather = LibrarianConfigGather
   { librarianConfigGatherSettleTimeoutMs :: Integer

@@ -131,14 +131,15 @@ type t = {
       (** A schema as the writer of tables reads it, by its name. *)
   written : (string, S.decl list option) Hashtbl.t;
       (** Each declaration by its name; [None] while it is being written. *)
-  wrapped : (string, unit) Hashtbl.t;
-      (** The schemas declared as a type that holds a value of another. *)
   keys : string list;  (** The types a map's members are named by. *)
+  held : string list;
+      (** The schemas the Required table holds a value to, by their names. *)
 }
 
 (* The declarations of [typings], the first of which types what a writer of
-   tables states, and [schema], which it reads. *)
-let create (typings : T.t list) ~schema =
+   tables states, [schema], which it reads, and [held], the names of the
+   schemas the Required table holds a value to. *)
+let create (typings : T.t list) ~schema ~held =
   match typings with
   | [] -> refuse "no schemas to declare"
   | first :: _ ->
@@ -157,8 +158,8 @@ let create (typings : T.t list) ~schema =
         defined = first.defined;
         schema;
         written = Hashtbl.create 1024;
-        wrapped = Hashtbl.create 32;
         keys = List.concat_map T.keys typings;
+        held;
       }
 
 (* The one schema an [allOf] names, which Swift holds as that schema, what
@@ -182,10 +183,43 @@ and declare_named t n =
   if not (Hashtbl.mem t.written n) then (
     Hashtbl.replace t.written n None;
     let d = t.find n in
-    Hashtbl.replace t.written n
-      (Some
-         (declaration t ~modifiers:[ "public" ] ~parameters:d.parameters n
-            d.form d.composition)))
+    let declared =
+      declaration t ~modifiers:[ "public" ] ~parameters:d.parameters n d.form
+        d.composition
+    in
+    Hashtbl.replace t.written n (Some (declared @ held_as t n)))
+
+(* The type of a schema the Required table holds a value to is Held as that
+   schema. *)
+and held_as t n =
+  if not (List.mem n t.held) then []
+  else
+    [
+      decl []
+        (S.Extension
+           {
+             name = n;
+             inherits = [ S.Named "Held" ];
+             where_ = [];
+             layout = S.Lines;
+             members =
+               [
+                 decl [ "public"; "static" ]
+                   (S.Computed
+                      {
+                        name = "heldShape";
+                        type_ = S.Named "Shape";
+                        body =
+                          inline_block
+                            [
+                              S.Expr
+                                (labelled (name "Shape")
+                                   [ arg "ref" (S.String n) ]);
+                            ];
+                      });
+               ];
+           });
+    ]
 
 (* A type of its own written in place, declared by the name [Typing] gives
    it. *)
@@ -264,7 +298,9 @@ and inline t ~modifiers owner part raw =
 
 and declaration t ~modifiers ~parameters n (form : T.form) composition =
   let alias type_ =
-    Hashtbl.replace t.wrapped n ();
+    if not (List.mem n t.held) then
+      refuse
+        "%s holds a value of another type, and the table holds no value to it" n;
     [ wrapper ~modifiers n type_ ]
   in
   match (form, single_ref composition) with
@@ -779,11 +815,9 @@ and union t ~modifiers n (u : T.union) =
              ];
        })
 
-(* An identifier kind's checked struct: its pattern is a prefix, then one
-   character set repeated. *)
 (* A schema whose value is a value of another type: a type of its own that
-   holds it, so a value of it is held to its own schema ([held(_:)] in
-   Bus/Required.swift finds it by its name), and coded as what it holds. *)
+   holds it, Held as its own schema ([held_as]), and coded as what it
+   holds. *)
 and wrapper ~modifiers n type_ =
   let c = name "c" in
   decl modifiers
@@ -850,6 +884,8 @@ and wrapper ~modifiers n type_ =
            ];
        })
 
+(* An identifier kind's checked struct: its pattern is a prefix, then one
+   character set repeated. *)
 and identifier n pattern =
   let pattern =
     match pattern with
@@ -1228,8 +1264,3 @@ let declarations t =
   |> List.concat_map snd
 
 let generate t = List.iter (declare_named t) t.names
-
-(* The schemas [generate] declared as a type that holds a value of another,
-   each of which the table must hold to its own schema. *)
-let wrapped t =
-  List.sort String.compare (List.of_seq (Hashtbl.to_seq_keys t.wrapped))

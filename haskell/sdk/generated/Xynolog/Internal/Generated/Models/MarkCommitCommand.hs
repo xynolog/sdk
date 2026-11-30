@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.Annotation
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkCommitCommand = MarkCommitCommand
   { markCommitCommandUserId :: Maybe UserId,
@@ -25,3 +26,5 @@ data MarkCommitCommand = MarkCommitCommand
 instance FromJSON MarkCommitCommand where parseJSON = checked "MarkCommitCommand" $ withObject "MarkCommitCommand" (\fields -> MarkCommitCommand <$> optional fields "_userId" <*> optional fields "_roles" <*> optional fields "jobId" <*> (fields .: "resourceId") <*> (fields .: "annotations"))
 
 instance ToJSON MarkCommitCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (markCommitCommandUserId value), optionalPair "_roles" (markCommitCommandRoles value), optionalPair "jobId" (markCommitCommandJobId value), [("resourceId", toJSON (markCommitCommandResourceId value))], [("annotations", toJSON (markCommitCommandAnnotations value))]]))
+
+instance Held MarkCommitCommand where heldAs _ = Component "MarkCommitCommand"

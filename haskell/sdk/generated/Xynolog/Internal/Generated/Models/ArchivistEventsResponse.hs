@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.StoredEventResponse
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ArchivistEventsResponse = ArchivistEventsResponse
   { archivistEventsResponseEvents :: [StoredEventResponse],
@@ -18,3 +19,5 @@ data ArchivistEventsResponse = ArchivistEventsResponse
 instance FromJSON ArchivistEventsResponse where parseJSON = checked "ArchivistEventsResponse" $ withObject "ArchivistEventsResponse" (\fields -> ArchivistEventsResponse <$> (fields .: "events") <*> (fields .: "lastSequence"))
 
 instance ToJSON ArchivistEventsResponse where toJSON value = Object (KM.fromList (concat [[("events", toJSON (archivistEventsResponseEvents value))], [("lastSequence", toJSON (archivistEventsResponseLastSequence value))]]))
+
+instance Held ArchivistEventsResponse where heldAs _ = Component "ArchivistEventsResponse"

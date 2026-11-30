@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.BusFrame
 import Xynolog.Internal.Generated.Models.EphemeralEventId
 import Xynolog.Internal.Generated.Models.PersistedEventId
 import Xynolog.Internal.Generated.Models.ReplyEventId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BusEventMessage = BusEventMessage
   { busEventMessageEvent :: BusEventMessageEvent,
@@ -23,6 +24,8 @@ data BusEventMessage = BusEventMessage
 instance FromJSON BusEventMessage where parseJSON = checked "BusEventMessage" $ withObject "BusEventMessage" (\fields -> BusEventMessage <$> (fields .: "event") <*> (fields .: "id") <*> (fields .: "data"))
 
 instance ToJSON BusEventMessage where toJSON value = Object (KM.fromList (concat [[("event", toJSON (busEventMessageEvent value))], [("id", toJSON (busEventMessageId value))], [("data", toJSON (busEventMessageData value))]]))
+
+instance Held BusEventMessage where heldAs _ = Component "BusEventMessage"
 
 data BusEventMessageEvent = BusEventMessageEventBusEvent deriving (Eq, Show)
 

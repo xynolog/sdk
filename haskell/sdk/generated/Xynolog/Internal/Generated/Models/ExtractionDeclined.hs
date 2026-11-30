@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ExtractionDeclinedReason
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ExtractionDeclined = ExtractionDeclined
   { extractionDeclinedKind :: ExtractionDeclinedKind,
@@ -19,6 +20,8 @@ data ExtractionDeclined = ExtractionDeclined
 instance FromJSON ExtractionDeclined where parseJSON = checked "ExtractionDeclined" $ withObject "ExtractionDeclined" (\fields -> ExtractionDeclined <$> (fields .: "kind") <*> (fields .: "declined"))
 
 instance ToJSON ExtractionDeclined where toJSON value = Object (KM.fromList (concat [[("kind", toJSON (extractionDeclinedKind value))], [("declined", toJSON (extractionDeclinedDeclined value))]]))
+
+instance Held ExtractionDeclined where heldAs _ = Component "ExtractionDeclined"
 
 data ExtractionDeclinedKind = ExtractionDeclinedKindDeclined deriving (Eq, Show)
 

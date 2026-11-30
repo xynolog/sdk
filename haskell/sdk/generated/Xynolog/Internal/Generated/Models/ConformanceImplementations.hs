@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ConformanceCase
 import Xynolog.Internal.Generated.Models.LocalTarget
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ConformanceImplementations = ConformanceImplementations
   { conformanceImplementationsLauncher :: [Text],
@@ -22,6 +23,8 @@ data ConformanceImplementations = ConformanceImplementations
 instance FromJSON ConformanceImplementations where parseJSON = checked "ConformanceImplementations" $ withObject "ConformanceImplementations" (\fields -> ConformanceImplementations <$> (fields .: "launcher") <*> (fields .: "target") <*> (fields .: "sdks") <*> optional fields "modelCatalogue")
 
 instance ToJSON ConformanceImplementations where toJSON value = Object (KM.fromList (concat [[("launcher", toJSON (conformanceImplementationsLauncher value))], [("target", toJSON (conformanceImplementationsTarget value))], [("sdks", toJSON (conformanceImplementationsSdks value))], optionalPair "modelCatalogue" (conformanceImplementationsModelCatalogue value)]))
+
+instance Held ConformanceImplementations where heldAs _ = Component "ConformanceImplementations"
 
 data ConformanceImplementationsSdksValue = ConformanceImplementationsSdksValue
   { conformanceImplementationsSdksValueWire :: Maybe [Text],

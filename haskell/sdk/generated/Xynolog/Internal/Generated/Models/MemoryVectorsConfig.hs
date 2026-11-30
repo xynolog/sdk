@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MemoryVectorsConfig = MemoryVectorsConfig
   { memoryVectorsConfigType :: MemoryVectorsConfigType
@@ -17,6 +18,8 @@ data MemoryVectorsConfig = MemoryVectorsConfig
 instance FromJSON MemoryVectorsConfig where parseJSON = checked "MemoryVectorsConfig" $ withObject "MemoryVectorsConfig" (\fields -> MemoryVectorsConfig <$> (fields .: "type"))
 
 instance ToJSON MemoryVectorsConfig where toJSON value = Object (KM.fromList (concat [[("type", toJSON (memoryVectorsConfigType value))]]))
+
+instance Held MemoryVectorsConfig where heldAs _ = Component "MemoryVectorsConfig"
 
 data MemoryVectorsConfigType = MemoryVectorsConfigTypeMemory deriving (Eq, Show)
 

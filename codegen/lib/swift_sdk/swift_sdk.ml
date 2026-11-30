@@ -110,6 +110,7 @@ let swift_files ~root (spec : Spec.t) =
             ~roots:[ "SignIn" ] ~identifiers:[] ~value_docs:[];
         ]
         ~schema:bundle.definitions.schema
+        ~held:(List.map fst derivation.shapes)
     in
     let identifiers =
       List.sort String.compare
@@ -122,14 +123,6 @@ let swift_files ~root (spec : Spec.t) =
         ~shapes:derivation.shapes ~timing ~codes ~user_field
     in
     Models.generate models;
-    List.iter
-      (fun n ->
-        if not (List.mem_assoc n derivation.shapes) then
-          D.refuse
-            "%s holds a value of another type, and the table holds no value to \
-             it"
-            n)
-      (Models.wrapped models);
     let models_file =
       {
         S.banner;

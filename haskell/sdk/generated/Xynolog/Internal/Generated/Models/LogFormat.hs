@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.LogFormat (LogFormat (..), logFormatTex
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LogFormat = LogFormatJson | LogFormatSimple deriving (Eq, Show)
 
@@ -19,3 +20,5 @@ instance ToJSON LogFormat where
 logFormatText :: LogFormat -> Text
 logFormatText LogFormatJson = "json"
 logFormatText LogFormatSimple = "simple"
+
+instance Held LogFormat where heldAs _ = Component "LogFormat"

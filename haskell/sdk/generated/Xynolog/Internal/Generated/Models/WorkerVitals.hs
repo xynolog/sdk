@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.WorkerActiveJob
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data WorkerVitals = WorkerVitals
   { workerVitalsLastQueuedEventAt :: Maybe Text,
@@ -23,3 +24,5 @@ data WorkerVitals = WorkerVitals
 instance FromJSON WorkerVitals where parseJSON = checked "WorkerVitals" $ withObject "WorkerVitals" (\fields -> WorkerVitals <$> (fields .: "lastQueuedEventAt") <*> (fields .: "lastClaimAt") <*> (fields .: "lastFinishedAt") <*> (fields .: "lastActivityAt") <*> (fields .: "activeJob") <*> (fields .: "jobsCompleted"))
 
 instance ToJSON WorkerVitals where toJSON value = Object (KM.fromList (concat [[("lastQueuedEventAt", toJSON (workerVitalsLastQueuedEventAt value))], [("lastClaimAt", toJSON (workerVitalsLastClaimAt value))], [("lastFinishedAt", toJSON (workerVitalsLastFinishedAt value))], [("lastActivityAt", toJSON (workerVitalsLastActivityAt value))], [("activeJob", toJSON (workerVitalsActiveJob value))], [("jobsCompleted", toJSON (workerVitalsJobsCompleted value))]]))
+
+instance Held WorkerVitals where heldAs _ = Component "WorkerVitals"
