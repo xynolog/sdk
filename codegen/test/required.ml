@@ -778,6 +778,22 @@ let writers =
              ]));
   ]
 
+let holders =
+  [
+    case
+      "a type that holds a value of another, which the table holds no value \
+       to, is refused" (fun () ->
+        Alcotest.(check (list string))
+          "refusals"
+          [
+            "go/api/types_gen.go: /: Loose holds a value of another type, and \
+             the table holds no value to it";
+          ]
+          (List.map Decode.error_to_string
+             (Required.unheld ~file:"go/api/types_gen.go" [ "Held"; "Loose" ]
+                [ ("Held", string_shape) ])));
+  ]
+
 let () =
   Alcotest.run "required"
     [
@@ -789,5 +805,6 @@ let () =
       ("references", references);
       ("CommandError", command_errors);
       ("Go", go);
+      ("holders", holders);
       ("writers", writers);
     ]

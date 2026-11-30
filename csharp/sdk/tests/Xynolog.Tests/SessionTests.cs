@@ -19,7 +19,7 @@ public sealed class SessionTests
 
     private static MemorySignIn Stored(TestClock clock) => new(new StoredSession
     {
-        Access = TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 3600 }),
+        Access = new AccessToken(TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 3600 })),
         Refresh = "refresh",
         ClientId = SignInPolicy.ScriptClientId,
         TokenEndpoint = "https://issuer.example/token",
@@ -34,7 +34,7 @@ public sealed class SessionTests
         using var client = new HttpClient(handler);
         var kept = new MemorySignIn(new StoredSession
         {
-            Access = TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() - 1 }),
+            Access = new AccessToken(TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() - 1 })),
             Refresh = "refresh",
             ClientId = SignInPolicy.ScriptClientId,
             TokenEndpoint = "https://issuer.example/token",
@@ -123,7 +123,7 @@ public sealed class SessionTests
     {
         var clock = new TestClock();
         var kept = Stored(clock);
-        var stored = (await kept.HeldAsync())?.Access ?? throw new InvalidOperationException("Nothing is stored");
+        var stored = (await kept.HeldAsync())?.Access.Value ?? throw new InvalidOperationException("Nothing is stored");
         var renewed = TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 7200 });
         var late = TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 10800 });
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -160,7 +160,7 @@ public sealed class SessionTests
         answer.SetResult();
         await closing.WaitAsync(TimeSpan.FromSeconds(10));
         var keptNow = await kept.HeldAsync();
-        Assert.Equal(late, keptNow?.Access);
+        Assert.Equal(late, keptNow?.Access.Value);
         Assert.Equal("refresh-3", keptNow?.Refresh);
         Assert.Equal(before, session.State);
         Assert.Empty(ended);
@@ -290,7 +290,7 @@ public sealed class SessionTests
         var clock = new TestClock();
         var kept = new MemorySignIn(new StoredSession
         {
-            Access = TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() - 1 }),
+            Access = new AccessToken(TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() - 1 })),
             Refresh = "refresh",
             ClientId = SignInPolicy.ScriptClientId,
             TokenEndpoint = "https://issuer.example/token",
@@ -316,7 +316,7 @@ public sealed class SessionTests
         var clock = new TestClock();
         var stored = new StoredSession
         {
-            Access = TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() - 1 }),
+            Access = new AccessToken(TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() - 1 })),
             Refresh = "refresh",
             ClientId = SignInPolicy.ScriptClientId,
             TokenEndpoint = "https://issuer.example/token",
@@ -385,7 +385,7 @@ public sealed class SessionTests
     {
         var clock = new TestClock();
         var kept = Stored(clock);
-        var refused = (await kept.HeldAsync())?.Access ?? throw new InvalidOperationException("Nothing is stored");
+        var refused = (await kept.HeldAsync())?.Access.Value ?? throw new InvalidOperationException("Nothing is stored");
         var issued = TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + 7200 });
         var handed = new ConcurrentQueue<string?>();
         var grants = 0;
@@ -413,7 +413,7 @@ public sealed class SessionTests
         Assert.Equal(new string?[] { refused, refused }, handed.ToArray());
         Assert.True(Volatile.Read(ref grants) == 2, "the renewal on the backoff gave a token back without asking the issuer");
         Assert.Equal(issued, session.State.Token);
-        Assert.Equal(issued, (await kept.HeldAsync(deadline.Token))?.Access);
+        Assert.Equal(issued, (await kept.HeldAsync(deadline.Token))?.Access.Value);
     }
 
     /// <summary>The reconnect backoff's waits as ZeroRandom draws them: half of each step, the step reconnectMs doubling
@@ -446,7 +446,7 @@ public sealed class SessionTests
             var issuer = row.GetProperty("issuer").EnumerateArray().Select(value => value.GetString()).ToArray();
             string Token(bool expired = false) => TokenTests.Jwt(new { exp = clock.GetUtcNow().ToUnixTimeSeconds() + (expired ? -3600 : 3600), sub = "alice" });
             var stored = part == "startup" ? row.GetProperty("stored").GetString() : "unexpired";
-            var original = new StoredSession { Access = Token(stored == "expired"), Refresh = "refresh", ClientId = SignInPolicy.ScriptClientId, TokenEndpoint = "https://issuer.example/token" };
+            var original = new StoredSession { Access = new AccessToken(Token(stored == "expired")), Refresh = "refresh", ClientId = SignInPolicy.ScriptClientId, TokenEndpoint = "https://issuer.example/token" };
             var kept = new MemorySignIn(stored == "none" ? null : original);
             Task<UserResponse> Validate(string token, CancellationToken cancellation)
             {
@@ -510,7 +510,7 @@ public sealed class SessionTests
             }
             // Each renewal is handed the token the row stored (startup), or the one its session started on (refusal).
             foreach (var token in handed)
-                Assert.True(token == original.Access, part + ", " + row.GetProperty("why").GetString() + ": a renewal was handed " + (token ?? "no token"));
+                Assert.True(token == original.Access.Value, part + ", " + row.GetProperty("why").GetString() + ": a renewal was handed " + (token ?? "no token"));
         }
     }
 

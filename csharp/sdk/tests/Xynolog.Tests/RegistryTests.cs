@@ -72,19 +72,19 @@ public sealed partial class TransportTests
     {
         ISignInKept kept = registry ? RegistryStorage.KeptIn(new MemoryStorage(), "kb-1") : new MemorySignIn();
         var signIn = RegistryTokens();
-        Assert.False(await kept.RecordPersonKeyAsync(signIn.Access, "jo"));
+        Assert.False(await kept.RecordPersonKeyAsync(signIn.Access.Value, "jo"));
         Assert.Null(await kept.HeldAsync());
         await kept.KeepAsync(signIn);
         Assert.False(await kept.RecordPersonKeyAsync("another access", "jo"));
         Assert.Equal(signIn, await kept.HeldAsync());
-        Assert.True(await kept.RecordPersonKeyAsync(signIn.Access, "jo"));
+        Assert.True(await kept.RecordPersonKeyAsync(signIn.Access.Value, "jo"));
         var named = signIn with { PersonKey = "jo" };
         Assert.Equal(named, await kept.HeldAsync());
-        Assert.True(await kept.RecordPersonKeyAsync(signIn.Access, "jo"));
-        Assert.False(await kept.RecordPersonKeyAsync(signIn.Access, "ann"));
+        Assert.True(await kept.RecordPersonKeyAsync(signIn.Access.Value, "jo"));
+        Assert.False(await kept.RecordPersonKeyAsync(signIn.Access.Value, "ann"));
         Assert.Equal(named, await kept.HeldAsync());
         Assert.Equal("renewed", await kept.RenewedAsync(named, "renewed", "renewed refresh"));
-        Assert.Equal(named with { Access = "renewed", Refresh = "renewed refresh" }, await kept.HeldAsync());
+        Assert.Equal(named with { Access = new AccessToken("renewed"), Refresh = "renewed refresh" }, await kept.HeldAsync());
     }
 
     [Fact]
@@ -323,9 +323,9 @@ public sealed partial class TransportTests
         var kept = RegistryStorage.KeptIn(store, "one");
         var initial = RegistryTokens();
         await kept.KeepAsync(initial);
-        var newer = initial with { Access = "newer", Refresh = "new refresh" };
+        var newer = initial with { Access = new AccessToken("newer"), Refresh = "new refresh" };
         await kept.KeepAsync(newer);
-        Assert.Equal(newer.Access, await kept.RenewedAsync(initial, "stale", "stale refresh"));
+        Assert.Equal(newer.Access.Value, await kept.RenewedAsync(initial, "stale", "stale refresh"));
         Assert.Equal(newer, await kept.HeldAsync());
         await kept.ForgetAsync();
         Assert.Null(await kept.RenewedAsync(newer, "renewed after sign-out", "refresh"));
@@ -409,7 +409,7 @@ public sealed partial class TransportTests
         var kb = RegistryKb("one", "one.test");
         RegistryStorage.SaveKnowledgeBases(store, [kb]);
         // A stored token with no expiry is renewed before its session starts, and these sessions script no renewal.
-        RegistryStorage.StoreSession(store, kb.Id, RegistryTokens() with { Access = TokenTests.Jwt(new { exp = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 3600 }) });
+        RegistryStorage.StoreSession(store, kb.Id, RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 3600 })) });
         var resource = SourceResource();
         var tab = new OpenResource { Id = resource.Id, Name = "Old tab", OpenedAt = 0, Order = 0 };
         store.Set(RegistryStorage.OpenResourcesByKbKey, RegistryStorage.Write(new Dictionary<string, OpenResource[]> { [kb.Id] = [tab] }));
@@ -621,7 +621,7 @@ public sealed partial class TransportTests
 
     private static StoredSession RegistryTokens() => new()
     {
-        Access = "first access",
+        Access = new AccessToken("first access"),
         Refresh = "first refresh",
         ClientId = "xynolog-browser",
         TokenEndpoint = "https://issuer.test/token",

@@ -9,10 +9,11 @@ module Kotlin = Kotlin
 module Csharp = Csharp
 
 let files ~root:_ (spec : Spec.t) =
+  Result.bind (Required.derive spec) @@ fun derivation ->
   let records = Table.all spec in
   match
     [
-      Rust.file spec records;
+      Rust.file spec ~shapes:(List.map fst derivation.shapes) records;
       Go.file spec records;
       Python.file spec records;
       Csharp.file spec records;

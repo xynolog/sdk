@@ -10,15 +10,15 @@ internal static class ProtocolFacts
     internal static string TraceField => Registry.RootElement.GetProperty("trace").GetProperty("field").GetString()
         ?? throw new InvalidOperationException("No trace field");
 
-    internal static bool RetryEmit(int status) => ProtocolTables.RetryRules.Boot.Statuses.Contains(status);
+    internal static bool RetryEmit(int status) => ProtocolTables.RetryRules.Boot.Statuses.Any(retried => retried.Value == status);
 
     internal static bool RetryTransport(int? status, string? method, bool keyed) =>
         status is int answered &&
         (keyed || ProtocolTables.RetryRules.Transport.IdempotentMethods.Any(idempotent => string.Equals(idempotent, method, StringComparison.OrdinalIgnoreCase))) &&
-        ProtocolTables.RetryRules.Transport.Statuses.Contains(answered);
+        ProtocolTables.RetryRules.Transport.Statuses.Any(retried => retried.Value == answered);
 
     internal static bool RetryRefresh(int? status) => status is int answered
-        ? ProtocolTables.RetryRules.Refresh.Statuses.Contains(answered) || answered >= ProtocolTables.RetryRules.Refresh.StatusFrom
+        ? ProtocolTables.RetryRules.Refresh.Statuses.Any(retried => retried.Value == answered) || answered >= ProtocolTables.RetryRules.Refresh.StatusFrom.Value
         : ProtocolTables.RetryRules.Refresh.NoResponse;
 
     /// <summary>Whether a follower's ask for its job's status that failed with <paramref name="code"/> is asked again

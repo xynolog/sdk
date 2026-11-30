@@ -35,9 +35,8 @@ let types (spec : Spec.t) ~held =
 
 (* The fields of the struct [types] declares of [name], and whether a value
    of a type is copied: a scalar, or a type [types] derives [Copy] of. *)
-let fields (spec : Spec.t) name =
-  (* A struct's fields are the same whichever types are Held. *)
-  let items = items spec ~held:[] in
+let fields (spec : Spec.t) ~held name =
+  let items = items spec ~held in
   let copies attrs =
     List.exists
       (function

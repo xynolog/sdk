@@ -87,12 +87,22 @@ the coming release's, and gathers its changes as they land.
   codecs that find one, and every decoder's fault is one:
   `Models.decode_error`, `Bus_registry.decode_error`, `Selector.of_json` and
   each table record's `of_json`.
+- `Models.name`, the name of the schema a descriptor reads: what a held
+  job's failed params name as the schema they are not.
+- `Yield.stall_deadline_ms`, how long a followed generation asked for
+  `maxTokens` may say nothing: the `generationStall` timings' floor, or
+  their wait per token when that is longer, rounded to the millisecond, as
+  the other SDKs derive it.
+- `Live_query.closed`, what a fetch of a cache that is closed fails with.
 
 ### Changed
 
 - A key credential's grant states its `grant_type` as the generated
   `Records.Client_secret_form.Grant_type`, as the secret's form does, where
   it took the word from `session/client-assertion-cases.json`.
+- A test checks that a kept access token or HTTP status is held to its own
+  schema: an empty token, or a status below 100, is an entry the cache never
+  kept.
 - Protocol is pinned at protocol#134:
   - `Error_codes.Request_failure_code` (a `Bus_request.t` or a `Transport.t`)
     is why a request failed, and `Error_codes.Delegation_failure_code` (one
@@ -219,7 +229,7 @@ the coming release's, and gathers its changes as they land.
   `Subscription.Unrecognized_failure`, `Invalid_reply` and `Invalid_frame` are
   gone: a code the wire does not list is read as absent, so its failure is
   `bus.rejected`, and a reply with a fault is a `Frame_refusal`.
-  `Http_wire.bus_failure` is `Request_failure.read_failure`, which reads the
+  `Http_wire.bus_failure` is `Request_outcome.read_failure`, which reads the
   failure's words with its code.
 - `Worker.annotation_id` is the annotation a yield job's context focuses on,
   as the other SDKs read it. It read a member of the params that no job
@@ -351,23 +361,6 @@ the coming release's, and gathers its changes as they land.
   `Identifiers.Job_id.t`) and a member that names a string enum Protocol
   roots as its `Enums` type (`Records.Job_failure.failure_class` is an
   `Enums.Failure_class.t`), in place of a string and a `Models.t`.
-- `Browse.resource_representation` answers a
-  `Records.Resource_representation.t`, the record of Protocol's
-  `client/types/ResourceRepresentation.json`, `{ data; content_type }`, where
-  it answered a pair of the media type and the bytes.
-- `Yield.resource` takes a `Records.Put_binary_request.t`, the record of
-  Protocol's `client/types/PutBinaryRequest.json`, whose `file` is the
-  source of its bytes (protocol#134 above), in place of `~fields` and
-  `~bytes`.
-- `Agent.sign_in` asks the gateway to name the agent once. A gateway that
-  does not answer, or answers 503 or 401, fails the sign-in at once, after
-  one grant and one `GET /api/users/me`. It no longer asks again after
-  `request_retry_pause_ms`, and no longer renews the token on a 401 to ask
-  again. Starting the sign-in again is the service's, as in the other eight
-  SDKs.
-- `Http_wire.check_user` gives a refusal its status's code (`Not_found` for
-  404, `Unavailable` for 5xx), as every other request does, where every
-  refusal that was not of the credential was `Unavailable`.
 - `Annotations.span_refusal` is `Error_codes.Span_refusal.t`, the
   generated vocabulary, in place of a variant of its own.
 - A member that holds null where its schema does not allow null is refused
@@ -557,6 +550,41 @@ the coming release's, and gathers its changes as they land.
   The bus's requests, made over the client's wire, already waited the
   client's `bus_request_timeout_ms`, and `Subscription.request` takes its
   deadline with no default.
+- **Breaking:** a live query's key that failed holds the failure, as the
+  other SDKs' `CacheState` does: `Records.Cache_state.Failed`'s `error` is
+  the `Request_failure.t` its fetch failed with (its code, words, status and
+  cause), where it held only the code. `Live_query`'s and `Cache_state`'s
+  `load`, `fresh`, `fetch` and `remove`, and `Client_core.fresh`, carry the
+  same failure. A key a bus event says is gone fails as `bus.not-found`, with
+  words that say so.
+- **Breaking:** `Request_failure` is the type alone, below `Records`, so a
+  generated record can hold it. What reads a failure from a reply, a
+  transport or a request that settled with no reply is `Request_outcome`:
+  `of_reply`, `of_failure`, `read_failure`, `of_error` and `of_http`.
+- A followed job whose status says it is complete reports the completion
+  with the result its worker reported (`result`), none when the stored
+  result is empty, as Go and C# do; it was reported with no result. A status
+  that names another job, or is of another verb's job or result, ends the
+  follower as `error`, as in Go, C# and Haskell.
+- `Yield.delegate` with no `?stall_ms` waits `Yield.stall_deadline_ms` of
+  its params' `maxTokens`, as Protocol's surface states. It never stalled
+  when it was left out.
+- **Breaking:** a held job states the trace its `job:claimed` reply arrived
+  in (WORKER-CONTRACT T1), and every message it sends carries it, as in the
+  other SDKs. It stated the trace its claim was made in. The claim is still
+  made in `Claims.make`'s `?trace`. `Subscription.reply`'s `Result` carries
+  the trace of the frame that answered (`{ value; trace }`).
+- A claim that fails is refused with the code its failure has, as
+  `ClaimRefusal` states and the other SDKs refuse it: `bus.closed` and
+  `bus.unsubscribed` too, where they were refused with none, and none for a
+  transport's failure. `Worker.claim` reads a transport's failure itself;
+  `Claims` no longer does.
+- **Breaking:** `Worker.commit` fails with its request's own failure, a
+  `Request_failure.t`, as in Go and Haskell: a failure reply's words, a
+  timeout whose probe did not find the annotation, a transport's failure,
+  and `bus.unsubscribed` or a refused frame each as it is, where every
+  failure with no reply was `bus.closed`. A commit of a job that is settled
+  raises `Invalid_argument`, where it failed as `bus.closed`.
 
 ### Removed
 

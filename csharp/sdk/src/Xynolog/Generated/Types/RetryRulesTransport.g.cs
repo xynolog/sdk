@@ -7,6 +7,6 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record RetryRulesTransport
 {
-    [global::Xynolog.Serialization.Wire("statuses")] public required global::System.Collections.Generic.IReadOnlyList<long> Statuses { get; init; }
+    [global::Xynolog.Serialization.Wire("statuses")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.HttpStatus> Statuses { get; init; }
     [global::Xynolog.Serialization.Wire("idempotentMethods")] public required global::System.Collections.Generic.IReadOnlyList<string> IdempotentMethods { get; init; }
 }

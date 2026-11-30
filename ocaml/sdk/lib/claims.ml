@@ -240,18 +240,14 @@ let next t =
       let rec claim () =
         t.wake <- Promise.create ();
 
-        let result =
-          try
-            Worker.claim ~on_activity:activity ~on_settled
-              ?timeout_ms:t.timeout_ms ?trace:(t.trace ()) bus
-              (Client_core.http t.client)
-              ~client_id:(Client_core.client_id t.client)
-              ~correlation_id:(Client_core.next_key t.client)
-              ~accepts:t.accepts ()
-          with Http_wire.Failed failure ->
-            Worker.Refused { code = None; message = failure.message }
-        in
-        match result with
+        match
+          Worker.claim ~on_activity:activity ~on_settled
+            ?timeout_ms:t.timeout_ms ?trace:(t.trace ()) bus
+            (Client_core.http t.client)
+            ~client_id:(Client_core.client_id t.client)
+            ~correlation_id:(Client_core.next_key t.client)
+            ~accepts:t.accepts ()
+        with
         | Worker.Held job ->
             t.held <- Some job;
             activity ();

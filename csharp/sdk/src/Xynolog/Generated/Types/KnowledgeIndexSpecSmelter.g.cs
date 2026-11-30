@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record KnowledgeIndexSpecSmelter
 {
-    [global::Xynolog.Serialization.Wire("image")] public required string Image { get; init; }
+    [global::Xynolog.Serialization.Wire("image")] public required global::Xynolog.Types.Image Image { get; init; }
     [global::Xynolog.Serialization.Wire("resources")] public required global::Xynolog.Types.Resources Resources { get; init; }
     [global::Xynolog.Serialization.Wire("pdfsAtOnce")] public required long PdfsAtOnce { get; init; }
 }

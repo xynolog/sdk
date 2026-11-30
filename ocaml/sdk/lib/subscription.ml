@@ -52,7 +52,10 @@ let authenticated ~credential ~renew ~on_refused connect =
     | _ -> Error No_credential
 
 type ('result, 'failure) reply =
-  | Result of 'result Bus_registry.decoded
+  | Result of {
+      value : 'result Bus_registry.decoded;
+      trace : Records.Trace_carrier.t option;
+    }
   | Failure of 'failure Bus_registry.decoded
 
 type request_error =
@@ -586,11 +589,11 @@ let request t ~timeout_ms ~correlation_id operation ~send =
                     Some (Error (Frame_refusal refusal))
                 | Ok
                     (Wire_stream.Frame
-                       { route; source; payload = Ok payload; _ })
+                       { route; source; payload = Ok payload; trace; _ })
                   when route.channel = result_name ->
                     Some
                       (decode result
-                         (fun value -> Result value)
+                         (fun value -> Result { value; trace })
                          route source payload)
                 | Ok
                     (Wire_stream.Frame

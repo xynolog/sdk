@@ -7,6 +7,6 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record RetryRulesJob
 {
-    [global::Xynolog.Serialization.Wire("statuses")] public required global::System.Collections.Generic.IReadOnlyList<long> Statuses { get; init; }
-    [global::Xynolog.Serialization.Wire("statusFrom")] public required long StatusFrom { get; init; }
+    [global::Xynolog.Serialization.Wire("statuses")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.HttpStatus> Statuses { get; init; }
+    [global::Xynolog.Serialization.Wire("statusFrom")] public required global::Xynolog.Types.HttpStatus StatusFrom { get; init; }
 }

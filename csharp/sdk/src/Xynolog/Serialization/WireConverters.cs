@@ -35,6 +35,15 @@ internal sealed class WireUnionAttribute(params Type[] cases) : JsonConverterAtt
         ?? throw new InvalidOperationException("No converter of " + type.Name + ".");
 }
 
+/// <summary>A model that holds one value of another type, read and written by <see cref="WireValueConverter{T}"/>.</summary>
+[AttributeUsage(AttributeTargets.Class)]
+internal sealed class WireValueAttribute : JsonConverterAttribute
+{
+    public override JsonConverter CreateConverter(Type type) =>
+        Activator.CreateInstance(typeof(WireValueConverter<>).MakeGenericType(type)) as JsonConverter
+        ?? throw new InvalidOperationException("No converter of " + type.Name + ".");
+}
+
 /// <summary>An enumeration read and written by <see cref="WireEnumConverter{T}"/>.</summary>
 [AttributeUsage(AttributeTargets.Enum)]
 internal sealed class WireEnumAttribute : JsonConverterAttribute
@@ -276,6 +285,31 @@ internal sealed class WireConstantConverter<T>(object value) : JsonConverter<T>
     }
 
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) => wire.WriteTo(writer);
+}
+
+/// <summary>
+/// A model that holds one value of another type, its <c>Value</c>, read from and written as that value.
+/// The value is validated against the model's schema, named as the type is.
+/// </summary>
+internal sealed class WireValueConverter<T> : JsonConverter<T>
+    where T : class
+{
+    private static readonly string Schema = WireJson.SchemaOf(typeof(T));
+    private static readonly PropertyInfo Value = typeof(T).GetProperty("Value")
+        ?? throw new InvalidOperationException(Schema + " holds no Value.");
+    private static readonly ConstructorInfo Made = typeof(T).GetConstructor([Value.PropertyType])
+        ?? throw new InvalidOperationException(Schema + " is made of no " + Value.PropertyType.Name + ".");
+
+    public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+    {
+        using var document = JsonDocument.ParseValue(ref reader);
+        var root = document.RootElement;
+        WireJson.Validate(Schema, root);
+        return (T)Made.Invoke([WireJson.Read(root, Value.PropertyType, options)]);
+    }
+
+    public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(writer, Value.GetValue(value), Value.PropertyType, options);
 }
 
 /// <summary>An enumeration read from and written as the string each constant's <see cref="JsonStringEnumMemberNameAttribute"/> names.</summary>

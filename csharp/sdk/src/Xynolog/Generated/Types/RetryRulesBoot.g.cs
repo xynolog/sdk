@@ -7,5 +7,5 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record RetryRulesBoot
 {
-    [global::Xynolog.Serialization.Wire("statuses")] public required global::System.Collections.Generic.IReadOnlyList<long> Statuses { get; init; }
+    [global::Xynolog.Serialization.Wire("statuses")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.HttpStatus> Statuses { get; init; }
 }
