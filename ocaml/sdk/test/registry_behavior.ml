@@ -345,8 +345,7 @@ let controlled () =
               in
               let _release =
                 Client.Mark.delegate (Client.delegation client) ~resource
-                  ~params
-                  ~on_report:(fun _ _ -> ())
+                  ~params ~on_report:ignore
                   ~on_failure:(fun failure ->
                     failwith (Delegation.failure_code failure.Delegation.code))
                   ~on_close:ignore ()
@@ -1120,7 +1119,7 @@ let query_refused () =
   let resource = Result.get_ok (Identifiers.Resource_id.of_string "res-1") in
   assert (
     Client.fresh (Client.Browse.resource client resource)
-    = Error (Http_wire.Bus Error_codes.Bus_request.Not_found));
+    = Error (Request_code.Bus Error_codes.Bus_request.Not_found));
   Client.close client
 
 let claims_refused () =

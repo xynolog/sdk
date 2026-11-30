@@ -4,7 +4,8 @@ module S = Xynolog.Subscription
 module Session = Xynolog.Session
 module J = Yojson.Safe.Util
 module H = Xynolog.Http_wire
-module L = Xynolog.Live_query
+module Request_code = Xynolog.Request_code
+module Cache_state = Xynolog.Records.Cache_state
 module D = Xynolog.Delegation
 module W = Xynolog.Worker
 module C = Xynolog.Error_codes
@@ -470,10 +471,10 @@ let run mode env =
   let emission_state :
       _ -> Xynolog.Records.Conformance_driver_line_emission_emission_state.t =
     function
-    | L.Pending -> Pending { status = Pending }
-    | L.Ready value -> Ready { status = Ready; value = raw value }
-    | L.Failed code ->
-        Failed { status = Failed; error = error (H.request_code code) }
+    | Cache_state.Pending -> Pending { status = Pending }
+    | Cache_state.Ready { value } -> Ready { status = Ready; value = raw value }
+    | Cache_state.Failed { error = code } ->
+        Failed { status = Failed; error = error (Request_code.code code) }
   in
   let delegate ~verb input =
     let follower = Option.get !delegation in
@@ -482,18 +483,17 @@ let run mode env =
     let output state =
       output_json (Line.Emission { emission = { observer; state } })
     in
-    let on_report kind data =
-      let kind =
-        match kind with
-        | D.Created -> "created"
-        | D.Progress -> "progress"
-        | D.Complete -> "complete"
-        | D.Retrying -> "failed"
-        | D.Refused -> "refused"
-      in
+    let on_report event =
       output
         (emission_state
-           (L.Ready (`Assoc [ ("kind", text kind); ("data", data) ])))
+           (Cache_state.Ready
+              {
+                value =
+                  Xynolog.Records.Job_event.to_json
+                    (fun completion ->
+                      Yojson.Safe.from_string (Xynolog.Models.encode completion))
+                    event;
+              }))
     in
     let on_failure (failure : D.failure) =
       output
@@ -531,7 +531,7 @@ let run mode env =
       else
         Xynolog.Yield.delegate follower
           ?stall_ms:(optional J.to_int "stallDeadlineMs" input)
-          ~params:(params Xynolog.Models.generation_job_request)
+          ~params:(params Xynolog.Models.generation_job_params)
           ~on_report ~on_failure ~on_close ()
     in
     Hashtbl.replace delegates observer release;
@@ -710,7 +710,7 @@ let run mode env =
         match Xynolog.Client.Mark.delete (facade ()) payload with
         | Ok _ -> done_
         | Error (Xynolog.Client.Refused code) ->
-            failed (error (H.request_code code))
+            failed (error (Request_code.code code))
         | Error (Xynolog.Client.Http failure) ->
             failed
               (error ?status:failure.status (C.Transport.code failure.code))
@@ -753,7 +753,7 @@ let run mode env =
     | "fresh" when mode = Live -> (
         match Xynolog.Client.fresh (live_query (field "query" input)) with
         | Ok value -> ok (`Assoc [ ("value", value) ])
-        | Error code -> failed (error (H.request_code code)))
+        | Error code -> failed (error (Request_code.code code)))
     | "invalidate" when mode = Live ->
         Xynolog.Client.invalidate (live_query (field "query" input));
         done_

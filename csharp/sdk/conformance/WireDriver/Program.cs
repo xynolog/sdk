@@ -110,7 +110,8 @@ internal sealed class WireDriver : IDisposable
                     answer = new { resourceId = resourceId.Value };
                     break;
                 case "get-stream":
-                    using (var read = await new HttpContentTransport(Current).GetBinaryStreamAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token))
+                    var read = await new HttpContentTransport(Current).GetBinaryStreamAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token);
+                    using (read.Stream)
                     using (var destination = new MemoryStream())
                     {
                         await read.Stream.CopyToAsync(destination, cancellation.Token);

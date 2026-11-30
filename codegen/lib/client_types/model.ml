@@ -10,8 +10,8 @@ let form = "session/ClientSecretForm.json"
 
 (* What a member holds: a scalar by its JSON Schema type, a file's bytes, one
    of some words, another schema by its name, a value of one of the type
-   parameters its type is generic over, by its name, a list of what each item
-   holds, or an object stated in place. A member a schema states elsewhere ([$ref] to a member of
+   parameters its type is generic over, by its name, the SDK's own error, a
+   list of what each item holds, or an object stated in place. A member a schema states elsewhere ([$ref] to a member of
    another schema) holds what that member holds. *)
 type held =
   | Scalar of Schema.type_name
@@ -19,6 +19,7 @@ type held =
   | Word of string list
   | Named of string
   | Parameter of string
+  | Sdk_error
   | List of held
   | Inline of member list
 
@@ -82,6 +83,9 @@ let derive (spec : Spec.t) =
                  (fun k -> List.mem k [ "$ref"; "x-xynolog-typeParameter" ])
                  (described l) ->
             Some (Parameter parameter)
+        | { sdk_error = Some (); _ } when described l = [ "x-xynolog-sdkError" ]
+          ->
+            Some Sdk_error
         | { ref_ = Some ref_; _ } when described l = [ "$ref" ] -> (
             match Decode.resolve spec.Spec.ids ref_ with
             | target, ""

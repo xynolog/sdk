@@ -27,15 +27,15 @@ let request ?(on_sent = ignore) ~timeout_ms bus http ~client_id ~key operation
     | Ok (Subscription.Result response) ->
         Ok (J.member "response" (Yojson.Safe.from_string (B.encode response)))
     | Ok (Subscription.Failure failure) ->
-        Error (Http_wire.Bus (Http_wire.bus_failure failure))
+        Error (Request_code.Bus (Http_wire.bus_failure failure))
     | Error Subscription.Timeout ->
-        Error (Http_wire.Bus Error_codes.Bus_request.Timeout)
+        Error (Request_code.Bus Error_codes.Bus_request.Timeout)
     | Error Subscription.Transport_closed ->
-        Error (Http_wire.Bus Error_codes.Bus_request.Closed)
+        Error (Request_code.Bus Error_codes.Bus_request.Closed)
     | Error Subscription.Unsubscribed ->
-        Error (Http_wire.Bus Error_codes.Bus_request.Unsubscribed)
-    | Error _ -> Error (Http_wire.Bus Error_codes.Bus_request.Rejected)
-  with Http_wire.Failed failure -> Error (Http_wire.Transport failure.code)
+        Error (Request_code.Bus Error_codes.Bus_request.Unsubscribed)
+    | Error _ -> Error (Request_code.Bus Error_codes.Bus_request.Rejected)
+  with Http_wire.Failed failure -> Error (Request_code.Transport failure.code)
 
 let join_limits engines limits =
   let list = function `List values -> values | _ -> [] in
@@ -65,15 +65,16 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
           Option.bind resource (fun id ->
               Result.to_option (Identifiers.Resource_id.of_string id))
         with
-        | None -> Error (Http_wire.Transport Error_codes.Transport.Bad_request)
+        | None ->
+            Error (Request_code.Transport Error_codes.Transport.Bad_request)
         | Some id -> (
             try
               Ok
                 (J.member "annotations"
                    (Yojson.Safe.from_string (Http_wire.annotations http id)))
             with Http_wire.Failed failure ->
-              Error (Http_wire.Transport failure.code)))
-    | None -> Error (Http_wire.Transport Error_codes.Transport.Bad_request)
+              Error (Request_code.Transport failure.code)))
+    | None -> Error (Request_code.Transport Error_codes.Transport.Bad_request)
     | Some (B.Operation operation) ->
         let field name = Option.map (fun value -> (name, `String value)) in
         let payload =
@@ -92,7 +93,7 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
         in
         if name = Live_facts.Query.engines then (
           let answer =
-            ref (Error (Http_wire.Bus Error_codes.Bus_request.Closed))
+            ref (Error (Request_code.Bus Error_codes.Bus_request.Closed))
           in
           let limits = ref [] in
           let sent, mark_sent = Promise.create () in

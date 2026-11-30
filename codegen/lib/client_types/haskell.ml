@@ -1,15 +1,16 @@
 (* The Haskell SDK's client types. The schemas of each it generates, which
    the haskell-sdk group writes models of into Xynolog.Types; and four
-   modules: the records of a pending annotation and of a search's state, the
-   events a delegation and an upload report, and the form a client secret
-   proves an account with.
+   modules: the record of a pending annotation, the events a delegation and
+   an upload report, where a live query's key stands, and the form a client
+   secret proves an account with.
 
    Haskell's own choices are this writer's rules: a scalar's type, a record's
    field names (the type's name, then the member's), an open list's items as
    the record's one type variable, each type parameter as a type variable
    named in lower case, the refused frame a report names as Xynolog.Types'
-   FrameRefusal, and the upload's events named UploadEvent, which leaves
-   UploadProgress to be one of them. *)
+   FrameRefusal, the SDK's own error as SomeException, and the upload's
+   events named UploadEvent, which leaves UploadProgress to be one of them.
+   A sum of no wire form ([Typing.has_wire_form]) has no ToJSON. *)
 
 module H = Haskell_syntax
 open Model
@@ -51,7 +52,7 @@ let adapter ~whole name =
         Ok
           (Schema.Schema
              { Schema.empty with type_ = Some [ Array ]; items = Some items })
-    | Binary | Word _ | Parameter _ | Inline _ ->
+    | Binary | Word _ | Parameter _ | Sdk_error | Inline _ ->
         Error
           [ refusal name (member ^ " is no scalar, type, or list of either") ]
   in
@@ -134,11 +135,15 @@ let adapter ~whole name =
         :: branches)
 
 (* The client types the Haskell SDK models as their group states them: each
-   it generates but PendingAnnotation, which [pending_annotation] writes, and
-   UploadProgress, which [operation_reports] writes. *)
+   but PendingAnnotation, which [pending_annotation] writes, JobEvent and
+   UploadProgress, which [operation_reports] writes, and CacheState, which
+   [cache_state] writes. *)
 let adapted spec =
   List.filter
-    (fun n -> not (List.mem n [ "PendingAnnotation"; "UploadProgress" ]))
+    (fun n ->
+      not
+        (List.mem n
+           [ "CacheState"; "JobEvent"; "PendingAnnotation"; "UploadProgress" ]))
     (Definitions.client_types spec)
 
 (* A client type of [spec] as a writer of types reads it ([Definitions.typed]), by its name. *)
@@ -280,9 +285,11 @@ let refused_member ~holds value name =
 
 (* The reports' sums: each branch a constructor holding its members but the
    tag, in order, an optional one as a Maybe, and written back to the
-   branch's JSON, which states an optional member only when it is held; and
-   the types of Xynolog.Types they hold. *)
-let report ~shape ~holds ~native ~prefix name =
+   branch's JSON, which states an optional member only when it is held, where
+   it is [wired]; and the types of Xynolog.Types they hold. A sum derives Eq
+   but where it holds the SDK's own error, which has none, and Functor over
+   its one type variable. *)
+let report ~shape ~holds ~wired ~native ~prefix name =
   let* s = found ~shape name in
   let* tag, branches =
     match s with
@@ -296,6 +303,7 @@ let report ~shape ~holds ~native ~prefix name =
     | Scalar t -> Result.bind (scalar name t) plain
     | Parameter p -> plain (H.T_name (String.uncapitalize_ascii p))
     | Named n -> plain (H.T_name n)
+    | Sdk_error -> plain (H.T_name "SomeException")
     | Inline refused -> (
         let encoded =
           List.map
@@ -360,6 +368,17 @@ let report ~shape ~holds ~native ~prefix name =
              members)
          branches)
   in
+  let holds_error =
+    List.exists
+      (fun (_, members) ->
+        List.exists (fun (m : member) -> m.held = Sdk_error) members)
+      branches
+  in
+  let deriving =
+    (if holds_error then [] else [ "Eq" ])
+    @ [ "Show" ]
+    @ match params with [ _ ] -> [ "Functor" ] | _ -> []
+  in
   let value i = Printf.sprintf "value%d" i in
   let named =
     List.concat_map
@@ -372,86 +391,92 @@ let report ~shape ~holds ~native ~prefix name =
   in
   Ok
     ( named,
-      [
-        H.data native ~params ~deriving:[ "Eq"; "Show" ]
-          (List.map
-             (fun (_, constructor, _, fields) ->
-               H.constructor constructor ~fields:(List.map fst fields))
-             rows);
-        H.instance "ToJSON"
-          ~context:(List.map (fun v -> ("ToJSON", v)) params)
-          (match params with
-          | [] -> H.T_name native
-          | vs -> H.T_apply (native, List.map (fun v -> H.T_name v) vs))
-          (List.map
-             (fun (word, constructor, members, fields) ->
-               ( "toJSON",
-                 {
-                   H.patterns =
-                     [
-                       Constructor
-                         ( constructor,
-                           List.mapi (fun i _ -> H.Var (value i)) fields );
-                     ];
-                   body =
-                     (let pair (m : member) encode v =
-                        H.Infix (Str m.name, [ (".=", encode v) ])
-                      in
-                      let held =
-                        List.mapi
-                          (fun i ((m : member), (_, encode)) ->
-                            (m, encode, H.Name (value i)))
-                          (List.combine members fields)
-                      in
-                      let always =
-                        H.List
-                          (H.Infix
-                             ( Str tag,
-                               [ (".=", Typed (Str word, T_name "Text")) ] )
-                          :: List.filter_map
-                               (fun ((m : member), encode, v) ->
-                                 if m.required then Some (pair m encode v)
-                                 else None)
-                               held)
-                      in
-                      let when_held =
-                        List.filter_map
-                          (fun ((m : member), encode, v) ->
-                            if m.required then None
-                            else
-                              Some
-                                ( "++",
-                                  H.Apply
-                                    ( Name "maybe",
-                                      [
-                                        List [];
-                                        Lambda
-                                          ( "stated",
-                                            List
-                                              [
-                                                pair m encode (H.Name "stated");
-                                              ] );
-                                        v;
-                                      ] ) ))
-                          held
-                      in
-                      Apply
-                        ( Name "object",
-                          [
-                            (match when_held with
-                            | [] -> always
-                            | appended -> Infix (always, appended));
-                          ] ));
-                 } ))
-             rows);
-      ] )
+      H.data native ~params ~deriving
+        (List.map
+           (fun (_, constructor, _, fields) ->
+             H.constructor constructor ~fields:(List.map fst fields))
+           rows)
+      ::
+      (if not wired then []
+       else
+         [
+           H.instance "ToJSON"
+             ~context:(List.map (fun v -> ("ToJSON", v)) params)
+             (match params with
+             | [] -> H.T_name native
+             | vs -> H.T_apply (native, List.map (fun v -> H.T_name v) vs))
+             (List.map
+                (fun (word, constructor, members, fields) ->
+                  ( "toJSON",
+                    {
+                      H.patterns =
+                        [
+                          Constructor
+                            ( constructor,
+                              List.mapi (fun i _ -> H.Var (value i)) fields );
+                        ];
+                      body =
+                        (let pair (m : member) encode v =
+                           H.Infix (Str m.name, [ (".=", encode v) ])
+                         in
+                         let held =
+                           List.mapi
+                             (fun i ((m : member), (_, encode)) ->
+                               (m, encode, H.Name (value i)))
+                             (List.combine members fields)
+                         in
+                         let always =
+                           H.List
+                             (H.Infix
+                                ( Str tag,
+                                  [ (".=", Typed (Str word, T_name "Text")) ] )
+                             :: List.filter_map
+                                  (fun ((m : member), encode, v) ->
+                                    if m.required then Some (pair m encode v)
+                                    else None)
+                                  held)
+                         in
+                         let when_held =
+                           List.filter_map
+                             (fun ((m : member), encode, v) ->
+                               if m.required then None
+                               else
+                                 Some
+                                   ( "++",
+                                     H.Apply
+                                       ( Name "maybe",
+                                         [
+                                           List [];
+                                           Lambda
+                                             ( "stated",
+                                               List
+                                                 [
+                                                   pair m encode
+                                                     (H.Name "stated");
+                                                 ] );
+                                           v;
+                                         ] ) ))
+                             held
+                         in
+                         Apply
+                           ( Name "object",
+                             [
+                               (match when_held with
+                               | [] -> always
+                               | appended -> Infix (always, appended));
+                             ] ));
+                    } ))
+                rows);
+         ]) )
 
-let operation_reports ~shape ~holds =
+let operation_reports ~shape ~holds ~wired =
   let* jobs_named, jobs =
-    report ~shape ~holds ~native:"JobEvent" ~prefix:"" "JobEvent"
+    report ~shape ~holds ~wired:(wired "JobEvent") ~native:"JobEvent" ~prefix:""
+      "JobEvent"
   in
   let* uploads_named, uploads =
-    report ~shape ~holds ~native:"UploadEvent" ~prefix:"Upload" "UploadProgress"
+    report ~shape ~holds ~wired:(wired "UploadProgress") ~native:"UploadEvent"
+      ~prefix:"Upload" "UploadProgress"
   in
   Ok
     {
@@ -479,6 +504,50 @@ let operation_reports ~shape ~holds =
                          (List.sort_uniq compare (jobs_named @ uploads_named)));
               ];
             body = jobs @ uploads;
+          };
+    }
+
+(* Where a live query's key stands: a sum of its statuses. *)
+let cache_state ~shape ~holds ~wired =
+  let* named, body =
+    report ~shape ~holds ~wired:(wired "CacheState") ~native:"CacheState"
+      ~prefix:"" "CacheState"
+  in
+  let used = H.uses body in
+  Ok
+    {
+      Output.path = generated ^ "CacheState.hs";
+      text =
+        H.text
+          {
+            banner = Banner.lines ~from_:(from_type "CacheState") __FILE__;
+            extensions =
+              (if List.mem "ToJSON" used.types then [ "OverloadedStrings" ]
+               else []);
+            name = "Xynolog.Internal.Generated.CacheState";
+            imports =
+              ((if List.mem "SomeException" used.types then
+                  [
+                    H.import "Control.Exception"
+                      ~items:[ Plain "SomeException" ];
+                  ]
+                else [])
+              @ (if List.mem "ToJSON" used.types then
+                   [
+                     H.import "Data.Aeson"
+                       ~items:[ All "ToJSON"; Plain "object"; Op ".=" ];
+                     H.import "Data.Text" ~items:[ Plain "Text" ];
+                   ]
+                 else [])
+              @
+              match List.sort_uniq compare named with
+              | [] -> []
+              | named ->
+                  [
+                    H.import "Xynolog.Types"
+                      ~items:(List.map (fun n -> H.Plain n) named);
+                  ]);
+            body;
           };
     }
 

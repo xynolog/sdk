@@ -13,7 +13,7 @@ val resource_representation :
 val resource_representation_stream :
   Client_core.t ->
   Identifiers.Resource_id.t ->
-  (content_type:string -> Eio.Flow.source_ty Eio.Resource.t -> 'a) ->
+  (Records.Resource_representation_stream.t -> 'a) ->
   ('a, Client_core.error) result
 
 val resource_graph :

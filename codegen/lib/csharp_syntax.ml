@@ -15,6 +15,9 @@
 type type_ =
   | T of string  (** A keyword type, or a name, [global::] qualified or not. *)
   | Generic of string * type_ list
+  | Unbound of string * int
+      (** A generic type of so many type parameters, none given: what [typeof]
+          names a generic type's every construction by. *)
   | Nullable of type_
   | Array of type_
   | Member_type of type_ * string  (** A type declared within another. *)
@@ -277,6 +280,7 @@ let listed f items = String.concat ", " (List.map f items)
 let rec type_text = function
   | T name -> if List.mem name builtin_types then name else qualified name
   | Generic (name, args) -> qualified name ^ "<" ^ listed type_text args ^ ">"
+  | Unbound (name, n) -> qualified name ^ "<" ^ String.make (n - 1) ',' ^ ">"
   | Nullable t -> type_text t ^ "?"
   | Array t -> type_text t ^ "[]"
   | Member_type (t, name) -> type_text t ^ "." ^ checked name

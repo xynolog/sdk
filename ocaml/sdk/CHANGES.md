@@ -73,6 +73,36 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `Http_wire.request_code`, what a request over the bus fails
+  with, is `Request_code.t`, its `Bus` and `Transport` as they were, and
+  `Http_wire.request_code` the function is `Request_code.code`. It sits below
+  `Records`, which names it as the SDK's own error. `Http_wire` keeps neither.
+- **Breaking:** `CacheState` is generated from Protocol's
+  `client/types/CacheState.json` as `Records.Cache_state`, `'v t` of
+  `Pending`, `Ready of { value : 'v }` and `Failed of { error : Request_code.t }`:
+  a live query's state, as `Live_query`, `Client.observe` and
+  `Cache_state.observe` hand it over. `Live_query.cache_state` is gone, and
+  so is its census. It has no JSON form, and no codec.
+- **Breaking:** `Yield.delegate` and `Yield_state.generate` take
+  `GenerationJobParams`, as Protocol's surface states, in place of
+  `GenerationJobRequest`. The job's resource is the one its context's focus
+  names: the resource focused, or the one holding the annotation focused.
+- **Breaking:** a delegation reports Protocol's `JobEvent`, generated from
+  `client/types/JobEvent.json` as `Records.Job_event`: `Mark.delegate` and
+  `Yield.delegate` hand `on_report` a `'c Models.t Records.Job_event.t`,
+  `Created`, `Progress`, `Failed` (a failure the queue tries again), `Refused`
+  (its `Job_event_refused_data`) and `Complete`, each with its `data`, `'c`
+  the verb's completion: `MarkJobCompleteCommand` or `YieldJobCompleteCommand`.
+  A completion found by asking the job's status is one too. A report that
+  does not read as its schema states fails the delegation, and a report of
+  progress that states none is no report. `Delegation.start` takes the job's
+  `JobCreateCommand`, its resource and the verb's completion.
+  `Delegation.report_kind` is gone, and so is its census.
+- **Breaking:** `Browse.resource_representation_stream` hands its callback the
+  generated `Records.Resource_representation_stream.t`, its `stream` and its
+  `content_type`, in place of `~content_type` and the stream as two
+  arguments. `Records.Byte_stream.t` is the read-once stream it holds, Eio's
+  `Eio.Flow.source_ty Eio.Resource.t`. Neither has a JSON form, or a codec.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `Records.Search_state`, `'r t` with its `of_json` and `to_json` taking
   the result's reader and writer. `Search_pipeline`'s state is a
