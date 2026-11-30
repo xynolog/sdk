@@ -1,0 +1,31 @@
+name: Restore Gradle's home for the Kotlin SDK
+description: >-
+  Restore the Gradle home the Kotlin target keeps (scripts/make-target.sh):
+  the wrapper's distribution, and the plugins and dependencies the build
+  fetches, so a build fetches only what the restored home lacks. The Kotlin
+  tests job saves it, with this action's path and key, once its checks pass:
+  a home cut short would be an exact hit that no later run saves over. When
+  the key misses, the newest home saved under an older key is restored.
+outputs:
+  path:
+    description: Gradle's home, which a build is given as its user home
+    value: ${{ steps.path.outputs.path }}
+  cache-hit:
+    description: Whether the restored home is this key's
+    value: ${{ steps.restore.outputs.cache-hit }}
+  cache-primary-key:
+    description: The key a save of the home takes
+    value: ${{ steps.restore.outputs.cache-primary-key }}
+runs:
+  using: composite
+  steps:
+    - id: path
+      shell: bash
+      run: echo "path=$HOME/.cache/xynolog/kotlin-gradle" >> "$GITHUB_OUTPUT"
+    - id: restore
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: ${{ steps.path.outputs.path }}
+        key: ${{ runner.os }}-${{ runner.arch }}-kotlin-${{ hashFiles('kotlin/sdk/gradle/libs.versions.toml', 'kotlin/sdk/gradle/wrapper/gradle-wrapper.properties', 'kotlin/sdk/gradle.lockfile', 'kotlin/sdk/settings-gradle.lockfile') }}
+        restore-keys: |
+          ${{ runner.os }}-${{ runner.arch }}-kotlin-
