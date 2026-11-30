@@ -100,6 +100,10 @@ walkedCases fixtures storage = do
   store [(String "a", toJSON ["x", "y" :: Text], 1), (String "b", toJSON [String "x", Number 7], 2)]
   listed <- Stored.newStoragePersister config (\key _ -> parseJSON key) :: IO (Cache.CachePersister Text [Text])
   require "a stored list with an item of the wrong kind reached a cache, or the one beside it did not" . (== [("a", ["x", "y"])]) =<< Cache.load listed
+  -- A map of stream places is held to its own schema: each key a resource's id.
+  store [(String "a", Object (KM.fromList [("res-1", String "p-res-1-1")]), 1), (String "b", Object (KM.fromList [("a/b", String "p-a-1")]), 2)]
+  placed <- Stored.newStoragePersister config (\key _ -> parseJSON key) :: IO (Cache.CachePersister Text LastEventIds)
+  require "a stored map of stream places keyed by no resource's id reached a cache, or the one beside it did not" . (== ["a"]) . map fst =<< Cache.load placed
   bare <- try (Stored.newStoragePersister config (\key _ -> parseJSON key)) :: IO (Either IOException (Cache.CachePersister Text Value))
   characters <- try (Stored.newStoragePersister config (\key _ -> parseJSON key)) :: IO (Either IOException (Cache.CachePersister Text String))
   require "a persister of a value type that is no shape of the protocol was made" (isLeft bare && isLeft characters)

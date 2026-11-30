@@ -309,6 +309,13 @@ the coming release's, and gathers its changes as they land.
   shape of the protocol: a value type is a type generated from a component
   schema, an id among them, a list of one, or a `Text`, `Bool`, `Int`,
   `Integer`, `Double` or `Scientific`.
+- **Breaking:** `ContentFormat` and `LastEventIds` are newtypes
+  (`ContentFormat {contentFormatValue :: Text}`,
+  `LastEventIds {lastEventIdsValue :: Map ResourceId PersistedEventId}`), no
+  longer synonyms of what they hold, as every other component schema whose
+  value is a text, a number, a list or a map already is. A persister of
+  `LastEventIds` holds each stored value to its own schema, a key that is no
+  resource's id a fault, where it was refused as no shape of the protocol.
 
 ### Removed
 

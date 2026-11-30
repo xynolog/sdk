@@ -12,11 +12,11 @@
    enumeration and its value. A string, integer, number and boolean are
    Text, Integer, Scientific and Bool. Words are a type of constructors, with
    a function that gives each its word, branches a type of one constructor
-   each, an object a record, a map or a scalar whose schema states nothing
-   its type cannot carry that type, and anything else a newtype; an
-   identifier's newtype is opaque, made only by its module's mk. A member
-   the object needn't state is a Maybe, and an object open to other members
-   keeps them. *)
+   each, an object, or a map whose schema states more than a map can carry,
+   a record, and anything else a newtype of what it holds, so a value of it
+   is held to its own schema; an identifier's newtype is opaque, made only
+   by its module's mk. A member the object needn't state is a Maybe, and an
+   object open to other members keeps them. *)
 
 module H = Haskell_syntax
 module T = Typing
@@ -678,7 +678,7 @@ and declare state name original ~parameters (form : T.form) =
           let* only = holds_only state original (map_keywords key) in
           if only then
             let* held = map_of state name original key value in
-            Ok [ H.alias name held ]
+            newtype state name held
           else object_ state name original [] (Of value) ~params:[] ~open_:true
       | Enum { docs = Some _; _ } ->
           Error (name ^ ": a newtype, whose values a table says the meaning of")
@@ -693,14 +693,9 @@ and declare state name original ~parameters (form : T.form) =
             ~read:"base64Bytes" ~write:"base64Value" (scalar_of bytes)
             (Names.mem name state.identifiers)
             ~key:(Names.mem name state.keys)
-      | Alias ty -> (
+      | Alias ty ->
           let* value_type = type_of state name original ty in
-          match ty with
-          | Scalar _ ->
-              let* only = holds_only state original [ "type" ] in
-              if only then Ok [ H.alias name value_type ]
-              else newtype state name value_type
-          | _ -> newtype state name value_type)
+          newtype state name value_type
     in
     state.declarations <-
       Named.add name (Some { owner; decls }) state.declarations;
