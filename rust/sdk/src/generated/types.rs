@@ -18326,6 +18326,69 @@ pub struct RetryBudget {
 
 schema!(RetryBudget);
 
+/// retry/rules.json: what each of the four retry rules retries, as sets. retry/cases.json's rows are examples of them.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetryRules {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// A boot pass or a bus request, asked about a response's status.
+    pub boot: RetryRulesBoot,
+    /// A job's retry budget, asked about a response's status.
+    pub job: RetryRulesJob,
+    /// An HTTP client's request, asked about a response's status, the request's method, and whether it carries an `Idempotency-Key`. It is retried at one of `statuses` when it carries a key or its method is one of `idempotentMethods`, and at no other status.
+    pub transport: RetryRulesTransport,
+    /// Exchanging a refresh token at its issuer, asked about the issuer's answer.
+    pub refresh: RetryRulesRefresh,
+}
+
+schema!(RetryRules);
+
+/// A boot pass or a bus request, asked about a response's status.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetryRulesBoot {
+    /// The statuses the rule retries, in ascending order.
+    pub statuses: Vec<HttpStatus>,
+}
+
+/// A job's retry budget, asked about a response's status.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetryRulesJob {
+    /// The statuses the rule retries, in ascending order.
+    pub statuses: Vec<HttpStatus>,
+    /// Every status at or above this one is retried too. It is above every status of `statuses`.
+    #[serde(rename = "statusFrom")]
+    pub status_from: HttpStatus,
+}
+
+/// Exchanging a refresh token at its issuer, asked about the issuer's answer.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetryRulesRefresh {
+    /// The statuses the rule retries, in ascending order.
+    pub statuses: Vec<HttpStatus>,
+    /// Every status at or above this one is retried too. It is above every status of `statuses`.
+    #[serde(rename = "statusFrom")]
+    pub status_from: HttpStatus,
+    /// Whether the exchange is retried when the issuer gave no answer at all.
+    #[serde(rename = "noResponse")]
+    pub no_response: bool,
+}
+
+/// An HTTP client's request, asked about a response's status, the request's method, and whether it carries an `Idempotency-Key`. It is retried at one of `statuses` when it carries a key or its method is one of `idempotentMethods`, and at no other status.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetryRulesTransport {
+    /// The statuses the rule retries, in ascending order.
+    pub statuses: Vec<HttpStatus>,
+    /// The methods a repeat of which cannot cause a second effect (RFC 9110 § 9.2.2), in capitals. A request's method is read in any case.
+    #[serde(rename = "idempotentMethods")]
+    pub idempotent_methods: Vec<String>,
+}
+
 /// One knowledge base this machine knows: a registered or running local clone, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]

@@ -557,7 +557,7 @@ let table_model table = Definitions.stem (Places.schema_of table)
 (* The fields of the class types.py declares of [name], each by its Python
    name, with its type and what it is. *)
 let fields (spec : Spec.t) name =
-  let typing = Typing.of_spec spec ~tables:(Roots.service_tables spec) in
+  let typing = Typing.of_spec spec ~tables:(Roots.carried_tables spec) in
   let st = { typing; tagged = tagged typing; declared = [] } in
   match (typing.find name).form with
   | T.Record { members; _ } ->
@@ -573,11 +573,11 @@ let fields (spec : Spec.t) name =
 (* The module a type types.py names is imported from: a kind of id's,
    xynolog.identifiers, and any other's, xynolog.types. *)
 let home (spec : Spec.t) name =
-  let typing = Typing.of_spec spec ~tables:(Roots.service_tables spec) in
+  let typing = Typing.of_spec spec ~tables:(Roots.carried_tables spec) in
   if identifier typing name then "xynolog.identifiers" else "xynolog.types"
 
 let text (spec : Spec.t) =
-  module_ (Typing.of_spec spec ~tables:(Roots.service_tables spec))
+  module_ (Typing.of_spec spec ~tables:(Roots.carried_tables spec))
 
 (* The launcher's control API as the Python SDK reads it
    (python/sdk/src/xynolog/control_methods.py, from

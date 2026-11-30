@@ -18,12 +18,6 @@ import java.util.Base64
  * assertion's shape is protocol/specs/src/session/client-assertion-cases.json's.
  */
 
-/** The grant's `client_assertion_type` for an assertion that is a JWT. */
-internal const val JWT_BEARER = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
-
-/** How long after it is made an assertion is good for. */
-internal const val ASSERTION_LIFETIME_SECONDS = 60L
-
 private val base64Url = Base64.getUrlEncoder().withoutPadding()
 
 private val random = SecureRandom()

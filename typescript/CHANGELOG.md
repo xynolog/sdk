@@ -258,6 +258,9 @@ the coming release's, and gathers its changes as they land.
   `seenEventIdsCount` are one, `timing`, a `Partial<TransportTiming>`;
   `timeout` is its `httpRequestTimeoutMs`.
 - `createHoverDwell`'s delay may be left out, and is then `HOVER_DELAY_MS`.
+- The client assertion's type and lifetime, which a key credential's
+  assertion carries, are generated from Protocol's
+  `session/client-assertion-cases.json`. Their values are unchanged.
 
 ### Removed
 

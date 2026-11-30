@@ -41,9 +41,10 @@ let carried (spec : Spec.t) =
       name = "Tables";
       about =
         "The clients' tables, each read as its schema's type: the languages \
-         Xynolog supports. `TABLES` holds each by its file.";
+         Xynolog supports, and what each retry rule retries. `TABLES` holds \
+         each by its file.";
       listing = "TABLES";
-      tables = [ "locales/registry.json" ];
+      tables = "locales/registry.json" :: Roots.client_tables;
     };
   ]
 

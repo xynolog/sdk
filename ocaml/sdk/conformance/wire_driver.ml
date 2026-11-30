@@ -8,6 +8,7 @@ module L = Xynolog.Live_query
 module D = Xynolog.Delegation
 module W = Xynolog.Worker
 module C = Xynolog.Error_codes
+module Line = Xynolog.Records.Conformance_driver_line
 
 exception Misuse of string
 
@@ -26,8 +27,10 @@ let record of_json input =
   | Error (fault : Xynolog.Models.fault) ->
       raise (Misuse ("invalid argument " ^ fault.member))
 
-let write stdout value =
-  Eio.Flow.copy_string (Yojson.Safe.to_string value ^ "\n") stdout
+let write stdout line =
+  Eio.Flow.copy_string (Yojson.Raw.to_string (Line.to_json line) ^ "\n") stdout
+
+let raw value = Yojson.Raw.from_string (Yojson.Safe.to_string value)
 
 let channel name =
   match List.find_opt (fun (B.Channel ch) -> B.name ch = name) B.channels with
@@ -50,12 +53,8 @@ let resource_of_name value =
 
 let state = Xynolog.Enums.Connection_state.to_string
 
-let error ?status code =
-  let fields = [ ("code", text code); ("detail", text code) ] in
-  `Assoc
-    (match status with
-    | None -> fields
-    | Some status -> ("status", `Int status) :: fields)
+let error ?status code : Xynolog.Records.Conformance_failure.t =
+  { code = Some code; status; failure_class = None; detail = code }
 
 let uuid env =
   let bytes = Cstruct.create 16 in
@@ -236,21 +235,21 @@ let run mode env =
   let report_frame = function
     | Ok (Xynolog.Wire_stream.Frame { route; payload = Ok payload; _ })
       when Hashtbl.mem listens route.channel ->
-        let fields =
-          [
-            Some ("channel", text route.channel);
-            Some ("payload", Yojson.Safe.from_string (B.encode payload));
-            Option.map
-              (fun value -> ("correlationId", text value))
-              route.correlation_id;
-            Option.map
-              (fun value ->
-                ("scope", text (Xynolog.Identifiers.Resource_id.to_string value)))
-              route.scope;
-          ]
-          |> List.filter_map Fun.id
-        in
-        output_json (`Assoc [ ("frame", `Assoc fields) ])
+        output_json
+          (Line.Frame
+             {
+               frame =
+                 {
+                   channel = route.channel;
+                   payload =
+                     Xynolog.Types.Present
+                       (Yojson.Raw.from_string (B.encode payload));
+                   correlation_id = route.correlation_id;
+                   scope =
+                     Option.map Xynolog.Identifiers.Resource_id.to_string
+                       route.scope;
+                 };
+             })
     | _ -> ()
   in
   let on_event = report_frame in
@@ -327,11 +326,11 @@ let run mode env =
     in
     let on_error (failure : H.failure) =
       output_json
-        (`Assoc
-           [
-             ( "error",
-               error ?status:failure.status (C.Transport.code failure.code) );
-           ])
+        (Line.ErrorStream
+           {
+             error =
+               error ?status:failure.status (C.Transport.code failure.code);
+           })
     in
     let client_id = uuid env in
     let global =
@@ -369,7 +368,7 @@ let run mode env =
                 | Xynolog.Client.Transport_failure failure -> on_error failure
                 | Xynolog.Client.Own { code; _ } ->
                     output_json
-                      (`Assoc [ ("error", error (C.Session.code code)) ]))
+                      (Line.ErrorStream { error = error (C.Session.code code) }))
               ~on_close:ignore
           in
           if mode = Worker then worker_facade := Some facade
@@ -418,7 +417,7 @@ let run mode env =
     Fiber.fork_daemon ~sw (fun () ->
         let rec report previous =
           let current = S.await_state_change subscription ~from:previous in
-          output_json (`Assoc [ ("state", text (state current)) ]);
+          output_json (Line.State { state = state current });
           if current <> Xynolog.Enums.Connection_state.Closed then
             report current
         in
@@ -468,24 +467,20 @@ let run mode env =
           (decode B.Channels.match_resources_requested (Option.get argument))
     | _ -> raise (Misuse "unknown live query")
   in
-  let state_json = function
-    | L.Pending -> `Assoc [ ("status", text "pending") ]
-    | L.Ready value -> `Assoc [ ("status", text "ready"); ("value", value) ]
+  let emission_state :
+      _ -> Xynolog.Records.Conformance_driver_line_emission_emission_state.t =
+    function
+    | L.Pending -> Pending { status = Pending }
+    | L.Ready value -> Ready { status = Ready; value = raw value }
     | L.Failed code ->
-        `Assoc
-          [ ("status", text "failed"); ("error", error (H.request_code code)) ]
+        Failed { status = Failed; error = error (H.request_code code) }
   in
   let delegate ~verb input =
     let follower = Option.get !delegation in
     let observer = string "observer" input in
     if Hashtbl.mem observers observer then raise (Misuse "duplicate observer");
     let output state =
-      output_json
-        (`Assoc
-           [
-             ( "emission",
-               `Assoc [ ("observer", text observer); ("state", state) ] );
-           ])
+      output_json (Line.Emission { emission = { observer; state } })
     in
     let on_report kind data =
       let kind =
@@ -497,34 +492,27 @@ let run mode env =
         | D.Refused -> "refused"
       in
       output
-        (state_json (L.Ready (`Assoc [ ("kind", text kind); ("data", data) ])))
+        (emission_state
+           (L.Ready (`Assoc [ ("kind", text kind); ("data", data) ])))
     in
     let on_failure (failure : D.failure) =
-      let details =
-        Option.to_list
-          (Option.map
-             (fun value ->
-               ( "failureClass",
-                 text (Xynolog.Enums.Failure_class.to_string value) ))
-             failure.failure_class)
-      in
       output
-        (`Assoc
-           [
-             ("status", text "failed");
-             ( "error",
-               `Assoc
-                 ([
-                    ("code", text (D.failure_code failure.code));
-                    ("detail", text (D.failure_code failure.code));
-                  ]
-                 @ details) );
-           ])
+        (Failed
+           {
+             status = Failed;
+             error =
+               {
+                 code = Some (D.failure_code failure.code);
+                 status = None;
+                 failure_class = failure.failure_class;
+                 detail = D.failure_code failure.code;
+               };
+           })
     in
     let on_close () =
       Hashtbl.remove delegates observer;
       Hashtbl.remove observers observer;
-      output_json (`Assoc [ ("completed", text observer) ])
+      output_json (Line.Completed { completed = observer })
     in
     let params descriptor =
       match
@@ -573,26 +561,23 @@ let run mode env =
         telemetry
     in
     let on_refused (refusal : Xynolog.Records.Claim_refusal.t) =
-      let fields =
-        ("detail", text refusal.message)
-        :: Option.to_list
-             (Option.map
-                (fun code ->
-                  ("code", text (Xynolog.Error_codes.Bus_request.code code)))
-                refusal.code)
-      in
-      output_json (`Assoc [ ("refused", `Assoc fields) ])
+      output_json
+        (Line.Refused
+           {
+             refused =
+               {
+                 code = Option.map C.Bus_request.code refusal.code;
+                 status = None;
+                 failure_class = None;
+                 detail = refusal.message;
+               };
+           })
     in
-    let on_cancel job =
-      output_json (`Assoc [ ("signalled", text (W.id job)) ])
-    in
+    let on_cancel job = output_json (Line.Signalled { signalled = W.id job }) in
     let on_stalled (stall : Xynolog.Records.Held_job_stall.t) =
       output_json
-        (`Assoc
-           [
-             ( "stalled",
-               text (Xynolog.Identifiers.Job_id.to_string stall.job_id) );
-           ])
+        (Line.Stalled
+           { stalled = Xynolog.Identifiers.Job_id.to_string stall.job_id })
     in
     let stream =
       Xynolog.Client.Job.claim
@@ -612,12 +597,7 @@ let run mode env =
           match Xynolog.Claims.next stream with
           | Some job when not !stopping ->
               held := Some job;
-              output_json
-                (`Assoc
-                   [
-                     ( "claimed",
-                       Xynolog.Records.Held_job_record.to_json (W.record job) );
-                   ]);
+              output_json (Line.Claimed { claimed = W.record job });
               consume ()
           | _ -> ()
         in
@@ -660,8 +640,9 @@ let run mode env =
     delegation := None;
     flush_telemetry ()
   in
-  let perform input =
-    let ok value = ("ok", value) in
+  let perform id input =
+    let ok value = Line.Ok { id; ok = raw value } in
+    let failed error = Line.Failed { id; error } in
     let done_ = ok `Null in
     match string "op" input with
     | "open" ->
@@ -704,7 +685,7 @@ let run mode env =
             ()
         with
         | Ok () -> done_
-        | Error code -> ("error", error (C.Bus_request.code code)))
+        | Error code -> failed (error (C.Bus_request.code code)))
     | "complete" when mode = Worker ->
         settle (fun job -> W.complete job (field "result" input));
         done_
@@ -729,12 +710,12 @@ let run mode env =
         match Xynolog.Client.Mark.delete (facade ()) payload with
         | Ok _ -> done_
         | Error (Xynolog.Client.Refused code) ->
-            ("error", error (H.request_code code))
+            failed (error (H.request_code code))
         | Error (Xynolog.Client.Http failure) ->
-            ( "error",
-              error ?status:failure.status (C.Transport.code failure.code) )
+            failed
+              (error ?status:failure.status (C.Transport.code failure.code))
         | Error (Xynolog.Client.Transport _) ->
-            ("error", error C.Bus_request.(code Closed)))
+            failed (error C.Bus_request.(code Closed)))
     | "markDelegate" when mode = Live ->
         delegate ~verb:"mark" input;
         done_
@@ -742,7 +723,7 @@ let run mode env =
         delegate ~verb:"yield" input;
         done_
     | "observe" when mode = Live && !stopping ->
-        output_json (`Assoc [ ("completed", field "observer" input) ]);
+        output_json (Line.Completed { completed = string "observer" input });
         done_
     | "observe" when mode = Live ->
         let observer = string "observer" input in
@@ -753,17 +734,10 @@ let run mode env =
             (live_query (field "query" input))
             ~on_state:(fun state ->
               output_json
-                (`Assoc
-                   [
-                     ( "emission",
-                       `Assoc
-                         [
-                           ("observer", text observer);
-                           ("state", state_json state);
-                         ] );
-                   ]))
+                (Line.Emission
+                   { emission = { observer; state = emission_state state } }))
             ~on_close:(fun () ->
-              output_json (`Assoc [ ("completed", text observer) ]))
+              output_json (Line.Completed { completed = observer }))
         in
         Hashtbl.add observers observer release;
         done_
@@ -775,11 +749,11 @@ let run mode env =
         Hashtbl.remove observers observer;
         done_
     | "fresh" when mode = Live && !stopping ->
-        ("error", error C.Bus_request.(code Closed))
+        failed (error C.Bus_request.(code Closed))
     | "fresh" when mode = Live -> (
         match Xynolog.Client.fresh (live_query (field "query" input)) with
         | Ok value -> ok (`Assoc [ ("value", value) ])
-        | Error code -> ("error", error (H.request_code code)))
+        | Error code -> failed (error (H.request_code code)))
     | "invalidate" when mode = Live ->
         Xynolog.Client.invalidate (live_query (field "query" input));
         done_
@@ -822,7 +796,7 @@ let run mode env =
                   "scope" input)
              ?correlation_id:(optional J.to_string "correlationId" input)
              channel (field "payload" input))
-    | "request" when !stopping -> ("error", error C.Bus_request.(code Closed))
+    | "request" when !stopping -> failed (error C.Bus_request.(code Closed))
     | "request" -> (
         let (B.Operation operation) = operation (string "operation" input) in
         let client = get_client () in
@@ -847,15 +821,14 @@ let run mode env =
             ok
               (`Assoc (List.filter (fun (name, _) -> name = "response") fields))
         | Ok (S.Failure payload) ->
-            ("error", error (C.Bus_request.code (H.bus_failure payload)))
-        | Error S.Timeout -> ("error", error C.Bus_request.(code Timeout))
-        | Error S.Transport_closed ->
-            ("error", error C.Bus_request.(code Closed))
+            failed (error (C.Bus_request.code (H.bus_failure payload)))
+        | Error S.Timeout -> failed (error C.Bus_request.(code Timeout))
+        | Error S.Transport_closed -> failed (error C.Bus_request.(code Closed))
         | Error S.Unsubscribed ->
-            ("error", error C.Bus_request.(code Unsubscribed))
+            failed (error C.Bus_request.(code Unsubscribed))
         | Error S.Unrecognized_failure ->
-            ("error", error C.Bus_request.(code Rejected))
-        | Error _ -> ("error", error C.Transport.(code Error)))
+            failed (error C.Bus_request.(code Rejected))
+        | Error _ -> failed (error C.Transport.(code Error)))
     | "health" -> ok (Yojson.Safe.from_string (H.health (get_client ()).http))
     | "status" -> ok (Yojson.Safe.from_string (H.status (get_client ()).http))
     | "current-user" ->
@@ -914,19 +887,8 @@ let run mode env =
         let on_progress : Xynolog.Records.Upload_progress.t -> unit = function
           | Progress { bytes_uploaded; total_bytes } when op = "upload" ->
               output_json
-                (`Assoc
-                   [
-                     ( "progress",
-                       `Assoc
-                         (List.filter_map Fun.id
-                            [
-                              Some ("upload", field "id" input);
-                              Some ("bytesUploaded", `Int bytes_uploaded);
-                              Option.map
-                                (fun total -> ("totalBytes", `Int total))
-                                total_bytes;
-                            ]) );
-                   ])
+                (Line.Progress
+                   { progress = { upload = id; bytes_uploaded; total_bytes } })
           | Progress _ | Started _ | Finished _ -> ()
         in
         ok
@@ -937,9 +899,9 @@ let run mode env =
           (fun cancel -> Eio.Cancel.cancel cancel Exit)
           (Hashtbl.find_opt active (J.to_int (field "request" input)));
         done_
-    | _ -> ("unsupported", `Bool true)
+    | _ -> Line.Unsupported { id; unsupported = true }
   in
-  output_json (`Assoc [ ("ready", `Bool true) ]);
+  output_json (Line.Ready { ready = true });
   let rec loop () =
     match Eio.Buf_read.line input with
     | exception End_of_file -> close ()
@@ -953,18 +915,24 @@ let run mode env =
                     Hashtbl.add active id cancel;
                     Fun.protect
                       ~finally:(fun () -> Hashtbl.remove active id)
-                      (fun () -> perform input))
+                      (fun () -> perform id input))
               with
-              | Eio.Cancel.Cancelled Exit -> ("abandoned", `Bool true)
+              | Eio.Cancel.Cancelled Exit ->
+                  Line.Abandoned { id; abandoned = true }
               | Misuse message | J.Type_error (message, _) ->
-                  ("misuse", text message)
+                  Line.Misuse { id; misuse = message }
               | H.Failed failure ->
-                  ( "error",
-                    error ?status:failure.status (C.Transport.code failure.code)
-                  )
-              | Eio.Io _ -> ("error", error C.Transport.(code Error))
+                  Line.Failed
+                    {
+                      id;
+                      error =
+                        error ?status:failure.status
+                          (C.Transport.code failure.code);
+                    }
+              | Eio.Io _ ->
+                  Line.Failed { id; error = error C.Transport.(code Error) }
             in
-            output_json (`Assoc [ ("id", `Int id); answer ]));
+            output_json answer);
         loop ()
   in
   loop ()
