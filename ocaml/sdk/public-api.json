@@ -219,7 +219,7 @@
     "lib/records.mli": "f184cdab21f8f8103897b03a774f8b92ed29f7a977ef138ff009e851a241fcbd",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "ff036b40da6d39862eaee1c8e0d2c1e6fcab52df71f4b987331c15bbc85f52c1",
-    "lib/registry.ml": "dd25fe33fd5cc072596ec7707cec1b31760ed80f3a991f69ee0980ba13d406ea",
+    "lib/registry.ml": "117230577b679cc3852da1162001ce716ecc42ccbbe522cf21e3ba4ee76fb507",
     "lib/registry.mli": "751fd27d59c1743e665b0f794eefbf20967394ecbdcf53d2e1498946c3c165c2",
     "lib/registry_facts.ml": "c50d0adbf3eed8e39d53eeb455bc8ce522ca077a891f1a707b05be459c3d66e3",
     "lib/request_failure.ml": "c36adbb738a447df869eadc4498aa8f65015b948b82a71c806847243c0f4f44a",

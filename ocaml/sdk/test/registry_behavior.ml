@@ -933,6 +933,58 @@ let open_resource_census () =
         (Yojson.Safe.to_string (`Assoc [ ("kb-1", `List [ `Assoc fields ]) ]));
       R.open_resources browser ~kb_id:"kb-1" <> [])
 
+(* A storage that refuses a write leaves the registry usable: the refusal
+   reaches the caller, and the next call that writes is made. *)
+let refused_write () =
+  Eio_mock.Backend.run @@ fun () ->
+  let table = hashtable_storage () in
+  let refused = ref 0 in
+  let storage =
+    Storage.make ~get:(Storage.get table)
+      ~update:(fun key change ->
+        if key = R.open_resources_by_kb_key && !refused = 0 then (
+          incr refused;
+          failwith "full")
+        else Storage.update table key change)
+      ()
+  in
+  let browser =
+    R.new_xynolog_browser
+      {
+        storage;
+        clock =
+          Clock.make
+            ~monotonic:(Eio_mock.Clock.Mono.make ())
+            ~wall:(Eio_mock.Clock.make ())
+            ~jitter:(Random.State.make [| 1 |]);
+        transport_timing = Client_timing.transport_defaults;
+        fresh_id = (fun () -> "kb-1");
+        factory = (fun _ -> assert false);
+      }
+  in
+  let opened : Records.Open_resource.t =
+    {
+      id = "res-1";
+      name = "A resource";
+      opened_at = 1;
+      order = 0;
+      media_type = None;
+      storage_uri = None;
+    }
+  in
+  Alcotest.check_raises "the refusal reaches the caller" (Failure "full")
+    (fun () -> R.set_open_resources browser ~kb_id:"kb-1" [ opened ]);
+  R.set_open_resources browser ~kb_id:"kb-1" [ opened ];
+  Alcotest.(check (list string))
+    "the next write is made" [ "res-1" ]
+    (List.map
+       (fun (resource : Records.Open_resource.t) -> resource.id)
+       (R.open_resources browser ~kb_id:"kb-1"));
+  R.set_last_viewed browser ~kb_id:"kb-1" (Some "res-1");
+  Alcotest.(check (option string))
+    "and the one after" (Some "res-1")
+    (R.last_viewed browser ~kb_id:"kb-1")
+
 let session_unit startup () =
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
@@ -2558,6 +2610,8 @@ let () =
             stored_session_census;
           Alcotest.test_case "an open resource is the table's" `Quick
             open_resource_census;
+          Alcotest.test_case "a refused write leaves the registry usable" `Quick
+            refused_write;
           Alcotest.test_case "session unit and durable renewal" `Quick
             (session_unit `Accept);
           Alcotest.test_case "startup refuses once then confirms" `Quick

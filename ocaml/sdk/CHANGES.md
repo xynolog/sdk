@@ -598,6 +598,9 @@ the coming release's, and gathers its changes as they land.
   failure with no reply was `bus.closed`. A commit of a job that is settled
   raises `Invalid_argument`, where it failed as `bus.closed`.
 
+- A storage that refuses a write the registry makes no longer leaves every
+  later call of the registry failing: the refusal reaches the caller once the
+  registry's lock is released, and the next call writes.
 - **Breaking:** forgetting a stored sign-in deletes every key of the person
   it named, the stream's places and every persisted query's: signing out,
   removing the knowledge base, a new sign-in in its place
