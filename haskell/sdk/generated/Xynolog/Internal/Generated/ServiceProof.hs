@@ -5,7 +5,6 @@
 module Xynolog.Internal.Generated.ServiceProof (secretProof) where
 
 import Data.Text (Text)
-import Xynolog.Internal.Generated.ClientAssertion qualified as Policy
 
 secretProof :: Text -> Text -> [(Text, Text)]
-secretProof identity secret = [("grant_type", Policy.grantType), ("client_id", identity), ("client_secret", secret)]
+secretProof identity secret = [("grant_type", "client_credentials"), ("client_id", identity), ("client_secret", secret)]

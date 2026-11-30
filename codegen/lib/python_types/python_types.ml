@@ -217,8 +217,7 @@ let rec placed st ~what ?(tag = false) (ty : T.ty) : P.expr =
   | T.Inline i -> in_place st ~what ~tag i
 
 (* A schema in place: declared on its own where it is a class, or a closed
-   set of other than one word that is not its class's tag; otherwise what it
-   holds. An [allOf] is a class of its parts where it merges to a class, and
+   set of words that is not its class's tag; otherwise what it holds. An [allOf] is a class of its parts where it merges to a class, and
    otherwise what it merges to, described as its merge is. *)
 and in_place st ~what ~tag (i : T.inline) =
   let declared composition description =
@@ -229,8 +228,7 @@ and in_place st ~what ~tag (i : T.inline) =
   in
   match i.form with
   | form when is_class form -> declared i.composition i.description
-  | T.Enum { base = Some (T.Text _); values; _ }
-    when List.length values <> 1 && not tag ->
+  | T.Enum { base = Some (T.Text _); _ } when not tag ->
       declared None
         (if i.composition = None then i.description else i.node_description)
   | form -> spelled st ~what ~owner:i.name form
@@ -540,7 +538,10 @@ let tagged (typing : T.t) =
           | Some { property; _ } ->
               List.filter_map
                 (fun (b : T.branch) ->
-                  match b.ty with T.Named r -> Some (r, property) | _ -> None)
+                  match b.ty with
+                  | T.Named r -> Some (r, property)
+                  | T.Inline i -> Some (i.name, property)
+                  | _ -> None)
                 branches
           | None -> [])
         @ List.concat_map (fun (b : T.branch) -> of_ty b.ty) branches

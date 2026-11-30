@@ -14,12 +14,12 @@ let ( let* ) = Result.bind
 let type_of table =
   Filename.remove_extension (Filename.basename (Places.schema_of table))
 
-(* Each service table's schema ([Roots.service_tables]), with the name its
+(* Each carried table's schema ([Roots.carried_tables]), with the name its
    type takes, for the models. *)
 let schemas spec =
   List.map
     (fun table -> (type_of table, Places.schema_of table))
-    (Roots.service_tables spec)
+    (Roots.carried_tables spec)
 
 let refusal file message = [ { Decode.file; pointer = ""; message } ]
 

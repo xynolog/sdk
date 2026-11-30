@@ -89,6 +89,10 @@ the coming release's, and gathers its changes as they land.
 - Haddock comments carry Protocol's doc text as it reads: each character
   Haddock gives a meaning to is escaped, and a doc of several lines or
   paragraphs keeps them.
+- A key credential's grant states its `grant_type` as the generated
+  `ClientSecretFormGrantType`, and a client secret's form the word
+  `ClientSecretForm.json` states, where both took the word from
+  `session/client-assertion-cases.json`.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. A worker's
