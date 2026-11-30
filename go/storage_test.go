@@ -90,6 +90,30 @@ func textOf(t *testing.T, value any) string {
 	return string(text)
 }
 
+// A persister's values are held to the table, so its value type is a shape
+// of the protocol: any other is refused as the persister is made.
+func TestAValueThatIsNoShapeOfTheProtocolIsRefusedAsThePersisterIsMade(t *testing.T) {
+	refused := func(build func()) (panicked bool) {
+		defer func() { panicked = recover() != nil }()
+		build()
+		return false
+	}
+	storage := NewMemoryStorage()
+	if refused(func() { NewStoragePersister[api.ResourceId, []api.TagSchema](storage, "k") }) {
+		t.Fatal("a list of tag schemas is a shape of the protocol")
+	}
+	for name, build := range map[string]func(){
+		"a map":     func() { NewStoragePersister[api.ResourceId, map[string]int](storage, "k") },
+		"a struct":  func() { NewStoragePersister[api.ResourceId, struct{ A int }](storage, "k") },
+		"raw JSON":  func() { NewStoragePersister[api.ResourceId, json.RawMessage](storage, "k") },
+		"a pointer": func() { NewStoragePersister[api.ResourceId, *api.ResourceDescriptor](storage, "k") },
+	} {
+		if !refused(build) {
+			t.Errorf("%s is no shape of the protocol, and was taken", name)
+		}
+	}
+}
+
 func TestStorageInMemoryHoldsTextByKey(t *testing.T) {
 	storage := NewMemoryStorage()
 	if _, ok := storage.Get("a"); ok {

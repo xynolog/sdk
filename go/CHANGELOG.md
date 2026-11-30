@@ -60,6 +60,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `NewStoragePersister[K, V]` panics when `V` is no shape of the
+  protocol: a type of package `api` the Required table holds, a slice of one,
+  or a text, a number or a boolean. Its values are held to the table as they
+  are loaded, and every SDK's persister takes the same value types.
 - **Breaking:** `Wire` is typed alone. `Wire.EmitOn` and `Wire.FramesOn` are
   gone: a channel named at run time is emitted on and read with the
   transport's own `Emit` and `Frames`. `Wire.RequestOf` is
