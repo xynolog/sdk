@@ -123,20 +123,6 @@ jobs:
         with:
           workspace: codegen
 
-      # The Haskell artifact's container keeps Cabal's home here
-      # (scripts/publish-other-local.sh): its index and the dependencies it
-      # builds, never the source distribution it writes. Only an exact key
-      # restores: the script updates the index only when it has none, and an
-      # older home's index may lack what a newer freeze file names. It is
-      # saved only after an artifact that verifies.
-      - name: Restore the Haskell artifact's Cabal home
-        id: cabal
-        if: matrix.language == 'haskell'
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: ~/.cache/xynolog-sdk/local/cabal-cache
-          key: ${{ runner.os }}-${{ runner.arch }}-haskell-artifact-${{ hashFiles('haskell/sdk/cabal.project', 'haskell/sdk/cabal.project.freeze') }}
-
       - name: Build and verify the language's bundle
         id: bundle
         run: |
@@ -148,13 +134,6 @@ jobs:
       # builds on them.
       - name: The language's packages install in a clean room
         run: bash scripts/clean-room.sh "$LANGUAGE" "$(python3 scripts/create-artifact-bundle.py --path "$LANGUAGE")"
-
-      - name: Save the Haskell artifact's Cabal home
-        if: github.event_name == 'push' && matrix.language == 'haskell' && steps.bundle.outcome == 'success' && steps.cabal.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: ~/.cache/xynolog-sdk/local/cabal-cache
-          key: ${{ steps.cabal.outputs.cache-primary-key }}
 
   tests:
     name: ${{ matrix.language }} SDK tests and checks
