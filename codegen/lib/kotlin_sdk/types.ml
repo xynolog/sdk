@@ -233,10 +233,10 @@ and type_of st what (ty : T.ty) =
   match ty with
   | T.Named name -> t (named st name)
   | T.Parameter p -> K.Type_parameter p.name
-  | T.Sdk_error | T.Stream | T.Source ->
+  | T.Sdk_error | T.Stream ->
       refuse "%s holds %s" what
-        "a type parameter, the SDK's own error, a read-once stream or a source \
-         of bytes, which this writer does not write"
+        "a type parameter, the SDK's own error or a read-once stream, which \
+         this writer does not write"
   | T.Any -> t "JsonElement"
   | T.Nullable inner -> type_of st what inner
   | T.Scalar (T.Text { binary = true; _ }) -> t "ByteArray"

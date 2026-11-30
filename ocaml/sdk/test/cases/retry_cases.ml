@@ -63,17 +63,31 @@ let refresh_json (r : refresh) =
          Option.Some ("retries", (fun b -> `Bool b) r.retries);
        ])
 
+type follow = { why : string; rule : string; code : string; retries : bool }
+
+let follow_json (r : follow) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("why", (fun s -> `String s) r.why);
+         Option.Some ("rule", (fun s -> `String s) r.rule);
+         Option.Some ("code", (fun s -> `String s) r.code);
+         Option.Some ("retries", (fun b -> `Bool b) r.retries);
+       ])
+
 type rules_item =
   | Boot of boot
   | Job of job
   | Transport of transport
   | Refresh of refresh
+  | Follow of follow
 
 let rules_item_json = function
   | (Boot v : rules_item) -> boot_json v
   | (Job v : rules_item) -> job_json v
   | (Transport v : rules_item) -> transport_json v
   | (Refresh v : rules_item) -> refresh_json v
+  | (Follow v : rules_item) -> follow_json v
 
 type retry_after_item = {
   why : string;
@@ -123,26 +137,32 @@ let table : t =
        "Whether a failed request is worth another attempt, as every \
         implementation must answer it. retry/rules.json states what each rule \
         retries, as sets; each row here is an example of them, and the reader \
-        holds every row to them. `rules`: the four named rules, each for one \
+        holds every row to them. `rules`: the five named rules, each for one \
         context, asked about a response's `status`, the request's `method`, \
-        and whether it carries an `Idempotency-Key` (`keyed`); a row that \
-        omits `status` or `method` leaves it unstated, and one that omits \
-        `keyed` states a request with no key. `boot`: a boot pass or a bus \
-        request, where the peer is usually seconds from ready. `job`: a job's \
-        retry budget, where not retrying discards paid work. `transport`: an \
-        HTTP client's request, retried only when a repeat cannot cause a \
-        second effect: its method cannot, or it carries an `Idempotency-Key`, \
-        whose repeat the server answers as it answered the first. A 401 is not \
+        and whether it carries an `Idempotency-Key` (`keyed`), or, by \
+        `follow`, the code a request failed with (`code`); a row that omits \
+        `status` or `method` leaves it unstated, and one that omits `keyed` \
+        states a request with no key. `boot`: a boot pass or a bus request, \
+        where the peer is usually seconds from ready. `job`: a job's retry \
+        budget, where not retrying discards paid work. `transport`: an HTTP \
+        client's request, retried only when a repeat cannot cause a second \
+        effect: its method cannot, or it carries an `Idempotency-Key`, whose \
+        repeat the server answers as it answered the first. A 401 is not \
         retried by any rule: a refused credential is renewed before any rule \
         is asked (contract/TRANSPORT-CONTRACT.md \194\167 A refused \
         credential), and the same token gets the same answer. `refresh`: \
         exchanging a refresh token at its issuer, where the issuer's answer is \
-        the verdict and its absence never is. `retryAfter`: the wait a \
-        `Retry-After` header states, in milliseconds, when it gives whole \
-        seconds, the form the gateway sends; `ms` is null when it states none. \
-        Every SDK runs `retryAfter` and every rule it keeps, and names each \
-        rule it does not keep and why. `job` is the worker's: an SDK may leave \
-        it out, and every worker runs it.";
+        the verdict and its absence never is. `follow`: a job's follower's ask \
+        for the job's status, asked about the code it failed with (`code`), \
+        where asking again is how a follower that heard nothing learns how its \
+        job ended, and a failure that asking again cannot mend ends the \
+        follower, never the job. `retryAfter`: the wait a `Retry-After` header \
+        states, in milliseconds, when it gives whole seconds, the form the \
+        gateway sends; `ms` is null when it states none. Every SDK runs \
+        `retryAfter` and every rule it keeps, and names each rule it does not \
+        keep and why. `job` is the worker's: an SDK may leave it out, and \
+        every worker runs it. Every SDK follows jobs, so every SDK runs \
+        `follow`.";
      rules =
        [
          (Boot
@@ -612,6 +632,94 @@ let table : t =
                retries = true;
              }
               : refresh)
+           : rules_item);
+         (Follow
+            ({
+               why =
+                 "a reply that did not come in time may come to the next ask";
+               rule = "follow";
+               code = "bus.timeout";
+               retries = true;
+             }
+              : follow)
+           : rules_item);
+         (Follow
+            ({
+               why =
+                 "the service that answers is not connected yet: the one bus \
+                  failure worth asking again";
+               rule = "follow";
+               code = "bus.peer-unavailable";
+               retries = true;
+             }
+              : follow)
+           : rules_item);
+         (Follow
+            ({
+               why = "a limit said not now";
+               rule = "follow";
+               code = "rate-limited";
+               retries = true;
+             }
+              : follow)
+           : rules_item);
+         (Follow
+            ({
+               why = "the gateway could not be reached, or answered 5xx";
+               rule = "follow";
+               code = "unavailable";
+               retries = true;
+             }
+              : follow)
+           : rules_item);
+         (Follow
+            ({
+               why =
+                 "a refusal that states no code, a job's record deleted among \
+                  them, is the same at every ask";
+               rule = "follow";
+               code = "bus.rejected";
+               retries = false;
+             }
+              : follow)
+           : rules_item);
+         (Follow
+            ({
+               why =
+                 "the caller may not ask, and will not be able to at the next \
+                  ask";
+               rule = "follow";
+               code = "bus.unauthorized";
+               retries = false;
+             }
+              : follow)
+           : rules_item);
+         (Follow
+            ({
+               why = "the bus stopped: nothing is left to ask on";
+               rule = "follow";
+               code = "bus.closed";
+               retries = false;
+             }
+              : follow)
+           : rules_item);
+         (Follow
+            ({
+               why = "lacking permission is not mended by asking again";
+               rule = "follow";
+               code = "forbidden";
+               retries = false;
+             }
+              : follow)
+           : rules_item);
+         (Follow
+            ({
+               why = "a failure no other code names is not known to pass";
+               rule = "follow";
+               code = "error";
+               retries = false;
+             }
+              : follow)
            : rules_item);
        ];
      retry_after =

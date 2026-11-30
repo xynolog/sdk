@@ -225,7 +225,7 @@ let components spec (typing : T.t) ~tabled ~enum_of =
     | T.Named name -> named name
     | T.Inline i -> inline ~stated_in i
     | T.Null | T.Any | T.Nothing -> Raw
-    | T.Parameter _ | T.Sdk_error | T.Stream | T.Source ->
+    | T.Parameter _ | T.Sdk_error | T.Stream ->
         Definitions.refuse
           "%s holds a type parameter, the SDK's own error, a read-once stream \
            or a source of bytes, which this writer does not write"

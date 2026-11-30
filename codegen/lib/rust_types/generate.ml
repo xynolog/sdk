@@ -384,10 +384,10 @@ and type_of st what (ty_ : T.ty) =
   match ty_ with
   | T.Named name -> named st name
   | T.Parameter p -> ty p.name
-  | T.Sdk_error | T.Stream | T.Source ->
+  | T.Sdk_error | T.Stream ->
       refuse "%s holds %s" what
-        "a type parameter, the SDK's own error, a read-once stream or a source \
-         of bytes, which this writer does not write"
+        "a type parameter, the SDK's own error or a read-once stream, which \
+         this writer does not write"
   | T.Any -> R.named "serde_json::Value"
   | T.Nullable inner -> type_of st what inner
   | T.Inline i -> in_place st what i

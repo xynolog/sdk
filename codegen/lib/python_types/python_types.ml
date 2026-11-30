@@ -171,10 +171,10 @@ let rec placed st ~what ?(tag = false) (ty : T.ty) : P.expr =
   | T.Nullable inner -> union [ placed st ~what ~tag inner; none ]
   | T.Named n -> name n
   | T.Parameter p -> name p.name
-  | T.Sdk_error | T.Stream | T.Source ->
+  | T.Sdk_error | T.Stream ->
       refuse "%s holds %s" what
-        "a type parameter, the SDK's own error, a read-once stream or a source \
-         of bytes, which this writer does not write"
+        "a type parameter, the SDK's own error or a read-once stream, which \
+         this writer does not write"
   | T.Null -> none
   | T.Any -> json
   | T.Nothing -> refuse "%s: a schema that admits nothing" what
@@ -472,8 +472,7 @@ let tagged (typing : T.t) =
     match ty with
     | T.Inline i -> of_form i.form @ of_composition i.composition
     | T.Nullable ty | T.List (Some ty) -> of_ty ty
-    | T.Named _ | T.Parameter _ | T.Sdk_error | T.Stream | T.Source | T.Scalar _
-    | T.Null
+    | T.Named _ | T.Parameter _ | T.Sdk_error | T.Stream | T.Scalar _ | T.Null
     | T.List None
     | T.Any | T.Nothing ->
         []

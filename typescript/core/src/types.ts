@@ -7,7 +7,12 @@
 //              protocol/specs/src/identifiers/kinds.json, for the brands
 // Regenerate:  make generate  (codegen/lib/typescript_types/typescript_types.ml)
 
-import type { BusRequestErrorCode, ControlErrorCode } from './error-codes';
+import type {
+  BusRequestErrorCode,
+  ControlErrorCode,
+  JobErrorCode,
+  TransportErrorCode,
+} from './error-codes';
 
 export interface components {
   schemas: {
@@ -777,7 +782,12 @@ export interface components {
     BrowseDirectoryResult: {
       response: components['schemas']['BrowseDirectoryResultResponse'];
     };
+    /**
+     * A listing of a directory of the working tree, as the Archivist answers
+     * `browse:directory-requested` with it (contract/ARCHIVIST.md).
+     */
     BrowseDirectoryResultResponse: {
+      /** The directory path that was listed, relative to project root */
       path: string;
       entries: components['schemas']['DirectoryEntry'][];
     };
@@ -819,11 +829,6 @@ export interface components {
       url: string;
       resourceId?: components['schemas']['ResourceId'];
     };
-    BrowseFilesResponse: {
-      /** The directory path that was listed, relative to project root */
-      path: string;
-      entries: components['schemas']['DirectoryEntry'][];
-    };
     /** Request for the knowledge base's description of itself */
     BrowseKbRequest: Record<string, never>;
     /** Result of browse:kb-requested */
@@ -840,6 +845,7 @@ export interface components {
       panel: string;
       scrollToAnnotationId?: components['schemas']['AnnotationId'];
       motivation?: components['schemas']['Motivation'];
+      anchorRect?: components['schemas']['AnchorRect'];
     };
     /** Emitted when a browse panel is toggled */
     BrowsePanelToggleEvent: {
@@ -7418,6 +7424,14 @@ export interface records {
     archiveOriginal?: boolean;
   };
   /**
+   * Why a delegated job's follower ended without its result: how the job ended
+   * (`job`, contract/JOBS.md § Following a job), or why a request of the
+   * follower failed (`busRequest`, `transport`). Each SDK's errors of those
+   * vocabularies carry it, as each states them.
+   */
+  DelegationFailureCode:
+    JobErrorCode | BusRequestErrorCode | TransportErrorCode;
+  /**
    * A frame delivered on a channel, its payload a P, what the channel carries:
    * with its envelope, who emitted it and the trace it was sent under, each
    * absent when the frame carries none.
@@ -7979,6 +7993,14 @@ export interface records {
     | ReconciledSpanContextRecovered
     | ReconciledSpanFirstOfMany
     | ReconciledSpanFuzzyMatch;
+  /**
+   * Why a request of a client failed: a live query, a cache's load, or a read
+   * asked afresh. A request over the bus fails with a code of `busRequest`; one
+   * its transport could not carry, or one over HTTP, with a code of
+   * `transport`. Each SDK's errors of those two vocabularies carry it, as each
+   * states them.
+   */
+  RequestFailureCode: BusRequestErrorCode | TransportErrorCode;
   /**
    * A resource's bytes as the content transport answers them, whole, with the
    * media type it answered with.
@@ -8606,7 +8628,7 @@ export interface tables {
     bucket: JobsStorageBucket;
   };
   /**
-   * retry/rules.json: what each of the four retry rules retries, as sets.
+   * retry/rules.json: what each of the five retry rules retries, as sets.
    * retry/cases.json's rows are examples of them.
    */
   RetryRules: {
@@ -8628,6 +8650,12 @@ export interface tables {
      * answer.
      */
     refresh: RetryRulesRefresh;
+    /**
+     * A job's follower's ask for the job's status (`job:status-requested`),
+     * asked about the code the ask failed with (contract/JOBS.md § Following a
+     * job).
+     */
+    follow: RetryRulesFollow;
   };
   /**
    * service-environment/boot-refusals.json: what a service writes when it
@@ -9446,6 +9474,19 @@ export type RetryRulesRefresh = {
   statusFrom: components['schemas']['HttpStatus'];
   /** Whether the exchange is retried when the issuer gave no answer at all. */
   noResponse: boolean;
+};
+
+/**
+ * A job's follower's ask for the job's status (`job:status-requested`), asked
+ * about the code the ask failed with (contract/JOBS.md § Following a job).
+ */
+export type RetryRulesFollow = {
+  /**
+   * The codes an ask is asked again at, in the order errors/codes.json states
+   * them, its vocabularies in order. Any other ends the follower with that
+   * code.
+   */
+  codes: records['RequestFailureCode'][];
 };
 
 /** A Xynolog service, by its name. */

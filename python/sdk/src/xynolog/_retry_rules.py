@@ -19,9 +19,12 @@ RULES: Final[RetryRules] = RetryRules.model_validate_json(
     "othing with no status: a request whose connection failed is the transport's to s"
     "end again, not this rule's (contract/TRANSPORT-CONTRACT.md). `refresh` retries o"
     "ne of `statuses`, one at or above `statusFrom`, and, as `noResponse` says, an ex"
-    "change the issuer did not answer. No rule retries 401: a refused credential is r"
-    'enewed before any rule is asked.","boot":{"statuses":[429,503,504]},"job":{"stat'
-    'uses":[408,429],"statusFrom":500},"transport":{"statuses":[408,413,429,500,502,5'
-    '03,504],"idempotentMethods":["GET","HEAD","PUT","DELETE","OPTIONS","TRACE"]},"re'
-    'fresh":{"statuses":[408,429],"statusFrom":500,"noResponse":true}}'
+    "change the issuer did not answer. `follow` is asked only about the code a job's "
+    "follower's ask for the job's status failed with, and asks it again at its next p"
+    "oll when the code is one of `codes`. No rule retries 401: a refused credential i"
+    's renewed before any rule is asked.","boot":{"statuses":[429,503,504]},"job":{"s'
+    'tatuses":[408,429],"statusFrom":500},"transport":{"statuses":[408,413,429,500,50'
+    '2,503,504],"idempotentMethods":["GET","HEAD","PUT","DELETE","OPTIONS","TRACE"]},'
+    '"refresh":{"statuses":[408,429],"statusFrom":500,"noResponse":true},"follow":{"c'
+    'odes":["bus.timeout","bus.peer-unavailable","rate-limited","unavailable"]}}'
 )

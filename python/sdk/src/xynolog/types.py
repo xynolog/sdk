@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 from pydantic import JsonValue, Field
 from xynolog.model import WireModel
 from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
-from xynolog.error_codes import BusRequestErrorCode, ControlErrorCode
+from xynolog.error_codes import BusRequestErrorCode, ControlErrorCode, JobErrorCode, TransportErrorCode
 
 __all__ = [
     "AboutParams",
@@ -113,7 +113,6 @@ __all__ = [
     "BrowseEventsRequest",
     "BrowseEventsResult",
     "BrowseExternalNavigateEvent",
-    "BrowseFilesResponse",
     "BrowseKbRequest",
     "BrowseKbResult",
     "BrowseLinkClickedEvent",
@@ -287,6 +286,7 @@ __all__ = [
     "CreateFromTokenOptions",
     "CreateResourceResponse",
     "CursorsPath",
+    "DelegationFailureCode",
     "Delivered",
     "DeviceCode",
     "DirEntry",
@@ -659,6 +659,7 @@ __all__ = [
     "RepresentationNotFoundCode",
     "RepresentationRel",
     "RepresentationRemovedPayload",
+    "RequestFailureCode",
     "RequestId",
     "ResourceAnnotations",
     "ResourceArchivedPayload",
@@ -681,6 +682,7 @@ __all__ = [
     "RetryBudget",
     "RetryRules",
     "RetryRulesBoot",
+    "RetryRulesFollow",
     "RetryRulesJob",
     "RetryRulesRefresh",
     "RetryRulesTransport",
@@ -2471,8 +2473,12 @@ type DirectoryEntry = Annotated[
 ]
 
 
-class BrowseDirectoryResultResponse(WireModel, frozen=True):
-    path: str
+class BrowseDirectoryResultResponse(WireModel, frozen=True, extra="forbid"):
+    """
+    A listing of a directory of the working tree, as the Archivist answers `browse:directory-requested` with it (contract/ARCHIVIST.md).
+    """
+
+    path: Annotated[str, Field(description="The directory path that was listed, relative to project root")]
     entries: list[DirectoryEntry]
 
 
@@ -2606,11 +2612,6 @@ class BrowseExternalNavigateEvent(WireModel, frozen=True):
     resource_id: Annotated[ResourceId | None, Field(alias="resourceId")] = None
 
 
-class BrowseFilesResponse(WireModel, frozen=True, extra="forbid"):
-    path: Annotated[str, Field(description="The directory path that was listed, relative to project root")]
-    entries: list[DirectoryEntry]
-
-
 class BrowseKbRequest(WireModel, frozen=True):
     """
     Request for the knowledge base's description of itself
@@ -2666,6 +2667,7 @@ class BrowsePanelOpenEvent(WireModel, frozen=True):
     panel: str
     scroll_to_annotation_id: Annotated[AnnotationId | None, Field(alias="scrollToAnnotationId")] = None
     motivation: Motivation | None = None
+    anchor_rect: Annotated[AnchorRect | None, Field(alias="anchorRect")] = None
 
 
 class BrowsePanelToggleEvent(WireModel, frozen=True):
@@ -4849,6 +4851,13 @@ type CursorsPath = Annotated[
     str,
     Field(
         description="The file a follower of the record keeps its cursors in: for each log of the record it follows, the sequence number of the last event of it taken (contract/TRANSPORT-CONTRACT.md § What repairs a passing frame). A file of the service's own disk, never of the knowledge base: a service that finds none starts each log as it starts one with no cursor, so losing it costs time and never correctness."
+    ),
+]
+
+type DelegationFailureCode = Annotated[
+    JobErrorCode | BusRequestErrorCode | TransportErrorCode,
+    Field(
+        description="Why a delegated job's follower ended without its result: how the job ended (`job`, contract/JOBS.md § Following a job), or why a request of the follower failed (`busRequest`, `transport`). Each SDK's errors of those vocabularies carry it, as each states them."
     ),
 ]
 
@@ -9497,6 +9506,14 @@ class RepresentationRemovedPayload(WireModel, frozen=True):
     checksum: Annotated[str, Field(description="Checksum of the representation to remove")]
 
 
+type RequestFailureCode = Annotated[
+    BusRequestErrorCode | TransportErrorCode,
+    Field(
+        description="Why a request of a client failed: a live query, a cache's load, or a read asked afresh. A request over the bus fails with a code of `busRequest`; one its transport could not carry, or one over HTTP, with a code of `transport`. Each SDK's errors of those two vocabularies carry it, as each states them."
+    ),
+]
+
+
 class ResourceAnnotations(WireModel, frozen=True, extra="forbid"):
     """
     The annotations on one resource, as its materialized view holds them.
@@ -9801,9 +9818,22 @@ class RetryRulesRefresh(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+class RetryRulesFollow(WireModel, frozen=True, extra="forbid"):
+    """
+    A job's follower's ask for the job's status (`job:status-requested`), asked about the code the ask failed with (contract/JOBS.md § Following a job).
+    """
+
+    codes: Annotated[
+        list[RequestFailureCode],
+        Field(
+            description="The codes an ask is asked again at, in the order errors/codes.json states them, its vocabularies in order. Any other ends the follower with that code."
+        ),
+    ]
+
+
 class RetryRules(WireModel, frozen=True, extra="forbid"):
     """
-    retry/rules.json: what each of the four retry rules retries, as sets. retry/cases.json's rows are examples of them.
+    retry/rules.json: what each of the five retry rules retries, as sets. retry/cases.json's rows are examples of them.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
@@ -9811,6 +9841,7 @@ class RetryRules(WireModel, frozen=True, extra="forbid"):
     job: RetryRulesJob
     transport: RetryRulesTransport
     refresh: RetryRulesRefresh
+    follow: RetryRulesFollow
 
 
 type RootCurrent = Annotated[

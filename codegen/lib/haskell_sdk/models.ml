@@ -595,7 +595,7 @@ and stated state at original (ty : T.ty) =
   | Inline i -> inline state original i
   | List None | Null | Nothing | Nullable _ ->
       Error (at ^ ": unsupported type shape")
-  | Sdk_error | Stream | Source ->
+  | Sdk_error | Stream ->
       Error
         (at
        ^ " holds the SDK's own error, a read-once stream or a source of bytes, \

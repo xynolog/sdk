@@ -2331,39 +2331,6 @@ module Browse_link_clicked_event = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Browse_panel_open_event = struct
-  type t = {
-    panel : string;
-    scroll_to_annotation_id : string option;
-    motivation : Enums.Motivation.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      panel = required reader string "panel";
-      scroll_to_annotation_id = maybe reader string "scrollToAnnotationId";
-      motivation = maybe reader (enum Enums.Motivation.of_string) "motivation";
-    }
-
-  let of_model (model : [ `BrowsePanelOpenEvent ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("panel", Some (json_string value.panel));
-        ( "scrollToAnnotationId",
-          Option.map json_string value.scroll_to_annotation_id );
-        ( "motivation",
-          Option.map (json_enum Enums.Motivation.to_string) value.motivation );
-      ]
-
-  let to_model value =
-    Models.decode Models.browse_panel_open_event
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Browse_panel_toggle_event = struct
   type t = { panel : string }
 
@@ -11065,6 +11032,42 @@ module Browse_kb_result = struct
     Models.decode Models.browse_kb_result (Yojson.Raw.to_string (to_json value))
 end
 
+module Browse_panel_open_event = struct
+  type t = {
+    panel : string;
+    scroll_to_annotation_id : string option;
+    motivation : Enums.Motivation.t option;
+    anchor_rect : Anchor_rect.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      panel = required reader string "panel";
+      scroll_to_annotation_id = maybe reader string "scrollToAnnotationId";
+      motivation = maybe reader (enum Enums.Motivation.of_string) "motivation";
+      anchor_rect = maybe reader (record Anchor_rect.project) "anchorRect";
+    }
+
+  let of_model (model : [ `BrowsePanelOpenEvent ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("panel", Some (json_string value.panel));
+        ( "scrollToAnnotationId",
+          Option.map json_string value.scroll_to_annotation_id );
+        ( "motivation",
+          Option.map (json_enum Enums.Motivation.to_string) value.motivation );
+        ("anchorRect", Option.map Anchor_rect.to_json value.anchor_rect);
+      ]
+
+  let to_model value =
+    Models.decode Models.browse_panel_open_event
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Anchored_text = struct
   type t = { text : string; items : Pdf_text_item.t list }
 
@@ -16020,31 +16023,6 @@ module Browse_directory_result_response = struct
 
   let to_model value =
     Models.decode Models.browse_directory_result_response
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Browse_files_response = struct
-  type t = { path : string; entries : Directory_entry.t list }
-
-  let project fields =
-    let reader = start fields in
-    {
-      path = required reader string "path";
-      entries = required reader (list Directory_entry.read) "entries";
-    }
-
-  let of_model (model : [ `BrowseFilesResponse ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("path", Some (json_string value.path));
-        ("entries", Some ((json_list Directory_entry.to_json) value.entries));
-      ]
-
-  let to_model value =
-    Models.decode Models.browse_files_response
       (Yojson.Raw.to_string (to_json value))
 end
 

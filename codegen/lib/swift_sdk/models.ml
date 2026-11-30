@@ -206,10 +206,10 @@ and type_of t what (ty : T.ty) =
   match ty with
   | T.Named n -> named t n
   | T.Parameter p -> S.Named p.name
-  | T.Sdk_error | T.Stream | T.Source ->
+  | T.Sdk_error | T.Stream ->
       refuse "%s holds %s" what
-        "a type parameter, the SDK's own error, a read-once stream or a source \
-         of bytes, which this writer does not write"
+        "a type parameter, the SDK's own error or a read-once stream, which \
+         this writer does not write"
   | T.Any -> json_value
   | T.Nullable inner -> type_of t what inner
   | T.Inline i -> in_place t what i

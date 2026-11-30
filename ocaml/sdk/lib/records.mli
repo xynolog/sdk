@@ -787,20 +787,6 @@ module Browse_link_clicked_event : sig
     t -> ([ `BrowseLinkClickedEvent ] Models.t, Models.decode_error) result
 end
 
-module Browse_panel_open_event : sig
-  type t = {
-    panel : string;
-    scroll_to_annotation_id : string option;
-    motivation : Enums.Motivation.t option;
-  }
-
-  val of_model : [ `BrowsePanelOpenEvent ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `BrowsePanelOpenEvent ] Models.t, Models.decode_error) result
-end
-
 module Browse_panel_toggle_event : sig
   type t = { panel : string }
 
@@ -4516,6 +4502,21 @@ module Browse_kb_result : sig
   val to_model : t -> ([ `BrowseKbResult ] Models.t, Models.decode_error) result
 end
 
+module Browse_panel_open_event : sig
+  type t = {
+    panel : string;
+    scroll_to_annotation_id : string option;
+    motivation : Enums.Motivation.t option;
+    anchor_rect : Anchor_rect.t option;
+  }
+
+  val of_model : [ `BrowsePanelOpenEvent ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `BrowsePanelOpenEvent ] Models.t, Models.decode_error) result
+end
+
 module Anchored_text : sig
   type t = { text : string; items : Pdf_text_item.t list }
 
@@ -6136,16 +6137,6 @@ module Browse_directory_result_response : sig
   val to_model :
     t ->
     ([ `BrowseDirectoryResultResponse ] Models.t, Models.decode_error) result
-end
-
-module Browse_files_response : sig
-  type t = { path : string; entries : Directory_entry.t list }
-
-  val of_model : [ `BrowseFilesResponse ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `BrowseFilesResponse ] Models.t, Models.decode_error) result
 end
 
 module Frame_add_tag_schema_command : sig

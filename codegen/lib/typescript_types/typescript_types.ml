@@ -94,7 +94,7 @@ let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
   match ty with
   | Typing.Named name -> names.named name
   | Parameter p -> T_name p.name
-  | Sdk_error | Stream | Source ->
+  | Sdk_error | Stream ->
       Definitions.refuse "%s"
         "the SDK's own error, a read-once stream or a source of bytes, which \
          this writer does not write"

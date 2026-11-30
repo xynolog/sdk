@@ -63,9 +63,6 @@ and node = {
   sdk_error : bool;  (** Whether it is the SDK's own error. *)
   stream : bool;
       (** Whether it is bytes read once, as they arrive ([x-xynolog-stream]). *)
-  source : bool;
-      (** Whether it is bytes opened afresh for each sending
-          ([x-xynolog-source]). *)
 }
 
 (* A place a [$ref] names, by its key ([Schema_names.place_key]): where it is
@@ -102,7 +99,6 @@ let node keys =
     bound = None;
     sdk_error = false;
     stream = false;
-    source = false;
   }
 
 (* A schema as what it means: one that states an [allOf], what its parts
@@ -237,17 +233,9 @@ let typed (spec : Spec.t) =
    ResourceRepresentationStream, which the content methods return, which
    waits on each SDK's methods returning what client/surface.json says they
    return; ByteStream, bytes read once as they arrive, which only
-   ResourceRepresentationStream holds, as each SDK's own read-once stream;
-   ByteSource, bytes opened afresh for each sending, which an upload takes, as
-   each SDK's own source of bytes. *)
+   ResourceRepresentationStream holds, as each SDK's own read-once stream. *)
 let hand_written_client_types =
-  [
-    "CacheState";
-    "JobEvent";
-    "ResourceRepresentationStream";
-    "ByteStream";
-    "ByteSource";
-  ]
+  [ "CacheState"; "JobEvent"; "ResourceRepresentationStream"; "ByteStream" ]
 
 (* The client types every SDK generates, by name: each file of
    protocol/specs/src/client/types but the hand-written ones, each of which
@@ -450,7 +438,6 @@ let view ~ids ~named ~schemas ~referred =
               bound = None;
               sdk_error = Option.is_some s.sdk_error;
               stream = Option.is_some s.stream;
-              source = Option.is_some s.source;
             }
           in
           Node own

@@ -8,7 +8,7 @@ import type { tables } from './types';
 /** protocol/specs/src/retry/rules.json, as `RetryRules` types it. */
 export const RETRY_RULES: tables['RetryRules'] = {
   $comment:
-    "What each retry rule retries, as sets: retry/cases.json's rows are examples of them, and its `$comment` says what each rule is for. `boot` and `job` are asked only about a status, and retry one of `statuses` or, for `job`, one at or above `statusFrom`. `transport` retries one of `statuses` when the request carries an `Idempotency-Key` or its method is one of `idempotentMethods`, and nothing with no status: a request whose connection failed is the transport's to send again, not this rule's (contract/TRANSPORT-CONTRACT.md). `refresh` retries one of `statuses`, one at or above `statusFrom`, and, as `noResponse` says, an exchange the issuer did not answer. No rule retries 401: a refused credential is renewed before any rule is asked.",
+    "What each retry rule retries, as sets: retry/cases.json's rows are examples of them, and its `$comment` says what each rule is for. `boot` and `job` are asked only about a status, and retry one of `statuses` or, for `job`, one at or above `statusFrom`. `transport` retries one of `statuses` when the request carries an `Idempotency-Key` or its method is one of `idempotentMethods`, and nothing with no status: a request whose connection failed is the transport's to send again, not this rule's (contract/TRANSPORT-CONTRACT.md). `refresh` retries one of `statuses`, one at or above `statusFrom`, and, as `noResponse` says, an exchange the issuer did not answer. `follow` is asked only about the code a job's follower's ask for the job's status failed with, and asks it again at its next poll when the code is one of `codes`. No rule retries 401: a refused credential is renewed before any rule is asked.",
   boot: {
     statuses: [429, 503, 504],
   },
@@ -24,5 +24,13 @@ export const RETRY_RULES: tables['RetryRules'] = {
     statuses: [408, 429],
     statusFrom: 500,
     noResponse: true,
+  },
+  follow: {
+    codes: [
+      'bus.timeout',
+      'bus.peer-unavailable',
+      'rate-limited',
+      'unavailable',
+    ],
   },
 };
