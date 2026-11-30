@@ -301,6 +301,10 @@ and declaration t ~modifiers ~parameters n (form : T.form) composition =
     if not (List.mem n t.held) then
       refuse
         "%s holds a value of another type, and the table holds no value to it" n;
+    (* A dictionary keyed by a type that is no CodingKeyRepresentable is coded
+       as an array. *)
+    if List.mem n t.keys then
+      refuse "%s holds a value of another type, and keys a map" n;
     [ wrapper ~modifiers n type_ ]
   in
   match (form, single_ref composition) with
