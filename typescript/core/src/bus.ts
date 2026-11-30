@@ -31,11 +31,7 @@ import {
 } from './bus-protocol';
 import type { BusEnvelope, BusFrame } from './event-bus';
 import type { Delivered } from './types';
-import type {
-  ConnectionState,
-  Fault,
-  FrameRefusal,
-} from './payload-types';
+import type { ConnectionState, Fault, FrameRefusal } from './payload-types';
 import { BUS_OPERATIONS, type BusOperationKey } from './bus-operations';
 import {
   BusRequestError,

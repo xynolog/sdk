@@ -162,16 +162,11 @@ var envelopeMembers = map[string]string{
 	"Scope":         "scope",
 }
 
-// fieldNames is t's fields by name, an embedded struct's fields in its place.
+// fieldNames is t's fields by name.
 func fieldNames(t reflect.Type) []string {
 	var names []string
 	for i := range t.NumField() {
-		field := t.Field(i)
-		if field.Anonymous {
-			names = append(names, fieldNames(field.Type)...)
-			continue
-		}
-		names = append(names, field.Name)
+		names = append(names, t.Field(i).Name)
 	}
 	return names
 }

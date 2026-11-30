@@ -53,7 +53,7 @@ use crate::required::fault_of;
 use crate::transport::{Frame, Frames, Lagged, ResourceHold, Transport};
 use crate::types::Fault;
 use crate::types::FrameRefusal;
-use crate::types::{CommandError, Delivered, ResourceId, TraceCarrier};
+use crate::types::{CommandError, Delivered, ResourceId};
 use crate::types::{ConnectionState, Envelope};
 use futures_core::Stream;
 use serde::Serialize;

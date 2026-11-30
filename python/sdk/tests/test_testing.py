@@ -15,7 +15,7 @@ from spec import JsonObject
 from tokens import token
 
 from xynolog._option_defaults import TESTING_CREATE_TEST_SESSION_KB
-from xynolog.bus import Delivered, request
+from xynolog.bus import request
 from xynolog.cache import Pending, Ready
 from xynolog.channels import BECKON_FOCUS, BRIDGED_CHANNELS
 from xynolog.client import CachePersistence, ClientTiming, XynologClient
@@ -51,6 +51,7 @@ from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT
 from xynolog.transport import ContentTransport, Frame, FrameSink, GatewayOperations, Transport
 from xynolog.types import (
     AnchoredTextAbsent,
+    Delivered,
     FrameRefusal,
     GatheredContext,
     GetAnnotationsResponse,
