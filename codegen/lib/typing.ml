@@ -1073,8 +1073,7 @@ let of_spec (spec : Spec.t) ~tables =
       }
       ~roots:
         (List.map fst (Roots.all spec)
-        @ identifiers
-        @ D.client_types spec
+        @ identifiers @ D.client_types spec
         @ List.map (fun (_, name, _) -> name) (D.records spec)
         @ List.map fst schemas)
       ~identifiers ~value_docs:(D.value_docs spec)
