@@ -14,9 +14,11 @@ import {
   isUserId,
   replyChannelsFor,
   type AccessToken,
+  type ClientTiming,
   type ConnectionIdentity,
   type IdentityUnverifiableReason,
   type KbDescription,
+  type TransportTiming,
 } from '@xynolog/core';
 import { XynologClient } from '../client';
 import type { HttpEndpoint } from '@xynolog/core';
@@ -40,9 +42,15 @@ export class IdentityUnverifiableError extends Error {
   }
 }
 
+/**
+ * What the knowledge base at `target` says it is, asked with `access` by a
+ * client of `clientTiming` over a transport of `transportTiming`.
+ */
 export async function describeConnection(
   target: HttpEndpoint,
   access: string,
+  clientTiming: ClientTiming,
+  transportTiming: TransportTiming,
   fetch?: typeof globalThis.fetch,
 ): Promise<ConnectionIdentity> {
   // The KB describes itself only to a signed-in caller, so the throwaway
@@ -55,11 +63,13 @@ export async function describeConnection(
     token$,
     channels: replyChannelsFor(['browse:kb-requested']),
     ...(fetch ? { fetch } : {}),
+    timing: transportTiming,
   });
   const client = new XynologClient(
     transport,
     new HttpContentTransport(transport),
     transport,
+    { timing: clientTiming },
   );
   try {
     let description: KbDescription;

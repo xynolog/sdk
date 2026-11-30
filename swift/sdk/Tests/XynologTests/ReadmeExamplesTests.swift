@@ -53,7 +53,7 @@ import XynologTesting
     default: throw SpecFailure.shape("Unexpected README operation \(operation)")
     }
   }
-  let client = try await XynologClient(transport: transport)
+  let client = try await XynologClient(transport: transport, timing: ClientTiming())
   defer { client.dispose() }
   let observation = Watched(false)
   let watching = Task {

@@ -87,7 +87,8 @@ private func status(_ session: XynologSession) -> String {
       let session = XynologSession(
         kb: target(),
         client: try await XynologClient(
-          transport: ProbeTransport(channels: bridgedChannels), clock: clock),
+          transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming(), clock: clock
+        ),
         kept: kept, forget: { await kept.forget() }, renew: { try await script.renew($0) },
         validate: { try await script.validate($0) }, reconnectMs: reconnectMs,
         random: RandomSource(SystemRandomNumberGenerator()),
@@ -186,7 +187,8 @@ private func status(_ session: XynologSession) -> String {
   let answered = Watched(false)
   let session = XynologSession(
     kb: target(),
-    client: try await XynologClient(transport: ProbeTransport(channels: bridgedChannels)),
+    client: try await XynologClient(
+      transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming()),
     kept: kept,
     forget: { await kept.forget() },
     renew: { _ in
@@ -199,7 +201,8 @@ private func status(_ session: XynologSession) -> String {
     validate: { _ in
       try UserResponse(
         did: UserId("did:web:test:users:alice"), email: nil, name: nil, image: nil, domain: "test")
-    }, random: RandomSource(SystemRandomNumberGenerator()))
+    }, reconnectMs: TransportTiming().reconnectMs,
+    random: RandomSource(SystemRandomNumberGenerator()))
   defer { session.dispose() }
   await session.start()
   try await session.ready()
@@ -241,7 +244,8 @@ private func status(_ session: XynologSession) -> String {
   let ended = Mutex<[SessionEndReason]>([])
   let session = XynologSession(
     kb: target(),
-    client: try await XynologClient(transport: ProbeTransport(channels: bridgedChannels)),
+    client: try await XynologClient(
+      transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming()),
     kept: kept,
     forget: { await kept.forget() },
     renew: { _ in
@@ -255,7 +259,8 @@ private func status(_ session: XynologSession) -> String {
     validate: { _ in
       try UserResponse(
         did: UserId("did:web:kb:users:alice"), email: nil, name: nil, image: nil, domain: "kb")
-    }, random: RandomSource(SystemRandomNumberGenerator()),
+    }, reconnectMs: TransportTiming().reconnectMs,
+    random: RandomSource(SystemRandomNumberGenerator()),
     onAuthFailed: { reason in ended.withLock { $0.append(reason) } })
   await session.start()
   try await session.ready()
@@ -311,12 +316,13 @@ private struct UnwritableSignIn: SignInKept {
       tokenEndpoint: "issuer"))
   let session = XynologSession(
     kb: target(),
-    client: try await XynologClient(transport: ProbeTransport(channels: bridgedChannels)),
+    client: try await XynologClient(
+      transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming()),
     kept: kept,
     forget: { try await kept.forget() },
     renew: { _ in throw SignInError(.exchange, "refused", status: 400) },
     validate: { _ in throw SpecFailure.shape("Must not validate") },
-    random: RandomSource(SystemRandomNumberGenerator()))
+    reconnectMs: TransportTiming().reconnectMs, random: RandomSource(SystemRandomNumberGenerator()))
   defer { session.dispose() }
   await session.start()
   await #expect(throws: RefusedWrite.self) { try await session.ready() }
@@ -329,13 +335,15 @@ private struct UnwritableSignIn: SignInKept {
       tokenEndpoint: "issuer"))
   let session = XynologSession(
     kb: target(),
-    client: try await XynologClient(transport: ProbeTransport(channels: bridgedChannels)),
+    client: try await XynologClient(
+      transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming()),
     kept: kept,
     forget: { await kept.forget() }, renew: { _ in "renewed" },
     validate: { _ in
       try UserResponse(
         did: UserId("did:web:kb:users:alice"), email: nil, name: nil, image: nil, domain: "kb")
-    }, random: RandomSource(SystemRandomNumberGenerator()))
+    }, reconnectMs: TransportTiming().reconnectMs,
+    random: RandomSource(SystemRandomNumberGenerator()))
   defer { session.dispose() }
   await session.start()
   try await session.ready()
@@ -355,7 +363,8 @@ private struct UnwritableSignIn: SignInKept {
   let release = Watched(false)
   let session = XynologSession(
     kb: target(),
-    client: try await XynologClient(transport: ProbeTransport(channels: bridgedChannels)),
+    client: try await XynologClient(
+      transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming()),
     kept: kept,
     forget: { await kept.forget() }, renew: { _ in "new-token" },
     validate: { token in
@@ -365,7 +374,8 @@ private struct UnwritableSignIn: SignInKept {
       }
       return try UserResponse(
         did: UserId("did:web:kb:users:alice"), email: nil, name: token, image: nil, domain: "kb")
-    }, random: RandomSource(SystemRandomNumberGenerator()))
+    }, reconnectMs: TransportTiming().reconnectMs,
+    random: RandomSource(SystemRandomNumberGenerator()))
   defer {
     session.dispose()
     release.finish(with: true)
@@ -406,7 +416,8 @@ private func errorsOf(_ session: XynologSession) -> (Watched<[String]>, Task<Voi
   let renewals = Mutex(0)
   let session = XynologSession(
     kb: target(),
-    client: try await XynologClient(transport: ProbeTransport(channels: bridgedChannels)),
+    client: try await XynologClient(
+      transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming()),
     kept: kept,
     forget: { await kept.forget() },
     renew: { _ in
@@ -426,7 +437,7 @@ private func errorsOf(_ session: XynologSession) -> (Watched<[String]>, Task<Voi
       return try UserResponse(
         did: UserId("did:web:kb:users:alice"), email: nil, name: token, image: nil, domain: "kb")
     },
-    random: RandomSource(SystemRandomNumberGenerator()))
+    reconnectMs: TransportTiming().reconnectMs, random: RandomSource(SystemRandomNumberGenerator()))
   defer { session.dispose() }
   let (said, hearing) = errorsOf(session)
   await gate.set(session)
@@ -518,7 +529,7 @@ private func renewsOverAnUnreadableSignIn(_ when: Renews) async throws {
   let session = XynologSession(
     kb: target(),
     client: try await XynologClient(
-      transport: ProbeTransport(channels: bridgedChannels), clock: clock),
+      transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming(), clock: clock),
     kept: kept, forget: { await kept.forget() },
     renew: { holding in
       renewals.withLock { $0 += 1 }
@@ -598,7 +609,7 @@ private func renewsOverAnUnreadableSignIn(_ when: Renews) async throws {
   let session = XynologSession(
     kb: target(),
     client: try await XynologClient(
-      transport: ProbeTransport(channels: bridgedChannels), clock: clock),
+      transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming(), clock: clock),
     kept: kept, forget: { await kept.forget() },
     renew: { holding in
       handed.withLock { $0.append(holding) }
@@ -664,7 +675,7 @@ private func renewsOverAnUnreadableSignIn(_ when: Renews) async throws {
     let session = XynologSession(
       kb: target(),
       client: try await XynologClient(
-        transport: ProbeTransport(channels: bridgedChannels), clock: clock),
+        transport: ProbeTransport(channels: bridgedChannels), timing: ClientTiming(), clock: clock),
       kept: kept, forget: { await kept.forget() },
       renew: { holding in
         handed.withLock { $0.append(holding) }
@@ -676,7 +687,8 @@ private func renewsOverAnUnreadableSignIn(_ when: Renews) async throws {
       },
       publish: { token in
         if token == renewed { clock.advance(by: .milliseconds(Timings.minRefreshDelayMs)) }
-      }, random: RandomSource(SystemRandomNumberGenerator()))
+      }, reconnectMs: TransportTiming().reconnectMs,
+      random: RandomSource(SystemRandomNumberGenerator()))
     defer { session.dispose() }
     await session.start()
     try await session.ready()

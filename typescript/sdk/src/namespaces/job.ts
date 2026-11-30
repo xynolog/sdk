@@ -1,5 +1,7 @@
 import type { Observable } from 'rxjs';
 import type {
+  Bus,
+  ClientTiming,
   EventBus,
   EventMap,
   Refused,
@@ -8,8 +10,6 @@ import type {
 } from '@xynolog/core';
 import type { ClaimOptions, ITransport, JobPollOptions } from '@xynolog/core';
 import {
-  Bus,
-  BUS_REQUEST_TIMEOUT_MS,
   BusRequestError,
   JOB_POLL_MS,
   JOB_POLL_TIMEOUT_MS,
@@ -20,14 +20,12 @@ import type { JobNamespace as IJobNamespace } from './types';
 type JobStatusResponse = components['schemas']['JobStatusResponse'];
 
 export class JobNamespace implements IJobNamespace {
-  private readonly wire: Bus;
-
   constructor(
     private readonly transport: ITransport,
+    private readonly wire: Bus,
     private readonly bus: EventBus,
-  ) {
-    this.wire = new Bus(transport);
-  }
+    private readonly timing: ClientTiming,
+  ) {}
 
   /**
    * Live stream of `job:queued` events. Surfaces a typed view onto the
@@ -82,7 +80,7 @@ export class JobNamespace implements IJobNamespace {
       const { response: status } = await this.wire.request(
         'job:status-requested',
         { jobId },
-        Math.min(left, BUS_REQUEST_TIMEOUT_MS),
+        Math.min(left, this.timing.busRequestTimeoutMs),
       );
       onStatus?.(status);
       if (
@@ -116,6 +114,6 @@ export class JobNamespace implements IJobNamespace {
   }
 
   claim(options: ClaimOptions): ClaimsObservable {
-    return new ClaimsObservable(this.transport, options);
+    return new ClaimsObservable(this.transport, this.wire, options);
   }
 }

@@ -181,7 +181,7 @@ def test_a_signal_never_reaches_the_wire_and_a_report_does_without_being_awaited
 
         # A report the transport could not send is the transport's to tell of: nothing is raised to nobody.
         down = Down()
-        unheard: XynologClient[Down] = XynologClient(down, InMemoryContent(), StubGateway())
+        unheard: XynologClient[Down] = XynologClient(down, InMemoryContent(), StubGateway(), timing=ClientTiming())
         unheard.browse.resource_viewed(RESOURCE)
         await turns()
         assert down.refused == ["browse:resource-viewed"]
@@ -320,7 +320,7 @@ def test_a_request_waits_as_long_as_its_client_was_told_and_a_closed_client_ends
             await soon(client.browse.kb(), within=2.0)
         assert late.value.code == "bus.timeout"
 
-        patient: Client = XynologClient(transport, InMemoryContent(), StubGateway())
+        patient: Client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
         searching = asyncio.ensure_future(
             awaited(patient.match.search(RESOURCE, AnnotationId("ann-1"), GatheredContext.model_validate(CONTEXT)))
         )

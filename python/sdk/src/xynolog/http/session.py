@@ -90,8 +90,9 @@ __all__ = [
 class _Renewing:
     """A kept sign-in's renewals at its issuer, one at a time: a renewal asked for while one is under way is that one."""
 
-    def __init__(self, kept: SignInKept, http: httpx.AsyncClient | None) -> None:
+    def __init__(self, kept: SignInKept, timing: TransportTiming, http: httpx.AsyncClient | None) -> None:
         self._kept: Final = kept
+        self._timing: Final = timing
         self._http: Final = http
         self._under_way: asyncio.Task[str | None] | None = None
         self._closing: Final = asyncio.Event()
@@ -109,7 +110,7 @@ class _Renewing:
 
     async def _once(self, holding: str | None) -> str | None:
         try:
-            return await renew_kept(self._kept, holding, http=self._http)
+            return await renew_kept(self._kept, holding, timing=self._timing, http=self._http)
         finally:
             self._under_way = None
 
@@ -127,7 +128,7 @@ class _Renewing:
             await asyncio.wait([under_way])
 
 
-def _asking(base_url: str, timing: TransportTiming | None, http: httpx.AsyncClient | None) -> Validate:
+def _asking(base_url: str, timing: TransportTiming, http: httpx.AsyncClient | None) -> Validate:
     """Ask the gateway who a token is: one request, by a caller that holds nothing else.
 
     No stream is opened for it, and nothing renews the token: a refusal is
@@ -428,8 +429,8 @@ async def session_from_kept(
     channels: Sequence[str],
     storage: SessionStorage | None = None,
     on_auth_failed: Callable[[SessionEndReason], None] | None = None,
-    client_timing: ClientTiming | None = None,
-    transport_timing: TransportTiming | None = None,
+    client_timing: ClientTiming,
+    transport_timing: TransportTiming,
     http: httpx.AsyncClient | None = None,
 ) -> AsyncGenerator[XynologSession[HttpTransport]]:
     """A session with the knowledge base `kb`, at the gateway its endpoint names, over the sign-in `kept` holds.
@@ -476,8 +477,9 @@ async def session_from_kept(
     before the session's errors end; the way out raises nothing.
 
     The session's client keeps `client_timing`, and its transport keeps
-    `transport_timing`, as does the request that asks the gateway who the
-    token is: each is the protocol's table where none is given.
+    `transport_timing`, as do the request that asks the gateway who the
+    token is, each renewal at the issuer, and the session's own backoff
+    between renewals that got no answer.
 
     With `http`, every request of the session, of the gateway and of the
     issuer, is made with that client, which its caller built and closes
@@ -511,8 +513,8 @@ async def _session_started(
     channels: Sequence[str],
     storage: SessionStorage | None,
     on_auth_failed: Callable[[SessionEndReason], None] | None,
-    client_timing: ClientTiming | None,
-    transport_timing: TransportTiming | None,
+    client_timing: ClientTiming,
+    transport_timing: TransportTiming,
     http: httpx.AsyncClient | None,
 ) -> AsyncGenerator[XynologSession[HttpTransport]]:
     """`session_from_kept`'s session as soon as it has started, before it is ready: what a registry holds, and waits on itself.
@@ -531,7 +533,7 @@ async def _session_started(
     # Read before anything is built: the client begins with what was kept for the person the sign-in names.
     named = await kept.held() if storage is not None else None
     token = Variable[str | None](None)
-    renewing = _Renewing(kept, http)
+    renewing = _Renewing(kept, transport_timing, http)
     transport = HttpTransport(
         base_url, token=token, refresher=lambda refused: session.refresh(refused), channels=channels, timing=transport_timing, http=http
     )
@@ -550,6 +552,7 @@ async def _session_started(
         client=client,
         token=token,
         kept=kept,
+        transport_timing=transport_timing,
         refresh=renewing,
         validate=asking,
         on_auth_failed=on_auth_failed,
@@ -572,14 +575,15 @@ async def _session_started(
 
 
 async def sign_in_device(
-    kb: KbTarget, kept: SignInKept, on_code: Callable[[DeviceCode], None], *, http: httpx.AsyncClient | None = None
+    kb: KbTarget, kept: SignInKept, on_code: Callable[[DeviceCode], None], *, timing: TransportTiming, http: httpx.AsyncClient | None = None
 ) -> None:
     """Sign in as a person from a process with no browser, and keep the sign-in in `kept`.
 
     The issuer the knowledge base `kb` trusts mints a code, `on_code` shows
     the person where to approve it, and the tokens come back here: no password
     passes through this process. The knowledge base and the issuer are asked
-    with `http`, when one is given (`issuer_client`). Raises `SignInError`
+    within `timing`'s request deadline, with `http`, when one is given
+    (`issuer_client`). Raises `SignInError`
     when the person is not signed in, and (`discovery`) for a knowledge base
     that is not reached over HTTP or whose host is no host's name.
     """
@@ -590,14 +594,15 @@ async def sign_in_device(
         base_url = gateway_url(endpoint)
     except ValueError as invalid:
         raise SignInError("discovery", str(invalid)) from None
-    issuer, tokens = await sign_in_with_device_grant(base_url, on_code, http=http)
+    issuer, tokens = await sign_in_with_device_grant(base_url, on_code, timing=timing, http=http)
     await kept.keep(stored_session_of(SCRIPT_CLIENT_ID, issuer, tokens))
 
 
-async def sign_out(kept: SignInKept, *, http: httpx.AsyncClient | None = None) -> None:
+async def sign_out(kept: SignInKept, *, timing: TransportTiming, http: httpx.AsyncClient | None = None) -> None:
     """End the sign-in `kept` holds: it is revoked at its issuer, when the issuer says where, and kept no more.
 
-    The issuer is told with `http`, when one is given (`issuer_client`). The
+    The issuer is told within `timing`'s request deadline, with `http`, when
+    one is given (`issuer_client`). The
     sign-in is forgotten whatever the issuer answers: a person who signs out
     is signed out here, and an issuer that could not be told forgets the token
     when it expires. Forgetting a saved sign-in that `xynolog.registry.kept_in`
@@ -608,12 +613,14 @@ async def sign_out(kept: SignInKept, *, http: httpx.AsyncClient | None = None) -
     if held is None:
         return
     try:
-        await _revoked(held.revocation_endpoint, held.client_id, held.refresh, http)
+        await _revoked(held.revocation_endpoint, held.client_id, held.refresh, timing, http)
     finally:
         await kept.forget()
 
 
-async def _revoked(revocation_endpoint: str | None, client_id: str, refresh: str, http: httpx.AsyncClient | None) -> None:
+async def _revoked(
+    revocation_endpoint: str | None, client_id: str, refresh: str, timing: TransportTiming, http: httpx.AsyncClient | None
+) -> None:
     """Tell the issuer, when it says where, to forget a refresh token.
 
     Best effort: one that could not be told forgets it when it expires.
@@ -622,7 +629,7 @@ async def _revoked(revocation_endpoint: str | None, client_id: str, refresh: str
         return
     try:
         async with issuer_client(http=http) as client:
-            await revoke_at_issuer(client, revocation_endpoint, client_id, refresh)
+            await revoke_at_issuer(client, revocation_endpoint, client_id, refresh, timing=timing)
     except SignInError:
         pass
 
@@ -644,8 +651,9 @@ class HttpSessionFactory(SessionFactory):
     sign-in, are closed in turn. It reads none of what a session says: the
     registry is the one reader of its errors, what the closing flush met among
     them. The client of each session keeps `client_timing`, and its transport
-    keeps `transport_timing`, as does the request that asks the gateway who a
-    token is: each is the protocol's table where none is given. With `http`,
+    keeps `transport_timing`, as do the request that asks the gateway who a
+    token is, each renewal and revocation at the issuer, and the session's
+    backoff between renewals that got no answer. With `http`,
     every request of each session, and each revocation, is made with that
     client, which its caller built and closes.
     """
@@ -653,8 +661,8 @@ class HttpSessionFactory(SessionFactory):
     def __init__(
         self,
         *,
-        client_timing: ClientTiming | None = None,
-        transport_timing: TransportTiming | None = None,
+        client_timing: ClientTiming,
+        transport_timing: TransportTiming,
         http: httpx.AsyncClient | None = None,
     ) -> None:
         self._client_timing: Final = client_timing
@@ -678,14 +686,24 @@ class HttpSessionFactory(SessionFactory):
 
     @override
     async def revoke(self, stored: StoredSession) -> None:
-        await _revoked(stored.revocation_endpoint, stored.client_id, stored.refresh, self._http)
+        await _revoked(stored.revocation_endpoint, stored.client_id, stored.refresh, self._transport_timing, self._http)
 
 
 # ── What a completed sign-in learns ─────────────────────────────────────
 
 
-async def describe_connection(target: HttpEndpoint, access: str, *, http: httpx.AsyncClient | None = None) -> ConnectionIdentity:
+async def describe_connection(
+    target: HttpEndpoint,
+    access: str,
+    *,
+    client_timing: ClientTiming,
+    transport_timing: TransportTiming,
+    http: httpx.AsyncClient | None = None,
+) -> ConnectionIdentity:
     """Ask the knowledge base at `target` what it is, with a token just issued, and with `http` when one is given.
+
+    It is asked by a client that keeps `client_timing`, over a transport that
+    keeps `transport_timing`.
 
     It describes itself only to a caller that is signed in, so this is asked
     after the sign-in, and never assumed from the address a person typed or
@@ -698,8 +716,10 @@ async def describe_connection(target: HttpEndpoint, access: str, *, http: httpx.
     except ValueError as invalid:
         raise IdentityUnverifiableError("unreachable", str(invalid)) from None
     # A client of this one operation: it hears its replies and nothing else.
-    transport = HttpTransport(base_url, token=Variable[str | None](access), channels=reply_channels_for(BROWSE_KB_REQUESTED), http=http)
-    asking = XynologClient(transport, transport.content, transport)
+    transport = HttpTransport(
+        base_url, token=Variable[str | None](access), channels=reply_channels_for(BROWSE_KB_REQUESTED), timing=transport_timing, http=http
+    )
+    asking = XynologClient(transport, transport.content, transport, timing=client_timing)
     try:
         async with transport, asking:
             description = await asking.browse.kb()
@@ -722,28 +742,41 @@ async def describe_connection(target: HttpEndpoint, access: str, *, http: httpx.
 # ── A registry's sign-in through the issuer ─────────────────────────────
 
 
-async def begin_sign_in(browser: XynologBrowser, options: BeginAuthorizationOptions, *, http: httpx.AsyncClient | None = None) -> str:
+async def begin_sign_in(
+    browser: XynologBrowser, options: BeginAuthorizationOptions, *, timing: TransportTiming, http: httpx.AsyncClient | None = None
+) -> str:
     """Begin a sign-in for a registry.
 
-    It finds the issuer the target trusts, with `http` when one is given,
+    It finds the issuer the target trusts, within `timing`'s request deadline
+    and with `http` when one is given,
     remembers the pending sign-in in the registry's storage, and gives the URL
     to send the person to.
     """
-    return await begin_authorization(options, browser.storage, http=http)
+    return await begin_authorization(options, browser.storage, timing=timing, http=http)
 
 
-async def complete_sign_in(browser: XynologBrowser, callback_url: str, *, http: httpx.AsyncClient | None = None) -> SignInOutcome:
+async def complete_sign_in(
+    browser: XynologBrowser,
+    callback_url: str,
+    *,
+    client_timing: ClientTiming,
+    transport_timing: TransportTiming,
+    http: httpx.AsyncClient | None = None,
+) -> SignInOutcome:
     """Finish a sign-in from the URL the issuer sent the person back to.
 
-    It exchanges the code, asks the knowledge base who it is, each with `http`
-    when one is given, and has the registry land the sign-in on the entry for
+    It exchanges the code within `transport_timing`'s request deadline, asks
+    the knowledge base who it is (`describe_connection`, with both records),
+    each with `http` when one is given, and has the registry land the sign-in on the entry for
     the knowledge base that answered (`XynologBrowser.signed_in`). Raises
     `SignInError` when the grant failed, and `IdentityUnverifiableError` when
     it succeeded and the knowledge base could not say who it is: then nothing
     is registered, and nothing is stored.
     """
-    pending, tokens = await complete_authorization(callback_url, browser.storage, http=http)
-    identity = await describe_connection(pending.target, tokens.access, http=http)
+    pending, tokens = await complete_authorization(callback_url, browser.storage, timing=transport_timing, http=http)
+    identity = await describe_connection(
+        pending.target, tokens.access, client_timing=client_timing, transport_timing=transport_timing, http=http
+    )
     return await browser.signed_in(
         SignedIn(
             endpoint=pending.target,

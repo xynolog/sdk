@@ -644,19 +644,24 @@ public func newXynologBrowser(_ config: XynologBrowserConfig) async throws -> Xy
 }
 
 public func beginSignIn(
-  _ browser: XynologBrowser, options: BeginAuthorizationOptions, httpClient: HTTPClient
+  _ browser: XynologBrowser, options: BeginAuthorizationOptions, httpClient: HTTPClient,
+  timing: TransportTiming
 ) async throws -> String {
   try await beginAuthorization(
-    options, storage: browser.storage, httpClient: httpClient, clock: browser.clock)
+    options, storage: browser.storage, httpClient: httpClient, timing: timing,
+    clock: browser.clock)
 }
 
 public func completeSignIn(
-  _ browser: XynologBrowser, callback: String, httpClient: HTTPClient
+  _ browser: XynologBrowser, callback: String, httpClient: HTTPClient,
+  clientTiming: ClientTiming, transportTiming: TransportTiming
 ) async throws -> SignInOutcome {
   let (pending, session) = try await completeAuthorization(
-    callback, storage: browser.storage, httpClient: httpClient, clock: browser.clock)
+    callback, storage: browser.storage, httpClient: httpClient, timing: transportTiming,
+    clock: browser.clock)
   let identity = try await describeConnection(
-    pending.target, access: session.access.value, httpClient: httpClient, clock: browser.clock,
+    pending.target, access: session.access.value, httpClient: httpClient,
+    clientTiming: clientTiming, transportTiming: transportTiming, clock: browser.clock,
     random: browser.random)
   return try await browser.signedIn(
     SignedIn(

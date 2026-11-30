@@ -58,7 +58,7 @@ public sealed partial class TransportTests
             Assert.Equal("renewed access", RegistryStorage.StoredSession(storage, kb.Id)?.Access);
             Assert.Equal(1, factory.Renewed);
             var reply = await opened.Client.Transport.RequestAsync(BusOperations.BrowseKbRequested.Request.Name,
-                JsonSerializer.SerializeToElement(new { }), cancellation: deadline.Token);
+                JsonSerializer.SerializeToElement(new { }), new ClientTiming().BusRequestTimeoutMs, deadline.Token);
             Assert.Equal("kb.example", reply?.GetProperty("domain").GetString());
             Assert.Single(Assert.Single(factory.Transports(kb.Id)).RequestLog);
         }
@@ -100,7 +100,7 @@ public sealed partial class TransportTests
         await OpenAsync(session.Client.Transport);
         var operation = BusOperations.BrowseKbRequested.Request.Name;
         var empty = JsonSerializer.SerializeToElement(new { });
-        Task<JsonElement?> AskAsync(int? timeoutMs = null) => session.Client.Transport.RequestAsync(operation, empty, timeoutMs, deadline.Token);
+        Task<JsonElement?> AskAsync(int? timeoutMs = null) => session.Client.Transport.RequestAsync(operation, empty, timeoutMs ?? new ClientTiming().BusRequestTimeoutMs, deadline.Token);
 
         var timeout = await Assert.ThrowsAsync<BusRequestError>(() => AskAsync(200));
         Assert.Equal(BusRequestErrorCode.Timeout, timeout.Code);

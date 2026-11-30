@@ -9,7 +9,7 @@ private func entityTypesReply(_ types: [String]) throws -> [String: JSONValue] {
 @Test func cacheFailureRetriesOnceAndNewObserverRecoversTheOriginalObserver() async throws {
   let transport = ProbeTransport(channels: bridgedChannels)
   transport.handle { _, _ in throw BusRequestError(.busClosed, "scripted failure") }
-  let client = try await XynologClient(transport: transport)
+  let client = try await XynologClient(transport: transport, timing: ClientTiming())
   defer { client.dispose() }
 
   try await withinTestDeadline {
@@ -56,7 +56,7 @@ private func entityTypesReply(_ types: [String]) throws -> [String: JSONValue] {
 @Test func vocabularyEventRefreshesOnlyItsKnownQueryAndKeepsTheOldValueVisible() async throws {
   let transport = ProbeTransport(channels: bridgedChannels)
   transport.handle { _, _ in try entityTypesReply(["Old"]) }
-  let client = try await XynologClient(transport: transport)
+  let client = try await XynologClient(transport: transport, timing: ClientTiming())
   defer { client.dispose() }
 
   try await withinTestDeadline {
@@ -111,7 +111,7 @@ private func entityTypesReply(_ types: [String]) throws -> [String: JSONValue] {
     }
     return try entityTypesReply(["Current"])
   }
-  let client = try await XynologClient(transport: transport)
+  let client = try await XynologClient(transport: transport, timing: ClientTiming())
   defer {
     release.set(true)
     client.dispose()
@@ -149,7 +149,7 @@ private func entityTypesReply(_ types: [String]) throws -> [String: JSONValue] {
 @Test func scopedEventsRefreshOnlyTheirResourceAndScopesEndWithObservation() async throws {
   let transport = ProbeTransport(channels: bridgedChannels)
   surfaceReplies(transport, cloneAnswer: nil)
-  let client = try await XynologClient(transport: transport)
+  let client = try await XynologClient(transport: transport, timing: ClientTiming())
   defer { client.dispose() }
 
   try await withinTestDeadline {
@@ -228,7 +228,7 @@ private func entityTypesReply(_ types: [String]) throws -> [String: JSONValue] {
     created: original.created, modified: "2026-11-04T00:02:00Z")
   transport.setAnnotations([original])
   transport.handle { _, _ in try annotationReply(original) }
-  let client = try await XynologClient(transport: transport)
+  let client = try await XynologClient(transport: transport, timing: ClientTiming())
   defer { client.dispose() }
 
   try await withinTestDeadline {
@@ -291,7 +291,7 @@ func annotationRemovalSurvivesAnEarlierInFlightRead(confirmedByReply: Bool) asyn
     id: id, motivation: .commenting, target: .resourceId(resource),
     created: "2026-11-04T00:00:00Z")
   transport.handle { _, _ in try annotationReply(original) }
-  let client = try await XynologClient(transport: transport)
+  let client = try await XynologClient(transport: transport, timing: ClientTiming())
   defer {
     release.set(true)
     client.dispose()
@@ -351,7 +351,10 @@ func annotationRemovalSurvivesAnEarlierInFlightRead(confirmedByReply: Bool) asyn
   let lifetime = Lifetime()
   let started = Watched(false)
   let release = Watched(false)
-  let query = Cached(lifetime: lifetime, owed: nil, clock: ContinuousClock()) {
+  let query = Cached(
+    lifetime: lifetime, owed: nil, invalidationWindowMs: ClientTiming().invalidationWindowMs,
+    clock: ContinuousClock()
+  ) {
     started.set(true)
     for await ready in release where ready { break }
     return ["old", "added"]
@@ -401,7 +404,7 @@ func annotationRemovalSurvivesAnEarlierInFlightRead(confirmedByReply: Bool) asyn
     }
     throw BusRequestError(.busPeerUnavailable, "No credentials here")
   }
-  let client = try await XynologClient(transport: transport)
+  let client = try await XynologClient(transport: transport, timing: ClientTiming())
   defer { client.dispose() }
 
   let engines = try await client.browse.engines().fresh()

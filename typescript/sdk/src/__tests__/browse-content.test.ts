@@ -17,6 +17,8 @@ import {
   EventBus,
   XynologError,
   resourceId as makeResourceId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
 } from '@xynolog/core';
 import type {
   AnchoredTextAnswer,
@@ -39,7 +41,14 @@ describe('browse content reads — pure pipe', () => {
 
   function makeBrowse(content: IContentTransport): BrowseNamespace {
     bus = new EventBus();
-    return new BrowseNamespace(inertTransport(), bus, content);
+    const transport = inertTransport();
+    return new BrowseNamespace(
+      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      content,
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
   }
 
   it('resourceContent decodes with the response charset (iso-8859-1), no Accept', async () => {

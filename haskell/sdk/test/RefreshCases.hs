@@ -30,7 +30,6 @@ import Xynolog.Internal.Persistence qualified as Persistence
 import Xynolog.Internal.Refresh qualified as Refresh
 import Xynolog.Internal.Transport qualified as Internal
 import Xynolog.SessionStorage qualified as Storage
-import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
@@ -88,7 +87,7 @@ windowCases fixtures = withCarrier $ \carrier input local -> do
           Nothing
           (payload stored {storedEventResponseResourceId = Just identity})
           (Just identity)
-      waitWindow = Time.advance time (Timing.invalidationWindowMs * 1000000)
+      waitWindow = Time.advance time ((Settings.invalidationWindowMs Settings.protocolClientTiming) * 1000000)
   bracket (Cache.newCache fetch (options time)) Cache.dispose $ \cache -> do
     Cache.fetch cache resource >>= require "first cache read did not fetch" . (== 1)
     let control = Refresh.Acts (Refresh.cacheTargets cache matches) Nothing Nothing
@@ -117,7 +116,7 @@ windowCases fixtures = withCarrier $ \carrier input local -> do
       Time.settle
       readTVarIO count >>= require "source invalidations did not coalesce" . (== 3)
       require "coalescing let a bookmark outrun an owed invalidation" =<< atomically (Refresh.owes refresher)
-      Time.advance time (Timing.invalidationWindowMs * 1000000 - 1000000)
+      Time.advance time ((Settings.invalidationWindowMs Settings.protocolClientTiming) * 1000000 - 1000000)
       readTVarIO count >>= require "owed invalidation ran before its deadline" . (== 3)
       Time.advance time 1000000
       readTVarIO count >>= require "owed invalidation did not run at its deadline" . (== 4)
@@ -175,7 +174,7 @@ writeCases fixtures = withCarrier $ \carrier input local -> do
       Transport.receive input (changed enriched {enrichedResourceEventAnnotation = Just updated})
       Time.settle
       require "enriched event did not write its value" . (== Just updated) =<< atomically (Cache.get cache identity)
-      Time.advance time (2 * Timing.invalidationWindowMs * 1000000)
+      Time.advance time (2 * (Settings.invalidationWindowMs Settings.protocolClientTiming) * 1000000)
       readTVarIO requests >>= require "a known-value write left an older invalidation owed" . (== 1)
       let gone = MarkDeleteOk (MarkDeleteOkResponse identity)
       Transport.receive input (BusFrame (Channel.channelName Channel.MarkDeleteOk) Nothing (payload gone) Nothing)
@@ -214,7 +213,7 @@ patchCases fixtures = withCarrier $ \carrier input local -> do
           Nothing
           (payload enriched {enrichedResourceEventResourceId = Just resource, enrichedResourceEventAnnotation = Just annotation})
           Nothing
-      window = Timing.invalidationWindowMs * 1000000
+      window = (Settings.invalidationWindowMs Settings.protocolClientTiming) * 1000000
   bracket (Cache.newCache fetch (options time)) Cache.dispose $ \cache -> do
     Cache.set cache resource 0
     let control =

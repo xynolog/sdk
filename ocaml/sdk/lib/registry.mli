@@ -28,6 +28,9 @@ type session_factory =
 type xynolog_browser_config = {
   storage : storage;
   clock : Clock.t;
+  transport_timing : Client_timing.transport;
+      (** Bounds each request to the issuer, and steps a kept session's renewal
+          backoff. *)
   fresh_id : unit -> string;
   factory : session_factory;
 }

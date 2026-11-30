@@ -22,10 +22,10 @@ public func codeChallenge(_ verifier: String) -> String {
 
 public func beginAuthorization(
   _ options: BeginAuthorizationOptions, storage: any SessionStorage, httpClient: HTTPClient,
-  clock: any Clock<Duration> = ContinuousClock()
+  timing: TransportTiming, clock: any Clock<Duration> = ContinuousClock()
 ) async throws -> String {
   let base = try gatewayUrl(options.target)
-  let issuer = try await discoverIssuer(base, http: httpClient, clock: clock)
+  let issuer = try await discoverIssuer(base, http: httpClient, timing: timing, clock: clock)
   guard var url = URLComponents(string: issuer.authorization), url.scheme != nil,
     URLComponents(string: options.redirectUri)?.scheme != nil
   else { throw SignInError(.discovery, "Sign-in needs valid authorization and redirect addresses") }
@@ -55,7 +55,7 @@ public func beginAuthorization(
 
 public func completeAuthorization(
   _ callback: String, storage: any SessionStorage, httpClient: HTTPClient,
-  clock: any Clock<Duration> = ContinuousClock()
+  timing: TransportTiming, clock: any Clock<Duration> = ContinuousClock()
 ) async throws -> (pending: PendingAuthorization, session: StoredSession) {
   let taken = Mutex<String?>(nil)
   try storage.update(pendingAuthorizationKey) { text in
@@ -81,7 +81,7 @@ public func completeAuthorization(
     throw SignInError(.exchange, "The sign-in response carries no authorization code")
   }
   let answer = try await issuerAnswer(
-    record.issuer.token, http: httpClient, clock: clock,
+    record.issuer.token, http: httpClient, timing: timing, clock: clock,
     form: [
       ("grant_type", "authorization_code"), ("code", code), ("redirect_uri", record.redirectUri),
       ("client_id", browserClientId), ("code_verifier", record.verifier),
@@ -105,8 +105,8 @@ public struct IdentityUnverifiableError: Error, Sendable, CustomStringConvertibl
 }
 
 public func describeConnection(
-  _ target: HttpEndpoint, access: String, httpClient: HTTPClient,
-  timing: TransportTiming = TransportTiming(), clock: any Clock<Duration> = ContinuousClock(),
+  _ target: HttpEndpoint, access: String, httpClient: HTTPClient, clientTiming: ClientTiming,
+  transportTiming: TransportTiming, clock: any Clock<Duration> = ContinuousClock(),
   random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator()
 ) async throws -> ConnectionIdentity {
   let description: KbDescription
@@ -115,11 +115,12 @@ public func describeConnection(
     let operation = Operations.browseKbRequested
     let transport = HttpTransport(
       baseUrl: base, httpClient: httpClient, token: access,
-      channels: [operation.result.name, operation.failure.name], timing: timing, clock: clock,
-      random: random)
+      channels: [operation.result.name, operation.failure.name], timing: transportTiming,
+      clock: clock, random: random)
     defer { transport.dispose() }
-    description = try await Bus(transport, clock: clock).request(operation, BrowseKbRequest())
-      .response
+    description = try await Bus(transport, timing: clientTiming, clock: clock).request(
+      operation, BrowseKbRequest()
+    ).response
   } catch let refusal as BusRequestError where refusal.reason == .busRejected {
     throw IdentityUnverifiableError(reason: .notReported, description: refusal.description)
   } catch is CancellationError {

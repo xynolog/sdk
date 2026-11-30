@@ -3,7 +3,7 @@ package xynolog.http
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withTimeoutOrNull
-import xynolog.Timings
+import xynolog.TransportTiming
 import xynolog.discovery.DiscoveryTransport
 import xynolog.discovery.parseDiscoveryDocument
 import xynolog.discovery.readOf
@@ -57,18 +57,14 @@ private class HttpDiscovery(
 /** The discovery reader's own HTTP client: the JDK's, with its default proxy selector and trust store, following a redirect. */
 private fun redirecting(): HttpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).followRedirects(HttpClient.Redirect.NORMAL).build()
 
-/** `httpDiscovery`, each read within `deadlineMs`. */
-internal fun httpDiscovery(url: String, deadlineMs: Long, context: CoroutineContext = Dispatchers.Default): DiscoveryTransport =
-    HttpDiscovery(url, deadlineMs, redirecting(), context)
-
 /**
  * A transport that reads the discovery document at `url` with `http`, each
- * read within the timing table's request deadline. Its own client keeps the
+ * read within `timing`'s request deadline. Its own client keeps the
  * JDK's default proxy selector and trust store, reads no environment
  * variable, and follows a redirect; a caller's client follows its own
  * redirect policy, and trusts what it trusts. A read waits on its caller's
  * context, and a Java read on `context`.
  */
 @JvmOverloads
-public fun httpDiscovery(url: String, http: HttpClient = redirecting(), context: CoroutineContext = Dispatchers.Default): DiscoveryTransport =
-    HttpDiscovery(url, Timings.HTTP_REQUEST_TIMEOUT_MS, http, context)
+public fun httpDiscovery(url: String, timing: TransportTiming, http: HttpClient = redirecting(), context: CoroutineContext = Dispatchers.Default): DiscoveryTransport =
+    HttpDiscovery(url, timing.httpRequestTimeoutMs, http, context)

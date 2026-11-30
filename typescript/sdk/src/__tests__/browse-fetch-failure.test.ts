@@ -25,7 +25,12 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { EventBus, resourceId as makeResourceId } from '@xynolog/core';
+import {
+  EventBus,
+  resourceId as makeResourceId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
+} from '@xynolog/core';
 import type { EventMap } from '@xynolog/core';
 import type { ResourceId } from '@xynolog/core';
 import { BrowseNamespace } from '../namespaces/browse';
@@ -87,7 +92,13 @@ describe('browse read — await semantics on fetch failure', () => {
     const fake = makeFakeTransport();
     setOnEmit = fake.setOnEmit;
     push = fake.push;
-    browse = new BrowseNamespace(fake.transport, bus, contentTransportSpies());
+    browse = new BrowseNamespace(
+      fake.transport,
+      new Bus(fake.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      contentTransportSpies(),
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
 
     // Every events request gets an immediate failure response on the
     // matching correlationId. Bus.request subscribes to the failure stream

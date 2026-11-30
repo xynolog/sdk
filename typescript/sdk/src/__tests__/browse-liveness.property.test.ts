@@ -45,6 +45,8 @@ import {
   BRIDGED_CHANNELS,
   EventBus,
   resourceId as makeResourceId,
+  Bus,
+  DEFAULT_CLIENT_TIMING,
 } from '@xynolog/core';
 import {
   FaultyTransport,
@@ -170,9 +172,18 @@ describe('liveness axioms over the real BrowseNamespace composition', () => {
         const bus = new EventBus();
         const browse = new BrowseNamespace(
           transport,
+          new Bus(transport, {
+            ...DEFAULT_CLIENT_TIMING,
+            busRequestTimeoutMs: TIMEOUT_MS,
+          }),
           bus,
           contentTransportSpies(),
-          { timing: { busRequestTimeoutMs: TIMEOUT_MS } },
+          {
+            timing: {
+              ...DEFAULT_CLIENT_TIMING,
+              busRequestTimeoutMs: TIMEOUT_MS,
+            },
+          },
         );
 
         const outputs = rids.flatMap((rid) => loaderOutputs(browse, rid));
@@ -233,9 +244,18 @@ describe('liveness axioms over the real BrowseNamespace composition', () => {
         const bus = new EventBus();
         const browse = new BrowseNamespace(
           transport,
+          new Bus(transport, {
+            ...DEFAULT_CLIENT_TIMING,
+            busRequestTimeoutMs: TIMEOUT_MS,
+          }),
           bus,
           contentTransportSpies(),
-          { timing: { busRequestTimeoutMs: TIMEOUT_MS } },
+          {
+            timing: {
+              ...DEFAULT_CLIENT_TIMING,
+              busRequestTimeoutMs: TIMEOUT_MS,
+            },
+          },
         );
 
         const outputs = rids.flatMap((rid) => loaderOutputs(browse, rid));
@@ -276,9 +296,13 @@ describe('liveness axioms over the real BrowseNamespace composition', () => {
     const bus = new EventBus();
     const browse = new BrowseNamespace(
       transport,
+      new Bus(transport, {
+        ...DEFAULT_CLIENT_TIMING,
+        busRequestTimeoutMs: TIMEOUT_MS,
+      }),
       bus,
       contentTransportSpies(),
-      { timing: { busRequestTimeoutMs: TIMEOUT_MS } },
+      { timing: { ...DEFAULT_CLIENT_TIMING, busRequestTimeoutMs: TIMEOUT_MS } },
     );
 
     try {

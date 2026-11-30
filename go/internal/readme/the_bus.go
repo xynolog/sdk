@@ -17,9 +17,9 @@ func Read(ctx context.Context, origin, token string, resource api.ResourceId) er
 		BaseURL: origin, Token: xynolog.NewVariable(token), Channels: bus.BridgedChannels, HTTP: http.DefaultClient, Timing: xynolog.DefaultTransportTiming(),
 	})
 	defer transport.Close()
-	wire := xynolog.NewWire(transport)
+	wire := xynolog.NewWire(transport, xynolog.DefaultClientTiming())
 
-	reply, err := xynolog.Request(ctx, wire, bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource}, xynolog.DefaultClientTiming().BusRequestTimeout)
+	reply, err := xynolog.Request(ctx, wire, bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource})
 	var refused *xynolog.BusRequestError
 	if errors.As(err, &refused) {
 		fmt.Println(refused.Code) // "bus.not-found", "bus.timeout", …: a closed vocabulary

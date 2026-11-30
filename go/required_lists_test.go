@@ -54,7 +54,7 @@ func TestARequiredListLeftNilIsEmittedAsTheEmptyList(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	w := xynolog.NewWire(xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: []bus.Channel{bus.BindInitiate.Channel()}}))
+	w := xynolog.NewWire(xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: []bus.Channel{bus.BindInitiate.Channel()}}), xynolog.DefaultClientTiming())
 	read, err := xynolog.Frames(ctx, w, bus.BindInitiate)
 	if err != nil {
 		t.Fatal(err)

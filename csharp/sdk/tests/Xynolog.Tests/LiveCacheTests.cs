@@ -33,7 +33,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var row = SurfaceMethod(space, method);
@@ -249,7 +249,7 @@ public sealed partial class TransportTests
             else Reply(server, sent, BusOperations.BrowseResourceRequested.Result.Name, new { response = new { resource = Described(id, "fresh"), lastSequence = 1 } });
         };
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http, clock, persistence: new CachePersistence(storage, "kb-1", KeptPersonKey));
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock, persistence: new CachePersistence(storage, "kb-1", KeptPersonKey));
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var resource = ResourceId.Parse("res-1");
@@ -543,7 +543,7 @@ public sealed partial class TransportTests
             var answer = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
             loads.Writer.TryWrite(answer);
             return answer.Task.WaitAsync(cancellation);
-        });
+        }, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var key = cache.Observe("key");
         Assert.Same(key, cache.Observe("key"));
@@ -591,7 +591,7 @@ public sealed partial class TransportTests
             var answer = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
             loads.Writer.TryWrite(answer);
             return answer.Task.WaitAsync(cancellation);
-        });
+        }, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var key = cache.Observe("key");
         var orphaned = key.FreshAsync(deadline.Token);

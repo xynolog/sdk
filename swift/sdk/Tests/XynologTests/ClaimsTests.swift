@@ -59,7 +59,7 @@ private final class Answers: Sendable {
     if answers.next() == 1 { throw nonePending() }
     return try jobClaimedFixture("job-8")
   }
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   let claims = client.job.claim(ClaimOptions(accepts: try accepted()))
   let reading = Task {
@@ -78,7 +78,7 @@ private final class Answers: Sendable {
 @Test func aHeldJobsHealthIsWhatItsEngineSaysToAWorkersHealthEndpoint() async throws {
   let probe = ProbeTransport(channels: jobClaimChannels)
   probe.handle { _, _ in try jobClaimedFixture("job-8") }
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   let claims = client.job.claim(ClaimOptions(accepts: try accepted()))
   let reading = Task {
@@ -134,7 +134,7 @@ private final class Answers: Sendable {
     }
     throw nonePending()
   }
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   let claims = client.job.claim(ClaimOptions(accepts: try accepted()))
   let reading = Task {
@@ -158,7 +158,7 @@ private final class Answers: Sendable {
     if answers.next() == 1 { return try jobClaimedFixture("job-1") }
     throw nonePending()
   }
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   let claims = client.job.claim(ClaimOptions(accepts: try accepted()))
   var jobs = claims.makeAsyncIterator()
@@ -215,7 +215,7 @@ private func everyRefusal(_ refusals: Events<ClaimRefusal>) async throws -> [Str
 
 @Test func claimsNobodyListenedToKeepTheLatestRefusalsForTheirFirstListener() async throws {
   let probe = ProbeTransport(channels: jobClaimChannels)
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   let beyond = 5
   let refused = Timings.errorsKeptForFirstReaderCount + beyond
@@ -228,7 +228,7 @@ private func everyRefusal(_ refusals: Events<ClaimRefusal>) async throws -> [Str
 
 @Test func aFirstListenerWhoComesAfterTheClaimsHaveStoppedHearsNothing() async throws {
   let probe = ProbeTransport(channels: jobClaimChannels)
-  let client = try await XynologClient(transport: probe)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   let claims = try await claimsRefused(1, over: probe, client: client)
   await claims.stop()
@@ -281,7 +281,7 @@ private func everyStall(_ stalls: Events<HeldJobStall>) async throws -> [String]
 @Test func claimsNobodyListenedToKeepTheLatestStallsForTheirFirstListener() async throws {
   let clock = TestClock()
   let probe = ProbeTransport(channels: jobClaimChannels)
-  let client = try await XynologClient(transport: probe, clock: clock)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   defer { client.dispose() }
   let claims = try claimsOfJobs(over: probe, client: client)
   var jobs = claims.makeAsyncIterator()
@@ -303,7 +303,7 @@ private func everyStall(_ stalls: Events<HeldJobStall>) async throws -> [String]
 @Test func aFirstListenerWhoComesAfterTheClaimsHaveStoppedHearsOfNoStall() async throws {
   let clock = TestClock()
   let probe = ProbeTransport(channels: jobClaimChannels)
-  let client = try await XynologClient(transport: probe, clock: clock)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   defer { client.dispose() }
   let claims = try claimsOfJobs(over: probe, client: client)
   var jobs = claims.makeAsyncIterator()

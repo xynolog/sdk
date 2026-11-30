@@ -40,11 +40,12 @@ public struct TestSession: Sendable {
 
 public func createTestSession(_ options: TestSessionOptions) async throws -> TestSession {
   let client = try await XynologClient(
-    transport: options.transport, clock: options.transport.clock)
+    transport: options.transport, timing: ClientTiming(), clock: options.transport.clock)
   let kept = options.kept
   let session = XynologSession(
     kb: options.kb, client: client, kept: kept, forget: { try await kept.forget() },
-    renew: options.renew, validate: options.validate, random: options.random,
+    renew: options.renew, validate: options.validate,
+    reconnectMs: TransportTiming().reconnectMs, random: options.random,
     onAuthFailed: options.onAuthFailed)
   await session.start()
   return TestSession(

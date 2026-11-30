@@ -59,7 +59,7 @@ use xynolog::storage::{
 };
 use xynolog::testing::as_id;
 use xynolog::testing::examples::{assert_blocks_are_examples, assert_readme_shows};
-use xynolog::timing::{DEVICE_SLOW_DOWN, HTTP_REQUEST_TIMEOUT, REFRESH_RETRY, SAVE_DEBOUNCE};
+use xynolog::timing::{DEVICE_SLOW_DOWN, REFRESH_RETRY, SAVE_DEBOUNCE};
 use xynolog::transport::{BoxFuture, Events, Lagged};
 use xynolog::types::CacheState;
 use xynolog::types::{
@@ -656,7 +656,7 @@ fn the_challenge_is_the_one_rfc_7636_gives_for_its_verifier() {
 #[tokio::test]
 async fn the_knowledge_base_names_its_issuer_and_the_issuer_names_its_endpoints() {
     let world = World::start().await;
-    let issuer = discover_issuer(&world.target(), &world.http)
+    let issuer = discover_issuer(&world.target(), &world.http, &TransportTiming::default())
         .await
         .expect("an issuer");
 
@@ -675,7 +675,7 @@ async fn a_knowledge_base_that_trusts_no_issuer_is_named_as_one() {
     let world = World::start().await;
     for trusts in [None, Some(Vec::new())] {
         *world.staged.trusts.lock().unwrap() = trusts;
-        let refused = discover_issuer(&world.target(), &world.http)
+        let refused = discover_issuer(&world.target(), &world.http, &TransportTiming::default())
             .await
             .expect_err("there is no issuer");
         assert_eq!(refused.code, SignInErrorCode::NoIssuer);
@@ -687,7 +687,7 @@ async fn an_issuer_that_describes_another_issuer_is_refused() {
     let world = World::start().await;
     *world.staged.names_itself.lock().unwrap() = Some("https://elsewhere.test".to_owned());
 
-    let refused = discover_issuer(&world.target(), &world.http)
+    let refused = discover_issuer(&world.target(), &world.http, &TransportTiming::default())
         .await
         .expect_err("the document is another issuer's");
 
@@ -702,7 +702,7 @@ async fn a_knowledge_base_that_cannot_be_reached_is_a_failure_to_discover_not_a_
         port: 9,
         ..world.target()
     };
-    let refused = discover_issuer(&nowhere, &world.http)
+    let refused = discover_issuer(&nowhere, &world.http, &TransportTiming::default())
         .await
         .expect_err("nothing is there");
     assert_eq!(code(&refused), (SignInErrorCode::Discovery, None));
@@ -724,6 +724,7 @@ async fn beginning_a_sign_in_remembers_it_and_builds_the_url_around_what_it_reme
         },
         &storage,
         &world.http,
+        &TransportTiming::default(),
     )
     .await
     .expect("a URL");
@@ -762,9 +763,14 @@ async fn beginning_a_sign_in_remembers_it_and_builds_the_url_around_what_it_reme
 }
 
 async fn begun(world: &World, storage: &dyn SessionStorage) -> PendingAuthorization {
-    begin_authorization(world.begin(), storage, &world.http)
-        .await
-        .expect("a URL");
+    begin_authorization(
+        world.begin(),
+        storage,
+        &world.http,
+        &TransportTiming::default(),
+    )
+    .await
+    .expect("a URL");
     pending(storage).expect("a pending sign-in")
 }
 
@@ -779,9 +785,14 @@ async fn completing_a_sign_in_exchanges_the_code_with_its_verifier_once() {
         record.state
     );
 
-    let (completed, tokens) = complete_authorization(&callback, &storage, &world.http)
-        .await
-        .expect("tokens");
+    let (completed, tokens) = complete_authorization(
+        &callback,
+        &storage,
+        &world.http,
+        &TransportTiming::default(),
+    )
+    .await
+    .expect("tokens");
 
     assert_eq!(completed, record);
     assert_eq!(
@@ -803,10 +814,15 @@ async fn completing_a_sign_in_exchanges_the_code_with_its_verifier_once() {
     );
     // The pending record is gone: the same callback again completes nothing.
     assert_eq!(storage.get(PENDING_AUTHORIZATION_KEY), None);
-    let replayed = complete_authorization(&callback, &storage, &world.http)
-        .await
-        .map_err(sign_in_error)
-        .expect_err("nothing is pending");
+    let replayed = complete_authorization(
+        &callback,
+        &storage,
+        &world.http,
+        &TransportTiming::default(),
+    )
+    .await
+    .map_err(sign_in_error)
+    .expect_err("nothing is pending");
     assert_eq!(replayed.code, SignInErrorCode::NoPending);
     assert_eq!(world.token_forms().len(), 1);
 }
@@ -832,6 +848,7 @@ async fn a_response_that_is_not_the_pending_sign_ins_is_refused_and_nothing_is_e
             &format!("http://127.0.0.1:9/callback?{response}"),
             &storage,
             &world.http,
+            &TransportTiming::default(),
         )
         .await
         .map_err(sign_in_error)
@@ -847,6 +864,7 @@ async fn a_response_that_is_not_the_pending_sign_ins_is_refused_and_nothing_is_e
         &format!("http://127.0.0.1:9/callback?state={}", record.state),
         &storage,
         &world.http,
+        &TransportTiming::default(),
     )
     .await
     .map_err(sign_in_error)
@@ -865,6 +883,7 @@ async fn tokens_with_no_refresh_token_are_refused() {
         &format!("http://127.0.0.1:9/callback?state={}&code=c", record.state),
         &storage,
         &world.http,
+        &TransportTiming::default(),
     )
     .await
     .map_err(sign_in_error)
@@ -882,12 +901,24 @@ async fn a_renewal_takes_a_rotated_refresh_token_and_keeps_the_one_held_otherwis
     let endpoint = format!("{}/token", world.issuer());
     world.answers([granted("a2", None), granted("a3", Some("r3"))]);
 
-    let kept = refresh_at_issuer(&world.http, &endpoint, "xynolog-browser", "r1")
-        .await
-        .expect("tokens");
-    let rotated = refresh_at_issuer(&world.http, &endpoint, "xynolog-browser", "r1")
-        .await
-        .expect("tokens");
+    let kept = refresh_at_issuer(
+        &world.http,
+        &TransportTiming::default(),
+        &endpoint,
+        "xynolog-browser",
+        "r1",
+    )
+    .await
+    .expect("tokens");
+    let rotated = refresh_at_issuer(
+        &world.http,
+        &TransportTiming::default(),
+        &endpoint,
+        "xynolog-browser",
+        "r1",
+    )
+    .await
+    .expect("tokens");
 
     assert_eq!((kept.access.as_str(), kept.refresh.as_str()), ("a2", "r1"));
     assert_eq!(
@@ -917,6 +948,7 @@ async fn a_refused_renewal_says_what_the_issuer_said_and_the_status_it_answered(
 
     let refused = refresh_at_issuer(
         &world.http,
+        &TransportTiming::default(),
         &format!("{}/token", world.issuer()),
         "xynolog-browser",
         "r1",
@@ -945,7 +977,14 @@ async fn revoking_tells_the_issuer_as_the_client_the_token_was_issued_to() {
     let endpoint = format!("{}/revoke", world.issuer());
 
     assert_eq!(
-        revoke_at_issuer(&world.http, &endpoint, "xynolog-cli", "r1").await,
+        revoke_at_issuer(
+            &world.http,
+            &TransportTiming::default(),
+            &endpoint,
+            "xynolog-cli",
+            "r1"
+        )
+        .await,
         Ok(())
     );
     assert_eq!(
@@ -961,9 +1000,15 @@ async fn revoking_tells_the_issuer_as_the_client_the_token_was_issued_to() {
     );
 
     *world.staged.revoke_status.lock().unwrap() = 503;
-    let refused = revoke_at_issuer(&world.http, &endpoint, "xynolog-cli", "r1")
-        .await
-        .expect_err("the issuer refused");
+    let refused = revoke_at_issuer(
+        &world.http,
+        &TransportTiming::default(),
+        &endpoint,
+        "xynolog-cli",
+        "r1",
+    )
+    .await
+    .expect_err("the issuer refused");
     assert_eq!(code(&refused), (SignInErrorCode::Exchange, Some(503)));
 }
 
@@ -985,6 +1030,7 @@ async fn the_device_grant_shows_the_code_and_asks_until_the_person_approves() {
         &world.target(),
         move |code| *showing.lock().unwrap() = Some(code),
         &world.http,
+        &TransportTiming::default(),
     )
     .await
     .expect("tokens");
@@ -1043,30 +1089,50 @@ async fn the_device_grant_ends_when_the_person_refuses_or_the_code_runs_out() {
     let no_code = |_: DeviceCode| {};
 
     world.answers([(400, json!({ "error": "access_denied" }))]);
-    let denied = sign_in_with_device_grant(&world.target(), no_code, &world.http)
-        .await
-        .expect_err("the person refused");
+    let denied = sign_in_with_device_grant(
+        &world.target(),
+        no_code,
+        &world.http,
+        &TransportTiming::default(),
+    )
+    .await
+    .expect_err("the person refused");
     assert_eq!(denied.code, SignInErrorCode::Denied);
 
     world.answers([(400, json!({ "error": "expired_token" }))]);
-    let expired = sign_in_with_device_grant(&world.target(), no_code, &world.http)
-        .await
-        .expect_err("the code ran out");
+    let expired = sign_in_with_device_grant(
+        &world.target(),
+        no_code,
+        &world.http,
+        &TransportTiming::default(),
+    )
+    .await
+    .expect_err("the code ran out");
     assert_eq!(expired.code, SignInErrorCode::Expired);
 
     // The issuer never says so, and the code's own lifetime ends it.
     world.staged.device_answer.lock().unwrap().1["expires_in"] = json!(12);
     world.answers((0..10).map(|_| (400, json!({ "error": "authorization_pending" }))));
-    let outlived = sign_in_with_device_grant(&world.target(), no_code, &world.http)
-        .await
-        .expect_err("the code ran out");
+    let outlived = sign_in_with_device_grant(
+        &world.target(),
+        no_code,
+        &world.http,
+        &TransportTiming::default(),
+    )
+    .await
+    .expect_err("the code ran out");
     assert_eq!(outlived.code, SignInErrorCode::Expired);
 
     world.staged.token_answers.lock().unwrap().clear();
     world.answers([(400, json!({ "error": "invalid_client" }))]);
-    let refused = sign_in_with_device_grant(&world.target(), no_code, &world.http)
-        .await
-        .expect_err("the issuer refused");
+    let refused = sign_in_with_device_grant(
+        &world.target(),
+        no_code,
+        &world.http,
+        &TransportTiming::default(),
+    )
+    .await
+    .expect_err("the issuer refused");
     assert_eq!(code(&refused), (SignInErrorCode::Exchange, Some(400)));
 }
 
@@ -1075,9 +1141,14 @@ async fn an_issuer_with_no_device_endpoint_is_refused_naming_the_client() {
     let world = World::start().await;
     *world.staged.offers_device.lock().unwrap() = false;
 
-    let refused = sign_in_with_device_grant(&world.target(), |_| {}, &world.http)
-        .await
-        .expect_err("there is no device endpoint");
+    let refused = sign_in_with_device_grant(
+        &world.target(),
+        |_| {},
+        &world.http,
+        &TransportTiming::default(),
+    )
+    .await
+    .expect_err("there is no device endpoint");
 
     assert_eq!(refused.code, SignInErrorCode::Discovery);
     assert!(refused.message.contains("xynolog-cli"), "{refused}");
@@ -1106,6 +1177,7 @@ async fn a_device_authorization_answer_with_no_lifetime_is_refused() {
         &world.target(),
         move |_| *showing.lock().unwrap() += 1,
         &world.http,
+        &TransportTiming::default(),
     )
     .await
     .expect_err("the answer has no lifetime");
@@ -1132,6 +1204,7 @@ async fn a_device_authorization_answer_whose_lifetime_is_no_whole_number_of_seco
         &world.target(),
         move |_| *showing.lock().unwrap() += 1,
         &world.http,
+        &TransportTiming::default(),
     )
     .await
     .expect_err("the answer states no lifetime");
@@ -1800,9 +1873,15 @@ async fn a_script_renews_a_sign_in_it_keeps_at_the_issuer_the_sign_in_names() {
     world.answers([granted(&second, Some("r2"))]);
     let kept = kept_holding(&world, &first).await;
 
-    let renewed = renew_kept(kept.as_ref(), Some(first.as_str()), &world.http, None)
-        .await
-        .expect("renewed");
+    let renewed = renew_kept(
+        kept.as_ref(),
+        Some(first.as_str()),
+        &world.http,
+        &TransportTiming::default(),
+        None,
+    )
+    .await
+    .expect("renewed");
 
     assert_eq!(renewed, Some(second.clone()));
     let forms = world.token_forms();
@@ -1817,9 +1896,15 @@ async fn a_script_renews_a_sign_in_it_keeps_at_the_issuer_the_sign_in_names() {
 
     let nothing = MemorySignIn::new();
     assert_eq!(
-        renew_kept(&nothing, None, &world.http, None)
-            .await
-            .expect("nothing to renew"),
+        renew_kept(
+            &nothing,
+            None,
+            &world.http,
+            &TransportTiming::default(),
+            None
+        )
+        .await
+        .expect("nothing to renew"),
         None
     );
     assert_eq!(world.token_forms().len(), 1);
@@ -2195,9 +2280,15 @@ async fn a_script_signs_in_by_the_device_grant_and_keeps_the_sign_in() {
     let access = jwt(3600, 1);
     world.answers([granted(&access, Some("a-refresh-token"))]);
 
-    sign_in_device(&world.kb("a-script"), kept.as_ref(), |_| {}, &world.http)
-        .await
-        .expect("signed in");
+    sign_in_device(
+        &world.kb("a-script"),
+        kept.as_ref(),
+        |_| {},
+        &world.http,
+        &TransportTiming::default(),
+    )
+    .await
+    .expect("signed in");
 
     assert_eq!(
         held_by(kept.as_ref()).await,
@@ -2231,6 +2322,7 @@ async fn a_script_signs_in_by_the_device_grant_and_keeps_the_sign_in() {
         kept.as_ref(),
         |_| {},
         &world.http,
+        &TransportTiming::default(),
     )
     .await;
     assert_eq!(
@@ -2263,6 +2355,7 @@ async fn a_device_sign_in_kept_in_the_launchers_file_is_the_launchers() {
             .as_ref(),
         |_| {},
         &world.http,
+        &TransportTiming::default(),
     )
     .await
     .expect("signed in");
@@ -2294,7 +2387,7 @@ async fn a_script_signs_out_by_revoking_at_the_issuer_and_forgetting_the_sign_in
     let world = World::start().await;
     let kept = kept_holding(&world, &jwt(3600, 1)).await;
 
-    sign_out(kept.as_ref(), &world.http)
+    sign_out(kept.as_ref(), &world.http, &TransportTiming::default())
         .await
         .expect("signed out");
 
@@ -2313,7 +2406,7 @@ async fn a_script_is_signed_out_whatever_its_issuer_answers() {
     *world.staged.revoke_status.lock().unwrap() = 503;
     let refusing = kept_holding(&world, &jwt(3600, 1)).await;
 
-    sign_out(refusing.as_ref(), &world.http)
+    sign_out(refusing.as_ref(), &world.http, &TransportTiming::default())
         .await
         .expect("signed out");
 
@@ -2328,7 +2421,7 @@ async fn a_script_is_signed_out_whatever_its_issuer_answers() {
         })
         .await
         .expect("kept");
-    sign_out(unnamed.as_ref(), &world.http)
+    sign_out(unnamed.as_ref(), &world.http, &TransportTiming::default())
         .await
         .expect("signed out");
     assert_eq!(world.staged.revoke_forms.lock().unwrap().len(), 1);
@@ -2340,9 +2433,13 @@ async fn a_script_is_signed_out_whatever_its_issuer_answers() {
 async fn a_script_with_nothing_kept_signs_out_of_nothing() {
     let world = World::start().await;
 
-    sign_out(&MemorySignIn::new(), &world.http)
-        .await
-        .expect("signed out");
+    sign_out(
+        &MemorySignIn::new(),
+        &world.http,
+        &TransportTiming::default(),
+    )
+    .await
+    .expect("signed out");
 
     assert!(world.staged.revoke_forms.lock().unwrap().is_empty());
 }
@@ -2354,9 +2451,13 @@ async fn a_script_signing_out_of_a_registrys_sign_in_deletes_what_was_kept_for_i
     let world = World::start().await;
     let storage = kept_and_signed_in(&world, Some(ALICE));
 
-    sign_out(kept_in(storage.clone(), "a-script").as_ref(), &world.http)
-        .await
-        .expect("signed out");
+    sign_out(
+        kept_in(storage.clone(), "a-script").as_ref(),
+        &world.http,
+        &TransportTiming::default(),
+    )
+    .await
+    .expect("signed out");
 
     assert_eq!(stored_session(storage.as_ref(), "a-script"), None);
     let left: Vec<String> = kept_for("a-script", ALICE)
@@ -2531,7 +2632,7 @@ async fn sent_back(
     browser: &XynologBrowser,
     options: BeginAuthorizationOptions,
 ) -> String {
-    let url = begin_sign_in(browser, options, &world.http)
+    let url = begin_sign_in(browser, options, &world.http, &TransportTiming::default())
         .await
         .expect("a URL");
     format!(
@@ -2558,9 +2659,16 @@ async fn a_registrys_sign_in_registers_the_knowledge_base_under_what_it_says_it_
         },
     )
     .await;
-    let outcome = complete_sign_in(&browser, &callback, &world.http, None)
-        .await
-        .expect("the sign-in completes");
+    let outcome = complete_sign_in(
+        &browser,
+        &callback,
+        &world.http,
+        ClientTiming::default(),
+        &TransportTiming::default(),
+        None,
+    )
+    .await
+    .expect("the sign-in completes");
 
     assert_eq!(outcome.kb.did, DID_A);
     assert_eq!(outcome.kb.label, "KB A");
@@ -2607,9 +2715,16 @@ async fn a_knowledge_base_that_cannot_say_who_it_is_is_not_registered() {
     *world.staged.describes.lock().unwrap() = Describes::Refusing;
     world.answers([granted(&jwt(3600, 1), Some("r"))]);
     let callback = sent_back(&world, &browser, world.begin()).await;
-    let refused = complete_sign_in(&browser, &callback, &world.http, None)
-        .await
-        .expect_err("it cannot say who it is");
+    let refused = complete_sign_in(
+        &browser,
+        &callback,
+        &world.http,
+        ClientTiming::default(),
+        &TransportTiming::default(),
+        None,
+    )
+    .await
+    .expect_err("it cannot say who it is");
     let unverifiable = refused
         .downcast_ref::<IdentityUnverifiable>()
         .expect("an identity failure");
@@ -2625,9 +2740,16 @@ async fn a_knowledge_base_that_cannot_say_who_it_is_is_not_registered() {
         .push(unwelcome.clone());
     world.answers([granted(&unwelcome, Some("r"))]);
     let callback = sent_back(&world, &browser, world.begin()).await;
-    let unreached = complete_sign_in(&browser, &callback, &world.http, None)
-        .await
-        .expect_err("it was not reached");
+    let unreached = complete_sign_in(
+        &browser,
+        &callback,
+        &world.http,
+        ClientTiming::default(),
+        &TransportTiming::default(),
+        None,
+    )
+    .await
+    .expect_err("it was not reached");
     let unverifiable = unreached
         .downcast_ref::<IdentityUnverifiable>()
         .expect("an identity failure");
@@ -2648,6 +2770,8 @@ async fn a_callback_that_is_not_the_pending_sign_ins_registers_nothing() {
         &browser,
         "http://127.0.0.1:9/callback?state=another&code=the-code",
         &world.http,
+        ClientTiming::default(),
+        &TransportTiming::default(),
         None,
     )
     .await
@@ -2668,9 +2792,16 @@ async fn a_callback_that_is_not_the_pending_sign_ins_registers_nothing() {
 async fn asked_with_a_token_the_knowledge_base_says_who_it_is() {
     let world = World::start().await;
 
-    let identity = describe_connection(&world.target(), &jwt(3600, 1), &world.http, None)
-        .await
-        .expect("it says who it is");
+    let identity = describe_connection(
+        &world.target(),
+        &jwt(3600, 1),
+        &world.http,
+        ClientTiming::default(),
+        &TransportTiming::default(),
+        None,
+    )
+    .await
+    .expect("it says who it is");
 
     assert_eq!(identity.did, DID_A);
     assert_eq!(identity.description.name, "KB A");
@@ -2781,6 +2912,7 @@ async fn a_document_that_has_not_changed_is_not_read_again() {
     let discovery = http_discovery(
         &format!("{}{DISCOVERY_URL_PATH}", world.origin),
         world.http.clone(),
+        &TransportTiming::default(),
     );
 
     match discovery.read().await {
@@ -2813,6 +2945,7 @@ async fn what_is_not_a_document_at_the_address_is_absent() {
     let discovery = http_discovery(
         &format!("{}{DISCOVERY_URL_PATH}", world.origin),
         world.http.clone(),
+        &TransportTiming::default(),
     );
 
     // A server that answers every path with its own page.
@@ -2853,6 +2986,7 @@ async fn what_is_not_a_document_at_the_address_is_absent() {
     let nowhere = http_discovery(
         &format!("http://127.0.0.1:9{DISCOVERY_URL_PATH}"),
         world.http.clone(),
+        &TransportTiming::default(),
     );
     assert_eq!(
         absent_for(&nowhere.read().await),
@@ -2905,22 +3039,23 @@ async fn the_loopback_redirect_gives_the_url_the_person_was_sent_back_to() {
 const INDEXER: &str = "service-account-xynolog-indexer";
 
 impl World {
-    /// An agent signed in at the gateway as the account `client_id` names.
-    async fn sign_agent_in(&self, client_id: &str) -> Result<Arc<AgentToken>, AgentSignInError> {
-        AgentToken::sign_in(
-            &self.origin,
-            ServiceToken::new(
-                Credential::Secret(SecretCredential {
-                    issuer: self.issuer(),
-                    client_id: client_id.to_owned(),
-                    client_secret: "a-secret".to_owned(),
-                }),
-                self.http.clone(),
-            ),
+    /// An agent signed in at the gateway as the account `client_id` names,
+    /// each request within `timing`'s deadline.
+    async fn sign_agent_in(
+        &self,
+        client_id: &str,
+        timing: &TransportTiming,
+    ) -> Result<Arc<AgentToken>, AgentSignInError> {
+        let service = ServiceToken::new(
+            Credential::Secret(SecretCredential {
+                issuer: self.issuer(),
+                client_id: client_id.to_owned(),
+                client_secret: "a-secret".to_owned(),
+            }),
             self.http.clone(),
-            None,
-        )
-        .await
+            timing,
+        );
+        AgentToken::sign_in(&self.origin, service, self.http.clone(), timing, None).await
     }
 }
 
@@ -2934,7 +3069,7 @@ async fn an_agent_signs_in_as_its_account_and_carries_the_did_its_gateway_names(
     world.answers([granted(&token, None)]);
 
     let agent = world
-        .sign_agent_in("xynolog-indexer")
+        .sign_agent_in("xynolog-indexer", &TransportTiming::default())
         .await
         .expect("signed in");
 
@@ -2965,7 +3100,7 @@ async fn a_refusal_of_the_agents_token_is_answered_by_a_new_grant() {
     let (first, second) = (agent_jwt(3600, 1, INDEXER), agent_jwt(3600, 2, INDEXER));
     world.answers([granted(&first, None), granted(&second, None)]);
     let agent = world
-        .sign_agent_in("xynolog-indexer")
+        .sign_agent_in("xynolog-indexer", &TransportTiming::default())
         .await
         .expect("signed in");
 
@@ -2996,7 +3131,7 @@ async fn refusals_of_the_agents_token_that_overlap_cost_one_grant() {
         granted(&agent_jwt(3600, 3, INDEXER), None),
     ]);
     let agent = world
-        .sign_agent_in("xynolog-indexer")
+        .sign_agent_in("xynolog-indexer", &TransportTiming::default())
         .await
         .expect("signed in");
 
@@ -3030,7 +3165,7 @@ async fn an_agents_token_that_falls_due_while_a_refusal_renews_it_costs_one_gran
         granted(&agent_jwt(3600, 3, INDEXER), None),
     ]);
     let agent = world
-        .sign_agent_in("xynolog-indexer")
+        .sign_agent_in("xynolog-indexer", &TransportTiming::default())
         .await
         .expect("signed in");
 
@@ -3065,7 +3200,7 @@ async fn an_agent_whose_token_the_gateway_refuses_is_not_signed_in() {
     world.staged.refused.lock().unwrap().push(token);
 
     let refused = world
-        .sign_agent_in("xynolog-indexer")
+        .sign_agent_in("xynolog-indexer", &TransportTiming::default())
         .await
         .err()
         .expect("the gateway refused the token");
@@ -3245,6 +3380,7 @@ async fn each_grant_carries_an_assertion_signed_for_it_alone_and_no_secret() {
     let service = ServiceToken::new(
         Credential::Key(Box::new(world.keyed(&example_key()))),
         world.http.clone(),
+        &TransportTiming::default(),
     );
     service.token(false).await.expect("granted");
     service.token(true).await.expect("granted again");
@@ -3286,6 +3422,7 @@ async fn an_assertion_another_key_signed_is_not_this_accounts() {
     ServiceToken::new(
         Credential::Key(Box::new(world.keyed(&example_key()))),
         world.http.clone(),
+        &TransportTiming::default(),
     )
     .token(false)
     .await
@@ -3320,10 +3457,14 @@ async fn a_key_credential_never_shows_its_key_and_a_refused_grant_never_shows_it
         401,
         json!({ "error": "invalid_client", "error_description": "echo" }),
     )]);
-    let refused = ServiceToken::new(Credential::Key(Box::new(credential)), world.http.clone())
-        .token(false)
-        .await
-        .expect_err("refused");
+    let refused = ServiceToken::new(
+        Credential::Key(Box::new(credential)),
+        world.http.clone(),
+        &TransportTiming::default(),
+    )
+    .token(false)
+    .await
+    .expect_err("refused");
     assert_eq!(
         refused.to_string(),
         format!(
@@ -3413,7 +3554,10 @@ impl World {
                 timing: TransportTiming::default(),
                 random: None,
             },
-            ClientOptions::default(),
+            ClientOptions {
+                timing: ClientTiming::default(),
+                cache_persistence: None,
+            },
         )
     }
 }
@@ -3464,14 +3608,17 @@ async fn a_gateway_operation_that_is_never_answered_fails_at_the_deadline_and_is
     let unanswered = ends(auth.me()).await.expect_err("nobody answered");
 
     assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
+        took(
+            started.elapsed(),
+            TransportTiming::default().http_request_timeout
+        ),
         "{:?}",
         started.elapsed()
     );
     assert_eq!(unanswered.code(), "unavailable");
     assert_eq!(
         message(unanswered),
-        "GET /api/users/me got no answer within 30s"
+        "GET /api/users/me got no answer within 30000ms"
     );
     // A deadline is not a dropped connection: the request is not made again.
     assert_eq!(world.staged.asked_who.lock().unwrap().len(), 1);
@@ -3482,13 +3629,16 @@ async fn a_gateway_operation_that_is_never_answered_fails_at_the_deadline_and_is
     let started = tokio::time::Instant::now();
     let unfinished = ends(auth.me()).await.expect_err("it never finished");
     assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
+        took(
+            started.elapsed(),
+            TransportTiming::default().http_request_timeout
+        ),
         "{:?}",
         started.elapsed()
     );
     assert_eq!(
         message(unfinished),
-        "GET /api/users/me got no answer within 30s"
+        "GET /api/users/me got no answer within 30000ms"
     );
     client.close().await;
 }
@@ -3504,7 +3654,10 @@ async fn a_refusal_whose_body_never_ends_is_the_refusal_with_no_words_at_the_dea
     let refused = ends(auth.me()).await.expect_err("it was refused");
 
     assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
+        took(
+            started.elapsed(),
+            TransportTiming::default().http_request_timeout
+        ),
         "{:?}",
         started.elapsed()
     );
@@ -3530,7 +3683,10 @@ async fn a_session_whose_gateway_never_says_who_it_is_is_ready_at_the_deadline_a
     let mut said = Said::by(session);
 
     assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
+        took(
+            started.elapsed(),
+            TransportTiming::default().http_request_timeout
+        ),
         "{:?}",
         started.elapsed()
     );
@@ -3541,7 +3697,7 @@ async fn a_session_whose_gateway_never_says_who_it_is_is_ready_at_the_deadline_a
     assert!(
         heard[0]
             .message
-            .contains("GET /api/users/me got no answer within 30s"),
+            .contains("GET /api/users/me got no answer within 30000ms"),
         "{heard:?}"
     );
     opened.close().await;
@@ -3554,7 +3710,8 @@ async fn a_resources_bytes_that_never_begin_fail_at_the_deadline_and_an_upload_t
     let client = world.client("a-token");
 
     // Longer than the deadline, and answered: an upload has none.
-    *world.staged.upload_takes.lock().unwrap() = HTTP_REQUEST_TIMEOUT * 3;
+    *world.staged.upload_takes.lock().unwrap() =
+        TransportTiming::default().http_request_timeout * 3;
     let started = tokio::time::Instant::now();
     let created = ends(async {
         client
@@ -3570,7 +3727,10 @@ async fn a_resources_bytes_that_never_begin_fail_at_the_deadline_and_an_upload_t
     .await
     .expect("the upload is answered");
     assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT * 3),
+        took(
+            started.elapsed(),
+            TransportTiming::default().http_request_timeout * 3
+        ),
         "{:?}",
         started.elapsed()
     );
@@ -3590,167 +3750,161 @@ async fn a_resources_bytes_that_never_begin_fail_at_the_deadline_and_an_upload_t
         .await
         .expect_err("nobody answered");
     assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
+        took(
+            started.elapsed(),
+            TransportTiming::default().http_request_timeout
+        ),
         "{:?}",
         started.elapsed()
     );
     assert_eq!(
         message(unanswered),
-        "GET /resources/res-1 got no answer within 30s"
+        "GET /resources/res-1 got no answer within 30000ms"
     );
     client.close().await;
 }
 
+/// The timing of a caller whose issuer, agent sign-in and launcher are slow
+/// to answer: its deadline on each request is not the default one.
+fn slow_issuer() -> TransportTiming {
+    TransportTiming {
+        http_request_timeout: Duration::from_millis(7_500),
+        ..TransportTiming::default()
+    }
+}
+
 #[tokio::test(start_paused = true)]
-async fn an_issuer_that_never_answers_fails_each_request_at_the_deadline() {
+async fn an_issuer_that_never_answers_fails_each_request_at_the_callers_deadline() {
     let world = World::on_a_quick_clock().await;
+    let timing = slow_issuer();
+    let deadline = timing.http_request_timeout;
 
     world.never_answers("token");
     let started = tokio::time::Instant::now();
     let grant = ends(refresh_at_issuer(
         &world.http,
+        &timing,
         &format!("{}/token", world.issuer()),
         "xynolog-browser",
         "r1",
     ))
     .await
     .expect_err("nobody answered");
-    assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
-        "{:?}",
-        started.elapsed()
-    );
+    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert_eq!(code(&grant), (SignInErrorCode::Exchange, None));
-    assert_eq!(grant.message, "The issuer did not answer within 30s");
+    assert_eq!(grant.message, "The issuer did not answer within 7500ms");
 
     world.never_answers("revoke");
     let started = tokio::time::Instant::now();
     let revocation = ends(revoke_at_issuer(
         &world.http,
+        &timing,
         &format!("{}/revoke", world.issuer()),
         "xynolog-browser",
         "r1",
     ))
     .await
     .expect_err("nobody answered");
-    assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
-        "{:?}",
-        started.elapsed()
+    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
+    assert_eq!(
+        revocation.message,
+        "The issuer did not answer within 7500ms"
     );
-    assert_eq!(revocation.message, "The issuer did not answer within 30s");
 
     world.never_answers("issuer");
     let started = tokio::time::Instant::now();
-    let discovery = ends(discover_issuer(&world.target(), &world.http))
+    let discovery = ends(discover_issuer(&world.target(), &world.http, &timing))
         .await
         .expect_err("nobody answered");
-    assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
-        "{:?}",
-        started.elapsed()
-    );
+    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert_eq!(code(&discovery), (SignInErrorCode::Discovery, None));
     assert_eq!(
         discovery.message,
         format!(
-            "Issuer {}: discovery was not answered within 30s",
+            "Issuer {}: discovery was not answered within 7500ms",
             world.issuer()
         )
     );
 
     world.never_answers("metadata");
     let started = tokio::time::Instant::now();
-    let metadata = ends(discover_issuer(&world.target(), &world.http))
+    let metadata = ends(discover_issuer(&world.target(), &world.http, &timing))
         .await
         .expect_err("nobody answered");
-    assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
-        "{:?}",
-        started.elapsed()
-    );
+    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert_eq!(code(&metadata), (SignInErrorCode::Discovery, None));
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_service_whose_sign_in_is_never_answered_fails_at_the_deadline() {
+async fn a_service_whose_sign_in_is_never_answered_fails_at_the_callers_deadline() {
     let world = World::on_a_quick_clock().await;
+    let timing = slow_issuer();
+    let deadline = timing.http_request_timeout;
 
     // The gateway's answer to who the agent is.
     world.answers([granted(&agent_jwt(3600, 1, INDEXER), None)]);
     world.never_answers("who");
     let started = tokio::time::Instant::now();
-    let named = ends(world.sign_agent_in("xynolog-indexer"))
+    let named = ends(world.sign_agent_in("xynolog-indexer", &timing))
         .await
         .err()
         .expect("nobody answered");
+    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
-        "{:?}",
-        started.elapsed()
-    );
-    assert!(
-        named.to_string().contains("got no answer within 30s"),
+        named.to_string().contains("got no answer within 7500ms"),
         "{named}"
     );
 
     // The issuer's grant to the account.
     world.never_answers("token");
     let started = tokio::time::Instant::now();
-    let grant = ends(world.sign_agent_in("xynolog-indexer"))
+    let grant = ends(world.sign_agent_in("xynolog-indexer", &timing))
         .await
         .err()
         .expect("nobody answered");
+    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
-        "{:?}",
-        started.elapsed()
-    );
-    assert!(
-        grant.to_string().contains("got no answer within 30s"),
+        grant.to_string().contains("got no answer within 7500ms"),
         "{grant}"
     );
 
     // The issuer's own description.
     world.never_answers("issuer");
     let started = tokio::time::Instant::now();
-    let discovery = ends(world.sign_agent_in("xynolog-indexer"))
+    let discovery = ends(world.sign_agent_in("xynolog-indexer", &timing))
         .await
         .err()
         .expect("nobody answered");
+    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
-        "{:?}",
-        started.elapsed()
-    );
-    assert!(
-        discovery.to_string().contains("got no answer within 30s"),
+        discovery
+            .to_string()
+            .contains("got no answer within 7500ms"),
         "{discovery}"
     );
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_launchers_document_that_is_never_served_is_unreadable_at_the_deadline() {
+async fn a_launchers_document_that_is_never_served_is_unreadable_at_the_callers_deadline() {
     let world = World::on_a_quick_clock().await;
+    let timing = slow_issuer();
+    let deadline = timing.http_request_timeout;
     world.never_answers("document");
     let reader = http_discovery(
         &format!("{}{DISCOVERY_URL_PATH}", world.origin),
         world.http.clone(),
+        &timing,
     );
     let started = tokio::time::Instant::now();
 
     let read = ends(reader.read()).await;
 
-    assert!(
-        took(started.elapsed(), HTTP_REQUEST_TIMEOUT),
-        "{:?}",
-        started.elapsed()
-    );
+    assert!(took(started.elapsed(), deadline), "{:?}", started.elapsed());
     assert_eq!(absent_for(&read), Some(DiscoveryAbsentReason::Unreadable));
     match read {
         DiscoveryRead::DiscoveryAbsent(absent) => assert_eq!(
             absent.diagnostic.as_deref(),
-            Some("the document was not served within 30s")
+            Some("the document was not served within 7500ms")
         ),
         other => panic!("{other:?}"),
     }
@@ -3808,6 +3962,7 @@ async fn a_first_sign_in(
     // The issuer mints a code, and the person approves it wherever they
     // have a browser. No password passes through this process. The sign-in
     // is kept in `kept`, and the session is built from it.
+    let transport_timing = TransportTiming::default();
     sign_in_device(
         &kb,
         kept.as_ref(),
@@ -3818,6 +3973,7 @@ async fn a_first_sign_in(
             )
         },
         &http,
+        &transport_timing,
     )
     .await?;
     let opened = session_from_kept(SessionFromKept {
@@ -3828,7 +3984,7 @@ async fn a_first_sign_in(
         on_auth_failed: None,
         http,
         client_timing: ClientTiming::default(),
-        transport_timing: TransportTiming::default(),
+        transport_timing,
         random: None,
     })
     .await?;
@@ -3845,10 +4001,12 @@ async fn a_daemon(
     // <readme:daemon>
     // A service signs in as itself, an agent with an account at the issuer,
     // and stays signed in for as long as it holds the token.
+    let timing = TransportTiming::default();
     let agent = AgentToken::sign_in(
         gateway,
-        ServiceToken::new(credential, http.clone()),
+        ServiceToken::new(credential, http.clone(), &timing),
         http.clone(),
+        &timing,
         None,
     )
     .await?;
@@ -3859,10 +4017,13 @@ async fn a_daemon(
             refresher: Some(agent.clone()),
             channels: BRIDGED_CHANNELS.iter().map(ToString::to_string).collect(),
             http,
-            timing: TransportTiming::default(),
+            timing,
             random: None,
         },
-        ClientOptions::default(),
+        ClientOptions {
+            timing: ClientTiming::default(),
+            cache_persistence: None,
+        },
     );
 
     // Every job that completes, from now on.
@@ -3902,10 +4063,12 @@ async fn a_worker(
     let called = credential.client_id.clone();
     // A worker signs in as a daemon does: as itself, the agent its work is
     // attributed to.
+    let timing = TransportTiming::default();
     let agent = AgentToken::sign_in(
         gateway,
-        ServiceToken::new(Credential::Key(Box::new(credential)), http.clone()),
+        ServiceToken::new(Credential::Key(Box::new(credential)), http.clone(), &timing),
         http.clone(),
+        &timing,
         None,
     )
     .await?;
@@ -3932,10 +4095,13 @@ async fn a_worker(
             refresher: Some(agent.clone()),
             channels,
             http,
-            timing: TransportTiming::default(),
+            timing,
             random: None,
         },
-        ClientOptions::default(),
+        ClientOptions {
+            timing: ClientTiming::default(),
+            cache_persistence: None,
+        },
     );
     // It says what it is called, as itself, once. Readers name it by the
     // last name it said, as they name a person.
@@ -4028,12 +4194,14 @@ async fn an_application(
 ) -> Result<KnowledgeBase, Box<dyn Error + Send + Sync>> {
     // <readme:application>
     // The registry an application holds, with its sessions over HTTP.
+    let client_timing = ClientTiming::default();
+    let transport_timing = TransportTiming::default();
     let browser = XynologBrowser::new(XynologBrowserConfig {
         storage,
         session_factory: Arc::new(HttpSessionFactory::new(
             http.clone(),
-            ClientTiming::default(),
-            TransportTiming::default(),
+            client_timing,
+            transport_timing.clone(),
             None,
         )),
     })?;
@@ -4045,13 +4213,22 @@ async fn an_application(
         &browser,
         BeginAuthorizationOptions::new(gateway, redirect.redirect_uri()),
         &http,
+        &transport_timing,
     )
     .await?;
     open(&url);
     let callback = redirect.callback().await?;
 
     // The knowledge base that answered is registered, signed in and active.
-    let signed_in = complete_sign_in(&browser, &callback, &http, None).await?;
+    let signed_in = complete_sign_in(
+        &browser,
+        &callback,
+        &http,
+        client_timing,
+        &transport_timing,
+        None,
+    )
+    .await?;
     // </readme:application>
     browser.close().await?;
     Ok(signed_in.kb)

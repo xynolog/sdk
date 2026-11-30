@@ -158,7 +158,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     Printf.sprintf "surface-%d" !serial
   in
   let session =
-    Session.start ~sw ~clock ~initial_token:(Some "test-token")
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "test-token")
       ~renew:(fun ~holding:_ -> Session.Refused)
       ()
   in
@@ -229,8 +230,10 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | _ -> ()
   in
   let client =
-    C.connect ~sw ~clock ~session ~client_id:"surface" ~key ~call
-      ~global:Bus_registry.bridged_channels ~on_event ()
+    C.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"surface" ~key ~call ~global:Bus_registry.bridged_channels
+      ~on_event ()
   in
   let resource () =
     get (Identifiers.Resource_id.of_string (string "resourceId" args))

@@ -117,7 +117,7 @@ rig time fixtures = do
         atomically (putTMVar inputCell input)
         Transport.setState input Transport.ConnectionStateConnecting
         Transport.setState input Transport.ConnectionStateOpen
-        client <- Client.newClient carrier contents Nothing options Settings.protocolClientTiming Nothing
+        client <- Client.newClient carrier contents Nothing options Settings.protocolClientTiming Settings.protocolTransportTiming Nothing
         kept <- SignIn.newMemorySignIn
         let target = KbTarget {kbTargetEndpoint = (knowledgeBaseEndpoint kb), kbTargetId = (knowledgeBaseId kb), kbTargetLabel = (knowledgeBaseLabel kb)}
             settings =

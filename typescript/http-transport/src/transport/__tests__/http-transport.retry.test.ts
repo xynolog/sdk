@@ -18,6 +18,7 @@ import {
   accessToken,
   baseUrl,
   resourceId,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { HttpTransport, currentUserOf } from '../http-transport';
 import { APIError } from '../api-error';
@@ -67,7 +68,7 @@ describe('HttpTransport retry — what the caller receives', () => {
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
       tokenRefresher: async () => 'fresh-token',
     });
 
@@ -93,7 +94,7 @@ describe('HttpTransport retry — what the caller receives', () => {
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
       tokenRefresher: async () => 'fresh-token',
     });
 
@@ -111,7 +112,7 @@ describe('HttpTransport retry — what the caller receives', () => {
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
       tokenRefresher: async () => 'fresh-token',
     });
 
@@ -138,7 +139,7 @@ describe('HttpTransport retry — what the caller receives', () => {
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
       tokenRefresher: async () => null,
     });
 
@@ -160,7 +161,7 @@ describe('HttpTransport retry — what the caller receives', () => {
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
     });
 
     await expect(
@@ -180,7 +181,7 @@ describe('HttpTransport retry — what the caller receives', () => {
       const transport = new HttpTransport({
         baseUrl: testBaseUrl,
         channels: BRIDGED_CHANNELS,
-        timing: { httpRequestTimeoutMs: 10_000 },
+        timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
       });
 
       const thrown = transport.getCurrentUser().then(
@@ -231,7 +232,7 @@ describe('HttpTransport — a refused credential', () => {
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
       tokenRefresher: async () => 'fresh-token',
     });
     const reported: unknown[] = [];
@@ -257,7 +258,7 @@ describe('HttpTransport — a refused credential', () => {
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
       tokenRefresher: refresher,
     });
     const reported: unknown[] = [];
@@ -287,7 +288,7 @@ describe('HttpTransport — a refused credential', () => {
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
     });
 
     const thrown = await transport.getCurrentUser().then(
@@ -311,7 +312,7 @@ describe('HttpTransport — a refused credential', () => {
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
       tokenRefresher: refresher,
     });
 
@@ -356,7 +357,7 @@ describe('HttpTransport — what a refusal says', () => {
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
     });
     const reported: unknown[] = [];
     transport.errors$.subscribe((error) => reported.push(error));
@@ -389,7 +390,7 @@ describe('HttpTransport — what a refusal says', () => {
     const transport = new HttpTransport({
       baseUrl: testBaseUrl,
       channels: BRIDGED_CHANNELS,
-      timing: { httpRequestTimeoutMs: 10_000 },
+      timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
     });
 
     const thrown = await transport.getCurrentUser().then(
@@ -419,7 +420,11 @@ describe('currentUserOf — one request, and no transport behind it', () => {
     fetchMock.mockImplementation(async () => okJson(USER));
 
     await expect(
-      currentUserOf(baseUrl('http://localhost:4000/'), accessToken('tok-1')),
+      currentUserOf(
+        baseUrl('http://localhost:4000/'),
+        accessToken('tok-1'),
+        DEFAULT_TRANSPORT_TIMING,
+      ),
     ).resolves.toMatchObject({ email: 'a@b.c' });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -437,7 +442,11 @@ describe('currentUserOf — one request, and no transport behind it', () => {
       ),
     );
 
-    const thrown = await currentUserOf(testBaseUrl, accessToken('tok-1')).then(
+    const thrown = await currentUserOf(
+      testBaseUrl,
+      accessToken('tok-1'),
+      DEFAULT_TRANSPORT_TIMING,
+    ).then(
       () => null,
       (e: unknown) => e,
     );
@@ -455,7 +464,11 @@ describe('currentUserOf — one request, and no transport behind it', () => {
       refusedByLimit('refusal-rate', 30),
     );
 
-    const thrown = await currentUserOf(testBaseUrl, accessToken('tok-1')).then(
+    const thrown = await currentUserOf(
+      testBaseUrl,
+      accessToken('tok-1'),
+      DEFAULT_TRANSPORT_TIMING,
+    ).then(
       () => null,
       (e: unknown) => e,
     );
@@ -473,7 +486,11 @@ describe('currentUserOf — one request, and no transport behind it', () => {
       throw new TypeError('fetch failed');
     });
 
-    const thrown = await currentUserOf(testBaseUrl, accessToken('tok-1')).then(
+    const thrown = await currentUserOf(
+      testBaseUrl,
+      accessToken('tok-1'),
+      DEFAULT_TRANSPORT_TIMING,
+    ).then(
       () => null,
       (e: unknown) => e,
     );

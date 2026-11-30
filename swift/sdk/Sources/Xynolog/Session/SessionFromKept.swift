@@ -36,9 +36,8 @@ public func sessionFromKept(
   kb: KbTarget, kept: any SignInKept, httpClient: HTTPClient,
   validate: Bool = OptionDefaults.keptSignInSessionFromKeptValidate,
   onAuthFailed: (@Sendable (SessionEndReason) -> Void)? = nil,
-  storage: (any SessionStorage)? = nil, clientTiming: ClientTiming = ClientTiming(),
-  transportTiming: TransportTiming = TransportTiming(),
-  clock: any Clock<Duration> = ContinuousClock(),
+  storage: (any SessionStorage)? = nil, clientTiming: ClientTiming,
+  transportTiming: TransportTiming, clock: any Clock<Duration> = ContinuousClock(),
   random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator()
 ) async throws -> OpenedSession {
   try Task.checkCancellation()
@@ -74,7 +73,7 @@ public func sessionFromKept(
   if validate {
     asking = { token in
       let user = try await whoAmI(
-        baseUrl: base, token: token, httpClient: httpClient, clock: clock)
+        baseUrl: base, token: token, httpClient: httpClient, timing: transportTiming, clock: clock)
       guard persistence != nil else { return user }
       // Recorded on the sign-in that holds the token asked about, or not at all.
       let person = personKey(user.did)
@@ -88,10 +87,12 @@ public func sessionFromKept(
     kb: kb, client: client, kept: kept,
     forget: { try await writer.forgetting { try await kept.forget() } },
     renew: {
-      try await renewKept(kept, holding: $0, httpClient: httpClient, clock: clock, random: draws)
+      try await renewKept(
+        kept, holding: $0, httpClient: httpClient, timing: transportTiming, clock: clock,
+        random: draws)
     },
-    validate: asking, publish: { await transport.setToken($0) }, random: draws,
-    onAuthFailed: onAuthFailed)
+    validate: asking, publish: { await transport.setToken($0) },
+    reconnectMs: transportTiming.reconnectMs, random: draws, onAuthFailed: onAuthFailed)
   await gate.set(session)
   await session.start()
   return OpenedSession(session: session)

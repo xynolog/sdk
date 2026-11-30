@@ -86,6 +86,7 @@ private func keepingClient(
 ) async throws -> XynologClient {
   try await XynologClient(
     transport: ProbeTransport(channels: bridgedChannels),
+    timing: ClientTiming(),
     persistence: CachePersistence(storage: storage, kbId: kbId, personKey: keys.person),
     clock: clock)
 }

@@ -47,7 +47,6 @@ import Xynolog.Session qualified as Session
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.SignIn qualified as SignIn
 import Xynolog.StateValue qualified as State
-import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
@@ -537,7 +536,7 @@ serviceTokenCases root = do
     atomically (writeTVar hold (Just blocked))
     result <- newEmptyTMVarIO
     start <- Time.now time
-    let due = start + Timing.httpRequestTimeoutMs * 1000000
+    let due = start + (Settings.httpRequestTimeoutMs Settings.protocolTransportTiming) * 1000000
     operation <- async $ do
       answer <- try (Service.token service) :: IO (Either SignInError Text)
       atomically (putTMVar result answer)

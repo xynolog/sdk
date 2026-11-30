@@ -54,6 +54,8 @@ import {
   jobId as makeJobId,
   userId,
   resourceId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
 } from '@xynolog/core';
 import {
   ClaimsObservable,
@@ -388,10 +390,14 @@ function reading(
   h: ReturnType<typeof fakeBus>,
   options: Partial<ClaimOptions> = {},
 ) {
-  const claims = new ClaimsObservable(h.bus, {
-    accepts: EVERYTHING,
-    ...options,
-  });
+  const claims = new ClaimsObservable(
+    h.bus,
+    new Bus(h.bus, DEFAULT_CLIENT_TIMING),
+    {
+      accepts: EVERYTHING,
+      ...options,
+    },
+  );
   const held: HeldJob[] = [];
   const refusals: ClaimRefusal[] = [];
   const stalls: HeldJobStall[] = [];
@@ -486,7 +492,9 @@ describe('job.claim — a worker claims when it becomes idle, and at no other ti
   });
 
   it('claims nothing until its claims are read', () => {
-    new ClaimsObservable(h.bus, { accepts: [YIELD] });
+    new ClaimsObservable(h.bus, new Bus(h.bus, DEFAULT_CLIENT_TIMING), {
+      accepts: [YIELD],
+    });
     expect(h.claims()).toHaveLength(0);
   });
 
@@ -1758,7 +1766,9 @@ describe('job.claim — vitals', () => {
 
   it('start empty', () => {
     expect(
-      new ClaimsObservable(h.bus, { accepts: EVERYTHING }).vitals(),
+      new ClaimsObservable(h.bus, new Bus(h.bus, DEFAULT_CLIENT_TIMING), {
+        accepts: EVERYTHING,
+      }).vitals(),
     ).toEqual({
       lastQueuedEventAt: null,
       lastClaimAt: null,
@@ -1928,7 +1938,11 @@ describe('job.claim — what refused$ and stalled$ keep for a first reader', () 
   });
 
   it('refused$ gives its first reader the latest ERRORS_KEPT_FOR_FIRST_READER_COUNT refused before it read, in order, the oldest dropped', async () => {
-    const claims = new ClaimsObservable(h.bus, { accepts: EVERYTHING });
+    const claims = new ClaimsObservable(
+      h.bus,
+      new Bus(h.bus, DEFAULT_CLIENT_TIMING),
+      { accepts: EVERYTHING },
+    );
     const subscription = claims.subscribe(() => {});
     const messages = Array.from(
       { length: ERRORS_KEPT_FOR_FIRST_READER_COUNT + beyond },
@@ -1950,7 +1964,11 @@ describe('job.claim — what refused$ and stalled$ keep for a first reader', () 
   });
 
   it('refused$ gives a reader who comes once the claiming has ended nothing of what it kept', async () => {
-    const claims = new ClaimsObservable(h.bus, { accepts: EVERYTHING });
+    const claims = new ClaimsObservable(
+      h.bus,
+      new Bus(h.bus, DEFAULT_CLIENT_TIMING),
+      { accepts: EVERYTHING },
+    );
     const subscription = claims.subscribe(() => {});
     h.refuse(0, 'unauthorized', 'refused before anyone read');
     await tick();
@@ -1971,10 +1989,14 @@ describe('job.claim — what refused$ and stalled$ keep for a first reader', () 
   });
 
   it('stalled$ gives its first reader the latest ERRORS_KEPT_FOR_FIRST_READER_COUNT reported before it read, in order, the oldest dropped', async () => {
-    const claims = new ClaimsObservable(h.bus, {
-      accepts: EVERYTHING,
-      ...QUICKLY,
-    });
+    const claims = new ClaimsObservable(
+      h.bus,
+      new Bus(h.bus, DEFAULT_CLIENT_TIMING),
+      {
+        accepts: EVERYTHING,
+        ...QUICKLY,
+      },
+    );
     const held: HeldJob[] = [];
     const subscription = claims.subscribe((job) => held.push(job));
     const jobIds = Array.from(
@@ -1999,10 +2021,14 @@ describe('job.claim — what refused$ and stalled$ keep for a first reader', () 
   }, 20_000);
 
   it('stalled$ gives a reader who comes once the claiming has ended nothing of what it kept', async () => {
-    const claims = new ClaimsObservable(h.bus, {
-      accepts: EVERYTHING,
-      ...QUICKLY,
-    });
+    const claims = new ClaimsObservable(
+      h.bus,
+      new Bus(h.bus, DEFAULT_CLIENT_TIMING),
+      {
+        accepts: EVERYTHING,
+        ...QUICKLY,
+      },
+    );
     const subscription = claims.subscribe(() => {});
     h.grant(0, 'j1');
     await tick();
@@ -2052,7 +2078,11 @@ describe('job.claim — each job has a trace of its own', () => {
 
   /** Read a worker's claims, keeping each job it is handed and the trace it was handed over in. */
   function readingTraces() {
-    const claims = new ClaimsObservable(h.bus, { accepts: EVERYTHING });
+    const claims = new ClaimsObservable(
+      h.bus,
+      new Bus(h.bus, DEFAULT_CLIENT_TIMING),
+      { accepts: EVERYTHING },
+    );
     const held: HeldJob[] = [];
     const handedIn: Array<string | undefined> = [];
     const subscription = claims.subscribe((job) => {

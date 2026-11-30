@@ -20,8 +20,9 @@ type ClientConfig struct {
 	Content ContentTransport
 	// Gateway answers for itself. Over HTTP the transport is all three.
 	Gateway GatewayOperations
-	// Timing is the waits the client keeps: DefaultClientTiming(), unless a
-	// caller that must not wait them out says otherwise.
+	// Timing is the waits the client keeps, its wire's among them:
+	// DefaultClientTiming(), unless a caller that must not wait them out says
+	// otherwise.
 	Timing ClientTiming
 	// Persistence is where the client keeps what its queries hold for one
 	// person, so the next client of the same knowledge base, for the same
@@ -47,7 +48,8 @@ type Client struct {
 	// every signal the client's parts gave each other.
 	Bus *EventBus
 	// Wire is the bus over the transport, typed by channel: an emit, a
-	// channel's frames, a request (Emit, Frames, FramesOf, Request).
+	// channel's frames, a request (Emit, Frames, FramesOf, Request), which
+	// has the client's BusRequestTimeout.
 	Wire *Wire
 
 	// Frame is the vocabulary: what kinds of things exist.
@@ -82,10 +84,11 @@ type Client struct {
 	refresher *refresher
 }
 
-// NewClient is a client over config's transport, content and gateway.
+// NewClient is a client over config's transport, content and gateway. A zero
+// config.Timing is refused: NewClient panics.
 func NewClient(config ClientConfig) *Client {
 	own := NewEventBus()
-	wire := NewWire(config.Transport)
+	wire := NewWire(config.Transport, config.Timing)
 	life, end := context.WithCancel(context.Background())
 	l := &links{transport: config.Transport, wire: wire, own: own, timing: config.Timing, life: life, end: end}
 	config.Transport.BridgeInto(own)
@@ -196,11 +199,6 @@ func (l *links) closedUnder(caller context.Context, err error) error {
 func (l *links) close() {
 	l.end()
 	l.work.Wait()
-}
-
-// ask is a request of op, within the client's deadline.
-func ask[Q, R, F any](ctx context.Context, l *links, op bus.Operation[Q, R, F], payload Q) (R, error) {
-	return Request(ctx, l.wire, op, payload, l.timing.BusRequestTimeout)
 }
 
 // drive is a drive at the other participants: one frame over the wire, and

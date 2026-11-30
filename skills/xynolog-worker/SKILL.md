@@ -49,7 +49,7 @@ import {
   HttpContentTransport, HttpTransport, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, XynologClient,
   discoverIssuer, privateKeyFromPem, startAgentSession, type AgentSession, type HttpEndpoint,
 } from '@xynolog/sdk';
-import { baseUrl } from '@xynolog/core';
+import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING, baseUrl } from '@xynolog/core';
 
 async function signIn(endpoint: HttpEndpoint, gatewayUrl: string): Promise<{ agent: AgentSession; client: XynologClient }> {
   const clientId = process.env.XYNOLOG_OIDC_CLIENT_ID;
@@ -60,11 +60,12 @@ async function signIn(endpoint: HttpEndpoint, gatewayUrl: string): Promise<{ age
 
   // The knowledge base names its issuer. The worker signs in there as its
   // account, by its key, and the gateway names it by that account.
-  const { issuer } = await discoverIssuer(endpoint);
+  const { issuer } = await discoverIssuer(endpoint, DEFAULT_TRANSPORT_TIMING);
   const agent = await startAgentSession({
     baseUrl: gatewayUrl,
     credential: { issuer, clientId, privateKey: await privateKeyFromPem(clientKey) },
     logger: console,
+    timing: DEFAULT_TRANSPORT_TIMING,
   });
 
   const transport = new HttpTransport({
@@ -74,8 +75,9 @@ async function signIn(endpoint: HttpEndpoint, gatewayUrl: string): Promise<{ age
     // What this worker's stream names: what claiming reads, and what a
     // commit of annotations awaits.
     channels: [...JOB_CLAIM_CHANNELS, ...JOB_COMMIT_CHANNELS],
+    timing: DEFAULT_TRANSPORT_TIMING,
   });
-  return { agent, client: new XynologClient(transport, new HttpContentTransport(transport), transport) };
+  return { agent, client: new XynologClient(transport, new HttpContentTransport(transport), transport, { timing: DEFAULT_CLIENT_TIMING }) };
 }
 ```
 
@@ -183,7 +185,7 @@ import {
   annotationOfSpan, discoverIssuer, privateKeyFromPem, reconcile, startAgentSession,
   type Annotation, type HeldMarkJob, type HttpEndpoint, type QuotedText,
 } from '@xynolog/sdk';
-import { baseUrl, type components } from '@xynolog/core';
+import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING, baseUrl, type components } from '@xynolog/core';
 
 const gatewayUrl = process.env.XYNOLOG_API_URL ?? 'http://localhost:4000';
 const url = new URL(gatewayUrl);
@@ -230,11 +232,12 @@ async function main(): Promise<void> {
     throw new Error('XYNOLOG_OIDC_CLIENT_ID and XYNOLOG_OIDC_CLIENT_KEY are required');
   }
 
-  const { issuer } = await discoverIssuer(endpoint);
+  const { issuer } = await discoverIssuer(endpoint, DEFAULT_TRANSPORT_TIMING);
   const agent = await startAgentSession({
     baseUrl: gatewayUrl,
     credential: { issuer, clientId, privateKey: await privateKeyFromPem(clientKey) },
     logger: console,
+    timing: DEFAULT_TRANSPORT_TIMING,
   });
   console.log(`working as ${agent.did}`);
   // What its annotations say made them: the agent, and the engine it ran.
@@ -248,8 +251,9 @@ async function main(): Promise<void> {
     token$: agent.token$,
     tokenRefresher: agent.refresh,
     channels: [...JOB_CLAIM_CHANNELS, ...JOB_COMMIT_CHANNELS],
+    timing: DEFAULT_TRANSPORT_TIMING,
   });
-  const client = new XynologClient(transport, new HttpContentTransport(transport), transport);
+  const client = new XynologClient(transport, new HttpContentTransport(transport), transport, { timing: DEFAULT_CLIENT_TIMING });
   // What it is called, said as itself: here, its client id.
   await client.wire.emit('principal:profile', { name: clientId });
 
@@ -326,10 +330,12 @@ let credential = KeyCredential {
 let called = credential.client_id.clone();
 // A worker signs in as a daemon does: as itself, the agent its work is
 // attributed to.
+let timing = TransportTiming::default();
 let agent = AgentToken::sign_in(
     gateway,
-    ServiceToken::new(Credential::Key(Box::new(credential)), http.clone()),
+    ServiceToken::new(Credential::Key(Box::new(credential)), http.clone(), &timing),
     http.clone(),
+    &timing,
     None,
 )
 .await?;
@@ -356,10 +362,13 @@ let client = client(
         refresher: Some(agent.clone()),
         channels,
         http,
-        timing: TransportTiming::default(),
+        timing,
         random: None,
     },
-    ClientOptions::default(),
+    ClientOptions {
+        timing: ClientTiming::default(),
+        cache_persistence: None,
+    },
 );
 // It says what it is called, as itself, once. Readers name it by the
 // last name it said, as they name a person.
@@ -464,6 +473,7 @@ from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, HeldMarkJob,
 from xynolog.client import XynologClient
 from xynolog.http import AgentToken, HttpTransport, KeyCredential, ServiceToken, private_key_from_pem
 from xynolog.identifiers import AnnotationId
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
     Agent,
     AgentSoftware,
@@ -505,15 +515,21 @@ async def highlight(client: XynologClient[HttpTransport], job: HeldMarkJob, gene
 
 async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
     # The process signs in at its issuer as its account, by its key: the agent its work is attributed to.
-    service = ServiceToken(KeyCredential(issuer=issuer, client_id=client_id, private_key=private_key_from_pem(key)))
+    service = ServiceToken(
+        KeyCredential(issuer=issuer, client_id=client_id, private_key=private_key_from_pem(key)), timing=TransportTiming()
+    )
     options = ClaimOptions(accepts=[MarkJobFilter(job_type="mark", params=MarkJobFilterParams(motivation="highlighting"))])
     async with (
-        AgentToken(gateway, service=service) as agent,
+        AgentToken(gateway, service=service, timing=TransportTiming()) as agent,
         # Its stream names what claiming and committing read. This worker awaits nothing else, so it names nothing else.
         HttpTransport(
-            gateway, token=agent.token, refresher=agent.refresh, channels=(*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS)
+            gateway,
+            token=agent.token,
+            refresher=agent.refresh,
+            channels=(*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS),
+            timing=TransportTiming(),
         ) as transport,
-        XynologClient(transport, transport.content, transport) as client,
+        XynologClient(transport, transport.content, transport, timing=ClientTiming()) as client,
     ):
         print(f"working as {agent.did}")
         # It says what it is called, as itself: here, its client id. Readers name it by the last name it said, as they name a person.

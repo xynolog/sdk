@@ -28,6 +28,8 @@ import {
   PERSISTED_QUERIES,
   STORAGE_KEY,
   resourceId,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import type { AccessToken, KnowledgeBase, components } from '@xynolog/core';
 import { isReady } from '../../cache';
@@ -143,7 +145,11 @@ const sessionOver = (
   kb: KnowledgeBase,
   storage: SessionStorage,
 ): XynologSession =>
-  createHttpSessionFactory(gateway.fetch)({
+  createHttpSessionFactory({
+    clientTiming: DEFAULT_CLIENT_TIMING,
+    transportTiming: DEFAULT_TRANSPORT_TIMING,
+    fetch: gateway.fetch,
+  })({
     kb,
     storage,
     signals: createSessionSignals(),
@@ -250,7 +256,7 @@ describe('protocol/specs/src/session/persisted-cases.json', () => {
      */
     const closingWrites: SessionFactory = ({ kb, storage }) => {
       const { client } = createTestClient({
-        timing: { busRequestTimeoutMs: 40 },
+        timing: { ...DEFAULT_CLIENT_TIMING, busRequestTimeoutMs: 40 },
       });
       if (
         kb.id === KB_A.id &&
@@ -267,6 +273,7 @@ describe('protocol/specs/src/session/persisted-cases.json', () => {
         kept: keptIn(storage, kb.id),
         client,
         token$: new BehaviorSubject<AccessToken | null>(null),
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
       });
     };
 
@@ -282,6 +289,8 @@ describe('protocol/specs/src/session/persisted-cases.json', () => {
         storage,
         sessionFactory: closingWrites,
         fetch: async () => new Response(null, { status: 200 }),
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
       });
       await firstValueFrom(
         browser.activeSession$.pipe(filter((session) => session !== null)),
@@ -309,8 +318,14 @@ describe('protocol/specs/src/session/persisted-cases.json', () => {
       });
       const browser = new XynologBrowser({
         storage,
-        sessionFactory: createHttpSessionFactory(gateway.fetch),
+        sessionFactory: createHttpSessionFactory({
+          clientTiming: DEFAULT_CLIENT_TIMING,
+          transportTiming: DEFAULT_TRANSPORT_TIMING,
+          fetch: gateway.fetch,
+        }),
         fetch: gateway.fetch,
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
       });
       try {
         await vi.waitFor(() =>
@@ -430,6 +445,8 @@ describe('protocol/specs/src/session/persisted-cases.json', () => {
         storage,
         fetch: gateway.fetch,
         validate: false,
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
       });
       try {
         expect(await firstName(opened.session, 'res-2')).toBe('kept');
@@ -559,6 +576,8 @@ describe('protocol/specs/src/session/persisted-cases.json', () => {
           kept,
           storage: here,
           fetch: gateway.fetch,
+          clientTiming: DEFAULT_CLIENT_TIMING,
+          transportTiming: DEFAULT_TRANSPORT_TIMING,
         });
         try {
           // The gateway's answer, which reaches the cache now and is written

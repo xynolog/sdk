@@ -40,7 +40,7 @@ public actor XynologSession: StateUnit {
     renew: @escaping @Sendable (String?) async throws -> String?,
     validate: (@Sendable (String) async throws -> UserResponse)?,
     publish: @escaping @Sendable (String?) async -> Void = { _ in },
-    reconnectMs: Int = Timings.reconnectMs, random: RandomSource,
+    reconnectMs: Int, random: RandomSource,
     onAuthFailed: (@Sendable (SessionEndReason) -> Void)? = nil
   ) {
     self.kb = kb

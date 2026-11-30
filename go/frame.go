@@ -19,7 +19,7 @@ type FrameNamespace struct {
 // AddEntityType adds one entity type. Adding one that is there already
 // changes nothing.
 func (n *FrameNamespace) AddEntityType(ctx context.Context, entityType string) error {
-	_, err := ask(ctx, n.links, bus.FrameAddEntityType, api.FrameAddEntityTypeCommand{Tag: entityType})
+	_, err := Request(ctx, n.links.wire, bus.FrameAddEntityType, api.FrameAddEntityTypeCommand{Tag: entityType})
 	return err
 }
 
@@ -37,6 +37,6 @@ func (n *FrameNamespace) AddEntityTypes(ctx context.Context, entityTypes []strin
 // AddTagSchema registers a tag schema. The last registration under an id is
 // the one that stands.
 func (n *FrameNamespace) AddTagSchema(ctx context.Context, schema api.TagSchema) error {
-	_, err := ask(ctx, n.links, bus.FrameAddTagSchema, api.FrameAddTagSchemaCommand{Schema: schema})
+	_, err := Request(ctx, n.links.wire, bus.FrameAddTagSchema, api.FrameAddTagSchemaCommand{Schema: schema})
 	return err
 }

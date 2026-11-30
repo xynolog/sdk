@@ -60,6 +60,7 @@ import Xynolog.Internal.Generated.HeldJob
 import Xynolog.JobFilter (jobMatchesFilter)
 import Xynolog.StateValue qualified as State
 import Xynolog.Timing qualified as Timing
+import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types hiding (JobComplete, annotationId)
 import Xynolog.Types qualified as Types
@@ -125,8 +126,8 @@ data Claims = Claims
 
 -- | Claims on the transport, waiting by the bus clock, each wait the claim
 -- options leave out the table's.
-newClaims :: Transport.Transport -> Bus.BusOptions -> ClaimOptions -> IO Claims
-newClaims carrier busClock (ClaimOptions {claimOptionsAccepts = filters, claimOptionsHeldJobStallCheckMs = stallCheckMs, claimOptionsHeldJobStallMs = stallMs, claimOptionsJobClaimTimeoutMs = claimTimeoutMs, claimOptionsMarkCommitTimeoutMs = commitTimeoutMs}) = do
+newClaims :: Transport.Transport -> Bus.BusOptions -> Settings.ClientTiming -> ClaimOptions -> IO Claims
+newClaims carrier busClock timing (ClaimOptions {claimOptionsAccepts = filters, claimOptionsHeldJobStallCheckMs = stallCheckMs, claimOptionsHeldJobStallMs = stallMs, claimOptionsJobClaimTimeoutMs = claimTimeoutMs, claimOptionsMarkCommitTimeoutMs = commitTimeoutMs}) = do
   let claimWait = fromMaybe Timing.jobClaimTimeoutMs claimTimeoutMs
       stallAfter = fromMaybe Timing.heldJobStallMs stallMs
       stallCheck = fromMaybe Timing.heldJobStallCheckMs stallCheckMs
@@ -135,7 +136,7 @@ newClaims carrier busClock (ClaimOptions {claimOptionsAccepts = filters, claimOp
     (null filters || stallCheck <= 0 || any (< 0) [claimWait, stallAfter, commitWait])
     (throwIO InvalidClaimOptions)
   cell <- newTVarIO (ClaimsRuntime Unread Nothing Nothing Nothing Nothing Nothing Nothing 0 False)
-  Claims filters busClock claimWait stallAfter stallCheck commitWait carrier (Bus.newBus busClock carrier) cell
+  Claims filters busClock claimWait stallAfter stallCheck commitWait carrier (Bus.newBus busClock timing carrier) cell
     <$> newEmptyTMVarIO
     <*> newTQueueIO
     <*> atomically Broadcast.newKeptEvents
@@ -328,7 +329,7 @@ claimLoop claims = forever $ mask $ \restore -> do
         (wire claims)
         JobClaimOperation
         command
-        (claimWaitMs claims)
+        (Just (claimWaitMs claims))
   case outcome of
     Left problem -> case fromException problem of
       Just refusal | busRequestErrorCode refusal == BusRequestNonePending -> pure ()
@@ -498,7 +499,7 @@ commit job resource annotations = withMVar (heldGate job) $ \() -> do
     lastAnnotation : _ -> do
       let claims = heldClaims job
           timeoutMs = commitWaitMs claims
-          send = Bus.request (wire claims) MarkCommitOperation (MarkCommitCommand {markCommitCommandRoles = Nothing, markCommitCommandUserId = Nothing, markCommitCommandAnnotations = annotations, markCommitCommandJobId = (Just (jobId job)), markCommitCommandResourceId = resource}) timeoutMs
+          send = Bus.request (wire claims) MarkCommitOperation (MarkCommitCommand {markCommitCommandRoles = Nothing, markCommitCommandUserId = Nothing, markCommitCommandAnnotations = annotations, markCommitCommandJobId = (Just (jobId job)), markCommitCommandResourceId = resource}) (Just timeoutMs)
       result <- try send
       case result of
         Right _ -> observeDurability job DurabilityEvidenceAcknowledged
@@ -509,7 +510,7 @@ commit job resource annotations = withMVar (heldGate job) $ \() -> do
                   (wire claims)
                   BrowseAnnotationRequestedOperation
                   (BrowseAnnotationRequest {browseAnnotationRequestAnnotationId = (Types.annotationId lastAnnotation), browseAnnotationRequestResourceId = resource})
-                  timeoutMs
+                  (Just timeoutMs)
               )
           let evidence = case probe of
                 Right _ -> DurabilityEvidenceProbeConfirmed

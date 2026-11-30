@@ -109,6 +109,10 @@ line-length = 140
 [tool.ruff.lint]
 select = ["ANN", "ASYNC", "B", "C4", "E", "F", "I", "PGH", "PT", "RUF", "SIM", "TID", "UP", "W"]
 
+[tool.ruff.lint.flake8-bugbear]
+# A frozen model, so a record's default of one is shared safely.
+extend-immutable-calls = ["xynolog.types.RetryBudget"]
+
 [tool.ruff.lint.per-file-ignores]
 # A program that must not type-check is not otherwise good code.
 "tests/refusals/*" = ["ANN", "B", "F", "RUF", "SIM"]

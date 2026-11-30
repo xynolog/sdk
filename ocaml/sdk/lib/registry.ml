@@ -24,6 +24,7 @@ type session_factory =
 type xynolog_browser_config = {
   storage : storage;
   clock : Clock.t;
+  transport_timing : Client_timing.transport;
   fresh_id : unit -> string;
   factory : session_factory;
 }
@@ -515,8 +516,10 @@ let renew_kept browser ~http id ~holding =
          end, whoever stops waiting. *)
       Eio.Cancel.protect (fun () ->
           let issued =
-            Oauth.refresh_kept http ~token_endpoint:before.token_endpoint
-              ~client_id:before.client_id ~refresh_token:before.refresh
+            Oauth.refresh_kept ~clock:browser.config.clock
+              ~timing:browser.config.transport_timing http
+              ~token_endpoint:before.token_endpoint ~client_id:before.client_id
+              ~refresh_token:before.refresh
           in
           change_kept browser id (function
             | None -> (None, Session.Refused)
@@ -547,7 +550,7 @@ let forget_rejected browser id token =
 let start_kept_session browser ~sw ~http id =
   Session.start ~keep_on_unavailable:true
     ~on_rejected:(forget_rejected browser id)
-    ~sw ~clock:browser.config.clock
+    ~sw ~clock:browser.config.clock ~timing:browser.config.transport_timing
     ~initial_token:
       (Option.map
          (fun (session : Records.Stored_session.t) -> session.access)
@@ -573,7 +576,8 @@ let begin_sign_in browser ~http ~issuer ~random ~redirect_uri ~target ?kb_id
           browser.config.storage.write pending_authorization_key
             (json (Records.Pending_authorization.to_json pending)));
       Oauth.url pending)
-    (Oauth.discover http ~issuer)
+    (Oauth.discover ~clock:browser.config.clock
+       ~timing:browser.config.transport_timing http ~issuer)
 
 let complete_sign_in browser ~http ~callback ~describe =
   let pending =
@@ -607,7 +611,8 @@ let complete_sign_in browser ~http ~callback ~describe =
     |> Result.map_error (fun _ -> Sign_in Error_codes.Sign_in.No_pending)
   in
   let* tokens =
-    Oauth.finish_redirect http pending ~callback
+    Oauth.finish_redirect ~clock:browser.config.clock
+      ~timing:browser.config.transport_timing http pending ~callback
     |> Result.map_error (fun (error : Oauth.error) -> Sign_in error.code)
   in
   let* refresh =

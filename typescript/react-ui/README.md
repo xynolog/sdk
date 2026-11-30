@@ -67,6 +67,7 @@ import {
   PermissionDeniedModal,
   type TranslationManager,
 } from '@xynolog/react-ui';
+import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
 
 function App({ translationManager, children }: { translationManager: TranslationManager; children: React.ReactNode }) {
   // `translationManager` is your implementation (see "Use Translations" below)
@@ -74,8 +75,9 @@ function App({ translationManager, children }: { translationManager: Translation
     <TranslationProvider translationManager={translationManager}>
       {/* XynologProvider puts the XynologBrowser singleton into context.
           useXynolog() hands it back; the active XynologSession (and its
-          XynologClient) flow from there. */}
-      <XynologProvider>
+          XynologClient) flow from there. Every request its sessions make
+          waits the timing it is given. */}
+      <XynologProvider clientTiming={DEFAULT_CLIENT_TIMING} transportTiming={DEFAULT_TRANSPORT_TIMING}>
         <ProtectedErrorBoundary>
           <SessionEndedModal />
           <PermissionDeniedModal />
@@ -247,7 +249,8 @@ See [SESSION.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/SESS
 - **Discovery + moderation** — `createDiscoverStateUnit`, `createEntityTagsStateUnit`
 
 Adjacent to the state units: `useKBDiscovery` binds the sdk's
-launcher-KB discovery subscription (`subscribeDiscovery`) to React state —
+launcher-KB discovery subscription (`subscribeDiscovery`) to React state,
+reading with the `DiscoveryTransport` or the `TransportTiming` it is given —
 see [SESSION.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/SESSION.md#usekbdiscovery--launcher-published-kbs).
 
 Each lives in `src/features/<feature>/state/` (or `src/state/` for cross-feature ones) next to the components that consume it. The `useStateUnit` hook wires them into React lifecycles.
@@ -319,6 +322,7 @@ See [TESTING.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/TEST
 ```tsx
 // src/App.tsx
 import { TranslationProvider, XynologProvider, type TranslationManager } from '@xynolog/react-ui';
+import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
 
 function useTranslationManager(): TranslationManager {
   return {
@@ -330,13 +334,15 @@ function App({ children }: { children: React.ReactNode }) {
   const translationManager = useTranslationManager();
 
   // XynologProvider defaults to the canonical web setup (WebBrowserStorage +
-  // an HTTP session factory). It reads the module-scoped XynologBrowser
+  // an HTTP session factory over the timing it is given). It reads the module-scoped XynologBrowser
   // singleton via getBrowser() — no client construction here. Sign-in flows
   // adopt the OAuth session onto the browser; browser.activeSession$ then
   // carries the live XynologClient.
   return (
     <TranslationProvider translationManager={translationManager}>
-      <XynologProvider>{children}</XynologProvider>
+      <XynologProvider clientTiming={DEFAULT_CLIENT_TIMING} transportTiming={DEFAULT_TRANSPORT_TIMING}>
+        {children}
+      </XynologProvider>
     </TranslationProvider>
   );
 }
