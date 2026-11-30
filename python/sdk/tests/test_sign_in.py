@@ -43,7 +43,6 @@ from storages import Refusing
 from tokens import expired, token
 
 from xynolog.bus import reply_channels_for
-from xynolog.cache import Pending, Ready
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.errors import SessionError, SignInError, TransportError, XynologError
 from xynolog.http import AgentToken, DeviceCode, HttpTransport, ServiceToken, session_from_kept, sign_in_device, sign_out
@@ -68,7 +67,17 @@ from xynolog.storage_keys import cache_key, last_event_id_key, person_key
 from xynolog.stored import KEPT_QUERIES
 from xynolog.testing import create_test_client
 from xynolog.timing import DEVICE_POLL_MS, DEVICE_SLOW_DOWN_MS, MAX_RECONNECT_MS, MIN_REFRESH_DELAY_MS
-from xynolog.types import HttpEndpoint, KbTarget, LocalEndpoint, PendingAuthorizationIssuer, SessionEndReason, StoredSession, UserResponse
+from xynolog.types import (
+    CacheStatePending,
+    CacheStateReady,
+    HttpEndpoint,
+    KbTarget,
+    LocalEndpoint,
+    PendingAuthorizationIssuer,
+    SessionEndReason,
+    StoredSession,
+    UserResponse,
+)
 from xynolog.watched import Variable, Watched, reached
 
 _JSON = TypeAdapter[JsonValue](JsonValue)
@@ -1506,7 +1515,7 @@ def test_a_session_with_a_storage_keeps_what_its_queries_hold_and_the_streams_pl
                 client = session.client
                 await soon(reached(client.transport.state, lambda state: state == "open"))
                 async with client.browse.resource(resource) as live, client.browse.entity_types():
-                    while not isinstance(await soon(anext(live)), Ready):
+                    while not isinstance(await soon(anext(live)), CacheStateReady):
                         pass
                     await soon(gateway.arrived("POST", "/bus/emit", 2))
                     # The stream reaches a place in the resource's scope.
@@ -1545,7 +1554,7 @@ def test_a_session_with_a_storage_keeps_what_its_queries_hold_and_the_streams_pl
                 await soon(reached(session.client.transport.state, lambda state: state == "open"))
                 async with session.client.browse.resource(resource) as live:
                     shown = await soon(anext(live))
-                    assert isinstance(shown, Ready)
+                    assert isinstance(shown, CacheStateReady)
                     assert shown.value.name == "A resource"
 
                     async def resumed() -> JsonValue:
@@ -1566,7 +1575,7 @@ def test_a_session_with_a_storage_keeps_what_its_queries_hold_and_the_streams_pl
             async with session_from_kept(gateway.target("another"), kept=kept, storage=storage, channels=BRIDGED_CHANNELS) as session:
                 await soon(reached(session.client.transport.state, lambda state: state == "open"))
                 async with session.client.browse.resource(resource) as live:
-                    assert await soon(anext(live)) == Pending()
+                    assert await soon(anext(live)) == CacheStatePending(status="pending")
 
     run(scenario())
 

@@ -2,7 +2,11 @@
    frozen [WireModel] for every component schema and every record Protocol
    states in its tables ([Table_records]), with every schema they reach,
    that is an object, and a type alias for every other, but the kinds of id,
-   which [xynolog.identifiers] holds. They are types, and state no rule beside
+   which [xynolog.identifiers] holds. A client type that is never JSON
+   ([Typing.has_wire_form]) is a frozen dataclass in place of a [WireModel],
+   the SDK's own error an [Exception], whatever a fetch raised, and a
+   read-once stream an [AsyncGenerator] of bytes, which its holder closes.
+   They are types, and state no rule beside
    what a type says: what a value must be is the required table's
    ([_required_table.py]), which the SDK holds what it reads to.
 
@@ -28,6 +32,10 @@ type state = {
           place. *)
   mutable declared : (string * P.stmt) list;
       (** In-place declarations, the latest first. *)
+  mutable wire : bool;
+      (** Whether the declaration being written is ever JSON
+          ([Typing.has_wire_form]): a [WireModel] where it is, and a frozen
+          dataclass, which reads and writes no JSON, where it is not. *)
 }
 
 let name n = P.Name n
@@ -171,10 +179,8 @@ let rec placed st ~what ?(tag = false) (ty : T.ty) : P.expr =
   | T.Nullable inner -> union [ placed st ~what ~tag inner; none ]
   | T.Named n -> name n
   | T.Parameter p -> name p.name
-  | T.Sdk_error | T.Stream ->
-      refuse "%s holds %s" what
-        "a type parameter, the SDK's own error or a read-once stream, which \
-         this writer does not write"
+  | T.Sdk_error -> name "Exception"
+  | T.Stream -> sub "AsyncGenerator" [ name "bytes" ]
   | T.Null -> none
   | T.Any -> json
   | T.Nothing -> refuse "%s: a schema that admits nothing" what
@@ -237,7 +243,7 @@ and item st ~what items =
 
 (* [name] for [t], with its description, and the property the union [t] is
    told apart by. *)
-and typed_alias name ~description ?union ?doc t =
+and typed_alias name ?params ~description ?union ?doc t =
   let keywords =
     (match description with
       | Some d -> [ P.keyword "description" (Str d) ]
@@ -248,7 +254,7 @@ and typed_alias name ~description ?union ?doc t =
         [ P.keyword "discriminator" (Str (python_name property)) ]
     | _ -> []
   in
-  P.alias ?doc name
+  P.alias ?params ?doc name
     (if keywords = [] then t else sub "Annotated" [ t; P.call "Field" keywords ])
 
 (* One member of the union [what]: a class declared by its name in the
@@ -264,6 +270,19 @@ and member st ~what (b : T.branch) =
   | ty -> placed st ~what ty
 
 and field st owner (m : T.member) =
+  if st.wire then wire_field st owner m else plain_field st owner m
+
+(* A dataclass's field: what it is, said under it. *)
+and plain_field st owner (m : T.member) =
+  let t = placed st ~what:(owner ^ "." ^ m.wire) m.ty in
+  let optional = not m.required in
+  let nullable = match m.ty with T.Nullable _ -> true | _ -> false in
+  P.field (python_name m.wire)
+    (if optional && not nullable then union [ t; none ] else t)
+    ?default:(if optional then Some none else None)
+    ?doc:m.description
+
+and wire_field st owner (m : T.member) =
   let before = List.map fst st.declared in
   let t =
     placed st
@@ -306,16 +325,17 @@ and fields st owner (members : T.member list) =
     members;
   List.map (field st owner) members
 
+and type_params (parameters : T.parameter list) =
+  List.map
+    (fun (p : T.parameter) -> (p.name, Option.map (fun b -> P.Name b) p.bound))
+    parameters
+
 and class_ name ~parameters ~bases ~extra ~doc body =
   P.Class
     {
       decorators = [];
       name;
-      params =
-        List.map
-          (fun (p : T.parameter) ->
-            (p.name, Option.map (fun b -> P.Name b) p.bound))
-          parameters;
+      params = type_params parameters;
       bases =
         (List.map (fun b -> P.item (P.Name b)) bases
         @ [ P.keyword "frozen" (Name "True") ]
@@ -328,21 +348,54 @@ and class_ name ~parameters ~bases ~extra ~doc body =
       body = (if body = [] && doc = None then [ P.Pass ] else body);
     }
 
+(* A frozen dataclass, as the SDK's own rows are: built by keyword, never
+   changed, and closed to subclasses. *)
+and dataclass_ name ~parameters ~doc body =
+  P.Class
+    {
+      decorators =
+        [
+          P.Name "final";
+          P.call "dataclass"
+            [
+              P.keyword "frozen" (Name "True");
+              P.keyword "slots" (Name "True");
+              P.keyword "kw_only" (Name "True");
+            ];
+        ];
+      name;
+      params = type_params parameters;
+      bases = [];
+      doc;
+      spacing = P.Packed;
+      body = (if body = [] && doc = None then [ P.Pass ] else body);
+    }
+
 and object_class st name ~parameters (form : T.form) ~doc =
   let members =
     match form with T.Record { members; _ } -> members | _ -> []
   in
-  class_ name ~parameters ~bases:[ "WireModel" ] ~extra:(extra form) ~doc
-    (fields st name members)
+  if st.wire then
+    class_ name ~parameters ~bases:[ "WireModel" ] ~extra:(extra form) ~doc
+      (fields st name members)
+  else dataclass_ name ~parameters ~doc (fields st name members)
 
 (* A schema declared by [name]. *)
 and declaration st name ~parameters (form : T.form)
     (composition : T.composition option) description : P.stmt =
   let doc = docstring description in
-  let alias ?union ?doc t = typed_alias name ~description ?union ?doc t in
+  let params = type_params parameters in
+  let alias ?union ?doc t =
+    if st.wire then typed_alias name ~params ~description ?union ?doc t
+    else P.alias name ~params ?doc:(docstring description) t
+  in
+  let generic_form =
+    match form with T.Union _ -> true | form -> is_class form
+  in
   match (form, composition) with
-  | _, _ when parameters <> [] && not (is_class form && composition = None) ->
-      refuse "%s: a generic schema other than a class of members" name
+  | _, _ when parameters <> [] && not (generic_form && composition = None) ->
+      refuse "%s: a generic schema other than a class of members or a union"
+        name
   | form, Some c -> inherited st name form c ~doc
   | T.Union u, None ->
       alias ~union:u (union (List.map (member st ~what:name) u.branches))
@@ -410,7 +463,7 @@ and inherited st name (form : T.form) (c : T.composition) ~doc =
    value stated alone, what it is. One stated alone that types.py would have
    to declare is refused, since none does. *)
 let held (typing : T.t) ?at (s : Definitions.t) =
-  let st = { typing; tagged = []; declared = [] } in
+  let st = { typing; tagged = []; declared = []; wire = true } in
   match at with
   | Some (owner, part) ->
       placed st ~what:(owner ^ "." ^ part) (typing.place { T.owner; part } s)
@@ -512,13 +565,14 @@ let identifier (typing : T.t) name =
    xynolog.identifiers'. *)
 let module_ (typing : T.t) =
   let kinds = List.filter (identifier typing) typing.names in
-  let st = { typing; tagged = tagged typing; declared = [] } in
+  let st = { typing; tagged = tagged typing; declared = []; wire = true } in
   let decls =
     List.concat_map
       (fun component ->
         if List.mem component kinds then []
         else
           let before = st.declared in
+          st.wire <- T.has_wire_form typing (T.Named component);
           let d = typing.find component in
           let decl =
             declaration st component ~parameters:d.parameters d.form
@@ -532,6 +586,13 @@ let module_ (typing : T.t) =
       typing.names
   in
   let names = List.sort compare (List.map fst decls) in
+  let read = List.concat_map (fun (_, d) -> names_read d) decls in
+  let dataclasses =
+    List.exists
+      (fun n ->
+        (not (List.mem n kinds)) && not (T.has_wire_form typing (T.Named n)))
+      typing.names
+  in
   P.text
     {
       header =
@@ -549,8 +610,16 @@ let module_ (typing : T.t) =
       imports =
         [
           [ P.From ("__future__", [ "annotations" ]) ];
-          ([
-             P.From ("typing", [ "Annotated"; "Literal" ]);
+          ((if List.mem "AsyncGenerator" read then
+              [ P.From ("collections.abc", [ "AsyncGenerator" ]) ]
+            else [])
+          @ (if dataclasses then [ P.From ("dataclasses", [ "dataclass" ]) ]
+             else [])
+          @ [
+             P.From
+               ( "typing",
+                 [ "Annotated"; "Literal" ]
+                 @ if dataclasses then [ "final" ] else [] );
              P.From ("pydantic", [ "JsonValue"; "Field" ]);
              P.From ("xynolog.model", [ "WireModel" ]);
              P.From ("xynolog.identifiers", kinds);
@@ -583,7 +652,7 @@ let table_model table = Definitions.stem (Places.schema_of table)
    name, with its type and what it is. *)
 let fields (spec : Spec.t) name =
   let typing = Typing.of_spec spec ~tables:(Roots.carried_tables spec) in
-  let st = { typing; tagged = tagged typing; declared = [] } in
+  let st = { typing; tagged = tagged typing; declared = []; wire = true } in
   match (typing.find name).form with
   | T.Record { members; _ } ->
       List.map

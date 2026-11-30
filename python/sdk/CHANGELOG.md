@@ -71,6 +71,29 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `CacheState` is generated from Protocol's
+  `client/types/CacheState.json` as `xynolog.types.CacheState`, where
+  `xynolog.cache` declared it with `Pending`, `Ready` and `Failed`: its
+  states are `CacheStatePending`, `CacheStateReady` and `CacheStateFailed`,
+  frozen dataclasses built by keyword that state their `status`, as
+  `CacheStateReady(status="ready", value=v)`. A `match` reads them as it
+  did, as `case CacheStateReady(value=v)`. `CacheStateFailed`'s `error` is
+  an `Exception`, whatever the fetch raised, as it was. None reads or writes
+  JSON.
+- **Breaking:** `JobEvent` is generated from Protocol's
+  `client/types/JobEvent.json` as `xynolog.types.JobEvent`, where
+  `xynolog.namespaces.follow` declared it: its events are
+  `JobEventCreated`, `JobEventProgress`, `JobEventFailed`,
+  `JobEventRefused`, whose `data` is a `JobEventRefusedData` where it was a
+  `RefusedFrame`, and `JobEventComplete[C]`, where they were `JobCreated`,
+  `JobProgressed`, `JobAttemptFailed`, `JobRefused` and `JobCompleted[C]`.
+  Each is a frozen `WireModel` that states its `kind`, and `JobEvent` reads
+  and writes the same JSON as in every SDK. `xynolog.namespaces.follow`
+  exports `Delegation` and `follow` alone.
+- `ByteStream` and `ResourceRepresentationStream` are generated from
+  Protocol's `client/types` in `xynolog.types`: a read-once stream is an
+  `AsyncGenerator[bytes]`, which its holder closes.
+- The two client types' census is gone.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `xynolog.types.SearchState`, which `xynolog.state` exports;
   `xynolog.state.search` no longer does. Its `results` is a list, as the

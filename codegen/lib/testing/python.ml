@@ -53,8 +53,8 @@ let member_types =
             None,
             "One per output: it completes when the output has said something, \
              a value or a failure (L1).\n\n\
-             A live query's first state, `Pending`, is nothing said: an output \
-             of one\n\
+             A live query's first state, `CacheStatePending`, is nothing said: \
+             an output of one\n\
              completes on the first state that is not." ) );
         ( "settlements",
           ( awaitables,

@@ -32,7 +32,7 @@ class LivenessScenario:
     outputs: Sequence[Awaitable[object]]
     """One per output: it completes when the output has said something, a value or a failure (L1).
 
-    A live query's first state, `Pending`, is nothing said: an output of one
+    A live query's first state, `CacheStatePending`, is nothing said: an output of one
     completes on the first state that is not."""
     settlements: Sequence[Awaitable[object]]
     """One per awaited path: it completes when the path has settled, by returning or by raising (L2)."""

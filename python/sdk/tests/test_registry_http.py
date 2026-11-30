@@ -23,7 +23,6 @@ from pydantic import JsonValue, TypeAdapter
 from spec import JsonObject, text
 from tokens import expired, token
 
-from xynolog.cache import Ready
 from xynolog.errors import IdentityUnverifiableError, SignInError
 from xynolog.http.oauth import (
     BeginAuthorizationOptions,
@@ -40,7 +39,7 @@ from xynolog.storage import MemoryStorage, SessionStorage
 from xynolog.storage_keys import last_event_id_key, person_key
 from xynolog.stored import PENDING_AUTHORIZATION_KEY
 from xynolog.transport import Transport
-from xynolog.types import HttpEndpoint, KnowledgeBase, LocalEndpoint, PendingAuthorization, StoredSession
+from xynolog.types import CacheStateReady, HttpEndpoint, KnowledgeBase, LocalEndpoint, PendingAuthorization, StoredSession
 from xynolog.watched import reached
 
 _JSON = TypeAdapter[JsonValue](JsonValue)
@@ -299,7 +298,7 @@ def test_a_registrys_session_resumes_its_stream_from_the_place_its_storage_kept(
                 session = await live(browser)
                 # Watching a query of the resource holds its scope.
                 async with session.client.browse.resource(ResourceId("res-1")) as watched:
-                    while not isinstance(await soon(anext(watched)), Ready):
+                    while not isinstance(await soon(anext(watched)), CacheStateReady):
                         pass
                     await until("the stream names the scope", lambda: resumed_from() is not None)
                     assert resumed_from() == "p-res-1-5"
