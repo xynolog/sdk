@@ -1222,6 +1222,60 @@ and assign_rhs lhs e shape =
 
 (* ---- Items ---- *)
 
+(* rustdoc reads a doc comment as Markdown. Outside a code span, prose's `<`
+   would open an HTML tag (`<name>` an unclosed one), and a URL is no link:
+   each `<` is escaped, and each URL an autolink, so the comment reads as its
+   prose does (rustdoc::invalid_html_tags, rustdoc::bare_urls). A code span
+   opens with a run of backticks and closes with a run as long. *)
+let markdown prose =
+  let n = String.length prose in
+  let b = Buffer.create (n + 8) in
+  let run_at i =
+    let j = ref i in
+    while !j < n && prose.[!j] = '`' do
+      incr j
+    done;
+    !j - i
+  in
+  let url_at i =
+    List.exists
+      (fun scheme ->
+        let k = String.length scheme in
+        i + k <= n && String.sub prose i k = scheme)
+      [ "https://"; "http://" ]
+  in
+  let rec go i code =
+    if i < n then
+      match prose.[i] with
+      | '`' ->
+          let run = run_at i in
+          Buffer.add_string b (String.sub prose i run);
+          go (i + run)
+            (match code with
+            | None -> Some run
+            | Some opened when opened = run -> None
+            | open_ -> open_)
+      | '<' when code = None ->
+          Buffer.add_string b "\\<";
+          go (i + 1) code
+      | _ when code = None && url_at i ->
+          let j = ref i in
+          while !j < n && not (List.mem prose.[!j] [ ' '; '\n'; '\t' ]) do
+            incr j
+          done;
+          (* What ends a sentence or a parenthesis is not the URL's. *)
+          while !j > i && String.contains ".,;:)!?'\"" prose.[!j - 1] do
+            decr j
+          done;
+          Buffer.add_string b ("<" ^ String.sub prose i (!j - i) ^ ">");
+          go !j code
+      | c ->
+          Buffer.add_char b c;
+          go (i + 1) code
+  in
+  go 0 None;
+  Buffer.contents b
+
 let doc_lines ~indent doc =
   List.concat_map
     (fun para ->
@@ -1236,7 +1290,7 @@ let doc_lines ~indent doc =
             String.sub line 0 !n
           in
           spaces indent ^ if line = "" then "///" else "/// " ^ line)
-        (String.split_on_char '\n' para))
+        (String.split_on_char '\n' (markdown para)))
     doc
 
 (* rustfmt's derive: on one line if it fits, else its paths a line below,

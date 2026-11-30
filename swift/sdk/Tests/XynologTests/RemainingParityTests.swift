@@ -51,7 +51,9 @@ import XynologTesting
 
 @Test func sessionStateUnitEndsItsReadoutsAndLeavesItsClientOpen() async throws {
   let test = try await createTestSession(
-    TestSessionOptions(kb: KbTarget(id: "session", label: "KB", endpoint: registryEndpoint)))
+    TestSessionOptions(
+      kb: KbTarget(id: "session", label: "KB", endpoint: registryEndpoint),
+      clientTiming: ClientTiming(), transportTiming: TransportTiming()))
   let session = test.opened.session
   let transport = test.transport
   defer { test.opened.dispose() }
@@ -65,7 +67,8 @@ import XynologTesting
 }
 
 @Test func aTestSessionGivenNoKnowledgeBaseIsWithTheDefaultOne() async throws {
-  let test = try await createTestSession(TestSessionOptions())
+  let test = try await createTestSession(
+    TestSessionOptions(clientTiming: ClientTiming(), transportTiming: TransportTiming()))
   defer { test.opened.dispose() }
   #expect(test.opened.session.kb == OptionDefaults.testingCreateTestSessionKb)
 }
@@ -79,7 +82,8 @@ private var registryEndpoint: KbEndpoint {
   let address = Mutex("example.org")
   let resource = try ResourceId("res-1")
   let description = try registryResource(resource)
-  let factory = ScriptedSessions { _, channel, _ in
+  let factory = ScriptedSessions(clientTiming: ClientTiming(), transportTiming: TransportTiming()) {
+    _, channel, _ in
     switch channel {
     case Channels.browseKbRequested.name:
       try wirePayload(

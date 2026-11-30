@@ -31,6 +31,7 @@ from typing import Final, NoReturn, final, override
 
 from pydantic import JsonValue, TypeAdapter
 
+from xynolog import telemetry
 from xynolog._kept_for_first_reader import KeptForFirstReader
 from xynolog._reading import Reading
 from xynolog.channels import RESOURCE_SCOPED_CHANNELS, TRACE_FIELD, USER_FIELD
@@ -183,7 +184,7 @@ class FaultyTransport(Transport):
 
     @property
     def emitted(self) -> Sequence[Frame]:
-        """Every frame emitted through it, in order: the requests, and what was only sent."""
+        """Every frame emitted through it, in order: the requests, and what was only sent, each in the trace it was sent in."""
         return self._emitted
 
     def holds(self, resource_id: ResourceId) -> int:
@@ -215,7 +216,8 @@ class FaultyTransport(Transport):
             return None
         # As it was sent: its caller changing its own payload afterwards rewrites nothing here.
         sent = dict(payload)
-        request = Frame(channel=channel, payload=sent, correlation_id=correlation_id, scope=scope)
+        # In the trace it was sent in, as a gateway stamps it on the frame it carries.
+        request = Frame(channel=channel, payload=sent, correlation_id=correlation_id, scope=scope, trace=telemetry.active())
         self._emitted.append(request)
         operation = OPERATIONS.get(channel)
         if operation is None:

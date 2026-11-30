@@ -3,6 +3,8 @@ package xynolog.testing
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import xynolog.ClientTiming
+import xynolog.TransportTiming
 import xynolog.registry.SessionFactoryOptions
 import xynolog.session.SessionSignals
 import xynolog.storage.MemoryStorage
@@ -13,7 +15,7 @@ import kotlin.time.Duration.Companion.seconds
 class ScriptedSessionsTest {
     @Test
     fun aRenewalASessionAsksForIsTheOneScriptedAndIsCounted() = runTest(timeout = 10.seconds) {
-        val sessions = ScriptedSessions()
+        val sessions = ScriptedSessions(ClientTiming(), TransportTiming())
         sessions.queueRenewals("renewed-1")
         val signals = SessionSignals()
         val kb = KnowledgeBase(id = "kb-a", label = "KB A", endpoint = LocalEndpoint(kbId = "kb-a"), did = "did:web:kb.example")

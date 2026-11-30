@@ -34,7 +34,7 @@ func (n *MatchNamespace) Search(resourceID api.ResourceId, referenceID api.Annot
 // RequestSearch signals that a search is wanted. The client's own state runs
 // it, and answers under correlationID.
 func (n *MatchNamespace) RequestSearch(input api.MatchSearchRequest, correlationID string) {
-	signal(n.links, bus.MatchSearchRequested.Request(), input, Envelope{CorrelationID: correlationID})
+	signal(n.links, bus.MatchSearchRequested.Request(), input, api.Envelope{CorrelationId: &correlationID})
 }
 
 // Resources is a page of the resources a search for search finds, among

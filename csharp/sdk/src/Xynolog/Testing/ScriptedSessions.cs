@@ -19,9 +19,16 @@ public closed record Renewal
     public sealed record Failure(SignInError Error) : Renewal;
 }
 
-/// <summary>A factory that opens real sessions with scripted gateway answers, identity, and renewal. Each session keeps
-/// the default client and transport timing.</summary>
-public sealed class ScriptedSessions(Func<string, string, JsonElement, JsonElement?>? answer = null,
+/// <summary>A factory that opens real sessions with scripted gateway answers, identity, and renewal, each with the
+/// timing its caller states.</summary>
+/// <param name="clientTiming">The timing each session's client keeps.</param>
+/// <param name="transportTiming">The timing each session's transport, and the session, keep.</param>
+/// <param name="answer">How a knowledge base's gateway answers a request: given the knowledge base, the operation and
+/// the payload, its response; with none, every request is refused, naming its operation and its knowledge base.</param>
+/// <param name="timeProvider">The clock each session keeps; the system's when null.</param>
+/// <param name="random">What each session's jitter is drawn from; the shared generator when null.</param>
+public sealed class ScriptedSessions(ClientTiming clientTiming, TransportTiming transportTiming,
+    Func<string, string, JsonElement, JsonElement?>? answer = null,
     TimeProvider? timeProvider = null, Random? random = null) : SessionFactory
 {
     private readonly ConcurrentQueue<Renewal> renewals = new();
@@ -29,8 +36,6 @@ public sealed class ScriptedSessions(Func<string, string, JsonElement, JsonEleme
     private readonly ConcurrentQueue<StoredSession> revoked = new();
     private readonly TimeProvider clock = timeProvider ?? TimeProvider.System;
     private readonly Random random = random ?? Random.Shared;
-    private readonly ClientTiming clientTiming = new();
-    private readonly TransportTiming transportTiming = new();
     private volatile Func<string, string, JsonElement, JsonElement?>? refusal;
     private volatile string? constructFailure;
     private volatile UserResponse? user;

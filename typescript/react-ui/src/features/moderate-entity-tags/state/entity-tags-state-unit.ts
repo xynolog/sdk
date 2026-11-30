@@ -16,7 +16,7 @@ export interface EntityTagsStateUnit extends StateUnit {
 }
 
 /**
- * @emits frame:add-entity-type - Add the tag typed to the vocabulary. Payload: { tag: string }
+ * @emits frame:add-entity-type - Add the tag typed to the vocabulary
  */
 export function createEntityTagsStateUnit(
   session: XynologSession,

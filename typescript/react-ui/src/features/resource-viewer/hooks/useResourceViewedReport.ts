@@ -17,7 +17,7 @@ import { useObservable } from '../../../hooks/useObservable';
  * `browse:resource-open`; they must never share a channel (the driver would
  * hear its own commands, and one viewer's click would steer another's page).
  *
- * @emits browse:resource-viewed - The resource this page shows, once it has loaded. Payload: { resourceId: string }
+ * @emits browse:resource-viewed - The resource this page shows, once it has loaded
  */
 export function useResourceViewedReport(
   rid: ResourceId,

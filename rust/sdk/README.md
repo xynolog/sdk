@@ -545,7 +545,7 @@ with a value of its own making.
 
 ```rust
 // A real client over doubles: script the transport, observe the client.
-let test = create_test_client(TestClientOptions::default());
+let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
 test.transport.queue_reply(
     "browse:kb-requested",
     [Some(

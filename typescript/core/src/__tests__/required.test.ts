@@ -369,6 +369,15 @@ describe('membersOf', () => {
     expect(membersOf('JobParams')).toEqual(['resourceId', 'schema']);
     expect(membersOf('ResourceId')).toEqual([]);
   });
+
+  it('holds the members of each part a schema is all of', () => {
+    const members = membersOf('GenerationJobParams');
+    expect(members).toContain('context');
+    expect(members).toEqual(
+      expect.arrayContaining([...membersOf('GenerationJobRequest'), 'context']),
+    );
+    expect(new Set(members).size).toBe(members.length);
+  });
 });
 
 describe('said', () => {

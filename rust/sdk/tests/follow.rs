@@ -33,7 +33,7 @@ fn object(value: Value) -> Map<String, Value> {
 fn client_over(transport: &FaultyTransport) -> Arc<XynologClient> {
     create_test_client(TestClientOptions {
         transport: Some(transport.clone()),
-        ..TestClientOptions::default()
+        ..TestClientOptions::new(ClientTiming::default())
     })
     .client
 }

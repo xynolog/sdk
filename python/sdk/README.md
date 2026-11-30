@@ -853,6 +853,7 @@ test, and reads what that code asked.
 from xynolog.client import XynologClient
 from xynolog.identifiers import ResourceId
 from xynolog.testing import create_test_client
+from xynolog.timing import ClientTiming
 from xynolog.transport import Transport
 
 
@@ -861,7 +862,7 @@ async def title_of(client: XynologClient[Transport], resource: ResourceId) -> st
 
 
 async def a_title_is_its_resources_name_in_title_case() -> None:
-    made = create_test_client()
+    made = create_test_client(timing=ClientTiming())
     made.transport.queue_reply(
         "browse:resource-requested",
         [
@@ -892,7 +893,8 @@ async def a_title_is_its_resources_name_in_title_case() -> None:
   scripted. It is always given the `channels` its stream names, as an
   `HttpTransport` is, and carries only what such a stream carries: a frame on
   one of them, and a frame on a channel a resource's scope carries, on the
-  scope of a resource it holds. `request_log` and `emitted` are what was sent;
+  scope of a resource it holds. `request_log` and `emitted` are what was sent,
+  each frame of `emitted` in the trace it was sent in;
   `deliver` carries a frame in as the bus would; `set_state` drops the stream
   and brings it back.
 - **`InMemoryContent`** keeps what is uploaded and what a test seeds, and
@@ -904,9 +906,11 @@ async def a_title_is_its_resources_name_in_title_case() -> None:
   making, so a test that forgot to say something fails where it forgot.
 - **`create_test_client`** takes the doubles a test built, or makes ones
   nothing is scripted on, its transport given a full client's channels,
-  `BRIDGED_CHANNELS`; and the client's own timing and persistence.
-- **`create_test_session`** gives a real `XynologSession` over a test client,
-  ready as soon as it is held, holding a token only if its sign-in was kept.
+  `BRIDGED_CHANNELS`; and the client's own timing, which it requires as a
+  real client does, and persistence.
+- **`create_test_session`** gives a real `XynologSession` over the test
+  client it is given, with the transport timing it is given, ready as soon as
+  it is held, holding a token only if its sign-in was kept.
 - **`xynolog.testing.axioms`** holds a state unit, a program's own too, to the
   rules every unit keeps. **`xynolog.testing.liveness`** holds a composition
   over the bus to the liveness rules: under generated fault schedules every
@@ -919,7 +923,8 @@ async def a_title_is_its_resources_name_in_title_case() -> None:
 - **`ScriptedSessions`** is a `xynolog.registry.SessionFactory` of real
   sessions over scripted transports, one a knowledge base, for a test of a
   registry: a test says what each knowledge base answers, who a token is and
-  what a renewal gives. **`SharedStorage`** is a storage several contexts
+  what a renewal gives. It takes the client and transport timing each session
+  keeps, as `HttpSessionFactory` does. **`SharedStorage`** is a storage several contexts
   share, each hearing what the others write, as two windows do.
 
 ## The bus

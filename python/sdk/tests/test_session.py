@@ -24,7 +24,7 @@ from xynolog.events import Broadcast, Events
 from xynolog.session import MemorySignIn, Refresh, Validate, XynologSession
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
-from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MAX_RECONNECT_MS, TransportTiming
+from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MAX_RECONNECT_MS, ClientTiming, TransportTiming
 from xynolog.types import HttpEndpoint, KbTarget, SessionEndReason, StoredSession, UserResponse
 from xynolog.watched import Variable
 
@@ -101,7 +101,7 @@ class World:
     ) -> XynologSession[FaultyTransport]:
         session = XynologSession(
             kb=TARGET,
-            client=create_test_client().client,
+            client=create_test_client(timing=ClientTiming()).client,
             token=self.token,
             kept=self.kept,
             refresh=refresh,
@@ -328,7 +328,7 @@ def test_what_its_transport_met_before_the_session_was_made_is_said_first_since_
     between = SessionError("session.save-refused", "said between the session's making and its start", kb_id=KB)
 
     async def scenario() -> None:
-        client = create_test_client().client
+        client = create_test_client(timing=ClientTiming()).client
         # Nobody reads the transport's failures yet: what it meets is kept for whoever reads them first.
         client.transport.fail(early)
         session = XynologSession(
@@ -415,7 +415,7 @@ def test_the_first_reader_of_a_session_nobody_has_read_is_given_the_latest_it_sa
         # Not the world's: it reads the session's errors as soon as it is made.
         session = XynologSession(
             kb=TARGET,
-            client=create_test_client().client,
+            client=create_test_client(timing=ClientTiming()).client,
             token=world.token,
             kept=world.kept,
             refresh=world.refresh,
@@ -446,7 +446,7 @@ def test_a_session_drops_what_it_kept_for_a_first_reader_as_it_ends_so_a_reader_
         # Not the world's: it reads the session's errors as soon as it is made.
         session = XynologSession(
             kb=TARGET,
-            client=create_test_client().client,
+            client=create_test_client(timing=ClientTiming()).client,
             token=world.token,
             kept=world.kept,
             refresh=world.refresh,
@@ -1048,7 +1048,7 @@ class Sessions(AxiomSubject[XynologSession[FaultyTransport]]):
 
     @override
     def setup(self) -> Fresh[XynologSession[FaultyTransport]]:
-        client = create_test_client().client
+        client = create_test_client(timing=ClientTiming()).client
         return Fresh(
             XynologSession(
                 kb=TARGET, client=client, token=Variable[str | None](None), kept=MemorySignIn(), transport_timing=TransportTiming()

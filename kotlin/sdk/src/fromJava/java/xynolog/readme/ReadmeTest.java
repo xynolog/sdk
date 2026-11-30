@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json;
 import kotlinx.serialization.json.JsonElementKt;
 import kotlinx.serialization.json.JsonObject;
 import org.junit.jupiter.api.Test;
+import xynolog.ClientTiming;
 import xynolog.XynologClient;
 import xynolog.channels.ChannelsKt;
 import xynolog.http.HttpTransport;
@@ -44,7 +45,7 @@ final class ReadmeTest {
 
     @Test
     void gatheringThenDelegatingWaitsForTheJobsCompletion() throws Exception {
-        TestClient made = new TestClient();
+        TestClient made = new TestClient(new ClientTiming());
         FaultyTransport transport = made.getTransport();
         transport.queueReply("gather:requested", List.of(json(CONTEXT)));
         transport.queueReply("job:create", List.of(json("{\"jobId\":\"job-1\"}")));
@@ -79,7 +80,7 @@ final class ReadmeTest {
         FaultyTransport transport = new FaultyTransport(ChannelsKt.getBRIDGED_CHANNELS());
         InMemoryContent content = new InMemoryContent();
         content.seedAnnotations(new ResourceId("res-1"), GetAnnotationsResponse.builder(List.of(), 0).build());
-        TestClient made = new TestClient(Dispatchers.getDefault(), TimeSource.Monotonic.INSTANCE, transport, content);
+        TestClient made = new TestClient(new ClientTiming(), Dispatchers.getDefault(), TimeSource.Monotonic.INSTANCE, transport, content);
         Programs.watchingLive(made.getClient(), new ResourceId("res-1"));
         long until = System.currentTimeMillis() + 10_000;
         while (content.getCalls().isEmpty()) {

@@ -15,7 +15,7 @@
 //! bounded budget: a refused grant is final, because trying again only
 //! delays a sign-in the person has to perform anyway.
 
-use crate::transport::{HttpTransport, HttpTransportConfig, TransportTiming, why_unanswered};
+use crate::transport::{Deadline, HttpTransport, HttpTransportConfig, TransportTiming};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rand_core::Rng;
@@ -100,20 +100,14 @@ pub async fn discover_issuer(
         "{}/.well-known/openid-configuration",
         issuer.trim_end_matches('/')
     );
-    let deadline = timing.http_request_timeout;
-    let response = http
-        .get(&url)
-        .header("accept", "application/json")
-        .timeout(deadline)
-        .send()
+    let deadline = Deadline::from_now(timing.http_request_timeout);
+    let response = deadline
+        .met(http.get(&url).header("accept", "application/json").send())
         .await
-        .map_err(|e| {
+        .map_err(|why| {
             SignInError::new(
                 SignInErrorCode::Discovery,
-                format!(
-                    "Issuer {issuer}: discovery was not answered{}",
-                    why_unanswered(&e, deadline)
-                ),
+                format!("Issuer {issuer}: discovery was not answered{why}"),
             )
         })?;
     let status = response.status().as_u16();
@@ -124,7 +118,7 @@ pub async fn discover_issuer(
             status,
         ));
     }
-    let document: Value = response.json().await.unwrap_or(Value::Null);
+    let document: Value = deadline.met(response.json()).await.unwrap_or(Value::Null);
     let endpoint = |name: &str| document[name].as_str().map(str::to_owned);
     match (
         document["issuer"].as_str() == Some(issuer.as_str()),
@@ -346,23 +340,24 @@ async fn post_form(
     endpoint: &str,
     form: &[(&str, &str)],
 ) -> Result<(u16, Option<Map<String, Value>>), SignInError> {
-    let deadline = timing.http_request_timeout;
-    let response = http
-        .post(endpoint)
-        .header("content-type", "application/x-www-form-urlencoded")
-        .header("accept", "application/json")
-        .body(query(form))
-        .timeout(deadline)
-        .send()
+    let deadline = Deadline::from_now(timing.http_request_timeout);
+    let response = deadline
+        .met(
+            http.post(endpoint)
+                .header("content-type", "application/x-www-form-urlencoded")
+                .header("accept", "application/json")
+                .body(query(form))
+                .send(),
+        )
         .await
-        .map_err(|e| {
+        .map_err(|why| {
             SignInError::new(
                 SignInErrorCode::Exchange,
-                format!("The issuer did not answer{}", why_unanswered(&e, deadline)),
+                format!("The issuer did not answer{why}"),
             )
         })?;
     let status = response.status().as_u16();
-    let body = match response.json::<Value>().await {
+    let body = match deadline.met(response.json::<Value>()).await {
         Ok(Value::Object(body)) => Some(body),
         _ => None,
     };

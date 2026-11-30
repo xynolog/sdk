@@ -409,7 +409,7 @@ func carried(data string) (Frame, api.Fault, bool) {
 		return Frame{}, required.Undecoded, false
 	}
 	frame := Frame{Channel: bus.Channel(channel), Payload: members[busFramePayload]}
-	if correlationID, has := members[busFrameCorrelationId]; has && json.Unmarshal(correlationID, &frame.CorrelationID) != nil {
+	if correlationID, has := members[busFrameCorrelationId]; has && json.Unmarshal(correlationID, &frame.CorrelationId) != nil {
 		return Frame{}, required.Undecoded, false
 	}
 	if scope, has := members[busFrameScope]; has && json.Unmarshal(scope, &frame.Scope) != nil {
@@ -441,7 +441,7 @@ func refusalOf(data string, fault api.Fault) (*api.FrameRefusal, bool) {
 	if correlationID, has := members[busFrameCorrelationId]; has {
 		named[busFrameCorrelationId] = correlationID
 		if read, ok := framed(named); ok {
-			readers.CorrelationID = read.CorrelationID
+			readers.CorrelationId = read.CorrelationId
 		}
 	}
 	return frameRefusal(readers, fault), true
@@ -488,11 +488,11 @@ func (s *stream) frame(conn uint64, id string, hasID bool, data string) {
 	s.shared.router.Route(frame)
 	// A scope's position is the last recorded event delivered on it: only an
 	// id LastEventIds holds in its scope is one.
-	if hasID && !frame.Scope.IsZero() && isPlace(frame.Scope, id) {
-		s.watermarks[frame.Scope] = id
+	if hasID && frame.Scope != nil && isPlace(*frame.Scope, id) {
+		s.watermarks[*frame.Scope] = id
 		// The place the event reaches rides with it: the client's refresher
 		// notes it once it has taken the event (B17), never the stream.
-		frame.place = eventPlace{scope: frame.Scope, id: id}
+		frame.place = eventPlace{scope: *frame.Scope, id: id}
 	}
 	s.shared.hub.Deliver(frame)
 }

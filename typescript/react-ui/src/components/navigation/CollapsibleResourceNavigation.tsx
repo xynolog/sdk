@@ -29,9 +29,9 @@ import type { ResourceId } from '@xynolog/core';
  * Supports drag and drop for resource reordering when expanded.
  * Platform-agnostic design for use across different React environments.
  *
- * @emits tabs:reorder - Resource tab reordered. Payload: { oldIndex: number, newIndex: number }
- * @emits tabs:close - Resource tab closed. Payload: { resourceId: ResourceId }
- * @emits shell:sidebar-toggle - Toggle sidebar collapsed/expanded state. Payload: undefined
+ * @emits tabs:reorder - Resource tab reordered
+ * @emits tabs:close - Resource tab closed
+ * @emits shell:sidebar-toggle - Toggle sidebar collapsed/expanded state
  */
 export function CollapsibleResourceNavigation({
   fixedItems,

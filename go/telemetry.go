@@ -129,16 +129,16 @@ func startSpan(ctx context.Context, row telemetrySpan, name string, attributes .
 
 // onTheBus is what a span or a count of the bus carries: the channel, and
 // the scope when there is one.
-func onTheBus(channel bus.Channel, scope api.ResourceId) []attribute.KeyValue {
+func onTheBus(channel bus.Channel, scope *api.ResourceId) []attribute.KeyValue {
 	attributes := []attribute.KeyValue{keyBusChannel.String(string(channel))}
-	if !scope.IsZero() {
+	if scope != nil {
 		attributes = append(attributes, keyBusScope.String(scope.String()))
 	}
 	return attributes
 }
 
 // emitting counts an emit as sent and starts its span, which the emit ends.
-func emitting(ctx context.Context, channel bus.Channel, scope api.ResourceId) (context.Context, trace.Span) {
+func emitting(ctx context.Context, channel bus.Channel, scope *api.ResourceId) (context.Context, trace.Span) {
 	attributes := onTheBus(channel, scope)
 	sent, err := otel.Meter(instrumentationScope).Int64Counter(metricXynologBusSent.name, metric.WithDescription(metricXynologBusSent.meaning))
 	if err != nil {
@@ -152,7 +152,7 @@ func emitting(ctx context.Context, channel bus.Channel, scope api.ResourceId) (c
 // received marks a frame's arrival, in the trace it was sent under, and is
 // the trace the work done for the frame continues: the arrival's own span
 // when one is recorded, and what the frame brought otherwise.
-func received(channel bus.Channel, scope api.ResourceId, sentUnder *api.TraceCarrier) *api.TraceCarrier {
+func received(channel bus.Channel, scope *api.ResourceId, sentUnder *api.TraceCarrier) *api.TraceCarrier {
 	ctx, span := startSpan(Continuing(context.Background(), sentUnder), spanBusRecv, spanBusRecv.named(channel), onTheBus(channel, scope)...)
 	defer span.End()
 	if active := activeTrace(ctx); active != nil {

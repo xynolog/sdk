@@ -30,7 +30,7 @@ export interface ToolbarPanelsProps {
 /**
  * Toolbar component for panel navigation
  *
- * @emits panel:toggle - Toggle panel visibility. Payload: { panel: string }
+ * @emits panel:toggle - Toggle panel visibility
  */
 export function Toolbar<T extends string = string>({
   context,

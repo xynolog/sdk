@@ -48,7 +48,7 @@ from xynolog.testing import (
     create_test_session,
     retry_key_of,
 )
-from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT
+from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, TransportTiming
 from xynolog.transport import ContentTransport, Frame, FrameSink, GatewayOperations, Transport, byte_source_of
 from xynolog.types import (
     AnchoredTextAbsent,
@@ -213,7 +213,7 @@ def test_a_reply_that_names_what_it_answers_for_names_what_its_request_named() -
         await transport.close()
 
         # So a client's own call is answered by what a test queued, with nothing delivered by hand.
-        made = create_test_client()
+        made = create_test_client(timing=ClientTiming())
         made.transport.queue_reply("gather:resource-requested", [GATHERED])
         async with made.client as client:
             assert await soon(client.gather.resource(RESOURCE)) == GatheredContext.model_validate(GATHERED)
@@ -684,7 +684,7 @@ def test_a_stub_gateway_gives_each_scripted_answer_to_its_own_operation() -> Non
 
 def test_a_test_client_is_a_real_client_over_the_doubles_it_is_given_or_makes() -> None:
     async def scenario() -> None:
-        made = create_test_client()
+        made = create_test_client(timing=ClientTiming())
         assert isinstance(made.client, XynologClient)
         assert made.client.transport is made.transport
         assert made.client.timing == ClientTiming()
@@ -729,7 +729,7 @@ def test_a_test_client_is_a_real_client_over_the_doubles_it_is_given_or_makes() 
         # And its persistence: what the client's small queries hold is kept where the test says.
         storage = MemoryStorage()
         alice = person_key("did:web:example.org:users:alice")
-        keeping = create_test_client(persistence=CachePersistence(storage=storage, kb_id="kb", person_key=alice))
+        keeping = create_test_client(timing=ClientTiming(), persistence=CachePersistence(storage=storage, kb_id="kb", person_key=alice))
         keeping.transport.queue_reply(ASK, [{"resource": DESCRIBED, "lastSequence": 1}])
         async with keeping.client as client:
             await soon(client.browse.resource(RESOURCE).fresh())
@@ -744,7 +744,7 @@ def test_a_test_client_is_a_real_client_over_the_doubles_it_is_given_or_makes() 
 
 def test_a_test_session_is_a_real_session_over_a_test_client_ready_at_once_and_holding_a_token_only_if_one_was_kept() -> None:
     async def scenario() -> None:
-        made = create_test_session()
+        made = create_test_session(client=create_test_client(timing=ClientTiming()), transport_timing=TransportTiming())
         # What a test runner reads to know this is no class of tests, whatever its name begins with.
         assert TestSession.__test__ is False
         assert isinstance(made.session, XynologSession)
@@ -760,13 +760,13 @@ def test_a_test_session_is_a_real_session_over_a_test_client_ready_at_once_and_h
         await made.transport.close()
 
         # Given its client, its knowledge base and where its sign-in is kept, it is built over those.
-        client = create_test_client()
+        client = create_test_client(timing=ClientTiming())
         kb = KbTarget(id="kb-2", label="Another", endpoint=HttpEndpoint(kind="http", host="example.org", port=443, protocol="https"))
         access = token(3600, 1)
         kept = MemorySignIn(
             StoredSession(access=access, refresh="a-refresh-token", client_id="xynolog-cli", token_endpoint="https://issuer.test/token")
         )
-        given = create_test_session(client=client, kb=kb, kept=kept)
+        given = create_test_session(transport_timing=TransportTiming(), client=client, kb=kb, kept=kept)
         assert (given.client, given.transport, given.content, given.gateway, given.kept) == (
             client.client,
             client.transport,

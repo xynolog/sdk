@@ -113,7 +113,7 @@ func result(ctx context.Context, transport Transport, request bus.Channel, paylo
 	if asking != nil {
 		asking()
 	}
-	if _, _, err := transport.Emit(waiting, request, payload, Envelope{CorrelationID: correlationID}); err != nil {
+	if _, _, err := transport.Emit(waiting, request, payload, api.Envelope{CorrelationId: &correlationID}); err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return Frame{}, ended()
 		}
@@ -189,13 +189,7 @@ func payloadAs[P any](frame Frame) (api.Delivered[P], api.Fault, bool) {
 	if json.Unmarshal(read, &payload) != nil {
 		return api.Delivered[P]{}, required.Undecoded, true
 	}
-	typedFrame := api.Delivered[P]{Payload: payload, Trace: frame.Trace}
-	if frame.CorrelationID != "" {
-		typedFrame.CorrelationId = &frame.CorrelationID
-	}
-	if !frame.Scope.IsZero() {
-		typedFrame.Scope = &frame.Scope
-	}
+	typedFrame := api.Delivered[P]{Payload: payload, Trace: frame.Trace, CorrelationId: frame.CorrelationId, Scope: frame.Scope}
 	var stamped map[string]json.RawMessage
 	var user string
 	if json.Unmarshal(frame.Payload, &stamped) == nil && json.Unmarshal(stamped[bus.UserField], &user) == nil {
@@ -250,7 +244,7 @@ func payloadOf(payload any) (map[string]any, error) {
 
 // Emit sends one frame on c: how many subscribers the gateway reached, or
 // counted false when it kept no count.
-func Emit[P any](ctx context.Context, w *Wire, c bus.Emittable[P], payload P, envelope Envelope) (subscribers int, counted bool, err error) {
+func Emit[P any](ctx context.Context, w *Wire, c bus.Emittable[P], payload P, envelope api.Envelope) (subscribers int, counted bool, err error) {
 	object, err := payloadOf(payload)
 	if err != nil {
 		return 0, false, err
@@ -288,7 +282,7 @@ func FramesOf[P, E any](ctx context.Context, w *Wire, c bus.Scoped[P, E], resour
 		defer release()
 		for frame, refused := range frames {
 			// A stream carries every scope it holds on the one channel, and another reader may hold another resource's.
-			if frame.Scope != resource {
+			if frame.Scope == nil || *frame.Scope != resource {
 				continue
 			}
 			if !yield(heardAs[P](frame, refused)) {

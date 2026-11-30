@@ -80,7 +80,7 @@ final class NamespacesTest {
     private final FaultyTransport transport = new FaultyTransport(CHANNELS);
     private final InMemoryContent content = new InMemoryContent();
     private final StubGateway gateway = new StubGateway();
-    private final XynologClient client = new TestClient(Dispatchers.getDefault(), TimeSource.Monotonic.INSTANCE, transport, content, gateway).getClient();
+    private final XynologClient client = new TestClient(new ClientTiming(), Dispatchers.getDefault(), TimeSource.Monotonic.INSTANCE, transport, content, gateway).getClient();
 
     @AfterEach
     void close() {

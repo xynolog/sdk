@@ -18,10 +18,9 @@ import {
   getStoredSession,
   keptIn,
   parseJwtExpiry,
-  refreshDelayMs,
   setStoredSession,
 } from '../storage';
-import { userId } from '@xynolog/core';
+import { refreshDelayMs, userId } from '@xynolog/core';
 import {
   table,
   type RefusalItem,

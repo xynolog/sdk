@@ -30,10 +30,10 @@ interface SettingsPanelProps {
 /**
  * Settings panel for application preferences
  *
- * @emits settings:locale-changed - Locale changed by user. Payload: { locale: string }
- * @emits settings:line-numbers-toggled - Line numbers toggled on/off. Payload: undefined
- * @emits settings:theme-changed - Theme changed by user. Payload: SettingsThemeChangedEvent
- * @emits settings:hover-delay-changed - Hover delay changed by user. Payload: { hoverDelayMs: number }
+ * @emits settings:locale-changed - Locale changed by user
+ * @emits settings:line-numbers-toggled - Line numbers toggled on/off
+ * @emits settings:theme-changed - Theme changed by user
+ * @emits settings:hover-delay-changed - Hover delay changed by user
  */
 export function SettingsPanel({
   theme,

@@ -89,7 +89,8 @@ func TestALineSaysItsChannelScopeCorrelationAndTraceAndThenThePayload(t *testing
 	}
 	within := trace.ContextWithSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: trace.SpanID{1}}))
 	payload := map[string]any{"resourceId": "res-1", "token": "a-credential", "note": "<a> & <b>"}
-	line := busLine(within, busEmit, "mark:create-request", payload, Envelope{CorrelationID: "a89a670a-1111-2222", Scope: scope})
+	correlationID := "a89a670a-1111-2222"
+	line := busLine(within, busEmit, "mark:create-request", payload, api.Envelope{CorrelationId: &correlationID, Scope: &scope})
 	tag := "[bus EMIT] mark:create-request scope=res-1 cid=a89a670a trace=8f3ca4ed "
 	if !strings.HasPrefix(line, tag) {
 		t.Fatalf("the line is %q", line)
@@ -105,7 +106,7 @@ func TestALineSaysItsChannelScopeCorrelationAndTraceAndThenThePayload(t *testing
 		t.Errorf("the line escapes what JSON need not: %q", line)
 	}
 	// With no scope, no correlation and no trace, the line says none of them.
-	bare := busLine(context.Background(), busGet, "content", map[string]any{"resourceId": "res-1"}, Envelope{})
+	bare := busLine(context.Background(), busGet, "content", map[string]any{"resourceId": "res-1"}, api.Envelope{})
 	if bare != `[bus GET] content {"resourceId":"res-1"}` {
 		t.Errorf("the line is %q", bare)
 	}

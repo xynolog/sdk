@@ -603,7 +603,7 @@ async def renewal(given: JsonObject, held: AsyncExitStack) -> Subject:
     )
     session = XynologSession(
         kb=KB,
-        client=create_test_client().client,
+        client=create_test_client(timing=ClientTiming()).client,
         token=Variable[str | None](None),
         kept=kept,
         refresh=renew,

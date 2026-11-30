@@ -254,6 +254,29 @@ let cases =
                   ty = R.named "String";
                 };
             ]));
+    case
+      "a doc comment's prose escapes what Markdown reads as a tag, and links a \
+       URL, but not in a code span"
+      (writes
+         "/// An entry of \\<stateDir>/tokens.json (`<root>.<jobType>`); see \
+          <https://example.org/a#b>.\n\
+          /// ``a ` <b>`` and \\<c>.\n\
+          pub type A = String;\n"
+         (file
+            [
+              R.Type_alias
+                {
+                  doc =
+                    [
+                      "An entry of <stateDir>/tokens.json \
+                       (`<root>.<jobType>`); see https://example.org/a#b.\n\
+                       ``a ` <b>`` and <c>.";
+                    ];
+                  vis = Pub;
+                  name = "A";
+                  ty = R.named "String";
+                };
+            ]));
     case "a field's type too long for its line is an argument a line"
       (writes
          "pub struct A {\n\

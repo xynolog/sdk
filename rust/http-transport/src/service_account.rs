@@ -7,7 +7,7 @@
 //! token.
 
 use crate::client_assertion::{JWT_BEARER, client_assertion};
-use crate::transport::{TransportTiming, why_unanswered};
+use crate::transport::{Deadline, TransportTiming, Unanswered};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use ring::signature::RsaKeyPair;
@@ -262,19 +262,14 @@ impl ServiceToken {
             format!("{issuer}/")
         };
         let url = format!("{base}.well-known/openid-configuration");
-        let deadline = self.timing.http_request_timeout;
-        let response = self
-            .http
-            .get(&url)
-            .timeout(deadline)
-            .send()
+        let deadline = Deadline::from_now(self.timing.http_request_timeout);
+        let unanswered = |why: Unanswered| {
+            SignInError::Unreachable(format!("OIDC discovery for {issuer} got no answer{why}"))
+        };
+        let response = deadline
+            .met(self.http.get(&url).send())
             .await
-            .map_err(|e| {
-                SignInError::Unreachable(format!(
-                    "OIDC discovery for {issuer} got no answer{}",
-                    why_unanswered(&e, deadline)
-                ))
-            })?;
+            .map_err(unanswered)?;
         if !response.status().is_success() {
             let status = response.status().as_u16();
             return Err(SignInError::Refused {
@@ -282,9 +277,15 @@ impl ServiceToken {
                 message: format!("OIDC discovery for {issuer} failed: HTTP {status} from {url}"),
             });
         }
-        let document: Value = response.json().await.map_err(|e| {
-            SignInError::Malformed(format!("OIDC discovery for {issuer} is not JSON: {e}"))
-        })?;
+        let document: Value = deadline
+            .met(response.json())
+            .await
+            .map_err(|why| match why {
+                Unanswered::Failed(e) => {
+                    SignInError::Malformed(format!("OIDC discovery for {issuer} is not JSON: {e}"))
+                }
+                late => unanswered(late),
+            })?;
         let endpoint = document["token_endpoint"].as_str().ok_or_else(|| {
             SignInError::Malformed(format!(
                 "OIDC discovery for {issuer} returned no `token_endpoint`"
@@ -315,21 +316,22 @@ impl ServiceToken {
         let endpoint = self.token_endpoint().await?;
         let (issuer, client_id) = (self.credential.issuer(), self.credential.client_id());
         let form = self.credential.proof(&endpoint)?;
-        let deadline = self.timing.http_request_timeout;
-        let response = self
-            .http
-            .post(&endpoint)
-            .header("content-type", "application/x-www-form-urlencoded")
-            .body(form)
-            .timeout(deadline)
-            .send()
+        let deadline = Deadline::from_now(self.timing.http_request_timeout);
+        let unanswered = |why: Unanswered| {
+            SignInError::Unreachable(format!(
+                "Client-credentials grant for {client_id} at {issuer} got no answer{why}"
+            ))
+        };
+        let response = deadline
+            .met(
+                self.http
+                    .post(&endpoint)
+                    .header("content-type", "application/x-www-form-urlencoded")
+                    .body(form)
+                    .send(),
+            )
             .await
-            .map_err(|e| {
-                SignInError::Unreachable(format!(
-                    "Client-credentials grant for {client_id} at {issuer} got no answer{}",
-                    why_unanswered(&e, deadline)
-                ))
-            })?;
+            .map_err(unanswered)?;
         if !response.status().is_success() {
             // The status, never the body: an error body can echo the secret
             // or the assertion.
@@ -341,11 +343,15 @@ impl ServiceToken {
                 ),
             });
         }
-        let body: Value = response.json().await.map_err(|e| {
-            SignInError::Malformed(format!(
-                "Token endpoint for {issuer} did not answer JSON: {e}"
-            ))
-        })?;
+        let body: Value = deadline
+            .met(response.json())
+            .await
+            .map_err(|why| match why {
+                Unanswered::Failed(e) => SignInError::Malformed(format!(
+                    "Token endpoint for {issuer} did not answer JSON: {e}"
+                )),
+                late => unanswered(late),
+            })?;
         let token = body["access_token"]
             .as_str()
             .ok_or_else(|| {

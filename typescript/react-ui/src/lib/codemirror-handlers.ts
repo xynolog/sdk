@@ -19,7 +19,7 @@ import type { TextSegment } from './codemirror-logic';
  *
  * @returns true if the click was handled (an annotation was clicked), false otherwise
  *
- * @emits browse:click - The annotation clicked. Payload: { annotationId: string }
+ * @emits browse:click - The annotation clicked
  */
 export function handleAnnotationClick(
   target: HTMLElement,
@@ -85,8 +85,8 @@ export function handleWidgetClick(target: HTMLElement): WidgetClickResult {
 /**
  * Dispatch a widget click result to the session bus
  *
- * @emits browse:resource-open - Open the resource a resolved reference's widget names. Payload: { resourceId: string }
- * @emits browse:click - The annotation whose widget was clicked. Payload: { annotationId: string }
+ * @emits browse:resource-open - Open the resource a resolved reference's widget names
+ * @emits browse:click - The annotation whose widget was clicked
  */
 export function dispatchWidgetClick(
   result: WidgetClickResult,

@@ -17,6 +17,7 @@ from xynolog.registry import XynologBrowser, XynologBrowserConfig, save_knowledg
 from xynolog.storage import MemoryStorage
 from xynolog.stored import ACTIVE_KEY, KNOWLEDGE_BASES_KEY
 from xynolog.testing import ScriptedSessions
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import HttpEndpoint, KbEndpoint, KnowledgeBase, OpenResource
 
 
@@ -79,7 +80,7 @@ def test_activating_a_knowledge_base_is_as_the_shared_table_states(case: Activat
         if case.active is not None:
             storage.set(ACTIVE_KEY, case.active)
         # A factory that builds no session: the cases are of what is active, not of a session.
-        sessions = ScriptedSessions()
+        sessions = ScriptedSessions(client_timing=ClientTiming(), transport_timing=TransportTiming())
         sessions.refuse_to_build("the cases build no session")
         async with XynologBrowser(XynologBrowserConfig(storage=storage, session_factory=sessions)) as browser:
             # The activation the registry begins as it is entered, done before the case's.

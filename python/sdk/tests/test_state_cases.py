@@ -36,6 +36,7 @@ from xynolog.state import (
 )
 from xynolog.state_unit import StateUnit
 from xynolog.testing import Delay, DropReply, FaultAction, FaultyTransport, create_test_client, refuse_unscripted_operation
+from xynolog.timing import ClientTiming
 from xynolog.transport import Frame, Transport
 from xynolog.types import FrameRefusal, GatherAnnotationOptions
 from xynolog.watched import Watched
@@ -314,7 +315,7 @@ async def collect(frames: Events[Frame | FrameRefusal], heard: list[Frame | Fram
 async def play(case: JsonObject) -> None:
     unit_kind = text(case["unit"], "a case's unit")
     transport = transport_of(case["transport"])
-    made = create_test_client(transport=transport)
+    made = create_test_client(timing=ClientTiming(), transport=transport)
     client = made.client
     made_from = case["made"]
     assert isinstance(made_from, dict)

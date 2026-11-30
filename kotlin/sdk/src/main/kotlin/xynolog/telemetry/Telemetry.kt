@@ -75,10 +75,20 @@ internal object Telemetry {
     /** The headers that carry the trace the current work is in: none when it is in none. */
     fun headers(): Map<String, String> = carried(Context.current())
 
+    /** The trace the current work is in, as the wire carries one: none when it is in none. */
+    fun active(): TraceCarrier? = carrierOf(Context.current())
+
     private fun carried(context: Context): Map<String, String> {
         val carrier = mutableMapOf<String, String>()
         otel().propagators.textMapPropagator.inject(context, carrier) { into, key, value -> into?.put(key, value) }
         return carrier
+    }
+
+    /** The trace `context` is in, as the wire carries one: none when its propagators carry none. */
+    private fun carrierOf(context: Context): TraceCarrier? {
+        val carried = carried(context)
+        val traceparent = carried["traceparent"] ?: return null
+        return TraceCarrier(traceparent, carried["tracestate"]?.takeIf { it.isNotEmpty() })
     }
 
     private fun onTheBus(channel: String, scope: ResourceId?): Attributes =
@@ -107,9 +117,7 @@ internal object Telemetry {
             .setAllAttributes(onTheBus(channel, scope))
             .startSpan()
         span.end()
-        val arrived = carried(parent.with(span))
-        val traceparent = arrived["traceparent"] ?: return sentUnder
-        return TraceCarrier(traceparent, arrived["tracestate"]?.takeIf { it.isNotEmpty() })
+        return carrierOf(parent.with(span)) ?: sentUnder
     }
 
     /** An upload, run in its span: its size where its source states one. */

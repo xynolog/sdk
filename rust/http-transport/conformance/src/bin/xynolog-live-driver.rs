@@ -14,7 +14,6 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::watch;
 use tokio::task::{AbortHandle, JoinSet};
-use xynolog::types::CacheState;
 use xynolog::cached::Observed;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
@@ -23,6 +22,7 @@ use xynolog::refresh::CacheQuery;
 use xynolog::resume::CoupledBookmarks;
 use xynolog::session::{last_event_id_key, person_key};
 use xynolog::storage::InMemorySessionStorage;
+use xynolog::types::CacheState;
 use xynolog::types::ConnectionState;
 use xynolog::types::{
     AnnotationId, ConformanceDriverLine, ConformanceDriverLineCompleted,

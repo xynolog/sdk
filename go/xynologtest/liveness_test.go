@@ -12,6 +12,7 @@ import (
 	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
+	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
@@ -70,8 +71,9 @@ func TestAWaitWithNoDeadlineBreaksL2(t *testing.T) {
 			settled := make(chan struct{})
 			go func() {
 				defer close(settled)
-				pending := transport.TrackReply("cid", read.Result().Channel(), read.Failure().Channel())
-				_, _, _ = transport.Emit(context.Background(), read.Request().Channel(), asking(), xynolog.Envelope{CorrelationID: "cid"})
+				cid := "cid"
+				pending := transport.TrackReply(cid, read.Result().Channel(), read.Failure().Channel())
+				_, _, _ = transport.Emit(context.Background(), read.Request().Channel(), asking(), api.Envelope{CorrelationId: &cid})
 				<-pending.Reply()
 			}()
 			return xynologtest.LivenessScenario{Settlements: []<-chan struct{}{settled}}

@@ -73,7 +73,7 @@ interface Props {
  * @emits yield:clone - Clone this resource
  * @emits mark:unarchive - Unarchive this resource
  * @emits mark:archive - Archive this resource
- * @emits browse:resource-open - Open a resource this panel links to, the generated one among them. Payload: { resourceId: string }
+ * @emits browse:resource-open - Open a resource this panel links to, the generated one among them
  */
 export function ResourceInfoPanel({
   session,
@@ -403,7 +403,7 @@ export function ResourceInfoPanel({
  * (deleted source, no session). Own component because the id list maps in a
  * loop and the subscription is a hook.
  *
- * @emits browse:resource-open - Open the source resource. Payload: { resourceId: string }
+ * @emits browse:resource-open - Open the source resource
  */
 function DerivedFromLink({
   session,

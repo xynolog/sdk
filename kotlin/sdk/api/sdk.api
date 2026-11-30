@@ -1480,12 +1480,12 @@ public abstract interface class xynolog/testing/Respond {
 }
 
 public final class xynolog/testing/ScriptedSessions : xynolog/registry/SessionFactory {
-	public fun <init> ()V
-	public fun <init> (Lxynolog/testing/Answer;)V
-	public fun <init> (Lxynolog/testing/Answer;Lkotlin/coroutines/CoroutineContext;)V
-	public fun <init> (Lxynolog/testing/Answer;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)V
-	public fun <init> (Lxynolog/testing/Answer;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;)V
-	public synthetic fun <init> (Lxynolog/testing/Answer;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;)V
+	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lxynolog/testing/Answer;)V
+	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lxynolog/testing/Answer;Lkotlin/coroutines/CoroutineContext;)V
+	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lxynolog/testing/Answer;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)V
+	public fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lxynolog/testing/Answer;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;)V
+	public synthetic fun <init> (Lxynolog/ClientTiming;Lxynolog/TransportTiming;Lxynolog/testing/Answer;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun answersAfter (J)V
 	public final fun failRenewal (Lxynolog/errors/SignInError;)V
 	public final fun getRenewed ()I
@@ -1537,15 +1537,14 @@ public final class xynolog/testing/StubGateway : xynolog/transport/GatewayOperat
 }
 
 public final class xynolog/testing/TestClient {
-	public fun <init> ()V
-	public fun <init> (Lkotlin/coroutines/CoroutineContext;)V
-	public fun <init> (Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)V
-	public fun <init> (Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lxynolog/testing/FaultyTransport;)V
-	public fun <init> (Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lxynolog/testing/FaultyTransport;Lxynolog/testing/InMemoryContent;)V
-	public fun <init> (Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lxynolog/testing/FaultyTransport;Lxynolog/testing/InMemoryContent;Lxynolog/testing/StubGateway;)V
-	public fun <init> (Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lxynolog/testing/FaultyTransport;Lxynolog/testing/InMemoryContent;Lxynolog/testing/StubGateway;Lxynolog/ClientTiming;)V
-	public fun <init> (Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lxynolog/testing/FaultyTransport;Lxynolog/testing/InMemoryContent;Lxynolog/testing/StubGateway;Lxynolog/ClientTiming;Lxynolog/storage/CachePersistence;)V
-	public synthetic fun <init> (Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lxynolog/testing/FaultyTransport;Lxynolog/testing/InMemoryContent;Lxynolog/testing/StubGateway;Lxynolog/ClientTiming;Lxynolog/storage/CachePersistence;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lxynolog/ClientTiming;)V
+	public fun <init> (Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;)V
+	public fun <init> (Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;)V
+	public fun <init> (Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lxynolog/testing/FaultyTransport;)V
+	public fun <init> (Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lxynolog/testing/FaultyTransport;Lxynolog/testing/InMemoryContent;)V
+	public fun <init> (Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lxynolog/testing/FaultyTransport;Lxynolog/testing/InMemoryContent;Lxynolog/testing/StubGateway;)V
+	public fun <init> (Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lxynolog/testing/FaultyTransport;Lxynolog/testing/InMemoryContent;Lxynolog/testing/StubGateway;Lxynolog/storage/CachePersistence;)V
+	public synthetic fun <init> (Lxynolog/ClientTiming;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/TimeSource;Lxynolog/testing/FaultyTransport;Lxynolog/testing/InMemoryContent;Lxynolog/testing/StubGateway;Lxynolog/storage/CachePersistence;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getClient ()Lxynolog/XynologClient;
 	public final fun getContent ()Lxynolog/testing/InMemoryContent;
 	public final fun getGateway ()Lxynolog/testing/StubGateway;
@@ -1570,16 +1569,16 @@ public final class xynolog/testing/TestSessionKt {
 }
 
 public final class xynolog/testing/TestSessionOptions {
-	public fun <init> ()V
-	public fun <init> (Lxynolog/testing/TestClient;)V
-	public fun <init> (Lxynolog/testing/TestClient;Lxynolog/types/KbTarget;)V
-	public fun <init> (Lxynolog/testing/TestClient;Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;)V
-	public fun <init> (Lxynolog/testing/TestClient;Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lkotlin/random/Random;)V
-	public synthetic fun <init> (Lxynolog/testing/TestClient;Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lxynolog/testing/TestClient;Lxynolog/TransportTiming;)V
+	public fun <init> (Lxynolog/testing/TestClient;Lxynolog/TransportTiming;Lxynolog/types/KbTarget;)V
+	public fun <init> (Lxynolog/testing/TestClient;Lxynolog/TransportTiming;Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;)V
+	public fun <init> (Lxynolog/testing/TestClient;Lxynolog/TransportTiming;Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lkotlin/random/Random;)V
+	public synthetic fun <init> (Lxynolog/testing/TestClient;Lxynolog/TransportTiming;Lxynolog/types/KbTarget;Lxynolog/signin/SignInKept;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getClient ()Lxynolog/testing/TestClient;
 	public final fun getKb ()Lxynolog/types/KbTarget;
 	public final fun getKept ()Lxynolog/signin/SignInKept;
 	public final fun getRandom ()Lkotlin/random/Random;
+	public final fun getTransportTiming ()Lxynolog/TransportTiming;
 }
 
 public abstract interface class xynolog/transport/Carried {

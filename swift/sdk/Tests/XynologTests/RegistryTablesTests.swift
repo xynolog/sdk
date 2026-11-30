@@ -279,7 +279,8 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
 @Test func anActivationIsAsTheSharedTableStates() async throws {
   let rows = try required(Spec.read("session/registry-cases.json").object, "activations").array
   #expect(!rows.isEmpty, "session/registry-cases.json holds activations")
-  let unasked = ScriptedSessions { _, channel, _ in
+  let unasked = ScriptedSessions(clientTiming: ClientTiming(), transportTiming: TransportTiming()) {
+    _, channel, _ in
     throw BusRequestError(.busRejected, "\(channel) is not scripted")
   }
   func id(_ value: JSONValue) throws -> String? { value == .null ? nil : try value.text }
@@ -354,7 +355,8 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
   let members = Set(try required(schema, "properties").object.keys)
   let requiredMembers = try required(schema, "required").array.map { try $0.text }
   let storage = MemorySessionStorage()
-  let factory = ScriptedSessions { _, channel, _ in
+  let factory = ScriptedSessions(clientTiming: ClientTiming(), transportTiming: TransportTiming()) {
+    _, channel, _ in
     guard channel == Channels.browseKbRequested.name else {
       throw BusRequestError(.busRejected, "Unread")
     }
@@ -408,7 +410,8 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
 private func openedBeforeActivation(
   _ resources: [ResourceId], in storage: MemorySessionStorage
 ) async throws -> String {
-  let opening = ScriptedSessions { _, channel, _ in
+  let opening = ScriptedSessions(clientTiming: ClientTiming(), transportTiming: TransportTiming()) {
+    _, channel, _ in
     guard channel == Channels.browseKbRequested.name else {
       throw BusRequestError(.busRejected, "Unread")
     }
@@ -454,7 +457,9 @@ private func openedBeforeActivation(
     let kbId = try await openedBeforeActivation(open, in: storage)
 
     let requested = Mutex<Set<String>>([])
-    let answering = ScriptedSessions { _, channel, payload in
+    let answering = ScriptedSessions(
+      clientTiming: ClientTiming(), transportTiming: TransportTiming()
+    ) { _, channel, payload in
       switch channel {
       case Channels.browseKbRequested.name:
         guard kb == "itself" else {

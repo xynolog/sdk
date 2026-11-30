@@ -14,7 +14,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import xynolog.ClientTiming
 import xynolog.KeptWrites
+import xynolog.TransportTiming
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
 import xynolog.errors.TransportError
@@ -108,7 +110,7 @@ internal class Behind {
 /** Scripted sessions, and what their knowledge bases say of themselves and of each resource. */
 internal class Factory {
     val behind = Behind()
-    val sessions = ScriptedSessions(behind::answer).also {
+    val sessions = ScriptedSessions(ClientTiming(), TransportTiming(), behind::answer).also {
         it.refuseWhen(behind::refuse)
         it.saysWho(alice())
     }

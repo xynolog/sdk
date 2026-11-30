@@ -19,7 +19,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import xynolog.ClientTiming
 import xynolog.Timings
+import xynolog.TransportTiming
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
 import xynolog.errors.TransportError
@@ -124,7 +126,7 @@ class RegistryTest {
         val keptForJo = listOf(cacheKey(KB_A, "the key of jo", "resource"), lastEventIdKey(KB_A, "the key of jo"))
         for (key in keptForJo) storage.set(key, "{}")
         // Sessions whose gateway cannot say who a token is: nothing names the person of the new sign-in.
-        XynologBrowser(XynologBrowserConfig(storage, ScriptedSessions())).use { browser ->
+        XynologBrowser(XynologBrowserConfig(storage, ScriptedSessions(ClientTiming(), TransportTiming()))).use { browser ->
             browser.signIn(KB_A, tokens("r2"))
             assertEquals("r2" to null, checkNotNull(storedSession(storage, KB_A)).let { it.refresh to it.personKey })
             for (key in keptForJo) assertNull(storage.get(key), key)

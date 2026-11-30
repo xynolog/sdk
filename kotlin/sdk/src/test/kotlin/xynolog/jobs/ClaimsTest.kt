@@ -2,10 +2,14 @@
 
 package xynolog.jobs
 
+import io.opentelemetry.api.GlobalOpenTelemetry
 import io.opentelemetry.api.trace.Span
 import io.opentelemetry.api.trace.SpanContext
 import io.opentelemetry.api.trace.TraceFlags
 import io.opentelemetry.api.trace.TraceState
+import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
+import io.opentelemetry.context.propagation.ContextPropagators
+import io.opentelemetry.sdk.OpenTelemetrySdk
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -21,6 +25,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -45,6 +50,7 @@ import xynolog.telemetry.callersTrace
 import xynolog.testing.Deliver
 import xynolog.testing.DropReply
 import xynolog.testing.FaultAction
+import xynolog.transport.Frame
 import xynolog.types.Annotation
 import xynolog.types.ClaimOptions
 import xynolog.types.ClaimRefusal
@@ -61,6 +67,7 @@ import xynolog.types.JobProgress
 import xynolog.types.JobReached
 import xynolog.types.JobType
 import xynolog.types.MarkJobDone
+import xynolog.types.TraceCarrier
 import xynolog.types.UnitCursor
 import xynolog.types.WorkerEngineHealth
 import xynolog.types.YieldJobDone
@@ -469,6 +476,35 @@ class ClaimsTest {
         finish(job)
         claims.stop()
         w.over()
+    }
+
+    @Test
+    fun aJobWhoseParamsAreNotItsJobTypesIsFailedInTheTraceItsReplyArrivedIn() = runTest(timeout = LIMIT) {
+        // A trace travels by the process's propagators: W3C's, as a worker's OpenTelemetry names them.
+        GlobalOpenTelemetry.resetForTest()
+        OpenTelemetrySdk.builder().setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance())).buildAndRegisterGlobal()
+        try {
+            // The first claim's own answer is lost on the wire, and the test answers it by hand.
+            val w = World(this, WORKER, listOf(DropReply, Deliver, Deliver))
+            val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+            val reading = async { claims.next() }
+            runCurrent()
+            val claim = w.desk.transport.requestLog.single()
+            w.desk.offered += running("job-2")
+            val arrivedIn = TraceCarrier("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
+            val malformed = running("job-1", params = obj("motivation" to "highlighting", "density" to "many"))
+            w.desk.transport.deliver(Frame("job:claimed", obj("response" to malformed), claim.correlationId, trace = arrivedIn))
+            val job = checkNotNull(reading.await()) { "the claims ended" }
+            assertEquals(JobId("job-2"), job.jobId)
+            val failed = w.desk.transport.emitted.filter { it.channel == "job:fail" }
+            assertEquals(listOf("job-1"), failed.map { it.payload.getValue("jobId").jsonPrimitive.content })
+            assertEquals("0af7651916cd43dd8448eb211c80319c", failed.single().trace?.traceparent?.split('-')?.get(1), "the failure continues the trace its reply arrived in")
+            finish(job)
+            claims.stop()
+            w.over()
+        } finally {
+            GlobalOpenTelemetry.resetForTest()
+        }
     }
 
     @Test

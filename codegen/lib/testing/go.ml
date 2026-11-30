@@ -24,10 +24,10 @@ let member_types =
         ( "action",
           ("Action", G.Named "FaultAction", "what the schedule did to it.") );
         ( "correlationId",
-          ( "CorrelationID",
-            G.Named "string",
-            "what pairs it with its reply; empty for a request that awaits \
-             none." ) );
+          ( "CorrelationId",
+            G.Pointer (G.Named "string"),
+            "what pairs it with its reply; nil for a request that awaits none."
+          ) );
         ( "retryKey",
           ( "RetryKey",
             G.Named "string",
@@ -101,9 +101,9 @@ let extras =
     ( "RequestLogEntry",
       [
         ( "Scope",
-          G.Named "api.ResourceId",
-          "the resource whose scope it was sent on; the zero ResourceId for a \
-           request on no scope." );
+          G.Pointer (G.Named "api.ResourceId"),
+          "the resource whose scope it was sent on; nil for a request on no \
+           scope." );
       ] );
   ]
 

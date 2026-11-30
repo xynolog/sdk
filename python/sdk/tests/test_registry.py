@@ -50,6 +50,7 @@ from xynolog.stored import (
     OPEN_RESOURCES_BY_KB_KEY,
 )
 from xynolog.testing import FaultyTransport, ScriptedSessions, SharedStorage
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Transport
 from xynolog.types import (
     Expected,
@@ -151,7 +152,7 @@ class Factory:
 
     def __init__(self) -> None:
         self.behind = Behind()
-        self.sessions = ScriptedSessions(answer=self.behind.answer)
+        self.sessions = ScriptedSessions(client_timing=ClientTiming(), transport_timing=TransportTiming(), answer=self.behind.answer)
         self.sessions.refuse_when(self.behind.refuse)
         self.sessions.says_who(alice())
 

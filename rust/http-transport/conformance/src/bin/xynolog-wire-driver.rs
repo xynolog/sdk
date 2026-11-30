@@ -20,14 +20,13 @@ use tokio::task::JoinSet;
 use xynolog::bus::{self, operation};
 use xynolog::errors::XynologError;
 use xynolog::transport::{BoxFuture, ContentTransport, GatewayOperations, ResourceHold, Transport};
-use xynolog::types::{Envelope, ConnectionState};
 use xynolog::types::{
-    ByteSource,
-    ConformanceDriverLine, ConformanceDriverLineErrorStream, ConformanceDriverLineFrame,
-    ConformanceDriverLineFrameFrame, ConformanceDriverLineProgress,
-    ConformanceDriverLineProgressProgress, ConformanceDriverLineState, PutBinaryRequest, ResourceId,
-    UploadProgress,
+    ByteSource, ConformanceDriverLine, ConformanceDriverLineErrorStream,
+    ConformanceDriverLineFrame, ConformanceDriverLineFrameFrame, ConformanceDriverLineProgress,
+    ConformanceDriverLineProgressProgress, ConformanceDriverLineState, PutBinaryRequest,
+    ResourceId, UploadProgress,
 };
+use xynolog::types::{ConnectionState, Envelope};
 use xynolog_conformance_drivers::{
     Arguments, Driver, Ended, Running, count, failure, identifier, locked, object,
     optional_identifier, optional_text, read_timing, say, serve, text, texts, transport_row,
@@ -285,7 +284,7 @@ impl Wire {
         })
     }
 
-    async fn bus::request(&self, args: &Arguments) -> Result<Value, Ended> {
+    async fn request(&self, args: &Arguments) -> Result<Value, Ended> {
         let client = self.client()?;
         let name = text(args, "operation")?;
         let operation = operation(name)
@@ -373,13 +372,13 @@ impl Wire {
         let (content_type, bytes) = if as_stream {
             let mut stream = client.content.get_binary_stream(&resource).await?;
             let mut bytes = Vec::new();
-            while let Some(read) = stream.bytes.next().await {
+            while let Some(read) = stream.stream.next().await {
                 bytes.extend_from_slice(&read?);
             }
             (stream.content_type, bytes)
         } else {
             let content = client.content.get_binary(&resource).await?;
-            (content.content_type, content.data.to_vec())
+            (content.content_type, content.data.0.to_vec())
         };
         Ok(json!({ "contentType": content_type, "bytes": STANDARD.encode(bytes) }))
     }

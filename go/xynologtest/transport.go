@@ -213,11 +213,7 @@ func (f *FaultyTransport) Deliver(frame xynolog.Frame) {
 // refusal of a frame its stream does not carry is dropped, as the frame
 // would be.
 func (f *FaultyTransport) DeliverRefusal(refusal *api.FrameRefusal) {
-	var scope api.ResourceId
-	if refusal.Scope != nil {
-		scope = *refusal.Scope
-	}
-	if !f.carries(bus.Channel(refusal.Channel), scope) {
+	if !f.carries(bus.Channel(refusal.Channel), refusal.Scope) {
 		return
 	}
 	f.router.RouteRefusal(refusal)
@@ -228,13 +224,13 @@ func (f *FaultyTransport) DeliverRefusal(refusal *api.FrameRefusal) {
 // one of no scope when its channel is one the stream names, and one on a
 // resource's scope when its channel is one a scope carries and the scope is
 // held.
-func (f *FaultyTransport) carries(channel bus.Channel, scope api.ResourceId) bool {
-	if scope.IsZero() {
+func (f *FaultyTransport) carries(channel bus.Channel, scope *api.ResourceId) bool {
+	if scope == nil {
 		return f.IsSubscribed(channel)
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.held[scope] > 0 && slices.Contains(bus.ResourceScopedChannels, channel)
+	return f.held[*scope] > 0 && slices.Contains(bus.ResourceScopedChannels, channel)
 }
 
 // ── What a test reads ───────────────────────────────────────────────────
@@ -288,7 +284,7 @@ func (f *FaultyTransport) BaseURL() string { return "faulty://simulator" }
 // given back to the stream, before Emit returns; the client awaits it from
 // before it emits. A delayed one arrives later, by the clock. A frame emitted
 // on a closed transport goes nowhere.
-func (f *FaultyTransport) Emit(_ context.Context, channel bus.Channel, payload map[string]any, envelope xynolog.Envelope) (int, bool, error) {
+func (f *FaultyTransport) Emit(_ context.Context, channel bus.Channel, payload map[string]any, envelope api.Envelope) (int, bool, error) {
 	// As it was sent: its caller changing its own payload afterwards rewrites nothing here.
 	sent, err := json.Marshal(payload)
 	if err != nil {
@@ -312,7 +308,7 @@ func (f *FaultyTransport) Emit(_ context.Context, channel bus.Channel, payload m
 	if n := len(f.config.Schedule); n > 0 {
 		action = f.config.Schedule[len(f.log)%n]
 	}
-	f.log = append(f.log, RequestLogEntry{Channel: channel, Action: action, CorrelationID: envelope.CorrelationID, RetryKey: RetryKeyOf(channel, sent), Payload: sent, Scope: envelope.Scope})
+	f.log = append(f.log, RequestLogEntry{Channel: channel, Action: action, CorrelationId: envelope.CorrelationId, RetryKey: RetryKeyOf(channel, sent), Payload: sent, Scope: envelope.Scope})
 	if _, rejected := action.(RejectEmit); rejected {
 		f.mu.Unlock()
 		return 0, false, &xynolog.TransportError{Code: api.TransportErrorCodeError, Message: fmt.Sprintf("FaultyTransport: emit rejected by schedule on %s", channel)}
@@ -343,7 +339,7 @@ func (f *FaultyTransport) Emit(_ context.Context, channel bus.Channel, payload m
 // one; else its result, of the response queued for its operation or the one
 // MakeResponse makes.
 func (f *FaultyTransport) answer(channel bus.Channel, operation bus.Replies, request xynolog.Frame, refuse Refuse) (xynolog.Frame, error) {
-	answering := xynolog.Envelope{CorrelationID: request.CorrelationID}
+	answering := api.Envelope{CorrelationId: request.CorrelationId}
 	if refuse != nil {
 		if refused := refuse(channel, request.Payload); refused != nil {
 			return xynolog.Frame{Channel: operation.Failure, Envelope: answering, Payload: refused}, nil

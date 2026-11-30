@@ -117,8 +117,8 @@ interface Props {
 /**
  * Panel for managing reference annotations with entity type annotation
  *
- * @emits mark:submit - Create new reference annotation. Payload: MarkSubmitEvent with motivation 'linking', and the chosen entity types as a TextualBody when any are chosen
- * @subscribes browse:click - Annotation clicked. Payload: { annotationId: string }
+ * @emits mark:submit - Create new reference annotation
+ * @subscribes browse:click - Annotation clicked
  */
 export function ReferencesPanel({
   session,

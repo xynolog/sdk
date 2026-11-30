@@ -434,7 +434,7 @@ func unansweredEmit(t *testing.T, _ clockGiven) clockSubject {
 	transport := gateway.transport(t)
 	// Its attempts are cut before the transport closes.
 	background(t, func(ctx context.Context) {
-		_, _, err := transport.Emit(ctx, bus.BeckonHover.Channel(), map[string]any{"annotationId": "ann-1"}, xynolog.Envelope{})
+		_, _, err := transport.Emit(ctx, bus.BeckonHover.Channel(), map[string]any{"annotationId": "ann-1"}, api.Envelope{})
 		if ctx.Err() == nil {
 			t.Errorf("the emit ended before the case did: %v", err)
 		}
@@ -866,7 +866,7 @@ func jobFollower(t *testing.T, _ clockGiven) clockSubject {
 	})
 	progressed := frameOf(t, jobProgress, map[string]any{
 		"resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "percentage": 10, "progress": map[string]any{"percentage": 10},
-	}, xynolog.Envelope{})
+	}, api.Envelope{})
 	return clockSubject{
 		counted: func() int { return len(requestsOn(transport, jobStatus)) },
 		act:     func() error { transport.Deliver(progressed); return nil },

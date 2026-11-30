@@ -18,14 +18,13 @@
 import {
   CACHE_KEY_PREFIX,
   LAST_EVENT_ID_KEY_PREFIX,
-  MIN_REFRESH_DELAY_MS,
   PERSISTED_QUERIES,
-  REFRESH_BEFORE_EXP_MS,
   SESSION_KEY_PREFIX,
   STORAGE_KEY,
   faultOf,
   isObject,
   isString,
+  jwtPayload,
   uuidV4,
 } from '@xynolog/core';
 
@@ -40,39 +39,6 @@ import type { SessionStorage } from './session-storage';
 import type { SignInKept } from './sign-in-kept';
 import { sha256 } from './sha256';
 
-/**
- * How long to wait before proactively refreshing `token`, or `null` when it
- * carries no `exp` to schedule against (the caller then schedules nothing).
- *
- * **The margin is a fraction of the token's OWN lifetime**, capped at
- * {@link REFRESH_BEFORE_EXP_MS}. That is the whole point: a constant margin can
- * equal — or exceed — the lifetime of a token some issuer mints, and when it
- * does, the subtraction yields a moment already past. Half the lifetime cannot,
- * for any lifetime, so no issuer's configuration can produce a refresh loop. This
- * matters beyond the realm Xynolog runs: for `type = "oidc"` the launcher
- * deliberately refuses to set a lifespan at all, so an external issuer's
- * lifetime is not ours to correct and the client is the only place that can be
- * right for every issuer.
- */
-export function refreshDelayMs(
-  token: string,
-  now: number = Date.now(),
-): number | null {
-  const claims = parseJwtClaims(token);
-  if (!claims?.exp) return null;
-
-  const expMs = claims.exp * 1000;
-  // `exp - iat` is the lifetime the issuer chose. Without `iat` — not every
-  // issuer sends one — the remaining life is the only lifetime observable,
-  // and halving that is bounded too, which is the property that matters.
-  const lifetimeMs = claims.iat
-    ? (claims.exp - claims.iat) * 1000
-    : expMs - now;
-  const marginMs = Math.min(REFRESH_BEFORE_EXP_MS, Math.max(0, lifetimeMs) / 2);
-
-  return Math.max(MIN_REFRESH_DELAY_MS, expMs - marginMs - now);
-}
-
 /** The two claims scheduling depends on. Absent or unreadable reads as null. */
 function parseJwtClaims(token: string): { exp?: number; iat?: number } | null {
   return jwtPayload(token) as { exp?: number; iat?: number } | null;
@@ -84,45 +50,6 @@ export function textClaim(token: string, name: string): string | null {
   if (!isObject(payload)) return null;
   const claim = payload[name];
   return isString(claim) ? claim : null;
-}
-
-/** A JWT's payload; null when the token is no JWT, or its payload no JSON. */
-function jwtPayload(token: string): unknown {
-  try {
-    const parts = token.split('.');
-    if (parts.length !== 3 || !parts[1]) return null;
-    return JSON.parse(decodeBase64Url(parts[1]));
-  } catch {
-    return null;
-  }
-}
-
-/**
- * JWT segments are base64**url**, and `atob` is strict base64: it throws
- * `InvalidCharacterError` on `-` and `_`, the two characters base64url
- * substitutes for `+` and `/`, and it wants the `=` padding JWTs omit.
- *
- * Pure-ASCII payloads seldom produce those characters, so a bare `atob`
- * appears to work. A non-ASCII `name` claim produces them often — 2 of 8
- * sample names, "Zoë Fauré" among them — and it is deterministic per
- * account, so an affected user hits it on every token they are ever issued.
- *
- * The consequence is not a missing refresh. `isJwtExpired` answers `true`
- * when the payload will not parse, and it gates both startup and the KB
- * panel's status — so under a bare `atob` those users' perfectly valid
- * sessions read as expired, every time. `TextDecoder` rather than a
- * charCode loop because the payload is UTF-8 by definition, and that is the
- * whole reason those bytes are there.
- */
-function decodeBase64Url(segment: string): string {
-  const base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
-  const padded = base64.padEnd(
-    base64.length + ((4 - (base64.length % 4)) % 4),
-    '=',
-  );
-  const binary = atob(padded);
-  const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
 }
 
 export function sessionKey(kbId: string): string {

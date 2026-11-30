@@ -20,7 +20,7 @@ type Transport interface {
 	BaseURL() string
 	// Emit sends one frame, and resolves when it is accepted: with the number
 	// of subscribers it reached, or with counted false when there is no count.
-	Emit(ctx context.Context, channel bus.Channel, payload map[string]any, envelope Envelope) (subscribers int, counted bool, err error)
+	Emit(ctx context.Context, channel bus.Channel, payload map[string]any, envelope api.Envelope) (subscribers int, counted bool, err error)
 	// Frames is the frames delivered on any of channels from now on, in the
 	// order they were delivered, until the loop stops, ctx is done or the
 	// transport closes. A frame the transport refused, whose channel and

@@ -1257,8 +1257,10 @@ mod tests {
     //! these call the checks themselves.
 
     use super::*;
+    use crate::client::ClientTiming;
     use crate::identity::kb_did;
     use crate::testing::{ScriptedSessions, SharedStorage};
+    use crate::timing::TransportTiming;
     use crate::types::{HttpEndpoint, HttpEndpointProtocol};
     use serde_json::{Value, json};
     use std::collections::HashSet;
@@ -1318,6 +1320,8 @@ mod tests {
                     }
                 },
                 None,
+                ClientTiming::default(),
+                TransportTiming::default(),
             );
             sessions.refuse_when(move |kb_id, operation, payload| {
                 let gone = locked(&refusing)
@@ -1497,15 +1501,21 @@ mod kept_for_first_reader {
     //! reading, so these say them themselves.
 
     use super::*;
+    use crate::client::ClientTiming;
     use crate::errors::SessionErrorCode;
     use crate::testing::{ScriptedSessions, SharedStorage};
     use crate::timing::ERRORS_KEPT_FOR_FIRST_READER_COUNT;
+    use crate::timing::TransportTiming;
 
     /// A browser with no knowledge bases, so it brings up no session.
     fn browser() -> XynologBrowser {
         XynologBrowser::new(XynologBrowserConfig {
             storage: Arc::new(SharedStorage::new()),
-            session_factory: Arc::new(ScriptedSessions::new(None)),
+            session_factory: Arc::new(ScriptedSessions::new(
+                None,
+                ClientTiming::default(),
+                TransportTiming::default(),
+            )),
         })
         .expect("a browser")
     }
@@ -1556,8 +1566,10 @@ mod kept_for_first_reader {
 #[cfg(test)]
 mod registry_cases {
     use super::*;
+    use crate::client::ClientTiming;
     use crate::identity::kb_did;
     use crate::testing::{ScriptedSessions, SharedStorage};
+    use crate::timing::TransportTiming;
     use crate::types::{HttpEndpoint, HttpEndpointProtocol};
     use serde_json::Value;
     use std::time::Duration;
@@ -1612,7 +1624,11 @@ mod registry_cases {
             }
             let browser = XynologBrowser::new(XynologBrowserConfig {
                 storage: storage.clone(),
-                session_factory: Arc::new(ScriptedSessions::new(None)),
+                session_factory: Arc::new(ScriptedSessions::new(
+                    None,
+                    ClientTiming::default(),
+                    TransportTiming::default(),
+                )),
             })
             .expect("a browser");
             // The one it starts with is activated as it is built: that comes

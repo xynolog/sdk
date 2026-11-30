@@ -1,6 +1,7 @@
 from xynolog.client import XynologClient
 from xynolog.identifiers import ResourceId
 from xynolog.testing import create_test_client
+from xynolog.timing import ClientTiming
 from xynolog.transport import Transport
 
 
@@ -9,7 +10,7 @@ async def title_of(client: XynologClient[Transport], resource: ResourceId) -> st
 
 
 async def a_title_is_its_resources_name_in_title_case() -> None:
-    made = create_test_client()
+    made = create_test_client(timing=ClientTiming())
     made.transport.queue_reply(
         "browse:resource-requested",
         [

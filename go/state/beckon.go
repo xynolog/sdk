@@ -53,7 +53,7 @@ func (u *BeckonStateUnit) Focus(annotationID api.AnnotationId) {
 
 // focus says the focus. Called with mu held.
 func (u *BeckonStateUnit) focus(annotationID api.AnnotationId) {
-	_ = xynolog.Publish(u.client.Bus, bus.BeckonFocus, api.BeckonFocusEvent{ResourceId: u.resourceID, AnnotationId: &annotationID}, xynolog.Envelope{})
+	_ = xynolog.Publish(u.client.Bus, bus.BeckonFocus, api.BeckonFocusEvent{ResourceId: u.resourceID, AnnotationId: &annotationID}, api.Envelope{})
 }
 
 // heard acts on a hover or a click. A frame that is not its channel's, or
@@ -71,7 +71,7 @@ func (u *BeckonStateUnit) heard(frame xynolog.Frame, refused error) {
 		}
 		hovered := *hover.Payload.AnnotationId
 		u.hovered.Set(hovered)
-		_ = xynolog.Publish(u.client.Bus, bus.BeckonSparkle, api.BeckonSparkleEvent{AnnotationId: hovered}, xynolog.Envelope{})
+		_ = xynolog.Publish(u.client.Bus, bus.BeckonSparkle, api.BeckonSparkleEvent{AnnotationId: hovered}, api.Envelope{})
 	case bus.BrowseClick.Channel():
 		click, err := xynolog.Decoded(bus.BrowseClick, frame, refused)
 		if err == nil {

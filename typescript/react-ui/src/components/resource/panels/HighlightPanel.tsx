@@ -51,8 +51,8 @@ interface HighlightPanelProps {
 /**
  * Panel for managing highlight annotations with auto-creation
  *
- * @emits mark:submit - Create new highlight annotation (auto-triggered). Payload: MarkSubmitEvent with motivation 'highlighting' and no body
- * @subscribes browse:click - Annotation clicked. Payload: { annotationId: string }
+ * @emits mark:submit - Create new highlight annotation (auto-triggered)
+ * @subscribes browse:click - Annotation clicked
  */
 export function HighlightPanel({
   session,

@@ -15,13 +15,14 @@ from xynolog.identifiers import AnnotationId, ResourceId
 from xynolog.state import BeckonStateUnit
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
+from xynolog.timing import ClientTiming
 
 RES, ANN = ResourceId("res-1"), AnnotationId("ann-1")
 
 
 def test_a_state_set_to_what_it_already_holds_wakes_nobody() -> None:
     async def scenario() -> None:
-        made = create_test_client(transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
+        made = create_test_client(timing=ClientTiming(), transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
         async with made.client as client, BeckonStateUnit(client, RES) as unit:
             readers = aiter(unit.hovered_annotation_id)
             assert await soon(anext(readers)) is None
@@ -45,7 +46,7 @@ class Beckons(AxiomSubject[BeckonStateUnit]):
 
     @override
     def setup(self) -> Fresh[BeckonStateUnit]:
-        made = create_test_client(transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
+        made = create_test_client(timing=ClientTiming(), transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
         return Fresh(BeckonStateUnit(made.client, RES)).given(made.client)
 
     @override

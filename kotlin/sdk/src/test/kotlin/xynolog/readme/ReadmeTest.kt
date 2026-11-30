@@ -18,6 +18,7 @@ import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import xynolog.ClientTiming
 import xynolog.http.HttpTransport
 import xynolog.http.Realm
 import xynolog.identifiers.AnnotationId
@@ -114,7 +115,7 @@ class ReadmeTest {
 
     @Test
     fun gatheringThenDelegatingFollowsTheJobToItsCompletion() = runTest(timeout = 10.seconds) {
-        val made = TestClient(StandardTestDispatcher(testScheduler), testScheduler.timeSource)
+        val made = TestClient(ClientTiming(), StandardTestDispatcher(testScheduler), testScheduler.timeSource)
         val transport = made.transport
         transport.queueReply("gather:requested", listOf(CONTEXT))
         transport.queueReply("job:create", listOf(Json.parseToJsonElement("""{"jobId": "job-1"}""")))
@@ -135,7 +136,7 @@ class ReadmeTest {
     fun watchingLiveShowsEachStateOfTheQuery() = runTest(timeout = 10.seconds) {
         val content = InMemoryContent()
         content.seedAnnotations(ResourceId("res-1"), wireJson.decodeFromJsonElement(GetAnnotationsResponse.serializer(), Json.parseToJsonElement("""{"annotations": [], "total": 0}""")))
-        val made = TestClient(StandardTestDispatcher(testScheduler), testScheduler.timeSource, content = content)
+        val made = TestClient(ClientTiming(), StandardTestDispatcher(testScheduler), testScheduler.timeSource, content = content)
         val watching = launch { watchingLive(made.client, ResourceId("res-1")) }
         runCurrent()
         assertEquals(listOf(GetAnnotations(ResourceId("res-1"))), content.calls)

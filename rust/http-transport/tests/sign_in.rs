@@ -3847,6 +3847,41 @@ async fn an_issuer_that_never_answers_fails_each_request_at_the_callers_deadline
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_timeout_the_callers_own_client_keeps_is_that_clients_and_not_the_deadline() {
+    let world = World::on_a_quick_clock().await;
+    let timing = slow_issuer();
+    let impatient = Duration::from_secs(1);
+    let http = reqwest::Client::builder()
+        .read_timeout(impatient)
+        .build()
+        .expect("a client");
+
+    world.never_answers("token");
+    let started = tokio::time::Instant::now();
+    let grant = ends(refresh_at_issuer(
+        &http,
+        &timing,
+        &format!("{}/token", world.issuer()),
+        "xynolog-browser",
+        "r1",
+    ))
+    .await
+    .expect_err("nobody answered");
+    assert!(
+        took(started.elapsed(), impatient),
+        "{:?}",
+        started.elapsed()
+    );
+    assert_eq!(code(&grant), (SignInErrorCode::Exchange, None));
+    assert!(
+        grant.message.starts_with("The issuer did not answer: ")
+            && !grant.message.contains("7500ms"),
+        "{}",
+        grant.message
+    );
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_service_whose_sign_in_is_never_answered_fails_at_the_callers_deadline() {
     let world = World::on_a_quick_clock().await;
     let timing = slow_issuer();

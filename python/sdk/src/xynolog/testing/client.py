@@ -7,7 +7,7 @@ resource, and an operation of the gateway nobody scripted fails naming it.
 """
 
 from dataclasses import dataclass
-from typing import ClassVar, TypedDict, Unpack, final
+from typing import ClassVar, NotRequired, TypedDict, Unpack, final
 
 from xynolog._option_defaults import TESTING_CREATE_TEST_SESSION_KB
 from xynolog.channels import BRIDGED_CHANNELS
@@ -39,10 +39,10 @@ class TestClient:
 
 def create_test_client(
     *,
+    timing: ClientTiming,
     transport: FaultyTransport | None = None,
     content: InMemoryContent | None = None,
     gateway: StubGateway | None = None,
-    timing: ClientTiming | None = None,
     persistence: CachePersistence | None = None,
 ) -> TestClient:
     """A real `XynologClient` over a `FaultyTransport`, an `InMemoryContent` and a `StubGateway`.
@@ -50,25 +50,27 @@ def create_test_client(
     Each double is the one given, as the test scripted it; absent, one that
     nothing is scripted to answer and that holds nothing, the transport's
     stream naming a full client's channels, `BRIDGED_CHANNELS`. `timing` and
-    `persistence` are the client's own; left out, its timing is the table's,
-    `ClientTiming()`. The client is held with `async with`
+    `persistence` are the client's own: its timing is the record its caller
+    resolved, as a real client's is. The client is held with `async with`
     as any other is, and whoever made the transport closes it.
     """
     over = FaultyTransport(channels=BRIDGED_CHANNELS) if transport is None else transport
     holding = InMemoryContent() if content is None else content
     answering = StubGateway() if gateway is None else gateway
-    client = XynologClient(over, holding, answering, timing=ClientTiming() if timing is None else timing, persistence=persistence)
+    client = XynologClient(over, holding, answering, timing=timing, persistence=persistence)
     return TestClient(client=client, transport=over, content=holding, gateway=answering)
 
 
-class TestSessionOptions(TypedDict, total=False):
+class TestSessionOptions(TypedDict):
     """What a test session is built over: `create_test_session`'s keyword arguments. What a test leaves out is made."""
 
     client: TestClient
-    """The test client the session is over. Left out, `create_test_client()`'s."""
-    kb: KbTarget
+    """The test client the session is over."""
+    transport_timing: TransportTiming
+    """The session's transport timing, as a real session's is: the record its caller resolved."""
+    kb: NotRequired[KbTarget]
     """The knowledge base the session is with. Left out, `TESTING_CREATE_TEST_SESSION_KB`."""
-    kept: SignInKept
+    kept: NotRequired[SignInKept]
     """Where the session's sign-in is kept: a sign-in kept there is the session's at its start.
 
     Left out, a `MemorySignIn` that holds none.
@@ -103,8 +105,7 @@ def create_test_session(**options: Unpack[TestSessionOptions]) -> TestSession:
     closes the client first and then ends the session, and whoever made the
     transport closes it.
     """
-    given = options.get("client")
-    made = create_test_client() if given is None else given
+    made = options["client"]
     kb = options.get("kb")
     kept = options.get("kept")
     held = MemorySignIn() if kept is None else kept
@@ -114,7 +115,7 @@ def create_test_session(**options: Unpack[TestSessionOptions]) -> TestSession:
         client=made.client,
         token=token,
         kept=held,
-        transport_timing=TransportTiming(),
+        transport_timing=options["transport_timing"],
     )
     return TestSession(
         session=session, client=made.client, transport=made.transport, content=made.content, gateway=made.gateway, kept=held, token=token

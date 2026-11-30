@@ -22,6 +22,7 @@ from xynolog.namespaces.gather import GatherNamespace
 from xynolog.state import GatherStateUnit
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
+from xynolog.timing import ClientTiming
 
 RESOURCE = ResourceId("res-1")
 ANNOTATION = AnnotationId("ann-1")
@@ -50,7 +51,7 @@ ASKS: Final[Sequence[Callable[[GatherStateUnit], None]]] = (
 @pytest.mark.parametrize("ask", ASKS, ids=["gather_annotation", "gather_resource"])
 def test_a_gather_disposed_before_it_runs_leaves_no_coroutine_unawaited(ask: Callable[[GatherStateUnit], None]) -> None:
     async def scenario() -> None:
-        made = create_test_client(transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
+        made = create_test_client(timing=ClientTiming(), transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
         async with made.client as client:
             unit = GatherStateUnit(client, RESOURCE)
             ask(unit)
@@ -70,7 +71,7 @@ class Gatherings(AxiomSubject[GatherStateUnit]):
 
     @override
     def setup(self) -> Fresh[GatherStateUnit]:
-        made = create_test_client(transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
+        made = create_test_client(timing=ClientTiming(), transport=FaultyTransport([], channels=BRIDGED_CHANNELS))
         return Fresh(GatherStateUnit(made.client, RESOURCE)).given(made.client)
 
     @override

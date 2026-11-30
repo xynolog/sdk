@@ -21,6 +21,7 @@ import xynolog.errors.TransportErrorCode
 import xynolog.errors.XynologError
 import xynolog.http.FrameHub
 import xynolog.identifiers.ResourceId
+import xynolog.telemetry.Telemetry
 import xynolog.telemetry.futureOf
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
@@ -146,7 +147,7 @@ public class FaultyTransport @JvmOverloads constructor(
     /** Every request sent, in order. */
     public val requestLog: List<RequestLogEntry> get() = synchronized(this) { log.toList() }
 
-    /** Every frame emitted through it, in order: the requests, and what was only sent. */
+    /** Every frame emitted through it, in order: the requests, and what was only sent, each with the trace it was emitted in. */
     public val emitted: List<Frame> get() = synchronized(this) { sent.toList() }
 
     /** How many holds there are on a resource's scope. */
@@ -165,7 +166,8 @@ public class FaultyTransport @JvmOverloads constructor(
 
     override suspend fun emit(channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?): Long? {
         if (closed) return null
-        val request = Frame(channel, payload, correlationId, scope)
+        // Sent in the trace the emit was made in, as a gateway stamps the trace its request's headers carry.
+        val request = Frame(channel, payload, correlationId, scope, Telemetry.active())
         val operation = OPERATIONS[channel]
         val (action, refuse) = synchronized(this) {
             sent += request

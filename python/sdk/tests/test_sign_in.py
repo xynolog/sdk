@@ -1968,7 +1968,7 @@ def test_a_renewal_at_the_start_that_cannot_read_the_sign_in_got_no_answer_says_
 
             session = XynologSession(
                 kb=gateway.target("kb"),
-                client=create_test_client().client,
+                client=create_test_client(timing=ClientTiming()).client,
                 token=Variable[str | None](None),
                 kept=kept,
                 refresh=lambda holding: renew_kept(kept, holding, timing=TransportTiming()),

@@ -71,8 +71,8 @@ interface SvgDrawingCanvasProps {
  * it is given, a drag draws nothing until then. It says which it is on its
  * own element, as `data-annotate-deferred`.
  *
- * @emits browse:click - Annotation clicked on canvas. Payload: { annotationId: string, anchorRect?: AnchorRect }
- * @emits mark:requested - New annotation drawn on canvas. Payload: { source: ResourceId, selector: SvgSelector, motivation: Motivation }
+ * @emits browse:click - Annotation clicked on canvas
+ * @emits mark:requested - New annotation drawn on canvas
  */
 export function SvgDrawingCanvas({
   imageUrl,

@@ -19,7 +19,7 @@ interface Router {
  * Use this to wrap your router (Next.js, React Router, etc.) when you want
  * navigation actions to be observable through the NavigationEventBus.
  *
- * @emits nav:push - Router navigation requested. Payload: { path: string, reason?: string }
+ * @emits nav:push - Router navigation requested
  *
  * @example
  * ```typescript
@@ -87,7 +87,7 @@ export function useObservableRouter<T extends Router>(baseRouter: T): T {
  * If no subscriber handles the event, falls back to window.location.href
  * after a brief delay to allow for event handling.
  *
- * @emits nav:external - External navigation requested. Payload: { url: string, resourceId?: string, cancelFallback: () => void }
+ * @emits nav:external - External navigation requested
  *
  * The payload includes a `cancelFallback` function that subscribers must call to
  * prevent the window.location fallback from firing. Subscribers that handle the

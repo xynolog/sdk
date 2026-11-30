@@ -17,7 +17,7 @@ use std::task::{Context, Poll, Waker};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::watch;
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::client::XynologClient;
+use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{
     SessionError, SessionErrorCode, SignInError, SignInErrorCode, TransportError, XynologError,
 };
@@ -151,7 +151,7 @@ impl World {
             storage,
             client: create_test_client(TestClientOptions {
                 transport: Some(transport.clone()),
-                ..TestClientOptions::default()
+                ..TestClientOptions::new(ClientTiming::default())
             })
             .client,
             transport,
@@ -1744,7 +1744,10 @@ impl AxiomSubject for Sessions {
     type Unit = XynologSession;
 
     fn setup(&self) -> Fresh<XynologSession> {
-        let test = create_test_session(TestSessionOptions::default());
+        let test = create_test_session(TestSessionOptions::new(
+            ClientTiming::default(),
+            TransportTiming::default(),
+        ));
         Fresh::of(test.session).given(test.client)
     }
 

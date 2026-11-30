@@ -116,7 +116,7 @@ func TestWithNoPropagatorNoTraceTravels(t *testing.T) {
 	if len(header) != 0 {
 		t.Errorf("with no propagator, a request made in a trace carries %v", header)
 	}
-	if got := received(bus.Channel("beckon:focus"), api.ResourceId{}, sent); !reflect.DeepEqual(got, sent) {
+	if got := received(bus.Channel("beckon:focus"), nil, sent); !reflect.DeepEqual(got, sent) {
 		t.Errorf("with no propagator, a frame sent under %+v is continued in %+v, not what it brought", sent, got)
 	}
 }
@@ -128,10 +128,10 @@ func TestWithNoProviderAFrameIsContinuedInTheTraceItBrought(t *testing.T) {
 		t.Fatal(err)
 	}
 	sent := aTrace()
-	if got := received(bus.Channel("beckon:focus"), scope, sent); !reflect.DeepEqual(got, sent) {
+	if got := received(bus.Channel("beckon:focus"), &scope, sent); !reflect.DeepEqual(got, sent) {
 		t.Fatalf("a frame sent under %+v is continued in %+v", sent, got)
 	}
-	if got := received(bus.Channel("beckon:focus"), api.ResourceId{}, nil); got != nil {
+	if got := received(bus.Channel("beckon:focus"), nil, nil); got != nil {
 		t.Fatalf("a frame sent under no trace is continued in %+v", got)
 	}
 }

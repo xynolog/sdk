@@ -15,7 +15,7 @@ import {
  * in an effect, so render stays pure: there is none on the first render, nor
  * while there is no session.
  *
- * @emits beckon:hover - The annotation when the pointer rests on it, and null when it leaves. Payload: { annotationId: string | null }
+ * @emits beckon:hover - The annotation when the pointer rests on it, and null when it leaves
  */
 export function useHoverDwell(
   session: XynologSession | null | undefined,

@@ -13,6 +13,7 @@ from xynolog.operations import MATCH_SEARCH_REQUESTED
 from xynolog.state import MatchStateUnit
 from xynolog.testing import DropReply, FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
+from xynolog.timing import ClientTiming
 from xynolog.types import GatheredContext, MatchSearchOptions, MatchSearchRequest
 
 
@@ -23,7 +24,8 @@ class Matches(AxiomSubject[MatchStateUnit]):
     @override
     def setup(self) -> Fresh[MatchStateUnit]:
         made = create_test_client(
-            transport=FaultyTransport([DropReply()], make_response=lambda operation, payload: None, channels=BRIDGED_CHANNELS)
+            timing=ClientTiming(),
+            transport=FaultyTransport([DropReply()], make_response=lambda operation, payload: None, channels=BRIDGED_CHANNELS),
         )
         return Fresh(MatchStateUnit(made.client)).given(made.client)
 
@@ -50,7 +52,7 @@ def test_a_search_asked_for_is_sent_with_every_option_its_request_states() -> No
     )
 
     async def scenario() -> None:
-        made = create_test_client()
+        made = create_test_client(timing=ClientTiming())
         async with made.client, MatchStateUnit(made.client):
             made.client.match.request_search(asked, correlation_id="c1")
             await turns()

@@ -18,9 +18,8 @@ use crate::types::KbTarget;
 use std::sync::Arc;
 use tokio::sync::watch;
 
-/// What a test client is built over. By default, a transport nothing is
-/// scripted to answer, no content, no gateway, and the client's default
-/// timing with no cache persistence.
+/// What a test client is built over: the client's timing, which its caller
+/// states as a real client's does, and the doubles it speaks through.
 pub struct TestClientOptions {
     /// The transport, as the test scripted it. Absent, one whose stream
     /// names what a full client's does (`BRIDGED_CHANNELS`) and that nothing
@@ -35,14 +34,16 @@ pub struct TestClientOptions {
     pub client: ClientOptions,
 }
 
-impl Default for TestClientOptions {
-    fn default() -> Self {
+impl TestClientOptions {
+    /// A client that keeps `timing` and persists no cache, over a transport
+    /// nothing is scripted to answer, no content and no gateway.
+    pub fn new(timing: ClientTiming) -> TestClientOptions {
         TestClientOptions {
             transport: None,
             content: None,
             gateway: None,
             client: ClientOptions {
-                timing: ClientTiming::default(),
+                timing,
                 cache_persistence: None,
             },
         }
@@ -76,15 +77,35 @@ pub fn create_test_client(options: TestClientOptions) -> TestClient {
 }
 
 /// What a test session is built over.
-#[derive(Default)]
 pub struct TestSessionOptions {
     pub client: TestClientOptions,
+    /// The timing the session's transport and the session keep, which its
+    /// caller states as a real session's does.
+    pub transport_timing: TransportTiming,
     /// Absent, `option_defaults::testing_create_test_session_kb()`.
     pub kb: Option<KbTarget>,
     /// Where the session keeps its tokens. A session stored in it under
     /// the knowledge base's id is the session's at its start. Absent, one
     /// that holds nothing.
     pub storage: Option<Arc<InMemorySessionStorage>>,
+}
+
+impl TestSessionOptions {
+    /// A session over a test client that keeps `client_timing`
+    /// (`TestClientOptions::new`), whose transport keeps `transport_timing`,
+    /// with `option_defaults::testing_create_test_session_kb()` and storage
+    /// that holds nothing.
+    pub fn new(
+        client_timing: ClientTiming,
+        transport_timing: TransportTiming,
+    ) -> TestSessionOptions {
+        TestSessionOptions {
+            client: TestClientOptions::new(client_timing),
+            transport_timing,
+            kb: None,
+            storage: None,
+        }
+    }
 }
 
 /// A session, and what it was built over.
@@ -121,7 +142,7 @@ pub fn create_test_session(options: TestSessionOptions) -> TestSession {
         validate: None,
         on_auth_failed: None,
         random: None,
-        transport_timing: TransportTiming::default(),
+        transport_timing: options.transport_timing,
     });
     TestSession {
         session,

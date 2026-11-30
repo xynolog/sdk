@@ -95,17 +95,17 @@ type RequestLogEntry struct {
 	Channel bus.Channel
 	// Action is what the schedule did to it.
 	Action FaultAction
-	// CorrelationID is what pairs it with its reply; empty for a request that
+	// CorrelationId is what pairs it with its reply; nil for a request that
 	// awaits none.
-	CorrelationID string
+	CorrelationId *string
 	// RetryKey is its identity across retries: two entries with the same key are
 	// one logical request, sent again (RetryKeyOf).
 	RetryKey string
 	// Payload is its payload, as it was sent.
 	Payload json.RawMessage
-	// Scope is the resource whose scope it was sent on; the zero ResourceId for
-	// a request on no scope.
-	Scope api.ResourceId
+	// Scope is the resource whose scope it was sent on; nil for a request on no
+	// scope.
+	Scope *api.ResourceId
 }
 
 // LivenessScenario is what one fresh run of a composition exposes to the

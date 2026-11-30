@@ -23,6 +23,7 @@ import { withinDeadline } from './deadline';
 import type { TransportTiming } from './client-timing';
 import { uuidV4 } from './id-generation';
 import { SignInError } from './sign-in-error';
+import { refreshDelayMs, renewalDelayMs } from './token-renewal';
 import { isObject, isString } from './type-guards';
 import type { components } from './types';
 import { UnansweredError, jsonOf } from './unanswered';
@@ -62,9 +63,6 @@ function fetchOf(given: typeof fetch | undefined): typeof fetch {
   return (...request: Parameters<typeof fetch>) =>
     (given ?? globalThis.fetch)(...request);
 }
-
-/** Renew this long before expiry, so a token never expires mid-flight. */
-const RENEW_BEFORE_EXPIRY_MS = 30_000;
 
 /** The client-credentials grant's form: the secret itself, or an assertion signed for this grant alone. */
 async function proof(
@@ -107,14 +105,15 @@ async function proof(
  * One grant is made at a time: those who ask while one is under way are given
  * what it brings, as they wait their turn.
  *
- * The lifetime comes from `expires_in` on the grant response, which is the
- * protocol's own field rather than a number restated here. Deliberately not
- * the JWT's `exp`: a client-credentials access token is not required to be a
- * JWT, and reading one would be assuming a shape the grant does not promise.
+ * It is due for renewal by the schedule a session keeps (`refreshDelayMs`):
+ * half its lifetime before it expires, at most `REFRESH_BEFORE_EXP_MS`. Its
+ * own `exp` and `iat` say how long it lives, or failing those the grant's
+ * `expires_in`, since a client-credentials access token need not be a JWT;
+ * a token that says neither is not held.
  */
 export class ServiceToken {
   private endpoint: string | null = null;
-  private held: { token: string; expiresAt: number } | null = null;
+  private held: { token: string; renewAt: number } | null = null;
   /** The ask whose turn it is; the next waits for it to settle, however it does. */
   private asking: Promise<unknown> = Promise.resolve();
 
@@ -202,11 +201,7 @@ export class ServiceToken {
   private async granted(renewed: boolean): Promise<string> {
     const { issuer, clientId } = this.credential;
 
-    if (
-      !renewed &&
-      this.held &&
-      this.held.expiresAt - RENEW_BEFORE_EXPIRY_MS > Date.now()
-    ) {
+    if (!renewed && this.held && this.held.renewAt > Date.now()) {
       return this.held.token;
     }
 
@@ -252,13 +247,35 @@ export class ServiceToken {
 
     const token = body['access_token'];
     const expiresIn = body['expires_in'];
-    // A token whose grant reports no lifetime is not held, and neither is the
-    // one it replaces, rather than either living by a guess: serving a token
-    // past its expiry fails at the far end, where the cause is hardest to see.
+    const now = Date.now();
+    const lifetimeMs =
+      typeof expiresIn === 'number' &&
+      Number.isFinite(expiresIn) &&
+      expiresIn >= 0
+        ? expiresIn * 1000
+        : undefined;
+    const renewInMs =
+      refreshDelayMs(token, now) ??
+      (lifetimeMs === undefined
+        ? null
+        : renewalDelayMs(lifetimeMs, lifetimeMs));
+    // A token that states no lifetime is not held, and neither is the one it
+    // replaces, rather than either living by a guess: serving a token past
+    // its expiry fails at the far end, where the cause is hardest to see. One
+    // is used until it is due, and never past its expiry: the schedule's
+    // floor is for a timer, which a token already expired must not turn into
+    // a loop, and nothing here loops.
     this.held =
-      typeof expiresIn === 'number' && Number.isFinite(expiresIn)
-        ? { token, expiresAt: Date.now() + expiresIn * 1000 }
-        : null;
+      renewInMs === null
+        ? null
+        : {
+            token,
+            renewAt:
+              now +
+              (lifetimeMs === undefined
+                ? renewInMs
+                : Math.min(renewInMs, lifetimeMs)),
+          };
     return token;
   }
 }

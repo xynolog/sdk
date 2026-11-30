@@ -12,6 +12,10 @@ import (
 type TestSessionConfig struct {
 	// Client is the test client the session is over.
 	Client TestClientConfig
+	// Timing is the session's transport's waits:
+	// xynolog.DefaultTransportTiming() for the ones a transport keeps unless
+	// told otherwise.
+	Timing xynolog.TransportTiming
 	// Kb is the knowledge base the session is with: with none,
 	// testingCreateTestSessionKb.
 	Kb *api.KbTarget
@@ -57,7 +61,7 @@ func NewTestSession(config TestSessionConfig) (TestSession, error) {
 		Client: client.Client,
 		Token:  token,
 		Kept:   kept,
-		Timing: xynolog.DefaultTransportTiming(),
+		Timing: config.Timing,
 	})
 	if err != nil {
 		client.Client.Close()

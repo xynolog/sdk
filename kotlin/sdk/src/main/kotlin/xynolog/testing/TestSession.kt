@@ -16,14 +16,17 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 
 /**
- * What a test session is built over. What a test leaves out is made: a
- * `TestClient` of doubles that answer nothing,
- * `OptionDefaults.TESTING_CREATE_TEST_SESSION_KB`, a `MemorySignIn` that holds none, and the system's
- * random source. The session keeps its client's context and clock.
+ * What a test session is built over: a test client, and the timing its
+ * session keeps, as a real session's caller resolves it. What a test leaves
+ * out is made: `OptionDefaults.TESTING_CREATE_TEST_SESSION_KB`, a
+ * `MemorySignIn` that holds none, and the system's random source. The session
+ * keeps its client's context and clock.
  */
 public class TestSessionOptions @JvmOverloads constructor(
     /** The test client the session is over. */
-    public val client: TestClient = TestClient(),
+    public val client: TestClient,
+    /** The timing the session keeps. */
+    public val transportTiming: TransportTiming,
     /** The knowledge base the session is with. */
     public val kb: KbTarget = OptionDefaults.TESTING_CREATE_TEST_SESSION_KB,
     /** Where the session's sign-in is kept: a sign-in kept there is the session's at its start. */
@@ -59,7 +62,7 @@ public class TestSession internal constructor(
 public suspend fun createTestSession(options: TestSessionOptions): TestSession {
     val made = options.client
     val tokens = MutableStateFlow<String?>(null)
-    val session = XynologSession(options.kb, made.client, tokens, options.kept, null, null, null, options.random, TransportTiming())
+    val session = XynologSession(options.kb, made.client, tokens, options.kept, null, null, null, options.random, options.transportTiming)
     session.start()
     return TestSession(session, made.client, made.transport, made.content, made.gateway, options.kept, tokens)
 }

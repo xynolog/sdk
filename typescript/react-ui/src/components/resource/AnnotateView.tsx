@@ -81,9 +81,9 @@ export function AnnotateView(props: Props & TranslationSource) {
 /**
  * View component for annotating resources with text selection and drawing
  *
- * @emits mark:requested - User requested to create annotation. Payload: { source: ResourceId, selector: Selector | Selector[], motivation: Motivation }
- * @subscribes beckon:hover - Annotation hovered. Payload: { annotationId: string | null }
- * @subscribes beckon:focus - Scroll to and highlight the annotation, or to the top when it names none, unless `resourceId` names a different resource. Payload: { resourceId: string, annotationId?: string }
+ * @emits mark:requested - User requested to create annotation
+ * @subscribes beckon:hover - Annotation hovered
+ * @subscribes beckon:focus - Scroll to and highlight the annotation, or to the top when it names none, unless `resourceId` names a different resource
  */
 function AnnotateViewBody({
   content,

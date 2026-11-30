@@ -363,6 +363,7 @@ pub fn assert_state_unit_axioms<S: AxiomSubject>(subject: &S) -> Result<(), Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::client::ClientTiming;
     use crate::testing::{TestClientOptions, create_test_client};
     use std::sync::Mutex;
 
@@ -546,7 +547,7 @@ mod tests {
         type Unit = ClosesItsClient;
 
         fn setup(&self) -> Fresh<ClosesItsClient> {
-            let client = create_test_client(TestClientOptions::default()).client;
+            let client = create_test_client(TestClientOptions::new(ClientTiming::default())).client;
             Fresh::of(ClosesItsClient(client.clone())).given(client)
         }
     }

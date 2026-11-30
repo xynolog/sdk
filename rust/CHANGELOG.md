@@ -80,6 +80,24 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** The testing kit builds no timing record of its own: a caller
+  states it, as a real client and session take it. `TestClientOptions` and
+  `TestSessionOptions` no longer implement `Default`:
+  `TestClientOptions::new(timing)` is one over a client that keeps `timing`,
+  `TestSessionOptions` holds the session's `transport_timing`, and
+  `TestSessionOptions::new(client_timing, transport_timing)` is one with no
+  knowledge base and no storage given. `ScriptedSessions::new` and
+  `ScriptedSessions::answering` take the `ClientTiming` and the
+  `TransportTiming` their sessions keep, after `random`.
+- A request to an issuer, the gateway's question of who an agent is, and the
+  read of a launcher's discovery document keep their deadline on the SDK's
+  own timer, over the request and the read of its answer, and no longer
+  hand it to reqwest. A timeout the caller's own `reqwest::Client` keeps
+  (its `connect_timeout` or `read_timeout`) fails as that client's error,
+  where it was reported as the SDK's deadline (`within 30000ms`).
+- The generated docs read as their prose under rustdoc: a `<name>` in
+  Protocol's text is escaped, where rustdoc took it for an unclosed HTML tag,
+  and a bare URL is a link. `cargo doc` builds with `-D warnings`.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
