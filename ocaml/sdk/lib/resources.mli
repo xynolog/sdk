@@ -7,4 +7,4 @@ val entity_types : [ `ResourceDescriptor ] Models.t -> string list
 val resource_text :
   Client_core.t ->
   Identifiers.Resource_id.t ->
-  ((string, Text_encoding.refusal) result, Client_core.error) result
+  ((string, Text_encoding.refusal) result, Request_failure.t) result

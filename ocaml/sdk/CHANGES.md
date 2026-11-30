@@ -111,6 +111,35 @@ the coming release's, and gathers its changes as they land.
   `content_type`, in place of `~content_type` and the stream as two
   arguments. `Records.Byte_stream.t` is the read-once stream it holds, Eio's
   `Eio.Flow.source_ty Eio.Resource.t`. Neither has a JSON form, or a codec.
+- **Breaking:** a request over the bus fails with `Request_failure.t`: its
+  `Request_code.t`, its `message`, and the `status` the gateway answered with
+  when it answered. A failure the peer answers with keeps its own words, as
+  Protocol's `job:cancel-failed` and every other failure carries them, and a
+  frame refused on the request's reply channels says so in Protocol's words.
+  `Client_core.ask`, and every namespace method that is one operation
+  (`Job.cancel`, `Job.status`, `Browse.*`, `Mark.*` and the rest), fail with
+  it, and so do `Client_core.drive` and `Client_core.content`.
+  `Client_core.error` is gone: its `Transport` handed over the transport's
+  request error raw, for each caller to map, and its `Refused` dropped the
+  failure's words.
+- **Breaking:** every request over the bus is told at once of a frame refused
+  on its reply channels, as Protocol states. `Subscription.request` and
+  `Client_core.request` no longer take `?normalize_refusals`.
+  `Subscription.Unrecognized_failure`, `Invalid_reply` and `Invalid_frame` are
+  gone: a code the wire does not list is read as absent, so its failure is
+  `bus.rejected`, and a reply with a fault is a `Frame_refusal`.
+  `Http_wire.bus_failure` is `Request_failure.read_failure`, which reads the
+  failure's words with its code.
+- `Worker.annotation_id` is the annotation a yield job's context focuses on,
+  as the other SDKs read it. It read a member of the params that no job
+  carries, so it was always none.
+- **Breaking:** a held job's lifecycle messages are their generated records,
+  and each carries the job's `annotationId` when the job is anchored to one,
+  as WORKER-CONTRACT L1 and L2 state: `job:start`, `job:report-progress` and
+  its progress, `job:fail`, `job:cancel`, and a yield job's `job:complete`.
+  `Worker.progress` takes a `Records.Job_progress.t`. `Worker.complete`, which
+  took any JSON as the result, is gone: `Worker.Mark.complete` and
+  `Worker.Yield.complete` take the verb's result.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `Records.Search_state`, `'r t` with its `of_json` and `to_json` taking
   the result's reader and writer. `Search_pipeline`'s state is a

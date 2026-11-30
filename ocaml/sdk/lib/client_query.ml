@@ -21,20 +21,11 @@ let request ?(on_sent = ignore) ~timeout_ms bus http ~client_id ~key operation
     on_sent ()
   in
   try
-    match
-      Subscription.request bus ~timeout_ms ~correlation_id operation ~send
-    with
-    | Ok (Subscription.Result response) ->
-        Ok (J.member "response" (Yojson.Safe.from_string (B.encode response)))
-    | Ok (Subscription.Failure failure) ->
-        Error (Request_code.Bus (Http_wire.bus_failure failure))
-    | Error Subscription.Timeout ->
-        Error (Request_code.Bus Error_codes.Bus_request.Timeout)
-    | Error Subscription.Transport_closed ->
-        Error (Request_code.Bus Error_codes.Bus_request.Closed)
-    | Error Subscription.Unsubscribed ->
-        Error (Request_code.Bus Error_codes.Bus_request.Unsubscribed)
-    | Error _ -> Error (Request_code.Bus Error_codes.Bus_request.Rejected)
+    Subscription.request bus ~timeout_ms ~correlation_id operation ~send
+    |> Request_failure.of_reply
+    |> Result.map (fun response ->
+        J.member "response" (Yojson.Safe.from_string (B.encode response)))
+    |> Result.map_error (fun (failure : Request_failure.t) -> failure.code)
   with Http_wire.Failed failure -> Error (Request_code.Transport failure.code)
 
 let join_limits engines limits =

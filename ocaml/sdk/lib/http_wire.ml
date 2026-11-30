@@ -243,17 +243,6 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
         ~max_delay:retry.max_delay_ms ~jitter:true Gateway_http.emit_on_bus
         read_text)
 
-let bus_failure payload =
-  Http_facts.bus_failure
-    (match Models.decode Models.command_error (Bus_registry.encode payload) with
-    | Ok failure ->
-        Option.map
-          (fun code ->
-            Http_facts.Failure_code.of_wire
-              (Records.Command_error.Code.to_string code))
-          (Records.Command_error.of_model failure).code
-    | Error _ -> None)
-
 let json_get t ?(auth = true) path =
   exchange t ~auth ~timeout_ms:t.timing.http_request_timeout_ms ~attempts:2
     ~initial_delay:Client_timing.request_retry_pause_ms path read_text

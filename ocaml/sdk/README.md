@@ -68,9 +68,7 @@ let () =
   in
   (match Client.Browse.kb client request with
   | Ok description -> print_endline (Bus_registry.encode description)
-  | Error (Client.Http { message; _ } | Client.Refused message) ->
-      prerr_endline message
-  | Error (Client.Transport _) -> prerr_endline "The bus gave no reply");
+  | Error { Request_failure.message; _ } -> prerr_endline message);
   Client.close client;
   Session.close session
 ```

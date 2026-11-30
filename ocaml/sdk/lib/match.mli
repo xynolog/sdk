@@ -9,6 +9,6 @@ val search :
   Client_core.t ->
   [ `MatchSearchRequest ] Bus_registry.component Bus_registry.decoded ->
   ( [ `MatchSearchResult ] Bus_registry.component Bus_registry.decoded,
-    Client_core.error )
+    Request_failure.t )
   result
   Running.t

@@ -45,7 +45,6 @@ val emit :
   string ->
   string
 
-val bus_failure : 'a Bus_registry.decoded -> Error_codes.Bus_request.t
 val health : t -> string
 val status : t -> string
 val current_user : t -> string

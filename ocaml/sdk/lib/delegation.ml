@@ -91,23 +91,12 @@ let request t operation payload =
   let correlation_id = t.correlation_id () in
   let send () = send t ~correlation_id (B.request operation) payload in
   try
-    match
-      S.request t.subscription ~timeout_ms:t.timing.bus_request_timeout_ms
-        ~correlation_id operation ~send
-    with
-    | Ok (S.Result value) ->
-        Ok (Yojson.Safe.from_string (B.encode value) |> field "response")
-    | Ok (S.Failure value) -> Error (Request_code.Bus (H.bus_failure value))
-    | Error S.Timeout ->
-        Error (Request_code.Bus Error_codes.Bus_request.Timeout)
-    | Error S.Transport_closed ->
-        Error (Request_code.Bus Error_codes.Bus_request.Closed)
-    | Error S.Unsubscribed ->
-        Error (Request_code.Bus Error_codes.Bus_request.Unsubscribed)
-    | Error S.Unrecognized_failure ->
-        Error (Request_code.Bus Error_codes.Bus_request.Rejected)
-    | Error _ -> Error (Request_code.Transport Error_codes.Transport.Error)
-  with H.Failed failure -> Error (Request_code.Transport failure.code)
+    S.request t.subscription ~timeout_ms:t.timing.bus_request_timeout_ms
+      ~correlation_id operation ~send
+    |> Request_failure.of_reply
+    |> Result.map (fun value ->
+        Yojson.Safe.from_string (B.encode value) |> field "response")
+  with H.Failed failure -> Error (Request_failure.of_http failure)
 
 let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
     ~on_close () =
@@ -208,7 +197,15 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
         (fun () ->
           let payload = Yojson.Safe.from_string (Models.encode command) in
           match request t B.Operations.job_create payload with
-          | Error code -> if not !finished then fail (Request code) (`Assoc [])
+          | Error (failure : Request_failure.t) ->
+              if not !finished then (
+                on_failure
+                  {
+                    code = Request failure.code;
+                    message = Some failure.message;
+                    failure_class = None;
+                  };
+                finish ())
           | Ok created when not !finished ->
               let id = string "jobId" created in
               job_id := Some id;

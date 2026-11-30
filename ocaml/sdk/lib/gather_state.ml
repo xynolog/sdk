@@ -84,10 +84,7 @@ let run t side operation payload =
                      (List.filter
                         (fun (name, _) -> name = "message" || name = "code")
                         (J.to_assoc (decoded payload))))
-            | Error Subscription.Timeout ->
-                Error (code (Request_code.Bus Error_codes.Bus_request.Timeout))
-            | Error _ ->
-                Error (code (Request_code.Bus Error_codes.Bus_request.Closed))
+            | Error error -> Error (code (Request_failure.of_error error).code)
           with Http_wire.Failed failure ->
             Error (code (Request_code.Transport failure.code))
         in
