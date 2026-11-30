@@ -166,7 +166,8 @@ let cases =
                    member "member" (Scalar String);
                    member "reason" (Named "FrameRefusalReason");
                  ])
-            ~holds ~wired:(fun _ -> true)
+            ~holds
+            ~wired:(fun _ -> true)
         with
         | Ok file ->
             Alcotest.(check bool)
@@ -181,7 +182,8 @@ let cases =
         refused
           (W.operation_reports
              ~shape:(refused_frame [ member "payload" (Scalar String) ])
-             ~holds ~wired:(fun _ -> true)));
+             ~holds
+             ~wired:(fun _ -> true)));
     case "a record's optional member is refused" (fun () ->
         refused
           (W.pending_annotation
