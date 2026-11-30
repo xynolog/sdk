@@ -24,7 +24,7 @@ import XynologTesting
   let settled = Watched(false)
   let watched = Task {
     var reader = a.makeAsyncIterator()
-    guard case .ready("value for a")? = await reader.next() else {
+    guard case .ready(value: "value for a")? = await reader.next() else {
       settled.set(true)
       return false
     }

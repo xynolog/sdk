@@ -184,10 +184,7 @@ actor LiveDriver {
             data = try encoded(value)
           case .refused(let value):
             kind = "refused"
-            data = .object([
-              "channel": .string(value.channel), "member": .string(value.member),
-              "reason": .string(value.reason.rawValue),
-            ])
+            data = try encoded(value)
           case .complete(let value):
             kind = "complete"
             data = try encoded(value)

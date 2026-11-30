@@ -3433,6 +3433,14 @@ public struct BusSubscribeRequestScopedItem: Codable, Sendable, Hashable {
 
 public typealias ByteSource = Data
 
+public typealias ByteStream = Events<Data>
+
+public enum CacheState<V: Sendable>: Sendable {
+  case pending
+  case ready(value: V)
+  case failed(error: any Error)
+}
+
 public enum CacheStatus: String, Codable, Sendable, CaseIterable {
   case pending = "pending"
   case ready = "ready"
@@ -12285,12 +12293,141 @@ public enum JobDeclinedReason: String, Codable, Sendable, CaseIterable {
   case empty = "empty"
 }
 
+public enum JobEvent<C: Sendable>: Sendable {
+  case created(data: JobCreatedResultResponse)
+  case progress(data: JobProgress)
+  case failed(data: JobFailCommand)
+  case refused(data: JobEventRefusedData)
+  case complete(data: C)
+}
+
+extension JobEvent: Codable where C: Codable {
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "JobEvent",
+      members: [
+        [
+          UnionSignature(
+            kind: .object, required: ["kind", "data"], allowed: ["kind", "data"],
+            fixed: [.init(property: "kind", values: [.text("created")])], values: nil)
+        ],
+        [
+          UnionSignature(
+            kind: .object, required: ["kind", "data"], allowed: ["kind", "data"],
+            fixed: [.init(property: "kind", values: [.text("progress")])], values: nil)
+        ],
+        [
+          UnionSignature(
+            kind: .object, required: ["kind", "data"], allowed: ["kind", "data"],
+            fixed: [.init(property: "kind", values: [.text("failed")])], values: nil)
+        ],
+        [
+          UnionSignature(
+            kind: .object, required: ["kind", "data"], allowed: ["kind", "data"],
+            fixed: [.init(property: "kind", values: [.text("refused")])], values: nil)
+        ],
+        [
+          UnionSignature(
+            kind: .object, required: ["kind", "data"], allowed: ["kind", "data"],
+            fixed: [.init(property: "kind", values: [.text("complete")])], values: nil)
+        ],
+      ],
+      variants: [
+        (
+          "created",
+          { decoder in
+            let c = try decoder.container(keyedBy: WireKey.self)
+            return try Self.created(data: c.value("data"))
+          }
+        ),
+        (
+          "progress",
+          { decoder in
+            let c = try decoder.container(keyedBy: WireKey.self)
+            return try Self.progress(data: c.value("data"))
+          }
+        ),
+        (
+          "failed",
+          { decoder in
+            let c = try decoder.container(keyedBy: WireKey.self)
+            return try Self.failed(data: c.value("data"))
+          }
+        ),
+        (
+          "refused",
+          { decoder in
+            let c = try decoder.container(keyedBy: WireKey.self)
+            return try Self.refused(data: c.value("data"))
+          }
+        ),
+        (
+          "complete",
+          { decoder in
+            let c = try decoder.container(keyedBy: WireKey.self)
+            return try Self.complete(data: c.value("data"))
+          }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    switch self {
+    case .created(let data):
+      try c.encode("created", as: "kind")
+      try c.encode(data, as: "data")
+    case .progress(let data):
+      try c.encode("progress", as: "kind")
+      try c.encode(data, as: "data")
+    case .failed(let data):
+      try c.encode("failed", as: "kind")
+      try c.encode(data, as: "data")
+    case .refused(let data):
+      try c.encode("refused", as: "kind")
+      try c.encode(data, as: "data")
+    case .complete(let data):
+      try c.encode("complete", as: "kind")
+      try c.encode(data, as: "data")
+    }
+  }
+}
+
+extension JobEvent: Equatable where C: Equatable {
+}
+
+extension JobEvent: Hashable where C: Hashable {
+}
+
 public enum JobEventKind: String, Codable, Sendable, CaseIterable {
   case created = "created"
   case progress = "progress"
   case failed = "failed"
   case refused = "refused"
   case complete = "complete"
+}
+
+public struct JobEventRefusedData: Codable, Sendable, Hashable {
+  public var channel: String
+  public var member: String
+  public var reason: FrameRefusalReason
+  public init(channel: String, member: String, reason: FrameRefusalReason) {
+    self.channel = channel
+    self.member = member
+    self.reason = reason
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["channel", "member", "reason"], in: "JobEventRefusedData")
+    self.channel = try c.value("channel")
+    self.member = try c.value("member")
+    self.reason = try c.value("reason")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.channel, as: "channel")
+    try c.encode(self.member, as: "member")
+    try c.encode(self.reason, as: "reason")
+  }
 }
 
 public struct JobFailCommand: Codable, Sendable, Hashable {
@@ -18193,6 +18330,15 @@ public struct ResourceRepresentation: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.data, as: "data")
     try c.encode(self.contentType, as: "contentType")
+  }
+}
+
+public struct ResourceRepresentationStream: Sendable {
+  public var stream: ByteStream
+  public var contentType: String
+  public init(stream: ByteStream, contentType: String) {
+    self.stream = stream
+    self.contentType = contentType
   }
 }
 
@@ -30482,6 +30628,66 @@ internal let requiredSchemas: [String: Shape] = {
           .string("empty"),
         ]),
     ], closed: ["declined", "reason"])
+  shapes["JobEvent"] = Shape(
+    kinds: [.object],
+    oneOf: [
+      Shape(
+        kinds: [.object], required: ["kind", "data"],
+        members: [
+          "data": Shape(ref: "JobCreatedResultResponse"),
+          "kind": Shape(kinds: [.string], enumeration: [.string("created")]),
+        ], closed: ["data", "kind"]),
+      Shape(
+        kinds: [.object], required: ["kind", "data"],
+        members: [
+          "data": Shape(ref: "JobProgress"),
+          "kind": Shape(kinds: [.string], enumeration: [.string("progress")]),
+        ], closed: ["data", "kind"]),
+      Shape(
+        kinds: [.object], required: ["kind", "data"],
+        members: [
+          "data": Shape(ref: "JobFailCommand"),
+          "kind": Shape(kinds: [.string], enumeration: [.string("failed")]),
+        ], closed: ["data", "kind"]),
+      Shape(
+        kinds: [.object], required: ["kind", "data"],
+        members: [
+          "data": Shape(
+            kinds: [.object], required: ["channel", "member", "reason"],
+            members: [
+              "channel": Shape(kinds: [.string], minLength: 1),
+              "member": Shape(
+                kinds: [.string],
+                pattern: [
+                  .group(
+                    Group(
+                      either: [
+                        [
+                          .step(Step(of: [65...90, 97...122], min: 1, max: nil)),
+                          .group(
+                            Group(
+                              either: [
+                                [
+                                  .step(Step(of: [46...46], min: 1, max: 1)),
+                                  .step(Step(of: [65...90, 97...122], min: 1, max: nil)),
+                                ]
+                              ], min: 0, max: nil)),
+                        ]
+                      ], min: 0, max: 1))
+                ]), "reason": Shape(ref: "FrameRefusalReason"),
+            ], closed: ["channel", "member", "reason"]),
+          "kind": Shape(kinds: [.string], enumeration: [.string("refused")]),
+        ], closed: ["data", "kind"]),
+      Shape(
+        kinds: [.object], required: ["kind", "data"],
+        members: [
+          "data": Shape(ref: "JobCompleteCommand"),
+          "kind": Shape(kinds: [.string], enumeration: [.string("complete")]),
+        ], closed: ["data", "kind"]),
+    ],
+    discriminator: Discriminator(
+      property: "kind",
+      mapping: ["complete": 4, "created": 0, "failed": 2, "progress": 1, "refused": 3]))
   shapes["JobEventKind"] = Shape(
     kinds: [.string],
     enumeration: [

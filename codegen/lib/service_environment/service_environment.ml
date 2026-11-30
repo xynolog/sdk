@@ -120,6 +120,7 @@ let swift (t : T.t) =
                     S.Enum
                       {
                         name = group;
+                        generics = [];
                         inherits = [];
                         layout = Lines;
                         members =
