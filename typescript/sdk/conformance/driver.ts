@@ -193,8 +193,8 @@ const operations: Record<
   open(args) {
     if (client && !closed) throw new Misuse('a client is already open');
     const timing = args['timing'] === undefined ? {} : object(args, 'timing');
-    const clientTiming: Partial<ClientTiming> = {};
-    const transportTiming: Partial<TransportTiming> = {};
+    const clientTiming: ClientTiming = { ...DEFAULT_CLIENT_TIMING };
+    const transportTiming: TransportTiming = { ...DEFAULT_TRANSPORT_TIMING };
     for (const name of Object.keys(timing)) {
       if (isClientTiming(name)) clientTiming[name] = count(timing, name);
       else if (isTransportTiming(name)) {

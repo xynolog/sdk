@@ -16,7 +16,7 @@ from xynolog.session import MemorySignIn, SignInKept, XynologSession
 from xynolog.testing.content import InMemoryContent
 from xynolog.testing.gateway import StubGateway
 from xynolog.testing.transport import FaultyTransport
-from xynolog.timing import ClientTiming
+from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import KbTarget
 from xynolog.watched import Variable
 
@@ -50,13 +50,14 @@ def create_test_client(
     Each double is the one given, as the test scripted it; absent, one that
     nothing is scripted to answer and that holds nothing, the transport's
     stream naming a full client's channels, `BRIDGED_CHANNELS`. `timing` and
-    `persistence` are the client's own. The client is held with `async with`
+    `persistence` are the client's own; left out, its timing is the table's,
+    `ClientTiming()`. The client is held with `async with`
     as any other is, and whoever made the transport closes it.
     """
     over = FaultyTransport(channels=BRIDGED_CHANNELS) if transport is None else transport
     holding = InMemoryContent() if content is None else content
     answering = StubGateway() if gateway is None else gateway
-    client = XynologClient(over, holding, answering, timing=timing, persistence=persistence)
+    client = XynologClient(over, holding, answering, timing=ClientTiming() if timing is None else timing, persistence=persistence)
     return TestClient(client=client, transport=over, content=holding, gateway=answering)
 
 
@@ -108,7 +109,13 @@ def create_test_session(**options: Unpack[TestSessionOptions]) -> TestSession:
     kept = options.get("kept")
     held = MemorySignIn() if kept is None else kept
     token = Variable[str | None](None)
-    session = XynologSession(kb=TESTING_CREATE_TEST_SESSION_KB if kb is None else kb, client=made.client, token=token, kept=held)
+    session = XynologSession(
+        kb=TESTING_CREATE_TEST_SESSION_KB if kb is None else kb,
+        client=made.client,
+        token=token,
+        kept=held,
+        transport_timing=TransportTiming(),
+    )
     return TestSession(
         session=session, client=made.client, transport=made.transport, content=made.content, gateway=made.gateway, kept=held, token=token
     )

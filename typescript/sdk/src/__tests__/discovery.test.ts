@@ -12,9 +12,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   DISCOVERY_URL_PATH,
-  HTTP_REQUEST_TIMEOUT_MS,
   type DiscoveredKB,
   type DiscoveryDiff,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import {
   parseDiscoveryDocument,
@@ -155,7 +155,7 @@ describe('httpDiscovery', () => {
       .mockResolvedValueOnce(new Response(null, { status: 304 }));
     vi.stubGlobal('fetch', fetchSpy);
 
-    const t = httpDiscovery(DISCOVERY_URL_PATH);
+    const t = httpDiscovery(DEFAULT_TRANSPORT_TIMING, DISCOVERY_URL_PATH);
     expect(await t.read()).toEqual({ kind: 'managed', kbs: [KB_A] });
     expect(await t.read()).toEqual({ kind: 'unchanged' });
 
@@ -174,7 +174,13 @@ describe('httpDiscovery', () => {
         }),
     );
 
-    expect(await httpDiscovery(DISCOVERY_URL_PATH, given).read()).toEqual({
+    expect(
+      await httpDiscovery(
+        DEFAULT_TRANSPORT_TIMING,
+        DISCOVERY_URL_PATH,
+        given,
+      ).read(),
+    ).toEqual({
       kind: 'managed',
       kbs: [KB_A],
     });
@@ -196,7 +202,9 @@ describe('httpDiscovery', () => {
           }),
       ),
     );
-    expect(await httpDiscovery(DISCOVERY_URL_PATH).read()).toMatchObject({
+    expect(
+      await httpDiscovery(DEFAULT_TRANSPORT_TIMING, DISCOVERY_URL_PATH).read(),
+    ).toMatchObject({
       kind: 'absent',
       reason: 'not-found',
     });
@@ -207,7 +215,9 @@ describe('httpDiscovery', () => {
       'fetch',
       vi.fn(async () => new Response('nope', { status: 404 })),
     );
-    expect(await httpDiscovery(DISCOVERY_URL_PATH).read()).toMatchObject({
+    expect(
+      await httpDiscovery(DEFAULT_TRANSPORT_TIMING, DISCOVERY_URL_PATH).read(),
+    ).toMatchObject({
       kind: 'absent',
       reason: 'not-found',
     });
@@ -220,7 +230,9 @@ describe('httpDiscovery', () => {
         throw new TypeError('fetch failed');
       }),
     );
-    expect(await httpDiscovery(DISCOVERY_URL_PATH).read()).toMatchObject({
+    expect(
+      await httpDiscovery(DEFAULT_TRANSPORT_TIMING, DISCOVERY_URL_PATH).read(),
+    ).toMatchObject({
       kind: 'absent',
       reason: 'unreadable',
     });
@@ -245,13 +257,15 @@ describe('httpDiscovery', () => {
         ),
       );
       let read: unknown = 'unsettled';
-      void httpDiscovery(DISCOVERY_URL_PATH)
+      void httpDiscovery(DEFAULT_TRANSPORT_TIMING, DISCOVERY_URL_PATH)
         .read()
         .then((result) => {
           read = result;
         });
 
-      await vi.advanceTimersByTimeAsync(HTTP_REQUEST_TIMEOUT_MS - 1);
+      await vi.advanceTimersByTimeAsync(
+        DEFAULT_TRANSPORT_TIMING.httpRequestTimeoutMs - 1,
+      );
       expect(read).toBe('unsettled');
       await vi.advanceTimersByTimeAsync(1);
       expect(read).toMatchObject({ kind: 'absent', reason: 'unreadable' });

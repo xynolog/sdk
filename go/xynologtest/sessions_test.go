@@ -34,7 +34,7 @@ func goodToken() string {
 
 func TestATestSessionIsReadyAtOnceAndSignedInAsNobody(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		test, err := xynologtest.NewTestSession(xynologtest.TestSessionConfig{})
+		test, err := xynologtest.NewTestSession(xynologtest.TestSessionConfig{Client: xynologtest.TestClientConfig{Timing: xynolog.DefaultClientTiming()}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -76,7 +76,7 @@ func TestATestSessionHoldsTheTokenItsSignInHeldAndThenTheOneTheTestSets(t *testi
 			t.Fatal(err)
 		}
 
-		test, err := xynologtest.NewTestSession(xynologtest.TestSessionConfig{Kb: &kb, Kept: kept})
+		test, err := xynologtest.NewTestSession(xynologtest.TestSessionConfig{Client: xynologtest.TestClientConfig{Timing: xynolog.DefaultClientTiming()}, Kb: &kb, Kept: kept})
 		if err != nil {
 			t.Fatal(err)
 		}

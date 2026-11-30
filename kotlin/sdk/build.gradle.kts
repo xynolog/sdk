@@ -132,6 +132,12 @@ tasks.jacocoTestReport {
  * parameter's default. The wall clock, which a token's expiry is read
  * against, the sign-in store's `Dispatchers.IO` and file lock, and the
  * cryptographic randomness of a secret are no waits it keeps.
+ *
+ * The rows of protocol/specs/src/client/timing.json a caller may set have one
+ * value each, the default record's, and the library makes neither record,
+ * `ClientTiming` nor `TransportTiming`: each request reads the record its
+ * caller passed, so what a caller states is never lost to one the library
+ * made. The testing module is a caller, and makes them for a test.
  */
 abstract class Census : DefaultTask() {
     @get:InputFiles
@@ -154,6 +160,7 @@ abstract class Census : DefaultTask() {
             Regex("""\bTimeSource\s*\.\s*Monotonic\b""") to "measures on the monotonic time source: measure with the TimeSource it was given, which is that only as a parameter's default",
             Regex("""\bRandom\s*\.\s*(?:Default\b|next)""") to "draws from the default random source: draw from the Random it was given, which is that only as a parameter's default",
         )
+        val defaultRecord = Regex("""(?<![\w.])(?:ClientTiming|TransportTiming)\(""")
         val read = sources.files.sorted()
         for (file in read) {
             val path = file.relativeTo(sources.dir).invariantSeparatorsPath
@@ -174,6 +181,9 @@ abstract class Census : DefaultTask() {
                         form.find(said)?.let { failures += "$at ${it.value.trim()} $why" }
                     }
                 }
+                if (path.startsWith("main/") && !path.startsWith("main/kotlin/xynolog/testing/")) {
+                    defaultRecord.find(line)?.let { failures += "$at ${it.value} makes a default timing record: take the caller's, which the library never makes" }
+                }
             }
             if (path.startsWith("fromJava/") && !path.endsWith(".java")) {
                 failures += "$path is in the Java tests and is not Java"
@@ -181,7 +191,7 @@ abstract class Census : DefaultTask() {
         }
         if (failures.isNotEmpty()) throw GradleException("census — ${failures.size} problem(s):\n  " + failures.joinToString("\n  "))
         report.get().asFile.writeText("${read.size} files read\n")
-        logger.lifecycle("census: ${read.size} files under src/, none suppressing a warning, and the SDK reading no environment variable but XYNOLOG_BUS_LOG and keeping no time but its caller's")
+        logger.lifecycle("census: ${read.size} files under src/, none suppressing a warning, and the SDK reading no environment variable but XYNOLOG_BUS_LOG, keeping no time but its caller's, and making no timing record of its own")
     }
 }
 

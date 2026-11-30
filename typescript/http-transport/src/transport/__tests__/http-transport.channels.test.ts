@@ -8,7 +8,11 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { BRIDGED_CHANNELS, baseUrl } from '@xynolog/core';
+import {
+  BRIDGED_CHANNELS,
+  baseUrl,
+  DEFAULT_TRANSPORT_TIMING,
+} from '@xynolog/core';
 import { HttpTransport } from '../http-transport';
 
 const BASE = baseUrl('http://localhost:4000');
@@ -18,6 +22,7 @@ describe('HttpTransport channels config', () => {
     const transport = new HttpTransport({
       baseUrl: BASE,
       channels: BRIDGED_CHANNELS,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     for (const channel of BRIDGED_CHANNELS) {
       expect(transport.isSubscribed(channel)).toBe(true);
@@ -29,6 +34,7 @@ describe('HttpTransport channels config', () => {
     const transport = new HttpTransport({
       baseUrl: BASE,
       channels: ['job:claimed', 'job:claim-failed'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     expect(transport.isSubscribed('job:claimed')).toBe(true);
     expect(transport.isSubscribed('job:claim-failed')).toBe(true);

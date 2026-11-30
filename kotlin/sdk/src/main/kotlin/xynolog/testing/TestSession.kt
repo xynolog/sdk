@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import xynolog.OptionDefaults
+import xynolog.TransportTiming
 import xynolog.XynologClient
 import xynolog.session.XynologSession
 import xynolog.signin.MemorySignIn
@@ -58,7 +59,7 @@ public class TestSession internal constructor(
 public suspend fun createTestSession(options: TestSessionOptions): TestSession {
     val made = options.client
     val tokens = MutableStateFlow<String?>(null)
-    val session = XynologSession(options.kb, made.client, tokens, options.kept, null, null, null, options.random)
+    val session = XynologSession(options.kb, made.client, tokens, options.kept, null, null, null, options.random, TransportTiming())
     session.start()
     return TestSession(session, made.client, made.transport, made.content, made.gateway, options.kept, tokens)
 }

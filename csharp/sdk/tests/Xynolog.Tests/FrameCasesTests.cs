@@ -59,7 +59,7 @@ public sealed partial class TransportTests
         var replies = BusOperations.BrowseResourceRequested;
         var gathered = BusOperations.GatherRequested;
         using var transport = new HttpTransport("http://unit.test", "token",
-            [BusChannels.BeckonFocus.Name, replies.Result.Name, replies.Failure.Name, gathered.Failure.Name], httpClient: http);
+            [BusChannels.BeckonFocus.Name, replies.Result.Name, replies.Failure.Name, gathered.Failure.Name], new TransportTiming(), httpClient: http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
 
@@ -68,7 +68,7 @@ public sealed partial class TransportTests
             Assert.Equal(["frame", "why"], stated.EnumerateObject().Select(member => member.Name).Where(name => name != "read").Order(StringComparer.Ordinal));
             var frame = stated.GetProperty("frame");
             var deliveredOn = Text(frame, "channel");
-            var wire = new Bus(transport);
+            var wire = new Bus(transport, new ClientTiming());
             await using var delivered = new Reading<Carried>(transport.Frames(deliveredOn, deadline.Token));
             // A failure's channel is read by type: what its reader reads is the case's `read`, or the frame's payload.
             await using var byType = deliveredOn == replies.Failure.Name ? new Reading<JsonElement>(PayloadsRead(wire.Frames(replies.Failure, cancellation: deadline.Token)))
@@ -109,14 +109,14 @@ public sealed partial class TransportTests
         if (stated.TryGetProperty("request", out _))
         {
             var frame = framed ?? throw new InvalidOperationException("A request's case carries a frame.");
-            request = transport.RequestAsync(replies.Request.Name, JsonSerializer.SerializeToElement(new { resourceId = "res-1" }), cancellation: asking.Token);
+            request = transport.RequestAsync(replies.Request.Name, JsonSerializer.SerializeToElement(new { resourceId = "res-1" }), new ClientTiming().BusRequestTimeoutMs, asking.Token);
             var (sent, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
             var asked = Text(sent, "correlationId");
             if (frame["correlationId"] is JsonValue held && held.TryGetValue<string>(out var id) && id == AwaitedReply) frame["correlationId"] = asked;
             if (correlation == AwaitedReply) correlation = asked;
         }
 
-        var bus = new Bus(transport);
+        var bus = new Bus(transport, new ClientTiming());
         await using var carried = new Reading<Carried>(transport.Frames(channel, deadline.Token));
         await using var typed = new Reading<Heard<BeckonFocusEvent>>(bus.Frames(BusChannels.BeckonFocus, cancellation: deadline.Token));
         await using var typedReply = replied ? new Reading<Heard<BrowseResourceResult>>(bus.Frames(BusChannels.BrowseResourceResult, cancellation: deadline.Token)) : null;

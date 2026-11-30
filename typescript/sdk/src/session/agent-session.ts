@@ -56,6 +56,7 @@ import {
 import type {
   AccessToken,
   ServiceAccountCredential,
+  TransportTiming,
   UserId,
   Watched,
 } from '@xynolog/core';
@@ -75,6 +76,8 @@ export interface AgentSessionOptions {
   /** The agent's account at the issuer. */
   credential: ServiceAccountCredential;
   logger: SessionLogger;
+  /** The timing of the issuer's requests and the gateway's: each has its `httpRequestTimeoutMs`. */
+  timing: TransportTiming;
   /** What the issuer's requests and the gateway's are sent with. Absent, the runtime's own `fetch`. */
   fetch?: typeof fetch;
 }
@@ -113,13 +116,14 @@ export interface AgentSession {
 export async function startAgentSession(
   opts: AgentSessionOptions,
 ): Promise<AgentSession> {
-  const { baseUrl, credential, logger, fetch } = opts;
-  const service = new ServiceToken(credential, fetch);
+  const { baseUrl, credential, logger, timing, fetch } = opts;
+  const service = new ServiceToken(credential, timing, fetch);
 
   logger.info('Authenticating', { baseUrl, as: credential.clientId });
   const first = await agentToken({
     baseUrl,
     service,
+    timing,
     ...(fetch ? { fetch } : {}),
   });
   const token$ = new BehaviorSubject<AccessToken>(makeAccessToken(first.token));

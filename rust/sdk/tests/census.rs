@@ -18,6 +18,13 @@
 //!   random source, or the system's when it gives none, in one place: no
 //!   random draw outside `src/retry.rs`, and no UUID read as a number
 //!   anywhere.
+//! - **The caller's timing.** No library source of this crate or the HTTP
+//!   transport's builds a default `ClientTiming` or `TransportTiming`, by
+//!   name, as `Default::default()`, or inside a struct that derives
+//!   `Default` around one: every request waits the record its caller
+//!   resolved, and only a caller builds the default one. Its testing kit
+//!   (`src/testing/`) and its tests, in a file of their own or in a
+//!   module's `#[cfg(test)] mod tests`, are a caller's.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -278,4 +285,134 @@ fn every_wait_is_on_the_runtimes_clock_and_every_jitter_drawn_from_the_callers_s
         })
         .collect();
     assert!(found.is_empty(), "off the clock: {found:#?}");
+}
+
+/// What `text` says with its comment lines and its `#[cfg(test)] mod tests`
+/// left out: the module begins at a line `mod tests {` and ends at the line
+/// `}` that rustfmt closes it with.
+fn library_code(text: &str) -> String {
+    let mut code = Vec::new();
+    let mut lines = text.lines().peekable();
+    while let Some(line) = lines.next() {
+        if line == "#[cfg(test)]" && lines.peek() == Some(&"mod tests {") {
+            lines.by_ref().find(|line| *line == "}");
+        } else if !line.trim_start().starts_with("//") {
+            code.push(line);
+        }
+    }
+    code.join("\n")
+}
+
+/// The types whose default is a default timing record.
+const TIMING_RECORDS: [&str; 3] = ["ClientTiming", "TransportTiming", "ClientOptions"];
+
+/// The structs `lines` declares that derive `Default` with a member of a
+/// timing record's type.
+fn deriving_default_around_a_record(lines: &[&str]) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut at = 0;
+    while at < lines.len() {
+        let line = lines[at].trim_start();
+        at += 1;
+        if !line.starts_with("#[derive(") {
+            continue;
+        }
+        let mut derived = line.to_owned();
+        while !derived.contains(")]") && at < lines.len() {
+            derived.push_str(lines[at].trim());
+            at += 1;
+        }
+        let rest = lines[at..].iter().map(|line| line.trim_start());
+        let Some(declared) = rest.clone().find(|line| !line.starts_with("#[")) else {
+            continue;
+        };
+        let item = declared
+            .strip_prefix("pub(crate) ")
+            .or_else(|| declared.strip_prefix("pub "))
+            .unwrap_or(declared);
+        let (Some(struct_), true) = (item.strip_prefix("struct "), item.ends_with('{')) else {
+            continue;
+        };
+        let around_a_record = rest
+            .skip_while(|line| *line != declared)
+            .skip(1)
+            .take_while(|line| *line != "}")
+            .filter_map(|member| member.split_once(": "))
+            .any(|(_, ty)| {
+                let ty = ty.trim_end_matches(',');
+                TIMING_RECORDS.contains(&ty.rsplit("::").next().unwrap_or(ty))
+            });
+        if derived.contains("Default") && around_a_record {
+            found.push(format!(
+                "struct {}, which derives Default",
+                identifier(struct_)
+            ));
+        }
+    }
+    found
+}
+
+/// Whether `code` names `path` where it is not the tail of a longer name:
+/// `ClientOptions::default` in `TestClientOptions::default` is not.
+fn names(code: &str, path: &str) -> bool {
+    code.match_indices(path)
+        .any(|(at, _)| !code[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_'))
+}
+
+/// How `text` builds a default timing record: each such expression, called
+/// or handed on as a function (`unwrap_or_else(TransportTiming::default)`),
+/// and each struct that derives `Default` around a member of a timing
+/// record's type.
+fn default_records(text: &str) -> Vec<String> {
+    let code = library_code(text);
+    let lines: Vec<&str> = code.lines().collect();
+    TIMING_RECORDS
+        .iter()
+        .flat_map(|record| {
+            [
+                format!("{record}::default"),
+                format!("<{record} as Default>"),
+            ]
+        })
+        .chain(["Default::default".to_owned()])
+        .filter(|built| names(&code, built))
+        .chain(deriving_default_around_a_record(&lines))
+        .collect()
+}
+
+#[test]
+fn the_timing_gate_reads_what_it_is_shown() {
+    let builds = "fn of() -> ClientTiming { ClientTiming::default() }\nfn and() -> TransportTiming { Default::default() }\nfn or() { <TransportTiming as Default>::default(); }\nfn given(t: Option<TransportTiming>) -> TransportTiming { t.unwrap_or_else(TransportTiming::default) }\n#[derive(Clone, Default)]\npub struct Options {\n    pub cache: Option<String>,\n    pub timing: ClientTiming,\n}\n";
+    assert_eq!(
+        default_records(builds),
+        [
+            "ClientTiming::default",
+            "TransportTiming::default",
+            "<TransportTiming as Default>",
+            "Default::default",
+            "struct Options, which derives Default",
+        ]
+    );
+
+    let builds_none = "// ClientTiming::default() said in a comment\nfn of(timing: &TransportTiming) -> Duration { timing.reconnect }\nfn and() -> Renewing { Renewing::default() }\nfn test() -> TestClientOptions { TestClientOptions::default() }\n#[derive(Default)]\nstruct Held {\n    timing: Option<String>,\n}\n#[cfg(test)]\nmod tests {\n    fn of() -> ClientTiming { ClientTiming::default() }\n}\n";
+    assert_eq!(default_records(builds_none), Vec::<String>::new());
+}
+
+#[test]
+fn no_library_source_builds_a_default_timing_record() {
+    let found: Vec<String> = sources("src")
+        .into_iter()
+        .chain(sources("../http-transport/src"))
+        .filter(|(file, _)| !file.starts_with("src/testing/") && !file.ends_with("/tests.rs"))
+        .flat_map(|(file, text)| {
+            default_records(&text)
+                .into_iter()
+                .map(|built| format!("{file}: {built}"))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(
+        found.is_empty(),
+        "a default timing record built in library source, where only a caller builds one: {found:#?}"
+    );
 }

@@ -19,6 +19,7 @@ type task = {
 
 type t = {
   clock : Clock.t;
+  timing : Client_timing.transport;
   keep_on_unavailable : bool;
   renew : holding:string option -> renewal;
   on_rejected : string -> unit;
@@ -144,7 +145,7 @@ let wait t seconds =
 
 let schedule t =
   let rec loop () =
-    if t.retry_due then retry t.generation Client_timing.reconnect_ms
+    if t.retry_due then retry t.generation t.timing.reconnect_ms
     else
       match
         Option.bind (credential t) (refresh_delay ~now:(Clock.wall_now t.clock))
@@ -157,7 +158,7 @@ let schedule t =
             let generation = t.generation in
             match renew_once t None with
             | Unavailable when generation == t.generation ->
-                retry generation Client_timing.reconnect_ms
+                retry generation t.timing.reconnect_ms
             | _ -> loop ()
           else loop ()
   and retry generation step =
@@ -172,12 +173,13 @@ let schedule t =
   loop ()
 
 let start ?(keep_on_unavailable = false) ?(on_rejected = ignore) ~sw ~clock
-    ~initial_token ~renew () =
+    ~timing ~initial_token ~renew () =
   let stop, stop_now = Promise.create () in
   let closed, mark_closed = Promise.create () in
   let t =
     {
       clock;
+      timing;
       keep_on_unavailable;
       renew;
       on_rejected;

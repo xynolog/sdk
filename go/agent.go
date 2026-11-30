@@ -122,8 +122,12 @@ type ServiceToken struct {
 }
 
 // NewServiceToken is the token of the account credential names, asked of its
-// issuer over issuer's HTTP client.
+// issuer over issuer's HTTP client, within issuer's Timing. A zero Timing is
+// refused: NewServiceToken panics.
 func NewServiceToken(credential Credential, issuer Issuer) *ServiceToken {
+	if err := issuer.Timing.Refused(); err != nil {
+		panic(err)
+	}
 	return &ServiceToken{credential: credential, issuer: issuer}
 }
 
@@ -214,7 +218,7 @@ type AgentConfig struct {
 	// HTTP is the client the gateway is asked over.
 	HTTP *http.Client
 	// Timing is the timing of the sign-in's requests: the gateway is asked
-	// within its HttpRequestTimeout.
+	// within its HttpRequestTimeout. A zero Timing is refused.
 	Timing TransportTiming
 	// Random is what the jitter of a renewal tried again is drawn from, as
 	// EqualJitter draws it.
@@ -254,6 +258,9 @@ var _ TokenRefresher = (*AgentToken)(nil)
 // account could not sign in at its issuer, a *TransportError when the gateway
 // did not name it.
 func SignInAgent(ctx context.Context, config AgentConfig) (*AgentToken, error) {
+	if err := config.Timing.Refused(); err != nil {
+		return nil, err
+	}
 	token, err := config.Service.token(ctx, false)
 	if err != nil {
 		return nil, err

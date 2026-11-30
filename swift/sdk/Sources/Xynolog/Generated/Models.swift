@@ -27248,31 +27248,20 @@ extension ReceivedFrame {
   }
 }
 public enum Timings {
-  public static let busRequestTimeoutMs: Int = 30000
   public static let emitTimeoutMs: Int = 30000
-  public static let emitRetry = RetryBudget(attempts: 4, initialDelayMs: 1000, maxDelayMs: 4000)
-  public static let httpRequestTimeoutMs: Int = 30000
   public static let requestRetryPauseMs: Int = 300
-  public static let streamOpenTimeoutMs: Int = 30000
-  public static let reconnectMs: Int = 5000
   public static let maxReconnectMs: Int = 60000
   public static let degradedThresholdMs: Int = 3000
-  public static let lingerMs: Int = 1000
-  public static let seenEventIdsCount: Int = 512
   public static let reconnectDebounceMs: Int = 100
-  public static let lazyRemoveMs: Int = 5000
   public static let refreshRetry = RetryBudget(attempts: 4, initialDelayMs: 500, maxDelayMs: 4000)
   public static let refreshBeforeExpMs: Int = 300000
   public static let minRefreshDelayMs: Int = 10000
   public static let devicePollMs: Int = 5000
   public static let deviceSlowDownMs: Int = 5000
   public static let devicePollFloorMs: Int = 1000
-  public static let invalidationWindowMs: Int = 1000
   public static let saveDebounceMs: Int = 50
   public static let maxStoredBytesCount: Int = 2_097_152
   public static let errorsKeptForFirstReaderCount: Int = 100
-  public static let jobSilenceMs: Int = 10000
-  public static let jobStatusPollMs: Int = 5000
   public static let jobPollMs: Int = 1000
   public static let jobPollTimeoutMs: Int = 60000
   public static let generationStallFloorMs: Int = 120000
@@ -27301,9 +27290,8 @@ public struct ClientTiming: Sendable {
   /// How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end.
   public var jobStatusPollMs: Int
   public init(
-    busRequestTimeoutMs: Int = Timings.busRequestTimeoutMs,
-    invalidationWindowMs: Int = Timings.invalidationWindowMs,
-    jobSilenceMs: Int = Timings.jobSilenceMs, jobStatusPollMs: Int = Timings.jobStatusPollMs
+    busRequestTimeoutMs: Int = 30000, invalidationWindowMs: Int = 1000, jobSilenceMs: Int = 10000,
+    jobStatusPollMs: Int = 5000
   ) {
     self.busRequestTimeoutMs = busRequestTimeoutMs
     self.invalidationWindowMs = invalidationWindowMs
@@ -27328,11 +27316,9 @@ public struct TransportTiming: Sendable {
   /// How long a removal from the subscription waits before the stream is reopened without it. Removal only narrows delivery, and reopening on every scope a viewer brushes past would churn the connection.
   public var lazyRemoveMs: Int
   public init(
-    emitRetry: RetryBudget = Timings.emitRetry,
-    httpRequestTimeoutMs: Int = Timings.httpRequestTimeoutMs,
-    streamOpenTimeoutMs: Int = Timings.streamOpenTimeoutMs, reconnectMs: Int = Timings.reconnectMs,
-    lingerMs: Int = Timings.lingerMs, seenEventIdsCount: Int = Timings.seenEventIdsCount,
-    lazyRemoveMs: Int = Timings.lazyRemoveMs
+    emitRetry: RetryBudget = RetryBudget(attempts: 4, initialDelayMs: 1000, maxDelayMs: 4000),
+    httpRequestTimeoutMs: Int = 30000, streamOpenTimeoutMs: Int = 30000, reconnectMs: Int = 5000,
+    lingerMs: Int = 1000, seenEventIdsCount: Int = 512, lazyRemoveMs: Int = 5000
   ) {
     self.emitRetry = emitRetry
     self.httpRequestTimeoutMs = httpRequestTimeoutMs

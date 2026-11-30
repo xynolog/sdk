@@ -1,5 +1,7 @@
 (** OAuth exchanges over a caller-owned HTTPS adapter. The adapter encodes
-    [form] as application/x-www-form-urlencoded and refuses redirects. *)
+    [form] as application/x-www-form-urlencoded and refuses redirects. Each
+    exchange waits [timing]'s [http_request_timeout_ms] for the adapter's
+    answer, on [clock], and fails with no status when none comes. *)
 
 type request = { meth : string; url : string; form : (string * string) list }
 type http = request -> int * string
@@ -35,6 +37,8 @@ type device = {
     and wait by. *)
 
 val discover :
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
   http ->
   issuer:string ->
   (Records.Pending_authorization_issuer.t, error) result
@@ -51,15 +55,23 @@ val begin_redirect :
 val url : Records.Pending_authorization.t -> string
 
 val finish_redirect :
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
   http ->
   Records.Pending_authorization.t ->
   callback:string ->
   (browser tokens, error) result
 
 val begin_device :
-  http -> Records.Pending_authorization_issuer.t -> (device, error) result
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
+  http ->
+  Records.Pending_authorization_issuer.t ->
+  (device, error) result
 
 val poll_device :
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
   http ->
   Records.Pending_authorization_issuer.t ->
   device ->
@@ -69,6 +81,7 @@ val poll_device :
 
 val await_device :
   clock:Clock.t ->
+  timing:Client_timing.transport ->
   http ->
   Records.Pending_authorization_issuer.t ->
   device ->
@@ -81,6 +94,8 @@ val refresh_refused : error -> bool
     again, is no refusal. *)
 
 val refresh_kept :
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
   http ->
   token_endpoint:string ->
   client_id:string ->
@@ -88,12 +103,16 @@ val refresh_kept :
   (browser tokens, error) result
 
 val refresh_script :
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
   http ->
   token_endpoint:string ->
   refresh_token:string ->
   (script tokens, error) result
 
 val service_secret :
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
   http ->
   Records.Pending_authorization_issuer.t ->
   client_id:string ->
@@ -108,9 +127,10 @@ val rsa_key_of_pem : string -> rsa_key option
 val rsa_thumbprint : e:string -> n:string -> string
 
 val service_key :
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
   http ->
   Records.Pending_authorization_issuer.t ->
-  clock:Clock.t ->
   jti:(unit -> string) ->
   client_id:string ->
   key:rsa_key ->
@@ -121,6 +141,8 @@ val service_key :
     failure of the issuer's. *)
 
 val revoke_script :
+  clock:Clock.t ->
+  timing:Client_timing.transport ->
   http ->
   revocation_endpoint:string ->
   refresh_token:string ->

@@ -33,7 +33,7 @@ use xynolog::testing::{
     FaultyTransport, SharedStorage, TestClientOptions, TestSessionOptions, create_test_client,
     create_test_session,
 };
-use xynolog::timing::{MAX_RECONNECT, RECONNECT};
+use xynolog::timing::{MAX_RECONNECT, TransportTiming};
 use xynolog::transport::{BoxFuture, Events};
 use xynolog::types::{AccessToken, SessionEndReason, StoredSession};
 use xynolog::types::{HttpEndpointProtocol, KbTarget, UserResponse};
@@ -234,6 +234,7 @@ impl World {
                     .push(reason.as_str().to_owned());
             })),
             random: None,
+            transport_timing: TransportTiming::default(),
         }
     }
 
@@ -776,7 +777,7 @@ async fn a_session_starts_as_each_case_of_the_shared_table_states() {
         if let Some(later) = later {
             // Past the latest its renewal on the backoff falls due, and
             // short of the earliest a second can.
-            tokio::time::sleep(RECONNECT * 6 / 5).await;
+            tokio::time::sleep(TransportTiming::default().reconnect * 6 / 5).await;
             settle().await;
             assert_eq!(
                 (world.validated().len(), world.renewed()),
@@ -923,7 +924,7 @@ async fn a_refused_session_renews_and_asks_as_each_case_of_the_shared_table_stat
         if let Some(later) = later {
             // Past the latest its renewal on the backoff falls due, and
             // short of the earliest a second can.
-            tokio::time::sleep(RECONNECT * 6 / 5).await;
+            tokio::time::sleep(TransportTiming::default().reconnect * 6 / 5).await;
             settle().await;
             assert_eq!(
                 (world.validated().len() - 1, world.renewed()),
@@ -1396,9 +1397,15 @@ async fn a_renewal_that_got_no_answer_keeps_what_is_stored_and_the_next_refusal_
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_renewal_that_got_no_answer_is_tried_again_on_the_reconnect_backoff_until_one_is_made() {
+async fn a_renewal_that_got_no_answer_is_tried_again_on_the_callers_reconnect_backoff_until_one_is_made()
+ {
+    // A reconnect wait of the caller's, not the default one.
+    let timing = TransportTiming {
+        reconnect: Duration::from_millis(2_500),
+        ..TransportTiming::default()
+    };
     let waits: Vec<Duration> = (0..6)
-        .map(|n| (RECONNECT * 2u32.pow(n)).min(MAX_RECONNECT))
+        .map(|n| (timing.reconnect * 2u32.pow(n)).min(MAX_RECONNECT))
         .collect();
     let renewed = token(3600, 2);
     let world = World::new().storing(&token(3600, 1)).renewing(
@@ -1407,7 +1414,10 @@ async fn a_renewal_that_got_no_answer_is_tried_again_on_the_reconnect_backoff_un
             .map(|_| Err(unanswered_by_the_issuer()))
             .chain([Ok(Some(renewed.clone()))]),
     );
-    let session = world.session();
+    let session = world.session_of(XynologSessionConfig {
+        transport_timing: timing,
+        ..world.config()
+    });
     ready(&session).await;
 
     assert_eq!(session.refresh(held_by(&session).as_deref()).await, None);
@@ -1444,7 +1454,7 @@ async fn the_issuers_refusal_ends_the_renewals_on_the_reconnect_backoff() {
     ready(&session).await;
 
     assert_eq!(session.refresh(held_by(&session).as_deref()).await, None);
-    tokio::time::sleep(RECONNECT * 6 / 5).await;
+    tokio::time::sleep(TransportTiming::default().reconnect * 6 / 5).await;
     settle().await;
     assert_eq!(world.renewed(), 2);
     assert!(!world.has_stored());
@@ -1476,7 +1486,7 @@ async fn a_renewal_whose_sign_in_cannot_be_read_got_no_answer_and_is_tried_again
     assert!(world.auth_failed().is_empty());
 
     // Past the latest its renewal on the backoff falls due.
-    tokio::time::sleep(RECONNECT * 6 / 5).await;
+    tokio::time::sleep(TransportTiming::default().reconnect * 6 / 5).await;
     settle().await;
     assert_eq!(world.renewed(), 2);
     assert_eq!(session.token().borrow().as_deref(), Some(renewed.as_str()));
@@ -1507,7 +1517,7 @@ async fn a_start_whose_renewals_find_the_sign_in_unreadable_goes_on_renewing_on_
 
     // The first wait is at most the reconnect wait, and the second at least
     // as long again.
-    tokio::time::sleep(RECONNECT * 6 / 5).await;
+    tokio::time::sleep(TransportTiming::default().reconnect * 6 / 5).await;
     settle().await;
     assert_eq!(world.renewed(), 2);
     assert_eq!(
@@ -1518,7 +1528,7 @@ async fn a_start_whose_renewals_find_the_sign_in_unreadable_goes_on_renewing_on_
         ]
     );
 
-    tokio::time::sleep(RECONNECT * 12 / 5).await;
+    tokio::time::sleep(TransportTiming::default().reconnect * 12 / 5).await;
     settle().await;
     assert_eq!(world.renewed(), 3);
     assert_eq!(session.token().borrow().as_deref(), Some(renewed.as_str()));

@@ -1,5 +1,5 @@
 (* The timing as the Kotlin SDK reads it: in xynolog.Timings a constant per
-   entry, [busRequestTimeoutMs] as [BUS_REQUEST_TIMEOUT_MS], a budget a
+   entry no caller sets, [emitTimeoutMs] as [EMIT_TIMEOUT_MS], a budget a
    RetryBudget; and beside it the data classes of what a caller may set. *)
 
 module K = Kotlin_syntax
@@ -22,15 +22,21 @@ let member (e : Table.entry) =
                 ]))
         name
 
-(* A record's member: its default is the constant's value, and a count is an
+(* A record's member: its default is the table's value, and a count is an
    [Int]. *)
 let parameter (e : Table.entry) =
-  let constant = "Timings." ^ Kotlin_sdk.Names.camel_constant e.name in
   let type_, default =
     match e.value with
-    | Duration _ -> ("Long", K.Name constant)
-    | Count _ -> ("Int", K.call (K.Member (K.Name constant, "toInt")) [])
-    | Budget _ -> ("RetryBudget", K.Name constant)
+    | Duration n -> ("Long", K.Int n)
+    | Count n -> ("Int", K.Int n)
+    | Budget { attempts; initial_delay_ms; max_delay_ms } ->
+        ( "RetryBudget",
+          K.named_call (K.Name "RetryBudget")
+            [
+              ("attempts", K.Int attempts);
+              ("initialDelayMs", K.Int initial_delay_ms);
+              ("maxDelayMs", K.Int max_delay_ms);
+            ] )
   in
   {
     K.about = Some (K.Doc e.docs);
@@ -61,7 +67,7 @@ let file (t : Table.t) =
               ("The timing a client keeps (protocol/specs/src/" ^ Table.file
              ^ ")."))
          ~visibility:K.Internal
-         ~members:[ K.Packed (List.map member t) ]
+         ~members:[ K.Packed (List.map member (Table.fixed t)) ]
          K.Object "Timings";
      ]
     @ List.map (record t) Table.records)

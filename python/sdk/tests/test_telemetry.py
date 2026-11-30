@@ -27,6 +27,7 @@ from xynolog import telemetry
 from xynolog.http import HttpTransport
 from xynolog.identifiers import ResourceId
 from xynolog.telemetry_table import BUS_RECV, METRICS, SPANS, SpanKindName, SpanRow
+from xynolog.timing import TransportTiming
 from xynolog.transport import Frame
 from xynolog.types import PutBinaryRequest, TraceCarrier
 from xynolog.watched import Variable, reached
@@ -58,7 +59,9 @@ async def traffic() -> tuple[Frame, str | None]:
     """One of everything the table lists. Returns the frame received, and the trace the emit carried."""
     async with (
         GatewayServer() as gateway,
-        HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus", "beckon:sparkle")) as transport,
+        HttpTransport(
+            gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus", "beckon:sparkle"), timing=TransportTiming()
+        ) as transport,
     ):
         gateway.stored[RESOURCE] = ("image/png", b"bytes")
         gateway.described[RESOURCE] = {
@@ -154,7 +157,9 @@ def test_a_frame_whose_trace_the_table_refuses_arrives_in_none_of_it_and_without
     async def scenario() -> Frame:
         async with (
             GatewayServer() as gateway,
-            HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",)) as transport,
+            HttpTransport(
+                gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=TransportTiming()
+            ) as transport,
         ):
             await soon(reached(transport.state, lambda state: state == "open"))
             frames = transport.frames("beckon:focus")

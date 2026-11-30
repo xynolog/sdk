@@ -45,9 +45,9 @@ import xynolog.types.StatusResponse;
 final class WireTest {
     @Test
     void aRequestRoundTripsThroughItsFuture() throws Exception {
-        try (Gateway gateway = new Gateway(); HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.MutableStateFlow("token"), ChannelsKt.getBRIDGED_CHANNELS())) {
+        try (Gateway gateway = new Gateway(); HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.MutableStateFlow("token"), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming())) {
             gateway.answer = body -> "{\"channel\":\"frame:entity-type-add-ok\",\"payload\":{},\"correlationId\":\"" + Gateway.correlationOf(body) + "\"}";
-            EmptyObject added = new Bus(transport).requestFuture(Operations.FRAME_ADD_ENTITY_TYPE, FrameAddEntityTypeCommand.builder("Person").build(), 5_000).get(10, SECONDS);
+            EmptyObject added = new Bus(transport, new ClientTiming()).requestFuture(Operations.FRAME_ADD_ENTITY_TYPE, FrameAddEntityTypeCommand.builder("Person").build(), 5_000).get(10, SECONDS);
             assertSame(EmptyObject.INSTANCE, added);
             assertTrue(gateway.next().contains("\"payload\":{\"tag\":\"Person\"}"));
         }
@@ -55,10 +55,10 @@ final class WireTest {
 
     @Test
     void aStreamIsReadThroughItsPublisherAndARefusedFrameIsHeardInItsPlace() throws Exception {
-        try (Gateway gateway = new Gateway(); HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.MutableStateFlow("token"), ChannelsKt.getBRIDGED_CHANNELS())) {
+        try (Gateway gateway = new Gateway(); HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.MutableStateFlow("token"), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming())) {
             CompletableFuture<List<Heard<BeckonFocusEvent>>> both = new CompletableFuture<>();
             List<Heard<BeckonFocusEvent>> heard = new CopyOnWriteArrayList<>();
-            try (Typed<BeckonFocusEvent> focus = new Bus(transport).frames(Channels.BECKON_FOCUS)) {
+            try (Typed<BeckonFocusEvent> focus = new Bus(transport, new ClientTiming()).frames(Channels.BECKON_FOCUS)) {
                 focus.asPublisher().subscribe(new Flow.Subscriber<>() {
                     @Override
                     public void onSubscribe(Flow.Subscription subscription) {
@@ -101,7 +101,7 @@ final class WireTest {
     @Test
     void aRequestCancelledFromJavaClosesItsConnection() throws Exception {
         try (ServerSocket server = new ServerSocket(0, 0, InetAddress.getLoopbackAddress());
-                HttpTransport transport = new HttpTransport("http://127.0.0.1:" + server.getLocalPort(), StateFlowKt.<String>MutableStateFlow(null), ChannelsKt.getBRIDGED_CHANNELS())) {
+                HttpTransport transport = new HttpTransport("http://127.0.0.1:" + server.getLocalPort(), StateFlowKt.<String>MutableStateFlow(null), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming())) {
             CompletableFuture<StatusResponse> status = transport.getStatusFuture();
             try (Socket asked = server.accept();
                     BufferedReader request = new BufferedReader(new InputStreamReader(asked.getInputStream(), UTF_8))) {
@@ -120,7 +120,7 @@ final class WireTest {
     @Test
     void anUploadIsBuiltAndAwaitedFromJava() throws Exception {
         try (Gateway gateway = new Gateway();
-                HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow(null), ChannelsKt.getBRIDGED_CHANNELS());
+                HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow(null), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming());
                 HttpContentTransport content = new HttpContentTransport(transport)) {
             PutBinaryRequest request = PutBinaryRequest.builder("Notes", new ByteSource("the bytes".getBytes(UTF_8)), "text/plain", "file://notes.txt")
                     .language("en")
@@ -140,7 +140,7 @@ final class WireTest {
     @Test
     void aResourcesBytesAreReadWholeAndThroughAPublisherFromJava() throws Exception {
         try (Gateway gateway = new Gateway();
-                HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow(null), ChannelsKt.getBRIDGED_CHANNELS());
+                HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow(null), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming());
                 HttpContentTransport content = new HttpContentTransport(transport)) {
             ResourceRepresentation whole = content.getBinaryFuture(new ResourceId("res-1")).get(10, SECONDS);
             assertEquals("text/plain", whole.getContentType());

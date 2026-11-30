@@ -63,9 +63,9 @@ final class ClientTest {
     private static final class Opened implements AutoCloseable {
         final Gateway gateway = new Gateway();
         // The stream opens once there is a token to open it with.
-        final HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow("token"), ChannelsKt.getBRIDGED_CHANNELS());
+        final HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow("token"), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming());
         final HttpContentTransport content = new HttpContentTransport(transport);
-        final XynologClient client = new XynologClient(transport, content, transport);
+        final XynologClient client = new XynologClient(transport, content, transport, new ClientTiming());
 
         Opened() throws Exception {}
 

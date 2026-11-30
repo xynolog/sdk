@@ -100,7 +100,7 @@ private final class StateCase {
     let wire = try StateCaseWire(required(row, "transport").object, clock: clock)
     self.wire = wire
     let client = try await XynologClient(
-      transport: wire.transport, clock: clock)
+      transport: wire.transport, timing: ClientTiming(), clock: clock)
     self.client = client
     let channels = try row["listen"]?.array.map { try $0.text } ?? []
     let heard = heard

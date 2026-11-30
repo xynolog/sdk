@@ -23,13 +23,13 @@ from xynolog.events import Broadcast, Events
 from xynolog.session import MemorySignIn, Refresh, Validate, XynologSession
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
-from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MAX_RECONNECT_MS, RECONNECT_MS
+from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MAX_RECONNECT_MS, TransportTiming
 from xynolog.types import HttpEndpoint, KbTarget, SessionEndReason, StoredSession, UserResponse
 from xynolog.watched import Variable
 
 TABLE = read(SPEC / "session/cases.json")
 
-FIRST_RETRY_HELD: Final = 1.2 * RECONNECT_MS / 1000
+FIRST_RETRY_HELD: Final = 1.2 * TransportTiming().reconnect_ms / 1000
 """Seconds past the latest the first renewal on the backoff falls due, its whole step, and short of the earliest a second can."""
 STARTUP = objects(TABLE["startup"], "startup")
 REFUSAL = objects(TABLE["refusal"], "refusal")
@@ -74,6 +74,8 @@ class World:
         self.answered: UserResponse | None = None
         """Who the gateway last said a token is."""
         self.told: list[SessionEndReason] = []
+        self.transport_timing = TransportTiming()
+        """The transport's timing the session is given: its `reconnect_ms` is the renewal backoff's first step."""
         self._heard: Heard[XynologError] | None = None
 
     async def refresh(self, holding: str | None) -> str | None:
@@ -105,6 +107,7 @@ class World:
             validate=validate,
             on_auth_failed=self.told.append,
             said=said,
+            transport_timing=self.transport_timing,
         )
         # Heard from before it starts, so what its start says is heard too.
         self._heard = Heard(session.errors())
@@ -335,6 +338,7 @@ def test_what_its_transport_met_before_the_session_was_made_is_said_first_since_
             refresh=world.refresh,
             validate=world.validate,
             said=keeping.listen(),
+            transport_timing=TransportTiming(),
         )
         errors = Heard(session.errors())
         keeping.deliver(between)
@@ -416,6 +420,7 @@ def test_the_first_reader_of_a_session_nobody_has_read_is_given_the_latest_it_sa
             refresh=world.refresh,
             validate=world.validate,
             said=keeping.listen(),
+            transport_timing=TransportTiming(),
         )
         async with session:
             await soon(session.ready())
@@ -444,6 +449,7 @@ def test_a_session_drops_what_it_kept_for_a_first_reader_as_it_ends_so_a_reader_
             refresh=world.refresh,
             validate=world.validate,
             said=keeping.listen(),
+            transport_timing=TransportTiming(),
         )
         async with session:
             await soon(session.ready())
@@ -860,10 +866,14 @@ def test_a_renewal_that_got_no_answer_keeps_what_is_kept_and_the_next_refusal_re
     run(scenario(spent_on_not_now))
 
 
-def test_a_renewal_that_got_no_answer_is_tried_again_on_the_reconnect_backoff_until_one_is_made() -> None:
-    waits = [min(RECONNECT_MS * 2**n, MAX_RECONNECT_MS) / 1000 for n in range(6)]
+@pytest.mark.parametrize("timing", [TransportTiming(), TransportTiming(reconnect_ms=700)], ids=["the table's", "a caller's"])
+def test_a_renewal_that_got_no_answer_is_tried_again_on_the_reconnect_backoff_its_transport_timing_steps_until_one_is_made(
+    timing: TransportTiming,
+) -> None:
+    waits = [min(timing.reconnect_ms * 2**n, MAX_RECONNECT_MS) / 1000 for n in range(6)]
     renewed = token(3600, 2)
     world = World(kept=token(3600, 1), renewals=[*(unanswered_by_the_issuer() for _ in range(len(waits))), renewed])
+    world.transport_timing = timing
 
     async def scenario() -> None:
         async with world.its_session() as session:
@@ -1036,7 +1046,11 @@ class Sessions(AxiomSubject[XynologSession[FaultyTransport]]):
     @override
     def setup(self) -> Fresh[XynologSession[FaultyTransport]]:
         client = create_test_client().client
-        return Fresh(XynologSession(kb=TARGET, client=client, token=Variable[str | None](None), kept=MemorySignIn())).given(client)
+        return Fresh(
+            XynologSession(
+                kb=TARGET, client=client, token=Variable[str | None](None), kept=MemorySignIn(), transport_timing=TransportTiming()
+            )
+        ).given(client)
 
     @override
     def surfaces(self, unit: XynologSession[FaultyTransport]) -> Sequence[AsyncIterable[object]]:

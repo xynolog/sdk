@@ -732,7 +732,10 @@ impl SessionFactory for ClosingSessions {
             Arc::new(transport),
             Arc::new(InMemoryContent::new()),
             None,
-            ClientOptions::default(),
+            ClientOptions {
+                timing: ClientTiming::default(),
+                cache_persistence: None,
+            },
         ));
         Ok(XynologSession::new(XynologSessionConfig {
             kb: options.kb.target(),
@@ -743,6 +746,7 @@ impl SessionFactory for ClosingSessions {
             validate: None,
             on_auth_failed: None,
             random: None,
+            transport_timing: TransportTiming::default(),
         }))
     }
 

@@ -24,7 +24,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import xynolog.ClientTiming
 import xynolog.Spec
+import xynolog.TransportTiming
 import xynolog.bus.Bus
 import xynolog.bus.UNDECODED
 import xynolog.bus.said
@@ -93,7 +95,7 @@ private fun written(frame: Frame): JsonObject = JsonObject(
 
 /** A typed read of `channel`, begun now: the payload it reads of the first frame, as the wire states one. */
 private fun <P> typedRead(transport: HttpTransport, channel: Channel<P>): suspend () -> JsonElement {
-    val typed = Bus(transport).frames(channel)
+    val typed = Bus(transport, ClientTiming()).frames(channel)
     return {
         when (val heard = withTimeout(5_000) { typed.first() }) {
             is Heard.Delivered -> wireJson.encodeToJsonElement(channel.payload, heard.frame.payload)
@@ -105,7 +107,7 @@ private fun <P> typedRead(transport: HttpTransport, channel: Channel<P>): suspen
 /** A transport over a stand-in gateway, its stream open, for `read`. */
 private fun carrying(read: suspend (StreamGateway, HttpTransport) -> Unit) = runBlocking {
     StreamGateway().use { gateway ->
-        HttpTransport(gateway.origin, MutableStateFlow("t"), (REPLIES + READ_BY_TYPE.map { it.name }).distinct()).use { transport ->
+        HttpTransport(gateway.origin, MutableStateFlow("t"), (REPLIES + READ_BY_TYPE.map { it.name }).distinct(), TransportTiming()).use { transport ->
             withTimeout(5_000) { while (gateway.subscriptions.isEmpty()) delay(5) }
             read(gateway, transport)
         }
@@ -180,8 +182,8 @@ class FrameCasesTest {
             carrying { gateway, transport ->
                 val awaiting = case["request"]?.let { transport.trackReply(AWAITED, REPLIES) }
                 val frames = transport.frames(channel)
-                val typed = Bus(transport).frames(READ)
-                val typedReply = Bus(transport).frames(Channels.BROWSE_RESOURCE_RESULT)
+                val typed = Bus(transport, ClientTiming()).frames(READ)
+                val typedReply = Bus(transport, ClientTiming()).frames(Channels.BROWSE_RESOURCE_RESULT)
                 val failures = transport.failures()
                 gateway.send("e-1", line ?: checkNotNull(frame).toString())
                 gateway.send("e-2", NAMES_NO_CHANNEL)

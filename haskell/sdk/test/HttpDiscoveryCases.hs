@@ -15,7 +15,6 @@ import IssuerCases (httpPeer, route)
 import Xynolog.Discovery qualified as D
 import Xynolog.Http.Discovery qualified as Http
 import Xynolog.Retry qualified as Retry
-import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types
   ( DiscoveryAbsent (..),
@@ -88,7 +87,7 @@ httpDiscoveryCases document = do
   reading <- async (D.readDiscovery deadline)
   atomically (readTVar blocked >>= check)
   Time.settle
-  let due = Timing.httpRequestTimeoutMs * 1000000
+  let due = (Settings.httpRequestTimeoutMs Settings.protocolTransportTiming) * 1000000
   Time.advance time (due - 1)
   require "discovery expired before the controlled deadline" . maybe True (const False) =<< poll reading
   Time.advance time 1

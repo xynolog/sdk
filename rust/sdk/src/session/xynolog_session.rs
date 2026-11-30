@@ -70,7 +70,7 @@ use crate::locked;
 use crate::retry::{REFRESH, RetryFacts, equal_jitter};
 use crate::state::{Held, Tasks};
 use crate::state_unit::StateUnit;
-use crate::timing::{MAX_RECONNECT, RECONNECT};
+use crate::timing::{MAX_RECONNECT, TransportTiming};
 use crate::transport::{BoxFuture, Events};
 use crate::types::ConnectionState;
 use crate::types::{KbTarget, SessionEndReason, StoredSession, UserResponse};
@@ -147,6 +147,9 @@ pub struct XynologSessionConfig {
     /// What the renewal retry's jitter is drawn from; the system's source
     /// when none is given.
     pub random: Option<Arc<Mutex<dyn Rng + Send>>>,
+    /// The timing the client's transport keeps: a renewal that got no
+    /// answer is tried again on its reconnect backoff.
+    pub transport_timing: TransportTiming,
 }
 
 struct Shared {
@@ -168,6 +171,7 @@ struct Shared {
     /// What the session says on its errors stream.
     errors: Arc<KeptForFirstReader<XynologError>>,
     random: Option<Arc<Mutex<dyn Rng + Send>>>,
+    transport_timing: TransportTiming,
     tasks: Tasks,
     /// Whether the session has ended, which whoever waits on a renewal
     /// waits on too.
@@ -231,6 +235,7 @@ impl XynologSession {
             on_auth_failed: config.on_auth_failed,
             errors,
             random: config.random,
+            transport_timing: config.transport_timing,
             tasks: Tasks::new(),
             closed: watch::channel(false).0,
             renewals: Mutex::default(),
@@ -546,10 +551,10 @@ impl Shared {
     }
 
     /// After a renewal that got no answer, renew again on the reconnect
-    /// backoff: each wait is the equal jitter of its step, the step
-    /// `RECONNECT` doubling to `MAX_RECONNECT`. It stops when a renewal is
-    /// made or refused, when a token arrives some other way, and when the
-    /// session ends. A renewal made while nobody has said who the session's
+    /// backoff: each wait is the equal jitter of its step, the step the
+    /// transport timing's `reconnect` doubling to `MAX_RECONNECT`. It stops
+    /// when a renewal is made or refused, when a token arrives some other
+    /// way, and when the session ends. A renewal made while nobody has said who the session's
     /// token is asks the gateway once, as the start would have.
     async fn renew_when_unanswered(&self) {
         let mut owed = self.unanswered.read();
@@ -557,7 +562,7 @@ impl Shared {
             if owed.wait_for(|owed| *owed).await.is_err() {
                 return;
             }
-            let mut step = RECONNECT;
+            let mut step = self.transport_timing.reconnect;
             while self.unanswered.now() {
                 tokio::time::sleep(equal_jitter(step, self.random.as_deref())).await;
                 if self.token.now().is_some() {

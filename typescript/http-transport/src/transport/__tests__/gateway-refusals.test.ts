@@ -15,7 +15,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createActorStateUnit } from '../actor-state-unit';
 import { mockConn, mockFetch } from './helpers/mock-conn';
-import { annotationId, type XynologError } from '@xynolog/core';
+import {
+  annotationId,
+  type XynologError,
+  DEFAULT_TRANSPORT_TIMING,
+} from '@xynolog/core';
 
 const baseUrl = 'http://localhost:4000';
 
@@ -85,7 +89,12 @@ describe("refusals by the gateway's limits", () => {
     mockFetch
       .mockResolvedValueOnce(refusal(429, 3, 'emit-rate'))
       .mockResolvedValueOnce(accepted());
-    const actor = createActorStateUnit({ baseUrl, token: 'tok', channels: [] });
+    const actor = createActorStateUnit({
+      baseUrl,
+      token: 'tok',
+      channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
     const sent = actor.emit('beckon:hover', {
       annotationId: annotationId('a-1'),
     });
@@ -99,7 +108,12 @@ describe("refusals by the gateway's limits", () => {
 
   it('an emit refused 429 past its retries rejects rate-limited, carrying the wait', async () => {
     mockFetch.mockResolvedValue(refusal(429, 3, 'emit-rate'));
-    const actor = createActorStateUnit({ baseUrl, token: 'tok', channels: [] });
+    const actor = createActorStateUnit({
+      baseUrl,
+      token: 'tok',
+      channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
     const refused = expect(
       actor.emit('beckon:hover', { annotationId: annotationId('a-1') }),
     ).rejects.toMatchObject({
@@ -119,6 +133,7 @@ describe("refusals by the gateway's limits", () => {
       baseUrl,
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     actor.start();
     await vi.advanceTimersByTimeAsync(15_000);
@@ -136,6 +151,7 @@ describe("refusals by the gateway's limits", () => {
       baseUrl,
       token: 'tok',
       channels: ['beckon:hover'],
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     actor.start();
     await vi.advanceTimersByTimeAsync(10);
@@ -191,6 +207,7 @@ describe('a refused credential is renewed, never waited out', () => {
       token: () => token,
       channels: [],
       tokenRefresher: refresher,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const sent = actor.emit('beckon:hover', {
@@ -222,6 +239,7 @@ describe('a refused credential is renewed, never waited out', () => {
       token: 'tok',
       channels: [],
       tokenRefresher: refresher,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     const refused = expect(
@@ -249,6 +267,7 @@ describe('a refused credential is renewed, never waited out', () => {
         token: 'tok',
         channels: [],
         tokenRefresher: refresher,
+        timing: DEFAULT_TRANSPORT_TIMING,
       });
 
       const refused = expect(
@@ -263,7 +282,12 @@ describe('a refused credential is renewed, never waited out', () => {
 
   it('without a refresher, an emit refused 429 refusal-rate is final at once: no retry after its Retry-After', async () => {
     mockFetch.mockImplementation(async () => refusedCredential(3));
-    const actor = createActorStateUnit({ baseUrl, token: 'tok', channels: [] });
+    const actor = createActorStateUnit({
+      baseUrl,
+      token: 'tok',
+      channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
 
     const refused = expect(
       actor.emit('beckon:hover', { annotationId: annotationId('a-1') }),
@@ -287,6 +311,7 @@ describe('a refused credential is renewed, never waited out', () => {
       token: () => token,
       channels: ['beckon:hover'],
       tokenRefresher: refresher,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
     const reported: XynologError[] = [];
     actor.errors$.subscribe((error) => reported.push(error));

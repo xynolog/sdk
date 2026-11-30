@@ -2,6 +2,7 @@ package xynolog.http
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import xynolog.TransportTiming
 import xynolog.bus.faultIn
 import xynolog.errors.SignInError
 import xynolog.errors.SignInErrorCode
@@ -42,17 +43,17 @@ private fun queryOf(pairs: List<Pair<String, String>>): String = pairs.joinToStr
  * remember the pending sign-in in `pending`, and give the address to send the
  * person to. The issuer sends them back only to a `redirectUri` its
  * registration of the client lists. The target and its issuer are asked with
- * `http`. Throws `SignInError` (`discovery`) for a target whose host is no
+ * `http`, each within `timing`'s request deadline. Throws `SignInError` (`discovery`) for a target whose host is no
  * host's name, before anything is asked or remembered, and as finding the
  * issuer does.
  */
-public suspend fun beginAuthorization(options: BeginAuthorizationOptions, pending: SessionStorage, http: HttpClient = ownHttp): String {
+public suspend fun beginAuthorization(options: BeginAuthorizationOptions, pending: SessionStorage, timing: TransportTiming, http: HttpClient = ownHttp): String {
     val baseUrl = try {
         gatewayUrl(options.target)
     } catch (invalid: IllegalArgumentException) {
         throw SignInError(SignInErrorCode.Discovery, invalid.message ?: "Invalid KB hostname")
     }
-    val issuer = discoverIssuer(baseUrl, http)
+    val issuer = discoverIssuer(baseUrl, timing, http)
     val record = PendingAuthorization(
         state = randomUrlSafe(24),
         verifier = randomUrlSafe(48),
@@ -84,9 +85,10 @@ public suspend fun beginAuthorization(options: BeginAuthorizationOptions, pendin
 public fun beginAuthorizationFuture(
     options: BeginAuthorizationOptions,
     pending: SessionStorage,
+    timing: TransportTiming,
     http: HttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
-): CompletableFuture<String> = CoroutineScope(context).futureOf { beginAuthorization(options, pending, http) }
+): CompletableFuture<String> = CoroutineScope(context).futureOf { beginAuthorization(options, pending, timing, http) }
 
 /** The pending sign-in, taken out of `pending` as one step; null when none is there, or what is there is not one. */
 private fun taken(pending: SessionStorage): PendingAuthorization? {
@@ -119,9 +121,10 @@ private fun said(query: String?): Map<String, List<String>> =
  * complete. Throws `SignInError`: `no-pending` when no sign-in is pending
  * here, `denied` when the person refused it, `state` for a response that is
  * not the pending sign-in's, and `exchange` when the issuer refused the code
- * or answered without what was asked for. The issuer is asked with `http`.
+ * or answered without what was asked for. The issuer is asked with `http`,
+ * within `timing`'s request deadline.
  */
-public suspend fun completeAuthorization(callbackUrl: String, pending: SessionStorage, http: HttpClient = ownHttp): Pair<PendingAuthorization, IssuedTokens> {
+public suspend fun completeAuthorization(callbackUrl: String, pending: SessionStorage, timing: TransportTiming, http: HttpClient = ownHttp): Pair<PendingAuthorization, IssuedTokens> {
     val record = taken(pending) ?: throw SignInError(SignInErrorCode.NoPending, "No sign-in is pending here")
     val callback = try {
         URI(callbackUrl)
@@ -145,6 +148,7 @@ public suspend fun completeAuthorization(callbackUrl: String, pending: SessionSt
             "client_id" to BROWSER_CLIENT_ID,
             "code_verifier" to record.verifier,
         ),
+        timing,
         http,
     )
     val access = answer.text("access_token")
@@ -160,6 +164,7 @@ public suspend fun completeAuthorization(callbackUrl: String, pending: SessionSt
 public fun completeAuthorizationFuture(
     callbackUrl: String,
     pending: SessionStorage,
+    timing: TransportTiming,
     http: HttpClient = ownHttp,
     context: CoroutineContext = Dispatchers.Default,
-): CompletableFuture<Pair<PendingAuthorization, IssuedTokens>> = CoroutineScope(context).futureOf { completeAuthorization(callbackUrl, pending, http) }
+): CompletableFuture<Pair<PendingAuthorization, IssuedTokens>> = CoroutineScope(context).futureOf { completeAuthorization(callbackUrl, pending, timing, http) }

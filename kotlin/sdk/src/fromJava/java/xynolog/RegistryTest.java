@@ -88,7 +88,7 @@ final class RegistryTest {
 
     @Test
     void aRegistryIsHeldAndReadFromJava() throws Exception {
-        try (XynologBrowser browser = new XynologBrowser(new XynologBrowserConfig(new MemoryStorage(), new HttpSessionFactory()))) {
+        try (XynologBrowser browser = new XynologBrowser(new XynologBrowserConfig(new MemoryStorage(), new HttpSessionFactory(new ClientTiming(), new TransportTiming())))) {
             assertEquals(List.of(), browser.getKbs().getValue());
             assertNull(browser.getActiveKbId().getValue());
             // A value that may be nothing reaches Java as an Optional.

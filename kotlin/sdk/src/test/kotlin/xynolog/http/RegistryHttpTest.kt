@@ -17,6 +17,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import xynolog.ClientTiming
+import xynolog.TransportTiming
 import xynolog.errors.IdentityUnverifiableError
 import xynolog.errors.IdentityUnverifiableReason
 import xynolog.errors.SignInError
@@ -124,7 +126,7 @@ private class Behind(private val realm: Realm) {
     )
 }
 
-private fun browserOver(storage: SessionStorage) = XynologBrowser(XynologBrowserConfig(storage, HttpSessionFactory()))
+private fun browserOver(storage: SessionStorage) = XynologBrowser(XynologBrowserConfig(storage, HttpSessionFactory(ClientTiming(), TransportTiming())))
 
 private suspend fun live(browser: XynologBrowser): XynologSession = withTimeout(10_000) {
     while (browser.activeSession.value == null) delay(10)
@@ -273,8 +275,8 @@ class RegistryHttpTest {
 
             browserOver(storage).use { browser ->
                 val options = BeginAuthorizationOptions(realm.endpoint(), CALLBACK, expectedDid = "did:web:example.org:another", expectedName = "Another")
-                val address = beginSignIn(browser, options)
-                val outcome = withTimeout(10_000) { completeSignIn(browser, "$CALLBACK?state=${asked(address).getValue("state")}&code=the-code") }
+                val address = beginSignIn(browser, options, TransportTiming())
+                val outcome = withTimeout(10_000) { completeSignIn(browser, "$CALLBACK?state=${asked(address).getValue("state")}&code=the-code", ClientTiming(), TransportTiming()) }
 
                 assertEquals(Triple(DID_A, "KB A", realm.endpoint()), Triple(outcome.kb.did, outcome.kb.label, outcome.kb.endpoint))
                 assertEquals("main", checkNotNull(outcome.kb.lastRead).gitBranch)
@@ -299,9 +301,9 @@ class RegistryHttpTest {
             realm.script("/token", issued(tokenFor("access"), "a-refresh-token"))
             realm.script("/revoke", Said(200, JsonObject(emptyMap())))
             val http = CallersHttp()
-            XynologBrowser(XynologBrowserConfig(MemoryStorage(), HttpSessionFactory(http))).use { browser ->
-                val address = beginSignIn(browser, BeginAuthorizationOptions(realm.endpoint(), CALLBACK), http)
-                val outcome = withTimeout(10_000) { completeSignIn(browser, "$CALLBACK?state=${asked(address).getValue("state")}&code=the-code", http) }
+            XynologBrowser(XynologBrowserConfig(MemoryStorage(), HttpSessionFactory(ClientTiming(), TransportTiming(), http))).use { browser ->
+                val address = beginSignIn(browser, BeginAuthorizationOptions(realm.endpoint(), CALLBACK), TransportTiming(), http)
+                val outcome = withTimeout(10_000) { completeSignIn(browser, "$CALLBACK?state=${asked(address).getValue("state")}&code=the-code", ClientTiming(), TransportTiming(), http) }
                 live(browser).ready()
                 browser.signOut(outcome.kb.id)
                 until("the issuer was told") { realm.of("/revoke").isNotEmpty() }
@@ -322,9 +324,9 @@ class RegistryHttpTest {
 
                 behind.describes = null
                 realm.script("/token", issued(tokenFor("first"), "r"))
-                var address = beginSignIn(browser, options)
+                var address = beginSignIn(browser, options, TransportTiming())
                 val unreported = assertThrows(IdentityUnverifiableError::class.java) {
-                    runBlocking { withTimeout(10_000) { completeSignIn(browser, "$CALLBACK?state=${asked(address).getValue("state")}&code=the-code") } }
+                    runBlocking { withTimeout(10_000) { completeSignIn(browser, "$CALLBACK?state=${asked(address).getValue("state")}&code=the-code", ClientTiming(), TransportTiming()) } }
                 }
                 assertEquals(IdentityUnverifiableReason.NotReported, unreported.reason)
 
@@ -332,9 +334,9 @@ class RegistryHttpTest {
                 behind.describes = DESCRIBES
                 realm.script("/bus/emit", Said(401, buildJsonObject { put("error", "The token is not one this gateway admits") }))
                 realm.script("/token", issued(tokenFor("second"), "r"))
-                address = beginSignIn(browser, options)
+                address = beginSignIn(browser, options, TransportTiming())
                 val unreached = assertThrows(IdentityUnverifiableError::class.java) {
-                    runBlocking { withTimeout(10_000) { completeSignIn(browser, "$CALLBACK?state=${asked(address).getValue("state")}&code=the-code") } }
+                    runBlocking { withTimeout(10_000) { completeSignIn(browser, "$CALLBACK?state=${asked(address).getValue("state")}&code=the-code", ClientTiming(), TransportTiming()) } }
                 }
                 assertEquals(IdentityUnverifiableReason.Unreachable, unreached.reason)
 
@@ -347,8 +349,8 @@ class RegistryHttpTest {
     fun aCallbackThatIsNotThePendingSignInsRegistersNothing() = runBlocking {
         Realm().use { realm ->
             browserOver(MemoryStorage()).use { browser ->
-                beginSignIn(browser, BeginAuthorizationOptions(realm.endpoint(), CALLBACK))
-                val refused = assertThrows(SignInError::class.java) { runBlocking { completeSignIn(browser, "$CALLBACK?state=another&code=the-code") } }
+                beginSignIn(browser, BeginAuthorizationOptions(realm.endpoint(), CALLBACK), TransportTiming())
+                val refused = assertThrows(SignInError::class.java) { runBlocking { completeSignIn(browser, "$CALLBACK?state=another&code=the-code", ClientTiming(), TransportTiming()) } }
                 assertEquals(SignInErrorCode.State to "The sign-in response does not belong to the pending sign-in", refused.reason to refused.message)
                 assertEquals(emptyList<KnowledgeBase>(), browser.kbs.value)
                 assertEquals(emptyList<Asked>(), realm.of("/token"))

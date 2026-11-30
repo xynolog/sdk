@@ -2,22 +2,17 @@ import type {
   ResourceId,
   AnnotationId,
   BodyOperation,
+  Bus,
   EventBus,
   EventMap,
 } from '@xynolog/core';
-import type { ITransport } from '@xynolog/core';
-import { Bus } from '@xynolog/core';
 import type { BindNamespace as IBindNamespace } from './types';
 
 export class BindNamespace implements IBindNamespace {
-  private readonly wire: Bus;
-
   constructor(
-    transport: ITransport,
+    private readonly wire: Bus,
     private readonly bus: EventBus,
-  ) {
-    this.wire = new Bus(transport);
-  }
+  ) {}
 
   async body(
     resourceId: ResourceId,

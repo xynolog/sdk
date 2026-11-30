@@ -21,7 +21,7 @@ from xynolog.discovery import (
     text_discovery,
 )
 from xynolog.http.discovery import http_discovery
-from xynolog.timing import HTTP_REQUEST_TIMEOUT_MS
+from xynolog.timing import TransportTiming
 from xynolog.types import (
     DiscoveredKB,
     DiscoveryAbsent,
@@ -316,7 +316,7 @@ def test_a_document_that_has_not_changed_is_not_read_again() -> None:
                 # A new document has a new tag, and is read.
                 served(document(), content_type="application/json; charset=utf-8", etag='"v2"'),
             ]
-            reader = http_discovery(f"{gateway.origin}{DISCOVERY_URL_PATH}")
+            reader = http_discovery(f"{gateway.origin}{DISCOVERY_URL_PATH}", timing=TransportTiming())
             reads = await reader.read(), await reader.read(), await reader.read()
             return *reads, [asked.headers.get("if-none-match") for asked in gateway.of("GET", DISCOVERY_URL_PATH)]
 
@@ -338,10 +338,10 @@ def test_what_is_not_a_document_at_the_address_is_absent() -> None:
                 served("{", etag='"bad"'),
                 served("{", etag='"bad"'),
             ]
-            reader = http_discovery(f"{gateway.origin}{DISCOVERY_URL_PATH}")
+            reader = http_discovery(f"{gateway.origin}{DISCOVERY_URL_PATH}", timing=TransportTiming())
             reads = [await reader.read() for _ in range(5)]
             tags = [asked.headers.get("if-none-match") for asked in gateway.of("GET", DISCOVERY_URL_PATH)]
-        nowhere = await http_discovery(f"http://127.0.0.1:9{DISCOVERY_URL_PATH}").read()
+        nowhere = await http_discovery(f"http://127.0.0.1:9{DISCOVERY_URL_PATH}", timing=TransportTiming()).read()
         return reads, tags, nowhere
 
     reads, tags, nowhere = run(scenario())
@@ -358,20 +358,19 @@ def test_what_is_not_a_document_at_the_address_is_absent() -> None:
     assert nowhere.reason == "unreadable"
 
 
-def test_a_launchers_document_that_is_never_served_is_unreadable_at_the_deadline() -> None:
+def test_a_launchers_document_that_is_never_served_is_unreadable_at_its_callers_deadline_which_it_names() -> None:
     async def scenario() -> tuple[DiscoveryRead, float]:
         async with GatewayServer() as gateway:
             gateway.scripted[("GET", DISCOVERY_URL_PATH)] = [Answer(hold=True)]
-            reader = http_discovery(f"{gateway.origin}{DISCOVERY_URL_PATH}")
+            reader = http_discovery(f"{gateway.origin}{DISCOVERY_URL_PATH}", timing=TransportTiming(http_request_timeout_ms=7250))
             loop = asyncio.get_running_loop()
             started = loop.time()
             read = await hurried(reader.read())
             return read, loop.time() - started
 
     read, took = run(scenario())
-    deadline = HTTP_REQUEST_TIMEOUT_MS / 1000
-    assert deadline <= took < deadline + 2, f"took {took}s"
-    assert read == DiscoveryAbsent(kind="absent", reason="unreadable", diagnostic="the document was not served within 30s")
+    assert 7.25 <= took < 7.25 + 2, f"took {took}s"
+    assert read == DiscoveryAbsent(kind="absent", reason="unreadable", diagnostic="the document was not served within 7250ms")
 
 
 def test_a_reader_given_a_client_reads_through_it_follows_a_redirect_whatever_the_client_says_and_leaves_it_open() -> None:
@@ -386,7 +385,7 @@ def test_a_reader_given_a_client_reads_through_it_follows_a_redirect_whatever_th
     async def scenario() -> tuple[DiscoveryRead, bool]:
         # A client that follows no redirect of its own accord, as an httpx client by default does not.
         async with httpx.AsyncClient(transport=httpx.MockTransport(launcher)) as http:
-            read = await http_discovery("http://launcher.test/moved", http=http).read()
+            read = await http_discovery("http://launcher.test/moved", http=http, timing=TransportTiming()).read()
             return read, http.is_closed
 
     read, closed = run(scenario())

@@ -98,8 +98,12 @@ type HTTPTransport struct {
 
 var _ Transport = (*HTTPTransport)(nil)
 
-// NewHTTPTransport is a transport to the gateway at config.BaseURL.
+// NewHTTPTransport is a transport to the gateway at config.BaseURL. A zero
+// config.Timing is refused: NewHTTPTransport panics.
 func NewHTTPTransport(config HTTPTransportConfig) *HTTPTransport {
+	if err := config.Timing.Refused(); err != nil {
+		panic(err)
+	}
 	shared := &transportShared{
 		baseURL:   strings.TrimRight(config.BaseURL, "/"),
 		http:      config.HTTP,

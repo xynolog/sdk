@@ -115,11 +115,10 @@ private fun JsonElement.text(): String = jsonPrimitive.content
 /** A timing protocol/specs/src/client/timing.json names, as this SDK keeps it: a row, or a retry budget's member after a `.`. */
 private fun timingMs(name: String): Long {
     val parts = name.split('.')
-    val constant = parts[0].replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "_").uppercase()
-    val kept = Timings::class.java.getDeclaredField(constant).apply { isAccessible = true }
+    val kept = timingRow(parts[0])
     return when (parts.size) {
-        1 -> kept.getLong(null)
-        2 -> RetryBudget::class.java.getMethod("get" + parts[1].replaceFirstChar(Char::uppercaseChar)).invoke(kept.get(null)) as Long
+        1 -> (kept as Number).toLong()
+        2 -> RetryBudget::class.java.getMethod("get" + parts[1].replaceFirstChar(Char::uppercaseChar)).invoke(kept) as Long
         else -> throw AssertionError("$name names no timing")
     }
 }
@@ -325,7 +324,7 @@ private class Gateway(
 
     /** A transport to this gateway, holding a token, so its stream is set going. */
     fun transport(bench: Bench): HttpTransport = bench.held(
-        HttpTransport(GATEWAY, MutableStateFlow<String?>("a-token"), BRIDGED_CHANNELS, http = Network(::answer), context = bench.context, clock = bench.clock, random = LowestDraw),
+        HttpTransport(GATEWAY, MutableStateFlow<String?>("a-token"), BRIDGED_CHANNELS, TransportTiming(), http = Network(::answer), context = bench.context, clock = bench.clock, random = LowestDraw),
     )
 }
 
@@ -399,7 +398,7 @@ private fun refusedRequest(given: JsonObject, bench: Bench): Pair<Gateway, Defer
     val gateway = Gateway(Streams.HOLDS, retryAfter(given), emptySet(), refused = setOf(EMIT))
     val transport = gateway.transport(bench)
     val payload = JsonObject(mapOf("resourceId" to JsonPrimitive(RESOURCE.value)))
-    return gateway to bench.work.async { request(transport, Operations.BROWSE_EVENTS_REQUESTED, payload, clock = bench.clock) }
+    return gateway to bench.work.async { request(transport, Operations.BROWSE_EVENTS_REQUESTED, payload, ClientTiming().busRequestTimeoutMs, bench.clock) }
 }
 
 private suspend fun refusedBusRequest(given: JsonObject, bench: Bench): Subject {
@@ -486,7 +485,7 @@ private class Issuer(private val intervalSeconds: Long?, private val answers: Li
 
 private suspend fun deviceGrant(given: JsonObject, bench: Bench): Subject {
     val issuer = Issuer(given["intervalSeconds"]?.jsonPrimitive?.long, given.getValue("answers").jsonArray.map { it.text() })
-    bench.work.launch { signInDevice(TARGET, MemorySignIn(), Network(issuer::answer), bench.clock) {} }
+    bench.work.launch { signInDevice(TARGET, MemorySignIn(), TransportTiming(), Network(issuer::answer), bench.clock) {} }
     return Subject({ issuer.tokenAsks }, null)
 }
 
@@ -502,7 +501,7 @@ private suspend fun renewal(given: JsonObject, bench: Bench): Subject {
         renewals += 1
         token(lifetime, renewals)
     }
-    val session = bench.held(XynologSession(TARGET, client, MutableStateFlow(null), kept, renew, { alice }, null, LowestDraw))
+    val session = bench.held(XynologSession(TARGET, client, MutableStateFlow(null), kept, renew, { alice }, null, LowestDraw, TransportTiming()))
     session.start()
     return Subject({ renewals }, null)
 }
@@ -558,8 +557,8 @@ private class AgentServers(private val grantStatus: Int?, private val namingStat
 /** An agent's sign-in at `servers`, set going as the case begins. Every way it ends here is a failure, thrown to its caller. */
 private fun agentSignIn(servers: AgentServers, bench: Bench): Subject {
     val network = Network(servers::answer)
-    val service = ServiceToken(SecretCredential(ISSUER, "smelter", "a-client-secret"), network, bench.context, bench.clock)
-    val agent = bench.held(AgentToken(GATEWAY, service, network, bench.context, LowestDraw))
+    val service = ServiceToken(SecretCredential(ISSUER, "smelter", "a-client-secret"), TransportTiming(), network, bench.context, bench.clock)
+    val agent = bench.held(AgentToken(GATEWAY, service, TransportTiming(), network, bench.context, LowestDraw))
     val signingIn = bench.work.async { agent.signIn() }
     return Subject(
         {
@@ -624,7 +623,7 @@ private suspend fun discovery(given: JsonObject, bench: Bench): Subject {
 // ── A client's queries and caches ───────────────────────────────────────
 
 private suspend fun invalidationWindow(given: JsonObject, bench: Bench): Subject {
-    val world = KbWorld(bench.context, bench.clock, Timings.INVALIDATION_WINDOW_MS)
+    val world = KbWorld(bench.context, bench.clock, ClientTiming().invalidationWindowMs)
     bench.held(AutoCloseable { world.close() })
     world.watch(world.client.browse.events(RESOURCE))
     return Subject({ world.kb.askedFor("browse:events-requested").size }, { world.kb.deliver(event(CacheRefreshTrigger.MarkAdded)) })

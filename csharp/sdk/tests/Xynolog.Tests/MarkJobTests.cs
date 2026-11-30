@@ -20,7 +20,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var row = SurfaceMethod("mark", method);
@@ -71,7 +71,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var row = SurfaceMethod("mark", method);
 
@@ -117,7 +117,7 @@ public sealed partial class TransportTests
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var row = SurfaceMethod("job", method);
         var channel = row.GetProperty("via").GetProperty("observes").GetString() ?? throw new InvalidOperationException("Missing job channel");
-        using var client = new XynologClient(new HttpTransport("http://unit.test", "token", [channel], httpClient: http));
+        using var client = new XynologClient(new HttpTransport("http://unit.test", "token", [channel], new TransportTiming(), httpClient: http), new ClientTiming());
         await OpenAsync(client.Transport);
 
         async Task VerifyAsync<T>(IAsyncEnumerable<Heard<T>> events) where T : class
@@ -152,7 +152,7 @@ public sealed partial class TransportTests
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", "token", http);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var row = SurfaceMethod("job", method);
@@ -198,7 +198,7 @@ public sealed partial class TransportTests
         using var server = new Handler();
         using var http = new HttpClient(server);
         var clock = new FakeTimeProvider();
-        using var client = new XynologClient("http://unit.test", "token", http, clock);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, clock);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(client.Transport);
         var polling = client.Job.PollUntilCompleteAsync(JobId.Parse("job-1"), new JobPollOptions { WithinMs = 100 }, cancellation: deadline.Token);

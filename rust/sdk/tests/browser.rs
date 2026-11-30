@@ -22,7 +22,7 @@ use std::task::{Context, Poll, Waker};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::watch;
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::client::{CachePersistence, ClientOptions};
+use xynolog::client::{CachePersistence, ClientOptions, ClientTiming};
 use xynolog::errors::{SessionError, SessionErrorCode, TransportError, TransportErrorCode};
 use xynolog::session::{
     ACTIVE_KEY, KNOWLEDGE_BASES_KEY, LAST_VIEWED_RESOURCE_BY_KB_KEY, MemorySignIn,
@@ -35,7 +35,7 @@ use xynolog::testing::as_id;
 use xynolog::testing::{
     FaultyTransport, ScriptedSessions, SharedStorage, TestClientOptions, create_test_client,
 };
-use xynolog::timing::SAVE_DEBOUNCE;
+use xynolog::timing::{SAVE_DEBOUNCE, TransportTiming};
 use xynolog::transport::{BoxFuture, Events, Transport};
 use xynolog::types::{AccessToken, ConnectionState};
 use xynolog::types::{
@@ -1949,7 +1949,7 @@ impl Tabled {
                     kb_id: A.to_owned(),
                     person_key: alices_key(),
                 }),
-                ..ClientOptions::default()
+                timing: ClientTiming::default(),
             },
             ..TestClientOptions::default()
         })
@@ -1969,6 +1969,7 @@ impl Tabled {
             validate: None,
             on_auth_failed: None,
             random: None,
+            transport_timing: TransportTiming::default(),
         });
         session.ready().await;
         Tabled {

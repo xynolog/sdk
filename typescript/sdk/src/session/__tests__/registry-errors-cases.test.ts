@@ -30,7 +30,13 @@ import {
   map,
   toArray,
 } from 'rxjs';
-import { BRIDGED_CHANNELS, XynologError, resourceId } from '@xynolog/core';
+import {
+  BRIDGED_CHANNELS,
+  XynologError,
+  resourceId,
+  DEFAULT_CLIENT_TIMING,
+  DEFAULT_TRANSPORT_TIMING,
+} from '@xynolog/core';
 import type {
   AccessToken,
   NewKnowledgeBase,
@@ -119,12 +125,15 @@ function scripted(row: CasesItem): {
     const session = new XynologSession({
       kb,
       kept: keptIn(storage, kb.id),
-      client: new XynologClient(transport, inMemoryContent()),
+      client: new XynologClient(transport, inMemoryContent(), undefined, {
+        timing: DEFAULT_CLIENT_TIMING,
+      }),
       token$: new BehaviorSubject<AccessToken | null>(null),
       refresh: async (holding) => {
         handed.push(holding);
         return freshJwt();
       },
+      transportTiming: DEFAULT_TRANSPORT_TIMING,
     });
     transports.set(session, transport);
     if (row.while === 'opening')
@@ -141,6 +150,8 @@ describe('protocol/specs/src/session/registry-errors-cases.json', () => {
       const browser = new XynologBrowser({
         storage: new TestStorage(),
         sessionFactory: factory,
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
       });
       // Read before the knowledge base is added: a session it activates says what it says opening as it is made.
       const read: XynologSessionError[] = [];
@@ -207,7 +218,13 @@ describe('protocol/specs/src/session/registry-errors-cases.json', () => {
       });
       const browser = new XynologBrowser({
         storage,
-        sessionFactory: createHttpSessionFactory(gateway.fetch),
+        sessionFactory: createHttpSessionFactory({
+          clientTiming: DEFAULT_CLIENT_TIMING,
+          transportTiming: DEFAULT_TRANSPORT_TIMING,
+          fetch: gateway.fetch,
+        }),
+        clientTiming: DEFAULT_CLIENT_TIMING,
+        transportTiming: DEFAULT_TRANSPORT_TIMING,
       });
       try {
         browser.addKb(KB, {

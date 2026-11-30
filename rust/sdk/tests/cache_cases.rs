@@ -21,7 +21,7 @@ use std::time::Duration;
 use xynolog::Held;
 use xynolog::cache::{CachePersister, StoragePersister};
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::client::{CachePersistence, ClientOptions, XynologClient};
+use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
 use xynolog::namespaces::WholeKey;
 use xynolog::refresh::CacheQuery;
 use xynolog::resume::CoupledBookmarks;
@@ -252,7 +252,7 @@ fn keeping(storage: Arc<dyn SessionStorage>) -> Keeping {
                 kb_id: KB_ID.to_owned(),
                 person_key: PERSON_KEY.to_owned(),
             }),
-            ..ClientOptions::default()
+            timing: ClientTiming::default(),
         },
         ..TestClientOptions::default()
     })

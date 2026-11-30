@@ -13,23 +13,23 @@ public sealed class XynologClient : IDisposable
 
     /// <summary>Connects to the gateway at <paramref name="baseUrl"/>, subscribed to every channel the client bridges,
     /// sending <paramref name="token"/>. The client keeps <paramref name="clientTiming"/>, and the transport it makes
-    /// <paramref name="transportTiming"/>: each the protocol's when null.</summary>
-    public XynologClient(string baseUrl, string? token = null, HttpClient? httpClient = null,
-        TimeProvider? timeProvider = null, Random? random = null, ClientTiming? clientTiming = null,
-        TransportTiming? transportTiming = null, CachePersistence? persistence = null)
+    /// <paramref name="transportTiming"/>.</summary>
+    public XynologClient(string baseUrl, ClientTiming clientTiming, TransportTiming transportTiming, string? token = null,
+        HttpClient? httpClient = null, TimeProvider? timeProvider = null, Random? random = null, CachePersistence? persistence = null)
         : this(new HttpTransport(baseUrl, token, BusRegistry.BridgedChannels,
-            timing: transportTiming, httpClient: httpClient, timeProvider: timeProvider, random: random), persistence, clientTiming)
+            transportTiming, httpClient: httpClient, timeProvider: timeProvider, random: random), clientTiming, persistence)
     {
     }
 
     /// <summary>Owns the transport. Supply subscriptions for the operations the client will use. The client keeps
-    /// <paramref name="timing"/>, the protocol's when null.</summary>
-    public XynologClient(HttpTransport transport, CachePersistence? persistence = null, ClientTiming? timing = null)
+    /// <paramref name="timing"/>, and its wire makes each request with its busRequestTimeoutMs unless told
+    /// otherwise.</summary>
+    public XynologClient(HttpTransport transport, ClientTiming timing, CachePersistence? persistence = null)
     {
         ArgumentNullException.ThrowIfNull(transport);
-        timing ??= new ClientTiming();
+        ArgumentNullException.ThrowIfNull(timing);
         Transport = transport;
-        Wire = new Bus(transport, timing.BusRequestTimeoutMs);
+        Wire = new Bus(transport, timing);
         Bus = new EventBus();
         content = new HttpContentTransport(transport);
         live = new LiveQueries(Wire, Bus, transport, content, persistence, timing);

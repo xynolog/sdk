@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.Timings
+import xynolog.TransportTiming
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.SessionError
@@ -401,7 +402,7 @@ class SessionTest {
 
     @Test
     fun aRenewalThatGotNoAnswerIsTriedAgainOnTheReconnectBackoffUntilOneIsMade() = runTest {
-        val waits = (0 until 6).map { minOf(Timings.RECONNECT_MS shl it, Timings.MAX_RECONNECT_MS) }
+        val waits = (0 until 6).map { minOf(TransportTiming().reconnectMs shl it, Timings.MAX_RECONNECT_MS) }
         val renewed = token(3600, 2)
         val world = SessionWorld(kept = token(3600, 1), renewals = waits.map { unansweredByTheIssuer() } + renewed)
         world.clock = { testScheduler.currentTime }
@@ -457,7 +458,7 @@ class SessionTest {
             assertEquals(listOf("session.refresh-exhausted"), world.errors.map { it.code })
             // Past the first two waits of the backoff at their longest: the first renewal on it meets the same, and says
             // so, and the next is made.
-            advanceTimeBy(Timings.RECONNECT_MS * 3 + 1_000)
+            advanceTimeBy(TransportTiming().reconnectMs * 3 + 1_000)
             runCurrent()
             assertEquals(3, world.renewed)
             assertEquals(renewed, session.token.value)
@@ -474,7 +475,7 @@ class SessionTest {
             session.start()
             session.ready()
             assertNull(session.refresh(session.token.value))
-            advanceTimeBy(Timings.RECONNECT_MS * 6 / 5)
+            advanceTimeBy(TransportTiming().reconnectMs * 6 / 5)
             runCurrent()
             assertEquals(2, world.renewed)
             assertFalse(world.isKept())
@@ -516,7 +517,7 @@ class SessionTest {
     fun aSessionsErrorsAreItsOwnAndItsTransportsEachSaidOnce() = runTest {
         val made = TestClient(currentCoroutineContext().minusKey(Job), testScheduler.timeSource)
         val kept = MemorySignIn(StoredSession(AccessToken(token(3600, 1)), "a-refresh-token", SCRIPT_CLIENT_ID, "https://issuer.test/token", null, null))
-        val session = XynologSession(TARGET, made.client, MutableStateFlow(null), kept, { throw unansweredByTheIssuer() }, { alice }, null, Random(0))
+        val session = XynologSession(TARGET, made.client, MutableStateFlow(null), kept, { throw unansweredByTheIssuer() }, { alice }, null, Random(0), TransportTiming())
         val said = mutableListOf<XynologError>()
         val errors = session.errors()
         backgroundScope.launch(Dispatchers.Unconfined) { errors.collect { said += it } }
@@ -538,7 +539,7 @@ class SessionTest {
     @Test
     fun aSessionsOwnErrorsAndItsTransportsFailuresAreSaidInTheOrderTheyWereMet() = runTest {
         val made = TestClient(currentCoroutineContext().minusKey(Job), testScheduler.timeSource)
-        val session = XynologSession(TARGET, made.client, MutableStateFlow(null), MemorySignIn(), null, null, null, Random(0))
+        val session = XynologSession(TARGET, made.client, MutableStateFlow(null), MemorySignIn(), null, null, null, Random(0), TransportTiming())
         val unread = SessionError(SessionErrorCode.KeepFailed, "The sign-in could not be read", TARGET.id)
         val unavailable = TransportError.ofStatus("HTTP 503", 503, null)
         val unsaved = SessionError(SessionErrorCode.SaveRefused, "The storage refused a write of what the client keeps", TARGET.id)
@@ -561,7 +562,7 @@ class SessionTest {
     @Test
     fun aSessionNobodyHasReadKeepsTheLatestOfWhatItSaysForItsFirstReader() = runTest {
         val made = TestClient(currentCoroutineContext().minusKey(Job), testScheduler.timeSource)
-        val session = XynologSession(TARGET, made.client, MutableStateFlow(null), MemorySignIn(), null, null, null, Random(0))
+        val session = XynologSession(TARGET, made.client, MutableStateFlow(null), MemorySignIn(), null, null, null, Random(0), TransportTiming())
         val beyond = 5
         val met: List<XynologError> = List(Timings.ERRORS_KEPT_FOR_FIRST_READER_COUNT.toInt() + beyond) { n ->
             if (n % 2 == 0) SessionError(SessionErrorCode.KeepFailed, "failure $n", TARGET.id) else TransportError.ofStatus("failure $n", 503, null)

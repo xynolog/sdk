@@ -11,6 +11,7 @@ use xynolog::channels::{
     JobCreate, MarkAdded, MarkArchived, MarkEntityTagAdded, MarkEntityTagRemoved, Recorded,
     Request, YieldCreate, YieldCreated,
 };
+use xynolog::client::ClientTiming;
 use xynolog::errors::{TransportErrorCode, XynologError};
 use xynolog::testing::as_id;
 use xynolog::testing::schema_fault;
@@ -30,7 +31,10 @@ fn object(value: Value) -> Map<String, Value> {
 
 fn bus() -> (Bus, FaultyTransport) {
     let transport = FaultyTransport::new(BRIDGED_CHANNELS, vec![]);
-    (Bus::new(Arc::new(transport.clone())), transport)
+    (
+        Bus::new(Arc::new(transport.clone()), ClientTiming::default()),
+        transport,
+    )
 }
 
 #[test]
@@ -152,11 +156,11 @@ async fn a_request_whose_reply_is_refused_fails_at_once_saying_so() {
         BrowseEntityTypesRequested::NAME,
         [Some(json!({ "entityTypes": [] }))],
     );
-    let bus = Bus::new(Arc::new(transport.clone()));
+    let bus = Bus::new(Arc::new(transport.clone()), ClientTiming::default());
     let asking = tokio::spawn(async move {
         bus.request::<BrowseEntityTypesRequested>(
             &BrowseEntityTypesRequest {},
-            Duration::from_secs(60),
+            Some(Duration::from_secs(60)),
         )
         .await
     });
@@ -204,7 +208,7 @@ async fn a_typed_request_resolves_with_its_results_payload() {
         [Some(json!({ "entityTypes": ["Person", "Place"] }))],
     );
     let result = bus
-        .request::<BrowseEntityTypesRequested>(&BrowseEntityTypesRequest {}, Duration::from_secs(5))
+        .request::<BrowseEntityTypesRequested>(&BrowseEntityTypesRequest {}, None)
         .await
         .expect("it is answered");
     assert_eq!(result.response.entity_types, ["Person", "Place"]);
@@ -216,10 +220,46 @@ async fn a_typed_request_resolves_with_its_results_payload() {
     // A result that is not the operation's is a failure, never a default.
     transport.queue_reply(BrowseEntityTypesRequested::NAME, [Some(json!("not it"))]);
     let error = bus
-        .request::<BrowseEntityTypesRequested>(&BrowseEntityTypesRequest {}, Duration::from_secs(5))
+        .request::<BrowseEntityTypesRequested>(&BrowseEntityTypesRequest {}, None)
         .await
         .expect_err("it does not decode");
     assert!(matches!(error, XynologError::Transport(_)), "{error:?}");
+}
+
+// The wire's request, as protocol/specs/src/client/surface.json states it:
+// with no deadline of its own, it waits the client's `busRequestTimeoutMs`.
+#[tokio::test(start_paused = true)]
+async fn a_request_with_no_deadline_of_its_own_waits_the_buss_and_one_with_its_own_waits_that() {
+    let timing = ClientTiming {
+        bus_request_timeout: Duration::from_millis(1_500),
+        ..ClientTiming::default()
+    };
+    let transport = FaultyTransport::new(
+        BRIDGED_CHANNELS,
+        vec![FaultAction::DropReply, FaultAction::DropReply],
+    );
+    transport.queue_reply(BrowseEntityTypesRequested::NAME, [None, None]);
+    let bus = Bus::new(Arc::new(transport.clone()), timing);
+
+    let started = Instant::now();
+    let unanswered = bus
+        .request::<BrowseEntityTypesRequested>(&BrowseEntityTypesRequest {}, None)
+        .await
+        .expect_err("nobody answers");
+    assert_eq!(started.elapsed(), timing.bus_request_timeout);
+    assert_eq!(
+        unanswered.to_string(),
+        "Bus request timed out after 1500ms on browse:entity-types-result"
+    );
+
+    let started = Instant::now();
+    bus.request::<BrowseEntityTypesRequested>(
+        &BrowseEntityTypesRequest {},
+        Some(Duration::from_millis(400)),
+    )
+    .await
+    .expect_err("nobody answers");
+    assert_eq!(started.elapsed(), Duration::from_millis(400));
 }
 
 fn annotation(body: Value, target: Value) -> Value {

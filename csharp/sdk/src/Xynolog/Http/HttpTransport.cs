@@ -55,15 +55,16 @@ public sealed partial class HttpTransport : IDisposable
 
     /// <summary>Starts opening the bus stream to the gateway at <paramref name="baseUrl"/>, subscribed to
     /// <paramref name="channels"/>, sending <paramref name="token"/> and renewing a refused one with
-    /// <paramref name="refresher"/>.</summary>
-    public HttpTransport(string baseUrl, string? token, IEnumerable<string> channels, TransportTiming? timing = null,
+    /// <paramref name="refresher"/>. Every request it makes and its stream keep <paramref name="timing"/>.</summary>
+    public HttpTransport(string baseUrl, string? token, IEnumerable<string> channels, TransportTiming timing,
         Func<string?, CancellationToken, Task<string?>>? refresher = null, HttpClient? httpClient = null,
         TimeProvider? timeProvider = null, Random? random = null)
     {
         BaseUrl = baseUrl.TrimEnd('/');
         this.token = token;
         this.channels = channels.Distinct(StringComparer.Ordinal).ToArray();
-        this.timing = timing ?? new TransportTiming();
+        ArgumentNullException.ThrowIfNull(timing);
+        this.timing = timing;
         clock = timeProvider ?? TimeProvider.System;
         this.random = random ?? Random.Shared;
         this.refresher = refresher;
@@ -280,11 +281,10 @@ public sealed partial class HttpTransport : IDisposable
     }
 
     /// <summary>Sends a request for <paramref name="operation"/> on the bus and returns its reply's response, if it has
-    /// one; a failure reply throws. It has <paramref name="timeoutMs"/> to be answered, the protocol's
-    /// busRequestTimeoutMs when null.</summary>
-    public async Task<JsonElement?> RequestAsync(string operation, JsonElement payload, int? timeoutMs = null, CancellationToken cancellation = default)
+    /// one; a failure reply throws. It has <paramref name="timeoutMs"/> to be answered.</summary>
+    public async Task<JsonElement?> RequestAsync(string operation, JsonElement payload, int timeoutMs, CancellationToken cancellation = default)
     {
-        var frame = await RequestFrameAsync(operation, payload, timeoutMs ?? Timings.BusRequestTimeoutMs, cancellation).ConfigureAwait(Spawning.Captures);
+        var frame = await RequestFrameAsync(operation, payload, timeoutMs, cancellation).ConfigureAwait(Spawning.Captures);
         return frame.Frame.Payload.TryGetProperty("response", out var value) ? value.Clone() : null;
     }
 

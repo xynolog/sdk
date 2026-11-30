@@ -9,9 +9,9 @@
 import util from 'node:util';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  HTTP_REQUEST_TIMEOUT_MS,
   ServiceToken,
   SignInError,
+  DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
 import { agentToken } from '../agent-token';
 import { APIError } from '../api-error';
@@ -24,7 +24,7 @@ const ACCOUNT = {
   clientId: 'xynolog-worker',
   clientSecret: 'client-secret',
 };
-const service = () => new ServiceToken(ACCOUNT);
+const service = () => new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING);
 
 interface Asked {
   url: string;
@@ -98,7 +98,11 @@ describe('agentToken', () => {
   it("signs in as the account: the issuer's token is the bearer, and the gateway names who it is", async () => {
     const wire = stubFetch(named);
 
-    const signedIn = await agentToken({ baseUrl: GATEWAY, service: service() });
+    const signedIn = await agentToken({
+      baseUrl: GATEWAY,
+      service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
 
     // The DID is the gateway's, verbatim: the knowledge base's own domain, and not the host dialled.
     expect(signedIn).toEqual({ token: 'service-account-token', did: DID });
@@ -114,7 +118,11 @@ describe('agentToken', () => {
 
   it('a gateway named with a trailing slash is asked at the same path', async () => {
     const wire = stubFetch(named);
-    await agentToken({ baseUrl: `${GATEWAY}/`, service: service() });
+    await agentToken({
+      baseUrl: `${GATEWAY}/`,
+      service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
+    });
     expect(wire.gateway()[0]!.url).toBe(`${GATEWAY}/api/users/me`);
   });
 
@@ -133,8 +141,9 @@ describe('agentToken', () => {
 
     await agentToken({
       baseUrl: GATEWAY,
-      service: new ServiceToken(ACCOUNT, issuer),
+      service: new ServiceToken(ACCOUNT, DEFAULT_TRANSPORT_TIMING, issuer),
       fetch: gateway,
+      timing: DEFAULT_TRANSPORT_TIMING,
     });
 
     expect(issuer.mock.calls.map(([input]) => urlOf(input))).toEqual([
@@ -165,10 +174,14 @@ describe('agentToken', () => {
     );
     const failed: unknown[] = [];
 
-    void agentToken({ baseUrl: GATEWAY, service: service() }).catch(
-      (e: unknown) => failed.push(e),
+    void agentToken({
+      baseUrl: GATEWAY,
+      service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
+    }).catch((e: unknown) => failed.push(e));
+    await vi.advanceTimersByTimeAsync(
+      DEFAULT_TRANSPORT_TIMING.httpRequestTimeoutMs - 1,
     );
-    await vi.advanceTimersByTimeAsync(HTTP_REQUEST_TIMEOUT_MS - 1);
     expect(failed).toEqual([]);
     await vi.advanceTimersByTimeAsync(1);
 
@@ -191,6 +204,7 @@ describe('agentToken', () => {
     const refused = await agentToken({
       baseUrl: GATEWAY,
       service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
     }).catch((e: unknown) => e);
 
     expect(refused).toBeInstanceOf(APIError);
@@ -222,6 +236,7 @@ describe('agentToken', () => {
     const refused = await agentToken({
       baseUrl: GATEWAY,
       service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
     }).catch((e: unknown) => e);
 
     expect(refused).toBeInstanceOf(APIError);
@@ -249,6 +264,7 @@ describe('agentToken', () => {
     const refused = await agentToken({
       baseUrl: GATEWAY,
       service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
     }).catch((e: unknown) => e);
 
     expect(refused).toBeInstanceOf(APIError);
@@ -265,6 +281,7 @@ describe('agentToken', () => {
     const refused = await agentToken({
       baseUrl: GATEWAY,
       service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
     }).catch((e: unknown) => e);
 
     expect(refused).toBeInstanceOf(SignInError);
@@ -286,7 +303,11 @@ describe('agentToken', () => {
       }),
     );
     await expect(
-      agentToken({ baseUrl: GATEWAY, service: service() }),
+      agentToken({
+        baseUrl: GATEWAY,
+        service: service(),
+        timing: DEFAULT_TRANSPORT_TIMING,
+      }),
     ).rejects.toThrow(`${GATEWAY}/api/users/me did not answer a DID`);
   });
 
@@ -298,6 +319,7 @@ describe('agentToken', () => {
     const failure = await agentToken({
       baseUrl: GATEWAY,
       service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
     }).catch((e: unknown) => e);
 
     // Nothing answered, and it is said as that: under the code of every request that got no answer, and with no status.
@@ -318,6 +340,7 @@ describe('agentToken', () => {
     const refused = await agentToken({
       baseUrl: GATEWAY,
       service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
     }).catch((e: unknown) => e);
 
     expect(refused).toBeInstanceOf(APIError);
@@ -333,6 +356,7 @@ describe('agentToken', () => {
     const failure = await agentToken({
       baseUrl: GATEWAY,
       service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
     }).catch((e: unknown) => e);
     expect(util.inspect(failure, { depth: 6 })).not.toContain(UNREAD);
     expect(failure).toMatchObject({
@@ -355,6 +379,7 @@ describe('agentToken', () => {
     const failure = await agentToken({
       baseUrl: GATEWAY,
       service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
     }).catch((e: unknown) => e);
     expect(util.inspect(failure, { depth: 6 })).not.toContain(UNREAD);
     expect(failure).toMatchObject({
@@ -376,6 +401,7 @@ describe('agentToken', () => {
     const failure = await agentToken({
       baseUrl: GATEWAY,
       service: service(),
+      timing: DEFAULT_TRANSPORT_TIMING,
     }).catch((e: unknown) => e);
     expect(util.inspect(failure, { depth: 6 })).not.toContain(UNREAD);
     expect(failure).toMatchObject({

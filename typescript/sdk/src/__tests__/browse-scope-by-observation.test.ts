@@ -17,7 +17,12 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { EventBus, resourceId as makeResourceId } from '@xynolog/core';
+import {
+  EventBus,
+  resourceId as makeResourceId,
+  DEFAULT_CLIENT_TIMING,
+  Bus,
+} from '@xynolog/core';
 import type { EventMap } from '@xynolog/core';
 import type { IContentTransport, ResourceId } from '@xynolog/core';
 import { readyValue } from '../cache';
@@ -120,7 +125,13 @@ describe('browse live-query subscription acquires the resource scope', () => {
     const fake = makeFakeTransport();
     subscribeToResource = fake.subscribeToResource;
     releases = fake.releases;
-    browse = new BrowseNamespace(fake.transport, bus, makeContent());
+    browse = new BrowseNamespace(
+      fake.transport,
+      new Bus(fake.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      makeContent(),
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
   });
 
   afterEach(() => {
@@ -178,7 +189,13 @@ describe('multi-scope: distinct-rid live queries COMPOSE — all fully live', ()
   it('two distinct-rid live queries BOTH acquire their scopes — no throw, no degradation, both deliver', async () => {
     const bus = new EventBus();
     const { transport, subscribeToResource } = makeFakeTransport();
-    const browse = new BrowseNamespace(transport, bus, makeContent());
+    const browse = new BrowseNamespace(
+      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      makeContent(),
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     const values1: unknown[] = [];
@@ -214,7 +231,13 @@ describe('multi-scope: distinct-rid live queries COMPOSE — all fully live', ()
   it('releases are per-resource: dropping one loader keeps the other scoped', async () => {
     const bus = new EventBus();
     const { transport, subscribeToResource, releases } = makeFakeTransport();
-    const browse = new BrowseNamespace(transport, bus, makeContent());
+    const browse = new BrowseNamespace(
+      transport,
+      new Bus(transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      makeContent(),
+      { timing: DEFAULT_CLIENT_TIMING },
+    );
 
     const sub1 = browse.resource(rid1).subscribe(() => {});
     const sub2 = browse.resource(rid2).subscribe(() => {});

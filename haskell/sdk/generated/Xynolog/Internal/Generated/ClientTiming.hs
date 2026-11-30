@@ -7,7 +7,6 @@ module Xynolog.Internal.Generated.ClientTiming (ClientTiming (..), protocolClien
 import Control.Monad (unless)
 import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, (.:), (.=))
 import Data.Aeson.KeyMap qualified as KM
-import Xynolog.Timing qualified as Base
 
 -- | What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another.
 data ClientTiming = ClientTiming
@@ -19,7 +18,7 @@ data ClientTiming = ClientTiming
   deriving (Eq, Show)
 
 protocolClientTiming :: ClientTiming
-protocolClientTiming = ClientTiming {busRequestTimeoutMs = Base.busRequestTimeoutMs, invalidationWindowMs = Base.invalidationWindowMs, jobSilenceMs = Base.jobSilenceMs, jobStatusPollMs = Base.jobStatusPollMs}
+protocolClientTiming = ClientTiming {busRequestTimeoutMs = 30000, invalidationWindowMs = 1000, jobSilenceMs = 10000, jobStatusPollMs = 5000}
 
 instance ToJSON ClientTiming where toJSON value = object ["busRequestTimeoutMs" .= busRequestTimeoutMs value, "invalidationWindowMs" .= invalidationWindowMs value, "jobSilenceMs" .= jobSilenceMs value, "jobStatusPollMs" .= jobStatusPollMs value]
 

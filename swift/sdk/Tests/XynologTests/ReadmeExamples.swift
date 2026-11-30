@@ -10,8 +10,11 @@ func readFirstResource(
   let kept = MemorySignIn()
   let descriptor: ResourceDescriptor
   do {
-    try await signInDevice(kb: kb, kept: kept, httpClient: http, onCode: showCode)
-    let opened = try await sessionFromKept(kb: kb, kept: kept, httpClient: http)
+    try await signInDevice(
+      kb: kb, kept: kept, httpClient: http, timing: TransportTiming(), onCode: showCode)
+    let opened = try await sessionFromKept(
+      kb: kb, kept: kept, httpClient: http, clientTiming: ClientTiming(),
+      transportTiming: TransportTiming())
     defer { opened.dispose() }
     try await opened.session.ready()
     descriptor = try await opened.client.browse.resource(resource).fresh()

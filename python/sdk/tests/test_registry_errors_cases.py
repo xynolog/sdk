@@ -46,7 +46,7 @@ from xynolog.session import XynologSession
 from xynolog.storage import MemoryStorage, SessionStorage
 from xynolog.storage_keys import cache_key, person_key
 from xynolog.testing import FaultyTransport, create_test_client
-from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT
+from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, ClientTiming, TransportTiming
 from xynolog.transport import Transport
 from xynolog.types import HttpEndpoint, KbTarget, KnowledgeBase, PermissionDenied, StoredSession
 from xynolog.watched import Variable, reached
@@ -177,6 +177,7 @@ class Scripted(SessionFactory):
             refresh=renew,
             on_auth_failed=options.signals.notify_session_ended,
             said=keeping.listen(),
+            transport_timing=TransportTiming(),
         )
         # Entered client, session; left client, what keeps it, the session, then the transport.
         async with AsyncExitStack() as ending:
@@ -320,7 +321,11 @@ def test_a_registrys_close_reads_its_sessions_errors_to_their_end_as_the_table_s
             # Every write of what the client keeps of the entity types is refused; the registry's own writes are taken.
             refusing = Refusing(cache_key(KB, ALICE_KEY, "entityTypes"), times=None)
             storage = holding_signed_in(refusing, registered(gateway), f"{gateway.origin}{TOKEN}")
-            browser = XynologBrowser(XynologBrowserConfig(storage=storage, session_factory=HttpSessionFactory()))
+            browser = XynologBrowser(
+                XynologBrowserConfig(
+                    storage=storage, session_factory=HttpSessionFactory(client_timing=ClientTiming(), transport_timing=TransportTiming())
+                )
+            )
             async with browser:
                 session = await active_session(browser)
                 # Ready once the gateway has named the person: what the client holds is kept for her from then on.
