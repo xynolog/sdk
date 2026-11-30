@@ -537,9 +537,9 @@ let subscription_replay () =
   Alcotest.(check (list string))
     "reopen carries unanswered id" [ "pending" ] snapshot.pending_replies;
   (match Promise.await_exn pending with
-  | Ok (S.Result payload) ->
+  | Ok (S.Result { value; _ }) ->
       Alcotest.(check string)
-        "reply settles typed request" "{}" (B.encode payload)
+        "reply settles typed request" "{}" (B.encode value)
   | _ -> Alcotest.fail "expected replayed reply");
   Alcotest.(check int) "replayed duplicate is suppressed" 1 !deliveries;
   let waiting_request () =

@@ -43,14 +43,14 @@ let make client =
                   (fun () ->
                     try
                       match Client.request client operation payload with
-                      | Ok (Subscription.Result payload) ->
+                      | Ok (Subscription.Result { value; _ }) ->
                           Client.publish client ?correlation_id
-                            B.Channels.match_search_results payload
+                            B.Channels.match_search_results value
                       | Ok (Subscription.Failure payload) ->
                           Client.publish client ?correlation_id
                             B.Channels.match_search_failed payload
                       | Error error ->
-                          rejected (Request_failure.of_error error).code
+                          rejected (Request_outcome.of_error error).code
                     with Http_wire.Failed failure ->
                       rejected (`Transport failure.code))
                   (fun () -> Promise.await closed);
