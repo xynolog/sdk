@@ -16,6 +16,7 @@ import Xynolog.Internal.Generated.Models.JobProgressCreatingTagAnnotations
 import Xynolog.Internal.Generated.Models.JobProgressDetectingEntities
 import Xynolog.Internal.Generated.Models.JobProgressGeneratingResource
 import Xynolog.Internal.Generated.Models.JobProgressLoading
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobProgressMessage = JobProgressMessageJobProgressLoading JobProgressLoading | JobProgressMessageJobProgressAnalyzing JobProgressAnalyzing | JobProgressMessageJobProgressAnalyzingTags JobProgressAnalyzingTags | JobProgressMessageJobProgressGeneratingResource JobProgressGeneratingResource | JobProgressMessageJobProgressCreatingResource JobProgressCreatingResource | JobProgressMessageJobProgressCompleteGenerated JobProgressCompleteGenerated | JobProgressMessageJobProgressDetectingEntities JobProgressDetectingEntities | JobProgressMessageJobProgressCreatingAnnotations JobProgressCreatingAnnotations | JobProgressMessageJobProgressCreatingTagAnnotations JobProgressCreatingTagAnnotations | JobProgressMessageJobProgressCompleteCreated JobProgressCompleteCreated deriving (Eq, Show)
 
@@ -32,3 +33,5 @@ instance ToJSON JobProgressMessage where
   toJSON (JobProgressMessageJobProgressCreatingAnnotations value) = toJSON value
   toJSON (JobProgressMessageJobProgressCreatingTagAnnotations value) = toJSON value
   toJSON (JobProgressMessageJobProgressCompleteCreated value) = toJSON value
+
+instance Held JobProgressMessage where heldAs _ = Component "JobProgressMessage"

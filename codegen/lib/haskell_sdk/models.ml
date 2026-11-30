@@ -16,7 +16,10 @@
    its type cannot carry that type, and anything else a newtype; an
    identifier's newtype is opaque, made only by its module's mk. A member
    the object needn't state is a Maybe, and an object open to other members
-   keeps them. *)
+   keeps them. A read-once stream is streaming's [Stream (Of ByteString) IO
+   ()], and a schema of one an alias of it. A type of no wire form
+   ([Typing.has_wire_form]) has no FromJSON or ToJSON, derives nothing a
+   stream has not, and is no schema the SDK validates against. *)
 
 module H = Haskell_syntax
 module T = Typing
@@ -64,6 +67,8 @@ type state = {
           names. *)
   identifiers : Names.t;
   keys : Names.t;  (** The types a map's members are named by. *)
+  held : Names.t;
+      (** The schemas the Required table holds a value to, by their names. *)
   mutable enumerations : (string * Schema.literal list) list;
       (** Every enumeration declared, and its values. *)
   mutable union_members : Names.t;
@@ -101,6 +106,20 @@ let normalize state schema =
     (placed state schema)
 
 let checked name = H.Apply (Name "checked", [ Str name ])
+
+let stream =
+  H.T_apply
+    ( "Stream",
+      [ T_apply ("Of", [ T_name "ByteString" ]); T_name "IO"; T_tuple [] ] )
+
+(* [decls] of a type of no wire form: no instance, and no derived class. *)
+let unwired =
+  List.filter_map (function
+    | H.Instance _ -> None
+    | H.Data d -> Some (H.Data { d with deriving = [] })
+    | H.Record r -> Some (H.Record { r with deriving = [] })
+    | H.Newtype n -> Some (H.Newtype { n with deriving = [] })
+    | decl -> Some decl)
 
 (* [name] of its type variables [params]. *)
 let applied name = function
@@ -157,9 +176,10 @@ let words values =
   in
   if List.length words = List.length values then Some words else None
 
-(* An enumeration, ordered and read and written as a map's keys where it is
-   a map's [key]. *)
-let enumeration name values ~key =
+(* An enumeration, each constructor with what it means where a table says
+   ([docs]), ordered and read and written as a map's keys where it is a map's
+   [key]. *)
+let enumeration name values ~docs ~key =
   let members =
     List.map
       (fun (v : Schema.literal) -> (constructor name v, literal_value v))
@@ -226,7 +246,14 @@ let enumeration name values ~key =
       ([
          H.data name
            ~deriving:(if key then [ "Eq"; "Ord"; "Show" ] else [ "Eq"; "Show" ])
-           (List.map (fun c -> H.constructor c) constructors);
+           (List.mapi
+              (fun i c ->
+                H.constructor c
+                  ~about:
+                    (Option.fold ~none:[]
+                       ~some:(fun docs -> [ List.nth docs i ])
+                       docs))
+              constructors);
          instance_from name (Lambda ("value", chain));
          to_json
            (List.map
@@ -581,11 +608,11 @@ and stated state at original (ty : T.ty) =
   | Inline i -> inline state original i
   | List None | Null | Nothing | Nullable _ ->
       Error (at ^ ": unsupported type shape")
-  | Sdk_error | Stream ->
+  | Stream -> Ok stream
+  | Sdk_error ->
       Error
         (at
-       ^ " holds the SDK's own error or a read-once stream, which this writer \
-          does not write")
+       ^ " holds the SDK's own error, which no type this writer writes holds")
 
 (* The map [original] states, its members named by [key] and each of
    [value]: a [Map] by a named key's type, else a [KM.KeyMap]. *)
@@ -655,12 +682,12 @@ and declare state name original ~parameters (form : T.form) =
       | Alias (Nullable _) ->
           Error
             (name ^ ": nullable named schemas need an explicit representation")
-      | Enum { values; _ }
+      | Enum { values; docs; _ }
         when Result.fold ~ok:Deviations.haskell_enumeration
                ~error:(fun _ -> false)
                (normalize state original) ->
           state.enumerations <- (name, values) :: state.enumerations;
-          enumeration name values ~key:(Names.mem name state.keys)
+          enumeration name values ~docs ~key:(Names.mem name state.keys)
       | Union u -> union state name original u
       (* Deviations: an object that names no member and says nothing of
          others holds whatever members it is given. *)
@@ -672,6 +699,8 @@ and declare state name original ~parameters (form : T.form) =
             let* held = map_of state name original key value in
             Ok [ H.alias name held ]
           else object_ state name original [] (Of value) ~params:[] ~open_:true
+      | Enum { docs = Some _; _ } ->
+          Error (name ^ ": a newtype, whose values a table says the meaning of")
       | Enum { base; _ } -> (
           match base with
           | Some s -> newtype state name (scalar_of s)
@@ -690,11 +719,40 @@ and declare state name original ~parameters (form : T.form) =
               let* only = holds_only state original [ "type" ] in
               if only then Ok [ H.alias name value_type ]
               else newtype state name value_type
+          | Stream -> Ok [ H.alias name value_type ]
           | _ -> newtype state name value_type)
+    in
+    let decls = if wired state name then decls else unwired decls in
+    let decls =
+      decls
+      @ held_as state name
+          ~params:(List.map (fun (p : T.parameter) -> lower p.name) parameters)
+          decls
     in
     state.declarations <-
       Named.add name (Some { owner; decls }) state.declarations;
     Ok ())
+
+(* A type of its own of a schema the Required table holds a value to is Held
+   as that schema; a type synonym is held as what it names. *)
+and held_as state name ~params decls =
+  let synonym =
+    List.exists
+      (function H.Alias { name = a; _ } -> a = name | _ -> false)
+      decls
+  in
+  if synonym || not (Names.mem name state.held) then []
+  else
+    [
+      H.instance "Held" (applied name params)
+        [
+          ( "heldAs",
+            {
+              H.patterns = [ H.Otherwise ];
+              body = H.Apply (Name "Component", [ Str name ]);
+            } );
+        ];
+    ]
 
 and union state name original (u : T.union) =
   let* parts = union_parts state name original in
@@ -717,6 +775,12 @@ and union state name original (u : T.union) =
   in
   state.unions <- (name, u.branches) :: state.unions;
   union_decls name members
+
+(* Whether [name], or the schema it is written in place within, has a wire
+   form. *)
+and wired state name =
+  T.has_wire_form state.typing
+    (T.Named (if state.typing.defined name then name else state.owner))
 
 (* What constructs the record or newtype [name]:
    [Deviations.haskell_union_member]. *)
@@ -890,6 +954,8 @@ let imports body dependencies =
       (H.import "Data.Scientific" ~items:[ Plain "Scientific" ])
   @ when_ (type_ "ByteString")
       (H.import "Data.ByteString" ~items:[ Plain "ByteString" ])
+  @ when_ (type_ "Stream")
+      (H.import "Streaming" ~items:[ Plain "Of"; Plain "Stream" ])
   @ when_ (type_ "Text") (H.import "Data.Text" ~items:[ Plain "Text" ])
   @ when_
       (List.exists value
@@ -903,6 +969,8 @@ let imports body dependencies =
            "withoutFields";
          ])
       (H.import "Xynolog.Internal.Codec")
+  @ when_ (type_ "Held")
+      (H.import "Xynolog.Internal.Held" ~items:[ All "Held"; All "HeldAs" ])
   @ (match
        List.filter type_
          (List.map
@@ -969,7 +1037,7 @@ let typing ~ids ~sources ~referred ~identifiers ~value_docs definitions =
   | typing -> Ok typing
   | exception T.D.Refused message -> Error message
 
-let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs
+let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs ~held
     definitions =
   let* typing =
     typing ~ids ~sources ~referred ~identifiers ~value_docs definitions
@@ -984,6 +1052,7 @@ let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs
       sources;
       identifiers = Names.of_list identifiers;
       keys = Names.of_list (T.keys typing);
+      held = Names.of_list held;
       enumerations = [];
       union_members = Names.empty;
       unions = [];
@@ -1048,7 +1117,10 @@ let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs
       modules;
       module_names =
         List.sort String.compare (List.map (fun m -> m.H.name) modules);
-      definitions = Named.bindings state.definitions;
+      definitions =
+        List.filter
+          (fun (name, _) -> wired state name)
+          (Named.bindings state.definitions);
       typing;
       enumerations =
         List.sort (fun (a, _) (b, _) -> String.compare a b) state.enumerations;

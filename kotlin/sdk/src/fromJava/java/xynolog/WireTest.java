@@ -1,12 +1,5 @@
 package xynolog;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
-import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStreamReader;
@@ -19,6 +12,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Flow;
 import kotlinx.coroutines.flow.StateFlowKt;
 import org.junit.jupiter.api.Test;
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import xynolog.bus.Bus;
 import xynolog.bus.Operations;
 import xynolog.bus.Typed;
@@ -27,7 +26,6 @@ import xynolog.channels.ChannelsKt;
 import xynolog.http.HttpContentTransport;
 import xynolog.http.HttpTransport;
 import xynolog.identifiers.ResourceId;
-import xynolog.transport.ContentStream;
 import xynolog.transport.Heard;
 import xynolog.transport.Refused;
 import xynolog.transport.Upload;
@@ -38,7 +36,9 @@ import xynolog.types.FrameRefusal;
 import xynolog.types.FrameRefusalReason;
 import xynolog.types.PutBinaryRequest;
 import xynolog.types.ResourceRepresentation;
+import xynolog.types.ResourceRepresentationStream;
 import xynolog.types.StatusResponse;
+
 
 /** The wire layer as a Java program calls it: a request through its future, a stream through its publisher, a request the program gives up, and content uploaded and read. */
 final class WireTest {
@@ -145,10 +145,10 @@ final class WireTest {
             assertEquals("text/plain", whole.getContentType());
             assertEquals("the bytes", new String(whole.getData(), UTF_8));
 
-            ContentStream stream = content.getBinaryStreamFuture(new ResourceId("res-1")).get(10, SECONDS);
+            ResourceRepresentationStream stream = content.getBinaryStreamFuture(new ResourceId("res-1")).get(10, SECONDS);
             ByteArrayOutputStream read = new ByteArrayOutputStream();
             CompletableFuture<Void> ended = new CompletableFuture<>();
-            stream.asPublisher().subscribe(new Flow.Subscriber<>() {
+            stream.getStream().asPublisher().subscribe(new Flow.Subscriber<>() {
                 @Override
                 public void onSubscribe(Flow.Subscription subscription) {
                     subscription.request(Long.MAX_VALUE);

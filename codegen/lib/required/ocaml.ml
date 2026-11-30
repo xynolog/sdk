@@ -163,6 +163,10 @@ let files shapes =
         (O.arrow (descriptor schema)
            (O.arrow (O.type_ "string")
               (O.type_ "result" ~args:[ t; O.type_ "decode_error" ])));
+      O.val_ "read"
+        (O.arrow (descriptor schema)
+           (O.arrow (O.type_ "Yojson.Raw.t")
+              (O.type_ "result" ~args:[ t; O.type_ "Fault.t" ])));
       O.val_ "encode" (O.arrow t (O.type_ "string"));
       O.val_ "json" (O.arrow t (O.type_ "Yojson.Raw.t"));
     ]
@@ -187,6 +191,12 @@ let files shapes =
            [ O.Pattern.var "name" ]
            (O.apply
               (O.ident "Schema_codec.decode")
+              [ O.apply (O.ident "Schema_shape.reference") [ O.ident "name" ] ]));
+      O.let_ "read"
+        (O.fun_
+           [ O.Pattern.var "name" ]
+           (O.apply
+              (O.ident "Schema_codec.read")
               [ O.apply (O.ident "Schema_shape.reference") [ O.ident "name" ] ]));
       O.let_ "encode"
         (O.fun_

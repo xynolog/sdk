@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Binary
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ResourceRepresentation = ResourceRepresentation
   { resourceRepresentationData :: Binary,
@@ -19,3 +20,5 @@ data ResourceRepresentation = ResourceRepresentation
 instance FromJSON ResourceRepresentation where parseJSON = checked "ResourceRepresentation" $ withObject "ResourceRepresentation" (\fields -> ResourceRepresentation <$> (fields .: "data") <*> (fields .: "contentType"))
 
 instance ToJSON ResourceRepresentation where toJSON value = Object (KM.fromList (concat [[("data", toJSON (resourceRepresentationData value))], [("contentType", toJSON (resourceRepresentationContentType value))]]))
+
+instance Held ResourceRepresentation where heldAs _ = Component "ResourceRepresentation"

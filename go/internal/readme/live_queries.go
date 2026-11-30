@@ -12,11 +12,11 @@ import (
 func Watch(ctx context.Context, client *xynolog.Client, resource api.ResourceId) {
 	for state := range client.Browse.Annotations(resource).States(ctx) { // holds the resource's scope
 		switch state := state.(type) {
-		case xynolog.Pending[[]api.Annotation]:
+		case api.CacheStatePending[[]api.Annotation]:
 			fmt.Println("asking")
-		case xynolog.Ready[[]api.Annotation]:
+		case api.CacheStateReady[[]api.Annotation]:
 			fmt.Println(len(state.Value), "annotations")
-		case xynolog.Failed[[]api.Annotation]: // a state, not the end: the query lives on
+		case api.CacheStateFailed[[]api.Annotation]: // a state, not the end: the query lives on
 			fmt.Println("failed:", state.Error)
 		}
 	}

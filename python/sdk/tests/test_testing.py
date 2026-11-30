@@ -6,6 +6,7 @@ never answers with a value of its own making.
 
 import asyncio
 from collections.abc import Mapping
+from contextlib import aclosing
 from typing import final, override
 
 import pytest
@@ -16,7 +17,6 @@ from tokens import token
 
 from xynolog._option_defaults import TESTING_CREATE_TEST_SESSION_KB
 from xynolog.bus import request
-from xynolog.cache import Pending, Ready
 from xynolog.channels import BECKON_FOCUS, BRIDGED_CHANNELS
 from xynolog.client import CachePersistence, ClientTiming, XynologClient
 from xynolog.errors import BusRequestError, TransportError, XynologError
@@ -51,6 +51,8 @@ from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT
 from xynolog.transport import ContentTransport, Frame, FrameSink, GatewayOperations, Transport
 from xynolog.types import (
     AnchoredTextAbsent,
+    CacheStatePending,
+    CacheStateReady,
     Delivered,
     FrameRefusal,
     GatheredContext,
@@ -513,9 +515,10 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
         not_yet = AnchoredTextAbsent(kind="not-yet")
         content.seed_anchored_text(RESOURCE, not_yet)
         assert await content.get_binary(RESOURCE) == page
-        async with await content.get_binary_stream(RESOURCE) as arriving:
-            assert arriving.content_type == "text/markdown"
-            assert [piece async for piece in arriving] == [b"# A page"]
+        streamed = await content.get_binary_stream(RESOURCE)
+        assert streamed.content_type == "text/markdown"
+        async with aclosing(streamed.stream) as pieces:
+            assert [piece async for piece in pieces] == [b"# A page"]
         assert await content.get_resource_graph(RESOURCE) is graph
         assert await content.get_annotations(RESOURCE) is annotations
         assert await content.get_anchored_text(RESOURCE) is not_yet
@@ -650,9 +653,9 @@ def test_a_test_client_is_a_real_client_over_the_doubles_it_is_given_or_makes() 
         made.transport.queue_reply(ASK, [{"resource": DESCRIBED, "lastSequence": 1}])
         made.content.seed(RESOURCE, ResourceRepresentation(data=b"text", content_type="text/plain"))
         async with made.client as client, client.browse.resource(RESOURCE) as live:
-            assert await soon(anext(live)) == Pending()
+            assert await soon(anext(live)) == CacheStatePending(status="pending")
             shown = await soon(anext(live))
-            assert isinstance(shown, Ready)
+            assert isinstance(shown, CacheStateReady)
             assert shown.value.name == "A resource"
             assert await client.browse.resource_content(RESOURCE) == "text"
             assert made.transport.holds(RESOURCE) == 1

@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.KbPlacement
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Target = Target
   { targetKind :: KbPlacement,
@@ -20,3 +21,5 @@ data Target = Target
 instance FromJSON Target where parseJSON = checked "Target" $ withObject "Target" (\fields -> Target <$> (fields .: "kind") <*> optional fields "root" <*> optional fields "repo")
 
 instance ToJSON Target where toJSON value = Object (KM.fromList (concat [[("kind", toJSON (targetKind value))], optionalPair "root" (targetRoot value), optionalPair "repo" (targetRepo value)]))
+
+instance Held Target where heldAs _ = Component "Target"

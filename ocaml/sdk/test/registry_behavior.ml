@@ -345,8 +345,7 @@ let controlled () =
               in
               let _release =
                 Client.Mark.delegate (Client.delegation client) ~resource
-                  ~params
-                  ~on_report:(fun _ _ -> ())
+                  ~params ~on_report:ignore
                   ~on_failure:(fun failure ->
                     failwith (Delegation.failure_code failure.Delegation.code))
                   ~on_close:ignore ()
@@ -370,7 +369,12 @@ let controlled () =
                          job )
                    with
                   | ( Clock_cases.Job_poll_timeout,
-                      Error (Client.Transport Subscription.Timeout) ) ->
+                      Error
+                        {
+                          Request_failure.code =
+                            Bus Error_codes.Bus_request.Timeout;
+                          _;
+                        } ) ->
                       incr count
                   | Clock_cases.Job_poll_timeout, _ ->
                       Alcotest.fail "the poll did not time out"
@@ -391,7 +395,12 @@ let controlled () =
               Fiber.fork_daemon ~sw (fun () ->
                   let job = Option.get (Claims.next claims) in
                   (act :=
-                     fun () -> Worker.progress job ~percentage:10 ~message:None);
+                     fun () ->
+                       Worker.progress job
+                         (Records.Job_progress.of_model
+                            (Result.get_ok
+                               (Models.decode Models.job_progress
+                                  {|{"percentage":10}|}))));
                   `Stop_daemon))
       | (Clock_cases.Refused_bus_request | Clock_cases.Timed_out_bus_request) as
         subject ->
@@ -1140,7 +1149,7 @@ let query_refused () =
   let resource = Result.get_ok (Identifiers.Resource_id.of_string "res-1") in
   assert (
     Client.fresh (Client.Browse.resource client resource)
-    = Error (Http_wire.Bus Error_codes.Bus_request.Not_found));
+    = Error (Request_code.Bus Error_codes.Bus_request.Not_found));
   Client.close client
 
 (* A claim's answer: job [id], of [job_type], running on res-1 with the
@@ -1330,87 +1339,6 @@ let claims_stalled () =
     "a reader after the end hears only the end" true !told_end;
   Client.close client
 
-(* Each command a held job settles or checkpoints with carries every member
-   of the record it is given, as the record writes it. *)
-let held_job_commands () =
-  Eio_mock.Backend.run @@ fun () ->
-  Switch.run @@ fun sw ->
-  let _, clock = mock_clock () in
-  let claimed = ref 0 and sent = ref [] in
-  let client, claims =
-    claims_over ~sw ~clock (fun _ ~channel payload ->
-        match channel with
-        | "job:claim" ->
-            incr claimed;
-            Some
-              ( "job:claimed",
-                running ("job-" ^ string_of_int !claimed) "mark" highlighting )
-        | channel ->
-            sent := (channel, payload) :: !sent;
-            None)
-  in
-  let held = Eio.Stream.create max_int in
-  Fiber.fork ~sw (fun () ->
-      let rec consume () =
-        match Claims.next claims with
-        | Some job ->
-            Eio.Stream.add held job;
-            consume ()
-        | None -> ()
-      in
-      consume ());
-  let cursor =
-    decode Models.unit_cursor
-      (`Assoc
-         [
-           ("next", `Int 4);
-           ("size", `Int 2);
-           ("found", `Int 1);
-           ("emitted", `Int 1);
-           ("errors", `Int 0);
-         ])
-  in
-  let carries channel record =
-    match (List.assoc_opt channel !sent, record) with
-    | Some (`Assoc payload), `Assoc members ->
-        List.iter
-          (fun (name, value) ->
-            Alcotest.(check (option string))
-              (channel ^ " carries " ^ name)
-              (Some (Yojson.Safe.to_string value))
-              (Option.map Yojson.Safe.to_string (List.assoc_opt name payload)))
-          members
-    | _ -> Alcotest.fail (channel ^ " was not sent as an object")
-  in
-  let first = Eio.Stream.take held in
-  let checkpoint : Records.Job_checkpoint.t =
-    {
-      completed_units = [ "highlighting" ];
-      unit_cursors = Some [ ("u", cursor) ];
-    }
-  in
-  Worker.checkpoint first checkpoint;
-  carries "job:checkpoint" (Records.Job_checkpoint.to_json checkpoint);
-  let failure : Records.Job_failure.t =
-    {
-      completed_units = Some [ "highlighting" ];
-      unit_cursors = Some [ ("u", cursor) ];
-      failure_class = Some Enums.Failure_class.Deterministic;
-    }
-  in
-  Worker.fail first ~failure ~error:"failed";
-  carries "job:fail" (Records.Job_failure.to_json failure);
-  let reached : Records.Job_reached.t =
-    {
-      completed_units = Some [ "highlighting" ];
-      unit_cursors = Some [ ("u", cursor) ];
-    }
-  in
-  Worker.cancel (Eio.Stream.take held) ~reached;
-  carries "job:cancel" (Records.Job_reached.to_json reached);
-  Claims.stop claims;
-  Client.close client
-
 let annotated id =
   `Assoc
     [
@@ -1470,6 +1398,111 @@ let generation context =
     ("context", context);
   ]
 
+(* Each command a held job settles or checkpoints with carries every member
+   of the record it is given, as the record writes it; and each lifecycle
+   message of a yield job whose context focuses on an annotation names it
+   (WORKER-CONTRACT L1, L2). *)
+let held_job_commands () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let claimed = ref 0 and sent = ref [] in
+  let client, claims =
+    claims_over ~sw ~clock (fun _ ~channel payload ->
+        match channel with
+        | "job:claim" ->
+            incr claimed;
+            Some
+              ( "job:claimed",
+                running
+                  ("job-" ^ string_of_int !claimed)
+                  "yield"
+                  (generation (gathered (on_annotation "ann-1"))) )
+        | channel ->
+            sent := (channel, payload) :: !sent;
+            None)
+  in
+  let held = Eio.Stream.create max_int in
+  Fiber.fork ~sw (fun () ->
+      let rec consume () =
+        match Claims.next claims with
+        | Some job ->
+            Eio.Stream.add held job;
+            consume ()
+        | None -> ()
+      in
+      consume ());
+  let cursor =
+    decode Models.unit_cursor
+      (`Assoc
+         [
+           ("next", `Int 4);
+           ("size", `Int 2);
+           ("found", `Int 1);
+           ("emitted", `Int 1);
+           ("errors", `Int 0);
+         ])
+  in
+  let carries channel record =
+    match (List.assoc_opt channel !sent, record) with
+    | Some (`Assoc payload), `Assoc members ->
+        List.iter
+          (fun (name, value) ->
+            Alcotest.(check (option string))
+              (channel ^ " carries " ^ name)
+              (Some (Yojson.Safe.to_string value))
+              (Option.map Yojson.Safe.to_string (List.assoc_opt name payload)))
+          members
+    | _ -> Alcotest.fail (channel ^ " was not sent as an object")
+  in
+  let anchored = `Assoc [ ("annotationId", text "ann-1") ] in
+  let first = Eio.Stream.take held in
+  Worker.start first;
+  carries "job:start" anchored;
+  Worker.progress first
+    (Records.Job_progress.of_model
+       (decode Models.job_progress (`Assoc [ ("percentage", `Int 40) ])));
+  carries "job:report-progress" anchored;
+  (match List.assoc_opt "job:report-progress" !sent with
+  | Some (`Assoc payload) -> (
+      match List.assoc_opt "progress" payload with
+      | Some (`Assoc progress) ->
+          Alcotest.(check (option string))
+            "its progress names the annotation" (Some {|"ann-1"|})
+            (Option.map Yojson.Safe.to_string
+               (List.assoc_opt "annotationId" progress))
+      | _ -> Alcotest.fail "job:report-progress carries no progress")
+  | _ -> Alcotest.fail "job:report-progress was not sent as an object");
+  let checkpoint : Records.Job_checkpoint.t =
+    {
+      completed_units = [ "highlighting" ];
+      unit_cursors = Some [ ("u", cursor) ];
+    }
+  in
+  Worker.checkpoint first checkpoint;
+  carries "job:checkpoint" (Records.Job_checkpoint.to_json checkpoint);
+  let failure : Records.Job_failure.t =
+    {
+      completed_units = Some [ "highlighting" ];
+      unit_cursors = Some [ ("u", cursor) ];
+      failure_class = Some Enums.Failure_class.Deterministic;
+    }
+  in
+  Worker.fail first ~failure ~error:"failed";
+  carries "job:fail" (Records.Job_failure.to_json failure);
+  carries "job:fail" anchored;
+  let reached : Records.Job_reached.t =
+    {
+      completed_units = Some [ "highlighting" ];
+      unit_cursors = Some [ ("u", cursor) ];
+    }
+  in
+  Worker.cancel (Eio.Stream.take held) ~reached;
+  carries "job:cancel" (Records.Job_reached.to_json reached);
+  carries "job:cancel" anchored;
+  Claims.stop claims;
+  Client.close client
+
 (* Claims that answer each claim with the next of [answers], and keep every
    other frame sent, in order, and the traceparent of every frame emitted. *)
 let claims_answering ~sw ~clock ?trace ?refuses answers =
@@ -1517,7 +1550,9 @@ let claims_anchor () =
   in
   let lifecycle job =
     Worker.start job;
-    Worker.progress job ~percentage:10 ~message:None;
+    Worker.progress job
+      (Records.Job_progress.of_model
+         (decode Models.job_progress (`Assoc [ ("percentage", `Int 10) ])));
     Worker.Yield.complete job
       (decode Models.yield_job_result
          (`Assoc
@@ -1685,6 +1720,47 @@ let claims_unsent_failure () =
   Claims.stop claims;
   Client.close client
 
+(* contract/JOBS.md § job:cancel-requested: a cancel the store fails is
+   job:cancel-failed, a CommandError with the store's words and no code. Its
+   caller is told bus.rejected, in those words. *)
+let job_cancel_failed () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let testing =
+    Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel _ ->
+        match channel with
+        | "job:cancel-requested" ->
+            Some
+              ( "job:cancel-failed",
+                `Assoc [ ("message", text "the store is read-only") ] )
+        | _ -> None)
+  in
+  let session =
+    Session.start ~sw ~clock ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let client =
+    Client.connect ~sw ~clock ~session ~client_id:"cancel"
+      ~key:(fun () -> "cancel-1")
+      ~call:(Testing.call testing)
+      ~global:
+        (Bus.reply_channels_for Bus_registry.Operations.job_cancel_requested)
+      ~on_event:ignore ()
+  in
+  (match
+     Client.Job.cancel client
+       (Result.get_ok
+          (Bus_registry.decode Bus_registry.Channels.job_cancel_requested
+             {|{"jobId":"job-1"}|}))
+   with
+  | Error { Request_failure.code; message; _ } ->
+      Alcotest.(check string) "its code" "bus.rejected" (Request_code.code code);
+      Alcotest.(check string) "its words" "the store is read-only" message
+  | Ok _ -> Alcotest.fail "the cancel did not fail");
+  Client.close client
+
 (* protocol/specs/src/session/registry-errors-cases.json: a registry reads the
    errors of each session it activates, from the first thing the session said,
    over a factory that builds a scripted session and reads none of them. *)
@@ -1732,8 +1808,8 @@ let errors_browser ~clock factory =
 
 (* The knowledge base's session over the testing transport: the gateway names
    one person, and each renewal records the token it is handed. Its client
-   keeps in [persister] when given one. *)
-let scripted_session ~sw ~clock ~handed ?persister
+   keeps in [persistence] when given one. *)
+let scripted_session ~sw ~clock ~handed ?persistence
     (options : R.session_factory_options) =
   let transport =
     Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel:_ _ ->
@@ -1755,14 +1831,14 @@ let scripted_session ~sw ~clock ~handed ?persister
             {|{"did":"did:web:kb.example.org:users:jo","email":null,"name":"Jo","image":null,"domain":"kb.example.org"}|}
         )
     | "/resources/res-1/annotations" ->
-        (200, [], Eio.Flow.string_source {|{"annotations":[]}|})
+        (200, [], Eio.Flow.string_source {|{"annotations":[],"total":0}|})
     | _ -> Alcotest.fail ("fetches an unexpected path " ^ path)
   in
   let client =
     Client.connect ~sw ~clock ~session:credentials ~client_id:"kb-a"
       ~key:(fun () -> "key")
       ~call:(Testing.call ~content transport)
-      ?persister ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+      ?persistence ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
   State_units.Session.make ~id:"session-a" ~kb:(kb_target options.kb) client
 
@@ -1840,14 +1916,14 @@ let registry_closing (row : Errors_cases.closing_item) () =
       ~update:(fun _ _ -> failwith "the storage refuses every write")
       ()
   in
-  let persister =
-    Storage_persister.make ~storage:refusing ~key:"kept" ~version:1 ~clock
+  let persistence =
+    { Storage_persister.storage = refusing; kb_id = "kb-a"; person_key = "jo" }
   in
   let handed = ref [] in
   let built = ref None in
   let script = Testing.scripted_sessions () in
   Testing.queue_session script "kb-a" (fun options ->
-      let session = scripted_session ~sw ~clock ~handed ~persister options in
+      let session = scripted_session ~sw ~clock ~handed ~persistence options in
       built := Some session;
       Ok (session, errors_identity));
   let browser = errors_browser ~clock (Testing.factory script) in
@@ -2184,6 +2260,8 @@ let () =
             claims_unsent_failure;
           Alcotest.test_case "commands carry every member of their record"
             `Quick held_job_commands;
+          Alcotest.test_case "a cancel the store fails keeps its words" `Quick
+            job_cancel_failed;
         ] );
       ( "registry errors",
         List.map

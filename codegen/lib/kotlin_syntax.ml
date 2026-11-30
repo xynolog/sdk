@@ -45,6 +45,7 @@ type expr =
   | Call of call
   | Member of expr * string  (** [e.name] *)
   | Not of expr
+  | Safe_cast of expr * type_  (** [e as? T] *)
   | Binary of expr * binary * expr  (** [a + b + c] is [(a + b) + c]. *)
   | Class_literal of string  (** [T::class] *)
   | Reference of string * string  (** [T::name] *)
@@ -68,6 +69,10 @@ and call = {
 and arg = { label : string option; value : expr }
 and branch = { conditions : condition list; result : expr }
 and condition = Equal of expr
+
+(* A declaration's type parameter: [out] where it is covariant, and the type
+   that bounds it, where one does. *)
+type type_param = { param : string; out_ : bool; bound : type_ option }
 
 type stmt =
   | Val of string * expr
@@ -151,7 +156,7 @@ type decl =
       annotations : annotation list;
       visibility : visibility;
       override : bool;
-      type_params : string list;
+      type_params : type_param list;
       name : string;
       params : (string * type_) list;
       returns : type_ option;
@@ -163,7 +168,7 @@ type decl =
       visibility : visibility;
       kind : kind;
       name : string;
-      type_params : string list;
+      type_params : type_param list;
       constructor : constructor option;
       supers : super list;
       entries : entry list;
@@ -202,6 +207,7 @@ let named_call ?(types = []) ?(layout = Inline) callee args =
     }
 
 let annotation ?target ?args name = { target; name; args }
+let type_param ?(out_ = false) ?bound param = { param; out_; bound }
 
 let property ?about ?(annotations = []) ?(visibility = Default)
     ?(override = false) ?(const = false) ?(mutable_ = false) ?type_ ?value name
@@ -422,6 +428,11 @@ let rec type_ = function
   | Function_type (params, result) ->
       "(" ^ String.concat ", " (List.map type_ params) ^ ") -> " ^ type_ result
 
+let type_param_text { param; out_; bound } =
+  (if out_ then "out " else "")
+  ^ simple param
+  ^ match bound with None -> "" | Some b -> " : " ^ type_ b
+
 let binary = function
   | Or -> "||"
   | And -> "&&"
@@ -453,6 +464,7 @@ let postfix_rank = 12
 let rank_of = function
   | Binary (_, op, _) -> rank op
   | Not _ -> 11
+  | Safe_cast _ -> 10
   | Throw _ | If _ | When _ | Try _ -> 0
   | _ -> postfix_rank
 
@@ -482,6 +494,7 @@ let rec expr ~depth e =
       ^ match lambda with None -> "" | Some l -> " " ^ expr ~depth l)
   | Member (e, name) -> receiver ~depth e ^ "." ^ simple name
   | Not e -> "!" ^ bound ~depth ~least:11 e
+  | Safe_cast (e, t) -> bound ~depth ~least:10 e ^ " as? " ^ type_ t
   | Binary (a, op, b) ->
       (* A range is written close, as ktlint has it; every other operator spaced. *)
       let spaced = if op = Range then binary op else " " ^ binary op ^ " " in
@@ -693,7 +706,7 @@ let rec decl ~depth d =
       ^ "fun "
       ^ (match type_params with
         | [] -> ""
-        | ps -> "<" ^ String.concat ", " (List.map simple ps) ^ "> ")
+        | ps -> "<" ^ String.concat ", " (List.map type_param_text ps) ^ "> ")
       ^ simple name ^ "("
       ^ String.concat ", "
           (List.map (fun (p, t) -> simple p ^ ": " ^ type_ t) params)
@@ -719,7 +732,7 @@ let rec decl ~depth d =
         ^
         match type_params with
         | [] -> ""
-        | ps -> "<" ^ String.concat ", " (List.map simple ps) ^ ">"
+        | ps -> "<" ^ String.concat ", " (List.map type_param_text ps) ^ ">"
       in
       let constructor_text, multi_line =
         match constructor with
@@ -870,6 +883,7 @@ let referenced decls =
         @ Option.fold ~none:[] ~some:of_expr lambda
     | Member (e, name) -> name :: of_expr e
     | Not e | Throw e -> of_expr e
+    | Safe_cast (e, t) -> of_expr e @ of_type t
     | Binary (a, _, b) -> of_expr a @ of_expr b
     | Lambda (_, e) -> of_expr e
     | Assigning (a, b) -> of_expr a @ of_expr b
@@ -902,18 +916,24 @@ let referenced decls =
     of_annotations annotations @ of_type t
     @ Option.fold ~none:[] ~some:of_expr default
   in
+  let of_type_params =
+    List.concat_map (fun { bound; _ } ->
+        Option.fold ~none:[] ~some:of_type bound)
+  in
   let rec of_decl = function
     | Property { annotations; type_ = t; value; _ } ->
         of_annotations annotations
         @ Option.fold ~none:[] ~some:of_type t
         @ Option.fold ~none:[] ~some:of_body value
-    | Function { annotations; params; returns; body; _ } ->
-        of_annotations annotations
+    | Function { annotations; type_params; params; returns; body; _ } ->
+        of_annotations annotations @ of_type_params type_params
         @ List.concat_map (fun (_, t) -> of_type t) params
         @ Option.fold ~none:[] ~some:of_type returns
         @ of_body body
-    | Class_decl { annotations; constructor; supers; entries; members; _ } ->
-        of_annotations annotations
+    | Class_decl
+        { annotations; type_params; constructor; supers; entries; members; _ }
+      ->
+        of_annotations annotations @ of_type_params type_params
         @ Option.fold ~none:[]
             ~some:(fun { constructor_annotations; params; _ } ->
               of_annotations constructor_annotations

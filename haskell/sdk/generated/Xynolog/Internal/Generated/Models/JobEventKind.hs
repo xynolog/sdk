@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.JobEventKind (JobEventKind (..), jobEve
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobEventKind = JobEventKindCreated | JobEventKindProgress | JobEventKindFailed | JobEventKindRefused | JobEventKindComplete deriving (Eq, Show)
 
@@ -25,3 +26,5 @@ jobEventKindText JobEventKindProgress = "progress"
 jobEventKindText JobEventKindFailed = "failed"
 jobEventKindText JobEventKindRefused = "refused"
 jobEventKindText JobEventKindComplete = "complete"
+
+instance Held JobEventKind where heldAs _ = Component "JobEventKind"

@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.InferenceProvider
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Engine = Engine
   { engineProvider :: InferenceProvider,
@@ -19,3 +20,5 @@ data Engine = Engine
 instance FromJSON Engine where parseJSON = checked "Engine" $ withObject "Engine" (\fields -> Engine <$> (fields .: "provider") <*> (fields .: "model"))
 
 instance ToJSON Engine where toJSON value = Object (KM.fromList (concat [[("provider", toJSON (engineProvider value))], [("model", toJSON (engineModel value))]]))
+
+instance Held Engine where heldAs _ = Component "Engine"

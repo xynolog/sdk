@@ -14,6 +14,7 @@ import Xynolog.Internal.Generated.Models.JobStoredProgress
 import Xynolog.Internal.Generated.Models.JobStoredResult
 import Xynolog.Internal.Generated.Models.JobType
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobStatusResponse = JobStatusResponse
   { jobStatusResponseJobId :: JobId,
@@ -33,6 +34,8 @@ data JobStatusResponse = JobStatusResponse
 instance FromJSON JobStatusResponse where parseJSON = checked "JobStatusResponse" $ withObject "JobStatusResponse" (\fields -> JobStatusResponse <$> (fields .: "jobId") <*> (fields .: "type") <*> (fields .: "status") <*> (fields .: "userId") <*> (fields .: "created") <*> optional fields "startedAt" <*> optional fields "completedAt" <*> optional fields "error" <*> optional fields "failureClass" <*> optional fields "progress" <*> optional fields "result")
 
 instance ToJSON JobStatusResponse where toJSON value = Object (KM.fromList (concat [[("jobId", toJSON (jobStatusResponseJobId value))], [("type", toJSON (jobStatusResponseType value))], [("status", toJSON (jobStatusResponseStatus value))], [("userId", toJSON (jobStatusResponseUserId value))], [("created", toJSON (jobStatusResponseCreated value))], optionalPair "startedAt" (jobStatusResponseStartedAt value), optionalPair "completedAt" (jobStatusResponseCompletedAt value), optionalPair "error" (jobStatusResponseError value), optionalPair "failureClass" (jobStatusResponseFailureClass value), optionalPair "progress" (jobStatusResponseProgress value), optionalPair "result" (jobStatusResponseResult value)]))
+
+instance Held JobStatusResponse where heldAs _ = Component "JobStatusResponse"
 
 data JobStatusResponseStatus = JobStatusResponseStatusPending | JobStatusResponseStatusRunning | JobStatusResponseStatusComplete | JobStatusResponseStatusFailed | JobStatusResponseStatusCancelled deriving (Eq, Show)
 

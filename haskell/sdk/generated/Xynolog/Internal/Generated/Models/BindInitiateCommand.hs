@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BindInitiateCommand = BindInitiateCommand
   { bindInitiateCommandAnnotationId :: AnnotationId,
@@ -22,3 +23,5 @@ data BindInitiateCommand = BindInitiateCommand
 instance FromJSON BindInitiateCommand where parseJSON = checked "BindInitiateCommand" $ withObject "BindInitiateCommand" (\fields -> BindInitiateCommand <$> (fields .: "annotationId") <*> (fields .: "resourceId") <*> (fields .: "defaultTitle") <*> (fields .: "entityTypes"))
 
 instance ToJSON BindInitiateCommand where toJSON value = Object (KM.fromList (concat [[("annotationId", toJSON (bindInitiateCommandAnnotationId value))], [("resourceId", toJSON (bindInitiateCommandResourceId value))], [("defaultTitle", toJSON (bindInitiateCommandDefaultTitle value))], [("entityTypes", toJSON (bindInitiateCommandEntityTypes value))]]))
+
+instance Held BindInitiateCommand where heldAs _ = Component "BindInitiateCommand"

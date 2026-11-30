@@ -264,7 +264,7 @@ private func saved(
     persistence: CachePersistence(
       storage: storage, kbId: "kb", person: nil, writer: WritesAsGiven()))
   _ = try await client.browse.live.resources.fetch(resource)
-  await client.browse.live.entityTypes.replace(.ready(["Person"]))
+  await client.browse.live.entityTypes.replace(.ready(value: ["Person"]))
   await client.attach(jo)
   client.dispose()
   #expect(storage.get(documentKey) == kept, "Attaching writes nothing over what was kept")
@@ -336,6 +336,54 @@ private func saved(
   #expect(
     Set(try entries.map { try $0.array[0].text }) == ["good", "new"],
     "An entry whose value is not the cache's is dropped, and written no more")
+}
+
+/// A stored resource named `id`, with `members` besides what every resource carries.
+private func storedDescriptor(_ id: String, _ members: [String: JSONValue] = [:]) -> JSONValue {
+  .object(
+    [
+      "@context": .string("https://schema.org/"), "@id": .string(id), "name": .string(id),
+      "representations": .array([]),
+    ].merging(members) { _, given in given })
+}
+
+/// A cache document holding each of `entries`, a key and its value.
+private func storedDocument(_ entries: [(String, JSONValue)]) throws -> String {
+  let listed = entries.enumerated().map { at, entry in
+    JSONValue.array([.string(entry.0), entry.1, .number(Double(at))])
+  }
+  let document = JSONValue.object(["version": .number(1), "entries": .array(listed)])
+  return String(decoding: try JSONEncoder().encode(document), as: UTF8.self)
+}
+
+@Test func aPersisterSkipsAKeptValueTheRequiredTableFindsAFaultIn() throws {
+  let empty = storedDescriptor("empty", ["identifier": .array([])])
+  _ = try decoded(ResourceDescriptor.self, empty)
+  let storage = MemorySessionStorage()
+  let key = "held"
+  storage.set(
+    key,
+    try storedDocument([
+      ("good", storedDescriptor("good")),
+      ("null", storedDescriptor("null", ["description": .null])), ("empty", empty),
+    ]))
+  let persister = StoragePersister<String, ResourceDescriptor>(storage: storage, storageKey: key)
+  #expect(persister.keys == ["good"], "A description is a text, and an identifier list has items")
+  #expect(persister.load("good")?.name == "good")
+}
+
+@Test func aPersisterSkipsAKeptArrayAnItemOfWhichHasAFault() throws {
+  let good = JSONValue.array([storedDescriptor("a"), storedDescriptor("b")])
+  let bad = JSONValue.array([
+    storedDescriptor("a"), storedDescriptor("b", ["identifier": .array([])]),
+  ])
+  _ = try decoded([ResourceDescriptor].self, bad)
+  let storage = MemorySessionStorage()
+  let key = "held-list"
+  storage.set(key, try storedDocument([("good", good), ("bad", bad)]))
+  let persister = StoragePersister<String, [ResourceDescriptor]>(storage: storage, storageKey: key)
+  #expect(persister.keys == ["good"], "An array is held to its item's shape, item by item")
+  #expect(persister.load("good")?.map(\.name) == ["a", "b"])
 }
 
 /// A `mark:archived` event of `resource` whose id is `id`, as the stream delivers it.
@@ -427,7 +475,7 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
     throw SpecFailure.shape("The refresher did not ask again")
   }
   try await drained(probe, client)
-  await client.browse.live.entityTypes.replace(.ready(["Person"]))
+  await client.browse.live.entityTypes.replace(.ready(value: ["Person"]))
   try await saved(storage, cacheKey("kb", jo, .entityTypes), on: clock) { _ in true }
   #expect(
     storedPlaces(storage.get(placesKey)) == [unheld: "p-res-2-1"],
@@ -561,7 +609,7 @@ private struct AskedOnce {
     await asked.cache.invalidate("k")
     await asked.asks.made(2)
     asked.asks.answer(1, 5)
-    guard case .ready(5)? = await asked.observer.next() else {
+    guard case .ready(value: 5)? = await asked.observer.next() else {
       throw SpecFailure.shape("The newest fetch's answer was not the key's value")
     }
     // Read through the cache, so after the step that settled the newest fetch.
@@ -576,7 +624,7 @@ private struct AskedOnce {
     #expect(!asked.persister.pending, "Its answer owes no save")
     #expect(asked.stored == 5)
     await asked.cache.set("k", value: 9)
-    guard case .ready(9)? = await asked.observer.next() else {
+    guard case .ready(value: 9)? = await asked.observer.next() else {
       throw SpecFailure.shape("The fetch let go of emitted its answer")
     }
   }
@@ -594,7 +642,7 @@ private struct AskedOnce {
     #expect(await asked.cache.get("k") == nil, "The key is still pending")
 
     asked.asks.answer(1, 5)
-    guard case .ready(5)? = await asked.observer.next() else {
+    guard case .ready(value: 5)? = await asked.observer.next() else {
       throw SpecFailure.shape("The key's next state was not the newest fetch's answer")
     }
     #expect(await asked.cache.get("k") == 5)
@@ -615,7 +663,7 @@ private struct AskedOnce {
     #expect(!asked.persister.underway.settled, "The newest fetch is in flight in its place")
     await asked.asks.made(2)
     asked.asks.answer(1, 5)
-    guard case .ready(5)? = await asked.observer.next() else {
+    guard case .ready(value: 5)? = await asked.observer.next() else {
       throw SpecFailure.shape("The newest fetch's answer was not the key's value")
     }
     // Read through the cache, so after the step that settled the newest fetch.
@@ -652,7 +700,7 @@ private struct AskedOnce {
     #expect(!asked.persister.pending, "Its answer owes no save")
     #expect(asked.storage.get(keptKey) == written)
     await asked.cache.set("k", value: 9)
-    guard case .ready(9)? = await asked.observer.next() else {
+    guard case .ready(value: 9)? = await asked.observer.next() else {
       throw SpecFailure.shape("The fetch the removal let go of emitted its answer")
     }
   }
@@ -665,7 +713,7 @@ private struct AskedOnce {
     var asked = try await AskedOnce()
     defer { asked.cache.dispose() }
     await asked.cache.set("k", value: 7)
-    guard case .ready(7)? = await asked.observer.next() else {
+    guard case .ready(value: 7)? = await asked.observer.next() else {
       throw SpecFailure.shape("The set was not the key's value")
     }
     #expect(asked.persister.underway.settled, "The fetch the set let go of is in flight no more")
@@ -678,7 +726,7 @@ private struct AskedOnce {
     #expect(!asked.persister.pending, "Its answer owes no save")
     #expect(asked.stored == 7)
     await asked.cache.set("k", value: 9)
-    guard case .ready(9)? = await asked.observer.next() else {
+    guard case .ready(value: 9)? = await asked.observer.next() else {
       throw SpecFailure.shape("The fetch the set let go of emitted its answer")
     }
   }
@@ -691,7 +739,7 @@ private struct AskedOnce {
     var asked = try await AskedOnce()
     defer { asked.cache.dispose() }
     await asked.cache.set("k", value: 7)
-    guard case .ready(7)? = await asked.observer.next() else {
+    guard case .ready(value: 7)? = await asked.observer.next() else {
       throw SpecFailure.shape("The set was not the key's value")
     }
     asked.asks.fail(0)
@@ -700,7 +748,7 @@ private struct AskedOnce {
     #expect(asked.persister.underway.settled, "Nothing is asked again")
     #expect(await asked.cache.get("k") == 7)
     await asked.cache.set("k", value: 9)
-    guard case .ready(9)? = await asked.observer.next() else {
+    guard case .ready(value: 9)? = await asked.observer.next() else {
       throw SpecFailure.shape("The failure of the fetch the set let go of was published")
     }
     #expect(asked.asks.count == 1)
@@ -717,7 +765,7 @@ private struct AskedOnce {
     #expect(await asked.cache.get("k") == nil, "Nothing holds a value to apply it to yet")
     asked.asks.answer(0, 5)
     #expect(try await asked.older.value == 6, "The fetch's read is given its answer patched")
-    guard case .ready(6)? = await asked.observer.next() else {
+    guard case .ready(value: 6)? = await asked.observer.next() else {
       throw SpecFailure.shape("The key's first value was not its fetch's answer patched")
     }
     try await saved(asked.storage, keptKey, on: asked.clock) { _ in true }
@@ -732,20 +780,20 @@ private struct AskedOnce {
     var asked = try await AskedOnce()
     defer { asked.cache.dispose() }
     asked.asks.answer(0, 1)
-    guard case .ready(1)? = await asked.observer.next() else {
+    guard case .ready(value: 1)? = await asked.observer.next() else {
       throw SpecFailure.shape("The first fetch's answer was not the key's value")
     }
     await asked.cache.invalidate("k")
     await asked.asks.made(2)
     await asked.cache.patch("k") { $0 + 1 }
     await asked.cache.patch("k") { $0 * 2 }
-    guard case .ready(2)? = await asked.observer.next(),
-      case .ready(4)? = await asked.observer.next()
+    guard case .ready(value: 2)? = await asked.observer.next(),
+      case .ready(value: 4)? = await asked.observer.next()
     else {
       throw SpecFailure.shape("The patches were not applied at once, in the order made")
     }
     asked.asks.answer(1, 10)
-    guard case .ready(22)? = await asked.observer.next() else {
+    guard case .ready(value: 22)? = await asked.observer.next() else {
       throw SpecFailure.shape("The patches were not applied to the answer, in the order made")
     }
     // Read through the cache, so after the step that settled the fetch.
@@ -765,14 +813,14 @@ private struct AskedOnce {
     await asked.cache.invalidate("k")
     await asked.asks.made(2)
     asked.asks.answer(1, 10)
-    guard case .ready(10)? = await asked.observer.next() else {
+    guard case .ready(value: 10)? = await asked.observer.next() else {
       throw SpecFailure.shape("The newer fetch's answer was not the key's value as it was")
     }
     asked.asks.answer(0, 3)
     #expect(try await asked.older.value == 3, "The fetch let go of answers its own read as it was")
     #expect(await asked.cache.get("k") == 10)
     await asked.cache.set("k", value: 9)
-    guard case .ready(9)? = await asked.observer.next() else {
+    guard case .ready(value: 9)? = await asked.observer.next() else {
       throw SpecFailure.shape("The fetch let go of emitted its answer")
     }
   }
@@ -801,7 +849,7 @@ private struct AskedOnce {
     }
     await asks.made(1)
     asks.answer(0, 5)
-    guard case .ready(5)? = await observer.next() else {
+    guard case .ready(value: 5)? = await observer.next() else {
       throw SpecFailure.shape("The first fetch's answer was not the key's value as it was")
     }
   }
@@ -825,12 +873,12 @@ private struct AskedOnce {
     #expect(await cache.get("k") == 2)
     #expect(asks.count == 0, "A patch asks nothing")
     var observer = cache.observe("k").makeAsyncIterator()
-    guard case .ready(2)? = await observer.next() else {
+    guard case .ready(value: 2)? = await observer.next() else {
       throw SpecFailure.shape("The patched restored value was not shown at once")
     }
     await asks.made(1)
     asks.answer(0, 5)
-    guard case .ready(5)? = await observer.next() else {
+    guard case .ready(value: 5)? = await observer.next() else {
       throw SpecFailure.shape("The restored value was not asked for anew")
     }
   }

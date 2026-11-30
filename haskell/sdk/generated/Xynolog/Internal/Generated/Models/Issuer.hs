@@ -13,6 +13,7 @@ import Xynolog.Internal.Generated.Models.Metadata
 import Xynolog.Internal.Generated.Models.Resources
 import Xynolog.Internal.Generated.Models.SecretRef
 import Xynolog.Internal.Generated.Models.StackApiVersion
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Issuer = Issuer
   { issuerApiVersion :: StackApiVersion,
@@ -25,6 +26,8 @@ data Issuer = Issuer
 instance FromJSON Issuer where parseJSON = checked "Issuer" $ withObject "Issuer" (\fields -> Issuer <$> (fields .: "apiVersion") <*> (fields .: "kind") <*> (fields .: "metadata") <*> (fields .: "spec"))
 
 instance ToJSON Issuer where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (issuerApiVersion value))], [("kind", toJSON (issuerKind value))], [("metadata", toJSON (issuerMetadata value))], [("spec", toJSON (issuerSpec value))]]))
+
+instance Held Issuer where heldAs _ = Component "Issuer"
 
 data IssuerKind = IssuerKindIssuer deriving (Eq, Show)
 

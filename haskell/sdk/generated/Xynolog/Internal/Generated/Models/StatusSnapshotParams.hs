@@ -10,6 +10,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ApiVersion
 import Xynolog.Internal.Generated.Models.Runtime
 import Xynolog.Internal.Generated.Models.Target
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data StatusSnapshotParams = StatusSnapshotParams
   { statusSnapshotParamsApiVersion :: ApiVersion,
@@ -21,3 +22,5 @@ data StatusSnapshotParams = StatusSnapshotParams
 instance FromJSON StatusSnapshotParams where parseJSON = checked "StatusSnapshotParams" $ withObject "StatusSnapshotParams" (\fields -> StatusSnapshotParams <$> (fields .: "apiVersion") <*> optional fields "target" <*> optional fields "runtime")
 
 instance ToJSON StatusSnapshotParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (statusSnapshotParamsApiVersion value))], optionalPair "target" (statusSnapshotParamsTarget value), optionalPair "runtime" (statusSnapshotParamsRuntime value)]))
+
+instance Held StatusSnapshotParams where heldAs _ = Component "StatusSnapshotParams"

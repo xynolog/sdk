@@ -1,21 +1,9 @@
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using Xynolog.Errors;
+using Xynolog.Types;
 
 namespace Xynolog;
-
-/// <summary>Where a cache key stands: awaiting its first value, holding one, or failed.</summary>
-public closed record CacheState<T>
-{
-    /// <summary>The key has no value yet and its fetch is in flight.</summary>
-    public sealed record Pending : CacheState<T>;
-    /// <summary>The key holds a value.</summary>
-    /// <param name="Value">The value the key holds.</param>
-    public sealed record Ready(T Value) : CacheState<T>;
-    /// <summary>The key holds no value: its fetch failed, or it was removed.</summary>
-    /// <param name="Error">Why the key holds no value.</param>
-    public sealed record Failed(Exception Error) : CacheState<T>;
-}
 
 /// <summary>A live view of a cache key. FreshAsync asks the source for a current answer.</summary>
 public abstract class Cached<T> : IAsyncEnumerable<CacheState<T>>
@@ -39,9 +27,9 @@ internal sealed class CachedPart<TWhole, T>(Cached<TWhole> whole, Func<TWhole, T
         {
             yield return state switch
             {
-                CacheState<TWhole>.Pending => new CacheState<T>.Pending(),
-                CacheState<TWhole>.Ready(var value) => new CacheState<T>.Ready(part(value)),
-                CacheState<TWhole>.Failed(var error) => new CacheState<T>.Failed(error),
+                CacheState<TWhole>.Pending(var pending) => new CacheState<T>.Pending(pending),
+                CacheState<TWhole>.Ready({ Value: var value }) => new CacheState<T>.Ready(new CacheStateReady<T> { Value = part(value) }),
+                CacheState<TWhole>.Failed(var failed) => new CacheState<T>.Failed(failed),
             };
         }
     }
@@ -64,7 +52,7 @@ internal sealed class CacheEntry<T> : Cached<T>
     private readonly CancellationTokenSource lifetime = new();
     private readonly CancellationToken stopped;
     private readonly HashSet<ChannelWriter<CacheState<T>>> readers = [];
-    private CacheState<T> state = new CacheState<T>.Pending();
+    private CacheState<T> state = new CacheState<T>.Pending(new CacheStatePending());
     // The key's current fetch, until it settles: the one fetch whose answer is stored.
     private Flight? flight;
     // The flight a validation waits on, which is the current one, and whether it is the validation's second ask.
@@ -145,7 +133,7 @@ internal sealed class CacheEntry<T> : Cached<T>
         lock (gate)
         {
             if (closed) return;
-            if (state is CacheState<T>.Ready(var value)) Ready(change(value));
+            if (state is CacheState<T>.Ready({ Value: var value })) Ready(change(value));
             if (flight is { } current) current.Keep(change);
         }
     }
@@ -157,7 +145,7 @@ internal sealed class CacheEntry<T> : Cached<T>
             if (closed || onlyIfHeld && !Held()) return;
             ForgetPreviousValue();
             changed?.Invoke();
-            Publish(new CacheState<T>.Failed(new BusRequestError(BusRequestErrorCode.NotFound, "The cached item was removed.")));
+            Publish(new CacheState<T>.Failed(new CacheStateFailed { Error = new BusRequestError(BusRequestErrorCode.NotFound, "The cached item was removed.") }));
         }
     }
 
@@ -184,7 +172,7 @@ internal sealed class CacheEntry<T> : Cached<T>
             if (closed || cancellation.IsCancellationRequested) yield break;
             try { retained = hold(); }
             catch (ObjectDisposedException) { yield break; }
-            if (state is CacheState<T>.Failed) Publish(new CacheState<T>.Pending());
+            if (state is CacheState<T>.Failed) Publish(new CacheState<T>.Pending(new CacheStatePending()));
             readers.Add(channel.Writer);
             channel.Writer.TryWrite(state);
             if ((state is CacheState<T>.Pending || rehydrated) && validation is null) Validate();
@@ -223,7 +211,7 @@ internal sealed class CacheEntry<T> : Cached<T>
     private void Ready(T value)
     {
         changed?.Invoke();
-        Publish(new CacheState<T>.Ready(value));
+        Publish(new CacheState<T>.Ready(new CacheStateReady<T> { Value = value }));
     }
 
     internal void Rehydrate(T value)
@@ -231,7 +219,7 @@ internal sealed class CacheEntry<T> : Cached<T>
         lock (gate)
         {
             if (closed || Held()) return;
-            state = new CacheState<T>.Ready(value);
+            state = new CacheState<T>.Ready(new CacheStateReady<T> { Value = value });
             rehydrated = true;
         }
     }
@@ -309,13 +297,13 @@ internal sealed class CacheEntry<T> : Cached<T>
             validation = Fetch();
             return;
         }
-        if (state is CacheState<T>.Pending) Publish(new CacheState<T>.Failed(failure));
+        if (state is CacheState<T>.Pending) Publish(new CacheState<T>.Failed(new CacheStateFailed { Error = failure }));
     }
 
     private void InvalidateLocked()
     {
         flight = null;
-        if (state is CacheState<T>.Failed) Publish(new CacheState<T>.Pending());
+        if (state is CacheState<T>.Failed) Publish(new CacheState<T>.Pending(new CacheStatePending()));
         Validate();
     }
 

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LocalEndpoint = LocalEndpoint
   { localEndpointKind :: LocalEndpointKind,
@@ -18,6 +19,8 @@ data LocalEndpoint = LocalEndpoint
 instance FromJSON LocalEndpoint where parseJSON = checked "LocalEndpoint" $ withObject "LocalEndpoint" (\fields -> LocalEndpoint <$> (fields .: "kind") <*> (fields .: "kbId"))
 
 instance ToJSON LocalEndpoint where toJSON value = Object (KM.fromList (concat [[("kind", toJSON (localEndpointKind value))], [("kbId", toJSON (localEndpointKbId value))]]))
+
+instance Held LocalEndpoint where heldAs _ = Component "LocalEndpoint"
 
 data LocalEndpointKind = LocalEndpointKindLocal deriving (Eq, Show)
 

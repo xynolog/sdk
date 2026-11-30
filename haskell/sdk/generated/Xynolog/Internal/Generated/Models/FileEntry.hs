@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data FileEntry = FileEntry
   { fileEntryType :: FileEntryType,
@@ -27,6 +28,8 @@ data FileEntry = FileEntry
 instance FromJSON FileEntry where parseJSON = checked "FileEntry" $ withObject "FileEntry" (\fields -> FileEntry <$> (fields .: "type") <*> (fields .: "name") <*> (fields .: "path") <*> (fields .: "size") <*> (fields .: "mtime") <*> (fields .: "tracked") <*> optional fields "resourceId" <*> optional fields "entityTypes" <*> optional fields "annotationCount" <*> optional fields "creator")
 
 instance ToJSON FileEntry where toJSON value = Object (KM.fromList (concat [[("type", toJSON (fileEntryType value))], [("name", toJSON (fileEntryName value))], [("path", toJSON (fileEntryPath value))], [("size", toJSON (fileEntrySize value))], [("mtime", toJSON (fileEntryMtime value))], [("tracked", toJSON (fileEntryTracked value))], optionalPair "resourceId" (fileEntryResourceId value), optionalPair "entityTypes" (fileEntryEntityTypes value), optionalPair "annotationCount" (fileEntryAnnotationCount value), optionalPair "creator" (fileEntryCreator value)]))
+
+instance Held FileEntry where heldAs _ = Component "FileEntry"
 
 data FileEntryType = FileEntryTypeFile deriving (Eq, Show)
 

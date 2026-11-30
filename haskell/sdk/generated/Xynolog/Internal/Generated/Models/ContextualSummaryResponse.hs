@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ContextualSummaryResponse = ContextualSummaryResponse
   { contextualSummaryResponseSummary :: Text,
@@ -20,6 +21,8 @@ data ContextualSummaryResponse = ContextualSummaryResponse
 instance FromJSON ContextualSummaryResponse where parseJSON = checked "ContextualSummaryResponse" $ withObject "ContextualSummaryResponse" (\fields -> ContextualSummaryResponse <$> (fields .: "summary") <*> (fields .: "relevantFields") <*> (fields .: "context"))
 
 instance ToJSON ContextualSummaryResponse where toJSON value = Object (KM.fromList (concat [[("summary", toJSON (contextualSummaryResponseSummary value))], [("relevantFields", toJSON (contextualSummaryResponseRelevantFields value))], [("context", toJSON (contextualSummaryResponseContext value))]]))
+
+instance Held ContextualSummaryResponse where heldAs _ = Component "ContextualSummaryResponse"
 
 data ContextualSummaryResponseContext = ContextualSummaryResponseContext
   { contextualSummaryResponseContextBefore :: Maybe Text,

@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ApiVersion
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SettingsPathParams = SettingsPathParams
   { settingsPathParamsApiVersion :: ApiVersion,
@@ -19,6 +20,8 @@ data SettingsPathParams = SettingsPathParams
 instance FromJSON SettingsPathParams where parseJSON = checked "SettingsPathParams" $ withObject "SettingsPathParams" (\fields -> SettingsPathParams <$> (fields .: "apiVersion") <*> (fields .: "document"))
 
 instance ToJSON SettingsPathParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (settingsPathParamsApiVersion value))], [("document", toJSON (settingsPathParamsDocument value))]]))
+
+instance Held SettingsPathParams where heldAs _ = Component "SettingsPathParams"
 
 data SettingsPathParamsDocument = SettingsPathParamsDocumentBrowser | SettingsPathParamsDocumentWorker | SettingsPathParamsDocumentIssuer | SettingsPathParamsDocumentVectors deriving (Eq, Show)
 

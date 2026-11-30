@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data OllamaEmbeddingConfig = OllamaEmbeddingConfig
   { ollamaEmbeddingConfigType :: OllamaEmbeddingConfigType,
@@ -19,6 +20,8 @@ data OllamaEmbeddingConfig = OllamaEmbeddingConfig
 instance FromJSON OllamaEmbeddingConfig where parseJSON = checked "OllamaEmbeddingConfig" $ withObject "OllamaEmbeddingConfig" (\fields -> OllamaEmbeddingConfig <$> (fields .: "type") <*> (fields .: "model") <*> (fields .: "baseUrl"))
 
 instance ToJSON OllamaEmbeddingConfig where toJSON value = Object (KM.fromList (concat [[("type", toJSON (ollamaEmbeddingConfigType value))], [("model", toJSON (ollamaEmbeddingConfigModel value))], [("baseUrl", toJSON (ollamaEmbeddingConfigBaseUrl value))]]))
+
+instance Held OllamaEmbeddingConfig where heldAs _ = Component "OllamaEmbeddingConfig"
 
 data OllamaEmbeddingConfigType = OllamaEmbeddingConfigTypeOllama deriving (Eq, Show)
 

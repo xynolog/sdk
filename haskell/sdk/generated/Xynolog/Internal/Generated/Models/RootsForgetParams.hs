@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ApiVersion
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RootsForgetParams = RootsForgetParams
   { rootsForgetParamsApiVersion :: ApiVersion,
@@ -19,3 +20,5 @@ data RootsForgetParams = RootsForgetParams
 instance FromJSON RootsForgetParams where parseJSON = checked "RootsForgetParams" $ withObject "RootsForgetParams" (\fields -> RootsForgetParams <$> (fields .: "apiVersion") <*> (fields .: "root"))
 
 instance ToJSON RootsForgetParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (rootsForgetParamsApiVersion value))], [("root", toJSON (rootsForgetParamsRoot value))]]))
+
+instance Held RootsForgetParams where heldAs _ = Component "RootsForgetParams"

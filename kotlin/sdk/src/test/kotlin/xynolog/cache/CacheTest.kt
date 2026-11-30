@@ -30,6 +30,7 @@ import org.junit.jupiter.api.assertThrows
 import xynolog.Timings
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
+import xynolog.types.CacheState
 import java.io.IOException
 
 private const val KEY = "k"

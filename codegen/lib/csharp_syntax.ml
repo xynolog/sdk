@@ -15,6 +15,9 @@
 type type_ =
   | T of string  (** A keyword type, or a name, [global::] qualified or not. *)
   | Generic of string * type_ list
+  | Unbound of string * int
+      (** A generic type of so many type parameters, none given: what [typeof]
+          names a generic type's every construction by. *)
   | Nullable of type_
   | Array of type_
   | Member_type of type_ * string  (** A type declared within another. *)
@@ -148,8 +151,9 @@ and decl =
       attributes : attribute list;
       modifiers : modifier list;
       name : string;
-      members : (attribute list * string) list;
-          (** Each with its attributes on its own line. *)
+      members : (string option * attribute list * string) list;
+          (** Each with what it means, where that is said, as its summary, and
+              its attributes on its own line. *)
     }
 
 type file = {
@@ -277,6 +281,7 @@ let listed f items = String.concat ", " (List.map f items)
 let rec type_text = function
   | T name -> if List.mem name builtin_types then name else qualified name
   | Generic (name, args) -> qualified name ^ "<" ^ listed type_text args ^ ">"
+  | Unbound (name, n) -> qualified name ^ "<" ^ String.make (n - 1) ',' ^ ">"
   | Nullable t -> type_text t ^ "?"
   | Array t -> type_text t ^ "[]"
   | Member_type (t, name) -> type_text t ^ "." ^ checked name
@@ -658,10 +663,11 @@ and decl ~depth = function
           indent depth ^ "{";
         ]
       @ List.concat_map
-          (fun (attributes, m) ->
-            line ~depth:(depth + 1)
-              (attributes_before ~depth:(depth + 1) attributes
-              ^^ [ checked m ^ "," ]))
+          (fun (doc, attributes, m) ->
+            Option.fold ~none:[] ~some:(summary ~depth:(depth + 1)) doc
+            @ line ~depth:(depth + 1)
+                (attributes_before ~depth:(depth + 1) attributes
+                ^^ [ checked m ^ "," ]))
           members
       @ [ indent depth ^ "}" ]
 

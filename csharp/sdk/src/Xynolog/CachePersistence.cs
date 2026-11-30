@@ -485,12 +485,14 @@ internal sealed class LiveCacheStorage(CachePersistence persistence, TimeProvide
 }
 
 /// <summary>One kept query's document: its cache's values, each with when it was received, and the wait before the
-/// next save.</summary>
+/// next save. Its value type is a shape of the protocol (<see cref="Required.ReaderOf"/>), refused when it is
+/// made.</summary>
 internal sealed class KeptQuery<TKey, T> : IKeptQuery where TKey : notnull
 {
     private readonly LiveCacheStorage storage;
     private readonly Cache<TKey, T> cache;
     private readonly KeptKey<TKey, T> key;
+    private readonly Required.Reader reader = Required.ReaderOf(typeof(T));
     private readonly object owing = new();
     private Dictionary<TKey, Stamp> stamps = [];
     private ITimer? wait;
@@ -551,14 +553,16 @@ internal sealed class KeptQuery<TKey, T> : IKeptQuery where TKey : notnull
         if (Entries(storage.Get(documentKey)) is not { } entries) return;
         foreach (var (stored, kept, at) in entries)
         {
+            // An entry whose value has a fault is one the cache never kept.
+            if (reader(kept, out var read) is not null) continue;
             try
             {
-                var value = WireJson.Read<T>(kept, JsonSerializerOptions.Default);
+                var value = WireJson.Read<T>(read, JsonSerializerOptions.Default);
                 var id = key.Read(stored, value);
                 cache.Entry(id).Rehydrate(value);
                 stamps[id] = new Stamp(JsonSerializer.Serialize(value), at);
             }
-            catch (JsonException) { /* An entry whose key or value is not the query's is skipped. */ }
+            catch (JsonException) { /* An entry whose key is not the query's, or whose value its decoder refuses, is skipped. */ }
         }
     }
 
@@ -600,7 +604,7 @@ internal sealed class KeptQuery<TKey, T> : IKeptQuery where TKey : notnull
         foreach (var (id, query) in cache.Snapshot())
         {
             if (query.CurrentValue is not { } ready) continue;
-            var text = JsonSerializer.Serialize(ready.Value);
+            var text = JsonSerializer.Serialize(ready.Value.Value);
             held.Add((id, stamps.TryGetValue(id, out var prior) && prior.Text == text ? prior : new Stamp(text, now)));
         }
         var oldestFirst = held.OrderBy(entry => entry.Stamp.At).ToArray();

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MatchResourcesRequest = MatchResourcesRequest
   { matchResourcesRequestSearch :: Text,
@@ -21,3 +22,5 @@ data MatchResourcesRequest = MatchResourcesRequest
 instance FromJSON MatchResourcesRequest where parseJSON = checked "MatchResourcesRequest" $ withObject "MatchResourcesRequest" (\fields -> MatchResourcesRequest <$> (fields .: "search") <*> optional fields "archived" <*> optional fields "entityType" <*> optional fields "offset" <*> optional fields "limit")
 
 instance ToJSON MatchResourcesRequest where toJSON value = Object (KM.fromList (concat [[("search", toJSON (matchResourcesRequestSearch value))], optionalPair "archived" (matchResourcesRequestArchived value), optionalPair "entityType" (matchResourcesRequestEntityType value), optionalPair "offset" (matchResourcesRequestOffset value), optionalPair "limit" (matchResourcesRequestLimit value)]))
+
+instance Held MatchResourcesRequest where heldAs _ = Component "MatchResourcesRequest"

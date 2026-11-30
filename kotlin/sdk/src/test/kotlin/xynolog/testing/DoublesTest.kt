@@ -235,7 +235,7 @@ class DoublesTest {
         )
         assertEquals("the words", String(content.getBinary(made).data))
         content.seed(RESOURCE, ResourceRepresentation(data = "seeded".toByteArray(), contentType = "text/plain"))
-        assertEquals("seeded", String(content.getBinaryStream(RESOURCE).bytes.toList().single()))
+        assertEquals("seeded", String(content.getBinaryStream(RESOURCE).stream.toList().single()))
         val missing = assertThrows<TransportError> { content.getAnnotations(ResourceId("res-9")) }
         assertEquals(TransportErrorCode.NotFound, missing.reason)
         // Bytes nobody stored are not found, never read as none.

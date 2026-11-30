@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Motivation
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkDelegateTimeoutEvent = MarkDelegateTimeoutEvent
   { markDelegateTimeoutEventResourceId :: ResourceId,
@@ -19,3 +20,5 @@ data MarkDelegateTimeoutEvent = MarkDelegateTimeoutEvent
 instance FromJSON MarkDelegateTimeoutEvent where parseJSON = checked "MarkDelegateTimeoutEvent" $ withObject "MarkDelegateTimeoutEvent" (\fields -> MarkDelegateTimeoutEvent <$> (fields .: "resourceId") <*> (fields .: "motivation"))
 
 instance ToJSON MarkDelegateTimeoutEvent where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (markDelegateTimeoutEventResourceId value))], [("motivation", toJSON (markDelegateTimeoutEventMotivation value))]]))
+
+instance Held MarkDelegateTimeoutEvent where heldAs _ = Component "MarkDelegateTimeoutEvent"

@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.EventMetadata
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data StoredEventResponse = StoredEventResponse
   { storedEventResponseId :: Text,
@@ -27,6 +28,8 @@ data StoredEventResponse = StoredEventResponse
 instance FromJSON StoredEventResponse where parseJSON = checked "StoredEventResponse" $ withObject "StoredEventResponse" (\fields -> StoredEventResponse <$> (fields .: "id") <*> (fields .: "type") <*> (fields .: "timestamp") <*> (fields .: "userId") <*> optional fields "resourceId" <*> (fields .: "version") <*> (fields .: "payload") <*> (fields .: "metadata"))
 
 instance ToJSON StoredEventResponse where toJSON value = Object (KM.fromList (concat [[("id", toJSON (storedEventResponseId value))], [("type", toJSON (storedEventResponseType value))], [("timestamp", toJSON (storedEventResponseTimestamp value))], [("userId", toJSON (storedEventResponseUserId value))], optionalPair "resourceId" (storedEventResponseResourceId value), [("version", toJSON (storedEventResponseVersion value))], [("payload", toJSON (storedEventResponsePayload value))], [("metadata", toJSON (storedEventResponseMetadata value))]]))
+
+instance Held StoredEventResponse where heldAs _ = Component "StoredEventResponse"
 
 data StoredEventResponsePayload = StoredEventResponsePayload
   { storedEventResponsePayloadAdditionalProperties :: KM.KeyMap Value

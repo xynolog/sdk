@@ -8,7 +8,7 @@ import Data.Aeson (ToJSON (..), object, (.=))
 import Data.Text (Text)
 import Xynolog.Types (FrameRefusal (..), JobCreatedResultResponse, JobFailCommand, JobProgress, ResourceId)
 
-data JobEvent c = Created JobCreatedResultResponse | Progress JobProgress | Failed JobFailCommand | Refused FrameRefusal | Complete c deriving (Eq, Show)
+data JobEvent c = Created JobCreatedResultResponse | Progress JobProgress | Failed JobFailCommand | Refused FrameRefusal | Complete c deriving (Eq, Show, Functor)
 
 instance (ToJSON c) => ToJSON (JobEvent c) where
   toJSON (Created value0) = object ["kind" .= ("created" :: Text), "data" .= value0]

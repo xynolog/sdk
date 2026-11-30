@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.ExtractionDeclinedReason (ExtractionDec
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ExtractionDeclinedReason = ExtractionDeclinedReasonNoTextLayer | ExtractionDeclinedReasonEncrypted | ExtractionDeclinedReasonCorrupt | ExtractionDeclinedReasonTooLarge deriving (Eq, Show)
 
@@ -23,3 +24,5 @@ extractionDeclinedReasonText ExtractionDeclinedReasonNoTextLayer = "no-text-laye
 extractionDeclinedReasonText ExtractionDeclinedReasonEncrypted = "encrypted"
 extractionDeclinedReasonText ExtractionDeclinedReasonCorrupt = "corrupt"
 extractionDeclinedReasonText ExtractionDeclinedReasonTooLarge = "too-large"
+
+instance Held ExtractionDeclinedReason where heldAs _ = Component "ExtractionDeclinedReason"

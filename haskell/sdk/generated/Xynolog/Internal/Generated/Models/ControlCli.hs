@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ControlCli = ControlCli
   { controlCliComment :: Text,
@@ -18,6 +19,8 @@ data ControlCli = ControlCli
 instance FromJSON ControlCli where parseJSON = checked "ControlCli" $ withObject "ControlCli" (\fields -> ControlCli <$> (fields .: "$comment") <*> (fields .: "commands"))
 
 instance ToJSON ControlCli where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (controlCliComment value))], [("commands", toJSON (controlCliCommands value))]]))
+
+instance Held ControlCli where heldAs _ = Component "ControlCli"
 
 data ControlCliCommandsValue = ControlCliCommandsValue
   { controlCliCommandsValueParser :: Text,

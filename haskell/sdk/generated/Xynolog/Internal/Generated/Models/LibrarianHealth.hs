@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.KbDid
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data LibrarianHealth = LibrarianHealth
   { librarianHealthStatus :: LibrarianHealthStatus,
@@ -20,6 +21,8 @@ data LibrarianHealth = LibrarianHealth
 instance FromJSON LibrarianHealth where parseJSON = checked "LibrarianHealth" $ withObject "LibrarianHealth" (\fields -> LibrarianHealth <$> (fields .: "status") <*> (fields .: "kb") <*> (fields .: "actors"))
 
 instance ToJSON LibrarianHealth where toJSON value = Object (KM.fromList (concat [[("status", toJSON (librarianHealthStatus value))], [("kb", toJSON (librarianHealthKb value))], [("actors", toJSON (librarianHealthActors value))]]))
+
+instance Held LibrarianHealth where heldAs _ = Component "LibrarianHealth"
 
 data LibrarianHealthActorsItem = LibrarianHealthActorsItemMatcher | LibrarianHealthActorsItemGatherer deriving (Eq, Show)
 

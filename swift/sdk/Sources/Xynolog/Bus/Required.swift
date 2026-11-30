@@ -53,8 +53,9 @@ struct Discriminator: Sendable {
   let mapping: [String: Int]
 }
 
-/// What a value must be. A part that is nil is one the table does not state.
-final class Shape: Sendable {
+/// What a value must be. A part that is nil is one the table does not state. Only the table and a
+/// ``Held`` type's conformance state one.
+public final class Shape: Sendable {
   let ref: String?
   let kinds: [Kind]?
   /// Of an object's member, the texts it is read as: one that holds another text is read as absent.
@@ -129,17 +130,89 @@ func faultOf(_ shape: Shape, _ value: JSONValue) -> Fault? {
   return faultAt(shape, &read, way: "")
 }
 
-/// `value` as `Value`, a generated type, held to the table as the component schema of its name
-/// before it is decoded. It is refused for its first fault, or, where the table finds none and its
-/// decoder refuses it, for the value itself.
-func readAs<Value: Decodable>(_ type: Value.Type, _ value: JSONValue) throws(Fault) -> Value {
+/// `value` as a value of `shape` is read, by the rules every SDK reads the table by: a member it
+/// reads as absent left out. Nil for its first fault.
+func read(_ value: JSONValue, as shape: Shape) -> JSONValue? {
   var read = value
-  if let fault = faultAt(component(String(describing: type)), &read, way: "") { throw fault }
+  return faultAt(shape, &read, way: "") == nil ? read : nil
+}
+
+/// `value` as `Value`, held to the shape the table holds a `Value` to (``Held``) and decoded as it
+/// is read. It is refused for its first fault, or, where the table finds none and its decoder
+/// refuses it, for the value itself.
+func readAs<Value: Held & Decodable>(_ type: Value.Type, _ value: JSONValue) throws(Fault) -> Value {
+  var read = value
+  if let fault = faultAt(type.heldShape, &read, way: "") { throw fault }
   do {
     return try JSONDecoder().decode(type, from: JSONEncoder().encode(read))
   } catch {
     throw .undecoded
   }
+}
+
+/// A type the table holds a value of to a shape, as every SDK holds a value it reads: a type
+/// generated from a component schema, an id among them, is that schema (codegen/lib/swift_sdk
+/// writes its conformance); an array is an array of its item's shape; and a text, a boolean, an
+/// integer or a `Double` is only that kind. A type that is no shape of the protocol is not one.
+public protocol Held {
+  /// The shape the table holds a value of this type to.
+  static var heldShape: Shape { get }
+}
+
+extension Array: Held where Element: Held {
+  public static var heldShape: Shape { Shape(kinds: [.array], items: Element.heldShape) }
+}
+
+extension String: Held {
+  public static var heldShape: Shape { Shape(kinds: [.string]) }
+}
+
+extension Bool: Held {
+  public static var heldShape: Shape { Shape(kinds: [.boolean]) }
+}
+
+extension Double: Held {
+  public static var heldShape: Shape { Shape(kinds: [.number]) }
+}
+
+extension Int: Held {
+  public static var heldShape: Shape { Shape(kinds: [.integer]) }
+}
+
+extension Int8: Held {
+  public static var heldShape: Shape { Shape(kinds: [.integer]) }
+}
+
+extension Int16: Held {
+  public static var heldShape: Shape { Shape(kinds: [.integer]) }
+}
+
+extension Int32: Held {
+  public static var heldShape: Shape { Shape(kinds: [.integer]) }
+}
+
+extension Int64: Held {
+  public static var heldShape: Shape { Shape(kinds: [.integer]) }
+}
+
+extension UInt: Held {
+  public static var heldShape: Shape { Shape(kinds: [.integer]) }
+}
+
+extension UInt8: Held {
+  public static var heldShape: Shape { Shape(kinds: [.integer]) }
+}
+
+extension UInt16: Held {
+  public static var heldShape: Shape { Shape(kinds: [.integer]) }
+}
+
+extension UInt32: Held {
+  public static var heldShape: Shape { Shape(kinds: [.integer]) }
+}
+
+extension UInt64: Held {
+  public static var heldShape: Shape { Shape(kinds: [.integer]) }
 }
 
 /// `payload`, a payload on `channel`, as it is read by the rules every SDK reads the table by: a

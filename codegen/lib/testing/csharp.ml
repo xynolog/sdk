@@ -217,7 +217,8 @@ let delivery_ops (s : T.t) =
       members =
         List.map
           (fun op ->
-            ( [
+            ( None,
+              [
                 {
                   C.name = serialization ^ "JsonStringEnumMemberName";
                   args = [ Str op ];

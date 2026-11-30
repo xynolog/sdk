@@ -31,7 +31,11 @@ val claim :
 val trace : held -> Records.Trace_carrier.t option
 val id : held -> string
 val start : held -> unit
-val progress : held -> percentage:int -> message:Yojson.Safe.t option -> unit
+
+val progress : held -> Records.Job_progress.t -> unit
+(** Report progress, the progress carrying the job's annotation when the job is
+    anchored to one. *)
+
 val checkpoint : held -> Records.Job_checkpoint.t -> unit
 
 val commit :
@@ -43,8 +47,6 @@ val commit :
   annotations:Yojson.Safe.t list ->
   unit ->
   (unit, Error_codes.Bus_request.t) result
-
-val complete : held -> Yojson.Safe.t -> unit
 
 val cancel : ?reached:Records.Job_reached.t -> held -> unit
 (** Cancel the job, saying how far it got when [reached] says so. *)

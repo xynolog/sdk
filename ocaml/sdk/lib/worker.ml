@@ -58,62 +58,76 @@ let accepts ~filters ~announcement =
           wanted <> `Null && wanted = motivation announcement
       | None -> false)
 
-(* The annotation a job is anchored to, as its messages say it. *)
-let anchored job =
-  Option.to_list
-    (Option.map
-       (fun anchor ->
-         ("annotationId", text (Identifiers.Annotation_id.to_string anchor)))
-       job.anchor)
+let annotation_id job = job.anchor
+let resource job = Identifiers.Resource_id.to_string (resource_id job)
 
-let identity job =
-  [
-    ("resourceId", text (Identifiers.Resource_id.to_string (resource_id job)));
-    ("jobId", text (id job));
-    ("jobType", text (Enums.Job_type.to_string (job_type job)));
-  ]
-  @ anchored job
+let anchor job =
+  Option.map Identifiers.Annotation_id.to_string (annotation_id job)
 
-(* The members [to_json] writes of a record, which is an object. *)
-let members = function
-  | `Assoc members -> members
-  | _ -> invalid_arg "a record is written as an object"
+let cursors =
+  Option.map
+    (List.map (fun (unit, cursor) ->
+         (unit, Records.Unit_cursor.of_model cursor)))
 
-let send job channel fields =
+let say job channel record =
   ignore
     (Http_wire.emit job.http ~client_id:job.client_id ?trace:job.trace channel
-       (Yojson.Safe.to_string (`Assoc fields)));
+       (Yojson.Raw.to_string record));
   job.on_activity ()
-
-let lifecycle job channel fields =
-  send job channel ((("attempt", `Int (attempt job)) :: identity job) @ fields)
 
 let locked job f = Eio.Mutex.use_rw ~protect:false job.lock f
 
 let start job =
   locked job (fun () ->
       if job.phase = Claimed then (
-        lifecycle job B.Channels.job_start [];
+        say job B.Channels.job_start
+          (Records.Job_start_command.to_json
+             {
+               field_user_id = None;
+               resource_id = resource job;
+               job_id = id job;
+               job_type = job_type job;
+               annotation_id = anchor job;
+               attempt = Some (attempt job);
+             });
         job.phase <- Started))
 
 let running job f = locked job (fun () -> if job.phase <> Settled then f ())
 
-let progress job ~percentage ~message =
+let progress job (progress : Records.Job_progress.t) =
   running job (fun () ->
-      let percentage = `Int percentage in
-      let detail =
-        ("percentage", percentage)
-        :: Option.to_list (Option.map (fun value -> ("message", value)) message)
-        @ anchored job
-      in
-      lifecycle job B.Channels.job_report_progress
-        [ ("percentage", percentage); ("progress", `Assoc detail) ])
+      let annotation_id = anchor job in
+      say job B.Channels.job_report_progress
+        (Records.Job_report_progress_command.to_json
+           {
+             field_user_id = None;
+             resource_id = resource job;
+             job_id = id job;
+             job_type = job_type job;
+             attempt = Some (attempt job);
+             annotation_id;
+             percentage = progress.percentage;
+             progress =
+               Some
+                 {
+                   progress with
+                   annotation_id =
+                     (match annotation_id with
+                     | None -> progress.annotation_id
+                     | anchored -> anchored);
+                 };
+           }))
 
-let checkpoint job reached =
+let checkpoint job (reached : Records.Job_checkpoint.t) =
   running job (fun () ->
-      send job B.Channels.job_checkpoint
-        (("jobId", text (id job))
-        :: members (Records.Job_checkpoint.to_json reached)))
+      say job B.Channels.job_checkpoint
+        (Records.Job_checkpoint_command.to_json
+           {
+             field_user_id = None;
+             job_id = id job;
+             completed_units = reached.completed_units;
+             unit_cursors = cursors reached.unit_cursors;
+           }))
 
 let commit job subscription ~correlation_id
     ?(timeout_ms = Client_timing.mark_commit_timeout_ms) ~resource ~annotations
@@ -155,7 +169,7 @@ let commit job subscription ~correlation_id
                 record 0 Enums.Durability_evidence.Acknowledged;
                 Ok ()
             | Ok (Subscription.Failure payload) ->
-                Error (Http_wire.bus_failure payload)
+                Error (fst (Request_failure.read_failure payload))
             | Error Subscription.Timeout ->
                 let evidence =
                   try
@@ -177,12 +191,7 @@ let commit job subscription ~correlation_id
                 else Error Error_codes.Bus_request.Timeout
             | Error _ -> Error Error_codes.Bus_request.Closed))
 
-let durability job =
-  Option.to_list
-    (Option.map
-       (fun (_, evidence) ->
-         ("durability", text (Enums.Durability_evidence.to_string evidence)))
-       job.durability)
+let durability job = Option.map snd job.durability
 
 let settle job ~completed send =
   locked job (fun () ->
@@ -192,18 +201,23 @@ let settle job ~completed send =
         Eio.Promise.resolve (snd job.settled) ();
         job.on_settled completed))
 
-let complete job result =
-  settle job ~completed:true (fun () ->
-      lifecycle job B.Channels.job_complete
-        (("result", result) :: durability job))
-
 let cancel ?reached job =
   settle job ~completed:false (fun () ->
-      send job B.Channels.job_cancel
-        (identity job
-        @ Option.fold ~none:[]
-            ~some:(fun reached -> members (Records.Job_reached.to_json reached))
-            reached))
+      say job B.Channels.job_cancel
+        (Records.Job_cancel_command.to_json
+           {
+             field_user_id = None;
+             resource_id = resource job;
+             job_id = id job;
+             job_type = job_type job;
+             annotation_id = anchor job;
+             completed_units =
+               Option.bind reached (fun (reached : Records.Job_reached.t) ->
+                   reached.completed_units);
+             unit_cursors =
+               Option.bind reached (fun (reached : Records.Job_reached.t) ->
+                   cursors reached.unit_cursors);
+           }))
 
 let will_retry_after ~retry_count ~max_retries failure_class =
   retry_count < max_retries
@@ -220,14 +234,30 @@ let fail ?failure job ~error =
       (Option.bind failure (fun (failure : Records.Job_failure.t) ->
            failure.failure_class))
   in
-  let fields =
-    [ ("error", text error); ("willRetry", `Bool will_retry) ]
-    @ Option.fold ~none:[]
-        ~some:(fun failure -> members (Records.Job_failure.to_json failure))
-        failure
-  in
+  let reached read = Option.bind failure read in
   settle job ~completed:false (fun () ->
-      lifecycle job B.Channels.job_fail (fields @ durability job))
+      say job B.Channels.job_fail
+        (Records.Job_fail_command.to_json
+           {
+             field_user_id = None;
+             resource_id = resource job;
+             job_id = id job;
+             job_type = job_type job;
+             attempt = Some (attempt job);
+             annotation_id = anchor job;
+             error;
+             completed_units =
+               reached (fun (failure : Records.Job_failure.t) ->
+                   failure.completed_units);
+             unit_cursors =
+               reached (fun (failure : Records.Job_failure.t) ->
+                   cursors failure.unit_cursors);
+             failure_class =
+               reached (fun (failure : Records.Job_failure.t) ->
+                   failure.failure_class);
+             will_retry = Some will_retry;
+             durability = durability job;
+           }))
 
 (* A claimed job's params read as its job type's schema, with what the
    dispatcher adds left out (WORKER-CONTRACT R3): the annotation the job is
@@ -287,23 +317,9 @@ let claim subscription http ~client_id ~correlation_id ?trace
   | Error _ ->
       Refused { code = None; message = "The claim ended with no answer." }
   | Ok (Subscription.Failure payload) -> (
-      match
-        ( Http_wire.bus_failure payload,
-          Models.decode Models.command_error (B.encode payload) )
-      with
+      match Request_failure.read_failure payload with
       | Error_codes.Bus_request.None_pending, _ -> Empty
-      | code, Ok failure ->
-          Refused
-            {
-              code = Some code;
-              message = (Records.Command_error.of_model failure).message;
-            }
-      | _, Error _ ->
-          Refused
-            {
-              code = None;
-              message = "The claim's refusal is not a CommandError.";
-            })
+      | code, message -> Refused { code = Some code; message })
   | Ok (Subscription.Result payload) -> (
       let refused () =
         Refused
@@ -377,19 +393,41 @@ let default_stall_ms = Client_timing.held_job_stall_ms
 let default_stall_check_ms = Client_timing.held_job_stall_check_ms
 let await_settled job = Eio.Promise.await (fst job.settled)
 let is_settled job = job.phase = Settled
-let annotation_id job = job.anchor
 let cancelled job = State_value.get (fst job.cancellation)
 let notify_cancelled job = State_value.set (snd job.cancellation) true
 let settled = is_settled
 
-let complete_for verb job result =
+let complete_for verb job record =
   if job_type job <> verb then invalid_arg "result belongs to another job verb";
-  complete job (Yojson.Safe.from_string (Models.encode result))
+  settle job ~completed:true (fun () -> say job B.Channels.job_complete record)
 
 module Mark = struct
-  let complete job result = complete_for Enums.Job_type.Mark job result
+  let complete job result =
+    complete_for Enums.Job_type.Mark job
+      (Records.Mark_job_complete_command.to_json
+         {
+           field_user_id = None;
+           resource_id = resource job;
+           job_id = id job;
+           job_type = Mark;
+           attempt = Some (attempt job);
+           result = Some (Records.Mark_job_result.of_model result);
+           durability = durability job;
+         })
 end
 
 module Yield = struct
-  let complete job result = complete_for Enums.Job_type.Yield job result
+  let complete job result =
+    complete_for Enums.Job_type.Yield job
+      (Records.Yield_job_complete_command.to_json
+         {
+           field_user_id = None;
+           resource_id = resource job;
+           job_id = id job;
+           job_type = Yield;
+           attempt = Some (attempt job);
+           annotation_id = anchor job;
+           result = Some (Records.Yield_job_result.of_model result);
+           durability = durability job;
+         })
 end

@@ -25,7 +25,8 @@ import type {
   StoredEvent,
   UserId,
 } from '@xynolog/core';
-import { isReady, type CacheState } from '../../cache';
+import { isReady } from '../../cache';
+import type { CacheState } from '@xynolog/core';
 import { GatherNamespace } from '../gather';
 import { MatchNamespace } from '../match';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';

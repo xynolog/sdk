@@ -433,7 +433,7 @@ public sealed partial class TransportTests
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var observer = cache.Observe(new LiveQueries.AnnotationKey(ResourceId.Parse("res-1"), annotation)).GetAsyncEnumerator(deadline.Token);
         Assert.True(await observer.MoveNextAsync());
-        Assert.Equal(annotation, Assert.IsType<CacheState<Annotation>.Ready>(observer.Current).Value.Id);
+        Assert.Equal(annotation, Assert.IsType<CacheState<Annotation>.Ready>(observer.Current).Value.Value.Id);
     }
 
     [Theory]
@@ -454,7 +454,56 @@ public sealed partial class TransportTests
         Assert.True(await observer.MoveNextAsync());
         Assert.IsType<CacheState<ResourceDescriptor>.Pending>(observer.Current);
         Assert.True(await observer.MoveNextAsync());
-        Assert.Equal("fetched", Assert.IsType<CacheState<ResourceDescriptor>.Ready>(observer.Current).Value.Name);
+        Assert.Equal("fetched", Assert.IsType<CacheState<ResourceDescriptor>.Ready>(observer.Current).Value.Value.Name);
+    }
+
+    [Fact]
+    public void AStoredValueWithAFaultIsSkippedAndTheOneBesideItKept()
+    {
+        var store = new MemoryStorage();
+        store.Set(RegistryStorage.CacheKey("kb-1", KeptPersonKey, "resource"), """
+            {"version":1,"entries":[
+              ["res-1",{"@context":"https://schema.org/","@id":"res-1","name":"faulty","representations":[],"description":null},1000],
+              ["res-2",{"@context":"https://schema.org/","@id":"res-2","name":"kept","representations":[]},1000]]}
+            """);
+        using var storage = new LiveCacheStorage(new CachePersistence(store, "kb-1", KeptPersonKey), TimeProvider.System, () => false);
+        var never = new TaskCompletionSource<ResourceDescriptor>();
+        using var cache = new Cache<ResourceId, ResourceDescriptor>((_, cancellation) => never.Task.WaitAsync(cancellation), null,
+            TimeProvider.System, TimeSpan.Zero, storage.Changed("resource"));
+        storage.Start([storage.Keep("resource", cache, KeptKeys.ByResource<ResourceDescriptor>())], _ => { });
+
+        Assert.Null(cache.Get(ResourceId.Parse("res-1")));
+        Assert.Equal("kept", cache.Get(ResourceId.Parse("res-2"))?.Value.Value.Name);
+    }
+
+    [Theory]
+    [InlineData("""["Person","Place"]""", true)]
+    [InlineData("""["Person",5]""", false)]
+    [InlineData("""["Person",null]""", false)]
+    [InlineData("\"Person\"", false)]
+    public void AStoredListIsHeldItemByItem(string value, bool kept)
+    {
+        var store = new MemoryStorage();
+        store.Set(RegistryStorage.CacheKey("kb-1", KeptPersonKey, "entityTypes"),
+            $$"""{"version":1,"entries":[["_",{{value}},1000]]}""");
+        using var storage = new LiveCacheStorage(new CachePersistence(store, "kb-1", KeptPersonKey), TimeProvider.System, () => false);
+        var never = new TaskCompletionSource<IReadOnlyList<string>>();
+        using var cache = new Cache<bool, IReadOnlyList<string>>((_, cancellation) => never.Task.WaitAsync(cancellation), null,
+            TimeProvider.System, TimeSpan.Zero, storage.Changed("entityTypes"));
+        storage.Start([storage.Keep("entityTypes", cache, KeptKeys.Whole<IReadOnlyList<string>>())], _ => { });
+
+        Assert.Equal(kept, cache.Get(true) is not null);
+    }
+
+    [Fact]
+    public void AValueTypeThatIsNoShapeOfTheProtocolIsRefusedWhenKept()
+    {
+        using var storage = new LiveCacheStorage(new CachePersistence(new MemoryStorage(), "kb-1", KeptPersonKey), TimeProvider.System, () => false);
+        using var cache = new Cache<bool, Dictionary<string, int>>((_, _) => Task.FromResult(new Dictionary<string, int>()), null,
+            TimeProvider.System, TimeSpan.Zero, storage.Changed("entityTypes"));
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => storage.Keep("entityTypes", cache, KeptKeys.Whole<Dictionary<string, int>>()));
+        Assert.Contains("is no shape of the protocol", refusal.Message, StringComparison.Ordinal);
     }
 
     /// <summary>A storage that runs <see cref="During"/> at its first write after it is set: within a flush, after the
@@ -513,7 +562,7 @@ public sealed partial class TransportTests
         retry.SetException(new InvalidOperationException("retry"));
         Assert.True(await first.MoveNextAsync());
         Assert.True(await second.MoveNextAsync());
-        Assert.Equal("retry", Assert.IsType<CacheState<int>.Failed>(first.Current).Error.Message);
+        Assert.Equal("retry", Assert.IsType<CacheState<int>.Failed>(first.Current).Value.Error.Message);
         Assert.Same(first.Current, second.Current);
         Assert.False(loads.Reader.TryPeek(out _));
 
@@ -525,7 +574,7 @@ public sealed partial class TransportTests
         (await loads.Reader.ReadAsync(deadline.Token)).SetResult(7);
         Assert.True(await recovery.MoveNextAsync());
         Assert.True(await first.MoveNextAsync());
-        Assert.Equal(7, Assert.IsType<CacheState<int>.Ready>(first.Current).Value);
+        Assert.Equal(7, Assert.IsType<CacheState<int>.Ready>(first.Current).Value.Value);
         Assert.Same(first.Current, recovery.Current);
         cache.Dispose();
         Assert.False(await second.MoveNextAsync());
@@ -556,7 +605,7 @@ public sealed partial class TransportTests
         Assert.Equal(1, await orphaned);
         await using var reader = key.GetAsyncEnumerator(deadline.Token);
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(2, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value);
+        Assert.Equal(2, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value.Value);
         Assert.False(loads.Reader.TryPeek(out _));
 
         var fresh = key.FreshAsync(deadline.Token);
@@ -565,7 +614,7 @@ public sealed partial class TransportTests
         Assert.False(loads.Reader.TryPeek(out _));
         await using var after = key.GetAsyncEnumerator(deadline.Token);
         Assert.True(await after.MoveNextAsync());
-        Assert.Equal(2, Assert.IsType<CacheState<int>.Ready>(after.Current).Value);
+        Assert.Equal(2, Assert.IsType<CacheState<int>.Ready>(after.Current).Value.Value);
     }
 
     // B9: only a key's newest fetch writes. The fetch an invalidate replaced answers whoever awaited it, after the newer
@@ -588,14 +637,14 @@ public sealed partial class TransportTests
         current.SetResult(1);
         Assert.Equal(1, await newer);
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(1, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value);
+        Assert.Equal(1, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value.Value);
         Assert.Equal(1, fetches.Changes);
 
         replaced.SetResult(0);
         Assert.Equal(0, await older);
         var next = reader.MoveNextAsync().AsTask();
         Assert.False(next.IsCompleted, "the replaced fetch's answer reached an observer");
-        Assert.Equal(1, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value);
+        Assert.Equal(1, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value.Value);
         Assert.Equal(1, fetches.Changes);
         Assert.True(fetches.Unasked);
         fetches.Cache.Dispose();
@@ -631,7 +680,7 @@ public sealed partial class TransportTests
         current.SetResult(1);
         Assert.Equal(1, await newer);
         Assert.True(await next);
-        Assert.Equal(1, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value);
+        Assert.Equal(1, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value.Value);
         Assert.Equal(2, fetches.Changes);
         Assert.True(fetches.Unasked);
     }
@@ -677,7 +726,7 @@ public sealed partial class TransportTests
 
         fetches.Cache.Remove("key");
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal("bus.not-found", Assert.IsType<BusRequestError>(Assert.IsType<CacheState<int>.Failed>(reader.Current).Error).Code);
+        Assert.Equal("bus.not-found", Assert.IsType<BusRequestError>(Assert.IsType<CacheState<int>.Failed>(reader.Current).Value.Error).Code);
         Assert.Equal(1, fetches.Changes);
 
         asked.SetResult(0);
@@ -708,14 +757,14 @@ public sealed partial class TransportTests
         fetches.Cache.Set("key", 5);
         Assert.False(fetches.Cache.Fetching);
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(5, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value);
+        Assert.Equal(5, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value.Value);
         Assert.Equal(1, fetches.Changes);
 
         asked.SetResult(0);
         Assert.Equal(0, await awaited);
         var next = reader.MoveNextAsync().AsTask();
         Assert.False(next.IsCompleted, "the fetch a write let go of reached an observer");
-        Assert.Equal(5, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value);
+        Assert.Equal(5, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value.Value);
         Assert.Equal(1, fetches.Changes);
         Assert.True(fetches.Unasked);
         fetches.Cache.Dispose();
@@ -738,7 +787,7 @@ public sealed partial class TransportTests
 
         asked.SetResult(5);
         Assert.Equal(6, await awaited);
-        Assert.Equal(6, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value);
+        Assert.Equal(6, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value.Value);
         Assert.Equal(1, fetches.Changes);
         Assert.True(fetches.Unasked);
     }
@@ -755,13 +804,13 @@ public sealed partial class TransportTests
 
         fetches.Cache.Patch("key", value => value + 1);
         fetches.Cache.Patch("key", value => value * 10);
-        Assert.Equal(60, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value);
+        Assert.Equal(60, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value.Value);
         Assert.Equal(3, fetches.Changes);
         Assert.True(fetches.Cache.Fetching);
 
         asked.SetResult(7);
         Assert.Equal(80, await awaited);
-        Assert.Equal(80, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value);
+        Assert.Equal(80, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value.Value);
         Assert.Equal(4, fetches.Changes);
         Assert.True(fetches.Unasked);
     }
@@ -784,7 +833,7 @@ public sealed partial class TransportTests
         current.SetResult(7);
         Assert.Equal(7, await newer);
         var held = Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key"));
-        Assert.Equal(7, held.Value);
+        Assert.Equal(7, held.Value.Value);
         Assert.Equal(1, fetches.Changes);
 
         replaced.SetResult(5);
@@ -824,15 +873,15 @@ public sealed partial class TransportTests
         var entry = fetches.Cache.Entry("key");
         entry.Rehydrate(5);
         fetches.Cache.Patch("key", value => value + 1);
-        Assert.Equal(6, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value);
+        Assert.Equal(6, Assert.IsType<CacheState<int>.Ready>(fetches.Cache.Get("key")).Value.Value);
         Assert.True(fetches.Unasked);
 
         await using var reader = entry.GetAsyncEnumerator(deadline.Token);
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(6, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value);
+        Assert.Equal(6, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value.Value);
         (await fetches.AskedAsync(deadline.Token)).SetResult(9);
         Assert.True(await reader.MoveNextAsync());
-        Assert.Equal(9, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value);
+        Assert.Equal(9, Assert.IsType<CacheState<int>.Ready>(reader.Current).Value.Value);
     }
 
     /// <summary>A cache whose every fetch waits for the test to answer it, and which counts each change it owes a save

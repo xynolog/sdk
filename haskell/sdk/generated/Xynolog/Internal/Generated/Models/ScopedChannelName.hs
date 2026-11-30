@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.ScopedChannelName (ScopedChannelName (.
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ScopedChannelName = ScopedChannelNameYieldRepresentationAdded | ScopedChannelNameYieldRepresentationRemoved | ScopedChannelNameMarkAdded | ScopedChannelNameMarkRemoved | ScopedChannelNameMarkBodyUpdated | ScopedChannelNameMarkEntityTagAdded | ScopedChannelNameMarkEntityTagRemoved | ScopedChannelNameMarkArchived | ScopedChannelNameMarkUnarchived | ScopedChannelNameJobStarted | ScopedChannelNameJobAssigned | ScopedChannelNameJobCompleted | ScopedChannelNameJobFailed deriving (Eq, Show)
 
@@ -41,3 +42,5 @@ scopedChannelNameText ScopedChannelNameJobStarted = "job:started"
 scopedChannelNameText ScopedChannelNameJobAssigned = "job:assigned"
 scopedChannelNameText ScopedChannelNameJobCompleted = "job:completed"
 scopedChannelNameText ScopedChannelNameJobFailed = "job:failed"
+
+instance Held ScopedChannelName where heldAs _ = Component "ScopedChannelName"

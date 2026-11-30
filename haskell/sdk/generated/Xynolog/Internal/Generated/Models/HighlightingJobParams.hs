@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data HighlightingJobParams = HighlightingJobParams
   { highlightingJobParamsMotivation :: HighlightingJobParamsMotivation,
@@ -21,6 +22,8 @@ data HighlightingJobParams = HighlightingJobParams
 instance FromJSON HighlightingJobParams where parseJSON = checked "HighlightingJobParams" $ withObject "HighlightingJobParams" (\fields -> HighlightingJobParams <$> (fields .: "motivation") <*> optional fields "instructions" <*> optional fields "density" <*> optional fields "sourceLanguage")
 
 instance ToJSON HighlightingJobParams where toJSON value = Object (KM.fromList (concat [[("motivation", toJSON (highlightingJobParamsMotivation value))], optionalPair "instructions" (highlightingJobParamsInstructions value), optionalPair "density" (highlightingJobParamsDensity value), optionalPair "sourceLanguage" (highlightingJobParamsSourceLanguage value)]))
+
+instance Held HighlightingJobParams where heldAs _ = Component "HighlightingJobParams"
 
 data HighlightingJobParamsMotivation = HighlightingJobParamsMotivationHighlighting deriving (Eq, Show)
 

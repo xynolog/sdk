@@ -35,7 +35,7 @@ pub use auth::AuthNamespace;
 pub use beckon::BeckonNamespace;
 pub use bind::BindNamespace;
 pub use browse::{BrowseNamespace, WholeKey};
-pub use follow::{Delegation, JobEvent};
+pub use follow::Delegation;
 pub use frame::FrameNamespace;
 pub use gather::GatherNamespace;
 pub use job::JobNamespace;

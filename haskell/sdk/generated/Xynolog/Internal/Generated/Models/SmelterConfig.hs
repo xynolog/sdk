@@ -17,6 +17,7 @@ import Xynolog.Internal.Generated.Models.ServiceAddress
 import Xynolog.Internal.Generated.Models.ServiceIdentity
 import Xynolog.Internal.Generated.Models.SmelterChunking
 import Xynolog.Internal.Generated.Models.VectorsConfig
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SmelterConfig = SmelterConfig
   { smelterConfigKb :: KbIdentity,
@@ -37,3 +38,5 @@ data SmelterConfig = SmelterConfig
 instance FromJSON SmelterConfig where parseJSON = checked "SmelterConfig" $ withObject "SmelterConfig" (\fields -> SmelterConfig <$> (fields .: "kb") <*> (fields .: "gatewayUrl") <*> (fields .: "identity") <*> (fields .: "archivist") <*> (fields .: "embedding") <*> (fields .: "vectors") <*> (fields .: "chunking") <*> (fields .: "pdfsAtOnce") <*> (fields .: "cursorsPath") <*> (fields .: "port") <*> (fields .: "logLevel") <*> (fields .: "logFormat"))
 
 instance ToJSON SmelterConfig where toJSON value = Object (KM.fromList (concat [[("kb", toJSON (smelterConfigKb value))], [("gatewayUrl", toJSON (smelterConfigGatewayUrl value))], [("identity", toJSON (smelterConfigIdentity value))], [("archivist", toJSON (smelterConfigArchivist value))], [("embedding", toJSON (smelterConfigEmbedding value))], [("vectors", toJSON (smelterConfigVectors value))], [("chunking", toJSON (smelterConfigChunking value))], [("pdfsAtOnce", toJSON (smelterConfigPdfsAtOnce value))], [("cursorsPath", toJSON (smelterConfigCursorsPath value))], [("port", toJSON (smelterConfigPort value))], [("logLevel", toJSON (smelterConfigLogLevel value))], [("logFormat", toJSON (smelterConfigLogFormat value))]]))
+
+instance Held SmelterConfig where heldAs _ = Component "SmelterConfig"

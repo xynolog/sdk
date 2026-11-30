@@ -175,17 +175,17 @@ func created(t *testing.T, fake *xynologtest.FaultyTransport, n int) xynologtest
 	return requestsOn(fake, jobCreate)[n-1]
 }
 
-func kindOf(event xynolog.JobEvent) string {
+func kindOf[C api.JobCompleteCommandMember](event api.JobEvent[C]) string {
 	switch event := event.(type) {
-	case xynolog.JobCreated:
+	case api.JobEventCreated[C]:
 		return "created " + event.Data.JobId.String()
-	case xynolog.JobProgressed:
+	case api.JobEventProgress[C]:
 		return fmt.Sprintf("progress %g", event.Data.Percentage)
-	case xynolog.JobAttemptFailed:
+	case api.JobEventFailed[C]:
 		return "failed"
-	case xynolog.JobRefused:
+	case api.JobEventRefused[C]:
 		return fmt.Sprintf("refused %s %s %s", event.Data.Channel, event.Data.Member, event.Data.Reason)
-	case xynolog.JobCompleted[api.MarkJobCompleteCommand], xynolog.JobCompleted[api.YieldJobCompleteCommand]:
+	case api.JobEventComplete[C]:
 		return "complete"
 	}
 	return fmt.Sprintf("an event of no kind: %T", event)
@@ -202,16 +202,16 @@ func codeOf(err error) string {
 
 // followedJob is everything a follower gave: each event's kind, and the code
 // of the failure that ended it; and the events themselves.
-type followedJob struct {
+type followedJob[C api.JobCompleteCommandMember] struct {
 	kinds []string
-	seen  []xynolog.JobEvent
+	seen  []api.JobEvent[C]
 }
 
 // following ranges over events on a goroutine of its own.
-func following(events iter.Seq2[xynolog.JobEvent, error]) <-chan followedJob {
-	out := make(chan followedJob, 1)
+func following[C api.JobCompleteCommandMember](events iter.Seq2[api.JobEvent[C], error]) <-chan followedJob[C] {
+	out := make(chan followedJob[C], 1)
 	go func() {
-		var got followedJob
+		var got followedJob[C]
 		for event, err := range events {
 			if err != nil {
 				got.kinds = append(got.kinds, "error "+codeOf(err))
@@ -225,7 +225,7 @@ func following(events iter.Seq2[xynolog.JobEvent, error]) <-chan followedJob {
 	return out
 }
 
-func followedWithin(t *testing.T, ch <-chan followedJob, limit time.Duration) followedJob {
+func followedWithin[C api.JobCompleteCommandMember](t *testing.T, ch <-chan followedJob[C], limit time.Duration) followedJob[C] {
 	t.Helper()
 	select {
 	case got := <-ch:
@@ -242,7 +242,7 @@ type waitedFor[C any] struct {
 	err  error
 }
 
-func waiting[C any](d *xynolog.Delegation[C]) <-chan waitedFor[C] {
+func waiting[C api.JobCompleteCommandMember](d *xynolog.Delegation[C]) <-chan waitedFor[C] {
 	out := make(chan waitedFor[C], 1)
 	go func() {
 		done, err := d.Wait(context.Background())
@@ -283,7 +283,7 @@ func TestAJobReportsItsProgressAndEndsWithItsCompletion(t *testing.T) {
 		t.Fatalf("the follower gave %v, want %v", got.kinds, want)
 	}
 	// Its completion is the last of its events.
-	last, ok := got.seen[len(got.seen)-1].(xynolog.JobCompleted[api.MarkJobCompleteCommand])
+	last, ok := got.seen[len(got.seen)-1].(api.JobEventComplete[api.MarkJobCompleteCommand])
 	if !ok {
 		t.Fatalf("the last event is a %T", got.seen[len(got.seen)-1])
 	}
@@ -481,7 +481,7 @@ func TestASilentJobIsAskedForItsStatusUntilItsStatusIsAnEnd(t *testing.T) {
 		t.Fatalf("the status was asked for %d times, want 2", len(asked))
 	}
 	// What the stream did not carry, from the status: which says what the job was, and the follower knows what it was about.
-	done, ok := got.seen[1].(xynolog.JobCompleted[api.MarkJobCompleteCommand])
+	done, ok := got.seen[1].(api.JobEventComplete[api.MarkJobCompleteCommand])
 	if !ok || done.Data.JobId.String() != "job-1" || done.Data.ResourceId.String() != "res-1" || done.Data.JobType != api.MarkJobCompleteCommandJobTypeMark || done.Data.Result != nil {
 		t.Fatalf("the completion learned from the status is %+v", got.seen[1])
 	}
@@ -504,7 +504,7 @@ func TestAStatusCarriesTheResultItsJobWasStoredWithAndAnEmptyOneIsNone(t *testin
 			if !slices.Equal(got.kinds, []string{"created job-1", "complete"}) {
 				t.Fatalf("the follower gave %v", got.kinds)
 			}
-			done := got.seen[1].(xynolog.JobCompleted[api.MarkJobCompleteCommand])
+			done := got.seen[1].(api.JobEventComplete[api.MarkJobCompleteCommand])
 			if (done.Data.Result != nil) != c.reads {
 				t.Fatalf("the completion's result is %v, want one: %v", done.Data.Result, c.reads)
 			}
@@ -564,15 +564,15 @@ func TestAStatusWhoseCompletionIsNotTheVerbsEndsTheFollowerAndIsNoFailureOfTheJo
 			t.Parallel()
 			client, fake := jobWorld(t, true, jobTiming(50*time.Millisecond, 50*time.Millisecond))
 			fake.QueueReply(jobStatus, statusOf(t, "complete", c.said))
-			var events iter.Seq2[xynolog.JobEvent, error]
+			var kinds []string
 			if c.delegated == api.JobTypeMark {
-				events = highlighting(t, client).Events(context.Background())
+				kinds = followedWithin(t, following(highlighting(t, client).Events(context.Background())), 2*time.Second).kinds
 			} else {
-				events = generation(t, client, 0, nil).Events(context.Background())
+				kinds = followedWithin(t, following(generation(t, client, 0, nil).Events(context.Background())), 2*time.Second).kinds
 			}
 			// What the knowledge base answered is not the protocol's: no completion is made of it, and the job is not said to have failed.
-			if got := followedWithin(t, following(events), 2*time.Second); !slices.Equal(got.kinds, []string{"created job-1", "error error"}) {
-				t.Fatalf("the follower gave %v", got.kinds)
+			if !slices.Equal(kinds, []string{"created job-1", "error error"}) {
+				t.Fatalf("the follower gave %v", kinds)
 			}
 		})
 	}
@@ -667,7 +667,7 @@ func TestAFailureTheQueueWillRetryIsReportedAndFollowedPast(t *testing.T) {
 	if !slices.Equal(got.kinds, []string{"created job-1", "failed", "progress 60", "complete"}) {
 		t.Fatalf("the follower gave %v", got.kinds)
 	}
-	if setback, ok := got.seen[1].(xynolog.JobAttemptFailed); !ok || setback.Data.Error != "a blip" {
+	if setback, ok := got.seen[1].(api.JobEventFailed[api.MarkJobCompleteCommand]); !ok || setback.Data.Error != "a blip" {
 		t.Fatalf("the setback is %+v", got.seen[1])
 	}
 }
@@ -795,7 +795,7 @@ func TestAFrameThatIsNotItsChannelsIsReportedAsRefusedAndFollowedPast(t *testing
 	if want := []string{"created job-1", "refused job:complete payload.resourceId lacks", "refused job:complete payload.result.found lacks", "complete"}; !slices.Equal(got.kinds, want) {
 		t.Fatalf("the follower gave %v, want %v", got.kinds, want)
 	}
-	done := got.seen[3].(xynolog.JobCompleted[api.MarkJobCompleteCommand])
+	done := got.seen[3].(api.JobEventComplete[api.MarkJobCompleteCommand])
 	var counts api.MarkJobDone
 	if err := done.Data.Result.As(&counts); err != nil || counts.Found != 1 {
 		t.Fatalf("the completion followed is %+v (%v)", counts, err)

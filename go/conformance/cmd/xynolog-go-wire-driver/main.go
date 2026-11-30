@@ -462,8 +462,8 @@ func (w *wire) get(ctx context.Context, args protocol.Arguments, asStream bool) 
 		if err != nil {
 			return nil, err
 		}
-		defer stream.Bytes.Close()
-		if bytes, err = io.ReadAll(stream.Bytes); err != nil {
+		defer stream.Stream.Close()
+		if bytes, err = io.ReadAll(stream.Stream); err != nil {
 			return nil, err
 		}
 		contentType = stream.ContentType

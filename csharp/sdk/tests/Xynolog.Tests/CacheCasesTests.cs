@@ -190,7 +190,7 @@ public sealed class CacheCasesTests
             var held = new List<(JsonElement, JsonElement)>();
             foreach (var (id, query) in cache.Snapshot())
                 if (query.CurrentValue is { } ready)
-                    held.Add((JsonSerializer.SerializeToElement(key.Write(id)), JsonSerializer.SerializeToElement(ready.Value)));
+                    held.Add((JsonSerializer.SerializeToElement(key.Write(id)), JsonSerializer.SerializeToElement(ready.Value.Value)));
             return held.ToArray();
         }
 

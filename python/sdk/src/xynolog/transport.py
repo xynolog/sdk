@@ -15,10 +15,10 @@ is told to its failures.
 """
 
 import asyncio
-from collections.abc import AsyncGenerator, AsyncIterator, Callable, Collection, Generator, Mapping
+from collections.abc import AsyncIterator, Callable, Collection, Generator, Mapping
 from dataclasses import dataclass, replace
 from types import TracebackType
-from typing import Final, Protocol, Self, final
+from typing import Protocol, Self, final
 
 from pydantic import JsonValue
 
@@ -38,6 +38,7 @@ from xynolog.types import (
     ProtectedResourceMetadata,
     PutBinaryRequest,
     ResourceRepresentation,
+    ResourceRepresentationStream,
     StatusResponse,
     TraceCarrier,
     UploadProgress,
@@ -49,7 +50,6 @@ from xynolog.watched import Watched
 __all__ = [
     "CONNECTION_STATE_MAY_BECOME",
     "ConnectionState",
-    "ContentStream",
     "ContentTransport",
     "Frame",
     "FrameHub",
@@ -405,32 +405,6 @@ class Upload:
         return progress
 
 
-@final
-class ContentStream:
-    """A resource's bytes as they arrive, with their media type.
-
-    Held with `async with`, which ends the read on the way out, whether or
-    not every byte was taken.
-    """
-
-    def __init__(self, content_type: str, pieces: AsyncGenerator[bytes]) -> None:
-        self.content_type: Final = content_type
-        self._pieces = pieces
-
-    def __aiter__(self) -> AsyncIterator[bytes]:
-        return self._pieces
-
-    async def aclose(self) -> None:
-        """End the read: nothing more is taken from the gateway."""
-        await self._pieces.aclose()
-
-    async def __aenter__(self) -> Self:
-        return self
-
-    async def __aexit__(self, kind: type[BaseException] | None, error: BaseException | None, trace: TracebackType | None) -> None:
-        await self.aclose()
-
-
 class ContentTransport(Protocol):
     """Bytes, which never ride the bus, a resource's description as linked data, its annotations, and its anchored text."""
 
@@ -442,8 +416,8 @@ class ContentTransport(Protocol):
         """A resource's bytes, unchanged, with their media type."""
         ...
 
-    async def get_binary_stream(self, resource_id: ResourceId) -> ContentStream:
-        """The same, as a stream."""
+    async def get_binary_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
+        """The same, as a stream, read once: its holder closes it, as `async with aclosing(rep.stream)` does."""
         ...
 
     async def get_resource_graph(self, resource_id: ResourceId) -> GetResourceResponse:

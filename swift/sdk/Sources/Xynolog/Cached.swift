@@ -1,17 +1,11 @@
 import Foundation
 
-public enum CacheState<Value: Sendable>: Sendable {
-  case pending
-  case ready(Value)
-  case failed(any Error)
-}
-
 extension CacheState {
-  func map<Seen: Sendable>(_ see: (Value) -> Seen) -> CacheState<Seen> {
+  func map<Seen: Sendable>(_ see: (V) -> Seen) -> CacheState<Seen> {
     switch self {
     case .pending: .pending
-    case .ready(let value): .ready(see(value))
-    case .failed(let error): .failed(error)
+    case .ready(let value): .ready(value: see(value))
+    case .failed(let error): .failed(error: error)
     }
   }
 }
@@ -149,7 +143,7 @@ private actor CacheEntry<Value: Sendable> {
     self.owed = owed
     self.invalidationWindowMs = invalidationWindowMs
     if let value = kept?.load() {
-      state = .ready(value)
+      state = .ready(value: value)
       rehydrated = true
     }
   }
@@ -164,7 +158,7 @@ private actor CacheEntry<Value: Sendable> {
     switch state {
     case .pending:
       guard current == nil, validation == nil, let value = kept?.load() else { return }
-      state = .ready(value)
+      state = .ready(value: value)
       rehydrated = true
       for listener in listeners.values { listener.yield(state) }
     case .ready(let value): if !rehydrated { absorb(value) }
@@ -256,7 +250,7 @@ private actor CacheEntry<Value: Sendable> {
       guard !lifetime.ended else { throw CancellationError() }
       guard let held = current, held.id == id else { return value }
       let patched = held.patches.reduce(value) { value, patch in patch(value) }
-      publish(.ready(patched))
+      publish(.ready(value: patched))
       return patched
     } catch {
       failure = error
@@ -319,7 +313,7 @@ private actor CacheEntry<Value: Sendable> {
     if !waited.revalidated {
       validate(revalidated: true)
     } else if case .pending = state {
-      publish(.failed(failure))
+      publish(.failed(error: failure))
     }
   }
 
@@ -337,7 +331,7 @@ private actor CacheEntry<Value: Sendable> {
 
   func writeIfKnown(_ value: Value) {
     guard isKnown else { return }
-    replace(.ready(value))
+    replace(.ready(value: value))
   }
 
   /// Part of the value is known (B13b): `change` is applied now to the value held, and kept with
@@ -347,12 +341,12 @@ private actor CacheEntry<Value: Sendable> {
   func patch(_ change: @escaping @Sendable (Value) -> Value) {
     guard isKnown else { return }
     current?.patches.append(change)
-    if case .ready(let value) = state { publish(.ready(change(value))) }
+    if case .ready(let value) = state { publish(.ready(value: change(value))) }
   }
 
   func removeIfKnown(_ error: BusRequestError) {
     guard isKnown else { return }
-    replace(.failed(error))
+    replace(.failed(error: error))
   }
 
   /// A value written, or one gone (B13a), which is then kept no longer.

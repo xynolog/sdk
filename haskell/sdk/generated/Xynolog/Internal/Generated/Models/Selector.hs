@@ -10,6 +10,7 @@ import Xynolog.Internal.Generated.Models.FragmentSelector
 import Xynolog.Internal.Generated.Models.SvgSelector
 import Xynolog.Internal.Generated.Models.TextPositionSelector
 import Xynolog.Internal.Generated.Models.TextQuoteSelector
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Selector = SelectorTextPositionSelector TextPositionSelector | SelectorTextQuoteSelector TextQuoteSelector | SelectorSvgSelector SvgSelector | SelectorFragmentSelector FragmentSelector deriving (Eq, Show)
 
@@ -20,3 +21,5 @@ instance ToJSON Selector where
   toJSON (SelectorTextQuoteSelector value) = toJSON value
   toJSON (SelectorSvgSelector value) = toJSON value
   toJSON (SelectorFragmentSelector value) = toJSON value
+
+instance Held Selector where heldAs _ = Component "Selector"

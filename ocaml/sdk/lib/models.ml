@@ -9,6 +9,7 @@ type decode_error = Schema_codec.error =
   | Invalid_payload of Fault.t
 
 let decode name = Schema_codec.decode (Schema_shape.reference name)
+let read name = Schema_codec.read (Schema_shape.reference name)
 let encode value = Yojson.Raw.to_string value
 let json value = value
 let about_params = "AboutParams"
@@ -263,6 +264,7 @@ let job_create_command = "JobCreateCommand"
 let job_created_result = "JobCreatedResult"
 let job_created_result_response = "JobCreatedResultResponse"
 let job_declined = "JobDeclined"
+let job_event = "JobEvent"
 let job_event_kind = "JobEventKind"
 let job_fail_command = "JobFailCommand"
 let job_failed = "JobFailed"

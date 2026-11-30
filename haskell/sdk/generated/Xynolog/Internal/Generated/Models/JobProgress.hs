@@ -11,6 +11,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.JobProgressMessage
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobProgress = JobProgress
   { jobProgressPercentage :: Scientific,
@@ -30,6 +31,8 @@ data JobProgress = JobProgress
 instance FromJSON JobProgress where parseJSON = checked "JobProgress" $ withObject "JobProgress" (\fields -> JobProgress <$> (fields .: "percentage") <*> optional fields "message" <*> optional fields "annotationId" <*> optional fields "current" <*> optional fields "processed" <*> optional fields "total" <*> optional fields "entitiesFound" <*> optional fields "entitiesExpected" <*> optional fields "entitiesEmitted" <*> optional fields "completedItems" <*> optional fields "requestParams")
 
 instance ToJSON JobProgress where toJSON value = Object (KM.fromList (concat [[("percentage", toJSON (jobProgressPercentage value))], optionalPair "message" (jobProgressMessage value), optionalPair "annotationId" (jobProgressAnnotationId value), optionalPair "current" (jobProgressCurrent value), optionalPair "processed" (jobProgressProcessed value), optionalPair "total" (jobProgressTotal value), optionalPair "entitiesFound" (jobProgressEntitiesFound value), optionalPair "entitiesExpected" (jobProgressEntitiesExpected value), optionalPair "entitiesEmitted" (jobProgressEntitiesEmitted value), optionalPair "completedItems" (jobProgressCompletedItems value), optionalPair "requestParams" (jobProgressRequestParams value)]))
+
+instance Held JobProgress where heldAs _ = Component "JobProgress"
 
 data JobProgressCompletedItemsItem = JobProgressCompletedItemsItem
   { jobProgressCompletedItemsItemValue :: Text,

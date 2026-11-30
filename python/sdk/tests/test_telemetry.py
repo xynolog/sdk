@@ -8,6 +8,7 @@ travels by the propagator the process is configured with, or not at all.
 """
 
 import re
+from contextlib import aclosing
 
 import pytest
 from aio import run, soon
@@ -82,8 +83,9 @@ async def traffic() -> tuple[Frame, str | None]:
         await transport.emit("beckon:sparkle", {"annotationId": "a-3"}, scope=RESOURCE)
         await transport.content.put_binary(PutBinaryRequest(name="n", file=b"12345", format="image/png", storage_uri="file://n"))
         await transport.content.get_binary(RESOURCE)
-        async with await transport.content.get_binary_stream(RESOURCE) as stream:
-            _ = [piece async for piece in stream]
+        streamed = await transport.content.get_binary_stream(RESOURCE)
+        async with aclosing(streamed.stream) as pieces:
+            _ = [piece async for piece in pieces]
         await transport.content.get_resource_graph(RESOURCE)
         await transport.content.get_annotations(RESOURCE)
         await transport.content.get_anchored_text(RESOURCE)

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MediaTokenRequest = MediaTokenRequest
   { mediaTokenRequestResourceId :: ResourceId
@@ -17,3 +18,5 @@ data MediaTokenRequest = MediaTokenRequest
 instance FromJSON MediaTokenRequest where parseJSON = checked "MediaTokenRequest" $ withObject "MediaTokenRequest" (\fields -> MediaTokenRequest <$> (fields .: "resourceId"))
 
 instance ToJSON MediaTokenRequest where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (mediaTokenRequestResourceId value))]]))
+
+instance Held MediaTokenRequest where heldAs _ = Component "MediaTokenRequest"

@@ -31,7 +31,8 @@ import type {
 } from '@xynolog/core';
 import type { ConnectionState } from '@xynolog/core';
 import { BrowseNamespace } from '../browse';
-import { isReady, readyValue, type CacheState } from '../../cache';
+import { isReady, readyValue } from '../../cache';
+import type { CacheState } from '@xynolog/core';
 import { coupledLastEventId } from '../../cache-persister';
 import { XynologClient } from '../../client';
 import { InMemorySessionStorage } from '../../session/session-storage';
@@ -369,7 +370,7 @@ function createHarness(opts: HarnessOptions = {}) {
 }
 
 function firstDefined<T>(
-  obs: import('rxjs').Observable<import('../../cache').CacheState<T>>,
+  obs: import('rxjs').Observable<import('@xynolog/core').CacheState<T>>,
 ): Promise<T> {
   return firstValueFrom(
     obs.pipe(

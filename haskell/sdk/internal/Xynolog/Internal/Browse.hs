@@ -38,11 +38,9 @@ import Control.Concurrent.STM
 import Control.Exception (SomeAsyncException, SomeException, catch, fromException, throwIO)
 import Control.Monad (void)
 import Data.Aeson (FromJSON (..), ToJSON (..))
-import Data.ByteString (ByteString)
 import Data.List (find)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
-import Streaming (Of, Stream)
 import Xynolog.Annotations qualified as Annotations
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels
@@ -188,7 +186,7 @@ resourceAnchoredText namespace identity = Content.getAnchoredText (content names
 resourceRepresentation :: BrowseNamespace -> ResourceId -> IO ResourceRepresentation
 resourceRepresentation namespace identity = Content.getBinary (content namespace) Nothing identity
 
-resourceRepresentationStream :: BrowseNamespace -> ResourceId -> (Text -> Stream (Of ByteString) IO () -> IO result) -> IO result
+resourceRepresentationStream :: BrowseNamespace -> ResourceId -> (ResourceRepresentationStream -> IO result) -> IO result
 resourceRepresentationStream namespace identity consume = Content.getBinaryStream (content namespace) Nothing identity consume
 
 resourceEvents :: BrowseNamespace -> ResourceId -> IO [AttributedEvent]

@@ -204,7 +204,7 @@ func (u *MarkStateUnit) create(submission api.MarkSubmitEvent) {
 
 // jobHeard is what a delegated job said, or how it ended.
 type jobHeard struct {
-	event xynolog.JobEvent
+	event api.JobEvent[api.MarkJobCompleteCommand]
 	err   error
 }
 
@@ -255,7 +255,7 @@ func (u *MarkStateUnit) follow(run *xynolog.Delegation[api.MarkJobCompleteComman
 				return
 			}
 			// A frame refused names no job: it is no word of this one, and the silence goes on being counted.
-			if _, refused := said.event.(xynolog.JobRefused); !refused {
+			if _, refused := said.event.(api.JobEventRefused[api.MarkJobCompleteCommand]); !refused {
 				silence.Reset(timing.DelegateSilence)
 				listening = true
 			}
@@ -265,10 +265,10 @@ func (u *MarkStateUnit) follow(run *xynolog.Delegation[api.MarkJobCompleteComman
 				return
 			}
 			switch event := said.event.(type) {
-			case xynolog.JobCreated:
+			case api.JobEventCreated[api.MarkJobCompleteCommand]:
 				u.jobID.Set(event.Data.JobId)
 				created = event.Data.JobId
-			case xynolog.JobProgressed:
+			case api.JobEventProgress[api.MarkJobCompleteCommand]:
 				progress := event.Data
 				u.progress.Set(&progress)
 			}

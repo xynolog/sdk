@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.CacheStatus (CacheStatus (..), cacheSta
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data CacheStatus = CacheStatusPending | CacheStatusReady | CacheStatusFailed deriving (Eq, Show)
 
@@ -21,3 +22,5 @@ cacheStatusText :: CacheStatus -> Text
 cacheStatusText CacheStatusPending = "pending"
 cacheStatusText CacheStatusReady = "ready"
 cacheStatusText CacheStatusFailed = "failed"
+
+instance Held CacheStatus where heldAs _ = Component "CacheStatus"

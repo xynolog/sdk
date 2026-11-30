@@ -105,7 +105,12 @@ type param = {
 }
 
 type generic = { name : string; conforms : type_ }
-type case_value = Bare | Raw of expr | Associated of type_ list
+
+(* A case's associated values, each by its label where it has one. *)
+type case_value =
+  | Bare
+  | Raw of expr
+  | Associated of (string option * type_) list
 
 type decl = { doc : string list; modifiers : string list; body : decl_body }
 
@@ -119,6 +124,7 @@ and decl_body =
     }
   | Enum of {
       name : string;
+      generics : generic list;
       inherits : type_ list;
       layout : layout;
       members : decl list;
@@ -1354,9 +1360,9 @@ let rec decl b { doc; modifiers = mods; body } =
   | Struct { name = n; generics; inherits; layout; members } ->
       type_decl b ~doc ~mods ~keyword:"struct" ~name:n ~generics ~inherits
         ~layout members
-  | Enum { name = n; inherits; layout; members } ->
-      type_decl b ~doc ~mods ~keyword:"enum" ~name:n ~generics:[] ~inherits
-        ~layout members
+  | Enum { name = n; generics; inherits; layout; members } ->
+      type_decl b ~doc ~mods ~keyword:"enum" ~name:n ~generics ~inherits ~layout
+        members
   | Extension { name = n; inherits; where_; layout; members } ->
       type_decl b ~doc ~mods ~keyword:"extension" ~name:n ~generics:[] ~where_
         ~inherits ~layout members
@@ -1428,9 +1434,19 @@ let rec decl b { doc; modifiers = mods; body } =
             let ol = visit b in
             let ts =
               entries b
-                (fun t ->
+                (fun (l, t) ->
+                  let op = visit b in
+                  let first =
+                    Option.map
+                      (fun l ->
+                        let label_tok = tok b (name l) in
+                        after b op (tok b ":") [ continue_ ];
+                        label_tok)
+                      l
+                  in
                   let n = type_ b t in
-                  (n, n.last))
+                  ( span (Option.value first ~default:n.first) n.last Other,
+                    n.last ))
                 types
             in
             let close = tok b ")" in

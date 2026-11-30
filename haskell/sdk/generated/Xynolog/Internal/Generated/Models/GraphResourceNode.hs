@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GraphResourceNode = GraphResourceNode
   { graphResourceNodeId :: ResourceId,
@@ -22,6 +23,8 @@ data GraphResourceNode = GraphResourceNode
 instance FromJSON GraphResourceNode where parseJSON = checked "GraphResourceNode" $ withObject "GraphResourceNode" (\fields -> GraphResourceNode <$> (fields .: "id") <*> (fields .: "type") <*> (fields .: "label") <*> optional fields "entityTypes" <*> optional fields "metadata")
 
 instance ToJSON GraphResourceNode where toJSON value = Object (KM.fromList (concat [[("id", toJSON (graphResourceNodeId value))], [("type", toJSON (graphResourceNodeType value))], [("label", toJSON (graphResourceNodeLabel value))], optionalPair "entityTypes" (graphResourceNodeEntityTypes value), optionalPair "metadata" (graphResourceNodeMetadata value)]))
+
+instance Held GraphResourceNode where heldAs _ = Component "GraphResourceNode"
 
 data GraphResourceNodeType = GraphResourceNodeTypeResource deriving (Eq, Show)
 

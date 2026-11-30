@@ -10,6 +10,7 @@ import Control.Exception (bracket)
 import Control.Monad (forM_, unless)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, parseJSON, toJSON)
+import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Lazy qualified as Lazy
 import Data.List (find)
 import Data.Map.Strict qualified as Map
@@ -17,7 +18,7 @@ import Data.Scientific (Scientific)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
-import Data.Text.Encoding (encodeUtf8)
+import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Streaming.Prelude qualified as Stream
 import Xynolog.Browse qualified as Browse
 import Xynolog.Bus qualified as Bus
@@ -74,10 +75,29 @@ persistenceCases fixtures = do
     Storage.set storage "case" bad
     reader <- make config
     require "a corrupt or wrong-version document, or an ill-typed entry, reached a cache" . null =<< Cache.load reader
+  walkedCases fixtures storage
   savedCases
   coupledCases
   clientCases fixtures
   putStrLn "PASS versioned cache documents, UTF-8 byte eviction, stable write stamps and quiescent bookmark coupling"
+
+-- | Each stored value is held to the Required table as its type's shape
+-- states it before it is decoded.
+walkedCases :: Map.Map Text Value -> Storage.SessionStorage -> IO ()
+walkedCases fixtures storage = do
+  fields <- case Map.lookup "ResourceDescriptor" fixtures of
+    Just (Object fields) -> pure fields
+    _ -> ioError (userError "Missing persistence fixture")
+  let config = Stored.StoragePersister storage "held" (pure 0) (pure ())
+      store entries = Storage.set storage "held" (decodeUtf8 (Lazy.toStrict (encode (CacheDocument entries))))
+      descriptor identity = KM.insert "@id" (String identity) fields
+  -- A descriptor's description is a text when it is there; null is none.
+  store [(String "res-1", Object (descriptor "res-1"), 1), (String "res-2", Object (KM.insert "description" Null (descriptor "res-2")), 2)]
+  described <- Stored.newStoragePersister config (\key _ -> parseJSON key) :: IO (Cache.CachePersister ResourceId ResourceDescriptor)
+  require "a stored descriptor with a null description reached a cache, or the one beside it did not" . (== ["res-1"]) . map (resourceIdValue . fst) =<< Cache.load described
+  store [(String "a", toJSON ["x", "y" :: Text], 1), (String "b", toJSON [String "x", Number 7], 2)]
+  listed <- Stored.newStoragePersister config (\key _ -> parseJSON key) :: IO (Cache.CachePersister Text [Text])
+  require "a stored list with an item of the wrong kind reached a cache, or the one beside it did not" . (== [("a", ["x", "y"])]) =<< Cache.load listed
 
 -- | A save's follow-up runs once the cache has recorded the save, so a place
 -- written in it is gated by the cache it follows as by every other.

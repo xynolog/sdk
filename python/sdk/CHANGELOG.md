@@ -79,6 +79,36 @@ the coming release's, and gathers its changes as they land.
   It sends no `job:start`, hands the job to no one, and claims again
   (Protocol's WORKER-CONTRACT R3). A `yield` job's `annotation_id` is read
   from its `GenerationJobParams`, not from a `context` member by name.
+- **Breaking:** `CacheState` is generated from Protocol's
+  `client/types/CacheState.json` as `xynolog.types.CacheState`, where
+  `xynolog.cache` declared it with `Pending`, `Ready` and `Failed`: its
+  states are `CacheStatePending`, `CacheStateReady` and `CacheStateFailed`,
+  frozen dataclasses built by keyword that state their `status`, as
+  `CacheStateReady(status="ready", value=v)`. A `match` reads them as it
+  did, as `case CacheStateReady(value=v)`. `CacheStateFailed`'s `error` is
+  an `Exception`, whatever the fetch raised, as it was. None reads or writes
+  JSON.
+- **Breaking:** `JobEvent` is generated from Protocol's
+  `client/types/JobEvent.json` as `xynolog.types.JobEvent`, where
+  `xynolog.namespaces.follow` declared it: its events are
+  `JobEventCreated`, `JobEventProgress`, `JobEventFailed`,
+  `JobEventRefused`, whose `data` is a `JobEventRefusedData` where it was a
+  `RefusedFrame`, and `JobEventComplete[C]`, where they were `JobCreated`,
+  `JobProgressed`, `JobAttemptFailed`, `JobRefused` and `JobCompleted[C]`.
+  Each is a frozen `WireModel` that states its `kind`, and `JobEvent` reads
+  and writes the same JSON as in every SDK. `xynolog.namespaces.follow`
+  exports `Delegation` and `follow` alone.
+- **Breaking:** `get_binary_stream` and `browse.resource_representation_stream`
+  return `xynolog.types.ResourceRepresentationStream`, generated from
+  Protocol's `client/types/ResourceRepresentationStream.json` as every SDK's
+  content method returns it, where they returned `xynolog.transport`'s
+  `ContentStream`, which is gone. Its `stream` is a `ByteStream`, an
+  `AsyncGenerator[bytes]`, read once, and its `content_type` the media type.
+  The record is no context manager: its holder closes the stream, as
+  `streamed = await transport.content.get_binary_stream(r)` and then
+  `async with aclosing(streamed.stream) as pieces:` do, where
+  `async with await transport.content.get_binary_stream(r) as stream:` did.
+- The two client types' census is gone.
 - `SearchState` is generated from Protocol's `client/types/SearchState.json`
   as `xynolog.types.SearchState`, which `xynolog.state` exports;
   `xynolog.state.search` no longer does. Its `results` is a list, as the

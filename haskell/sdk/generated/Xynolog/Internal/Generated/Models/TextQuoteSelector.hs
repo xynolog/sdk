@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data TextQuoteSelector = TextQuoteSelector
   { textQuoteSelectorType :: TextQuoteSelectorType,
@@ -20,6 +21,8 @@ data TextQuoteSelector = TextQuoteSelector
 instance FromJSON TextQuoteSelector where parseJSON = checked "TextQuoteSelector" $ withObject "TextQuoteSelector" (\fields -> TextQuoteSelector <$> (fields .: "type") <*> (fields .: "exact") <*> optional fields "prefix" <*> optional fields "suffix")
 
 instance ToJSON TextQuoteSelector where toJSON value = Object (KM.fromList (concat [[("type", toJSON (textQuoteSelectorType value))], [("exact", toJSON (textQuoteSelectorExact value))], optionalPair "prefix" (textQuoteSelectorPrefix value), optionalPair "suffix" (textQuoteSelectorSuffix value)]))
+
+instance Held TextQuoteSelector where heldAs _ = Component "TextQuoteSelector"
 
 data TextQuoteSelectorType = TextQuoteSelectorTypeTextQuoteSelector deriving (Eq, Show)
 

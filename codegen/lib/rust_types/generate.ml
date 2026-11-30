@@ -8,13 +8,19 @@
 
    Every type written for a schema of the generation, and not an alias,
    names that schema ([Schema::NAME]), so code that needs a type's schema
-   takes it from the type, and a type with none does not compile there.
+   takes it from the type, and a type with none does not compile there. A
+   type with no wire form ([Typing.has_wire_form]) names none, and serde
+   neither reads nor writes it. The SDK's own error is an
+   [Arc<dyn Error + Send + Sync>], as each observer of a failure shares it,
+   and a read-once stream is a [BoxStream] of [Bytes].
 
    A union is written untagged, and decoded by what each member admits as
    [Typing] states it (its [MEMBERS], which types.rs's [union!] reads): a
    value is the one member that admits it, or, none admitting it, the one its
    kind and the values it states name, refused for what is wrong with it as
-   that member. A union whose members only a pattern tells apart is refused,
+   that member. A generic union is the exception: an enum serde reads by the
+   property it is told apart by ([tagged]). A union whose members only a
+   pattern tells apart is refused,
    since nothing reads a pattern there. A member's one value of a property
    its union is told apart by is its own to state: [new] sets it and takes
    the rest. A union told apart so that
@@ -235,6 +241,8 @@ type state = {
   written : (string, R.item list) Hashtbl.t;
       (** Every type written, by name, so a schema reached twice is written
           once. *)
+  held : string list;
+      (** The schemas the Required table holds a value to, by their names. *)
 }
 
 (* A value a schema states, as types.rs's [Literal] holds it. *)
@@ -279,6 +287,24 @@ let signature (s : T.signature) =
 
 let shape what = refuse "%s: a schema shape the generator does not know" what
 
+(* The SDK's own error, as every observer of a failure shares it. *)
+let sdk_error =
+  R.named
+    ~args:[ R.Dyn [ R.named "std::error::Error"; ty "Send"; ty "Sync" ] ]
+    "std::sync::Arc"
+
+(* Bytes read once, in order, as they arrive: each piece, or the transport's
+   failure. *)
+let stream =
+  R.named
+    ~args:
+      [
+        R.Lifetime "'static";
+        generic "Result"
+          [ R.named "bytes::Bytes"; R.named "crate::errors::TransportError" ];
+      ]
+    "futures_core::stream::BoxStream"
+
 (* [name] of [parameters], each passed as itself. *)
 let of_parameters name (parameters : T.parameter list) =
   generic name (List.map (fun (p : T.parameter) -> ty p.name) parameters)
@@ -300,8 +326,9 @@ and declare_named st name =
   if not (Hashtbl.mem st.written name) then (
     let d = st.typing.find name in
     Hashtbl.replace st.written name [];
+    let wire = T.has_wire_form st.typing (T.Named name) in
     let items =
-      declaration st name ~parameters:d.parameters d.form
+      declaration st name ~parameters:d.parameters ~wire d.form
         (describe d.node_description)
     in
     let alias =
@@ -310,7 +337,7 @@ and declare_named st name =
         items
     in
     let items =
-      if alias then items
+      if alias || not wire then items
       else
         let calls_before =
           match List.rev items with
@@ -320,24 +347,58 @@ and declare_named st name =
         calls_before
         @
         match d.parameters with
-        | [] -> [ R.Macro_item ("schema", [ R.p name ]) ]
+        | [] ->
+            R.Macro_item ("schema", [ R.p name ])
+            ::
+            (if List.mem name st.held then
+               [ R.Macro_item ("held", [ R.p name ]) ]
+             else [])
         | parameters ->
-            [
-              impl ~generics:(type_params parameters)
-                ~trait_:(R.named "crate::types::Schema")
-                (of_parameters name parameters)
-                [
-                  R.I_const
-                    {
-                      doc = [];
-                      vis = Private;
-                      name = "NAME";
-                      ty = R.static_str;
-                      value = Some (R.Str name);
-                    };
-                ];
-              R.Blank;
-            ]
+            impl ~generics:(type_params parameters)
+              ~trait_:(R.named "crate::types::Schema")
+              (of_parameters name parameters)
+              [
+                R.I_const
+                  {
+                    doc = [];
+                    vis = Private;
+                    name = "NAME";
+                    ty = R.static_str;
+                    value = Some (R.Str name);
+                  };
+              ]
+            :: R.Blank
+            ::
+            (if List.mem name st.held then
+               [
+                 impl ~generics:(type_params parameters)
+                   ~trait_:(R.named "crate::required::Held")
+                   (of_parameters name parameters)
+                   [
+                     R.I_fn
+                       (R.fn_ "fault_in"
+                          ~params:
+                            [
+                              R.Param
+                                ( "value",
+                                  R.Mut_ref (R.named "serde_json::Value") );
+                            ]
+                          ~ret:(generic "Option" [ ty "Fault" ])
+                          [
+                            R.Tail
+                              (R.Call
+                                 ( path [ "crate"; "required"; "fault_of" ],
+                                   [
+                                     R.Call
+                                       ( path [ "crate"; "required"; "schema" ],
+                                         [ R.Str name ] );
+                                     R.p "value";
+                                   ] ));
+                          ]);
+                   ];
+                 R.Blank;
+               ]
+             else [])
     in
     Hashtbl.replace st.written name items)
 
@@ -345,7 +406,9 @@ and declare_named st name =
    it. *)
 and declared st (i : T.inline) =
   Hashtbl.replace st.written i.name
-    (declaration st i.name ~parameters:i.parameters i.form
+    (declaration st i.name ~parameters:i.parameters
+       ~wire:(T.has_wire_form st.typing (T.Inline i))
+       i.form
        (describe i.node_description));
   of_parameters i.name i.parameters
 
@@ -384,10 +447,8 @@ and type_of st what (ty_ : T.ty) =
   match ty_ with
   | T.Named name -> named st name
   | T.Parameter p -> ty p.name
-  | T.Sdk_error | T.Stream ->
-      refuse "%s holds %s" what
-        "a type parameter, the SDK's own error or a read-once stream, which \
-         this writer does not write"
+  | T.Sdk_error -> sdk_error
+  | T.Stream -> stream
   | T.Any -> R.named "serde_json::Value"
   | T.Nullable inner -> type_of st what inner
   | T.Inline i -> in_place st what i
@@ -417,10 +478,12 @@ and in_place st what (i : T.inline) =
   | (T.Enum { base = None; _ } | T.Alias _ | T.Identifier _ | T.Json), None ->
       shape what
 
-and declaration st name ~parameters (form : T.form) doc =
+and declaration st name ~parameters ~wire (form : T.form) doc =
   let alias ty = [ R.Type_alias { doc; vis = Pub; name; ty } ] in
   match form with
-  | T.Record { members; rest } -> structure st name ~parameters members rest doc
+  | T.Record { members; rest } ->
+      structure st name ~parameters ~wire members rest doc
+  | T.Union u when parameters <> [] -> tagged st name ~parameters ~wire u doc
   | _ when parameters <> [] ->
       refuse "%s: a generic schema other than a struct of members" name
   | T.Union u -> union_declaration st name u doc
@@ -447,9 +510,10 @@ and declaration st name ~parameters (form : T.form) doc =
          generated"
         name
   | T.Identifier { pattern } -> identifier name pattern doc
-  | T.Alias ((T.Scalar _ | T.List _) as held) -> alias (type_of st name held)
+  | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as held) ->
+      alias (type_of st name held)
   | T.Map { key; value } -> alias (map_of st name key value)
-  | T.Empty { rest; _ } -> structure st name ~parameters:[] [] rest doc
+  | T.Empty { rest; _ } -> structure st name ~parameters:[] ~wire [] rest doc
   | T.Alias _ | T.Json -> shape name
 
 (* A map, each of its keys a [key] (text, where it says none), of what
@@ -528,6 +592,7 @@ and enumeration name values docs doc =
             ];
           vis = Pub;
           name;
+          generics = [];
           variants =
             List.mapi
               (fun i (value, variant) ->
@@ -753,8 +818,10 @@ and identifier name pattern doc =
       eq (R.Ref (None, ty "str")) (R.Deref (R.p "other"));
     ]
 
-and structure st name ~parameters:generic_parameters (members : T.member list)
-    (rest : T.rest) doc =
+(* A struct of [members]: read and written by serde where it has a wire form
+   ([wire]), and of what each of them has ([unwritten]) where it has none. *)
+and structure st name ~parameters:generic_parameters ~wire
+    (members : T.member list) (rest : T.rest) doc =
   let self = of_parameters name generic_parameters in
   let generics = type_params generic_parameters in
   let fields = List.map (fun (m : T.member) -> R.snake m.wire) members in
@@ -789,7 +856,7 @@ and structure st name ~parameters:generic_parameters (members : T.member list)
         let rust_type = type_of st (name ^ "." ^ property) m.ty in
         let field = R.snake property in
         let renamed =
-          if field <> property then
+          if wire && field <> property then
             [ serde [ R.Name_value ("rename", R.Str property) ] ]
           else []
         in
@@ -833,9 +900,13 @@ and structure st name ~parameters:generic_parameters (members : T.member list)
         | _ ->
             incr optional;
             add_set (field, R.p "None");
-            make [ serde [ R.Word [ "default" ]; skip ] ] (option rust_type))
+            make
+              (if wire then [ serde [ R.Word [ "default" ]; skip ] ] else [])
+              (option rust_type))
       members
   in
+  if open_ && not wire then
+    refuse "%s keeps the members its schema does not name, and is no JSON" name;
   let rest =
     if open_ then
       [
@@ -854,13 +925,16 @@ and structure st name ~parameters:generic_parameters (members : T.member list)
       {
         doc;
         attrs =
-          derive
-            ([ "Debug"; "Clone"; "PartialEq" ]
-            @ (if !parameters = [] && !single_valued = 0 then [ "Default" ]
-               else [])
-            @ [ "serde::Deserialize"; "serde::Serialize" ])
-          ::
-          (if closed then [ serde [ R.Word [ "deny_unknown_fields" ] ] ] else []);
+          (if not wire then unwritten st (T.Named name)
+           else
+             derive
+               ([ "Debug"; "Clone"; "PartialEq" ]
+               @ (if !parameters = [] && !single_valued = 0 then [ "Default" ]
+                  else [])
+               @ [ "serde::Deserialize"; "serde::Serialize" ])
+             ::
+             (if closed then [ serde [ R.Word [ "deny_unknown_fields" ] ] ]
+              else []));
         vis = Pub;
         name;
         generics;
@@ -915,6 +989,141 @@ and structure st name ~parameters:generic_parameters (members : T.member list)
         ]))
   else [ declared; R.Blank ]
 
+(* What a type with no wire form derives: what each value it holds has. A
+   stream is read once, so neither shown nor copied; the SDK's own error is
+   both, shared, and compared by nothing. *)
+and unwritten st (ty_ : T.ty) =
+  let rec streams seen = function
+    | [] -> false
+    | T.Stream :: _ -> true
+    | T.Named n :: rest when not (List.mem n seen) ->
+        streams (n :: seen) (T.leaves (st.typing.find n) @ rest)
+    | T.Inline i :: rest ->
+        streams seen
+          (T.leaves
+             {
+               name = i.name;
+               parameters = i.parameters;
+               description = None;
+               node_description = None;
+               form = i.form;
+               composition = i.composition;
+             }
+          @ rest)
+    | _ :: rest -> streams seen rest
+  in
+  if streams [] [ ty_ ] then [] else [ derive [ "Debug"; "Clone" ] ]
+
+(* A generic union: an enum of a variant per member, each an object written
+   in place that states its one value of the property the union is told
+   apart by, which is the variant's, and the rest of its members as the
+   variant's fields. Where it has a wire form serde reads and writes it by
+   that property; [union!] reads a member by what it admits, which no type
+   parameter states. *)
+and tagged st name ~parameters ~wire (u : T.union) doc =
+  let property, tags =
+    match u.tag with
+    | Some { property; values } ->
+        ( property,
+          List.map
+            (function
+              | [ tag ] -> tag
+              | _ ->
+                  refuse
+                    "%s: a member of a generic union states no one value of \
+                     `%s`"
+                    name property)
+            values )
+    | None -> refuse "%s: a generic union told apart by no property" name
+  in
+  let field (m : T.member) =
+    let rust_type = type_of st (name ^ "." ^ m.wire) m.ty in
+    let field = R.snake m.wire in
+    let renamed =
+      if wire && field <> m.wire then
+        [ serde [ R.Name_value ("rename", R.Str m.wire) ] ]
+      else []
+    in
+    let nullable = match m.ty with T.Nullable _ -> true | _ -> false in
+    let optional = (not m.required) || nullable in
+    R.field ~vis:Private
+      ~doc:(describe m.node_description)
+      ~attrs:
+        (renamed
+        @
+        if wire && not m.required then
+          [
+            serde
+              [
+                R.Word [ "default" ];
+                R.Name_value ("skip_serializing_if", R.Str "Option::is_none");
+              ];
+          ]
+        else [])
+      field
+      (if optional then generic "Option" [ rust_type ] else rust_type)
+  in
+  let variants =
+    List.map2
+      (fun (b : T.branch) tag ->
+        match b.ty with
+        | T.Inline
+            ({ form = T.Record { members; rest }; composition = None; _ } as i)
+          ->
+            if wire && rest <> T.Closed then
+              refuse
+                "%s: its member %s may hold members its schema does not name"
+                name b.variant;
+            let fields =
+              List.filter_map
+                (fun (m : T.member) ->
+                  if m.wire = property then None else Some (field m))
+                members
+            in
+            R.variant
+              ~doc:(describe i.node_description)
+              ~attrs:
+                (if wire then [ serde [ R.Name_value ("rename", R.Str tag) ] ]
+                 else [])
+              ?body:(if fields = [] then None else Some (R.Fields fields))
+              b.variant
+        | _ ->
+            refuse
+              "%s: its member %s is no object written in place, which each \
+               member of a generic union is"
+              name b.variant)
+      u.branches tags
+  in
+  [
+    R.Enum
+      {
+        doc;
+        attrs =
+          (if not wire then unwritten st (T.Named name)
+           else
+             [
+               derive
+                 [
+                   "Debug";
+                   "Clone";
+                   "PartialEq";
+                   "serde::Deserialize";
+                   "serde::Serialize";
+                 ];
+               serde
+                 [
+                   R.Name_value ("tag", R.Str property);
+                   R.Word [ "deny_unknown_fields" ];
+                 ];
+             ]);
+        vis = Pub;
+        name;
+        generics = type_params parameters;
+        variants;
+      };
+    R.Blank;
+  ]
+
 and union_declaration st name (u : T.union) doc =
   let variants =
     List.map
@@ -936,7 +1145,11 @@ and union_declaration st name (u : T.union) doc =
           ];
         vis = Pub;
         name;
-        variants = List.map (fun (v, t) -> R.variant ~payload:t v) variants;
+        generics = [];
+        variants =
+          List.map
+            (fun (v, t) -> R.variant ~body:(R.Tuple_fields [ t ]) v)
+            variants;
       }
   in
   (match T.apart_by_pattern_only u with
@@ -1055,13 +1268,13 @@ and discriminator_accessor st name property tags variants =
     ]
 
 (* The items of a generation's types, every type in the order of its name. *)
-let run (typing : T.t) ~accessors =
+let run (typing : T.t) ~accessors ~held =
   List.iter
     (fun own ->
       if typing.defined own then
         refuse "%s is a schema's name, and the SDK's own" own)
     own_names;
-  let st = { typing; accessors; written = Hashtbl.create 512 } in
+  let st = { typing; accessors; written = Hashtbl.create 512; held } in
   List.iter (declare_named st) typing.names;
   let names =
     List.sort String.compare
@@ -1091,9 +1304,17 @@ let hashable st names =
         | R.Struct_def { name = n; generics; body = Tuple_fields tys; _ }
           when n = name ->
             Some (parameters generics, tys)
-        | R.Enum { name = n; variants; _ } when n = name ->
+        | R.Enum { name = n; generics; variants; _ } when n = name ->
             Some
-              ([], List.filter_map (fun (v : R.variant) -> v.payload) variants)
+              ( parameters generics,
+                List.concat_map
+                  (fun (v : R.variant) ->
+                    match v.body with
+                    | None -> []
+                    | Some (R.Tuple_fields tys) -> tys
+                    | Some (R.Fields fields) ->
+                        List.map (fun (f : R.field) -> f.ty) fields)
+                  variants )
         | R.Type_alias { name = n; ty; _ } when n = name -> Some ([], [ ty ])
         | _ -> None)
       (Hashtbl.find st.written name)
@@ -1111,6 +1332,11 @@ let hashable st names =
         (not (Hashtbl.mem excluded name)) && List.for_all (admits ~params) args
     (* An error code, which [Error_codes.Rust] derives Eq and Hash of. *)
     | R.Named ([ "crate"; "errors"; _ ], []) -> true
+    (* The SDK's own error and a stream, which are neither. *)
+    | R.Named
+        ( ([ "std"; "sync"; "Arc" ] | [ "futures_core"; "stream"; "BoxStream" ]),
+          _ ) ->
+        false
     | R.Named
         ( ( [
               ( "String" | "bool" | "u16" | "u64" | "i64" | "Vec" | "Option"
@@ -1161,8 +1387,8 @@ let with_eq_hash attrs =
       | meta -> meta)
     attrs
 
-let items typing ~accessors =
-  let st, names = run typing ~accessors in
+let items typing ~accessors ~held =
+  let st, names = run typing ~accessors ~held in
   let hashable = hashable st names in
   List.iter
     (fun name ->

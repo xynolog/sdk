@@ -17,24 +17,27 @@ let regenerate from_ = Banner.lines ~from_ __FILE__
    own schema ([Places.schema_of]), named as that schema's file is. *)
 let table_type table = Definitions.stem (Places.schema_of table)
 
-let items (spec : Spec.t) =
+(* [held]: the names of the schemas the Required table holds a value to,
+   whose types are Held. *)
+let items (spec : Spec.t) ~held =
   Generate.items
     (Typing.of_spec spec ~tables:(Roots.carried_tables spec))
-    ~accessors
+    ~accessors ~held
 
-let types (spec : Spec.t) =
+let types (spec : Spec.t) ~held =
   {
     Output.path = "rust/sdk/src/generated/types.rs";
     text =
       Rust_syntax.text
         ~header:(regenerate "the component schemas in protocol/specs/src")
-        (items spec);
+        (items spec ~held);
   }
 
 (* The fields of the struct [types] declares of [name], and whether a value
    of a type is copied: a scalar, or a type [types] derives [Copy] of. *)
 let fields (spec : Spec.t) name =
-  let items = items spec in
+  (* A struct's fields are the same whichever types are Held. *)
+  let items = items spec ~held:[] in
   let copies attrs =
     List.exists
       (function
@@ -189,7 +192,7 @@ let service_tables ~root (spec : Spec.t) =
           ]);
   }
 
-let sign_in (spec : Spec.t) =
+let sign_in (spec : Spec.t) ~held =
   let schema = Definitions.sign_in spec in
   {
     Output.path = "rust/sdk/src/generated/sign_in.rs";
@@ -200,7 +203,7 @@ let sign_in (spec : Spec.t) =
            (Typing.make
               (Definitions.alone ~ids:spec.ids ~name:"SignIn" schema)
               ~roots:[ "SignIn" ] ~identifiers:[] ~value_docs:[])
-           ~accessors:[]);
+           ~accessors:[] ~held);
   }
 
 (* What an issuer stamps on a token for the gateway to read
@@ -360,10 +363,12 @@ let control (spec : Spec.t) =
   }
 
 let files ~root (spec : Spec.t) =
+  Result.bind (Required.derive spec) @@ fun derivation ->
+  let held = List.map fst derivation.shapes in
   match
     [
-      types spec;
-      sign_in spec;
+      types spec ~held;
+      sign_in spec ~held;
       roles spec;
       control spec;
       service_tables ~root spec;

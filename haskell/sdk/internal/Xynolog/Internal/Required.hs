@@ -1,7 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
-module Xynolog.Internal.Required (Shape, walk, faultOf, faultChannel, faultSaid, undecoded, channelValue, channelRead, faultHttp) where
+module Xynolog.Internal.Required (Shape, walk, heldShape, readAs, faultOf, faultChannel, faultSaid, undecoded, channelValue, channelRead, faultHttp) where
 
 import Control.Applicative ((<|>))
 import Control.Monad (unless)
@@ -22,6 +22,7 @@ import Data.Vector qualified as Vector
 import Xynolog.Internal.Generated.Models.Fault (Fault (..))
 import Xynolog.Internal.Generated.Models.FrameRefusalReason (FrameRefusalReason (..))
 import Xynolog.Internal.Generated.Required (shapesJSON)
+import Xynolog.Internal.Held (HeldAs (..))
 
 undecoded :: Fault
 undecoded = Fault "" FrameRefusalReasonMalformed
@@ -244,6 +245,46 @@ walk original value way
               _
                 | any (== Nothing) faults -> Nothing
                 | otherwise -> case mapMaybe id faults of fault : _ -> Just fault; [] -> error "union fault disappeared"
+
+-- | The shape a value of a 'Xynolog.Internal.Held.Held' type is held to, as
+-- every SDK's cache persister holds its values.
+heldShape :: HeldAs -> Shape
+heldShape (Component name) = statesNothing {shapeRef = Just name}
+heldShape (ArrayOf item) = statesNothing {shapeKinds = Just ["array"], items = Just (heldShape item)}
+heldShape (OfKind kind) = statesNothing {shapeKinds = Just [kind]}
+
+-- | The shape that states nothing.
+statesNothing :: Shape
+statesNothing =
+  Shape
+    { shapeRef = Nothing,
+      shapeKinds = Nothing,
+      shapeEnum = Nothing,
+      recognized = Nothing,
+      shapePattern = Nothing,
+      minLength = Nothing,
+      maxLength = Nothing,
+      minimumValue = Nothing,
+      maximumValue = Nothing,
+      minItems = Nothing,
+      maxItems = Nothing,
+      required = [],
+      members = [],
+      closed = Nothing,
+      items = Nothing,
+      values = Nothing,
+      oneOf = Nothing,
+      discriminator = Nothing,
+      allOf = [],
+      notAll = [],
+      minMembers = Nothing,
+      shapeNames = Nothing
+    }
+
+-- | A value as a reader of its shape reads it (each member holding a text its
+-- shape does not recognize left out), or its first fault.
+readAs :: Shape -> Value -> Either Fault Value
+readAs shape value = maybe (Right (readValue shape value)) Left (walk shape value "")
 
 faultOf :: Text -> Value -> Maybe Fault
 faultOf name value = let Tables schemas _ _ = tables in walk (lookupShape name schemas) value ""

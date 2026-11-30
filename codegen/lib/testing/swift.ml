@@ -181,6 +181,7 @@ let faults (s : T.t) =
     (S.Enum
        {
          name = "FaultAction";
+         generics = [];
          inherits = [ S.Named "Sendable"; S.Named "Equatable" ];
          layout = S.Lines;
          members =
@@ -193,7 +194,7 @@ let faults (s : T.t) =
                       value =
                         (match f.holds with
                         | [] -> S.Bare
-                        | _ -> S.Associated [ S.Named "Duration" ]);
+                        | _ -> S.Associated [ (None, S.Named "Duration") ]);
                     }))
              s.fault_actions
            @ [
@@ -277,6 +278,7 @@ let delivery_ops (s : T.t) =
     (S.Enum
        {
          name = "DeliveryOp";
+         generics = [];
          inherits =
            [ S.Named "String"; S.Named "Sendable"; S.Named "CaseIterable" ];
          layout = S.Lines;

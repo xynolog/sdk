@@ -116,7 +116,7 @@ func (n *BrowseNamespace) ResourceRepresentation(ctx context.Context, resourceID
 
 // ResourceRepresentationStream is a resource's bytes as they arrive, with
 // their media type.
-func (n *BrowseNamespace) ResourceRepresentationStream(ctx context.Context, resourceID api.ResourceId) (ContentStream, error) {
+func (n *BrowseNamespace) ResourceRepresentationStream(ctx context.Context, resourceID api.ResourceId) (api.ResourceRepresentationStream, error) {
 	return n.content.GetBinaryStream(ctx, resourceID)
 }
 

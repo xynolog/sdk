@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.PdfClass (PdfClass (..), pdfClassText) 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data PdfClass = PdfClassA | PdfClassB | PdfClassC | PdfClassD | PdfClassE | PdfClassF | PdfClassG deriving (Eq, Show)
 
@@ -29,3 +30,5 @@ pdfClassText PdfClassD = "D"
 pdfClassText PdfClassE = "E"
 pdfClassText PdfClassF = "F"
 pdfClassText PdfClassG = "G"
+
+instance Held PdfClass where heldAs _ = Component "PdfClass"

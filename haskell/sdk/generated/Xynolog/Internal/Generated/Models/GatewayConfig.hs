@@ -13,6 +13,7 @@ import Xynolog.Internal.Generated.Models.KbIdentity
 import Xynolog.Internal.Generated.Models.LogFormat
 import Xynolog.Internal.Generated.Models.LogLevel
 import Xynolog.Internal.Generated.Models.ServiceAddress
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data GatewayConfig = GatewayConfig
   { gatewayConfigKb :: KbIdentity,
@@ -30,6 +31,8 @@ data GatewayConfig = GatewayConfig
 instance FromJSON GatewayConfig where parseJSON = checked "GatewayConfig" $ withObject "GatewayConfig" (\fields -> GatewayConfig <$> (fields .: "kb") <*> (fields .: "port") <*> (fields .: "publicUrl") <*> (fields .: "identity") <*> (fields .: "archivist") <*> (fields .: "signal") <*> (fields .: "logLevel") <*> (fields .: "logFormat") <*> (fields .: "capacity"))
 
 instance ToJSON GatewayConfig where toJSON value = Object (KM.fromList (concat [[("kb", toJSON (gatewayConfigKb value))], [("port", toJSON (gatewayConfigPort value))], [("publicUrl", toJSON (gatewayConfigPublicUrl value))], [("identity", toJSON (gatewayConfigIdentity value))], [("archivist", toJSON (gatewayConfigArchivist value))], [("signal", toJSON (gatewayConfigSignal value))], [("logLevel", toJSON (gatewayConfigLogLevel value))], [("logFormat", toJSON (gatewayConfigLogFormat value))], [("capacity", toJSON (gatewayConfigCapacity value))]]))
+
+instance Held GatewayConfig where heldAs _ = Component "GatewayConfig"
 
 data GatewayConfigCapacity = GatewayConfigCapacity
   { gatewayConfigCapacityQueuedBytes :: Integer,

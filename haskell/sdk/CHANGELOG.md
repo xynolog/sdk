@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- Each constructor of `DiscoveryAbsentReason` carries what it means as its
+  Haddock comment, from Protocol's `client/discovery-absent.json`, as the
+  other SDKs' do.
 - `Xynolog.Types` exports `JobEventKind`, Protocol's kinds of a delegation's
   event.
 - `Xynolog.Timing.Settings` exports `ClientTiming` and `TransportTiming`, the
@@ -72,6 +75,20 @@ the coming release's, and gathers its changes as they land.
   one, and claim again (Protocol's WORKER-CONTRACT R3). A held `yield` job's
   `annotationId` is read once, as the job is claimed; a job whose params did
   not read as `GenerationJobParams` was held, and anchored to none.
+- `CacheState` is generated from Protocol's `client/types/CacheState.json`
+  (`Xynolog.Internal.Generated.CacheState`), its `Pending`, `Ready` and
+  `Failed` and its `Functor` as they were; `Xynolog.Cache` still exports it.
+  It has no JSON form, and derives `Show` and `Functor`: the `SomeException`
+  it fails with has no `Eq`.
+- `JobEvent` derives `Functor`, as every report of one type parameter does.
+- **Breaking:** `Xynolog.Content.getBinaryStream` and
+  `Xynolog.Browse.resourceRepresentationStream` hand their callback the
+  generated `ResourceRepresentationStream`, its
+  `resourceRepresentationStreamStream` and
+  `resourceRepresentationStreamContentType`, in place of the content type and
+  the stream as two arguments. `Xynolog.Types` exports it and `ByteStream`,
+  the read-once stream (`Stream (Of ByteString) IO ()`) it holds. Neither has
+  a JSON form.
 - `SearchState` is written by the models' writer, and `Xynolog.Types`
   exports it beside every other model; it reads as well as writes (`FromJSON`
   where its result is) and refuses a member the schema does not state.
@@ -305,6 +322,18 @@ the coming release's, and gathers its changes as they land.
 - `Tokens.renewalDelay`, `Tokens.refreshDelay`,
   `Delegation.deriveStallDeadlineMs` and `State.Mark.newMarkStateUnit` take no
   timing: what they read is fixed.
+- A persisted cache value is held to the Required table as every SDK holds
+  it before it is decoded, and what is decoded is the value as the table reads
+  it: a stored `ResourceDescriptor` whose `description` is null, which its
+  schema allows only as a text, is an entry the cache never kept, as is a list
+  with an item of the wrong kind.
+- **Breaking:** `StoragePersister.newStoragePersister` takes a `Held` value
+  type, a shape of the protocol, and a persister of any other value type does
+  not compile, as in Rust: every type generated from a component schema, an
+  id among them, is `Held` as that schema, a list as an array of its item's
+  shape, and `Text`, `Bool`, `Int`, `Integer`, `Double` and `Scientific` as
+  only that kind. A schema generated as a type synonym is held as what it
+  names. `Xynolog.StoragePersister` exports the class.
 
 ### Removed
 

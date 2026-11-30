@@ -15,7 +15,7 @@ from typing import Final, final, override
 
 from xynolog.errors import TransportError
 from xynolog.identifiers import ResourceId
-from xynolog.transport import ContentStream, ContentTransport, Upload
+from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
     AnchoredTextAnswer,
     CreateResourceResponse,
@@ -23,6 +23,7 @@ from xynolog.types import (
     GetResourceResponse,
     PutBinaryRequest,
     ResourceRepresentation,
+    ResourceRepresentationStream,
     UploadProgress,
     UploadProgressProgress,
     UploadProgressStarted,
@@ -158,10 +159,10 @@ class InMemoryContent(ContentTransport):
         return self._read(resource_id)
 
     @override
-    async def get_binary_stream(self, resource_id: ResourceId) -> ContentStream:
+    async def get_binary_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
         self._calls.append(GetBinaryStream(resource_id))
         content = self._read(resource_id)
-        return ContentStream(content.content_type, _whole(content.data))
+        return ResourceRepresentationStream(stream=_whole(content.data), content_type=content.content_type)
 
     @override
     async def get_resource_graph(self, resource_id: ResourceId) -> GetResourceResponse:

@@ -290,7 +290,7 @@ func refuseRequest(fake *xynologtest.FaultyTransport, request xynologtest.Reques
 
 // aState is a state of a live query, whatever it shows.
 type aState interface {
-	Status() api.CacheStatus
+	Discriminator() string
 }
 
 // liveQuery is a live query's states, whatever it shows.
@@ -468,7 +468,7 @@ func (w *watcher) close() {
 func untilReady(t *testing.T, w *watcher) aState {
 	t.Helper()
 	for {
-		switch state := w.now(t); state.Status() {
+		switch state := w.now(t); api.CacheStatus(state.Discriminator()) {
 		case api.CacheStatusPending:
 		case api.CacheStatusFailed:
 			t.Fatalf("the query failed: %#v", state)
@@ -483,7 +483,7 @@ func untilReady(t *testing.T, w *watcher) aState {
 func untilFailed(t *testing.T, w *watcher) aState {
 	t.Helper()
 	for {
-		switch state := w.now(t); state.Status() {
+		switch state := w.now(t); api.CacheStatus(state.Discriminator()) {
 		case api.CacheStatusPending:
 		case api.CacheStatusFailed:
 			return state
@@ -495,14 +495,14 @@ func untilFailed(t *testing.T, w *watcher) aState {
 
 func isPending(t *testing.T, state aState) {
 	t.Helper()
-	if state.Status() != api.CacheStatusPending {
+	if api.CacheStatus(state.Discriminator()) != api.CacheStatusPending {
 		t.Fatalf("the state is %#v, not pending", state)
 	}
 }
 
 func valueIn[T any](t *testing.T, state aState) T {
 	t.Helper()
-	ready, ok := state.(xynolog.Ready[T])
+	ready, ok := state.(api.CacheStateReady[T])
 	if !ok {
 		t.Fatalf("the state is %#v, not a value of %T", state, ready.Value)
 	}
@@ -512,7 +512,7 @@ func valueIn[T any](t *testing.T, state aState) T {
 // failureIn is the error a failed state of a query of T holds.
 func failureIn[T any](t *testing.T, state aState) error {
 	t.Helper()
-	failed, ok := state.(xynolog.Failed[T])
+	failed, ok := state.(api.CacheStateFailed[T])
 	if !ok {
 		t.Fatalf("the state is %#v, not a failure of a query of %T", state, *new(T))
 	}

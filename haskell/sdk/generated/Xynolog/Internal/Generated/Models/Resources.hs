@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Resources = Resources
   { resourcesLimits :: ResourcesLimits
@@ -17,6 +18,8 @@ data Resources = Resources
 instance FromJSON Resources where parseJSON = checked "Resources" $ withObject "Resources" (\fields -> Resources <$> (fields .: "limits"))
 
 instance ToJSON Resources where toJSON value = Object (KM.fromList (concat [[("limits", toJSON (resourcesLimits value))]]))
+
+instance Held Resources where heldAs _ = Component "Resources"
 
 data ResourcesLimits = ResourcesLimits
   { resourcesLimitsMemory :: Text

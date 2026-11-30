@@ -60,8 +60,9 @@
 import {
   BusRequestError,
   SAVE_DEBOUNCE_MS,
+  type CacheState,
+  type CacheStateReady,
   type StateUnit,
-  type records,
 } from '@xynolog/core';
 import {
   BehaviorSubject,
@@ -85,28 +86,10 @@ export interface CachePersister<K, V> {
   save(entries: Map<K, V>): void;
 }
 
-/**
- * The three-outcome truth of a cache read: pending (nothing to show yet),
- * ready (a value — possibly stale-while-revalidating, B7), or failed (B15
- * exhaustion of a value-less key). `failed` is an EMISSION, not a stream
- * death: the observable never errors and never terminates on failure, so a
- * subscription survives the full pending → failed → (resubscribe) →
- * pending → ready life cycle. A two-state consumer does not compile — which
- * is the point: the third outcome cannot be overlooked.
- */
-export type CacheState<T> =
-  | { status: Status<'pending'> }
-  | { status: Status<'ready'>; value: T }
-  | { status: Status<'failed'>; error: Error };
-
-/** The one of Protocol's `CacheStatus` a state is. */
-type Status<S extends records['CacheStatus']> = S;
-
 /** Type guard for the settled-with-value state — the paved path for
  * `pipe(filter(isReady), map((s) => s.value))`. */
-export const isReady = <T>(
-  s: CacheState<T>,
-): s is { status: 'ready'; value: T } => s.status === 'ready';
+export const isReady = <T>(s: CacheState<T>): s is CacheStateReady<T> =>
+  s.status === 'ready';
 
 /** Value-or-undefined projection for call sites that want that shape
  * EXPLICITLY (the type forces the choice at the boundary). */

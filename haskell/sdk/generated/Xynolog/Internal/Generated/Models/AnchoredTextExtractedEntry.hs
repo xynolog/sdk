@@ -12,6 +12,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ExtractionMethod
 import Xynolog.Internal.Generated.Models.OcrConfidence
 import Xynolog.Internal.Generated.Models.PdfClass
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data AnchoredTextExtractedEntry = AnchoredTextExtractedEntry
   { anchoredTextExtractedEntryV :: AnchoredTextExtractedEntryV,
@@ -28,6 +29,8 @@ data AnchoredTextExtractedEntry = AnchoredTextExtractedEntry
 instance FromJSON AnchoredTextExtractedEntry where parseJSON = checked "AnchoredTextExtractedEntry" $ withObject "AnchoredTextExtractedEntry" (\fields -> AnchoredTextExtractedEntry <$> (fields .: "v") <*> (fields .: "stamp") <*> (fields .: "text") <*> (fields .: "lines") <*> (fields .: "method") <*> optional fields "pdfClass" <*> optional fields "ocrConfidence" <*> optional fields "unreadPages")
 
 instance ToJSON AnchoredTextExtractedEntry where toJSON value = Object (KM.fromList (concat [[("v", toJSON (anchoredTextExtractedEntryV value))], [("stamp", toJSON (anchoredTextExtractedEntryStamp value))], [("text", toJSON (anchoredTextExtractedEntryText value))], [("lines", toJSON (anchoredTextExtractedEntryLines value))], [("method", toJSON (anchoredTextExtractedEntryMethod value))], optionalPair "pdfClass" (anchoredTextExtractedEntryPdfClass value), optionalPair "ocrConfidence" (anchoredTextExtractedEntryOcrConfidence value), optionalPair "unreadPages" (anchoredTextExtractedEntryUnreadPages value)]))
+
+instance Held AnchoredTextExtractedEntry where heldAs _ = Component "AnchoredTextExtractedEntry"
 
 data AnchoredTextExtractedEntryLinesItem = AnchoredTextExtractedEntryLinesItem
   { anchoredTextExtractedEntryLinesItemP :: Integer,

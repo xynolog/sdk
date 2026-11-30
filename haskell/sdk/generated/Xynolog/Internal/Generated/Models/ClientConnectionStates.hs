@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ConnectionState
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ClientConnectionStates = ClientConnectionStates
   { clientConnectionStatesComment :: Text,
@@ -19,6 +20,8 @@ data ClientConnectionStates = ClientConnectionStates
 instance FromJSON ClientConnectionStates where parseJSON = checked "ClientConnectionStates" $ withObject "ClientConnectionStates" (\fields -> ClientConnectionStates <$> (fields .: "$comment") <*> (fields .: "states"))
 
 instance ToJSON ClientConnectionStates where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (clientConnectionStatesComment value))], [("states", toJSON (clientConnectionStatesStates value))]]))
+
+instance Held ClientConnectionStates where heldAs _ = Component "ClientConnectionStates"
 
 data ClientConnectionStatesStatesItem = ClientConnectionStatesStatesItem
   { clientConnectionStatesStatesItemState :: ConnectionState,

@@ -231,6 +231,29 @@ func kindsOf(generated reflect.Type) []string {
 	}
 }
 
+// IsShape is whether generated is a shape of the protocol, as every SDK's
+// cache persister takes its values: a type of package api's that the table
+// holds, a slice of one, or a text, a number or a boolean.
+func IsShape(generated reflect.Type) bool {
+	if generated.PkgPath() == apiPackage {
+		_, named := schemas()[generated.Name()]
+		return named
+	}
+	if generated.PkgPath() != "" {
+		return false
+	}
+	switch generated.Kind() {
+	case reflect.Slice:
+		return generated != byteSlice && IsShape(generated.Elem())
+	case reflect.String, reflect.Bool, reflect.Float32, reflect.Float64,
+		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return true
+	default:
+		return false
+	}
+}
+
 // Read is payload as a reader of generated reads it, by the rules every SDK
 // reads the table by: the JSON it decodes, which is payload without each
 // member it leaves out; or, true, payload's first fault. Payload that is not

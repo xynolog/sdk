@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ConformanceBusFetch
 import Xynolog.Internal.Generated.Models.ConformanceHttpFetch
 import Xynolog.Internal.Generated.Models.ConnectionState
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ConformanceStep = ConformanceStepLet ConformanceStepLet | ConformanceStepDriver ConformanceStepDriver | ConformanceStepAbandon ConformanceStepAbandon | ConformanceStepSettles ConformanceStepSettles | ConformanceStepWire ConformanceStepWire | ConformanceStepCarried ConformanceStepCarried | ConformanceStepClosed ConformanceStepClosed | ConformanceStepProgress ConformanceStepProgress | ConformanceStepState ConformanceStepState | ConformanceStepStays ConformanceStepStays | ConformanceStepFrame ConformanceStepFrame | ConformanceStepFrames ConformanceStepFrames | ConformanceStepError ConformanceStepError | ConformanceStepBackend ConformanceStepBackend | ConformanceStepQuiet ConformanceStepQuiet | ConformanceStepObserve ConformanceStepObserve | ConformanceStepLeave ConformanceStepLeave | ConformanceStepReaches ConformanceStepReaches | ConformanceStepHolds ConformanceStepHolds | ConformanceStepCompletes ConformanceStepCompletes | ConformanceStepConformanceBusFetch ConformanceBusFetch | ConformanceStepConformanceHttpFetch ConformanceHttpFetch | ConformanceStepFetches ConformanceStepFetches | ConformanceStepScopes ConformanceStepScopes | ConformanceStepClaimed ConformanceStepClaimed | ConformanceStepRefused ConformanceStepRefused | ConformanceStepSignalled ConformanceStepSignalled | ConformanceStepStalled ConformanceStepStalled deriving (Eq, Show)
 
@@ -45,6 +46,8 @@ instance ToJSON ConformanceStep where
   toJSON (ConformanceStepRefused value) = toJSON value
   toJSON (ConformanceStepSignalled value) = toJSON value
   toJSON (ConformanceStepStalled value) = toJSON value
+
+instance Held ConformanceStep where heldAs _ = Component "ConformanceStep"
 
 data ConformanceStepAbandon = MkConformanceStepAbandon
   { conformanceStepAbandonAbandon :: Text

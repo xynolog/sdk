@@ -52,7 +52,7 @@ private struct NotItsParams: Error {
 
 /// `sent` as `Params`, the schema of a job of `jobType`, or refused with what that job's `job:fail`
 /// says of its first fault.
-private func params<Params: Decodable>(
+private func params<Params: Held & Decodable>(
   _ type: Params.Type, _ sent: JSONValue, of jobType: JobType
 ) throws(NotItsParams) -> Params {
   do throws(Fault) {

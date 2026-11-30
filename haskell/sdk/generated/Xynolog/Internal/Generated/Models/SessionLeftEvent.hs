@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.UserId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SessionLeftEvent = SessionLeftEvent
   { sessionLeftEventParticipant :: UserId,
@@ -19,3 +20,5 @@ data SessionLeftEvent = SessionLeftEvent
 instance FromJSON SessionLeftEvent where parseJSON = checked "SessionLeftEvent" $ withObject "SessionLeftEvent" (\fields -> SessionLeftEvent <$> (fields .: "participant") <*> (fields .: "connectionId"))
 
 instance ToJSON SessionLeftEvent where toJSON value = Object (KM.fromList (concat [[("participant", toJSON (sessionLeftEventParticipant value))], [("connectionId", toJSON (sessionLeftEventConnectionId value))]]))
+
+instance Held SessionLeftEvent where heldAs _ = Component "SessionLeftEvent"

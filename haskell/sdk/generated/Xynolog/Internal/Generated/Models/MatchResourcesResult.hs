@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.MatchResourcesResponse
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MatchResourcesResult = MatchResourcesResult
   { matchResourcesResultResponse :: MatchResourcesResponse
@@ -17,3 +18,5 @@ data MatchResourcesResult = MatchResourcesResult
 instance FromJSON MatchResourcesResult where parseJSON = checked "MatchResourcesResult" $ withObject "MatchResourcesResult" (\fields -> MatchResourcesResult <$> (fields .: "response"))
 
 instance ToJSON MatchResourcesResult where toJSON value = Object (KM.fromList (concat [[("response", toJSON (matchResourcesResultResponse value))]]))
+
+instance Held MatchResourcesResult where heldAs _ = Component "MatchResourcesResult"

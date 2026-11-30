@@ -69,6 +69,10 @@ the coming release's, and gathers its changes as they land.
   It sends no `job:start`, hands the job to no one, and claims again
   (Protocol's WORKER-CONTRACT R3). A `yield` job's `AnnotationId()` is read
   from its `GenerationJobParams`, not from a `context` member by name.
+- **Breaking:** `NewStoragePersister[K, V]` panics when `V` is no shape of the
+  protocol: a type of package `api` the Required table holds, a slice of one,
+  or a text, a number or a boolean. Its values are held to the table as they
+  are loaded, and every SDK's persister takes the same value types.
 - **Breaking:** The module requires Go 1.27, the Go its tests are built and
   run with. Its tests of a faked network use `httptest.NewTestServer`, which
   is new in 1.27, so 1.26 was claimed and never tested.
@@ -105,10 +109,28 @@ the coming release's, and gathers its changes as they land.
   `DiscoveryTransport.Read` returns `(api.DiscoveryRead, error)`, and
   `SubscribeDiscovery` is an `iter.Seq2[api.DiscoveryDiff, error]` that yields
   the error and stops.
-- `CacheState` is `CacheState[V]`, the state of a live query of a `V`, and
-  says which state it is with `Status()`, an `api.CacheStatus`. `Pending` and
-  `Failed` are `Pending[V]` and `Failed[V]`, and a failure's error is
-  `Failed[V].Error`, where it was `Err`.
+- **Breaking:** `CacheState` is generated from Protocol's
+  `client/types/CacheState.json` as `api.CacheState[V]`, the state of a live
+  query of a `V`: `api.CacheStatePending[V]`, `api.CacheStateReady[V]`, whose
+  `Value` is the value, or `api.CacheStateFailed[V]`, whose `Error` is the
+  failure, where it was `Err`. Each says which state it is with
+  `Discriminator()`, one of `api.CacheStatus`'s values. `xynolog.CacheState`,
+  `Pending`, `Ready` and `Failed` are gone, and so is its census.
+- **Breaking:** `JobEvent` is generated from Protocol's
+  `client/types/JobEvent.json` as `api.JobEvent[C]`, `C` the delegating
+  verb's completion, an `api.JobCompleteCommandMember`:
+  `api.JobEventCreated[C]`, `api.JobEventProgress[C]`, `api.JobEventFailed[C]`,
+  `api.JobEventRefused[C]` and `api.JobEventComplete[C]`, each saying its kind
+  with `Discriminator()` and written as JSON as before. A refusal's `Data` is
+  an `api.JobEventRefusedData`, whose `Channel` is the channel's name, where
+  it was a `bus.Channel`. `xynolog.JobEvent`, `JobCreated`, `JobProgressed`,
+  `JobAttemptFailed`, `JobRefused` and `JobCompleted` are gone, and so is its
+  census. `Delegation[C]` takes an `api.JobCompleteCommandMember`, and its
+  `Events` is an `iter.Seq2[api.JobEvent[C], error]`.
+- **Breaking:** `Browse.ResourceRepresentationStream` and
+  `ContentTransport.GetBinaryStream` return Protocol's
+  `api.ResourceRepresentationStream`, whose `Stream` is an `api.ByteStream`,
+  an `io.ReadCloser`. `xynolog.ContentStream` and its `Bytes` are gone.
 - A map whose schema names its keys by a schema of their own is keyed by that
   schema's type: `InferenceSpec.Providers` is a
   `map[InferenceProvider]Provider`, and `ServiceTelemetryTelemetry.Sdk` is

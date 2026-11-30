@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobMetadata
 import Xynolog.Internal.Generated.Models.JobParams
 import Xynolog.Internal.Generated.Models.JobStoredResult
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobComplete = JobComplete
   { jobCompleteStatus :: JobCompleteStatus,
@@ -25,6 +26,8 @@ data JobComplete = JobComplete
 instance FromJSON JobComplete where parseJSON = checked "JobComplete" $ withObject "JobComplete" (\fields -> JobComplete <$> (fields .: "status") <*> (fields .: "metadata") <*> (fields .: "params") <*> (fields .: "startedAt") <*> (fields .: "completedAt") <*> (fields .: "result"))
 
 instance ToJSON JobComplete where toJSON value = Object (KM.fromList (concat [[("status", toJSON (jobCompleteStatus value))], [("metadata", toJSON (jobCompleteMetadata value))], [("params", toJSON (jobCompleteParams value))], [("startedAt", toJSON (jobCompleteStartedAt value))], [("completedAt", toJSON (jobCompleteCompletedAt value))], [("result", toJSON (jobCompleteResult value))]]))
+
+instance Held JobComplete where heldAs _ = Component "JobComplete"
 
 data JobCompleteStatus = JobCompleteStatusComplete deriving (Eq, Show)
 

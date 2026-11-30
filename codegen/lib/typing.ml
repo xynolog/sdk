@@ -871,19 +871,15 @@ let apart_by_pattern_only (u : union) =
       else None)
     (pairs u.branches)
 
-(* Every name and scalar a type holds, through what it holds in place, a
-   map's keys among them. *)
+(* Every name, scalar, SDK error and stream a type holds, through what it
+   holds in place, a map's keys among them. *)
 let rec leaves_of_ty (ty : ty) =
   match ty with
-  | Named _ | Scalar _ -> [ ty ]
+  | Named _ | Scalar _ | Sdk_error | Stream -> [ ty ]
   | Parameter { bound = Some bound; _ } -> [ Named bound ]
   | Inline i -> leaves_of_inline i
   | List (Some ty) | Nullable ty -> leaves_of_ty ty
-  | Parameter { bound = None; _ }
-  | Sdk_error | Stream | Null
-  | List None
-  | Any | Nothing ->
-      []
+  | Parameter { bound = None; _ } | Null | List None | Any | Nothing -> []
 
 and leaves_of_inline (i : inline) =
   leaves_of_form i.form
@@ -905,8 +901,8 @@ and leaves_of_form (form : form) =
   | Union { branches; _ } ->
       List.concat_map (fun (b : branch) -> leaves_of_ty b.ty) branches
 
-(* Every name and scalar a declaration holds, through what it holds in place
-   and what its [allOf] composes. *)
+(* Every name, scalar, SDK error and stream a declaration holds, through
+   what it holds in place and what its [allOf] composes. *)
 let leaves (d : declaration) =
   leaves_of_form d.form
   @
@@ -917,6 +913,23 @@ let leaves (d : declaration) =
 (* Every schema a declaration names. *)
 let references (d : declaration) =
   List.filter_map (function Named name -> Some name | _ -> None) (leaves d)
+
+(* Whether a value of [ty] is ever JSON: not where it holds the SDK's own
+   error or a stream, in place or through a schema it names, neither of which
+   any SDK reads or writes as JSON. One that is not has no codec, schema or
+   round trip in any SDK. *)
+let has_wire_form (t : t) (ty : ty) =
+  let unwritten = function Sdk_error | Stream -> true | _ -> false in
+  let named = List.filter_map (function Named n -> Some n | _ -> None) in
+  let rec reaches seen = function
+    | [] -> false
+    | name :: rest when List.mem name seen -> reaches seen rest
+    | name :: rest ->
+        let held = leaves (t.find name) in
+        List.exists unwritten held || reaches (name :: seen) (named held @ rest)
+  in
+  let held = leaves_of_ty ty in
+  not (List.exists unwritten held || reaches [] (named held))
 
 (* What the keys of each map a type holds are, through what it holds in
    place. *)
@@ -1020,7 +1033,7 @@ let admits_only_text (b : branch) =
     b.signature
 
 (* The generation of [spec]: every schema Protocol states ([Roots.all]), the
-   kinds of id, the client types the SDKs generate, the records its tables
+   kinds of id, the client types, the records its tables
    state, and the schema of each of [tables], named as its file is
    ([Places.schema_of]), each a table an SDK carries as a value. *)
 let of_spec (spec : Spec.t) ~tables =
@@ -1060,8 +1073,7 @@ let of_spec (spec : Spec.t) ~tables =
       }
       ~roots:
         (List.map fst (Roots.all spec)
-        @ identifiers
-        @ D.generated_client_types spec
+        @ identifiers @ D.client_types spec
         @ List.map (fun (_, name, _) -> name) (D.records spec)
         @ List.map fst schemas)
       ~identifiers ~value_docs:(D.value_docs spec)

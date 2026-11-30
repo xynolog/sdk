@@ -1,9 +1,10 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE ScopedTypeVariables #-}
 
 -- | A kept query's cache document, session/stored.json's @cacheDocument@, over
 -- the host's atomic storage. A document larger than @maxStoredBytesCount@ bytes
 -- of UTF-8 loses the entries received longest ago, until it fits.
-module Xynolog.StoragePersister (StoragePersister (..), newStoragePersister) where
+module Xynolog.StoragePersister (StoragePersister (..), Held, newStoragePersister) where
 
 import Control.Concurrent.MVar (modifyMVar, newMVar)
 import Data.Aeson (FromJSON, Result (..), ToJSON, Value, eitherDecodeStrict', encode, fromJSON, toJSON)
@@ -11,11 +12,14 @@ import Data.Aeson.Types (Parser, parseEither)
 import Data.ByteString.Lazy qualified as Lazy
 import Data.List (sortOn)
 import Data.Map.Strict qualified as Map
+import Data.Proxy (Proxy (..))
 import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Xynolog.Internal.Cache qualified as Cache
 import Xynolog.Internal.CacheDocument (CacheDocument (..))
+import Xynolog.Internal.Held (Held (..))
+import Xynolog.Internal.Required qualified as Required
 import Xynolog.SessionStorage qualified as Storage
 import Xynolog.Timing qualified as Timing
 
@@ -31,12 +35,17 @@ data StoragePersister = StoragePersister
 
 -- | A restored key may need a routing hint from its value. For ordinary keys
 -- pass @\key _ -> parseJSON key@. A document whose structure is not a cache
--- document's keeps nothing; an entry whose key or value does not decode is
--- skipped.
+-- document's keeps nothing. Each stored value is held to the Required table
+-- as its type's shape states it, and its read decoded; an entry whose value
+-- has a fault, or whose key or value does not decode, is skipped. A value
+-- type is 'Held', a shape of the protocol, and a persister of any other does
+-- not compile.
 newStoragePersister ::
-  (ToJSON key, ToJSON value, FromJSON value) =>
+  forall key value.
+  (ToJSON key, ToJSON value, FromJSON value, Held value) =>
   StoragePersister -> (Value -> value -> Parser key) -> IO (Cache.CachePersister key value)
 newStoragePersister options decodeKey = do
+  let shape = Required.heldShape (heldAs (Proxy :: Proxy value))
   stamps <- newMVar Map.empty
   let keyId = decodeUtf8 . Lazy.toStrict . Cache.canonical
       entriesOf raw = case eitherDecodeStrict' (encodeUtf8 raw) of
@@ -44,7 +53,8 @@ newStoragePersister options decodeKey = do
         Right (CacheDocument entries) ->
           [ (identity, parsed, key, value, at)
           | (key, value, at) <- entries,
-            Success parsed <- [fromJSON value],
+            Right held <- [Required.readAs shape value],
+            Success parsed <- [fromJSON held],
             Right identity <- [parseEither (decodeKey key) parsed]
           ]
       load = modifyMVar stamps $ \_ -> do

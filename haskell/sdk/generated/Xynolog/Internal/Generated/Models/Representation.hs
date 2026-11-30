@@ -11,6 +11,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.OneOrMoreStrings
 import Xynolog.Internal.Generated.Models.OneOrMoreUris
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Representation = Representation
   { representationId :: Maybe Text,
@@ -37,6 +38,8 @@ data Representation = Representation
 instance FromJSON Representation where parseJSON = checked "Representation" $ withObject "Representation" (\fields -> Representation <$> optional fields "@id" <*> optional fields "@type" <*> (fields .: "mediaType") <*> optional fields "storageUri" <*> optional fields "filename" <*> optional fields "byteSize" <*> optional fields "checksum" <*> optional fields "encoding" <*> optional fields "language" <*> optional fields "width" <*> optional fields "height" <*> optional fields "duration" <*> optional fields "created" <*> optional fields "modified" <*> optional fields "conformsTo" <*> optional fields "tags" <*> optional fields "rel" <*> traverse parseJSON (withoutFields ["@id", "@type", "mediaType", "storageUri", "filename", "byteSize", "checksum", "encoding", "language", "width", "height", "duration", "created", "modified", "conformsTo", "tags", "rel"] fields))
 
 instance ToJSON Representation where toJSON value = Object (KM.fromList (concat [optionalPair "@id" (representationId value), optionalPair "@type" (representationType value), [("mediaType", toJSON (representationMediaType value))], optionalPair "storageUri" (representationStorageUri value), optionalPair "filename" (representationFilename value), optionalPair "byteSize" (representationByteSize value), optionalPair "checksum" (representationChecksum value), optionalPair "encoding" (representationEncoding value), optionalPair "language" (representationLanguage value), optionalPair "width" (representationWidth value), optionalPair "height" (representationHeight value), optionalPair "duration" (representationDuration value), optionalPair "created" (representationCreated value), optionalPair "modified" (representationModified value), optionalPair "conformsTo" (representationConformsTo value), optionalPair "tags" (representationTags value), optionalPair "rel" (representationRel value)]) <> fmap toJSON (withoutFields ["@id", "@type", "mediaType", "storageUri", "filename", "byteSize", "checksum", "encoding", "language", "width", "height", "duration", "created", "modified", "conformsTo", "tags", "rel"] (representationAdditionalProperties value)))
+
+instance Held Representation where heldAs _ = Component "Representation"
 
 data RepresentationRel = RepresentationRelOriginal | RepresentationRelThumbnail | RepresentationRelPreview | RepresentationRelOptimized | RepresentationRelDerived | RepresentationRelOther deriving (Eq, Show)
 

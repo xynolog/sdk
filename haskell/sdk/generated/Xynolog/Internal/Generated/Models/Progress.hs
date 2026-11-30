@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.RequestId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Progress = Progress
   { progressRequestId :: RequestId,
@@ -20,6 +21,8 @@ data Progress = Progress
 instance FromJSON Progress where parseJSON = checked "Progress" $ withObject "Progress" (\fields -> Progress <$> (fields .: "requestId") <*> (fields .: "kind") <*> (fields .: "text"))
 
 instance ToJSON Progress where toJSON value = Object (KM.fromList (concat [[("requestId", toJSON (progressRequestId value))], [("kind", toJSON (progressKind value))], [("text", toJSON (progressText value))]]))
+
+instance Held Progress where heldAs _ = Component "Progress"
 
 data ProgressKind = ProgressKindLog | ProgressKindNote | ProgressKindOk | ProgressKindWarn | ProgressKindFail | ProgressKindBanner | ProgressKindSection | ProgressKindStamp | ProgressKindCommand | ProgressKindOutput deriving (Eq, Show)
 

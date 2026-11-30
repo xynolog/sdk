@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.RequestId (RequestId (..)) where
 import Data.Aeson (FromJSON (..), ToJSON (..))
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RequestId = RequestIdText Text | RequestIdInteger Integer deriving (Eq, Show)
 
@@ -15,3 +16,5 @@ instance FromJSON RequestId where parseJSON = checked "RequestId" $ \value -> re
 instance ToJSON RequestId where
   toJSON (RequestIdText value) = toJSON value
   toJSON (RequestIdInteger value) = toJSON value
+
+instance Held RequestId where heldAs _ = Component "RequestId"

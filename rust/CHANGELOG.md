@@ -114,6 +114,25 @@ the coming release's, and gathers its changes as they land.
   of `C` gives a `Delivered<C::Payload>`. Its `user_id` is a `UserId`, where
   it was the stamp's `String`, and a stamp that is no `UserId` is none. It
   reads as well as writes. Its own census is gone.
+- **Breaking:** `CacheState` is generated from Protocol's
+  `client/types/CacheState.json` as `xynolog::types::CacheState<V>`, where it
+  was `xynolog::cache::CacheState<T>`. Its states hold what they hold by
+  name: `Ready { value }` and `Failed { error }`, where they were
+  `Ready(value)` and `Failed(error)`; `Pending` is unchanged. Its `ready`,
+  `is_ready`, `map` and its equality, a failure equal only to itself, are as
+  they were. Its census is gone.
+- **Breaking:** `JobEvent` is generated from Protocol's
+  `client/types/JobEvent.json` as `xynolog::types::JobEvent<C>`, where it was
+  `xynolog::namespaces::JobEvent<C>`. Each event holds what it carries as
+  `data`: `Created { data }`, `Progress { data }`, `Failed { data }`,
+  `Complete { data }`, and `Refused { data }`, a `types::JobEventRefusedData`
+  of its `channel`, `member` and `reason`. Its JSON is unchanged. Its census
+  is gone.
+- **Breaking:** `ContentTransport::get_binary_stream` and
+  `BrowseNamespace::resource_representation_stream` give Protocol's
+  `types::ResourceRepresentationStream`, whose `stream` is a
+  `types::ByteStream`, where they gave `transport::ContentStream`, whose
+  bytes were `bytes`. `ContentStream` is gone.
 - **Breaking:** `SessionFromKept`'s `validate` is an `Option<bool>`. Left
   `None`, a session over a kept sign-in asks the gateway who its token is, as
   `option_defaults::KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE` says. A caller
@@ -130,6 +149,12 @@ the coming release's, and gathers its changes as they land.
   decodes it: one with a fault there, such as a null where its schema allows
   only a text, is an entry the cache never kept, where serde read the null
   as absent. A job's stored result is read as its verb's the same way.
+- **Breaking:** a type is `Held` only when the Required table states its
+  schema, as in Swift and Haskell: a type generated from a schema the table
+  does not state, such as `RetryRules`, `ArchivistLayout` or `WorkerMessages`,
+  is no longer `Held`, so `read_as` and a `StoragePersister` of one do not
+  compile. They were `Held` as every `Schema` type was, and read as having no
+  fault. `Recorded::Event` is `Held`, where it was a `Schema`.
 - Two more reads are held to the Required table, as every SDK holds them.
   A key holder's report of its engines' limits is held to its result
   channel: one with a fault there, such as a null where `InferenceLimits`

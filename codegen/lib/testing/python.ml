@@ -53,8 +53,8 @@ let member_types =
             None,
             "One per output: it completes when the output has said something, \
              a value or a failure (L1).\n\n\
-             A live query's first state, `Pending`, is nothing said: an output \
-             of one\n\
+             A live query's first state, `CacheStatePending`, is nothing said: \
+             an output of one\n\
              completes on the first state that is not." ) );
         ( "settlements",
           ( awaitables,
@@ -103,7 +103,7 @@ let member_types =
 
 let record records n =
   let (r : T.records_item), typed = Table.record n records in
-  P.frozen_dataclass r.name r.docs
+  P.frozen_dataclass r.name ~doc:(P.As_is r.docs)
     (List.map
        (fun (member, (type_, default, doc)) ->
          P.field ~doc ?default (Text.snake member) type_)

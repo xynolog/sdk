@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ListResourcesResponse
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseResourcesResult = BrowseResourcesResult
   { browseResourcesResultResponse :: ListResourcesResponse
@@ -17,3 +18,5 @@ data BrowseResourcesResult = BrowseResourcesResult
 instance FromJSON BrowseResourcesResult where parseJSON = checked "BrowseResourcesResult" $ withObject "BrowseResourcesResult" (\fields -> BrowseResourcesResult <$> (fields .: "response"))
 
 instance ToJSON BrowseResourcesResult where toJSON value = Object (KM.fromList (concat [[("response", toJSON (browseResourcesResultResponse value))]]))
+
+instance Held BrowseResourcesResult where heldAs _ = Component "BrowseResourcesResult"

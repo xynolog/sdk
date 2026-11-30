@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data SmeltSettled = SmeltSettled
   { smeltSettledResourceId :: ResourceId,
@@ -21,6 +22,8 @@ data SmeltSettled = SmeltSettled
 instance FromJSON SmeltSettled where parseJSON = checked "SmeltSettled" $ withObject "SmeltSettled" (\fields -> SmeltSettled <$> (fields .: "resourceId") <*> (fields .: "contentChecksum") <*> (fields .: "outcome") <*> optional fields "reason")
 
 instance ToJSON SmeltSettled where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (smeltSettledResourceId value))], [("contentChecksum", toJSON (smeltSettledContentChecksum value))], [("outcome", toJSON (smeltSettledOutcome value))], optionalPair "reason" (smeltSettledReason value)]))
+
+instance Held SmeltSettled where heldAs _ = Component "SmeltSettled"
 
 data SmeltSettledOutcome = SmeltSettledOutcomeIndexed | SmeltSettledOutcomeSkipped deriving (Eq, Show)
 

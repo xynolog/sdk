@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Runtime
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RuntimeState = RuntimeState
   { runtimeStateName :: Runtime,
@@ -18,3 +19,5 @@ data RuntimeState = RuntimeState
 instance FromJSON RuntimeState where parseJSON = checked "RuntimeState" $ withObject "RuntimeState" (\fields -> RuntimeState <$> (fields .: "name") <*> (fields .: "found"))
 
 instance ToJSON RuntimeState where toJSON value = Object (KM.fromList (concat [[("name", toJSON (runtimeStateName value))], [("found", toJSON (runtimeStateFound value))]]))
+
+instance Held RuntimeState where heldAs _ = Component "RuntimeState"

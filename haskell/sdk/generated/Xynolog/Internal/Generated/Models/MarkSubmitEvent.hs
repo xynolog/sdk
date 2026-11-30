@@ -11,6 +11,7 @@ import Xynolog.Internal.Generated.Models.AnnotationBodies
 import Xynolog.Internal.Generated.Models.AnnotationSelector
 import Xynolog.Internal.Generated.Models.Motivation
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data MarkSubmitEvent = MarkSubmitEvent
   { markSubmitEventSource :: ResourceId,
@@ -23,3 +24,5 @@ data MarkSubmitEvent = MarkSubmitEvent
 instance FromJSON MarkSubmitEvent where parseJSON = checked "MarkSubmitEvent" $ withObject "MarkSubmitEvent" (\fields -> MarkSubmitEvent <$> (fields .: "source") <*> (fields .: "motivation") <*> (fields .: "selector") <*> optional fields "body")
 
 instance ToJSON MarkSubmitEvent where toJSON value = Object (KM.fromList (concat [[("source", toJSON (markSubmitEventSource value))], [("motivation", toJSON (markSubmitEventMotivation value))], [("selector", toJSON (markSubmitEventSelector value))], optionalPair "body" (markSubmitEventBody value)]))
+
+instance Held MarkSubmitEvent where heldAs _ = Component "MarkSubmitEvent"

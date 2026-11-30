@@ -158,6 +158,22 @@ let cases =
                  ("stateResults", T_list (T_name "v"));
                  ("stateBusy", T_name "Bool");
                ])));
+    case
+      "a type whose constructors have doc comments writes each below its \
+       comment, as Ormolu lays it out"
+      (writes
+         "data K\n\
+         \  = -- | It is A.\n\
+         \    KA\n\
+         \  | -- | It is B.\n\
+         \    KB\n\
+         \  deriving (Eq, Show)"
+         (decl
+            (H.data "K" ~deriving:[ "Eq"; "Show" ]
+               [
+                 H.constructor "KA" ~about:[ "It is A." ];
+                 H.constructor "KB" ~about:[ "It is B." ];
+               ])));
     case "a record is made by the constructor it names"
       (writes "data Line = MkLine\n  { lineText :: Text\n  }"
          (decl

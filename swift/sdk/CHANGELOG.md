@@ -8,6 +8,7 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `ByteStream`, Protocol's bytes read once as they arrive: `Events<Data>`.
 - `JobEventKind`, Protocol's kinds of a delegation's event.
 - `OptionDefaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.
@@ -76,6 +77,18 @@ the coming release's, and gathers its changes as they land.
   It sends no `job:start`, hands the job to no one, and claims again
   (Protocol's WORKER-CONTRACT R3). A `yield` job's `annotationId` is read
   from its `GenerationJobParams`, not from a `context` member by name.
+- **Breaking:** `CacheState` and `JobEvent` are generated from Protocol's
+  `client/types/CacheState.json` and `client/types/JobEvent.json`, and their
+  cases' values are labelled: `.ready(value:)` and `.failed(error:)`;
+  `.created(data:)`, `.progress(data:)`, `.failed(data:)`, `.refused(data:)`
+  and `.complete(data:)`. A refused frame is a `JobEventRefusedData`, where it
+  was a `RefusedFrame`. `JobEvent` is `Codable`, `Equatable` and `Hashable`
+  where its completion is. Their own census is gone.
+- **Breaking:** `ContentStream` is gone. `getBinaryStream` and
+  `browse.resourceRepresentationStream` give a `ResourceRepresentationStream`,
+  generated from Protocol's `client/types/ResourceRepresentationStream.json`:
+  its `stream` is the bytes, a `ByteStream` iterated and disposed as the
+  `ContentStream` was, and its `contentType` their media type.
 - A key credential's grant states its `grant_type` as the generated
   `ClientSecretFormGrantType`, as the secret's form does, where it wrote the
   value by hand.
@@ -99,6 +112,22 @@ the coming release's, and gathers its changes as they land.
   the Required table's `SignIn`, as every SDK does: an entry with a fault as
   Protocol's `SignIn` states it, such as an empty access token (an
   `AccessToken` is at least one character), is no sign-in.
+- **Breaking:** `StoragePersister`, and the client's kept queries, hold each
+  stored value to the Required table before it is decoded, as every SDK holds
+  it: a value with a fault as its type's shape states it, such as a
+  resource's `description` that is null where its schema allows only a text,
+  or an empty `identifier` list, which its decoder took, is an entry the cache
+  never kept. What is decoded is the value as the table reads it. A value's
+  shape is its type's component schema (an id among them), an array of its
+  item's shape, or only a text, a boolean, an integer or a `Double`.
+- **Breaking:** `StoragePersister`'s `Value` is `Held`, a shape of the
+  protocol, and a persister of any other value type does not compile, as in
+  Rust: every type generated from a component schema, an id among them, is
+  `Held` as that schema, an array as an array of its item's shape, and
+  `String`, `Bool`, the integers and `Double` as only that kind. A schema
+  generated as a typealias is held as what it names. `Shape`, what a `Held`
+  type is held to, is public, and only the SDK makes one. The persister no
+  longer reads a type's name to find its shape, and no longer traps.
 - A map whose schema names its keys by a schema of their own is keyed by that
   schema's type: `InferenceSpec.providers` is a
   `[InferenceProvider: Provider]`, and `ServiceTelemetryTelemetry.sdk` is

@@ -9,6 +9,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BusEmitRequest = BusEmitRequest
   { busEmitRequestChannel :: Text,
@@ -22,6 +23,8 @@ data BusEmitRequest = BusEmitRequest
 instance FromJSON BusEmitRequest where parseJSON = checked "BusEmitRequest" $ withObject "BusEmitRequest" (\fields -> BusEmitRequest <$> (fields .: "channel") <*> (fields .: "payload") <*> optional fields "scope" <*> optional fields "clientId" <*> optional fields "correlationId")
 
 instance ToJSON BusEmitRequest where toJSON value = Object (KM.fromList (concat [[("channel", toJSON (busEmitRequestChannel value))], [("payload", toJSON (busEmitRequestPayload value))], optionalPair "scope" (busEmitRequestScope value), optionalPair "clientId" (busEmitRequestClientId value), optionalPair "correlationId" (busEmitRequestCorrelationId value)]))
+
+instance Held BusEmitRequest where heldAs _ = Component "BusEmitRequest"
 
 data BusEmitRequestPayload = BusEmitRequestPayload
   { busEmitRequestPayloadAdditionalProperties :: KM.KeyMap Value

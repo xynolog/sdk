@@ -13,7 +13,7 @@ they came. The reply itself is the follower's first event: it names the job,
 to `job.cancel` and to `job.status`.
 
 A frame of the lifecycle refused, by the transport or as its channel's,
-names no job: it is reported as `JobRefused`, held as the job's frames are
+names no job: it is reported as `JobEventRefused`, held as the job's frames are
 until the job has its id, and is no word of the job. It starts neither the
 silence nor a stall deadline again, so a follower whose job's end was refused
 learns the end from the job's status.
@@ -36,7 +36,6 @@ completion.
 
 import asyncio
 from collections.abc import AsyncIterator, Callable, Generator
-from dataclasses import dataclass, field
 from typing import Final, final
 
 from pydantic import JsonValue, TypeAdapter, ValidationError
@@ -54,15 +53,18 @@ from xynolog.transport import Frame
 from xynolog.types import (
     Fault,
     FrameRefusal,
-    FrameRefusalReason,
     JobCancelRequest,
     JobCompleteCommand,
     JobCreateCommand,
     JobCreatedResult,
-    JobCreatedResultResponse,
-    JobEventKind,
+    JobEvent,
+    JobEventComplete,
+    JobEventCreated,
+    JobEventFailed,
+    JobEventProgress,
+    JobEventRefused,
+    JobEventRefusedData,
     JobFailCommand,
-    JobProgress,
     JobReportProgressCommand,
     JobStatusRequest,
     JobStatusResponse,
@@ -70,83 +72,7 @@ from xynolog.types import (
     JobType,
 )
 
-__all__ = [
-    "Delegation",
-    "JobAttemptFailed",
-    "JobCompleted",
-    "JobCreated",
-    "JobEvent",
-    "JobProgressed",
-    "JobRefused",
-    "RefusedFrame",
-    "follow",
-]
-
-
-@final
-@dataclass(frozen=True, slots=True)
-class JobCreated:
-    """The queue's answer to the job's creation, naming the job. A follower's first value."""
-
-    data: JobCreatedResultResponse
-    kind: JobEventKind = field(default="created", init=False)
-
-
-@final
-@dataclass(frozen=True, slots=True)
-class JobProgressed:
-    """The job's progress."""
-
-    data: JobProgress
-    kind: JobEventKind = field(default="progress", init=False)
-
-
-@final
-@dataclass(frozen=True, slots=True)
-class JobAttemptFailed:
-    """An attempt failed and the queue will try again. The job is not over."""
-
-    data: JobFailCommand
-    kind: JobEventKind = field(default="failed", init=False)
-
-
-@final
-@dataclass(frozen=True, slots=True)
-class RefusedFrame:
-    """A refused frame as a follower reports one: its channel, and the member and reason of its fault."""
-
-    channel: str
-    member: str
-    reason: FrameRefusalReason
-
-
-@final
-@dataclass(frozen=True, slots=True)
-class JobRefused:
-    """A frame of some job's progress, completion or failure, refused by its transport or as its channel's.
-
-    It names no job, so it may be this job's or another's, and it is no word
-    of the job: the follower goes on following, and goes on counting its
-    silence. It comes only after `JobCreated`.
-    """
-
-    data: RefusedFrame
-    kind: JobEventKind = field(default="refused", init=False)
-
-
-@final
-@dataclass(frozen=True, slots=True)
-class JobCompleted[C: JobCompleteCommand]:
-    """The job completed, with the completion its verb's jobs give. A follower's last value."""
-
-    data: C
-    kind: JobEventKind = field(default="complete", init=False)
-
-
-type JobEvent[C: JobCompleteCommand] = JobCreated | JobProgressed | JobAttemptFailed | JobRefused | JobCompleted[C]
-"""What a followed job reports, and how it ends, `C` being the completion its
-verb's jobs give. As JSON it is `{"kind": "progress", "data": …}`, the same
-event in every SDK."""
+__all__ = ["Delegation", "follow"]
 
 
 @final
@@ -174,9 +100,9 @@ class Delegation[C: JobCompleteCommand]:
     async def _completion(self) -> C:
         last = await self._following
         match last:
-            case JobCompleted(data=completion):
+            case JobEventComplete(data=completion):
                 return completion
-            case JobCreated() | JobProgressed() | JobAttemptFailed() | JobRefused():
+            case JobEventCreated() | JobEventProgress() | JobEventFailed() | JobEventRefused():
                 raise RuntimeError(f"a delegated job ended on a {last.kind} event, not on its completion")
 
     def __await__(self) -> Generator[object, None, C]:
@@ -262,7 +188,7 @@ async def _followed[C: JobCompleteCommand](
     resource_id: ResourceId,
     stall_ms: int | None,
     report: Callable[[JobEvent[C]], None],
-) -> JobCompleted[C]:
+) -> JobEventComplete[C]:
     loop = asyncio.get_running_loop()
     silence, poll = links.job_silence_ms / 1000, links.job_status_poll_ms / 1000
     stall = None if stall_ms is None else stall_ms / 1000
@@ -305,7 +231,7 @@ async def _followed[C: JobCompleteCommand](
                 creating = None
                 job_id = created.response.job_id
                 # Ahead of the frames held for it: the job's id is the first thing its follower gives.
-                report(JobCreated(created.response))
+                report(JobEventCreated(kind="created", data=created.response))
                 ask_at = now + silence
                 to_act_on, held = held, []
 
@@ -326,7 +252,7 @@ async def _followed[C: JobCompleteCommand](
                     status = answered.result()
                     match status.status:
                         case "complete":
-                            return JobCompleted(_learned(completion, create.job_type, status, resource_id))
+                            return JobEventComplete(kind="complete", data=_learned(completion, create.job_type, status, resource_id))
                         case "failed":
                             raise JobError(
                                 "job.failed", status.error or "Job failed", job_id=status.job_id, failure_class=status.failure_class
@@ -344,14 +270,18 @@ async def _followed[C: JobCompleteCommand](
 
             for said in to_act_on:
                 if isinstance(said, FrameRefusal):
-                    report(JobRefused(RefusedFrame(channel=said.channel, member=said.member, reason=said.reason)))
+                    report(
+                        JobEventRefused(
+                            kind="refused", data=JobEventRefusedData(channel=said.channel, member=said.member, reason=said.reason)
+                        )
+                    )
                     continue
                 if said.job_id != job_id:
                     continue
                 match said:
                     case JobReportProgressCommand():
                         if said.progress is not None:
-                            report(JobProgressed(said.progress))
+                            report(JobEventProgress(kind="progress", data=said.progress))
                         ask_at = now + silence
                         stall_at = None if stall is None else now + stall
                     case JobFailCommand():
@@ -366,11 +296,11 @@ async def _followed[C: JobCompleteCommand](
                         # the attempt that is coming.
                         ask_at = None
                         stall_at = None if stall is None else now + stall
-                        report(JobAttemptFailed(said))
+                        report(JobEventFailed(kind="failed", data=said))
                     case _:
                         # The third thing a job says: that it completed, read as the delegated verb's completion.
                         try:
-                            return JobCompleted(TypeAdapter(completion).validate_python(said))
+                            return JobEventComplete(kind="complete", data=TypeAdapter(completion).validate_python(said))
                         except ValidationError:
                             completed, delegated = said.job_type, create.job_type
                             raise TransportError(

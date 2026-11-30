@@ -7,6 +7,7 @@ module Xynolog.Internal.Generated.Models.OneOrMoreAgents (OneOrMoreAgents (..)) 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..))
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Agent
+import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data OneOrMoreAgents = OneOrMoreAgentsAgent Agent | OneOrMoreAgentsList [Agent] deriving (Eq, Show)
 
@@ -15,3 +16,5 @@ instance FromJSON OneOrMoreAgents where parseJSON = checked "OneOrMoreAgents" $ 
 instance ToJSON OneOrMoreAgents where
   toJSON (OneOrMoreAgentsAgent value) = toJSON value
   toJSON (OneOrMoreAgentsList value) = toJSON value
+
+instance Held OneOrMoreAgents where heldAs _ = Component "OneOrMoreAgents"

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
+import xynolog.types.JobEvent
 import xynolog.types.MarkJobCompleteCommand
 import java.util.concurrent.CompletableFuture
 

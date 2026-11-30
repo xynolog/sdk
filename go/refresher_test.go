@@ -149,7 +149,7 @@ func TestEachRowOfTheRefreshTableDoesWhatItStatesToWhatIsHeld(t *testing.T) {
 					}
 				}
 				if slices.Contains(row.Removes, xynolog.CacheQueryAnnotation) {
-					failed, ok := one.now(t).(xynolog.Failed[api.Annotation])
+					failed, ok := one.now(t).(api.CacheStateFailed[api.Annotation])
 					if !ok || codeOf(failed.Error) != string(api.BusRequestErrorCodeNotFound) {
 						t.Fatal("the annotation removed is not failed as not found")
 					}
@@ -358,7 +358,7 @@ func TestAnEventThatCannotBeReadAsksAgainForEverythingHeld(t *testing.T) {
 			w.asksCome(t, m, each.asks)
 			// A row that asks again for the annotation gives it its value again; any other gives it nothing.
 			if slices.ContainsFunc(asks[xynolog.CacheQueryAnnotation], func(channel string) bool { return each.asks[channel] > 0 }) {
-				if annotation.now(t).Status() == api.CacheStatusFailed {
+				if annotation.now(t).Discriminator() == string(api.CacheStatusFailed) {
 					t.Fatal("an event that names no annotation removed one")
 				}
 			} else {
@@ -469,7 +469,7 @@ func TestB13bAnEventThatCarriesAnAnnotationWritesItWhereItWasOrAtTheEndAndAsksNo
 	w.transport.Deliver(frameOf(t, bus.MarkBodyUpdated.Channel(), elsewhere, xynolog.Envelope{Scope: res2}))
 	w.asksCome(t, before, map[string]int{})
 	// Its first watcher is shown what the knowledge base answers, never the annotation the event carried.
-	if ready, ok := watch(t, w.client.Browse.Annotations(res2)).now(t).(xynolog.Ready[[]api.Annotation]); ok {
+	if ready, ok := watch(t, w.client.Browse.Annotations(res2)).now(t).(api.CacheStateReady[[]api.Annotation]); ok {
 		if shown := shownAs(ready.Value); slices.Contains(shown, "ann-2 never") {
 			t.Fatalf("the list of a resource whose list was not held is %v", shown)
 		}
@@ -487,7 +487,7 @@ func TestB13aAnAnnotationThatIsGoneEndsAsNotFoundAndItsNextWatcherAsksNamingItsR
 	// One nobody holds is nobody's to end.
 	w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkDeleteOk, "", "res-1", "ann-2"))
 	w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkDeleteOk, "", "res-1", "ann-1"))
-	failed, ok := one.now(t).(xynolog.Failed[api.Annotation])
+	failed, ok := one.now(t).(api.CacheStateFailed[api.Annotation])
 	if !ok || codeOf(failed.Error) != string(api.BusRequestErrorCodeNotFound) || failed.Error.Error() != "Annotation ann-1 was removed" {
 		t.Fatalf("the annotation removed is %#v", failed)
 	}
@@ -498,7 +498,7 @@ func TestB13aAnAnnotationThatIsGoneEndsAsNotFoundAndItsNextWatcherAsksNamingItsR
 
 	// Which resource it was of is kept, so the request an arriving watcher makes can name it.
 	watch(t, w.client.Browse.Annotation(res1, ann1)).now(t)
-	if one.now(t).Status() == api.CacheStatusFailed {
+	if one.now(t).Discriminator() == string(api.CacheStatusFailed) {
 		t.Fatal("the annotation is still failed once a watcher arrived")
 	}
 	waitUntil(t, "the arriving watcher's request", time.Second, func() bool { return len(requestsOn(w.transport, annotation)) == asked+1 })
