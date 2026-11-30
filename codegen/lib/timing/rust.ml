@@ -1,5 +1,5 @@
 (* The timing as the Rust SDK reads it (rust/sdk/src/timing.rs): a constant
-   per entry, and the records of what a caller may set. A duration is a
+   per entry no caller sets, and the records of what a caller may set. A duration is a
    std::time::Duration named without its unit ([reconnectMs] is [RECONNECT],
    and the member [reconnect]), a retry budget a RetryBudget, and a count a
    usize. *)
@@ -24,21 +24,21 @@ let type_of (e : Table.entry) =
   | Budget _ -> budget
   | Count _ -> R.named "usize"
 
+let literal (e : Table.entry) =
+  match e.value with
+  | Duration n -> millis n
+  | Budget { attempts; initial_delay_ms; max_delay_ms } ->
+      R.Struct
+        ( [ "crate"; "types"; "RetryBudget" ],
+          [
+            ("attempts", R.Int attempts);
+            ("initial_delay_ms", R.Int initial_delay_ms);
+            ("max_delay_ms", R.Int max_delay_ms);
+          ],
+          None )
+  | Count n -> R.Int n
+
 let constant (e : Table.entry) =
-  let value =
-    match e.value with
-    | Duration n -> millis n
-    | Budget { attempts; initial_delay_ms; max_delay_ms } ->
-        R.Struct
-          ( [ "crate"; "types"; "RetryBudget" ],
-            [
-              ("attempts", R.Int attempts);
-              ("initial_delay_ms", R.Int initial_delay_ms);
-              ("max_delay_ms", R.Int max_delay_ms);
-            ],
-            None )
-    | Count n -> R.Int n
-  in
   R.Const
     {
       doc = [ e.docs ];
@@ -46,7 +46,7 @@ let constant (e : Table.entry) =
       vis = Pub;
       name = name e;
       ty = type_of e;
-      value;
+      value = literal e;
     }
 
 (* A record and its [Default], the table's values. It is [Copy] where every
@@ -100,7 +100,7 @@ let record (t : Table.t) record =
                    R.Tail
                      (R.Struct
                         ( [ record_name ],
-                          List.map (fun e -> (member e, R.p (name e))) members,
+                          List.map (fun e -> (member e, literal e)) members,
                           None ));
                  ]);
           ];
@@ -114,5 +114,6 @@ let file (t : Table.t) =
       R.text
         ~header:
           (Banner.lines ~from_:"protocol/specs/src/client/timing.json" __FILE__)
-        (List.map constant t @ List.concat_map (record t) Table.records);
+        (List.map constant (Table.fixed t)
+        @ List.concat_map (record t) Table.records);
   }

@@ -1,7 +1,7 @@
 (* The timing as the Go SDK reads it: in package timing, which the module
-   alone imports (go/internal/timing), a value per entry; and in package
-   xynolog (go/timing_gen.go) the structs of what a caller may set, each with
-   a function giving the table's values. A duration is a time.Duration named
+   alone imports (go/internal/timing), a value per entry no caller sets; and
+   in package xynolog (go/timing_gen.go) the structs of what a caller may set,
+   each with a function giving the table's values. A duration is a time.Duration named
    without its unit ([reconnectMs] is [Reconnect]), a retry budget package
    api's RetryBudget, and a count an int. *)
 
@@ -15,7 +15,6 @@ let header =
      table."
 
 let api = "github.com/xynolog/sdk/go/api"
-let internal = "github.com/xynolog/sdk/go/internal/timing"
 
 let field (e : Table.entry) =
   let name =
@@ -37,20 +36,23 @@ let ms n = G.Binary (G.Int n, G.Mul, G.Name "time.Millisecond")
 let about (e : Table.entry) =
   G.prose (Printf.sprintf "%s is %s: %s" (field e) e.name e.docs)
 
-let value (e : Table.entry) =
-  let spec = G.spec ~doc:(about e) (field e) in
+let literal (e : Table.entry) =
   match e.value with
-  | Duration n -> G.Const (spec (ms n))
-  | Count n -> G.Const (spec (G.Int n))
+  | Duration n -> ms n
+  | Count n -> G.Int n
   | Budget { attempts; initial_delay_ms; max_delay_ms } ->
-      G.Var
-        (spec
-           (G.inline ~of_:(G.Named "api.RetryBudget")
-              [
-                G.keyed "Attempts" (G.Int attempts);
-                G.keyed "InitialDelayMs" (G.Int initial_delay_ms);
-                G.keyed "MaxDelayMs" (G.Int max_delay_ms);
-              ]))
+      G.inline ~of_:(G.Named "api.RetryBudget")
+        [
+          G.keyed "Attempts" (G.Int attempts);
+          G.keyed "InitialDelayMs" (G.Int initial_delay_ms);
+          G.keyed "MaxDelayMs" (G.Int max_delay_ms);
+        ]
+
+let value (e : Table.entry) =
+  let spec = G.spec ~doc:(about e) (field e) (literal e) in
+  match e.value with
+  | Duration _ | Count _ -> G.Const spec
+  | Budget _ -> G.Var spec
 
 let values (t : Table.t) =
   G.text
@@ -58,7 +60,7 @@ let values (t : Table.t) =
       header;
       package = "timing";
       imports = [ [ "time" ]; [ api ] ];
-      decls = List.map value t;
+      decls = List.map value (Table.fixed t);
     }
 
 let record (t : Table.t) record =
@@ -106,9 +108,7 @@ let record (t : Table.t) record =
            Return
              [
                G.lines ~of_:(G.Named name)
-                 (List.map
-                    (fun e -> G.keyed (field e) (G.Name ("timing." ^ field e)))
-                    members);
+                 (List.map (fun e -> G.keyed (field e) (literal e)) members);
              ];
          ]);
   ]
@@ -118,7 +118,7 @@ let records (t : Table.t) =
     {
       header;
       package = "xynolog";
-      imports = [ [ "time" ]; [ api; internal ] ];
+      imports = [ [ "time" ]; [ api ] ];
       decls = List.concat_map (record t) Table.records;
     }
 
