@@ -3,8 +3,8 @@ include module type of Namespace_methods.Yield
 val delegate :
   Delegation.t ->
   ?stall_ms:int ->
-  params:[ `GenerationJobRequest ] Models.t ->
-  on_report:(Delegation.report_kind -> Yojson.Safe.t -> unit) ->
+  params:[ `GenerationJobParams ] Models.t ->
+  on_report:([ `YieldJobCompleteCommand ] Models.t Records.Job_event.t -> unit) ->
   on_failure:(Delegation.failure -> unit) ->
   on_close:(unit -> unit) ->
   unit ->

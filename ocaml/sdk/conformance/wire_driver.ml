@@ -483,19 +483,17 @@ let run mode env =
     let output state =
       output_json (Line.Emission { emission = { observer; state } })
     in
-    let on_report kind data =
-      let kind =
-        match kind with
-        | D.Created -> "created"
-        | D.Progress -> "progress"
-        | D.Complete -> "complete"
-        | D.Retrying -> "failed"
-        | D.Refused -> "refused"
-      in
+    let on_report event =
       output
         (emission_state
            (Cache_state.Ready
-              { value = `Assoc [ ("kind", text kind); ("data", data) ] }))
+              {
+                value =
+                  Xynolog.Records.Job_event.to_json
+                    (fun completion ->
+                      Yojson.Safe.from_string (Xynolog.Models.encode completion))
+                    event;
+              }))
     in
     let on_failure (failure : D.failure) =
       output
@@ -533,7 +531,7 @@ let run mode env =
       else
         Xynolog.Yield.delegate follower
           ?stall_ms:(optional J.to_int "stallDeadlineMs" input)
-          ~params:(params Xynolog.Models.generation_job_request)
+          ~params:(params Xynolog.Models.generation_job_params)
           ~on_report ~on_failure ~on_close ()
     in
     Hashtbl.replace delegates observer release;

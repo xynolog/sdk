@@ -145,8 +145,8 @@
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
     "lib/control.ml": "1a8991f00221f2d47425beb0992ca7189631df63f0db36a895390b8968c78b31",
-    "lib/delegation.ml": "a5dbd483914fc8983a83decf327b2239324675f5c1b79b5c92c537e8fa871fd3",
-    "lib/delegation.mli": "3845f88ba0f1ac5f7231fe53dbdd677af1d51f97a08a79a6d1f373b289743422",
+    "lib/delegation.ml": "3216040dc9a9961d19d02e749ddd0749c9ae93fc2829a404b55e461f5d908825",
+    "lib/delegation.mli": "7c4a4adb560804d0d5f58ccfbdbe2c4b5d02056dab54867597f7d039fd884535",
     "lib/discovery.ml": "ad7c0d6f0507ca0b7f19d310404895d60ac1f08275c3f63a33ce7eb462a1fab2",
     "lib/discovery.mli": "9b498e1514c2215afdef4f827e3d6a6e3ec67b53446cb28ad44ec2e4e78d83f4",
     "lib/discovery_url_path.ml": "68d586e56767a12ccba8624b58da93855c8b0a8f38230b38dd223c6a442b6ceb",
@@ -187,9 +187,9 @@
     "lib/live_query.ml": "64feb588d2c00d1ebaa1d40bbefaebe40a8f2cd01f58baf0c017d05aabc4c508",
     "lib/live_query.mli": "558c3c89d95b2da9a67b9f4a55b01a1579c209c787c1350ddc55e87e862c4b69",
     "lib/log_facts.ml": "1bf6dc1bb379d78ebf88e28eaad640364552b8f2f469926f7f62333313d04d97",
-    "lib/mark.ml": "7bb5dc6de229d81c29c5349f719a2902263b1026d02a10e274facc4781d82b82",
-    "lib/mark.mli": "daa70a35284997cf8b5796bda5f3262c19e8690a40090dc415729c4e3dddbbb3",
-    "lib/mark_state.ml": "90f4c1457e0b5d76a30ba5ce5659b247d8f3bf3ff1f03bfe0c7589f4b9e8eba8",
+    "lib/mark.ml": "3362d5c485f425b01aadad2b731f1b8d2561d8abbf87ef42258f8100d7e93beb",
+    "lib/mark.mli": "53f6bcbc307e6adaec1dc7bed890bb2e49087f4a5440aaafcc9d674cd537d251",
+    "lib/mark_state.ml": "618625dba56576bfdcc4978ab342646a4fbf9f29f6f6866b3d024275dff4ee94",
     "lib/mark_state.mli": "f58f22c5da0e978832c2dbfa15f1554472912379a798135f81640b812c25c90d",
     "lib/match.ml": "688566865cf768c0b4bfb6cddeda957366e7dedce57ddd19d8a2588927f821e6",
     "lib/match.mli": "54ac094a6a9f8e8a09b7bc5f175ae198788c3d82b9b80a1f7efc9014fd135179",
@@ -291,10 +291,10 @@
     "lib/worker_messages.ml": "f1afd7b85f6a93528e39a878d15d51c8047c00320f07417fd85ccef28554cfc7",
     "lib/xynolog.ml": "7e252cdd9fa3b5232ec6baa8c34e8d7144ea2ccd59381c1ac7145a2e221b1e33",
     "lib/xynolog.mli": "0185213f371270623567106992ab89a9629bb067e8545e81defa04ed1089a63d",
-    "lib/yield.ml": "59ebe92f27d349f944ec5e6418ea3b374ebebf118e6a4ec36781397a47e3a7ff",
-    "lib/yield.mli": "f1955bb72f1d202e3ff0323ea5ca0053b9b7ad05d944212ddc96aa0e39719cf1",
-    "lib/yield_state.ml": "a309edbd34cbc30d13e6d4475e0e8f8ee7c8d025ff851e76daa4e3e03dc72472",
-    "lib/yield_state.mli": "fe746d0f5b1657d53c8a2856e1ee7b0626dd570e0c855ba57fe502958686b978",
+    "lib/yield.ml": "f03ea3edd86c5c943ab4d5275d9bdca44cbab647120d0c791c89a6443c3d9bab",
+    "lib/yield.mli": "f6bb7a1144b5428d12499855bca34f74755b0ac1cac5622e8b90d74ea8596259",
+    "lib/yield_state.ml": "4b0fac983eeb4ded39cca78517e27e2981875e0f53dd88fec326c3bcf5d22f48",
+    "lib/yield_state.mli": "7685f122def18109b730df1533a028cdf00ef128179801a6ae41c920656ea091",
     "probes/api_inventory.ml": "97b819335b2d6d55f2f4a7c73422ad4df34ca5e459fe4df300f01a0ff5efb36a",
     "probes/dune": "ec2eeed334c03aefcc76fcd653e8f237e7f41985beca342be06d2119d2d92cad",
     "public-api.inputs.json": "d51dffdaf5479e46082425ce99f6a1de24d4e0443fc1dff943e91df103ee14e0",
@@ -36782,46 +36782,6 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Delegation.report_kind",
-      "declaration": "type report_kind = Created | Progress | Complete | Retrying | Refused",
-      "representation": "variant",
-      "constructors": [
-        "Created",
-        "Progress",
-        "Complete",
-        "Retrying",
-        "Refused"
-      ],
-      "variants": [
-        {
-          "name": "Created",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Progress",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Complete",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Retrying",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Refused",
-          "fields": [],
-          "unit": true
-        }
-      ]
-    },
-    {
-      "kind": "type",
       "path": "Xynolog.Delegation.failure_code",
       "declaration": "type failure_code =\n    Job of Xynolog__.Error_codes.Job.t\n  | Request of Xynolog__.Request_code.t",
       "representation": "variant",
@@ -36871,7 +36831,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Delegation.start",
-      "declaration": "val start :\n  t ->\n  verb:Xynolog__.Enums.Job_type.t ->\n  ?resource:string ->\n  ?stall_ms:int ->\n  params:Yojson.Safe.t ->\n  on_report:(report_kind -> Yojson.Safe.t -> unit) ->\n  on_failure:(failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit -> unit"
+      "declaration": "val start :\n  t ->\n  command:Xynolog__.Records.Job_create_command.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  ?stall_ms:int ->\n  completion:'completion Xynolog__.Models.descriptor ->\n  on_report:('completion Xynolog__.Models.t Xynolog__.Records.Job_event.t ->\n             unit) ->\n  on_failure:(failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> unit -> unit"
     },
     {
       "kind": "value",
@@ -36927,7 +36887,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Mark.delegate",
-      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  params:[ `MarkJobParams ] Xynolog__.Models.t ->\n  on_report:(Xynolog__.Delegation.report_kind -> Yojson.Safe.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
+      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  params:[ `MarkJobParams ] Xynolog__.Models.t ->\n  on_report:([ `MarkJobCompleteCommand ] Xynolog__.Models.t\n             Xynolog__.Records.Job_event.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
     },
     {
       "kind": "module",
@@ -36953,7 +36913,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Yield.delegate",
-      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  ?stall_ms:int ->\n  params:[ `GenerationJobRequest ] Xynolog__.Models.t ->\n  on_report:(Xynolog__.Delegation.report_kind -> Yojson.Safe.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
+      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  ?stall_ms:int ->\n  params:[ `GenerationJobParams ] Xynolog__.Models.t ->\n  on_report:([ `YieldJobCompleteCommand ] Xynolog__.Models.t\n             Xynolog__.Records.Job_event.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
     },
     {
       "kind": "value",
@@ -37350,7 +37310,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Mark.delegate",
-      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  params:[ `MarkJobParams ] Xynolog__.Models.t ->\n  on_report:(Xynolog__.Delegation.report_kind -> Yojson.Safe.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
+      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  resource:Xynolog__.Identifiers.Resource_id.t ->\n  params:[ `MarkJobParams ] Xynolog__.Models.t ->\n  on_report:([ `MarkJobCompleteCommand ] Xynolog__.Models.t\n             Xynolog__.Records.Job_event.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
     },
     {
       "kind": "module",
@@ -37439,7 +37399,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Yield.delegate",
-      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  ?stall_ms:int ->\n  params:[ `GenerationJobRequest ] Xynolog__.Models.t ->\n  on_report:(Xynolog__.Delegation.report_kind -> Yojson.Safe.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
+      "declaration": "val delegate :\n  Xynolog__.Delegation.t ->\n  ?stall_ms:int ->\n  params:[ `GenerationJobParams ] Xynolog__.Models.t ->\n  on_report:([ `YieldJobCompleteCommand ] Xynolog__.Models.t\n             Xynolog__.Records.Job_event.t -> unit) ->\n  on_failure:(Xynolog__.Delegation.failure -> unit) ->\n  on_close:(unit -> unit) -> unit -> Xynolog__.Delegation.release"
     },
     {
       "kind": "value",
@@ -42197,7 +42157,7 @@
     {
       "kind": "value",
       "path": "Xynolog.State_units.Yield.generate",
-      "declaration": "val generate :\n  t -> ?stall_ms:int -> [ `GenerationJobRequest ] Xynolog__.Models.t -> unit"
+      "declaration": "val generate :\n  t -> ?stall_ms:int -> [ `GenerationJobParams ] Xynolog__.Models.t -> unit"
     },
     {
       "kind": "value",

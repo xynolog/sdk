@@ -83,6 +83,20 @@ the coming release's, and gathers its changes as they land.
   a live query's state, as `Live_query`, `Client.observe` and
   `Cache_state.observe` hand it over. `Live_query.cache_state` is gone, and
   so is its census. It has no JSON form, and no codec.
+- **Breaking:** `Yield.delegate` and `Yield_state.generate` take
+  `GenerationJobParams`, as Protocol's surface states, in place of
+  `GenerationJobRequest`. The job's resource is the one its context's focus
+  names: the resource focused, or the one holding the annotation focused.
+- **Breaking:** a delegation reports Protocol's `JobEvent`, generated from
+  `client/types/JobEvent.json` as `Records.Job_event`: `Mark.delegate` and
+  `Yield.delegate` hand `on_report` a `'c Models.t Records.Job_event.t`,
+  `Created`, `Progress`, `Failed` (a failure the queue tries again), `Refused`
+  (its `Job_event_refused_data`) and `Complete`, each with its `data`, `'c`
+  the verb's completion: `MarkJobCompleteCommand` or `YieldJobCompleteCommand`.
+  A completion found by asking the job's status is one too. A report that
+  does not read as its schema states fails the delegation. `Delegation.start`
+  takes the job's `Records.Job_create_command.t`, its resource and the verb's
+  completion. `Delegation.report_kind` is gone, and so is its census.
 - **Breaking:** `Browse.resource_representation_stream` hands its callback the
   generated `Records.Resource_representation_stream.t`, its `stream` and its
   `content_type`, in place of `~content_type` and the stream as two

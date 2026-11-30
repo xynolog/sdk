@@ -345,8 +345,7 @@ let controlled () =
               in
               let _release =
                 Client.Mark.delegate (Client.delegation client) ~resource
-                  ~params
-                  ~on_report:(fun _ _ -> ())
+                  ~params ~on_report:ignore
                   ~on_failure:(fun failure ->
                     failwith (Delegation.failure_code failure.Delegation.code))
                   ~on_close:ignore ()
