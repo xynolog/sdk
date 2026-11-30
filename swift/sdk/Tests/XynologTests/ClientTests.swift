@@ -155,7 +155,7 @@ extension ProbeTransport: ContentTransport {
   func getBinary(_ resource: ResourceId) async throws -> ResourceRepresentation {
     recordContent("getBinary", resource: resource)
     return ResourceRepresentation(
-      data: Data([0, 255]), contentType: "text/plain; charset=windows-1252")
+      data: Binary(Data([0, 255])), contentType: "text/plain; charset=windows-1252")
   }
   func getBinaryStream(_ resource: ResourceId) async throws -> ResourceRepresentationStream {
     recordContent("getBinaryStream", resource: resource)
@@ -187,7 +187,7 @@ extension ProbeTransport: ContentTransport {
   func putBinary(_ request: PutBinaryRequest) -> Upload {
     var payload: [String: JSONValue] = [
       "name": .string(request.name),
-      "content": .string(String(decoding: request.file, as: UTF8.self)),
+      "content": .string(String(decoding: request.file.value, as: UTF8.self)),
       "format": .string(request.format),
       "storageUri": .string(request.storageUri),
     ]
@@ -268,7 +268,7 @@ private let callsByName:
       let reply = try await client.browse.resourceRepresentation(
         decoded(ResourceId.self, required(args, "resourceId")))
       #expect(reply.contentType == "text/plain; charset=windows-1252")
-      #expect(reply.data == Data([0, 255]))
+      #expect(reply.data == Binary(Data([0, 255])))
       return nil
     },
     "browse.resourceRepresentationStream": { client, args in
@@ -285,7 +285,8 @@ private let callsByName:
       let data = try required(args, "data").object
       let upload = try client.yield.resource(
         PutBinaryRequest(
-          name: required(data, "name").text, file: Data(required(data, "file").text.utf8),
+          name: required(data, "name").text,
+          file: ByteSource(Data(required(data, "file").text.utf8)),
           format: required(data, "format").text, storageUri: required(data, "storageUri").text))
       return try await encoded(upload.completed())
     },

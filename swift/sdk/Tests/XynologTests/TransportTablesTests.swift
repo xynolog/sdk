@@ -63,7 +63,7 @@ import Testing
 }
 @Test func uploadMembersFollowTheMultipartSchema() throws {
   let request = PutBinaryRequest(
-    name: "name", file: Data(), format: "text/plain", storageUri: "file:///text")
+    name: "name", file: ByteSource(Data()), format: "text/plain", storageUri: "file:///text")
   let members = Set(Mirror(reflecting: request).children.compactMap(\.label))
   let schema = try Spec.read("components/schemas/ResourceUpload.json").object
   #expect(members == Set(try required(schema, "properties").object.keys))

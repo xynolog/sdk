@@ -51,7 +51,7 @@ import Testing
 }
 
 @Test func anIdentifierKeysAJSONObjectByItsText() throws {
-  let places: LastEventIds = [try ResourceId("res-1"): "p-res-1-1"]
+  let places = LastEventIds([try ResourceId("res-1"): PersistedEventId("p-res-1-1")])
   let written = String(decoding: try JSONEncoder().encode(places), as: UTF8.self)
   #expect(written == #"{"res-1":"p-res-1-1"}"#)
   #expect(try JSONDecoder().decode(LastEventIds.self, from: Data(written.utf8)) == places)

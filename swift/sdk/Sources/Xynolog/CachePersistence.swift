@@ -176,7 +176,7 @@ final class KeptQueries: Sendable {
     var documents: [KeptQuery: KeptDocument]
     /// The documents that owe a save: changed since they were last written.
     var owed: Set<KeptQuery> = []
-    var places: LastEventIds = [:]
+    var places = LastEventIds([:])
   }
 
   private struct State: Sendable {
@@ -261,7 +261,7 @@ final class KeptQueries: Sendable {
   func heard(_ id: String, in scope: ResourceId) {
     guard isPersistedEventId(id) else { return }
     state.withLock { state in
-      if !state.closed { state.attached?.places[scope] = id }
+      if !state.closed { state.attached?.places.value[scope] = PersistedEventId(id) }
     }
   }
 
@@ -333,10 +333,10 @@ final class KeptQueries: Sendable {
     var writing = writing
     let owing = state.withLock { state in
       guard state.attached?.owed.isEmpty == false else { return false }
-      state.attached?.places.merge(writing.places) { heard, _ in heard }
+      state.attached?.places.value.merge(writing.places.value) { heard, _ in heard }
       return true
     }
-    if owing { writing.places = [:] }
+    if owing { writing.places = LastEventIds([:]) }
     guard let refused = put(writing) else { return nil }
     state.withLock { Self.restore(&$0, refused.unwritten) }
     return refused.refusal
@@ -371,9 +371,10 @@ final class KeptQueries: Sendable {
         try storage.set(cacheKey(kbId, writing.person, query), text)
         written += 1
       }
-      guard !writing.places.isEmpty else { return nil }
+      guard !writing.places.value.isEmpty else { return nil }
       try storage.update(lastEventIdKey(kbId, writing.person)) { text in
-        let merged = storedPlaces(text).merging(writing.places) { _, heard in heard }
+        let merged = LastEventIds(
+          storedPlaces(text).value.merging(writing.places.value) { _, heard in heard })
         return try storedText(merged)
       }
       return nil
@@ -388,7 +389,7 @@ final class KeptQueries: Sendable {
   /// What a write did not put in storage owes its save again; a place heard since stays.
   private static func restore(_ state: inout State, _ unwritten: Writing) {
     state.attached?.owed.formUnion(unwritten.documents.map { $0.0 })
-    state.attached?.places.merge(unwritten.places) { heard, _ in heard }
+    state.attached?.places.value.merge(unwritten.places.value) { heard, _ in heard }
   }
 
   private static func stopSaves(_ state: inout State) {
@@ -409,7 +410,7 @@ final class KeptQueries: Sendable {
       documents.append((query, text))
     }
     attached.owed.subtract(due)
-    var places: LastEventIds = [:]
+    var places = LastEventIds([:])
     if attached.owed.isEmpty, underway.settled { swap(&places, &attached.places) }
     state.attached = attached
     return Writing(person: attached.person, documents: documents, places: places)
@@ -558,13 +559,15 @@ final class SerialSteps: Sendable {
 /// The stream places `text` keeps (protocol/specs/src/session/stored.json `lastEventIds`): each
 /// pair that is a resource's id and a persisted event's id, and none of a value that is no object.
 func storedPlaces(_ text: String?) -> LastEventIds {
-  guard case .object(let pairs)? = decodedStorage(JSONValue.self, text) else { return [:] }
-  var places: LastEventIds = [:]
+  guard case .object(let pairs)? = decodedStorage(JSONValue.self, text) else {
+    return LastEventIds([:])
+  }
+  var places = LastEventIds([:])
   for (scope, place) in pairs {
     guard let resource = ResourceId.parse(scope), case .string(let id) = place,
       isPersistedEventId(id)
     else { continue }
-    places[resource] = id
+    places.value[resource] = PersistedEventId(id)
   }
   return places
 }

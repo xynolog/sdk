@@ -353,8 +353,14 @@ the coming release's, and gathers its changes as they land.
   not compile, as in Rust: every type generated from a component schema, an
   id among them, is `Held` as that schema, a list as an array of its item's
   shape, and `Text`, `Bool`, `Int`, `Integer`, `Double` and `Scientific` as
-  only that kind. A schema generated as a type synonym is held as what it
-  names. `Xynolog.StoragePersister` exports the class.
+  only that kind. `Xynolog.StoragePersister` exports the class.
+- **Breaking:** `ContentFormat` and `LastEventIds` are newtypes
+  (`ContentFormat {contentFormatValue :: Text}`,
+  `LastEventIds {lastEventIdsValue :: Map ResourceId PersistedEventId}`), no
+  longer synonyms of what they hold, as every other component schema whose
+  value is a text, a number, a list or a map already is. Each is `Held` as its
+  own schema: a persister of `LastEventIds` holds each stored value to it, a
+  key that is no resource's id a fault.
 
 ### Removed
 

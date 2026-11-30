@@ -92,7 +92,7 @@ private func signIn(
   personKey: String?, tokens: String = "kept", expired: Bool, tokenEndpoint: String
 ) throws -> StoredSession {
   StoredSession(
-    access: try accessToken(tokens, expired: expired), refresh: tokens + "-refresh",
+    access: AccessToken(try accessToken(tokens, expired: expired)), refresh: tokens + "-refresh",
     clientId: scriptClientID,
     tokenEndpoint: tokenEndpoint, personKey: personKey)
 }

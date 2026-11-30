@@ -144,7 +144,7 @@
     "generated/Xynolog/Internal/Generated/Models/ConformanceStep.hs": "a5336ed4264170d128491ed4c0a3c6db7a8342f844e441583b6f90820a1ae7be",
     "generated/Xynolog/Internal/Generated/Models/ConnectionIdentity.hs": "c998acf9bcc9c5482b5872256da70e1b5af509a802d6569620a73945b619c5fa",
     "generated/Xynolog/Internal/Generated/Models/ConnectionState.hs": "e65bfe5090918b819dccc194d380eb6e15c64a2436ba0aba105de3215f54c211",
-    "generated/Xynolog/Internal/Generated/Models/ContentFormat.hs": "62037bccb5814eb10401fcda683f7b0f3b054d4e5db9c00649fe2bba25c2ae17",
+    "generated/Xynolog/Internal/Generated/Models/ContentFormat.hs": "1847c1999c825d1fb783985aa033196de36b8e043fba9c893a1d779ceb654a69",
     "generated/Xynolog/Internal/Generated/Models/ContextualSummaryResponse.hs": "2d0d16a5a71031176874abb74c7966fd83ed27a1374dc70814f649d3e06fdfd6",
     "generated/Xynolog/Internal/Generated/Models/ContextualSummaryResponseBusEnvelope.hs": "005722a15930dd345f19630885fc835e57fa8ac84b00388ad587638999a33605",
     "generated/Xynolog/Internal/Generated/Models/ControlCli.hs": "e755952413a858848f5b84db87b4abad8ec28ca7d77dd822f27b1dbebd150dd0",
@@ -336,7 +336,7 @@
     "generated/Xynolog/Internal/Generated/Models/KnowledgeBaseStatus.hs": "0149f653aabbb9c773c918e7dd1d4588d9f9908ab7fbb4b84aab7379b3643376",
     "generated/Xynolog/Internal/Generated/Models/KnowledgeGraph.hs": "a36d04c779e5d08dc064aa4383d2debb615a992b86d63a1866f15728494b3803",
     "generated/Xynolog/Internal/Generated/Models/KnowledgeIndex.hs": "c925d5d3c0f27eb83b39e57ca22ffab40f0479cc9fc07df25d09a6a237ede4fd",
-    "generated/Xynolog/Internal/Generated/Models/LastEventIds.hs": "931270ab5c80213b4a0c96a7a3bfc0e076852feebd09c74f9f9968a74c7f9ca0",
+    "generated/Xynolog/Internal/Generated/Models/LastEventIds.hs": "8e9ea24ec6838cf46afa45ed10461c96ee385a12a7aad073ff3aa7e3cf17d878",
     "generated/Xynolog/Internal/Generated/Models/LibrarianConfig.hs": "41bd1e0477d2c22474c716a3c1b5951e00d773f7a4ce4651a73ffa521c838104",
     "generated/Xynolog/Internal/Generated/Models/LibrarianEngineConfig.hs": "b31c7138556cb053d91535e715b3f63dc400183dee0ba98be58d2c129ff08eb9",
     "generated/Xynolog/Internal/Generated/Models/LibrarianHealth.hs": "7e56e84faf793ef23840a9a6f28ec5ea5703c80ed3dfd0cc7954fb98781e1d00",
@@ -4322,7 +4322,7 @@
           "kind": "*"
         },
         "ContentFormat": {
-          "definition": "type Xynolog.Internal.Generated.Models.ContentFormat.ContentFormat = Data.Text.Internal.Text",
+          "definition": "newtype Xynolog.Internal.Generated.Models.ContentFormat.ContentFormat = ...",
           "kind": "*"
         },
         "ContextualSummaryResponse": {
@@ -5658,7 +5658,7 @@
           "kind": "*"
         },
         "LastEventIds": {
-          "definition": "type Xynolog.Internal.Generated.Models.LastEventIds.LastEventIds = Data.Map.Internal.Map Xynolog.Internal.Generated.Models.ResourceId.ResourceId Xynolog.Internal.Generated.Models.PersistedEventId.PersistedEventId",
+          "definition": "newtype Xynolog.Internal.Generated.Models.LastEventIds.LastEventIds = ...",
           "kind": "*"
         },
         "LibrarianConfig": {
@@ -7830,6 +7830,7 @@
         "ConnectionStateOpen": "Xynolog.Internal.Generated.Models.ConnectionState.ConnectionState",
         "ConnectionStateReconnecting": "Xynolog.Internal.Generated.Models.ConnectionState.ConnectionState",
         "ConnectionStateUnauthenticated": "Xynolog.Internal.Generated.Models.ConnectionState.ConnectionState",
+        "ContentFormat": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ContentFormat.ContentFormat",
         "ContextualSummaryResponse": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ContextualSummaryResponse.ContextualSummaryResponseRelevantFields -> Xynolog.Internal.Generated.Models.ContextualSummaryResponse.ContextualSummaryResponseContext -> Xynolog.Internal.Generated.Models.ContextualSummaryResponse.ContextualSummaryResponse",
         "ContextualSummaryResponseBusEnvelope": "Xynolog.Internal.Generated.Models.ContextualSummaryResponse.ContextualSummaryResponse -> Xynolog.Internal.Generated.Models.ContextualSummaryResponseBusEnvelope.ContextualSummaryResponseBusEnvelope",
         "ContextualSummaryResponseContext": "Maybe Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ContextualSummaryResponse.ContextualSummaryResponseContext",
@@ -8238,6 +8239,7 @@
         "KnowledgeIndexSpecVectorsExternal": "Data.Text.Internal.Text -> Integer -> Xynolog.Internal.Generated.Models.SecretRef.SecretRef -> Xynolog.Internal.Generated.Models.SecretRef.SecretRef -> Xynolog.Internal.Generated.Models.KnowledgeIndex.KnowledgeIndexSpecVectorsExternal",
         "KnowledgeIndexSpecVectorsShared": "Xynolog.Internal.Generated.Models.KnowledgeIndex.KnowledgeIndexSpecVectorsShared",
         "KnowledgeIndexSpecWeaver": "Xynolog.Internal.Generated.Models.Image.Image -> Xynolog.Internal.Generated.Models.Resources.Resources -> Xynolog.Internal.Generated.Models.KnowledgeIndex.KnowledgeIndexSpecWeaver",
+        "LastEventIds": "Data.Map.Internal.Map Xynolog.Internal.Generated.Models.ResourceId.ResourceId Xynolog.Internal.Generated.Models.PersistedEventId.PersistedEventId -> Xynolog.Internal.Generated.Models.LastEventIds.LastEventIds",
         "LibrarianConfig": "Xynolog.Internal.Generated.Models.KbIdentity.KbIdentity -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ServiceIdentity.ServiceIdentity -> Xynolog.Internal.Generated.Models.ServiceAddress.ServiceAddress -> Xynolog.Internal.Generated.Models.GraphConfig.GraphConfig -> Xynolog.Internal.Generated.Models.VectorsConfig.VectorsConfig -> Xynolog.Internal.Generated.Models.EmbeddingConfig.EmbeddingConfig -> Xynolog.Internal.Generated.Models.LibrarianEngineConfig.LibrarianEngineConfig -> Xynolog.Internal.Generated.Models.LibrarianEngineConfig.LibrarianEngineConfig -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.LibrarianConfig.LibrarianConfigGather -> Xynolog.Internal.Generated.Models.LibrarianConfig.LibrarianConfigSearch -> Integer -> Xynolog.Internal.Generated.Models.LogLevel.LogLevel -> Xynolog.Internal.Generated.Models.LogFormat.LogFormat -> Xynolog.Internal.Generated.Models.LibrarianConfig.LibrarianConfig",
         "LibrarianConfigGather": "Integer -> Xynolog.Internal.Generated.Models.LibrarianConfig.LibrarianConfigGather",
         "LibrarianConfigSearch": "Data.Scientific.Scientific -> Xynolog.Internal.Generated.Models.LibrarianConfig.LibrarianConfigSearch",
@@ -9764,6 +9766,7 @@
         "connectionIdentityDescription": "Xynolog.Internal.Generated.Models.ConnectionIdentity.ConnectionIdentity -> Xynolog.Internal.Generated.Models.KbDescription.KbDescription",
         "connectionIdentityDid": "Xynolog.Internal.Generated.Models.ConnectionIdentity.ConnectionIdentity -> Xynolog.Internal.Generated.Models.UserId.UserId",
         "connectionStateText": "Xynolog.Internal.Generated.Models.ConnectionState.ConnectionState -> Data.Text.Internal.Text",
+        "contentFormatValue": "Xynolog.Internal.Generated.Models.ContentFormat.ContentFormat -> Data.Text.Internal.Text",
         "contextualSummaryResponseBusEnvelopeResponse": "Xynolog.Internal.Generated.Models.ContextualSummaryResponseBusEnvelope.ContextualSummaryResponseBusEnvelope -> Xynolog.Internal.Generated.Models.ContextualSummaryResponse.ContextualSummaryResponse",
         "contextualSummaryResponseContext": "Xynolog.Internal.Generated.Models.ContextualSummaryResponse.ContextualSummaryResponse -> Xynolog.Internal.Generated.Models.ContextualSummaryResponse.ContextualSummaryResponseContext",
         "contextualSummaryResponseContextAfter": "Xynolog.Internal.Generated.Models.ContextualSummaryResponse.ContextualSummaryResponseContext -> Maybe Data.Text.Internal.Text",
@@ -10643,6 +10646,7 @@
         "knowledgeIndexSpecWeaver": "Xynolog.Internal.Generated.Models.KnowledgeIndex.KnowledgeIndexSpec -> Xynolog.Internal.Generated.Models.KnowledgeIndex.KnowledgeIndexSpecWeaver",
         "knowledgeIndexSpecWeaverImage": "Xynolog.Internal.Generated.Models.KnowledgeIndex.KnowledgeIndexSpecWeaver -> Xynolog.Internal.Generated.Models.Image.Image",
         "knowledgeIndexSpecWeaverResources": "Xynolog.Internal.Generated.Models.KnowledgeIndex.KnowledgeIndexSpecWeaver -> Xynolog.Internal.Generated.Models.Resources.Resources",
+        "lastEventIdsValue": "Xynolog.Internal.Generated.Models.LastEventIds.LastEventIds -> Data.Map.Internal.Map Xynolog.Internal.Generated.Models.ResourceId.ResourceId Xynolog.Internal.Generated.Models.PersistedEventId.PersistedEventId",
         "librarianConfigArchivist": "Xynolog.Internal.Generated.Models.LibrarianConfig.LibrarianConfig -> Xynolog.Internal.Generated.Models.ServiceAddress.ServiceAddress",
         "librarianConfigEmbedding": "Xynolog.Internal.Generated.Models.LibrarianConfig.LibrarianConfig -> Xynolog.Internal.Generated.Models.EmbeddingConfig.EmbeddingConfig",
         "librarianConfigGatewayUrl": "Xynolog.Internal.Generated.Models.LibrarianConfig.LibrarianConfig -> Data.Text.Internal.Text",

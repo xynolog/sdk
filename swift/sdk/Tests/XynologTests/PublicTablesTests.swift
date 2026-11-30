@@ -124,7 +124,8 @@ private final class Answering: Transport {
 @Test func theRetryRulesAreProtocolsAsTheirSchemasModelReadsThem() throws {
   let written = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(retryRules))
   #expect(try written == Spec.read("retry/rules.json"))
-  #expect(RetryContext.job.retryable(status: retryRules.job.statusFrom, method: nil, keyed: false))
+  #expect(
+    RetryContext.job.retryable(status: retryRules.job.statusFrom.value, method: nil, keyed: false))
 }
 
 @Test func everyRetryRuleProtocolStatesIsAContext() throws {

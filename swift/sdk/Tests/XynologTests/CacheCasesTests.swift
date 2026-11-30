@@ -283,6 +283,7 @@ private final class RefusingFirstWrite: SessionStorage {
       ).attach(keys.person))
     let kept = try required(row, "kept").object.mapValues { try $0.text }
     #expect(
-      Dictionary(uniqueKeysWithValues: places.map { ($0.key.value, $0.value) }) == kept, "\(name)")
+      Dictionary(uniqueKeysWithValues: places.value.map { ($0.key.value, $0.value.value) }) == kept,
+      "\(name)")
   }
 }

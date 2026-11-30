@@ -21,9 +21,9 @@ public final class MemorySignIn: SignInKept {
     value.withLock { held in
       guard var current = held else { return nil }
       guard current.access == read.access && current.refresh == read.refresh else {
-        return current.access
+        return current.access.value
       }
-      current.access = access
+      current.access = AccessToken(access)
       current.refresh = refresh
       held = current
       return access
@@ -31,7 +31,7 @@ public final class MemorySignIn: SignInKept {
   }
   public func recordPersonKey(holding access: String, _ personKey: String) async -> Bool {
     value.withLock { held in
-      guard var current = held, current.access == access else { return false }
+      guard var current = held, current.access.value == access else { return false }
       guard current.personKey == nil else { return current.personKey == personKey }
       current.personKey = personKey
       held = current
