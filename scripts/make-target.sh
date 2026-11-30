@@ -91,7 +91,7 @@ coverage_reports() {
 # bundles, as ocaml_toolchain_use says.
 if [[ "$OCAML_WORKSPACE" != none ]]; then
   bash "$ROOT/build-tools/ocaml/toolchain-image.sh" "$ROOT/ocaml/sdk" "$ROOT/codegen"
-  ocaml_dune_cache_options "$OCAML_WORKSPACE"
+  ocaml_dune_options "$OCAML_WORKSPACE"
 fi
 if [[ "$READS_BUNDLES" == true ]]; then
   bash "$ROOT/scripts/bundle-protocol.sh"
@@ -213,14 +213,17 @@ case "${1:-}" in
   test-kotlin)
     # Gradle's home (the wrapper's distribution, and the plugins and
     # dependencies it fetches) outlives the container. CI's tests job caches
-    # this directory.
+    # this directory, once the checks pass, as the runner's user, and
+    # CodeQL's Kotlin scan restores it; Gradle writes some of it readable by
+    # root alone.
     gradle_home="$HOME/.cache/xynolog/kotlin-gradle"
     mkdir -p "$gradle_home"
     measure_coverage
     in_container "eclipse-temurin:$(sh "$ROOT/kotlin/scripts/jdk-version.sh")-jdk" '
       cd /tmp/sdk/kotlin/sdk
       ./gradlew --no-daemon --console=plain check
-      cp build/reports/jacoco/test/jacocoTestReport.xml /coverage/kotlin.xml' --memory 4g \
+      cp build/reports/jacoco/test/jacocoTestReport.xml /coverage/kotlin.xml
+      find /gradle -mindepth 1 -exec chmod a+rX {} +' --memory 4g \
       --volume "$gradle_home:/gradle" --env GRADLE_USER_HOME=/gradle --volume "$COVERAGE:/coverage"
     coverage_reports kotlin jacoco kotlin/sdk/src/main/kotlin kotlin/sdk/src/generated/kotlin
     ;;
@@ -302,7 +305,7 @@ case "${1:-}" in
       mkdir /tmp/ocaml-coverage
       BISECT_FILE=/tmp/ocaml-coverage/bisect dune runtest --force --instrument-with bisect_ppx_ng
       dune exec -- bisect-ppx-report coveralls /coverage/ocaml.json --coverage-path /tmp/ocaml-coverage
-      dune build @conformance' --memory 4g "${OCAML_DUNE_CACHE_OPTIONS[@]}" --volume "$COVERAGE:/coverage"
+      dune build @conformance' --memory 4g "${OCAML_DUNE_OPTIONS[@]}" --volume "$COVERAGE:/coverage"
     coverage_reports ocaml coveralls ocaml/sdk
     ;;
   test-codegen)
@@ -331,7 +334,7 @@ case "${1:-}" in
       dune exec -- ./test/contracts_census.exe ..
       dune exec -- ./test/typing_census.exe ..
       dune exec -- ./test/ocaml_raw_census.exe ..
-      dune exec -- ./test/protocol_paths_census.exe .. ../protocol' --memory 4g "${OCAML_DUNE_CACHE_OPTIONS[@]}"
+      dune exec -- ./test/protocol_paths_census.exe .. ../protocol' --memory 4g "${OCAML_DUNE_OPTIONS[@]}"
     ;;
   generate|check-generated)
     # The OCaml generator writes each of its groups' files, a TypeScript one as
@@ -355,7 +358,7 @@ case "${1:-}" in
         --exclude=_build --exclude=.venv -cf - . | tar -C "$target" -xf -
     fi
     "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --workdir /tmp --memory 4g \
-      "${OCAML_DUNE_CACHE_OPTIONS[@]}" xynolog-ocaml-toolchain bash -euc '
+      "${OCAML_DUNE_OPTIONS[@]}" xynolog-ocaml-toolchain bash -euc '
         set -o pipefail
         mkdir /tmp/sdk
         cp -a /sdk/codegen /sdk/protocol /tmp/sdk/
@@ -396,7 +399,7 @@ case "${1:-}" in
       cd /tmp/sdk/codegen
       dune build ./bin/main.exe
       install -m 0755 _build/default/bin/main.exe /artifacts/xynolog-codegen' \
-      --volume "$(cd "$2" && pwd -P):/artifacts" --memory 4g "${OCAML_DUNE_CACHE_OPTIONS[@]}"
+      --volume "$(cd "$2" && pwd -P):/artifacts" --memory 4g "${OCAML_DUNE_OPTIONS[@]}"
     ;;
   *)
     usage
