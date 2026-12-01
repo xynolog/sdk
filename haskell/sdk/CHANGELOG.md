@@ -524,13 +524,16 @@ the coming release's, and gathers its changes as they land.
     `ByteSource` constructor is built with `Produced`. Those two name its
     fields only where a source is built or matched: neither is a function,
     which would fail on a held one. `Content.byteSourceOf` still makes a
-    produced one. The SDK opens a held file for each sending and closes it
-    however the sending ends. Its length is the size it has when the
-    upload begins, so a file that then grows or shrinks fails as a length
-    mismatch. A file that cannot be opened or read fails the upload as a
-    `TransportError` of code `error`, its cause kept, and is not sent again.
-  - An upload's `content.put` span learns the source's size inside the span,
-    so an upload whose held file cannot be measured fails in its span.
+    produced one. The SDK opens a held file for each sending, before the
+    sending is made, and closes it however the sending ends. Its length is the
+    size of the file it opened as the upload begins, so a file that then grows
+    or shrinks fails as a length mismatch. A file that cannot be opened or read
+    fails the upload as a `TransportError` of code `error`, its cause kept, and
+    is not sent again.
+  - An upload's `content.put` span learns the source's size inside the span.
+    A held file that cannot be opened has no size: its upload reports
+    `UploadStarted` with no total, in a span with no `content.size_bytes`,
+    then fails.
 - Protocol is pinned at protocol#137:
   - The bytes constructor is `Content.byteSourceOf`, the name Protocol's
     surface gives it in every SDK. It makes a produced source that states

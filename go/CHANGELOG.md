@@ -235,7 +235,10 @@ the coming release's, and gathers its changes as they land.
   a file that is then another size, or gives more or fewer bytes than that
   size, fails as a length mismatch. A file whose size or bytes cannot be read
   (one already closed, or opened only for writing) ends the upload with a
-  `*TransportError` coded `error`, its cause kept, not sent again.
+  `*TransportError` coded `error`, its cause kept, not sent again. One whose
+  size cannot be read begins stating no `TotalBytes`, in a `content.put`
+  span with no `content.size_bytes`, before it fails, over the transport and
+  in `xynologtest.InMemoryContent` alike.
 - The SDK takes protocol#137. A held file states one length for its whole
   upload, its size as the upload begins, as #136 made it: every progress
   total is that size, and a sending that finds the file another size fails

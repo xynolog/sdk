@@ -743,15 +743,22 @@ async fn an_upload_to_the_content_double_fails_as_its_source_fails() {
     }
 
     let content = InMemoryContent::new();
-    let unopened = content
-        .put_binary(PutBinaryRequest::new(
-            "Notes",
-            ByteSource::Held(std::env::temp_dir().join("xynolog-no-such-file")),
-            "text/plain",
-            "file://notes.txt",
-        ))
-        .await
-        .expect_err("the file is not there");
+    let mut upload = content.put_binary(PutBinaryRequest::new(
+        "Notes",
+        ByteSource::Held(std::env::temp_dir().join("xynolog-no-such-file")),
+        "text/plain",
+        "file://notes.txt",
+    ));
+    let mut reports = Vec::new();
+    while let Some(report) = tokio_stream::StreamExt::next(&mut upload).await {
+        reports.push(report);
+    }
+    let unopened = upload.await.expect_err("the file is not there");
+    assert_eq!(
+        reports,
+        [UploadProgress::Started(UploadProgressStarted::new())],
+        "it begins stating no length"
+    );
     assert_eq!(unopened.code, xynolog::errors::TransportErrorCode::Error);
     assert!(
         unopened.cause.is_some_and(|cause| cause
