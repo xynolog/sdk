@@ -108,25 +108,83 @@ val drive :
   'a Bus_registry.decoded ->
   (int option, Request_failure.t) result
 
-type query
+type 'v query
 
-val query : t -> Live_query.key -> query
-(** The live query of a key. Raises [Invalid_argument] when no live query asks
-    it: a name none has, or a resource's annotations whose id does not read. *)
+val query :
+  t ->
+  Live_query.key ->
+  (Yojson.Safe.t -> ('v, Request_failure.t) result) ->
+  'v query
+(** The live query of a key, its value read by [read]. Raises [Invalid_argument]
+    when no live query asks it: a name none has, or a resource's annotations
+    whose id does not read. *)
 
 val observe :
-  query ->
-  on_state:(Yojson.Safe.t Records.Cache_state.t -> unit) ->
+  'v query ->
+  on_state:('v Records.Cache_state.t -> unit) ->
   on_close:(unit -> unit) ->
   unit ->
   unit
 (** The query's states until released: a resource's annotations as their list,
-    any other value as the cache holds it. *)
+    any other value as the cache holds it, each read as the query's type. A
+    value that does not read is its failure. *)
 
-val fresh : query -> (Yojson.Safe.t, Request_failure.t) result
+val fresh : 'v query -> ('v, Request_failure.t) result
 (** The query's answer once fresh, as {!observe} gives it. *)
 
-val invalidate : query -> unit
+val invalidate : 'v query -> unit
+
+val read :
+  'schema Models.descriptor ->
+  ('schema Models.t -> 'v) ->
+  Yojson.Safe.t ->
+  ('v, Request_failure.t) result
+(** A value read as the record of its schema. A value that does not read is a
+    failure of the transport, as each reader below says. *)
+
+val unreadable : string -> ('v, Request_failure.t) result
+(** The failure of a reply that does not read as what is named: a failure of the
+    transport. *)
+
+val read_json :
+  string ->
+  (Yojson.Safe.t -> ('v, Fault.t) result) ->
+  Yojson.Safe.t ->
+  ('v, Request_failure.t) result
+(** A value read as the table record of the schema named. *)
+
+val read_text : Yojson.Safe.t -> (string, Request_failure.t) result
+val read_nothing : Yojson.Safe.t -> (unit, Request_failure.t) result
+
+val read_list :
+  (Yojson.Safe.t -> ('v, Request_failure.t) result) ->
+  Yojson.Safe.t ->
+  ('v list, Request_failure.t) result
+(** A list, each of its values read by the reader given. *)
+
+val read_member :
+  string ->
+  (Yojson.Safe.t -> ('v, Request_failure.t) result) ->
+  Yojson.Safe.t ->
+  ('v, Request_failure.t) result
+(** The named member of an object, read by the reader given. *)
+
+val held : 'a Bus_registry.channel -> Yojson.Raw.t -> 'a Bus_registry.decoded
+(** A payload held to its channel. Raises [Invalid_argument] when the channel
+    refuses it: a value its caller built out of its range. *)
+
+val answer :
+  t ->
+  ('request, 'reply, 'failure) Bus_registry.operation ->
+  Yojson.Raw.t ->
+  (Yojson.Safe.t -> ('v, Request_failure.t) result) ->
+  ('v, Request_failure.t) result
+(** Asks the operation with the request, held to its channel, and reads its
+    reply with [read]. *)
+
+val send :
+  t -> ?correlation_id:string -> 'a Bus_registry.channel -> Yojson.Raw.t -> unit
+(** Publishes the payload, held to its channel, on the client's own bus. *)
 
 type unsubscribe = unit -> unit
 
@@ -139,6 +197,13 @@ val on_channel :
 *)
 
 val content : (unit -> 'a) -> ('a, Request_failure.t) result
+
+val gateway :
+  'schema Models.descriptor ->
+  ('schema Models.t -> 'v) ->
+  (unit -> string) ->
+  ('v, Request_failure.t) result
+(** A reply of the gateway, read as the record of its schema. *)
 
 val on_frame :
   t -> ((Wire_stream.frame, Wire_stream.refusal) result -> unit) -> unsubscribe

@@ -261,7 +261,7 @@ let first_name client id =
          (Result.get_ok (Identifiers.Resource_id.of_string id)))
       ~on_state:(function
         | Records.Cache_state.Ready { value } when !named = None ->
-            named := Some Yojson.Safe.Util.(to_string (member "name" value))
+            named := Some value.Records.Resource_descriptor.name
         | _ -> ())
       ~on_close:ignore
   in

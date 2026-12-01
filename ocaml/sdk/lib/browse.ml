@@ -1,61 +1,165 @@
-include Namespace_methods.Browse
+module B = Bus_registry
+module R = Records
 
 let resource_representation client id =
   Client_core.content (fun () ->
       Http_wire.with_content (Client_core.http client) ~streaming:false id
         (fun ~content_type body ->
           {
-            Records.Resource_representation.data =
-              Records.Binary.Binary
+            R.Resource_representation.data =
+              R.Binary.Binary
                 (Eio.Buf_read.parse_exn ~max_size:max_int Eio.Buf_read.take_all
                    body);
             content_type;
           }))
 
 let resource_content client id =
-  Result.map
-    (fun {
-           Records.Resource_representation.content_type;
-           data = Records.Binary.Binary data;
-         } -> (content_type, data))
-    (resource_representation client id)
+  Result.bind (resource_representation client id)
+    (fun
+      { R.Resource_representation.content_type; data = R.Binary.Binary data } ->
+      match Text_encoding.decode ~content_type data with
+      | Ok text -> Ok text
+      | Error (Unsupported_media_type media_type) ->
+          Client_core.unreadable ("text: its media type " ^ media_type)
+      | Error (Unsupported_charset charset) ->
+          Client_core.unreadable ("text: its charset " ^ charset))
 
 let resource_representation_stream client id read =
   Client_core.content (fun () ->
       Http_wire.with_content (Client_core.http client) ~streaming:true id
         (fun ~content_type stream ->
-          read { Records.Resource_representation_stream.stream; content_type }))
+          read { R.Resource_representation_stream.stream; content_type }))
 
 let resource_graph client id =
-  Client_core.content (fun () -> Http_wire.graph (Client_core.http client) id)
+  Client_core.gateway Models.get_resource_response
+    R.Get_resource_response.of_model (fun () ->
+      Http_wire.graph (Client_core.http client) id)
 
 let resource_anchored_text client id =
-  Client_core.content (fun () ->
+  Client_core.gateway Models.anchored_text_answer
+    R.Anchored_text_answer.of_model (fun () ->
       Http_wire.anchored_text (Client_core.http client) id)
 
-let with_resource client name resource =
+let resource_events client resource =
+  Client_core.answer client B.Operations.browse_events_requested
+    (R.Browse_events_request.to_json
+       {
+         resource_id = Identifiers.Resource_id.to_string resource;
+         type_ = None;
+         user_id = None;
+         limit = None;
+       })
+    (Client_core.read Models.browse_events_result (fun model ->
+         (R.Browse_events_result.of_model model).response.events))
+
+let annotation_history client resource annotation =
+  Client_core.answer client B.Operations.browse_annotation_history_requested
+    (R.Browse_annotation_history_request.to_json
+       {
+         resource_id = Identifiers.Resource_id.to_string resource;
+         annotation_id = Identifiers.Annotation_id.to_string annotation;
+       })
+    (Client_core.read Models.browse_annotation_history_result (fun model ->
+         (R.Browse_annotation_history_result.of_model model).response))
+
+let files client ?dir_path ?sort () =
+  Client_core.answer client B.Operations.browse_directory_requested
+    (R.Browse_directory_request.to_json
+       {
+         path =
+           Option.value dir_path ~default:Option_defaults.browse_files_dir_path;
+         sort =
+           (match sort with
+           | Some _ -> sort
+           | None ->
+               R.Browse_directory_request.Sort.of_string
+                 Option_defaults.browse_files_sort);
+       })
+    (Client_core.read Models.browse_directory_result (fun model ->
+         (R.Browse_directory_result.of_model model).response))
+
+let kb client =
+  Client_core.answer client B.Operations.browse_kb_requested (`Assoc [])
+    (Client_core.read Models.browse_kb_result (fun model ->
+         (R.Browse_kb_result.of_model model).response))
+
+let click client ?anchor_rect annotation =
+  Client_core.send client B.Channels.browse_click
+    (R.Browse_click_event.to_json
+       {
+         annotation_id = Identifiers.Annotation_id.to_string annotation;
+         anchor_rect;
+       })
+
+let open_resource client resource =
+  Client_core.send client B.Channels.browse_resource_open
+    (R.Browse_resource_open_event.to_json
+       { resource_id = Identifiers.Resource_id.to_string resource })
+
+let resource_viewed client resource =
+  Client_core.signal client B.Channels.browse_resource_viewed
+    (Client_core.held B.Channels.browse_resource_viewed
+       (R.Browse_resource_viewed_event.to_json
+          { resource_id = Identifiers.Resource_id.to_string resource }))
+
+let of_resource client name resource read =
   Client_core.query client
     (name, Some (Identifiers.Resource_id.to_string resource), None)
+    read
 
-let resource client id = with_resource client Live_facts.Query.resource id
-let annotations client id = with_resource client Live_facts.Query.annotations id
-let events client id = with_resource client Live_facts.Query.events id
+let resource client id =
+  of_resource client Live_facts.Query.resource id
+    (Client_core.read Models.resource_descriptor R.Resource_descriptor.of_model)
+
+let annotations client id =
+  of_resource client Live_facts.Query.annotations id
+    (Client_core.read_list
+       (Client_core.read Models.annotation R.Annotation.of_model))
+
+let events client id =
+  of_resource client Live_facts.Query.events id
+    (Client_core.read_list
+       (Client_core.read Models.attributed_event R.Attributed_event.of_model))
 
 let annotation client resource annotation =
   Client_core.query client
     ( Live_facts.Query.annotation,
       Some (Identifiers.Resource_id.to_string resource),
       Some (Identifiers.Annotation_id.to_string annotation) )
+    (Client_core.read Models.annotation R.Annotation.of_model)
 
-let resources client payload =
+let resources client ?(filters : R.Browse_resources_request.t option) () =
   Client_core.query client
-    (Live_facts.Query.resources, None, Some (Bus_registry.encode payload))
+    ( Live_facts.Query.resources,
+      None,
+      Some
+        (Yojson.Raw.to_string
+           (R.Browse_resources_request.to_json
+              (Option.value filters
+                 ~default:
+                   {
+                     archived = None;
+                     entity_type = None;
+                     offset = None;
+                     limit = None;
+                   }))) )
+    (Client_core.read Models.list_resources_response
+       R.List_resources_response.of_model)
 
 let entity_types client =
-  Client_core.query client (Live_facts.Query.entity_types, None, None)
+  Client_core.query client
+    (Live_facts.Query.entity_types, None, None)
+    (Client_core.read_list Client_core.read_text)
 
 let tag_schemas client =
-  Client_core.query client (Live_facts.Query.tag_schemas, None, None)
+  Client_core.query client
+    (Live_facts.Query.tag_schemas, None, None)
+    (Client_core.read_list
+       (Client_core.read Models.tag_schema R.Tag_schema.of_model))
 
 let engines client =
-  Client_core.query client (Live_facts.Query.engines, None, None)
+  Client_core.query client
+    (Live_facts.Query.engines, None, None)
+    (Client_core.read_json
+       (Models.name Models.engines_with_limits)
+       R.Engines_with_limits.of_json)

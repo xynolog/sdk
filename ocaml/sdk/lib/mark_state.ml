@@ -160,9 +160,8 @@ let request_delegate t params =
     in
     arm ();
     t.release <-
-      Client.Mark.delegate
-        (Client.delegation t.client)
-        ~resource:t.resource ~params
+      Client.Mark.delegate t.client t.resource
+        (Records.Mark_job_params.of_model params)
         ~on_report:(function
           | Records.Job_event.Created { data } ->
               set t.job_id

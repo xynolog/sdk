@@ -5,6 +5,7 @@ type t
 val make :
   Client_core.t ->
   ?timeout_ms:int ->
+  ?commit_timeout_ms:int ->
   ?stall_ms:int ->
   ?stall_check_ms:int ->
   ?trace:(unit -> Records.Trace_carrier.t option) ->

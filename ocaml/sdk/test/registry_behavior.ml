@@ -391,13 +391,13 @@ let controlled () =
                     (read {|{"type":"mark:added","resourceId":"res-1"}|})
           | Clock_cases.Job_follower ->
               let params =
-                Result.get_ok
-                  (Models.decode Models.mark_job_params
-                     {|{"motivation":"highlighting"}|})
+                Records.Mark_job_params.of_model
+                  (Result.get_ok
+                     (Models.decode Models.mark_job_params
+                        {|{"motivation":"highlighting"}|}))
               in
               let _release =
-                Client.Mark.delegate (Client.delegation client) ~resource
-                  ~params ~on_report:ignore
+                Client.Mark.delegate client resource params ~on_report:ignore
                   ~on_failure:(fun failure ->
                     failwith
                       (Error_codes.Delegation_failure_code.code
@@ -410,12 +410,7 @@ let controlled () =
                     (read
                        {|{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":10,"progress":{"percentage":10}}|})
           | Clock_cases.Job_poll | Clock_cases.Job_poll_timeout ->
-              let job =
-                Result.get_ok
-                  (Bus_registry.decode
-                     Bus_registry.Channels.job_status_requested
-                     {|{"jobId":"job-1"}|})
-              in
+              let job = Result.get_ok (Identifiers.Job_id.of_string "job-1") in
               Fiber.fork_daemon ~sw (fun () ->
                   (match
                      ( subject,
@@ -440,7 +435,7 @@ let controlled () =
                   (Models.decode Models.job_filter
                      {|{"jobType":"mark","params":{"motivation":"highlighting"}}|})
               in
-              let claims = Client.Job.claim client [ filter ] in
+              let claims = Claims.make client [ filter ] in
               let _release =
                 Claims.stalled claims
                   ~on_value:(fun _ -> incr count)
@@ -1286,8 +1281,8 @@ let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms ?trace
          ])
   in
   ( client,
-    Client.Job.claim client ?timeout_ms ?stall_ms ?stall_check_ms ?trace
-      [ filter ] )
+    Claims.make client ?timeout_ms ?stall_ms ?stall_check_ms ?trace [ filter ]
+  )
 
 let queued =
   `Assoc
@@ -1370,15 +1365,19 @@ let following ~status check =
   in
   let ended = ref None and completed = ref None in
   let _release =
-    Client.Mark.delegate (Client.delegation client)
-      ~resource:(Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
-      ~params:
-        (Result.get_ok
-           (Models.decode Models.mark_job_params
-              {|{"motivation":"highlighting"}|}))
+    Client.Mark.delegate client
+      (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+      (Records.Mark_job_params.of_model
+         (Result.get_ok
+            (Models.decode Models.mark_job_params
+               {|{"motivation":"highlighting"}|})))
       ~on_report:(function
         | Records.Job_event.Complete { data } ->
-            completed := Some (Yojson.Safe.from_string (Models.encode data))
+            completed :=
+              Some
+                (Yojson.Safe.from_string
+                   (Yojson.Raw.to_string
+                      (Records.Mark_job_complete_command.to_json data)))
         | _ -> ())
       ~on_failure:(fun failure -> ended := Some failure.Delegation.code)
       ~on_close:ignore ()
@@ -2162,9 +2161,7 @@ let job_cancel_failed () =
   in
   (match
      Client.Job.cancel client
-       (Result.get_ok
-          (Bus_registry.decode Bus_registry.Channels.job_cancel_requested
-             {|{"jobId":"job-1"}|}))
+       (Result.get_ok (Identifiers.Job_id.of_string "job-1"))
    with
   | Error { Request_failure.code; message; _ } ->
       Alcotest.(check string)

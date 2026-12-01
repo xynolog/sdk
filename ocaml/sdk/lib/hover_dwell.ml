@@ -15,16 +15,7 @@ let make ?(delay_ms = Client_timing.hover_delay_ms) client =
     hovered = None;
   }
 
-let say t annotation =
-  let module B = Bus_registry in
-  let value =
-    Option.fold ~none:`Null
-      ~some:(fun id -> `String (Identifiers.Annotation_id.to_string id))
-      annotation
-  in
-  let payload = Yojson.Safe.to_string (`Assoc [ ("annotationId", value) ]) in
-  Client.Beckon.hover t.client
-    (Result.get_ok (B.decode B.Channels.beckon_hover payload))
+let say t annotation = Client.Beckon.hover t.client annotation
 
 let enter t annotation =
   if (not (State_task.disposed t.task)) && t.pending <> Some annotation then (

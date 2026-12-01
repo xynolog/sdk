@@ -1,20 +1,11 @@
 (* The bus as the OCaml SDK holds it: every channel and operation, typed by
-   its payload's component (ocaml/sdk/lib/bus_registry.ml); the client's
-   namespace methods that are one channel or operation each, from
-   client/surface.json (ocaml/sdk/lib/namespace_methods.ml); and the surface
-   test's dispatch to them (ocaml/sdk/test/surface_dispatch.ml). A payload
-   names a component the required table holds; an operation's request can be
-   emitted; and no two channels are one OCaml name. *)
+   its payload's component (ocaml/sdk/lib/bus_registry.ml). A payload names a
+   component the required table holds; an operation's request can be emitted;
+   and no two channels are one OCaml name. *)
 
 module R = Tables.Bus_registry
-module S = Tables.Client_surface
 module O = Ocaml_syntax
 
-let surface_file = "client/surface.json"
-
-(* The methods the SDK writes by hand: what each does is more than the one
-   channel or operation it names. *)
-let by_hand = [ "addEntityTypes"; "createFromToken"; "pollUntilComplete" ]
 let name_of = String.map (function ':' | '-' -> '_' | c -> c)
 let upper = String.capitalize_ascii
 let some = function None -> O.none | Some v -> O.some (O.construct (upper v))
@@ -451,190 +442,6 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
              operations);
       ]
   in
-  (* Each method a channel or an operation is, by its namespace. *)
-  let surface = spec.tables.client_surface in
-  (* The channels a method names: the request it asks, the local channel it
-     publishes, the channel it emits. *)
-  let via_channels (m : S.methods_item) =
-    match m.via with
-    | Request { request } -> (Some request, None, None)
-    | Local { local } -> (None, Some local, None)
-    | Emit { emit } -> (None, None, Some emit)
-    | Content _ | Gateway _ | Observes _ -> (None, None, None)
-  in
-  let correlated (m : S.methods_item) =
-    List.exists
-      (fun (c : S.cases_item) -> Option.is_some c.correlation_id)
-      m.cases
-  in
-  let operation_of request =
-    List.find_opt
-      (fun ((o : R.operations_item), _) -> o.request = request)
-      operations
-  in
-  let channel_of at kind channel =
-    match List.find_opt (fun r -> r.channel = channel) rows with
-    | Some r -> r.name
-    | None ->
-        refuse ~file:surface_file at
-          (Printf.sprintf "names %s, which is no %s channel" channel kind);
-        ""
-  in
-  let optional label = (Asttypes.Optional label, O.ident label) in
-  let plain value = (Asttypes.Nolabel, value) in
-  let wired =
-    List.filter_map
-      (fun ((n, ns) : int * S.namespaces_item) ->
-        let functions =
-          List.concat
-            (List.mapi
-               (fun i (m : S.methods_item) ->
-                 let at = Printf.sprintf "/namespaces/%d/methods/%d/via" n i in
-                 let name = Text.snake m.method_ in
-                 let correlation =
-                   if correlated m then [ "correlation_id" ] else []
-                 in
-                 let method_ options body =
-                   O.let_ name
-                     (O.fun_labeled
-                        ((Asttypes.Nolabel, O.Pattern.var "client")
-                         :: List.map
-                              (fun o -> (Asttypes.Optional o, O.Pattern.var o))
-                              options
-                        @ [ (Asttypes.Nolabel, O.Pattern.var "payload") ])
-                        body)
-                 in
-                 let client_core how options channel =
-                   Ast_helper.Exp.apply
-                     (O.ident ("Client_core." ^ how))
-                     ((plain (O.ident "client") :: List.map optional options)
-                     @ [ plain (O.ident channel); plain (O.ident "payload") ])
-                 in
-                 match via_channels m with
-                 | Some request, _, _
-                   when m.shape = S.Promise && not (List.mem m.method_ by_hand)
-                   -> (
-                     match operation_of request with
-                     | Some (o, _) ->
-                         [
-                           method_ []
-                             (client_core "ask" []
-                                ("Bus_registry.Operations." ^ name_of o.request));
-                         ]
-                     | None ->
-                         refuse ~file:surface_file (at ^ "/request")
-                           (Printf.sprintf "names %s, which no operation asks"
-                              request);
-                         [])
-                 | _, Some local, _ when m.shape = S.Signal ->
-                     let c = channel_of (at ^ "/local") "local" local in
-                     [
-                       method_ correlation
-                         (client_core "publish" correlation
-                            ("Bus_registry.Channels." ^ c));
-                     ]
-                 | _, _, Some emit ->
-                     let c = channel_of (at ^ "/emit") "emitted" emit in
-                     let how =
-                       if m.shape = S.Count then "drive" else "signal"
-                     in
-                     [
-                       method_ [ "scope" ]
-                         (client_core how [ "scope" ]
-                            ("Bus_registry.Channels." ^ c));
-                     ]
-                 | _ -> [])
-               ns.methods)
-        in
-        if functions = [] then None
-        else Some (O.module_ (upper ns.namespace) functions))
-      (List.mapi (fun n ns -> (n, ns)) surface.namespaces)
-  in
-  let behavior =
-    List.concat_map
-      (fun (ns : S.namespaces_item) ->
-        List.filter_map
-          (fun (m : S.methods_item) ->
-            (* A promise that asks, or any method that emits or publishes,
-               dispatches to the first channel it names. *)
-            let request, local, emit = via_channels m in
-            let target =
-              if
-                (Option.is_some request && m.shape = S.Promise)
-                || Option.is_some emit || Option.is_some local
-              then List.find_map Fun.id [ request; emit; local ]
-              else None
-            in
-            match target with
-            | Some channel when not (List.mem m.method_ by_hand) ->
-                Some
-                  (O.case
-                     (O.Pattern.string (ns.namespace ^ "." ^ m.method_))
-                     (O.sequence
-                        [
-                          O.call "ignore"
-                            [
-                              Ast_helper.Exp.apply
-                                (O.ident
-                                   ("C." ^ upper ns.namespace ^ "."
-                                  ^ Text.snake m.method_))
-                                (plain (O.ident "client")
-                                 ::
-                                 (if correlated m then
-                                    [ optional "correlation_id" ]
-                                  else [])
-                                @ [
-                                    plain
-                                      (O.call "decode"
-                                         [
-                                           O.ident
-                                             ("B.Channels." ^ name_of channel);
-                                           O.ident "payload";
-                                         ]);
-                                  ]);
-                            ];
-                          O.bool true;
-                        ]))
-            | _ -> None)
-          ns.methods)
-      surface.namespaces
-  in
-  let dispatch =
-    [
-      O.module_alias "B" "Xynolog.Bus_registry";
-      O.module_alias "C" "Xynolog.Client";
-      O.define "decode" [ "channel"; "payload" ]
-        (O.match_
-           (O.call "B.decode"
-              [
-                O.ident "channel";
-                O.call "Yojson.Safe.to_string" [ O.ident "payload" ];
-              ])
-           [
-             O.case
-               (O.Pattern.construct "Ok" ~arg:(O.Pattern.var "decoded"))
-               (O.ident "decoded");
-             O.case
-               (O.Pattern.construct "Error" ~arg:O.Pattern.any)
-               (O.call "failwith"
-                  [
-                    O.infix "^"
-                      (O.string "invalid test payload for ")
-                      (O.call "B.name" [ O.ident "channel" ]);
-                  ]);
-           ]);
-      O.let_ "invoke"
-        (O.fun_labeled
-           [
-             (Asttypes.Nolabel, O.Pattern.var "client");
-             (Asttypes.Labelled "correlation_id", O.Pattern.var "correlation_id");
-             (Asttypes.Nolabel, O.Pattern.var "name");
-             (Asttypes.Nolabel, O.Pattern.var "payload");
-           ]
-           (O.match_ (O.ident "name")
-              (behavior @ [ O.case O.Pattern.any (O.bool false) ])));
-    ]
-  in
   match List.rev !refusals with
   | [] ->
       Ok
@@ -643,14 +450,5 @@ let files (spec : Spec.t) (bus : Bus.Registry.t) ~shapes =
             ~banner:registry_banner registry_ml;
           O.interface ~path:"ocaml/sdk/lib/bus_registry.mli"
             ~banner:registry_banner registry_mli;
-          O.implementation ~path:"ocaml/sdk/lib/namespace_methods.ml"
-            ~banner:
-              (banner
-                 ("protocol/specs/src/" ^ surface_file
-                ^ " and protocol/specs/src/" ^ Bus.Registry.file))
-            wired;
-          O.implementation ~path:"ocaml/sdk/test/surface_dispatch.ml"
-            ~banner:(banner ("protocol/specs/src/" ^ surface_file))
-            dispatch;
         ]
   | errors -> Error errors

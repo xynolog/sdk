@@ -54,19 +54,9 @@ let resource_loading t = t.resource_side.loading
 let resource_error t = t.resource_side.error
 let text value = `String value
 
-(* The request of [operation] that [payload] is, held to its channel: a
-   payload these state units build that its channel refuses is an argument
-   out of its range. *)
-let held operation payload =
-  match B.decode (B.request operation) (Yojson.Raw.to_string payload) with
-  | Ok payload -> payload
-  | Error _ ->
-      invalid_arg
-        ("a request of " ^ B.name (B.request operation) ^ " out of its range")
-
 let run t side operation payload =
   if not (State_task.disposed side.task) then (
-    let payload = held operation payload in
+    let payload = Client_core.held (B.request operation) payload in
     State_value.set side.context_writer None;
     State_value.set side.error_writer None;
     State_value.set side.loading_writer true;
