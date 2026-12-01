@@ -71,10 +71,16 @@ func readFrame[P any](channel bus.Channel) func(json.RawMessage) (json.RawMessag
 }
 
 // readEvent is an event's own payload read as event reads it out of a stored
-// event of channel's type that carries it, and written back.
+// event of channel's type that carries it, and written back. The stored event
+// is the client's, as the suite binds it.
 func readEvent[P, E any](channel bus.Channel, event func(P) (E, error)) func(json.RawMessage) (json.RawMessage, error) {
 	return func(payload json.RawMessage) (json.RawMessage, error) {
-		text, err := json.Marshal(map[string]any{"id": "recorded", "type": channel, "payload": payload})
+		text, err := json.Marshal(map[string]any{
+			"id":      "recorded",
+			"type":    channel,
+			"userId":  corpusBound()["client"],
+			"payload": payload,
+		})
 		if err != nil {
 			return nil, err
 		}

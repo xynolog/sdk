@@ -300,7 +300,10 @@ fn files(directory: &Path, found: &mut Vec<PathBuf>) {
     for path in paths {
         if path.is_dir() {
             files(&path, found);
-        } else if path.extension().is_some_and(|extension| extension == "json") {
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension == "json")
+        {
             found.push(path);
         }
     }
@@ -315,9 +318,9 @@ fn failure(
     said: Option<&TurnedAway>,
 ) -> Option<String> {
     match (read, said) {
-        (Ok(back), Some(TurnedAway::Refused)) => {
-            Some(format!("{payload} is said to be refused, and was read as {back}"))
-        }
+        (Ok(back), Some(TurnedAway::Refused)) => Some(format!(
+            "{payload} is said to be refused, and was read as {back}"
+        )),
         (Err(_), Some(TurnedAway::Refused)) => None,
         (Ok(back), Some(TurnedAway::ReadWithout(read_without))) => {
             let left = ways(payload, &back, true);
