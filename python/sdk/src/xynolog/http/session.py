@@ -83,6 +83,7 @@ __all__ = [
     "session_from_kept",
     "sign_in_device",
     "sign_out",
+    "validate_at",
 ]
 
 
@@ -128,17 +129,18 @@ class _Renewing:
             await asyncio.wait([under_way])
 
 
-def _asking(base_url: str, timing: TransportTiming, http: httpx.AsyncClient | None) -> Validate:
-    """Ask the gateway who a token is: one request, by a caller that holds nothing else.
+def validate_at(base_url: str, timing: TransportTiming, http: httpx.AsyncClient | None) -> Validate:
+    """A session's ask of the gateway at `base_url` who a token is: one request, by a caller that holds nothing else.
 
-    No stream is opened for it, and nothing renews the token: a refusal is
-    the answer.
+    No stream is opened for it, and nothing renews the token. It is sent once
+    more only when it got no answer; any answer, a refusal or a 503, is the
+    gateway's word (`HttpTransport.ask_who_its_token_is`).
     """
 
     async def ask(token: str) -> UserResponse:
         asking = HttpTransport(base_url, token=Variable[str | None](token), channels=(), timing=timing, http=http)
         try:
-            return await asking.get_current_user()
+            return await asking.ask_who_its_token_is()
         finally:
             await asking.close()
 
@@ -538,7 +540,7 @@ async def _session_started(
         base_url, token=token, refresher=lambda refused: session.refresh(refused), channels=channels, timing=transport_timing, http=http
     )
     client = XynologClient(transport, transport.content, transport, timing=client_timing)
-    asking = _asking(base_url, transport_timing, http) if validate else None
+    asking = validate_at(base_url, transport_timing, http) if validate else None
     keeping: _Keeping | None = None
     if storage is not None:
         keeping = _Keeping(kb.id, storage, kept, transport, client)

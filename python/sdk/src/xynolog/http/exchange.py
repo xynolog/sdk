@@ -20,7 +20,7 @@ import asyncio
 from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator, Awaitable, Callable, Coroutine
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from functools import partial
-from typing import TypeAliasType, final, override
+from typing import Literal, TypeAliasType, final, override
 
 import httpx
 from pydantic import JsonValue, TypeAdapter
@@ -38,7 +38,17 @@ from xynolog.timing import REQUEST_RETRY_PAUSE_MS
 from xynolog.types import ErrorResponse, Fault, LimitRefusal
 from xynolog.watched import Watched
 
-__all__ = ["Exchange", "TokenRefresher", "refusal"]
+__all__ = ["Exchange", "Resend", "TokenRefresher", "refusal"]
+
+type Resend = Literal["by-the-rule", "if-unanswered"]
+"""When a request is sent once more (contract/TRANSPORT-CONTRACT.md § Failures).
+
+`by-the-rule`: when it got no answer and it may be repeated, and when it was
+answered with a status the transport rule retries (`xynolog.retry.TRANSPORT`).
+`if-unanswered`: only when it got no answer, its connection failed or closed
+before any response came. Every answer is then the gateway's word: a session's
+ask of who its token is, which a 503 answers (`protocol/specs/src/session/cases.json`, `startup`).
+"""
 
 type TokenRefresher = Callable[[str | None], Awaitable[str | None]]
 """How a transport renews its token when the gateway refuses the one it has:
@@ -212,6 +222,7 @@ class Exchange:
         headers: dict[str, str] | None = None,
         content: bytes | Callable[[], AsyncIterable[bytes]] | None = None,
         at_length: bool = False,
+        resend: Resend,
     ) -> httpx.Response:
         """Make a request, and return its answer once it has begun: the response, its body not yet read.
 
@@ -219,7 +230,8 @@ class Exchange:
         close ends a read under way. A refusal is read here and raised. The answer is to begin within the transport's
         deadline, unless the request is made `at_length`: then it may take as
         long as it takes. A body that is sent as it is made is given as what
-        makes it, so a second attempt sends it from its start.
+        makes it, so a second attempt sends it from its start. `resend` says
+        when it is sent once more.
         """
         keyed = IDEMPOTENCY_KEY in httpx.Headers(headers)
         repeatable = TRANSPORT.retryable(RetryFacts(status=503, method=method, keyed=keyed))
@@ -282,7 +294,8 @@ class Exchange:
                         token = another
                         continue
                 raise self.failed(refused)
-            if not retried and not self._closing.is_set() and TRANSPORT.retryable(RetryFacts(status=status, method=method, keyed=keyed)):
+            by_the_rule = resend == "by-the-rule" and TRANSPORT.retryable(RetryFacts(status=status, method=method, keyed=keyed))
+            if by_the_rule and not retried and not self._closing.is_set():
                 retried = True
                 await asyncio.sleep(max(REQUEST_RETRY_PAUSE_MS, stated_wait_ms or 0) / 1000)
                 continue
@@ -298,6 +311,7 @@ class Exchange:
         headers: dict[str, str] | None = None,
         content: bytes | Callable[[], AsyncIterable[bytes]] | None = None,
         at_length: bool = False,
+        resend: Resend,
     ) -> M:
         """Make a request, and read its answer as the body the operation declares.
 
@@ -312,12 +326,21 @@ class Exchange:
             headers=headers,
             content=content,
             at_length=at_length,
+            resend=resend,
         )
 
     async def answer_one_of[T](self, declared: TypeAdapter[T], named: TypeAliasType, method: str, path: str) -> T:
         """The same, of an operation that declares one of several shapes: `declared` reads the body, and `named` is the union's name."""
         return await self._answer(
-            declared.validate_python, named, method, path, authenticated=True, headers=None, content=None, at_length=False
+            declared.validate_python,
+            named,
+            method,
+            path,
+            authenticated=True,
+            headers=None,
+            content=None,
+            at_length=False,
+            resend="by-the-rule",
         )
 
     async def _answer[T](
@@ -331,9 +354,12 @@ class Exchange:
         headers: dict[str, str] | None,
         content: bytes | Callable[[], AsyncIterable[bytes]] | None,
         at_length: bool,
+        resend: Resend,
     ) -> T:
         """Make a request, and read its answer with `read` as a `declared`. An answer with a fault fails, naming the fault."""
-        response = await self.begin(method, path, authenticated=authenticated, headers=headers, content=content, at_length=at_length)
+        response = await self.begin(
+            method, path, authenticated=authenticated, headers=headers, content=content, at_length=at_length, resend=resend
+        )
         try:
             async with asyncio.timeout(None if at_length else self._deadline_ms / 1000):
                 body = await response.aread()
