@@ -84,6 +84,7 @@ let cases =
       (fun () ->
         refused
           (G.form_member ~grant:"client_credentials"
+             ~declared:(fun _ -> Some "ClientSecretFormGrantType")
              ("grant_type", schema {|{"type":"string","enum":["password"]}|})));
     case
       "a secret proof of a member the account fills but no argument is refused"
