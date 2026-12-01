@@ -193,16 +193,17 @@ extension HttpTransport {
   }
 
   public func emit(
-    channel: String, payload: [String: JSONValue], scope: ResourceId? = nil,
-    correlationId: String? = nil
+    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,
+    trace: TraceCarrier?
   ) async throws -> Int? {
     try await awaitEmission(
       enqueueEmission(
-        channel: channel, payload: payload, scope: scope, correlationId: correlationId))
+        channel: channel, payload: payload, scope: scope, correlationId: correlationId,
+        parent: trace.map(propagated) ?? [:]))
   }
   func enqueueEmission(
     channel: String, payload: [String: JSONValue], scope: ResourceId? = nil,
-    correlationId: String?, afterOpen: Bool = false, parent: [String: String]? = nil
+    correlationId: String?, afterOpen: Bool = false, parent: [String: String]
   ) -> Task<Int?, any Error> {
     let previous = emitTail
     let id = UUID()
@@ -229,7 +230,7 @@ extension HttpTransport {
   }
   func send(
     channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,
-    parent: [String: String]?
+    parent: [String: String]
   ) async throws -> Int? {
     let emission = transportSpan(.busEmitChannel, channel: channel, scope: scope, parent: parent)
     defer { emission.end() }

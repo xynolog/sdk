@@ -42,15 +42,9 @@ func projectFailure(_ payload: [String: JSONValue], on channel: String, stamps: 
   return BusRequestError(code, failure.message)
 }
 extension HttpTransport {
-  public func request(operation: String, payload: [String: JSONValue]) async throws
-    -> [String: JSONValue]
-  {
-    try await requestFrame(operation: operation, payload: payload).payload
-  }
-
-  func requestFrame(
-    operation: String, payload: [String: JSONValue], parent: [String: String]? = nil,
-    enqueued: (@Sendable () -> Void)? = nil
+  public func request(
+    operation: String, payload: [String: JSONValue], trace: TraceCarrier?,
+    enqueued: (@Sendable () -> Void)?
   ) async throws -> ReceivedFrame {
     guard let descriptor = wireOperations[operation] else {
       throw BusRequestError(.busRejected, "Unknown operation \(operation)")
@@ -71,7 +65,7 @@ extension HttpTransport {
           cancel: { life.cancel(senderID) }, complete: { continuation.resume(with: $0) })
         let emission = enqueueEmission(
           channel: operation, payload: body, correlationId: correlation, afterOpen: true,
-          parent: parent)
+          parent: trace.map(propagated) ?? [:])
         enqueued?()
         let send = spawn(on: self) { transport in
           defer { life.forget(senderID) }

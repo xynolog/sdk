@@ -63,6 +63,11 @@ the coming release's, and gathers its changes as they land.
   whose code no client knows (`failure-codes.json`, `not-invented-yet`) is
   read without its code, as every SDK's typed reader reads it and OCaml's
   walk holds, where the walk listed it as a payload the type refuses.
+- `Bookmarks`' KDoc and the README say how Java reads the places a
+  `Bookmarks` keeps: `load` gives the value class `LastEventIds`, so Java
+  can neither call it through the interface nor implement it. Java hands an
+  `HttpTransport` a `CoupledBookmarks`, and reads them through
+  `CoupledBookmarks.load`.
 - **Breaking:** each error stream is typed to what it carries. A
   transport's `failures()` is `Events<TransportError>`, and
   `FaultyTransport.fail` takes a `TransportError`. A session's `errors()` is

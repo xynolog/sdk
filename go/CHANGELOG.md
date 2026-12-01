@@ -71,6 +71,9 @@ the coming release's, and gathers its changes as they land.
   point but ECMA-262's white space, as the table reads it and the other SDKs
   do: a `UserId` refuses U+000B, U+00A0, U+1680, U+2000 to U+200A, U+2028,
   U+2029, U+202F, U+205F, U+3000 and U+FEFF, which RE2's ASCII `\s` took.
+- Every live test states its B19 window, a millisecond where it owes a
+  refetch at once. None is raised to a millisecond behind its back, as a
+  test that stated none was.
 - `registry.NewXynologBrowser` takes its activation of the stored active
   knowledge base's turn before it returns, as the other SDKs' registries do.
   A `SetActiveKb` asked for right after it waits behind that activation and
