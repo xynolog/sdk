@@ -1,7 +1,8 @@
 /**
  * When a registry takes two endpoints for one place, the order it shows the
  * resources open in a knowledge base in, what activating a knowledge base
- * does, and what signing out of one and removing one do: four tables,
+ * does, what signing out of one and removing one do, and what it does when
+ * another context writes what it keeps: seven tables,
  * protocol/specs/src/session/registry-cases.json, run by every SDK.
  */
 
@@ -11,6 +12,8 @@ import {
   ACTIVE_KEY,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
+  LAST_VIEWED_RESOURCE_BY_KB_KEY,
+  OPEN_RESOURCES_BY_KB_KEY,
   SESSION_KEY_PREFIX,
   STORAGE_KEY,
   resourceId,
@@ -204,6 +207,144 @@ describe('what signing out of a knowledge base and removing one do, as the share
         ),
       );
       publishing.unsubscribe();
+      await browser.dispose();
+    },
+  );
+});
+
+/** A sign-in stored for `id`, as a sign-in to it writes one. */
+const signInOf = (id: string): string =>
+  JSON.stringify(testSession(freshJwt(), `refresh-${id}`));
+
+describe('what a registry does when another context writes what it keeps, as the shared table states it', () => {
+  it.each(table.writtenElsewhere)(
+    '$why',
+    async ({
+      registered,
+      stored,
+      active,
+      registeredThen,
+      storedThen,
+      activeThen,
+      rewritten,
+      registeredAfter,
+      activeAfter,
+      sessionAfter,
+    }) => {
+      const here = new SharedStorage();
+      const there = here.context();
+      here.set(STORAGE_KEY, JSON.stringify(registered.map(registeredKb)));
+      for (const id of stored) here.set(storageKey(id), signInOf(id));
+      if (active !== null) here.set(ACTIVE_KEY, active);
+      const browser = registryOver(here);
+      await vi.waitFor(() =>
+        expect(browser.sessionActivating$.getValue()).toBe(false),
+      );
+      // Its session of `active` is open when a sign-in is stored for it: a
+      // registry opens one at its start whether or not, and its own sign-out
+      // leaves it active with none.
+      if (active !== null && !stored.includes(active))
+        await browser.signOut(active);
+      expect(browser.activeKbId$.getValue()).toBe(active);
+      expect(browser.activeSession$.getValue() !== null).toBe(
+        active !== null && stored.includes(active),
+      );
+
+      for (const id of stored)
+        if (!storedThen.includes(id)) there.delete(storageKey(id));
+      for (const id of storedThen)
+        if (!stored.includes(id)) there.set(storageKey(id), signInOf(id));
+      if (registeredThen.join() !== registered.join())
+        there.set(
+          STORAGE_KEY,
+          JSON.stringify(registeredThen.map(registeredKb)),
+        );
+      if (activeThen !== active) {
+        if (activeThen === null) there.delete(ACTIVE_KEY);
+        else there.set(ACTIVE_KEY, activeThen);
+      }
+      for (const id of rewritten) there.set(storageKey(id), signInOf(id));
+
+      await vi.waitFor(() => {
+        expect(browser.sessionActivating$.getValue()).toBe(false);
+        expect(browser.kbs$.getValue().map((kb) => kb.id)).toEqual(
+          registeredAfter,
+        );
+        expect(browser.activeKbId$.getValue()).toBe(activeAfter);
+        expect(browser.activeSession$.getValue() !== null).toBe(sessionAfter);
+      });
+      // It keeps under `activeKey` only an activation of its own: another
+      // context's write of it stays.
+      expect(here.get(ACTIVE_KEY)).toBe(
+        activeAfter !== active ? activeAfter : activeThen,
+      );
+      await browser.dispose();
+    },
+  );
+});
+
+/** Storage holding kb-a registered, signed in to and active, and `key` holding `kept` for it; and the registry over it, once its session is open. */
+const signedInTo = async (
+  key: string,
+  kept: unknown,
+): Promise<{ browser: XynologBrowser; there: SharedStorage }> => {
+  const here = new SharedStorage();
+  const there = here.context();
+  here.set(STORAGE_KEY, JSON.stringify([registeredKb('kb-a')]));
+  here.set(storageKey('kb-a'), signInOf('kb-a'));
+  here.set(ACTIVE_KEY, 'kb-a');
+  here.set(key, JSON.stringify({ 'kb-a': kept }));
+  const browser = registryOver(here);
+  await vi.waitFor(() => {
+    expect(browser.sessionActivating$.getValue()).toBe(false);
+    expect(browser.activeSession$.getValue()).not.toBeNull();
+  });
+  return { browser, there };
+};
+
+/** Another context writing `written` under `key`, or deleting it for null. */
+const writeElsewhere = (
+  there: SharedStorage,
+  key: string,
+  written: string | null,
+): void => {
+  if (written === null) there.delete(key);
+  else there.set(key, written);
+};
+
+describe('what a registry shows open when another context writes it, as the shared table states it', () => {
+  it.each(table.openWrittenElsewhere)(
+    '$why',
+    async ({ open, written, shown }) => {
+      const { browser, there } = await signedInTo(
+        OPEN_RESOURCES_BY_KB_KEY,
+        open,
+      );
+      expect(browser.openResources$.getValue().map((r) => r.id)).toEqual(
+        (open as { id: string }[]).map((r) => r.id),
+      );
+
+      writeElsewhere(there, OPEN_RESOURCES_BY_KB_KEY, written);
+
+      expect(browser.openResources$.getValue().map((r) => r.id)).toEqual(shown);
+      await browser.dispose();
+    },
+  );
+});
+
+describe('what a registry holds as last viewed when another context writes it, as the shared table states it', () => {
+  it.each(table.viewedWrittenElsewhere)(
+    '$why',
+    async ({ viewed, written, viewedAfter }) => {
+      const { browser, there } = await signedInTo(
+        LAST_VIEWED_RESOURCE_BY_KB_KEY,
+        viewed,
+      );
+      expect(browser.lastViewedResource$.getValue()).toBe(viewed);
+
+      writeElsewhere(there, LAST_VIEWED_RESOURCE_BY_KB_KEY, written);
+
+      expect(browser.lastViewedResource$.getValue()).toBe(viewedAfter);
       await browser.dispose();
     },
   );
