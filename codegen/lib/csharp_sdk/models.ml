@@ -38,13 +38,6 @@ let types = "global::Xynolog.Types."
 let json name = Csharp_converter.json name
 let element = C.T (json "JsonElement")
 
-(* The vocabularies of a code of several vocabularies [form] is. *)
-let several_vocabularies (form : T.form) =
-  match form with
-  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
-      Some vocabularies
-  | _ -> None
-
 (* The type of the code of several vocabularies [name], which the error
    codes declare beside its vocabularies. *)
 let several_code name = C.T ("global::Xynolog.Errors." ^ name)
@@ -165,7 +158,7 @@ let referenced state (r : Decode.reference) =
 let rec plain state (form : T.form) =
   match form with
   | T.Alias (T.Named name)
-    when Option.is_some (several_vocabularies (state.find name).form) ->
+    when Option.is_some (T.several_vocabularies (state.find name).form) ->
       Some (several_code name)
   | T.Alias (T.Named name) -> plain state (state.find name).form
   | T.Alias T.Stream -> Some stream
@@ -228,7 +221,7 @@ and declare_named state name =
             ])
   | T.Map { key; value } when wired ->
       holding (fun () -> map_of state name "" key value (validated state name))
-  | form when Option.is_some (several_vocabularies form) -> several_code name
+  | form when Option.is_some (T.several_vocabularies form) -> several_code name
   | T.Alias (T.Scalar (T.Text _ | T.Integer _ | T.Number | T.Boolean))
     when wired ->
       holding (fun () -> Option.get (plain state d.form))
@@ -873,7 +866,7 @@ let make ~ids ~(typings : T.t list) ~roots ~made =
             (fun name ->
               Option.map
                 (fun vocabularies -> (name, vocabularies))
-                (several_vocabularies (state.find name).form))
+                (T.several_vocabularies (state.find name).form))
             (List.sort String.compare
                (List.map (fun (name, _, _) -> name) roots));
         holders =

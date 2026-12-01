@@ -139,12 +139,6 @@ type several_vocabularies = {
   about : K.doc option;
 }
 
-let several_vocabularies_of (d : T.declaration) =
-  match d.form with
-  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
-      Some vocabularies
-  | _ -> None
-
 type form = Stated_nullable | Single of Schema.literal | Required | Optional
 
 (* One property of an object, as its class and its builder have it. *)
@@ -212,7 +206,7 @@ let several_vocabularies spec =
       Option.map
         (fun vocabularies ->
           { code; vocabularies; about = doc d.node_description })
-        (several_vocabularies_of d))
+        (T.several_vocabularies d.form))
     spec.names
 
 let public_val = K.Bound { visibility = K.Public; mutable_ = false }
@@ -302,7 +296,8 @@ let rec named st name =
   let d = st.spec.find name in
   if d.parameters <> [] then
     refuse "%s is generic, and named with no type arguments" name;
-  if Option.is_some (several_vocabularies_of d) then errors_package ^ "." ^ name
+  if Option.is_some (T.several_vocabularies d.form) then
+    errors_package ^ "." ^ name
   else name
 
 (* The declaration of a schema of the generation: written once, here. *)
@@ -313,7 +308,7 @@ and declare_named st name =
       if not (Hashtbl.mem st.identifiers_written name) then
         Hashtbl.replace st.identifiers_written name
           (identifier name pattern d.node_description)
-  | _ when Option.is_some (several_vocabularies_of d) -> ()
+  | _ when Option.is_some (T.several_vocabularies d.form) -> ()
   | form ->
       if not (Hashtbl.mem st.written name) then (
         Hashtbl.replace st.written name Pending;
