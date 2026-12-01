@@ -35,7 +35,7 @@ from xynolog import telemetry
 from xynolog._kept_for_first_reader import KeptForFirstReader
 from xynolog._reading import Reading
 from xynolog.channels import RESOURCE_SCOPED_CHANNELS, TRACE_FIELD, USER_FIELD
-from xynolog.errors import TransportError, XynologError
+from xynolog.errors import TransportError
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId
 from xynolog.operations import OPERATIONS
@@ -134,7 +134,7 @@ class FaultyTransport(Transport):
         self._hub: Final = FrameHub()
         self._router: Final = ReplyRouter()
         self._state: Final = Variable[ConnectionState]("open")
-        self._failures: Final = KeptForFirstReader[XynologError]()
+        self._failures: Final = KeptForFirstReader[TransportError]()
         self._closed = False
 
     # ── What a test says ────────────────────────────────────────────────
@@ -158,7 +158,7 @@ class FaultyTransport(Transport):
         """
         self._refuse = refuse
 
-    def fail(self, error: XynologError) -> None:
+    def fail(self, error: TransportError) -> None:
         """Report a failure on the failure stream, as a transport does of a request the gateway refused."""
         self._failures.deliver(error)
 
@@ -308,7 +308,7 @@ class FaultyTransport(Transport):
         return Reading(self._state)
 
     @override
-    def failures(self) -> Events[XynologError]:
+    def failures(self) -> Events[TransportError]:
         return self._failures.listen()
 
     @override

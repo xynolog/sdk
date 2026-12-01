@@ -616,7 +616,7 @@
     "internal/Xynolog/Internal/Codec.hs": "a714aa040f4663ea43be2a5f2ef9534870ec9614cadb17ed2386b530c68ec82f",
     "internal/Xynolog/Internal/Coupled.hs": "2c4ce1d21fed207131f960829cd038dca0913eef877a0423fb6deff036a77d6b",
     "internal/Xynolog/Internal/DelegatedVerbs.hs": "6fc2f7f4e85049f067b2a91f1e58fb366c69f40694937cdc96affd3c895f9edf",
-    "internal/Xynolog/Internal/Delegation.hs": "87eaa87f9a8be45c66ade458eeb150f6622a729f87c71469b2f1d3fb4190ff2c",
+    "internal/Xynolog/Internal/Delegation.hs": "05d1e589e5b30afb3b7304db6dfcf8c4df5bfc43744dfdea649245827470f565",
     "internal/Xynolog/Internal/Delivery.hs": "513e7827c6db1b297a160d80cace95e1768aa15db56a9e27e9c515130308b539",
     "internal/Xynolog/Internal/Digest.hs": "3a15236d56a7f9d7522cd60566ba1673653fd541da28f09b879c6df7e104d77f",
     "internal/Xynolog/Internal/Gather.hs": "677aeef89464eba702fbdfe0963664fb2554a2e9332d4e6cd20cec33105487f6",
@@ -666,7 +666,7 @@
     "src/Xynolog/ClientAssertion.hs": "005c48b41c7a88d97d4ca368e705575c165bc184f10e75e2a180d42f608865dc",
     "src/Xynolog/Content.hs": "3120c50e1b4e33b8933ce2636a77bc07c10210239a2caf15f28718b9f32d3fb9",
     "src/Xynolog/Control.hs": "a680ac5131d705babb5e52ec41d26285755f881fb4598043c3141cf5f59cb875",
-    "src/Xynolog/Delegation.hs": "98394b2a0c5a7c047042761dcce6a893263e1353f309cb7e97486603bdfc4a42",
+    "src/Xynolog/Delegation.hs": "d08fea0af534892d4747fba614f1fb6164d0f79bc455b5bd450a5d761e7b75f7",
     "src/Xynolog/Discovery.hs": "501dff705848dba36e48eae042f0572935ce73861bd2873d306ae7760399c8d3",
     "src/Xynolog/ErrorCodes.hs": "7b4afc948a3ce0ad2d043a9f3a4e78cd57cff46fe46bf063808bd5bda18372ba",
     "src/Xynolog/Errors.hs": "13086d745b33ea261a5ddf765b2814dee72572ed373a7b78a3ee367bc650969d",
@@ -703,11 +703,11 @@
     "src/Xynolog/State/Beckon.hs": "49c0ec6c7093b4c91feb0d5f69c8d370a2fa9db7841bcb3588c871e3d2353b83",
     "src/Xynolog/State/Gather.hs": "29f2463ca3ea03d0b1e5a00b2d23a3a1034c7546baeb3a1f56aa3d0b74f379b5",
     "src/Xynolog/State/HoverDwell.hs": "96277d28b161eda056da1b542493ef662f6afca2ccb2057177981fd148c8c298",
-    "src/Xynolog/State/Mark.hs": "2980586b17663b1d4fe8d404930e5cf6c9d234903b0a824821a709217797f332",
+    "src/Xynolog/State/Mark.hs": "bdf1b6582a160d480978303d217b6a978136a3a6bc79af077f641e8a9008e278",
     "src/Xynolog/State/Match.hs": "2f6054c86feb317c2f56e3595cb774df3db3b8b0a59bc7a01c07577139994e87",
     "src/Xynolog/State/Search.hs": "9e04b069ab3a2cc37e0b35d1aa8b2be31c26a25ecef6c0989fc4b9ecea208d0f",
     "src/Xynolog/State/SessionSignals.hs": "75be7d6f0be054a6a4f2859e765fe398f98e6c94f89a16e6b119c89af468cd0f",
-    "src/Xynolog/State/Yield.hs": "771fad0c771fe514f68781ce9d31a1a519a3317bf65ac101f7c201566531717f",
+    "src/Xynolog/State/Yield.hs": "77cb2d33c87387990607e0eb317e6f8e19b1e1819c6fafcb5658b4ce703c13dc",
     "src/Xynolog/StateValue.hs": "02b60eb1456875a28f141af392f92472ff11ec56e444bca350deae9773b8d32a",
     "src/Xynolog/StoragePersister.hs": "c59aa26e4a9c58763f8360919386e19305c048c62338445af141e47cf2635069",
     "src/Xynolog/System.hs": "77a1552d357095689081183f3ec6b60b8254c606643468600390dbf912ba144a",
@@ -1457,12 +1457,19 @@
     },
     "Xynolog.Delegation": {
       "types": {
+        "DelegationFailure": {
+          "definition": "data Xynolog.Internal.Delegation.DelegationFailure = ...",
+          "kind": "*"
+        },
         "JobError": {
           "definition": "data Xynolog.Internal.Delegation.JobError = ...",
           "kind": "*"
         }
       },
       "values": {
+        "DelegationFailureBusRequest": "Xynolog.Errors.BusRequestError -> Xynolog.Internal.Delegation.DelegationFailure",
+        "DelegationFailureJob": "Xynolog.Internal.Delegation.JobError -> Xynolog.Internal.Delegation.DelegationFailure",
+        "DelegationFailureTransport": "Xynolog.Errors.TransportError -> Xynolog.Internal.Delegation.DelegationFailure",
         "JobError": "Xynolog.ErrorCodes.JobCode -> Maybe Xynolog.Internal.Generated.Models.JobId.JobId -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.FailureClass.FailureClass -> Maybe Data.Scientific.Scientific -> Xynolog.Internal.Delegation.JobError",
         "delegationFailureOf": "GHC.Internal.Exception.Type.SomeException -> Maybe Xynolog.Internal.Generated.Models.DelegationFailureCode.DelegationFailureCode",
         "deriveStallDeadlineMs": "Maybe Data.Scientific.Scientific -> Data.Scientific.Scientific",
@@ -2525,7 +2532,7 @@
         "delegatingMotivation": "Xynolog.State.Mark.MarkStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Internal.Generated.Models.Motivation.Motivation)",
         "dismissProgress": "Xynolog.State.Mark.MarkStateUnit -> GHC.Internal.Conc.Sync.STM ()",
         "dispose": "Xynolog.State.Mark.MarkStateUnit -> IO ()",
-        "failure": "Xynolog.State.Mark.MarkStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe GHC.Internal.Exception.Type.SomeException)",
+        "failure": "Xynolog.State.Mark.MarkStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Internal.Delegation.DelegationFailure)",
         "jobId": "Xynolog.State.Mark.MarkStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Internal.Generated.Models.JobId.JobId)",
         "newMarkStateUnit": "Xynolog.Client.Client -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Retry.RetryOptions -> IO Xynolog.State.Mark.MarkStateUnit",
         "pendingAnnotation": "Xynolog.State.Mark.MarkStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Internal.Generated.Models.PendingAnnotation.PendingAnnotation)",
@@ -2624,7 +2631,7 @@
       "values": {
         "dismissProgress": "Xynolog.State.Yield.YieldStateUnit -> GHC.Internal.Conc.Sync.STM ()",
         "dispose": "Xynolog.State.Yield.YieldStateUnit -> IO ()",
-        "failure": "Xynolog.State.Yield.YieldStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe GHC.Internal.Exception.Type.SomeException)",
+        "failure": "Xynolog.State.Yield.YieldStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Internal.Delegation.DelegationFailure)",
         "generate": "Xynolog.State.Yield.YieldStateUnit -> Xynolog.Internal.Generated.Models.GenerationJobParams.GenerationJobParams -> Maybe Data.Scientific.Scientific -> IO ()",
         "isGenerating": "Xynolog.State.Yield.YieldStateUnit -> Xynolog.Internal.StateValue.StateValue Bool",
         "jobId": "Xynolog.State.Yield.YieldStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Internal.Generated.Models.JobId.JobId)",

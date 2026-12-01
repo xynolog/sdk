@@ -422,8 +422,15 @@ public sealed class XynologBrowser : IAsyncDisposable
     {
         await foreach (var error in session.Errors().ConfigureAwait(Spawning.Captures))
         {
-            if (error is SessionError own) errors.Publish(own);
-            else if (error is TransportError { Code: TransportErrorCode.Forbidden }) signals.NotifyPermissionDenied(error.Message);
+            switch (error)
+            {
+                case SessionError own:
+                    errors.Publish(own);
+                    break;
+                case TransportError { Code: TransportErrorCode.Forbidden }:
+                    signals.NotifyPermissionDenied(error.Message);
+                    break;
+            }
         }
     }
 

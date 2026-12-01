@@ -20,7 +20,7 @@ public sealed class YieldStateUnit : IStateUnit
     /// <summary>The resource the generation made, once it completes.</summary>
     public StateValue<YieldJobDone?> Outcome { get; } = new(null);
     /// <summary>Why the generation failed, or null when it did not.</summary>
-    public StateValue<XynologError?> Failure { get; } = new(null);
+    public StateValue<IDelegationFailure?> Failure { get; } = new(null);
     /// <summary>The id of the generation job being followed, once the queue has named it.</summary>
     public StateValue<JobId?> JobId { get; } = new(null);
 
@@ -85,7 +85,7 @@ public sealed class YieldStateUnit : IStateUnit
                 }
             }
         }
-        catch (XynologError failure)
+        catch (XynologError thrown) when (thrown is IDelegationFailure failure)
         {
             lock (work.Gate)
             {
@@ -124,5 +124,5 @@ public sealed class YieldStateUnit : IStateUnit
 
 internal static class DisplayFailure
 {
-    internal static bool WasCancelled(XynologError error) => error is JobError { Code: JobErrorCode.Cancelled };
+    internal static bool WasCancelled(IDelegationFailure error) => error is JobError { Code: JobErrorCode.Cancelled };
 }

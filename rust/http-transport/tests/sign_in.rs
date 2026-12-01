@@ -39,7 +39,7 @@ use xynolog::client::{ClientOptions, ClientTiming};
 use xynolog::discovery::{DISCOVERY_URL_PATH, DiscoveryTransport};
 use xynolog::errors::{
     BusRequestErrorCode, IdentityUnverifiable, IdentityUnverifiableReason, SessionError,
-    SessionErrorCode, SignInError, SignInErrorCode, XynologError,
+    SessionErrorCode, SessionSaid, SignInError, SignInErrorCode,
 };
 use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_PROTECTED_RESOURCE_METADATA, GET_RESOURCE_REPRESENTATION,
@@ -1250,7 +1250,7 @@ fn from_kept(world: &World, kept: Arc<dyn SignInKept>) -> SessionFromKept {
 /// failures it carries beside them are other tests' to read. A reader that
 /// missed any of it fails its test.
 struct Said {
-    errors: Events<XynologError>,
+    errors: Events<SessionSaid>,
     said: Vec<SessionError>,
 }
 
@@ -1265,10 +1265,10 @@ impl Said {
         }
     }
 
-    fn heard(&mut self, item: Result<XynologError, Lagged>) {
+    fn heard(&mut self, item: Result<SessionSaid, Lagged>) {
         match item {
-            Ok(XynologError::Session(error)) => self.said.push(error),
-            Ok(_) => {}
+            Ok(SessionSaid::Session(error)) => self.said.push(error),
+            Ok(SessionSaid::Transport(_)) => {}
             Err(missed) => panic!("the session's errors stream missed some: {missed}"),
         }
     }

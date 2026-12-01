@@ -292,7 +292,7 @@ class Stream:
         timing: TransportTiming,
         hub: FrameHub,
         router: ReplyRouter,
-        failures: KeptForFirstReader[XynologError],
+        failures: KeptForFirstReader[TransportError],
         bookmarks: Bookmarks | None,
     ) -> None:
         self._base_url = base_url

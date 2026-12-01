@@ -113,7 +113,7 @@ internal class Recording :
 
     override fun subscribeToResource(resourceId: ResourceId): ResourceHold = ResourceHold {}
 
-    override fun failures(): Events<XynologError> = Broadcast<XynologError>().listen()
+    override fun failures(): Events<TransportError> = Broadcast<TransportError>().listen()
 
     override fun bridgeInto(bus: FrameSink) = Unit
 

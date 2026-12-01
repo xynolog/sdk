@@ -9,6 +9,7 @@ module Xynolog.Internal.Delegation
     run,
     dispose,
     JobError (..),
+    DelegationFailure (..),
     delegationFailureOf,
     deriveStallDeadlineMs,
   )
@@ -51,6 +52,15 @@ data JobError = JobError
   deriving (Eq, Show)
 
 instance Exception JobError
+
+-- | Why a follower ended without its job's result: how the job ended, or why
+-- a request of the follower failed. Each carries its code as a
+-- 'DelegationFailureCode'.
+data DelegationFailure
+  = DelegationFailureJob JobError
+  | DelegationFailureBusRequest BusRequestError
+  | DelegationFailureTransport TransportError
+  deriving (Eq, Show)
 
 -- | The code a follower ended with when it ended without its job's result:
 -- how the job ended, or why a request of the follower failed.

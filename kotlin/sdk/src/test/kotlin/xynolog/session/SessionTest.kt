@@ -33,6 +33,7 @@ import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
+import xynolog.errors.SessionSaid
 import xynolog.errors.SignInError
 import xynolog.errors.SignInErrorCode
 import xynolog.errors.TransportError
@@ -519,7 +520,7 @@ class SessionTest {
         val made = TestClient(ClientTiming(), currentCoroutineContext().minusKey(Job), testScheduler.timeSource)
         val kept = MemorySignIn(StoredSession(AccessToken(token(3600, 1)), "a-refresh-token", SCRIPT_CLIENT_ID, "https://issuer.test/token", null, null))
         val session = XynologSession(TARGET, made.client, MutableStateFlow(null), kept, { throw unansweredByTheIssuer() }, { alice }, null, Random(0), TransportTiming())
-        val said = mutableListOf<XynologError>()
+        val said = mutableListOf<SessionSaid>()
         val errors = session.errors()
         backgroundScope.launch(Dispatchers.Unconfined) { errors.collect { said += it } }
         session.start()
@@ -550,7 +551,7 @@ class SessionTest {
         made.transport.fail(unavailable)
         session.say(unsaved)
         made.transport.fail(refused)
-        val said = mutableListOf<XynologError>()
+        val said = mutableListOf<SessionSaid>()
         val errors = session.errors()
         backgroundScope.launch(Dispatchers.Unconfined) { errors.collect { said += it } }
         runCurrent()
@@ -565,14 +566,17 @@ class SessionTest {
         val made = TestClient(ClientTiming(), currentCoroutineContext().minusKey(Job), testScheduler.timeSource)
         val session = XynologSession(TARGET, made.client, MutableStateFlow(null), MemorySignIn(), null, null, null, Random(0), TransportTiming())
         val beyond = 5
-        val met: List<XynologError> = List(Timings.ERRORS_KEPT_FOR_FIRST_READER_COUNT.toInt() + beyond) { n ->
+        val met: List<SessionSaid> = List(Timings.ERRORS_KEPT_FOR_FIRST_READER_COUNT.toInt() + beyond) { n ->
             if (n % 2 == 0) SessionError(SessionErrorCode.KeepFailed, "failure $n", TARGET.id) else TransportError.ofStatus("failure $n", 503, null)
         }
         // Before anyone reads: the session's own as it says them, its transport's as the transport meets them.
         for (error in met) {
-            if (error is SessionError) session.say(error) else made.transport.fail(error)
+            when (error) {
+                is SessionError -> session.say(error)
+                is TransportError -> made.transport.fail(error)
+            }
         }
-        val said = mutableListOf<XynologError>()
+        val said = mutableListOf<SessionSaid>()
         val errors = session.errors()
         backgroundScope.launch(Dispatchers.Unconfined) { errors.collect { said += it } }
         runCurrent()

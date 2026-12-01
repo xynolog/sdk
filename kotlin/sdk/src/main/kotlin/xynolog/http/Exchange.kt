@@ -130,7 +130,7 @@ internal class Exchange(
     private val http: HttpClient,
     private val token: StateFlow<String?>,
     private val refresher: TokenRefresher?,
-    private val failures: Broadcast<XynologError>,
+    private val failures: Broadcast<TransportError>,
     private val deadlineMs: Long,
     private val closing: () -> Boolean,
 ) {

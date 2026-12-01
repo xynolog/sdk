@@ -22,7 +22,6 @@ import pytest
 from aio import run, soon
 from gateway_server import NOT_FOUND, Answer, GatewayServer, Recording
 from pydantic import JsonValue, TypeAdapter
-from told import transport_error
 
 from xynolog.errors import TransportError, XynologError
 from xynolog.http import HttpTransport, TransportTiming
@@ -1223,7 +1222,7 @@ def test_a_request_safe_to_repeat_is_made_a_second_time_and_one_that_is_not_is_n
 
 
 def test_a_request_never_answered_fails_as_unavailable_at_its_deadline_and_is_not_made_again() -> None:
-    async def scenario() -> tuple[str, int | None, int, str, int, list[XynologError]]:
+    async def scenario() -> tuple[str, int | None, int, str, int, list[TransportError]]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
             failures = transport.failures()
             gateway.scripted[("GET", "/api/health")] = [Answer(hold=True)]
@@ -1240,7 +1239,7 @@ def test_a_request_never_answered_fails_as_unavailable_at_its_deadline_and_is_no
     code, status, asked_once, unanswered, asked_twice, reported = run(scenario())
     assert (code, status, asked_once) == ("unavailable", None, 1)
     assert (unanswered, asked_twice) == ("unavailable", 2)
-    assert [error.code for error in map(transport_error, reported)] == ["unavailable", "unavailable"]
+    assert [error.code for error in reported] == ["unavailable", "unavailable"]
 
 
 def test_a_refusal_whose_body_never_ends_is_the_refusal_with_no_words_at_its_deadline() -> None:

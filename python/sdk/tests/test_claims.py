@@ -34,7 +34,7 @@ from xynolog.claims import (
     will_retry_after,
 )
 from xynolog.client import XynologClient
-from xynolog.errors import BusRequestError, TransportError, XynologError
+from xynolog.errors import BusRequestError, TransportError
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId
 from xynolog.job_filter import job_matches_filter
@@ -202,7 +202,7 @@ class NotTaking:
     def state(self) -> Watched[ConnectionState]:
         return self._transport.state
 
-    def failures(self) -> Events[XynologError]:
+    def failures(self) -> Events[TransportError]:
         return self._transport.failures()
 
     def bridge_into(self, bus: FrameSink) -> None:

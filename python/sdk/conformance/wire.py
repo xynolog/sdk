@@ -40,7 +40,7 @@ from protocol import (
 from pydantic import JsonValue
 
 from xynolog.bus import request
-from xynolog.errors import XynologError
+from xynolog.errors import TransportError
 from xynolog.events import Events
 from xynolog.http import HttpTransport, TokenRefresher
 from xynolog.identifiers import AnnotationId, InvalidIdentifier, JobId, ResourceId
@@ -137,7 +137,7 @@ class Wire:
         async for state in transport.state:
             self._report(state)
 
-    async def _failures(self, failures: Events[XynologError]) -> None:
+    async def _failures(self, failures: Events[TransportError]) -> None:
         async for error in failures:
             say(ConformanceDriverLineErrorStream(error=failure(error)))
 

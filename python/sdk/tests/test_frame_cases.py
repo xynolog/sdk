@@ -17,11 +17,10 @@ from aio import run, soon, turns
 from gateway_server import GatewayServer
 from pydantic import BaseModel, Field
 from spec import SPEC, JsonObject
-from told import transport_error
 
 from xynolog.bus import Bus, Heard, Typed
 from xynolog.channels import BECKON_FOCUS, GATHER_FAILED
-from xynolog.errors import XynologError
+from xynolog.errors import TransportError
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.identifiers import ResourceId
 from xynolog.model import written
@@ -172,7 +171,7 @@ def test_a_frame_busframe_allows_is_delivered_as_it_states_it(case: DeliveredFra
     # What is read by type is held to the case on a failure's channel, and a case on another states none.
     assert on_a_failure or case.read is None, f"this runner reads no frame on {channel} by type"
 
-    async def scenario() -> tuple[JsonObject, JsonObject | None, list[XynologError]]:
+    async def scenario() -> tuple[JsonObject, JsonObject | None, list[TransportError]]:
         async with (
             GatewayServer() as gateway,
             HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=CHANNELS, timing=QUICK) as transport,
@@ -203,7 +202,7 @@ def test_a_refused_frame_is_told_to_whom_the_table_states_for_its_first_fault_an
 ) -> None:
     channel = read_on(case)
 
-    async def scenario() -> tuple[list[Heard[BeckonFocusEvent] | Heard[BrowseResourceResult]], list[XynologError]]:
+    async def scenario() -> tuple[list[Heard[BeckonFocusEvent] | Heard[BrowseResourceResult]], list[TransportError]]:
         async with (
             GatewayServer() as gateway,
             HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=CHANNELS, timing=QUICK) as transport,
@@ -236,6 +235,6 @@ def test_a_refused_frame_is_told_to_whom_the_table_states_for_its_first_fault_an
         assert told == []
     else:
         assert before == []
-        assert [(failure.code, failure.status, str(failure)) for failure in map(transport_error, told)] == [
+        assert [(failure.code, failure.status, str(failure)) for failure in told] == [
             ("error", None, f"the stream carried what is not a frame: {said(case.member, case.reason)}")
         ]

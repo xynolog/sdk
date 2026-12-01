@@ -314,12 +314,13 @@ public final class xynolog/discovery/DiscoveryUrlPathKt {
 	public static final field DISCOVERY_URL_PATH Ljava/lang/String;
 }
 
-public final class xynolog/errors/BusRequestError : xynolog/errors/XynologError {
+public final class xynolog/errors/BusRequestError : xynolog/errors/XynologError, xynolog/errors/DelegationFailure {
 	public fun <init> (Lxynolog/errors/BusRequestErrorCode;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)V
 	public synthetic fun <init> (Lxynolog/errors/BusRequestErrorCode;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getCode ()Ljava/lang/String;
+	public fun getCode ()Ljava/lang/String;
 	public final fun getFailure ()Lkotlinx/serialization/json/JsonObject;
-	public final fun getReason ()Lxynolog/errors/BusRequestErrorCode;
+	public fun getReason ()Lxynolog/errors/BusRequestErrorCode;
+	public synthetic fun getReason ()Lxynolog/errors/DelegationFailureCode;
 }
 
 public final class xynolog/errors/BusRequestErrorCode$Companion {
@@ -328,6 +329,12 @@ public final class xynolog/errors/BusRequestErrorCode$Companion {
 
 public final class xynolog/errors/ControlErrorCode$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class xynolog/errors/DelegationFailure {
+	public abstract fun getCode ()Ljava/lang/String;
+	public abstract fun getMessage ()Ljava/lang/String;
+	public abstract fun getReason ()Lxynolog/errors/DelegationFailureCode;
 }
 
 public final class xynolog/errors/DelegationFailureCode$Companion {
@@ -356,14 +363,15 @@ public final class xynolog/errors/IdentityUnverifiableReason$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class xynolog/errors/JobError : xynolog/errors/XynologError {
+public final class xynolog/errors/JobError : xynolog/errors/XynologError, xynolog/errors/DelegationFailure {
 	public synthetic fun <init> (Lxynolog/errors/JobErrorCode;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/FailureClass;Lkotlin/jvm/internal/BoxingConstructorMarker;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lxynolog/errors/JobErrorCode;Ljava/lang/String;Lxynolog/identifiers/JobId;Lxynolog/types/FailureClass;)V
-	public final fun getCode ()Ljava/lang/String;
+	public fun getCode ()Ljava/lang/String;
 	public final fun getFailureClass ()Lxynolog/types/FailureClass;
 	public final fun getJobId ()Lxynolog/identifiers/JobId;
 	public final fun getJobId-YK5D900 ()Ljava/lang/String;
-	public final fun getReason ()Lxynolog/errors/JobErrorCode;
+	public synthetic fun getReason ()Lxynolog/errors/DelegationFailureCode;
+	public fun getReason ()Lxynolog/errors/JobErrorCode;
 }
 
 public final class xynolog/errors/JobErrorCode$Companion {
@@ -374,15 +382,20 @@ public final class xynolog/errors/RequestFailureCode$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class xynolog/errors/SessionError : xynolog/errors/XynologError {
+public final class xynolog/errors/SessionError : xynolog/errors/XynologError, xynolog/errors/SessionSaid {
 	public fun <init> (Lxynolog/errors/SessionErrorCode;Ljava/lang/String;Ljava/lang/String;)V
-	public final fun getCode ()Ljava/lang/String;
+	public fun getCode ()Ljava/lang/String;
 	public final fun getKbId ()Ljava/lang/String;
 	public final fun getReason ()Lxynolog/errors/SessionErrorCode;
 }
 
 public final class xynolog/errors/SessionErrorCode$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class xynolog/errors/SessionSaid {
+	public abstract fun getCode ()Ljava/lang/String;
+	public abstract fun getMessage ()Ljava/lang/String;
 }
 
 public final class xynolog/errors/SignInError : xynolog/errors/XynologError {
@@ -407,11 +420,12 @@ public final class xynolog/errors/SpanRefusedError : xynolog/errors/XynologError
 	public final fun getReason ()Lxynolog/errors/SpanRefusal;
 }
 
-public final class xynolog/errors/TransportError : xynolog/errors/XynologError {
+public final class xynolog/errors/TransportError : xynolog/errors/XynologError, xynolog/errors/DelegationFailure, xynolog/errors/SessionSaid {
 	public fun <init> (Lxynolog/errors/TransportErrorCode;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Long;)V
 	public synthetic fun <init> (Lxynolog/errors/TransportErrorCode;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getCode ()Ljava/lang/String;
-	public final fun getReason ()Lxynolog/errors/TransportErrorCode;
+	public fun getCode ()Ljava/lang/String;
+	public synthetic fun getReason ()Lxynolog/errors/DelegationFailureCode;
+	public fun getReason ()Lxynolog/errors/TransportErrorCode;
 	public fun getRetryAfterMs ()Ljava/lang/Long;
 	public final fun getStatus ()Ljava/lang/Integer;
 }
@@ -1333,7 +1347,7 @@ public final class xynolog/testing/FaultyTransport : xynolog/transport/Transport
 	public fun emit-mNhzOW0 (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun emitFuture (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun emitFuture-HY7VUpc (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public final fun fail (Lxynolog/errors/XynologError;)V
+	public final fun fail (Lxynolog/errors/TransportError;)V
 	public fun failures ()Lxynolog/transport/Events;
 	public fun frames (Ljava/lang/String;)Lxynolog/transport/Events;
 	public fun getBaseUrl ()Ljava/lang/String;

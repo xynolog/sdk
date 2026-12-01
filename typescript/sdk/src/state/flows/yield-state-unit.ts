@@ -10,6 +10,10 @@ import {
   type components,
 } from '@xynolog/core';
 import type { DelegationObservable, YieldJobCompletion } from '../../awaitable';
+import {
+  delegationFailure,
+  type DelegationFailure,
+} from '../../namespaces/delegation';
 import { JobCancelledError } from '../../namespaces/job-status-poll';
 
 type JobProgress = components['schemas']['JobProgress'];
@@ -36,7 +40,7 @@ export interface YieldStateUnit extends StateUnit {
    * under way, after one that completed, and once dismissed. A stall is said
    * nowhere else.
    */
-  failure$: Watched<Error | null>;
+  failure$: Watched<DelegationFailure | null>;
   /**
    * The id of the generation job, from the queue's answer to its creation to
    * the job's end: what `client.job.cancel` names. Null before the answer,
@@ -67,7 +71,7 @@ export function createYieldStateUnit(
   const isGenerating$ = new BehaviorSubject<boolean>(false);
   const progress$ = new BehaviorSubject<JobProgress | null>(null);
   const outcome$ = new BehaviorSubject<YieldJobDone | null>(null);
-  const failure$ = new BehaviorSubject<Error | null>(null);
+  const failure$ = new BehaviorSubject<DelegationFailure | null>(null);
   const jobId$ = new BehaviorSubject<JobId | null>(null);
   // A completed BehaviorSubject still takes a value from `next`, which its
   // `getValue` then gives: once disposed, nothing here may set one.
@@ -123,15 +127,17 @@ export function createYieldStateUnit(
       },
       error: (error: unknown) => {
         // Why it ended is said before the end itself, so no reader sees an
-        // ended run that has no reason yet.
-        failure$.next(
-          error instanceof Error ? error : new Error(String(error)),
-        );
-        // A cancelled run made nothing, and its display stays to say so; any
-        // other ending without a result clears it.
-        if (!(error instanceof JobCancelledError)) progress$.next(null);
-        isGenerating$.next(false);
-        forgetJob();
+        // ended run that has no reason yet. An error that is no follower's
+        // is thrown on, and the run is ended all the same.
+        try {
+          failure$.next(delegationFailure(error));
+        } finally {
+          // A cancelled run made nothing, and its display stays to say so; any
+          // other ending without a result clears it.
+          if (!(error instanceof JobCancelledError)) progress$.next(null);
+          isGenerating$.next(false);
+          forgetJob();
+        }
       },
     });
     subs.push(genSub);

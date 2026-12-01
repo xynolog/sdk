@@ -26,7 +26,7 @@ import kotlinx.serialization.json.JsonNull;
 import kotlinx.serialization.json.JsonObject;
 import kotlinx.serialization.json.JsonPrimitive;
 import xynolog.XynologClient;
-import xynolog.errors.XynologError;
+import xynolog.errors.TransportError;
 import xynolog.http.HttpContentTransport;
 import xynolog.http.HttpTransport;
 import xynolog.identifiers.ResourceId;
@@ -260,7 +260,7 @@ public final class WorkerDriver {
         if (commits) channels.addAll(WorkerChannelsKt.getJOB_COMMIT_CHANNELS());
         HttpTransport made = new HttpTransport(text(args, "baseUrl"), StateFlowKt.MutableStateFlow(text(args, "token")), channels, timing.getTransport());
         // Taken at once, so every failure from the first request on is heard.
-        reading(made.failures().asPublisher(), (XynologError error) -> Say.line(ConformanceDriverLineErrorStream.builder(ProtocolKt.failure(error)).build()));
+        reading(made.failures().asPublisher(), (TransportError error) -> Say.line(ConformanceDriverLineErrorStream.builder(ProtocolKt.failure(error)).build()));
         reading(made.getState().asPublisher(), (Optional<ConnectionState> state) -> state.ifPresent(this::report));
         synchronized (this) {
             transport = made;

@@ -83,6 +83,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a session's `errors()` is `Events<SessionSaid>`, a new enum
+  of `Session(SessionError)` and `Transport(TransportError)`, where it was
+  `Events<XynologError>`.
 - A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
   `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
   OCaml tests do: every payload a frame states is read as every typed read of

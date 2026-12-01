@@ -31,7 +31,7 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from xynolog.cached import Cached
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import CachePersistence, XynologClient
-from xynolog.errors import XynologError
+from xynolog.errors import TransportError, XynologError
 from xynolog.events import Events
 from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, InvalidIdentifier, ResourceId
@@ -203,7 +203,7 @@ class Live:
         async for state in transport.state:
             self._report(state)
 
-    async def _failures(self, failures: Events[XynologError]) -> None:
+    async def _failures(self, failures: Events[TransportError]) -> None:
         async for error in failures:
             say(ConformanceDriverLineErrorStream(error=failure(error)))
 

@@ -1052,7 +1052,7 @@ public sealed partial class TransportTests
         Assert.Equal(1, calls);
         Assert.Equal((1, 1), (source.Opened, source.Released));
         Assert.True(await errors.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
-        var reported = Assert.IsType<TransportError>(errors.Current);
+        var reported = errors.Current;
         Assert.Equal(TransportErrorCode.Error, reported.Code);
         Assert.Contains("could not be released", reported.Message);
         Assert.Equal("The handle would not close.", Assert.IsType<IOException>(reported.InnerException).Message);
@@ -1622,7 +1622,7 @@ public sealed partial class TransportTests
         using var transport = new HttpTransport("http://unit.test", "old", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await using var errors = transport.Errors().GetAsyncEnumerator();
         Assert.True(await errors.MoveNextAsync());
-        Assert.Equal("unauthorized", Coded.Of(errors.Current));
+        Assert.Equal("unauthorized", errors.Current.Code);
         Assert.Equal(ConnectionState.Unauthenticated, transport.State);
         transport.SetToken("new");
         await OpenAsync(transport);

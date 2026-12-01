@@ -595,7 +595,7 @@ class HttpContentTransportTest {
                 HttpContentTransport(transport).use { content ->
                     val created = withTimeout(10_000) { content.putBinary(request.copy(file = Unclosable(words, stuck).source)).use { it.await() } }
                     assertEquals(ResourceId("res-2"), created.resourceId)
-                    val reported = withTimeout(5_000) { failures.firstOf(1) }.single() as TransportError
+                    val reported = withTimeout(5_000) { failures.firstOf(1) }.single()
                     assertEquals(TransportErrorCode.Error, reported.reason)
                     assertEquals(stuck, reported.cause)
                     assertEquals(1, gateway.attempts.size)

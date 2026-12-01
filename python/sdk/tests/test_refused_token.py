@@ -15,10 +15,9 @@ import pytest
 from aio import run, settle, soon
 from gateway_server import Answer, GatewayServer
 from spec import JsonObject
-from told import transport_error
 
 from xynolog.channels import BRIDGED_CHANNELS
-from xynolog.errors import SignInError, TransportError, XynologError
+from xynolog.errors import SignInError, TransportError
 from xynolog.events import Events
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.http.exchange import refusal
@@ -75,7 +74,7 @@ async def state_is(transport: HttpTransport, wanted: str) -> None:
     await soon(reached(transport.state, lambda state: state == wanted))
 
 
-async def nothing_reported(failures: Events[XynologError]) -> bool:
+async def nothing_reported(failures: Events[TransportError]) -> bool:
     """Whether the error stream has carried nothing more, once what was ready has run."""
     await settle()
     reported = asyncio.ensure_future(anext(failures))
@@ -105,7 +104,7 @@ def test_a_stream_refused_asks_its_refresher_and_opens_at_once_with_what_it_is_g
                 assert sent_with(gateway, "POST", "/bus/subscribe") == ["Bearer stale", "Bearer fresh"]
                 assert [f"Bearer {refused}" for refused in source.asked] == sent_with(gateway, "POST", "/bus/subscribe")[:1]
                 # A refused connect is a request the gateway refused, and is reported as one.
-                refusal = transport_error(await soon(anext(failures)))
+                refusal = await soon(anext(failures))
                 assert (refusal.code, refusal.status) == ("unauthorized", 401)
 
     run(scenario())

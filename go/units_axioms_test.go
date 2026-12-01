@@ -66,7 +66,7 @@ func TestASessionKeepsTheStateUnitAxiomsAndNeverClosesItsClient(t *testing.T) {
 			return []xynologtest.Surface{
 				xynologtest.Watching(unit.Token()),
 				xynologtest.Watching(unit.User()),
-				xynologtest.Events(func(context.Context) iter.Seq[xynolog.Error] { return unit.Errors() }),
+				xynologtest.Events(func(context.Context) iter.Seq[xynolog.SessionSaid] { return unit.Errors() }),
 			}
 		},
 	})

@@ -20,7 +20,7 @@ from spec import JsonObject
 from xynolog.bus import Bus
 from xynolog.channels import BRIDGED_CHANNELS, JOB_QUEUED
 from xynolog.client import ClientTiming, XynologClient
-from xynolog.errors import BusRequestError, TransportError, XynologError
+from xynolog.errors import BusRequestError, TransportError
 from xynolog.event_bus import EventBus
 from xynolog.events import Events
 from xynolog.identifiers import AnnotationId, JobId, ResourceId
@@ -98,7 +98,7 @@ class Down(Transport):
         return self._beneath.state
 
     @override
-    def failures(self) -> Events[XynologError]:
+    def failures(self) -> Events[TransportError]:
         return self._beneath.failures()
 
     @override

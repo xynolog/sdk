@@ -19,7 +19,7 @@ import kotlinx.coroutines.jdk9.asPublisher
 import kotlinx.serialization.json.JsonObject
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
-import xynolog.errors.XynologError
+import xynolog.errors.TransportError
 import xynolog.identifiers.ResourceId
 import xynolog.telemetry.futureOf
 import xynolog.types.ConnectionState
@@ -424,7 +424,7 @@ public interface Transport : AutoCloseable {
      * listened, the latest `errorsKeptForFirstReaderCount` are kept for its
      * first listener; every later listener hears from when it listens.
      */
-    public fun failures(): Events<XynologError>
+    public fun failures(): Events<TransportError>
 
     /** Deliver into `bus` everything this transport delivers. The bus is its client's: a transport never makes one. */
     public fun bridgeInto(bus: FrameSink)

@@ -12,7 +12,7 @@ from typing import Final, Self, final, override
 
 from xynolog._reading import Reading
 from xynolog.client import XynologClient
-from xynolog.errors import XynologError
+from xynolog.errors import BusRequestError, DelegationFailure, JobError, TransportError
 from xynolog.identifiers import JobId
 from xynolog.namespaces.follow import Delegation
 from xynolog.state._jobs import cancelled
@@ -45,7 +45,7 @@ class YieldStateUnit(StateUnit):
         self._generating: Final = Variable(False)
         self._progress: Final = Variable[JobProgress | None](None)
         self._outcome: Final = Variable[YieldJobDone | None](None)
-        self._failure: Final = Variable[XynologError | None](None)
+        self._failure: Final = Variable[DelegationFailure | None](None)
         self._job_id: Final = Variable[JobId | None](None)
         self._tasks: Final = Tasks()
         self._disposed = False
@@ -65,7 +65,7 @@ class YieldStateUnit(StateUnit):
         return Reading(self._outcome)
 
     @property
-    def failure(self) -> Watched[XynologError | None]:
+    def failure(self) -> Watched[DelegationFailure | None]:
         """Why the last run ended without a result: it failed, stalled or was cancelled.
 
         None while one runs, after one that completed, and once dismissed.
@@ -118,7 +118,7 @@ class YieldStateUnit(StateUnit):
                     case JobEventFailed() | JobEventRefused():
                         # An attempt that failed and will be tried again, or a frame refused: the run is not over.
                         pass
-        except XynologError as failure:
+        except (JobError, BusRequestError, TransportError) as failure:
             # Why it ended is said before the end itself. A cancelled run's progress stays.
             self._failure.set(failure)
             if not cancelled(failure):
