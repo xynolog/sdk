@@ -289,8 +289,8 @@ module Byte_source = struct
     | Held of Eio.Fs.dir_ty Eio.Path.t
         [@ocaml.doc
           "A file the host holds, which the SDK opens and reads from its first \
-           byte each time it is sent. Its length is its size when the sending \
-           opens it."]
+           byte each time it is sent. Its length is its size as the upload \
+           begins."]
     | Produced of {
         open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;
         length : int option;
@@ -8048,6 +8048,24 @@ module Librarian_prompt_score = struct
 
   let to_model value =
     Models.decode Models.librarian_prompt_score
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Librarian_prompt_suggestion = struct
+  type t = { suggestion : string }
+
+  let project fields =
+    let reader = start fields in
+    { suggestion = required reader string "suggestion" }
+
+  let of_model (model : [ `LibrarianPromptSuggestion ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("suggestion", Some (json_string value.suggestion)) ]
+
+  let to_model value =
+    Models.decode Models.librarian_prompt_suggestion
       (Yojson.Raw.to_string (to_json value))
 end
 

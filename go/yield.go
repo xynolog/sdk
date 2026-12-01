@@ -107,7 +107,7 @@ func (n *yieldNamespace) CreateFromToken(ctx context.Context, options api.Create
 	}
 	return n.content.PutBinary(ctx, api.PutBinaryRequest{
 		Name:            options.Name,
-		File:            api.BytesSource([]byte(options.Content)),
+		File:            api.ByteSourceOf([]byte(options.Content)),
 		Format:          format.MediaType,
 		StorageUri:      mediatypes.StorageURI(options.Name, format),
 		CloneToken:      &options.Token,

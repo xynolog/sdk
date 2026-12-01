@@ -183,9 +183,10 @@ public class SpanRefusedError(
 
 /**
  * A registry was asked to activate, or sign in to, a knowledge base it holds
- * no entry of, `kbId`. An id is all it was given, and an entry is an address
- * and a session, which only a sign-in brings: it refuses, and changes nothing
- * it holds or keeps. A caller's mistake, so it carries no code.
+ * no entry of, `kbId`, or to sign out of or remove one it holds no entry of
+ * and no sign-in is stored for. An id is all it was given, and an entry is an
+ * address and a session, which only a sign-in brings: it refuses, and changes
+ * nothing it holds or keeps. A caller's mistake, so it carries no code.
  */
 public class UnknownKbError(
     /** The id the registry holds no entry of. */

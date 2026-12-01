@@ -36,7 +36,9 @@ import OpenTelemetry.Propagator qualified as Propagator
 import OpenTelemetry.Trace qualified as Trace
 import OpenTelemetry.Trace.Core qualified as TraceCore
 import Streaming.Prelude qualified as Stream
+import System.Directory (createDirectory, getTemporaryDirectory, removeDirectoryRecursive, renameFile)
 import System.Environment (getArgs, lookupEnv)
+import System.FilePath (takeFileName, (<.>), (</>))
 import System.IO
 import System.Random (randomRIO)
 import Xynolog.Bus qualified as Bus
@@ -70,7 +72,9 @@ data Driver = Driver
     claims :: TVar (Maybe Worker.Claims),
     currentJob :: TVar (Maybe ActiveJob),
     -- | The claim's waits the open's timing states, which each claim's options are given.
-    claimWaits :: TVar Object
+    claimWaits :: TVar Object,
+    -- | The driver's own directory, where each file an upload holds is kept under its name.
+    heldFiles :: FilePath
   }
 
 say :: Driver -> ConformanceDriverLine -> IO ()
@@ -177,11 +181,25 @@ request driver args = do
                   _ -> throwIO (Misuse "Operation answered without an object")
   find allOperations
 
-upload :: Driver -> Integer -> Bool -> (Bytes.ByteString -> ByteSource) -> Object -> IO Value
+bytesArgument :: Object -> IO Bytes.ByteString
+bytesArgument args = need args "bytes" >>= either (throwIO . Misuse) pure . Base64.decode . encodeUtf8
+
+-- | The path of the file an upload holds, kept under the name the harness gives it.
+heldFile :: Driver -> Object -> IO FilePath
+heldFile driver args = do
+  name <- need args "file"
+  unless (not (null name) && takeFileName name == name) (throwIO (Misuse ("Not a file's name: " ++ show name)))
+  pure (heldFiles driver </> name)
+
+-- | Writes a held file whole in a file beside it, then puts that in its place: a sending that has the file open
+-- reads what it opened, and GHC refuses to open for writing a file it has open.
+writeHeld :: FilePath -> Bytes.ByteString -> IO ()
+writeHeld path bytes = Bytes.writeFile (path <.> "next") bytes >> renameFile (path <.> "next") path
+
+upload :: Driver -> Integer -> Bool -> (Bytes.ByteString -> IO ByteSource) -> Object -> IO Value
 upload driver identifier progress sourceOf args = do
   http <- opened driver
-  encoded <- need args "bytes"
-  bytes <- either (throwIO . Misuse) pure (Base64.decode (encodeUtf8 encoded))
+  bytes <- bytesArgument args
   let fields = foldr KM.delete args ["id", "op", "bytes"]
       formValue key value = if key `elem` ["entityTypes", "isDraft"] then String (decodeUtf8 (Lazy.toStrict (encode value))) else value
   metadata <- decode (Object (KM.mapWithKey formValue fields))
@@ -191,7 +209,8 @@ upload driver identifier progress sourceOf args = do
           $ say driver
           $ ConformanceDriverLineProgress (MkConformanceDriverLineProgress (ConformanceDriverLineProgressProgress {conformanceDriverLineProgressProgressBytesUploaded = uploadProgressProgressBytesUploaded sent, conformanceDriverLineProgressProgressTotalBytes = uploadProgressProgressTotalBytes sent, conformanceDriverLineProgressProgressUpload = identifier}))
       notice _ = pure ()
-  created <- Content.putBinary (Http.content http) Nothing metadata (sourceOf bytes) notice
+  source <- sourceOf bytes
+  created <- Content.putBinary (Http.content http) Nothing metadata source notice
   pure (toJSON created)
 
 perform :: Driver -> Integer -> Text -> Object -> Maybe (IO Value)
@@ -240,9 +259,16 @@ perform driver identifier operation args = case operation of
     count <- Transport.emit transport (BusFrame channel correlation payload scope)
     pure (object (maybe [] (\value -> ["subscribers" .= value]) count))
   "request" -> Just $ request driver args
-  "put" -> Just $ upload driver identifier False Content.bytesSource args
-  "upload" -> Just $ upload driver identifier True Content.bytesSource args
-  "upload-unsized" -> Just $ upload driver identifier True (Produced Nothing . byteSourceOpen . Content.bytesSource) args
+  "put" -> Just $ upload driver identifier False (pure . Content.byteSourceOf) args
+  "upload" -> Just $ upload driver identifier True (pure . Content.byteSourceOf) args
+  "upload-unsized" -> Just $ upload driver identifier True (pure . Produced Nothing . byteSourceOpen . Content.byteSourceOf) args
+  "upload-held" -> Just $ do
+    path <- heldFile driver args
+    upload driver identifier True (\bytes -> writeHeld path bytes >> pure (Held path)) (KM.delete "file" args)
+  "resize-held" -> Just $ do
+    path <- heldFile driver args
+    bytesArgument args >>= writeHeld path
+    pure Null
   "get" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"
@@ -453,20 +479,25 @@ run = do
   mode <- case arguments of [] -> pure False; ["--worker"] -> pure True; _ -> throwIO (Misuse "Unknown driver arguments")
   hSetBuffering stdout NoBuffering
   client <- Http.newHttpClient noProxy defaultManagerSettings
-  driver <-
-    Driver
-      <$> newTVarIO Nothing
-      <*> newTVarIO Nothing
-      <*> newTVarIO Map.empty
-      <*> newTVarIO []
-      <*> newTVarIO Map.empty
-      <*> newMVar ()
-      <*> newEmptyTMVarIO
-      <*> pure client
-      <*> pure (Retry.RetryOptions now waitUntil (randomRIO (0, 1)))
-      <*> newTVarIO Nothing
-      <*> pure mode
-      <*> newTVarIO Nothing
-      <*> newTVarIO Nothing
-      <*> newTVarIO KM.empty
-  void (race (serve driver) (atomically (readTMVar (fatal driver)) >>= throwIO)) `finally` dispose driver
+  temporary <- getTemporaryDirectory
+  held <- (\unique -> temporary </> ("xynolog-haskell-wire-driver-" ++ UUID.toString unique)) <$> UUID.nextRandom
+  -- The driver's own directory, which every file an upload holds is kept in, goes with the driver.
+  bracket_ (createDirectory held) (removeDirectoryRecursive held) $ do
+    driver <-
+      Driver
+        <$> newTVarIO Nothing
+        <*> newTVarIO Nothing
+        <*> newTVarIO Map.empty
+        <*> newTVarIO []
+        <*> newTVarIO Map.empty
+        <*> newMVar ()
+        <*> newEmptyTMVarIO
+        <*> pure client
+        <*> pure (Retry.RetryOptions now waitUntil (randomRIO (0, 1)))
+        <*> newTVarIO Nothing
+        <*> pure mode
+        <*> newTVarIO Nothing
+        <*> newTVarIO Nothing
+        <*> newTVarIO KM.empty
+        <*> pure held
+    void (race (serve driver) (atomically (readTMVar (fatal driver)) >>= throwIO)) `finally` dispose driver

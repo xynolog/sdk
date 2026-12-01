@@ -1,4 +1,4 @@
-let of_string bytes : Records.Byte_source.t =
+let byte_source_of bytes : Records.Byte_source.t =
   Produced
     {
       open_ = (fun () -> Eio.Flow.string_source bytes);

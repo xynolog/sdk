@@ -100,6 +100,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `XynologBrowser` follows what another context writes to its storage, as
+  protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`):
+  it holds the knowledge bases storage holds; when the active one is removed
+  elsewhere it activates the first left, or none; when the active one's
+  sign-in is deleted elsewhere its session ends and it stays active with
+  none; and when a sign-in is stored elsewhere for the active one while it
+  holds no session, it opens one. Another context's `activeKey`, and the
+  sign-ins of knowledge bases not active, change nothing it holds. It
+  followed only what is open and last viewed.
 - **Breaking:** `XynologClient`'s namespaces are typed by the interfaces
   generated from Protocol's client surface (`client/surface.json`):
   `FrameNamespace`, `BrowseNamespace`, `MarkNamespace`, `BindNamespace`,
@@ -143,6 +152,25 @@ the coming release's, and gathers its changes as they land.
   the generator writes, `cases/conformance_corpus`, and the schema of each
   recorded event's payload is a value, `PERSISTED_EVENT_PAYLOADS`, from which
   the persisted-event catalog's types derive.
+- The SDK takes protocol#137. A held `ByteSource` states one length for
+  the whole upload, the size its `Blob` has when the upload begins, which
+  every progress report states; a file-backed `Blob` (Node's
+  `fs.openAsBlob`) whose file changed before a sending fails that sending's
+  read, so the upload fails with a `TransportError` coded `error` and is
+  not sent again; no release sent a held file otherwise. A test now holds
+  it. The wire driver takes `upload-held` and `resize-held`. `byteSourceOf`
+  is the name Protocol's surface gives the bytes constructor, unchanged.
+  `@xynolog/core` exports `System`, the system `stateDir` finds a state home
+  on, which it took as `components['schemas']['System']`, and
+  `@xynolog/sdk` exports `renewalDelayMs` beside `refreshDelayMs`, the names
+  Protocol's surface gives TypeScript for both. One change is breaking:
+  - **Breaking:** `XynologBrowser.signOut` and `removeKb` refuse an id the
+    registry holds no knowledge base of and no sign-in is stored for, with
+    `UnknownKbError` naming it, and change nothing it holds or keeps nor
+    publish anything, where they accepted any id. A sign-in stored for an
+    id with no entry, as another context's removal or a write cut short
+    can leave one, is forgotten as any is: a sign-out revokes it, and a
+    removal deletes it.
 - The SDK takes protocol#136. `ByteSource`'s `Blob` is now generated from
   Protocol, which says every SDK takes an upload's bytes held by its host as
   well as produced, rather than written into the generator by hand. The type

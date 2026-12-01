@@ -101,8 +101,8 @@ module Byte_source : sig
     | Held of Eio.Fs.dir_ty Eio.Path.t
         [@ocaml.doc
           "A file the host holds, which the SDK opens and reads from its first \
-           byte each time it is sent. Its length is its size when the sending \
-           opens it."]
+           byte each time it is sent. Its length is its size as the upload \
+           begins."]
     | Produced of {
         open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;
         length : int option;
@@ -3367,6 +3367,16 @@ module Librarian_prompt_score : sig
 
   val to_model :
     t -> ([ `LibrarianPromptScore ] Models.t, Models.decode_error) result
+end
+
+module Librarian_prompt_suggestion : sig
+  type t = { suggestion : string }
+
+  val of_model : [ `LibrarianPromptSuggestion ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `LibrarianPromptSuggestion ] Models.t, Models.decode_error) result
 end
 
 module Client_secret_form : sig

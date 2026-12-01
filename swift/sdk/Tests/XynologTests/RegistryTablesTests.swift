@@ -276,6 +276,20 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
   }
 }
 
+/// The entry a registry holds of the knowledge base `id`, at the gateway every row's is at.
+private func registeredKb(_ id: String) -> KnowledgeBase {
+  KnowledgeBase(
+    id: id, label: id,
+    endpoint: .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)),
+    did: "did:web:example.org")
+}
+
+/// A sign-in to `id` holding `token`, whose refresh token is `id`.
+private func signInOf(_ id: String, token: String) -> StoredSession {
+  StoredSession(
+    access: AccessToken(token), refresh: id, clientId: "browser", tokenEndpoint: "issuer")
+}
+
 @Test func anActivationIsAsTheSharedTableStates() async throws {
   let rows = try required(Spec.read("session/registry-cases.json").object, "activations").array
   #expect(!rows.isEmpty, "session/registry-cases.json holds activations")
@@ -293,12 +307,7 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
     let refused = try required(row, "refused")
     let activeAfter = try id(required(row, "activeAfter"))
     let storage = MemorySessionStorage()
-    let bases = registered.map { id in
-      KnowledgeBase(
-        id: id, label: id,
-        endpoint: .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)),
-        did: "did:web:example.org")
-    }
+    let bases = registered.map(registeredKb)
     try saveKnowledgeBases(storage, knowledgeBases: bases)
     let browser = try await newXynologBrowser(
       XynologBrowserConfig(storage: storage, sessionFactory: unasked))
@@ -327,6 +336,261 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
       #expect(storage.get(activeKey) == activeAfter, "\(why): kept active after")
       #expect(browser.knowledgeBases.value == bases, "\(why): the entries held")
       #expect(storage.get(knowledgeBasesKey) == kept, "\(why): the entries kept")
+    } catch {
+      try? await browser.close()
+      throw error
+    }
+    try await browser.close()
+  }
+}
+
+@Test func aForgettingIsAsTheSharedTableStates() async throws {
+  let rows = try required(Spec.read("session/registry-cases.json").object, "forgets").array
+  #expect(!rows.isEmpty, "session/registry-cases.json holds forgets")
+  func id(_ value: JSONValue) throws -> String? { value == .null ? nil : try value.text }
+  let token = try jwt(.object(["exp": .number(Date().timeIntervalSince1970 + 3600)]))
+  for value in rows {
+    let row = try value.object
+    let why = try required(row, "why").text
+    let by = try required(row, "by").text
+    let registered = try required(row, "registered").array.map { try $0.text }
+    let stored = try required(row, "stored").array.map { try $0.text }
+    let active = try id(required(row, "active"))
+    let forgets = try required(row, "forgets").text
+    let refused = try required(row, "refused") == .bool(true)
+    let registeredAfter = try required(row, "registeredAfter").array.map { try $0.text }
+    let storedAfter = Set(try required(row, "storedAfter").array.map { try $0.text })
+    let activeAfter = try id(required(row, "activeAfter"))
+    let storage = MemorySessionStorage()
+    try saveKnowledgeBases(storage, knowledgeBases: registered.map(registeredKb))
+    // Each stored sign-in's refresh token is its id, so a revocation names whose it was.
+    for id in stored { try storeSession(storage, kbId: id, session: signInOf(id, token: token)) }
+    if let active { storage.set(activeKey, active) }
+    let factory = ScriptedSessions(
+      clientTiming: ClientTiming(), transportTiming: TransportTiming()
+    ) { _, channel, _ in
+      guard channel == Channels.browseKbRequested.name else {
+        throw BusRequestError(.busRejected, "Unread")
+      }
+      return try wirePayload(
+        BrowseKbResult(response: KbDescription(name: "KB", domain: "example.org")))
+    }
+    let browser = try await newXynologBrowser(
+      XynologBrowserConfig(storage: storage, sessionFactory: factory))
+    let revokes = by == "signOut" && !refused && stored.contains(forgets)
+    do {
+      if let active, stored.contains(active) {
+        try await withinTestDeadline {
+          for await opened in browser.activeSession where opened?.session.kb.id == active { break }
+        }
+      }
+      let kept = storage.get(knowledgeBasesKey)
+      do {
+        switch by {
+        case "signOut": try await browser.signOut(forgets)
+        case "removal": try await browser.removeKb(forgets)
+        case let other: throw SpecFailure.shape("by \(other)")
+        }
+        #expect(!refused, "\(why): forgotten")
+      } catch let error as UnknownKbError {
+        #expect(refused, "\(why): refused")
+        #expect(error.kbId == forgets, "\(why): the refusal names the id")
+      }
+      if refused { #expect(storage.get(knowledgeBasesKey) == kept, "\(why): the entries kept") }
+      #expect(browser.knowledgeBases.value.map(\.id) == registeredAfter, "\(why): entries held")
+      #expect(
+        try loadKnowledgeBases(storage).map(\.id) == registeredAfter, "\(why): entries kept")
+      let ids = Set(registered + stored + [forgets])
+      #expect(
+        ids.filter { storage.get(sessionKey($0)) != nil } == storedAfter, "\(why): sign-ins kept")
+      #expect(browser.activeKbId.value == activeAfter, "\(why): held active after")
+      #expect(storage.get(activeKey) == activeAfter, "\(why): kept active after")
+      if revokes {
+        try await withinTestDeadline {
+          while await factory.revoked.isEmpty { try await Task.sleep(for: .milliseconds(2)) }
+        }
+      }
+    } catch {
+      try? await browser.close()
+      throw error
+    }
+    try await browser.close()
+    #expect(
+      await factory.revoked.map(\.refresh) == (revokes ? [forgets] : []), "\(why): revoked")
+  }
+}
+
+/// Sessions of knowledge bases that answer as their entry, and hold every resource asked for, named
+/// its id.
+private func answeringAsTheirEntries() -> ScriptedSessions {
+  ScriptedSessions(clientTiming: ClientTiming(), transportTiming: TransportTiming()) {
+    _, channel, payload in
+    switch channel {
+    case Channels.browseKbRequested.name:
+      return try wirePayload(
+        BrowseKbResult(response: KbDescription(name: "KB", domain: "example.org")))
+    case Channels.browseResourceRequested.name:
+      let id = try required(payload, "resourceId").text
+      return try wirePayload(
+        BrowseResourceResult(
+          response: BrowseResourceResultResponse(
+            resource: try keptDescriptor(id), lastSequence: 1)))
+    default: throw BusRequestError(.busRejected, "Unread")
+    }
+  }
+}
+
+/// Once each change `storage` heard is handled, and no activation is in flight.
+private func settled(_ browser: XynologBrowser, over storage: SharedStorage) async throws {
+  try await withinTestDeadline {
+    try await storage.settled()
+    for await activating in browser.sessionActivating where !activating { break }
+  }
+}
+
+@Test func whatAnotherContextWritesIsFollowedAsTheSharedTableStates() async throws {
+  let rows = try required(Spec.read("session/registry-cases.json").object, "writtenElsewhere")
+    .array
+  #expect(!rows.isEmpty, "session/registry-cases.json holds writtenElsewhere")
+  func id(_ value: JSONValue) throws -> String? { value == .null ? nil : try value.text }
+  func ids(_ value: JSONValue) throws -> [String] { try value.array.map { try $0.text } }
+  let token = try jwt(.object(["exp": .number(Date().timeIntervalSince1970 + 3600)]))
+  let anew = try jwt(.object(["exp": .number(Date().timeIntervalSince1970 + 7200)]))
+  for value in rows {
+    let row = try value.object
+    let why = try required(row, "why").text
+    let registered = try ids(required(row, "registered"))
+    let stored = try ids(required(row, "stored"))
+    let active = try id(required(row, "active"))
+    let registeredThen = try ids(required(row, "registeredThen"))
+    let storedThen = try ids(required(row, "storedThen"))
+    let activeThen = try id(required(row, "activeThen"))
+    let rewritten = try ids(required(row, "rewritten"))
+    let registeredAfter = try ids(required(row, "registeredAfter"))
+    let activeAfter = try id(required(row, "activeAfter"))
+    let sessionAfter = try required(row, "sessionAfter") == .bool(true)
+    let here = SharedStorage()
+    let there = here.context()
+    try saveKnowledgeBases(here, knowledgeBases: registered.map(registeredKb))
+    for id in stored { try storeSession(here, kbId: id, session: signInOf(id, token: token)) }
+    if let active { here.set(activeKey, active) }
+    let browser = try await newXynologBrowser(
+      XynologBrowserConfig(storage: here, sessionFactory: answeringAsTheirEntries()))
+    do {
+      try await settled(browser, over: here)
+      // Its session of `active` is open when a sign-in is stored for it: its own sign-out leaves it
+      // active with none.
+      if let active, !stored.contains(active) { try await browser.signOut(active) }
+      #expect(browser.activeKbId.value == active, "\(why): active before")
+      let signedIn = active.map(stored.contains) == true
+      #expect((browser.activeSession.value != nil) == signedIn, "\(why): a session before")
+
+      for id in stored where !storedThen.contains(id) { there.delete(sessionKey(id)) }
+      for id in storedThen where !stored.contains(id) {
+        try storeSession(there, kbId: id, session: signInOf(id, token: token))
+      }
+      if registeredThen != registered {
+        try saveKnowledgeBases(there, knowledgeBases: registeredThen.map(registeredKb))
+      }
+      if activeThen != active {
+        if let activeThen { there.set(activeKey, activeThen) } else { there.delete(activeKey) }
+      }
+      for id in rewritten { try storeSession(there, kbId: id, session: signInOf(id, token: anew)) }
+
+      try await settled(browser, over: here)
+      #expect(browser.knowledgeBases.value.map(\.id) == registeredAfter, "\(why): entries held")
+      #expect(browser.activeKbId.value == activeAfter, "\(why): held active after")
+      #expect((browser.activeSession.value != nil) == sessionAfter, "\(why): a session after")
+      // It keeps under `activeKey` only an activation of its own: another context's write of it
+      // stays.
+      #expect(
+        here.get(activeKey) == (activeAfter != active ? activeAfter : activeThen),
+        "\(why): kept active after")
+    } catch {
+      try? await browser.close()
+      throw error
+    }
+    try await browser.close()
+  }
+}
+
+/// Storage another context shares, holding kb-a registered, signed in to and active, and `kept` for
+/// it under `key`; and a registry over it, once `ready` holds of it.
+private func signedInToKbA(
+  _ key: String, keeping kept: JSONValue,
+  until ready: @escaping @Sendable (XynologBrowser) async -> Void
+) async throws -> (XynologBrowser, here: SharedStorage, there: SharedStorage) {
+  let here = SharedStorage()
+  try saveKnowledgeBases(here, knowledgeBases: [registeredKb("kb-a")])
+  let token = try jwt(.object(["exp": .number(Date().timeIntervalSince1970 + 3600)]))
+  try storeSession(here, kbId: "kb-a", session: signInOf("kb-a", token: token))
+  here.set(activeKey, "kb-a")
+  here.set(key, try storedText(JSONValue.object(["kb-a": kept])))
+  let browser = try await newXynologBrowser(
+    XynologBrowserConfig(storage: here, sessionFactory: answeringAsTheirEntries()))
+  do {
+    try await withinTestDeadline { await ready(browser) }
+  } catch {
+    try? await browser.close()
+    throw error
+  }
+  return (browser, here, here.context())
+}
+
+/// Another context writing `written` under `key`, or deleting it for null.
+private func write(_ written: JSONValue, under key: String, in there: SharedStorage) throws {
+  if written == .null { there.delete(key) } else { there.set(key, try written.text) }
+}
+
+@Test func whatIsShownOpenFollowsAnotherContextAsTheSharedTableStates() async throws {
+  let rows = try required(Spec.read("session/registry-cases.json").object, "openWrittenElsewhere")
+    .array
+  #expect(!rows.isEmpty, "session/registry-cases.json holds openWrittenElsewhere")
+  for value in rows {
+    let row = try value.object
+    let why = try required(row, "why").text
+    let open = try required(row, "open")
+    let shown = try required(row, "shown").array.map { try $0.text }
+    let opened = try open.array.map { try required($0.object, "id").text }
+    // The check of what is open, once its session is, names each resource its id: then it is done.
+    let key = openResourcesByKbKey
+    let (browser, here, there) = try await signedInToKbA(key, keeping: open) { browser in
+      for await open in browser.openResources
+      where open.map(\.id.value) == opened && open.allSatisfy({ $0.name == $0.id.value }) {
+        break
+      }
+    }
+    do {
+      try write(required(row, "written"), under: key, in: there)
+      try await settled(browser, over: here)
+      #expect(browser.openResources.value.map(\.id.value) == shown, "\(why): shown after")
+    } catch {
+      try? await browser.close()
+      throw error
+    }
+    try await browser.close()
+  }
+}
+
+@Test func whatIsLastViewedFollowsAnotherContextAsTheSharedTableStates() async throws {
+  let rows = try required(Spec.read("session/registry-cases.json").object, "viewedWrittenElsewhere")
+    .array
+  #expect(!rows.isEmpty, "session/registry-cases.json holds viewedWrittenElsewhere")
+  for value in rows {
+    let row = try value.object
+    let why = try required(row, "why").text
+    let viewed = try required(row, "viewed")
+    let held = try viewed.text
+    let after = try required(row, "viewedAfter")
+    let viewedAfter = after == .null ? nil : try after.text
+    let key = lastViewedResourceByKbKey
+    let (browser, here, there) = try await signedInToKbA(key, keeping: viewed) { browser in
+      for await shown in browser.lastViewedResource where shown?.value == held { break }
+    }
+    do {
+      try write(required(row, "written"), under: key, in: there)
+      try await settled(browser, over: here)
+      #expect(browser.lastViewedResource.value?.value == viewedAfter, "\(why): viewed after")
     } catch {
       try? await browser.close()
       throw error

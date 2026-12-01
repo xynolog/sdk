@@ -49,7 +49,7 @@ internal sealed class YieldNamespace : IYieldNamespace
         return await content.UploadAsync(new PutBinaryRequest
         {
             Name = options.Name,
-            File = ByteSource.FromBytes(Encoding.UTF8.GetBytes(options.Content)),
+            File = ByteSources.ByteSourceOf(Encoding.UTF8.GetBytes(options.Content)),
             Format = format,
             StorageUri = "file://" + MediaTypes.StorageFileName(options.Name, format),
             CloneToken = options.Token,

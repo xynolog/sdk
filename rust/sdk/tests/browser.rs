@@ -1267,6 +1267,24 @@ async fn what_another_context_opens_or_views_is_shown_and_neither_loses_the_othe
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_session_whose_sign_in_another_context_deletes_is_closed_though_the_browser_closes_at_once()
+ {
+    let world = World::with(&[kb_a()]);
+    let browser = world.browser();
+    live(&browser).await;
+
+    world
+        .storage
+        .context()
+        .delete(&session_key(A))
+        .expect("deleted");
+    assert_eq!(session_of(&browser), None);
+    browser.close().await.expect("the browser closes");
+
+    assert!(closed(&world.factory.transports(A)[0]));
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_change_to_what_is_open_is_made_against_what_the_storage_holds() {
     let world = World::with(&[kb_a()]);
     let browser = world.browser();
