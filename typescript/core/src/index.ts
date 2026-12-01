@@ -195,10 +195,12 @@ export {
   BUS_OPS,
   busLog,
   busLogEnabled,
+  busLogLinger,
   busLogTagOf,
   setBusLogTraceIdProvider,
   type BusLogTag,
   type BusOp,
+  type PayloadBusOp,
 } from './bus-log';
 
 // The annotation builders: what a worker turns a model's words into

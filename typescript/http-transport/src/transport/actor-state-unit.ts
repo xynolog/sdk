@@ -2,7 +2,7 @@ import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { filter, map, share } from 'rxjs/operators';
 import {
   busLog,
-  busLogEnabled,
+  busLogLinger,
   uuidV4,
   retryWithBackoff,
   withinDeadline,
@@ -778,12 +778,7 @@ export function createActorStateUnit(
               // would have discarded. Gated
               // (per-event, bursty during overlap); flip bus logging on to
               // see how real the window is.
-              if (busLogEnabled() && superseded.has(controller)) {
-                // eslint-disable-next-line no-console
-                console.debug(
-                  `[bus LINGER] ${parsed.channel} delivered on superseded connection`,
-                );
-              }
+              if (superseded.has(controller)) busLogLinger(parsed.channel);
               // Tier 2: lift trace context off the SSE payload (the gateway's
               // stream route puts it there, as `TRACE_FIELD`). The synchronous
               // fan-out to subscribers happens inside the bus.recv span,

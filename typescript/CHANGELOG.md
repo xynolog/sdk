@@ -97,8 +97,26 @@ the coming release's, and gathers its changes as they land.
   `releaseFailure` are the `TransportError`s coded `error` that an upload's
   source fails with and that releasing an opening of it fails with. The HTTP
   transport and `inMemoryContent` read a source and fail it by them.
+- `beginTrace()` in `@xynolog/observability`: the carrier of a trace of its
+  own, of new ids, for work that arrived in no trace. None where no
+  OpenTelemetry is set up.
+- `busLogLinger(channel)` in `@xynolog/core`: the bus log's LINGER line, the
+  head `service-telemetry/log-lines.json` writes and its `lingerNote`. The
+  HTTP transport writes it for a frame a retired connection delivered, where
+  it wrote the line by hand.
 
 ### Changed
+
+- **Breaking:** `BUS_OPS` and `BusOp` take in `LINGER`, as
+  `service-telemetry/log-lines.json`'s `ops` states them, and a test holds
+  them to it. `busLog` takes a `PayloadBusOp`, every op but `LINGER`, whose
+  line `busLogLinger` writes: a `BusOp` is no longer one `busLog` takes.
+- The marks the corpus test of payloads reads are each case step's
+  `turnedAway`, as Protocol states it (`"refused"`, or `readWithout` the
+  members a reader leaves out), where the test kept a table of its own.
+- The conformance worker driver takes a timing override whose name is a
+  `ClaimOptions` member to the worker, and leaves the client's timing as
+  the table's.
 
 - **Breaking:** each schema that holds a text, a number, a list or a map is
   a type of its own, as the Go, Rust, Kotlin, Swift, Haskell and C# SDKs
@@ -595,6 +613,15 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
   the one its claim's reply arrived in (WORKER-CONTRACT T1), and so is one a
   claim is answered with after they stopped. The first was failed in the
   trace of whoever called `stop()`, and the second in none.
+- A job whose claim's reply arrived in no trace has a trace begun for it
+  (WORKER-CONTRACT T1): its messages are sent in that trace, and each such
+  job in its own. They were sent in no trace, or in the caller's.
+- A live annotations list keeps its `total`: one more for an annotation a
+  patch adds at its end, the same for one it replaces where it is
+  (`client/refresh.json`). A patch left the total as it was.
+- A registry asks the issuer to revoke a removed knowledge base's refresh
+  token, as it does on a sign-out (RFC 7009), in the background and as a best
+  effort. A removal revoked nothing.
 - `@xynolog/sdk/testing`'s `inMemoryContent` reads a source it opens as the
   HTTP transport reads one into a `Blob`, by `heldOf`: a source that cannot
   be opened, fails as it is read, or gives other than the length it states

@@ -160,9 +160,14 @@ describe('session — the SDK agrees with the shared table', () => {
               undefined,
             );
           case 'unreachable':
-            throw APIError.withoutResponse(
-              'GET /api/users/me got no answer',
-              'NetworkError',
+            // No usable answer, given as the table says a runner gives it: a
+            // 503, an answer, so that no ask is sent again.
+            throw APIError.fromStatus(
+              'HTTP 503',
+              503,
+              'Service Unavailable',
+              undefined,
+              undefined,
             );
         }
       },
@@ -277,9 +282,14 @@ describe('session — the SDK agrees with the shared table', () => {
               undefined,
             );
           case 'unreachable':
-            throw APIError.withoutResponse(
-              'GET /api/users/me got no answer',
-              'NetworkError',
+            // No usable answer, given as the table says a runner gives it: a
+            // 503, an answer, so that no ask is sent again.
+            throw APIError.fromStatus(
+              'HTTP 503',
+              503,
+              'Service Unavailable',
+              undefined,
+              undefined,
             );
         }
       },
