@@ -472,6 +472,12 @@ the coming release's, and gathers its changes as they land.
   source's own error, releases what it opened, and stores nothing. It
   raised the source's error as it was, and stored whatever a source gave
   whatever length it stated.
+- The mark and yield state units end a delegated job however its follower
+  ends. A job whose follower raised an error that is none of a follower's,
+  neither a `JobError`, a `BusRequestError` nor a `TransportError`, was left
+  looking under way: still delegating or generating, its id and its progress
+  held. It now ends as a failed job does, its progress cleared, with no
+  `failure`, and the error is raised on from the unit's task.
 
 ## 0.8.1
 

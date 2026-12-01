@@ -103,6 +103,8 @@ class YieldStateUnit(StateUnit):
     async def _run(self, run: Delegation[YieldJobCompleteCommand]) -> None:
         # This job's id. At the job's end it is let go only while it is still the one held: a run begun later replaces it.
         created: JobId | None = None
+        # Whether the run's progress stays once it has ended: a completed run's does, and a cancelled one's.
+        kept = False
         try:
             async for event in run:
                 match event:
@@ -119,13 +121,18 @@ class YieldStateUnit(StateUnit):
                         # An attempt that failed and will be tried again, or a frame refused: the run is not over.
                         pass
         except (JobError, BusRequestError, TransportError) as failure:
-            # Why it ended is said before the end itself. A cancelled run's progress stays.
+            # Why it ended is said before the end itself.
             self._failure.set(failure)
-            if not cancelled(failure):
+            kept = cancelled(failure)
+        else:
+            kept = True
+        finally:
+            # An error that is no follower's is raised on, and the run is ended all the same, as one that failed is.
+            if not kept:
                 self._progress.set(None)
-        self._generating.set(False)
-        if created is not None and self._job_id.value == created:
-            self._job_id.set(None)
+            self._generating.set(False)
+            if created is not None and self._job_id.value == created:
+                self._job_id.set(None)
 
     @override
     def dispose(self) -> None:
