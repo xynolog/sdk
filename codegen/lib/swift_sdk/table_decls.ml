@@ -306,8 +306,48 @@ let timing_record (entries : Timing.Table.t) record =
              ];
        })
 
+(* What [root] holds of the timing, as a table: each entry by its name, at
+   the member of [root] that holds it. *)
+let timing_rows ~doc root held =
+  decl []
+    (S.Extension
+       {
+         name = root;
+         inherits = [];
+         where_ = [];
+         layout = S.Lines;
+         members =
+           [
+             decl ~doc:[ doc ] [ "public"; "static" ]
+               (S.Property
+                  {
+                    var = false;
+                    name = "timingRows";
+                    type_ =
+                      Some
+                        (S.Dictionary_of
+                           ( S.Named "String",
+                             S.Composition
+                               [
+                                 S.Generic ("PartialKeyPath", [ S.Named root ]);
+                                 S.Named "Sendable";
+                               ] ));
+                    value =
+                      Some
+                        (S.Dictionary
+                           ( S.Lines,
+                             List.map
+                               (fun ((entry : Timing.Table.entry), member) ->
+                                 (S.String entry.name, S.Key_path (root, member)))
+                               held ));
+                  });
+           ];
+       })
+
 (* Each entry no caller sets a constant, a retry budget the model of
-   client/RetryBudget.json; then the records of what a caller may set. *)
+   client/RetryBudget.json; then the records of what a caller may set, and
+   for each, and for the client type a worker's claims take, a table of the
+   entries it holds by their names. *)
 let timings (entries : Timing.Table.t) =
   [
     decl [ "public" ]
@@ -331,6 +371,30 @@ let timings (entries : Timing.Table.t) =
          });
   ]
   @ List.map (timing_record entries) Timing.Table.records
+  @ List.map
+      (fun record ->
+        let root = Timing.Table.record_name record in
+        timing_rows root
+          ~doc:
+            (Printf.sprintf
+               "Each member of %s, by the name of its entry of \
+                protocol/specs/src/%s."
+               root Timing.Table.file)
+          (List.map
+             (fun (entry : Timing.Table.entry) -> (entry, entry.name))
+             (Timing.Table.members record entries)))
+      Timing.Table.records
+  @
+  let owner, waits = Timing.Table.claim_waits entries in
+  [
+    timing_rows owner
+      ~doc:
+        (Printf.sprintf
+           "Each wait a worker's claims keep, by the name of its entry of \
+            protocol/specs/src/%s, at the member of %s that holds it."
+           Timing.Table.file owner)
+      waits;
+  ]
 
 (* Error codes *)
 

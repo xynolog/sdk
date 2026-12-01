@@ -38,8 +38,15 @@ let entries =
     entry ~docs:"Hovered." ~member:"hoverDwell.delay" "hoverDelayMs" "150";
   ]
 
+(* A table states a wait a worker's claims keep, which Table.derive holds it
+   to, so each table here ends with one. *)
+let claim_wait =
+  entry ~docs:"Claimed." ~member:"ClaimOptions.jobClaimTimeoutMs"
+    "jobClaimTimeoutMs" "10000"
+
 let table entries =
-  Printf.sprintf {|{"$comment":"c","timing":[%s]}|} (String.concat "," entries)
+  Printf.sprintf {|{"$comment":"c","timing":[%s]}|}
+    (String.concat "," (entries @ [ claim_wait ]))
 
 let decode text =
   Decode.run ~file (Yojson.Safe.from_string text) Tables.Client_timing.decode
@@ -98,6 +105,7 @@ let rules =
             ("seenEventIdsCount", Count 512);
             ("jobSilenceMs", Duration 10000);
             ("hoverDelayMs", Duration 150);
+            ("jobClaimTimeoutMs", Duration 10000);
           ]
           (List.map
              (fun (e : Timing.Table.entry) -> (e.name, e.value))
@@ -117,6 +125,20 @@ let rules =
                    (fun (e : Timing.Table.entry) -> e.name)
                    (Timing.Table.members record t) ))
              Timing.Table.records));
+    case "the waits a worker's claims keep are the members of ClaimOptions"
+      (fun () ->
+        let owner, waits = Timing.Table.claim_waits (derived (table entries)) in
+        Alcotest.(check (pair string (list (pair string string))))
+          "claim waits"
+          ("ClaimOptions", [ ("jobClaimTimeoutMs", "jobClaimTimeoutMs") ])
+          ( owner,
+            List.map
+              (fun ((e : Timing.Table.entry), member) -> (e.name, member))
+              waits ));
+    case "a table of no wait a worker's claims keep is refused"
+      (refuses
+         {|{"$comment":"c","timing":[{"name":"lingerMs","value":1,"docs":"d"}]}|}
+         [ "/timing: states no wait a worker's claims keep" ]);
     case "a name of no kind is refused"
       (refuses
          (table
