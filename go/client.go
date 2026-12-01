@@ -53,31 +53,31 @@ type Client struct {
 	Wire *Wire
 
 	// Frame is the vocabulary: what kinds of things exist.
-	Frame *FrameNamespace
+	Frame FrameNamespace
 	// Browse is reads, and this viewer's own signals.
-	Browse *BrowseNamespace
+	Browse BrowseNamespace
 	// Mark is annotations, a resource's own metadata, and the annotating of
 	// a resource delegated as a job.
-	Mark *MarkNamespace
+	Mark MarkNamespace
 	// Bind is linking a reference to what it refers to.
-	Bind *BindNamespace
+	Bind BindNamespace
 	// Gather is assembling the context a model is given, and what refers to
 	// a resource.
-	Gather *GatherNamespace
+	Gather GatherNamespace
 	// Match is searching: for what a reference could refer to, and for
 	// resources by text.
-	Match *MatchNamespace
+	Match MatchNamespace
 	// Yield is creating resources.
-	Yield *YieldNamespace
+	Yield YieldNamespace
 	// Beckon is attention: driving the other participants' viewers.
-	Beckon *BeckonNamespace
+	Beckon BeckonNamespace
 	// Job is jobs: their lifecycle, their status, their cancellation, and a
 	// worker's claiming of them.
-	Job *JobNamespace
+	Job JobNamespace
 	// Auth is the gateway's view of who is signed in.
-	Auth *AuthNamespace
+	Auth AuthNamespace
 	// System is what the knowledge base says about itself.
-	System *SystemNamespace
+	System SystemNamespace
 
 	links     *links
 	live      *live
@@ -106,17 +106,17 @@ func NewClient(config ClientConfig) *Client {
 		Transport: config.Transport,
 		Bus:       own,
 		Wire:      wire,
-		Frame:     &FrameNamespace{links: l},
-		Browse:    &BrowseNamespace{links: l, content: config.Content, live: queries},
-		Mark:      &MarkNamespace{links: l},
-		Bind:      &BindNamespace{links: l},
-		Gather:    &GatherNamespace{links: l, live: queries},
-		Match:     &MatchNamespace{links: l, live: queries},
-		Yield:     &YieldNamespace{links: l, content: config.Content},
-		Beckon:    &BeckonNamespace{links: l},
-		Job:       &JobNamespace{links: l},
-		Auth:      &AuthNamespace{gateway: config.Gateway},
-		System:    &SystemNamespace{gateway: config.Gateway},
+		Frame:     &frameNamespace{links: l},
+		Browse:    &browseNamespace{links: l, content: config.Content, live: queries},
+		Mark:      &markNamespace{links: l},
+		Bind:      &bindNamespace{links: l},
+		Gather:    &gatherNamespace{links: l, live: queries},
+		Match:     &matchNamespace{links: l, live: queries},
+		Yield:     &yieldNamespace{links: l, content: config.Content},
+		Beckon:    &beckonNamespace{links: l},
+		Job:       &jobNamespace{links: l},
+		Auth:      &authNamespace{gateway: config.Gateway},
+		System:    &systemNamespace{gateway: config.Gateway},
 		links:     l,
 		live:      queries,
 		refresher: keeping,
@@ -213,10 +213,23 @@ func (l *links) close() {
 }
 
 // drive is a drive at the other participants: one frame over the wire, and
-// how many of them the gateway reached, or counted false when it kept no
-// count.
-func drive[P any](ctx context.Context, l *links, c bus.Emittable[P], payload P) (subscribers int, counted bool, err error) {
-	return Emit(ctx, l.wire, c, payload, api.Envelope{})
+// how many of them the gateway reached, or nil when it kept no count.
+func drive[P any](ctx context.Context, l *links, c bus.Emittable[P], payload P) (*int64, error) {
+	subscribers, counted, err := Emit(ctx, l.wire, c, payload, api.Envelope{})
+	if err != nil || !counted {
+		return nil, err
+	}
+	reached := int64(subscribers)
+	return &reached, nil
+}
+
+// valueOr is what stated points at, or otherwise where stated is nil: an
+// option a caller left out is its default.
+func valueOr[T any](stated *T, otherwise T) T {
+	if stated == nil {
+		return otherwise
+	}
+	return *stated
 }
 
 // signal is a signal to the client's own parts. It never reaches the wire.

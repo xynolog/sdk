@@ -27,7 +27,6 @@ rust-version = "1.89"
 xynolog = { path = "sdk", version = "0.8.2" }
 xynolog-http-transport = { path = "http-transport" }
 xynolog-telemetry = { path = "telemetry", version = "0.8.2" }
-async-nats = { version = "0.50.0", default-features = false }
 axum = { version = "0.8.9", default-features = false }
 base64 = "0.23.1"
 bytes = "1.12.1"
@@ -35,17 +34,11 @@ encoding_rs = "0.8.42"
 futures = "0.3.34"
 futures-core = "0.3.34"
 getrandom = "0.4.3"
-http-body = "1.1.0"
 http-body-util = "0.1.5"
-hyper = "1.11.1"
-hyper-util = "0.1.21"
-jsonschema = { version = "0.60.0", default-features = false }
-jsonwebtoken = { version = "11.1.0", default-features = false }
 log = "0.4.34"
 opentelemetry = { version = "0.33.0", default-features = false }
 opentelemetry_sdk = { version = "0.33.0", default-features = false }
 opentelemetry-otlp = { version = "0.33.0", default-features = false }
-opentelemetry-stdout = { version = "0.33.0", default-features = false }
 percent-encoding = "2.3.2"
 proptest = { version = "1.11.0", default-features = false, features = ["std"] }
 rand_core = "0.10.1"
@@ -54,14 +47,8 @@ ring = "0.17.14"
 rustls = { version = "0.23.46", default-features = false }
 serde = "1.0.229"
 serde_json = "1.0.151"
-serde-saphyr = "2.0.0"
-socket2 = "0.6.5"
-tikv-jemalloc-ctl = "0.7.0"
-tikv-jemallocator = "0.7.0"
 tokio = "1.53.1"
 tokio-stream = { version = "0.1.19", default-features = false }
-tower = "0.5.3"
-unicode-normalization = "0.1.24"
 uuid = "1.26.1"
 windows-sys = "0.61.2"
 

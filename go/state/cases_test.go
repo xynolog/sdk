@@ -447,13 +447,15 @@ var invokers = map[string]invoker{
 		if err != nil {
 			return err
 		}
-		var stall time.Duration
+		var stallMs *int
 		if stated, ok := args["stallDeadlineMs"]; ok {
-			if stall, err = durationOf(stated); err != nil {
+			stall, err := durationOf(stated)
+			if err != nil {
 				return err
 			}
+			stallMs = new(int(stall.Milliseconds()))
 		}
-		unit.(*state.YieldStateUnit).Generate(params, stall)
+		unit.(*state.YieldStateUnit).Generate(params, stallMs)
 		return nil
 	}},
 	"yield.dismissProgress": {nil, func(unit xynolog.StateUnit, _ map[string]any) error {
@@ -465,11 +467,13 @@ var invokers = map[string]invoker{
 		if err != nil {
 			return err
 		}
-		var options api.GatherAnnotationOptions
+		var options *api.GatherAnnotationOptions
 		if stated, ok := args["options"]; ok {
-			if options, err = decoded[api.GatherAnnotationOptions](stated); err != nil {
+			decodedOptions, err := decoded[api.GatherAnnotationOptions](stated)
+			if err != nil {
 				return err
 			}
+			options = &decodedOptions
 		}
 		unit.(*state.GatherStateUnit).GatherAnnotation(annotation, options)
 		return nil
@@ -477,7 +481,7 @@ var invokers = map[string]invoker{
 	"gather.gatherResource": {[]string{"resourceId"}, func(unit xynolog.StateUnit, args map[string]any) error {
 		resource, err := takes[api.ResourceId](args, "resourceId")
 		if err == nil {
-			unit.(*state.GatherStateUnit).GatherResource(resource, xynolog.GatherResourceDefaults())
+			unit.(*state.GatherStateUnit).GatherResource(resource, nil)
 		}
 		return err
 	}},

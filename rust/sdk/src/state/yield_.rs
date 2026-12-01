@@ -11,11 +11,11 @@
 use super::{Held, Tasks, cancelled};
 use crate::client::XynologClient;
 use crate::errors::DelegationFailure;
+use crate::prelude::YieldNamespace;
 use crate::state_unit::StateUnit;
 use crate::types::JobEvent;
 use crate::types::{GenerationJobParams, JobId, JobProgress, YieldJobDone, YieldJobResult};
 use std::sync::Arc;
-use std::time::Duration;
 use tokio::sync::watch;
 
 struct Shared {
@@ -85,7 +85,7 @@ impl YieldStateUnit {
     /// Generate a resource from a gathered context, as
     /// `client.yield_.delegate` does, in this unit's locale when the
     /// request states no language.
-    pub fn generate(&self, mut params: GenerationJobParams, stall_deadline: Option<Duration>) {
+    pub fn generate(&self, mut params: GenerationJobParams, stall_deadline_ms: Option<u64>) {
         self.shared.progress.set(None);
         self.shared.outcome.set(None);
         self.shared.failure.set(None);
@@ -95,7 +95,7 @@ impl YieldStateUnit {
         }
         let shared = self.shared.clone();
         self.shared.tasks.spawn(async move {
-            let mut run = shared.client.yield_.delegate(params, stall_deadline);
+            let mut run = shared.client.yield_.delegate(params, stall_deadline_ms);
             // This job's id. At the job's end it is let go only while it is
             // still the one held: a job generated later replaces it.
             let mut created: Option<JobId> = None;

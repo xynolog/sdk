@@ -23,6 +23,7 @@ use tokio::sync::watch;
 use tokio::task::JoinSet;
 use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
 use xynolog::client::{ClientOptions, ClientTiming, XynologClient};
+use xynolog::prelude::*;
 use xynolog::transport::{ResourceHold, Transport};
 use xynolog::types::ConnectionState;
 use xynolog::types::{

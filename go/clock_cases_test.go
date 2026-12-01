@@ -891,7 +891,7 @@ func polledJob(t *testing.T, ended func(err error)) *xynologtest.FaultyTransport
 		t.Fatal(err)
 	}
 	background(t, func(ctx context.Context) {
-		_, err := client.Job.PollUntilComplete(ctx, job, api.JobPollOptions{}, nil)
+		_, err := client.Job.PollUntilComplete(ctx, job, nil, nil)
 		if ctx.Err() == nil {
 			ended(err)
 		}

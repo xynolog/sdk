@@ -38,6 +38,7 @@ use xynolog::errors::{
     SessionErrorCode, SignInError, SignInErrorCode, XynologError,
 };
 use xynolog::option_defaults::KEPT_SIGN_IN_SESSION_FROM_KEPT_VALIDATE;
+use xynolog::prelude::*;
 use xynolog::resume::CoupledBookmarks;
 use xynolog::session::{
     BROWSER_CLIENT_ID, OnAuthFailed, OpenedSession, Refresh, SCRIPT_CLIENT_ID, SessionFactory,

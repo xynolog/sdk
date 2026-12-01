@@ -23,6 +23,7 @@ use xynolog::cache::{CachePersister, StoragePersister};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
 use xynolog::namespaces::WholeKey;
+use xynolog::prelude::*;
 use xynolog::refresh::CacheQuery;
 use xynolog::resume::CoupledBookmarks;
 use xynolog::storage::{

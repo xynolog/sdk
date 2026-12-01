@@ -14,6 +14,7 @@ use xynolog::cached::Observed;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
+use xynolog::prelude::*;
 use xynolog::refresh::CacheQuery;
 use xynolog::resume::CoupledBookmarks;
 use xynolog::session::{cache_key, last_event_id_key};
@@ -329,18 +330,8 @@ async fn watching_everything() -> Everything {
             .annotation(&as_id("res-2"), &as_id("ann-2"))
             .watch(),
     ));
-    watching.push(Box::new(
-        client
-            .browse
-            .resources(BrowseResourcesRequest::default())
-            .watch(),
-    ));
-    watching.push(Box::new(
-        client
-            .match_
-            .resources("cat", ResourceSearchFilters::default())
-            .watch(),
-    ));
+    watching.push(Box::new(client.browse.resources(None).watch()));
+    watching.push(Box::new(client.match_.resources("cat", None).watch()));
     watching.push(Box::new(client.browse.entity_types().watch()));
     watching.push(Box::new(client.browse.tag_schemas().watch()));
     watching.push(Box::new(client.browse.engines().watch()));
@@ -1089,14 +1080,8 @@ async fn watching_a_query_of_a_resource_holds_its_scope_and_a_one_shot_read_hold
 async fn a_query_of_the_knowledge_base_as_a_whole_holds_no_scope() {
     let (client, transport, _) = world();
     let _watching = (
-        client
-            .browse
-            .resources(BrowseResourcesRequest::default())
-            .watch(),
-        client
-            .match_
-            .resources("cat", ResourceSearchFilters::default())
-            .watch(),
+        client.browse.resources(None).watch(),
+        client.match_.resources("cat", None).watch(),
         client.browse.entity_types().watch(),
         client.browse.tag_schemas().watch(),
         client.browse.engines().watch(),
@@ -1110,21 +1095,15 @@ async fn a_query_of_the_knowledge_base_as_a_whole_holds_no_scope() {
 #[tokio::test(start_paused = true)]
 async fn a_list_is_kept_per_set_of_filters_and_every_list_held_is_asked_for_again_as_one() {
     let (client, transport, _) = world();
-    let mut all = client
-        .browse
-        .resources(BrowseResourcesRequest::default())
-        .watch();
+    let mut all = client.browse.resources(None).watch();
     let mut people = client
         .browse
-        .resources(BrowseResourcesRequest {
+        .resources(Some(BrowseResourcesRequest {
             entity_type: Some("Person".to_owned()),
             ..BrowseResourcesRequest::default()
-        })
+        }))
         .watch();
-    let mut same = client
-        .browse
-        .resources(BrowseResourcesRequest::default())
-        .watch();
+    let mut same = client.browse.resources(None).watch();
     holds(&mut all).await;
     holds(&mut people).await;
     holds(&mut same).await;
@@ -1156,7 +1135,7 @@ async fn a_search_asks_for_its_text_among_the_resources_its_filters_admit() {
     let (client, transport, _) = world();
     let found = client
         .match_
-        .resources("cat", ResourceSearchFilters::default())
+        .resources("cat", None)
         .fresh()
         .await
         .expect("an answer");
@@ -1169,12 +1148,12 @@ async fn a_search_asks_for_its_text_among_the_resources_its_filters_admit() {
         .match_
         .resources(
             "cat",
-            ResourceSearchFilters {
+            Some(ResourceSearchFilters {
                 limit: Some(5),
                 offset: None,
                 archived: Some(false),
                 entity_type: Some("Person".to_owned()),
-            },
+            }),
         )
         .fresh()
         .await;
@@ -1186,11 +1165,7 @@ async fn a_search_asks_for_its_text_among_the_resources_its_filters_admit() {
         ]
     );
     // A list is asked for with no text, and of another operation.
-    let _ = client
-        .browse
-        .resources(BrowseResourcesRequest::default())
-        .fresh()
-        .await;
+    let _ = client.browse.resources(None).fresh().await;
     assert_eq!(
         transport
             .request_log()
@@ -1215,19 +1190,10 @@ async fn searching() -> (
         ..ResourceSearchFilters::default()
     };
     let mut watching = vec![
-        client
-            .match_
-            .resources("cat", ResourceSearchFilters::default())
-            .watch(),
-        client.match_.resources("cat", people()).watch(),
-        client
-            .match_
-            .resources("dog", ResourceSearchFilters::default())
-            .watch(),
-        client
-            .match_
-            .resources("cat", ResourceSearchFilters::default())
-            .watch(),
+        client.match_.resources("cat", None).watch(),
+        client.match_.resources("cat", Some(people())).watch(),
+        client.match_.resources("dog", None).watch(),
+        client.match_.resources("cat", None).watch(),
     ];
     for watcher in &mut watching {
         assert!(holds(watcher).await.is_ready());
@@ -1247,7 +1213,7 @@ async fn a_search_is_kept_per_text_and_set_of_filters_and_every_search_held_is_a
     // The two watchers of one search are shown one answer.
     let first = client
         .match_
-        .resources("cat", ResourceSearchFilters::default())
+        .resources("cat", None)
         .fresh()
         .await
         .expect("an answer");
@@ -1313,10 +1279,7 @@ async fn b13_a_stream_that_reopens_asks_again_for_every_search_held() {
 #[tokio::test(start_paused = true)]
 async fn b20_an_event_asks_for_no_search_when_none_is_held() {
     let (client, transport, _) = world();
-    let _list = client
-        .browse
-        .resources(BrowseResourcesRequest::default())
-        .watch();
+    let _list = client.browse.resources(None).watch();
     settle().await;
     heard(
         &client,
@@ -1336,9 +1299,7 @@ async fn b20_an_event_asks_for_no_search_when_none_is_held() {
 #[tokio::test(start_paused = true)]
 async fn a_search_can_be_said_to_be_out_of_date_and_ends_with_its_client() {
     let (client, transport, _) = world();
-    let search = client
-        .match_
-        .resources("cat", ResourceSearchFilters::default());
+    let search = client.match_.resources("cat", None);
     let mut watcher = search.watch();
     assert!(holds(&mut watcher).await.is_ready());
     search.invalidate();
@@ -1605,7 +1566,7 @@ async fn b17_a_client_keeps_the_queries_the_table_marks_persisted_and_no_other()
         .expect("the tag schemas");
     client
         .browse
-        .resources(BrowseResourcesRequest::default())
+        .resources(None)
         .fresh()
         .await
         .expect("a page of resources");
@@ -1623,7 +1584,7 @@ async fn b17_a_client_keeps_the_queries_the_table_marks_persisted_and_no_other()
         .expect("what refers to it");
     client
         .match_
-        .resources("cat", ResourceSearchFilters::default())
+        .resources("cat", None)
         .fresh()
         .await
         .expect("a search");

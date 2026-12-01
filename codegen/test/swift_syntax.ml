@@ -62,6 +62,7 @@ let snippets =
                          default = None;
                        };
                      ];
+                   async = false;
                    throws = false;
                    result = Some (S.Named "Int");
                    body =
@@ -205,6 +206,7 @@ let snippets =
                          default = None;
                        };
                      ];
+                   async = false;
                    throws = true;
                    result = None;
                    body =

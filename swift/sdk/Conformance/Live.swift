@@ -79,13 +79,11 @@ private func namedQuery(_ client: XynologClient, _ query: [String: JSONValue]) t
     return try Query(client.gather.referencedBy(ResourceId(query.text("resource"))))
   case "resources":
     return try Query(
-      client.browse.resources(
-        filters: filters(query, as: BrowseResourcesRequest.self) ?? BrowseResourcesRequest()))
+      client.browse.resources(filters: filters(query, as: BrowseResourcesRequest.self)))
   case "matchedResources":
     return try Query(
       client.match.resources(
-        query.text("search"),
-        filters: filters(query, as: ResourceSearchFilters.self) ?? ResourceSearchFilters()))
+        query.text("search"), filters: filters(query, as: ResourceSearchFilters.self)))
   case "entityTypes": return Query(client.browse.entityTypes())
   case "tagSchemas": return Query(client.browse.tagSchemas())
   case "engines": return Query(client.browse.engines())
@@ -251,7 +249,7 @@ actor LiveDriver {
     case "yieldDelegate":
       let observer = try free(args)
       let job = try current().yield.delegate(
-        params: decode(GenerationJobParams.self, args.object("params")),
+        decode(GenerationJobParams.self, args.object("params")),
         stallDeadlineMs: args.integer("stallDeadlineMs"))
       follow(observer, job)
     case "sync": break

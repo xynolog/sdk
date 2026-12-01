@@ -115,7 +115,7 @@ public sealed partial class TransportTests
                 case ("browse", "engines"):
                     var engines = await VerifyAsync(client.Browse.Engines, BusOperations.BrowseEnginesRequested.Result.Name,
                         JsonSerializer.Deserialize<JsonElement>("""{"response":{"engines":[{"engine":{"provider":"ollama","model":"sample"}}]}}"""), example);
-                    Assert.Equal(100, Assert.Single(engines).Limits?.ContextTokens);
+                    Assert.Equal(100, Assert.Single(engines.Value).Limits?.ContextTokens);
                     var seen = new HashSet<string>(StringComparer.Ordinal);
                     foreach (var _ in BusOperations.Limits)
                         seen.Add(Text((await server.Emits.Reader.ReadAsync(deadline.Token)).Body, "channel"));

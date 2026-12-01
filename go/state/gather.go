@@ -106,7 +106,7 @@ func (u *GatherStateUnit) ResourceError() xynolog.Watched[error] { return u.reso
 
 // GatherAnnotation gathers the context around an annotation of this unit's
 // resource, taking what Gather.Annotation takes.
-func (u *GatherStateUnit) GatherAnnotation(annotationID api.AnnotationId, options api.GatherAnnotationOptions) {
+func (u *GatherStateUnit) GatherAnnotation(annotationID api.AnnotationId, options *api.GatherAnnotationOptions) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.closed {
@@ -121,9 +121,8 @@ func (u *GatherStateUnit) GatherAnnotation(annotationID api.AnnotationId, option
 }
 
 // GatherResource gathers the context around a whole resource, as
-// Gather.Resource does given options (xynolog.GatherResourceDefaults, when
-// nothing else is to be stated).
-func (u *GatherStateUnit) GatherResource(resourceID api.ResourceId, options api.GatherResourceRequestOptions) {
+// Gather.Resource does given options.
+func (u *GatherStateUnit) GatherResource(resourceID api.ResourceId, options *api.GatherResourceOptions) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.closed {
