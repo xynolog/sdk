@@ -14,7 +14,6 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
-	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
@@ -140,19 +139,6 @@ func TestActivatingAKnowledgeBaseIsTheTables(t *testing.T) {
 		b, err := NewXynologBrowser(XynologBrowserConfig{Storage: storage, SessionFactory: unreached{}})
 		if err != nil {
 			t.Fatal(err)
-		}
-		// A registry holding entries brings one up as it is made: the row starts once that is over, its session refused.
-		if len(kbs) > 0 {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			refused := false
-			for range b.Errors(ctx) {
-				refused = true
-				break
-			}
-			cancel()
-			if !refused {
-				t.Fatalf("%s: the registry did not finish bringing up the active knowledge base", row.Why)
-			}
 		}
 		// A registry holding entries makes the first active: none is active once it is asked for none.
 		if row.Active == nil {

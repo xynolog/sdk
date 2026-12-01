@@ -653,6 +653,26 @@ func TestOfTwoActivationsAskedForTogetherTheLastOneAskedForStands(t *testing.T) 
 	})
 }
 
+func TestAnActivationAskedForAsTheRegistryIsMadeIsNotUndoneByTheOneItStarts(t *testing.T) {
+	bubble(t, func(t *testing.T, w *world) {
+		w.with(kbOfA(), kbOfB())
+		// Sessions take a moment to come up, so the registry's own activation
+		// of A is still to run while B's is under way.
+		w.factory.sessions.AnswersAfter(2 * time.Second)
+		browser := w.browser()
+
+		must(t, browser.SetActiveKb(kbB))
+		settle()
+
+		if browser.ActiveKbId().Value() != kbB || sessionOf(browser) != kbB {
+			t.Errorf("the active one is %q, the session %q", browser.ActiveKbId().Value(), sessionOf(browser))
+		}
+		if active, _ := w.storage.Get(registry.ActiveKey); active != kbB {
+			t.Errorf("%q is kept as active", active)
+		}
+	})
+}
+
 func TestAnActivationOvertakenWhileItWaitedItsTurnBuildsNoSession(t *testing.T) {
 	bubble(t, func(t *testing.T, w *world) {
 		browser := w.with(kbOfA(), kbOfB()).browser()

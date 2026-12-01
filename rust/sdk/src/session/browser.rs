@@ -412,11 +412,11 @@ impl XynologBrowser {
         let expected = match (signed_in.expected_did, believed) {
             (Some(did), _) => Some(Expected {
                 did,
-                name: signed_in.expected_name.filter(|name| !name.is_empty()),
+                name: signed_in.expected_name,
             }),
             (None, Some(believed)) => Some(Expected {
                 did: believed.did.clone(),
-                name: Some(believed.label.clone()).filter(|label| !label.is_empty()),
+                name: Some(believed.label.clone()),
             }),
             (None, None) => None,
         };
