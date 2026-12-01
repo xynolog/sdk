@@ -279,7 +279,8 @@ one length: the file's size when the upload begins, which every progress report
 states, so a sending that finds the file another size fails the upload as a
 source that gives other than its length, and it is not sent again. `Produced` is its length when it is known
 (`byteSourceLength`), and `byteSourceOpen`, which opens the bytes afresh, from
-the first, and releases what it opened when its callback returns.
+the first, and releases what it opened when its callback returns. Those name
+its fields where a source is built or matched; neither is a function.
 `Content.byteSourceOf` makes a produced one of whole bytes. Each sending opens
 the source again, a retry and the resend after a renewed credential among
 them. Its idempotency key stays the same and

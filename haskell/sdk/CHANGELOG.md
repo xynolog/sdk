@@ -517,9 +517,11 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** `ByteSource` is now one of two kinds. `Held FilePath` is a
     file the host holds. `Produced` is the bytes a caller opens, with today's
     `byteSourceLength` and `byteSourceOpen`, so a source built with the
-    `ByteSource` constructor is built with `Produced`. `Content.byteSourceOf`
-    still makes a produced one. The SDK opens a held file for each sending and
-    closes it however the sending ends. Its length is the size it has when the
+    `ByteSource` constructor is built with `Produced`. Those two name its
+    fields only where a source is built or matched: neither is a function,
+    which would fail on a held one. `Content.byteSourceOf` still makes a
+    produced one. The SDK opens a held file for each sending and closes it
+    however the sending ends. Its length is the size it has when the
     upload begins, so a file that then grows or shrinks fails as a length
     mismatch. A file that cannot be opened or read fails the upload as a
     `TransportError` of code `error`, its cause kept, and is not sent again.
