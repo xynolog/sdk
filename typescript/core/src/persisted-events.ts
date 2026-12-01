@@ -20,28 +20,35 @@ import type { components } from './types';
 import type { ResourceId } from './identifiers';
 import type { EventBase } from './event-base';
 
-/** Each persisted event type and the payload the registry states it carries. */
+/** Each persisted event type and the component schema of the payload the registry states it carries. */
+export const PERSISTED_EVENT_PAYLOADS = {
+  'yield:created': 'ResourceCreatedPayload',
+  'yield:cloned': 'ResourceClonedPayload',
+  'yield:updated': 'ResourceUpdatedPayload',
+  'yield:moved': 'ResourceMovedPayload',
+  'yield:representation-added': 'RepresentationAddedPayload',
+  'yield:representation-removed': 'RepresentationRemovedPayload',
+  'mark:added': 'AnnotationAddedPayload',
+  'mark:removed': 'AnnotationRemovedPayload',
+  'mark:body-updated': 'AnnotationBodyUpdatedPayload',
+  'mark:entity-tag-added': 'EntityTagChangedPayload',
+  'mark:entity-tag-removed': 'EntityTagChangedPayload',
+  'mark:archived': 'ResourceArchivedPayload',
+  'mark:unarchived': 'ResourceUnarchivedPayload',
+  'frame:entity-type-added': 'EntityTypeAddedPayload',
+  'frame:tag-schema-added': 'TagSchemaAddedPayload',
+  'principal:profiled': 'PrincipalProfiledPayload',
+  'job:started': 'JobStartedPayload',
+  'job:assigned': 'JobAssignedPayload',
+  'job:completed': 'JobCompletedPayload',
+  'job:failed': 'JobFailedPayload',
+} as const satisfies Record<string, keyof components['schemas']>;
+
+/** Each persisted event type and the payload it carries. */
 type PersistedEventCatalog = {
-  'yield:created': components['schemas']['ResourceCreatedPayload'];
-  'yield:cloned': components['schemas']['ResourceClonedPayload'];
-  'yield:updated': components['schemas']['ResourceUpdatedPayload'];
-  'yield:moved': components['schemas']['ResourceMovedPayload'];
-  'yield:representation-added': components['schemas']['RepresentationAddedPayload'];
-  'yield:representation-removed': components['schemas']['RepresentationRemovedPayload'];
-  'mark:added': components['schemas']['AnnotationAddedPayload'];
-  'mark:removed': components['schemas']['AnnotationRemovedPayload'];
-  'mark:body-updated': components['schemas']['AnnotationBodyUpdatedPayload'];
-  'mark:entity-tag-added': components['schemas']['EntityTagChangedPayload'];
-  'mark:entity-tag-removed': components['schemas']['EntityTagChangedPayload'];
-  'mark:archived': components['schemas']['ResourceArchivedPayload'];
-  'mark:unarchived': components['schemas']['ResourceUnarchivedPayload'];
-  'frame:entity-type-added': components['schemas']['EntityTypeAddedPayload'];
-  'frame:tag-schema-added': components['schemas']['TagSchemaAddedPayload'];
-  'principal:profiled': components['schemas']['PrincipalProfiledPayload'];
-  'job:started': components['schemas']['JobStartedPayload'];
-  'job:assigned': components['schemas']['JobAssignedPayload'];
-  'job:completed': components['schemas']['JobCompletedPayload'];
-  'job:failed': components['schemas']['JobFailedPayload'];
+  [
+    K in keyof typeof PERSISTED_EVENT_PAYLOADS
+  ]: components['schemas'][(typeof PERSISTED_EVENT_PAYLOADS)[K]];
 };
 
 /** System event types — persisted events that have no resourceId. */

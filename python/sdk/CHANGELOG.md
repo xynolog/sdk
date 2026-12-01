@@ -81,6 +81,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
+  `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
+  OCaml tests do: every case is a `ConformanceCase`, and every payload a
+  frame states is read as a typed read of its channel reads it and written
+  back as it was, a recorded event's as its channel's `event_payload`. A
+  failure whose code no client knows is read without its code.
 - **Breaking:** `CacheStatePending`, `CacheStateReady` and `CacheStateFailed`
   state their `status` as the one word each is, in place, as each tagged
   union's members do, and `CacheState` names `status` as its discriminator.
