@@ -220,8 +220,7 @@ let csharp_analyzer (t : T.t) =
                         [
                           C.Documented
                             ( "The variables every Xynolog SDK reads, each by \
-                               its name: the rows of " ^ from_
-                              ^ " marked sdk.",
+                               its name: the rows of " ^ from_ ^ " marked sdk.",
                               C.Field
                                 {
                                   modifiers = [ Internal; Static; Readonly ];
