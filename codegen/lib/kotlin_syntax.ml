@@ -159,11 +159,12 @@ type decl =
       annotations : annotation list;
       visibility : visibility;
       override : bool;
+      suspend : bool;
       type_params : type_param list;
       name : string;
-      params : (string * type_) list;
+      params : param list;  (** Plain, neither documented nor annotated. *)
       returns : type_ option;
-      body : body;
+      body : body option;  (** None for an abstract one. *)
     }
   | Class_decl of {
       about : doc option;
@@ -229,18 +230,37 @@ let property ?about ?(annotations = []) ?(visibility = Default)
     }
 
 let function_ ?about ?(annotations = []) ?(visibility = Default)
-    ?(override = false) ?(type_params = []) ?(params = []) ?returns name body =
+    ?(override = false) ?(suspend = false) ?(type_params = []) ?(params = [])
+    ?returns name body =
   Function
     {
       about;
       annotations;
       visibility;
       override;
+      suspend;
       type_params;
       name;
       params;
       returns;
-      body;
+      body = Some body;
+    }
+
+(* An interface's member function, which its implementations implement. *)
+let abstract_function ?about ?(annotations = []) ?(visibility = Default)
+    ?(suspend = false) ?(params = []) ?returns name =
+  Function
+    {
+      about;
+      annotations;
+      visibility;
+      override = false;
+      suspend;
+      type_params = [];
+      name;
+      params;
+      returns;
+      body = None;
     }
 
 let class_ ?about ?(annotations = []) ?(visibility = Default)
@@ -425,6 +445,7 @@ let rec type_ = function
   | Type name -> checked name
   | Generic (name, args) ->
       checked name ^ "<" ^ String.concat ", " (List.map type_ args) ^ ">"
+  | Nullable (Function_type _ as t) -> "(" ^ type_ t ^ ")?"
   | Nullable t -> type_ t ^ "?"
   | Star -> "*"
   | Type_parameter name -> checked name
@@ -698,6 +719,7 @@ let rec decl ~depth d =
         annotations;
         visibility = v;
         override;
+        suspend;
         type_params;
         name;
         params;
@@ -707,16 +729,29 @@ let rec decl ~depth d =
       lines_text (about_lines ~depth about @ annotation_lines ~depth annotations)
       ^ at ^ visibility v
       ^ (if override then "override " else "")
+      ^ (if suspend then "suspend " else "")
       ^ "fun "
       ^ (match type_params with
         | [] -> ""
         | ps -> "<" ^ String.concat ", " (List.map type_param_text ps) ^ "> ")
       ^ simple name ^ "("
       ^ String.concat ", "
-          (List.map (fun (p, t) -> simple p ^ ": " ^ type_ t) params)
+          (List.map
+             (fun p ->
+               if p.about <> None || p.annotations <> [] || p.binding <> Plain
+               then
+                 fail "%s's parameter %s is documented, annotated or bound" name
+                   p.name;
+               simple p.name ^ ": " ^ type_ p.type_
+               ^
+               match p.default with
+               | None -> ""
+               | Some d -> " = " ^ expr ~depth d)
+             params)
       ^ ")"
       ^ (match returns with None -> "" | Some t -> ": " ^ type_ t)
-      ^ body_text ~depth body ^ "\n"
+      ^ (match body with None -> "" | Some b -> body_text ~depth b)
+      ^ "\n"
   | Class_decl
       {
         about;
@@ -931,9 +966,9 @@ let referenced decls =
         @ Option.fold ~none:[] ~some:of_body value
     | Function { annotations; type_params; params; returns; body; _ } ->
         of_annotations annotations @ of_type_params type_params
-        @ List.concat_map (fun (_, t) -> of_type t) params
+        @ List.concat_map of_param params
         @ Option.fold ~none:[] ~some:of_type returns
-        @ of_body body
+        @ Option.fold ~none:[] ~some:of_body body
     | Class_decl
         { annotations; type_params; constructor; supers; entries; members; _ }
       ->

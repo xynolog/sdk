@@ -176,7 +176,7 @@ final class NamespacesTest {
 
     private GatheredContext gathered() throws Exception {
         transport.queueReply("gather:requested", List.of(json(CONTEXT)));
-        return client.getGather().annotation(RESOURCE, ANNOTATION).awaitFuture().get(10, SECONDS).getResponse();
+        return client.getGather().annotation(RESOURCE, ANNOTATION, null).awaitFuture().get(10, SECONDS).getResponse();
     }
 
     private static TextQuoteSelector quote() {
@@ -192,7 +192,7 @@ final class NamespacesTest {
     @Test
     void browseAsksForEachLiveQuery() throws Exception {
         assertEquals("browse:resource-requested", asked(client.getBrowse().resource(RESOURCE).freshFuture()));
-        assertEquals("browse:resources-requested", asked(client.getBrowse().resources().freshFuture()));
+        assertEquals("browse:resources-requested", asked(client.getBrowse().resources(null).freshFuture()));
         assertEquals("browse:annotation-requested", asked(client.getBrowse().annotation(RESOURCE, ANNOTATION).freshFuture()));
         // The engines are asked for beside each holder's limits, in no order.
         asked(client.getBrowse().engines().freshFuture());
@@ -218,7 +218,7 @@ final class NamespacesTest {
 
     @Test
     void browseSignalsThisViewerAndReportsWhatItViews() throws Exception {
-        assertEquals("browse:click", said("browse:click", () -> client.getBrowse().click(ANNOTATION)).getChannel());
+        assertEquals("browse:click", said("browse:click", () -> client.getBrowse().click(ANNOTATION, null)).getChannel());
         assertEquals("browse:resource-open", said("browse:resource-open", () -> client.getBrowse().openResource(RESOURCE)).getChannel());
         client.getBrowse().resourceViewed(RESOURCE);
         assertTrue(sent("browse:resource-viewed"));
@@ -257,8 +257,8 @@ final class NamespacesTest {
     @Test
     void matchSearchesAndSignalsASearch() throws Exception {
         GatheredContext context = gathered();
-        assertEquals("match:search-requested", asked(client.getMatch().search(RESOURCE, ANNOTATION, context).awaitFuture()));
-        assertEquals("match:resources-requested", asked(client.getMatch().resources("paris").freshFuture()));
+        assertEquals("match:search-requested", asked(client.getMatch().search(RESOURCE, ANNOTATION, context, null).awaitFuture()));
+        assertEquals("match:resources-requested", asked(client.getMatch().resources("paris", null).freshFuture()));
         Frame requested = said("match:search-requested", () -> client.getMatch().requestSearch(MatchSearchRequest.builder(RESOURCE, ANNOTATION, context).build(), "search-1"));
         assertEquals("search-1", requested.getCorrelationId());
     }
@@ -281,7 +281,7 @@ final class NamespacesTest {
 
     @Test
     void beckonDrivesTheOthersAndSparklesHere() throws Exception {
-        client.getBeckon().attentionFuture(RESOURCE).get(10, SECONDS);
+        client.getBeckon().attentionFuture(RESOURCE, null).get(10, SECONDS);
         assertTrue(sent("beckon:focus"));
         client.getBeckon().clickFuture(ANNOTATION).get(10, SECONDS);
         assertTrue(sent("browse:click"));
@@ -302,7 +302,7 @@ final class NamespacesTest {
     void jobAsksOfAJob() throws Exception {
         assertEquals("job:status-requested", asked(client.getJob().statusFuture(JOB)));
         List<Object> statuses = new ArrayList<>();
-        assertEquals("job:status-requested", asked(client.getJob().pollUntilCompleteFuture(JOB)));
+        assertEquals("job:status-requested", asked(client.getJob().pollUntilCompleteFuture(JOB, null, null)));
         assertEquals("job:status-requested", asked(client.getJob().pollUntilCompleteFuture(JOB, JobPollOptions.builder().everyMs(10L).withinMs(1_000L).build(), statuses::add)));
         // The first ask was refused, so no status was told.
         assertEquals(List.of(), statuses);

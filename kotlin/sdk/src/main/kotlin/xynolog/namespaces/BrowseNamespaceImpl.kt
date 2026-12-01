@@ -89,14 +89,14 @@ private class Engines(private val live: Live) : Source<EnginesWithLimits> {
 }
 
 /** Reads: one-shot reads, and this viewer's own signals. */
-public class BrowseNamespace internal constructor(private val links: Links, private val content: ContentTransport, private val live: Live) {
+public class BrowseNamespaceImpl internal constructor(private val links: Links, private val content: ContentTransport, private val live: Live) : BrowseNamespace {
     /** A query of one resource: collecting it holds the resource's scope. */
     private fun <K : Any, V : Any, T : Any> of(resourceId: ResourceId, cache: Cache<K, V>, key: K, view: (V) -> T): Cached<T> =
         live.query(Keyed(cache, key, view, links.transport to resourceId))
 
     /** A resource's description: a live query. */
     @JvmExposeBoxed
-    public fun resource(resourceId: ResourceId): Cached<ResourceDescriptor> = of(resourceId, live.resource, resourceId) { it }
+    override fun resource(resourceId: ResourceId): Cached<ResourceDescriptor> = of(resourceId, live.resource, resourceId) { it }
 
     /**
      * A page of the resources the filters admit, `offset` of them passed over
@@ -105,47 +105,46 @@ public class BrowseNamespace internal constructor(private val links: Links, priv
      * the events of the resources this client holds the scope of, and by
      * nothing else. Finding resources by text is `match.resources`.
      */
-    @JvmOverloads
-    public fun resources(filters: BrowseResourcesRequest = BrowseResourcesRequest()): Cached<ListResourcesResponse> =
-        live.query(Keyed(live.resources, filters, { it }))
+    override fun resources(filters: BrowseResourcesRequest?): Cached<ListResourcesResponse> =
+        live.query(Keyed(live.resources, filters ?: BrowseResourcesRequest(), { it }))
 
     /** A resource's annotations: a live query. */
     @JvmExposeBoxed
-    public fun annotations(resourceId: ResourceId): Cached<List<Annotation>> = of(resourceId, live.annotations, resourceId, ::listed)
+    override fun annotations(resourceId: ResourceId): Cached<List<Annotation>> = of(resourceId, live.annotations, resourceId, ::listed)
 
     /** One annotation of a resource: a live query. */
     @JvmExposeBoxed
-    public fun annotation(resourceId: ResourceId, annotationId: AnnotationId): Cached<Annotation> {
+    override fun annotation(resourceId: ResourceId, annotationId: AnnotationId): Cached<Annotation> {
         live.annotationOf[annotationId] = resourceId
         return of(resourceId, live.annotation, annotationId) { it }
     }
 
     /** The knowledge base's entity types: a live query. */
-    public fun entityTypes(): Cached<List<String>> = live.query(Keyed(live.entityTypes, WHOLE_KEY, { it }))
+    override fun entityTypes(): Cached<List<String>> = live.query(Keyed(live.entityTypes, WHOLE_KEY, { it }))
 
     /** The knowledge base's tag schemas: a live query. */
-    public fun tagSchemas(): Cached<List<TagSchema>> = live.query(Keyed(live.tagSchemas, WHOLE_KEY, { it }))
+    override fun tagSchemas(): Cached<List<TagSchema>> = live.query(Keyed(live.tagSchemas, WHOLE_KEY, { it }))
 
     /** The knowledge base's engines, with each engine's limits as the services holding its provider's credentials report them: a live query. */
-    public fun engines(): Cached<EnginesWithLimits> = live.query(Engines(live))
+    override fun engines(): Cached<EnginesWithLimits> = live.query(Engines(live))
 
     /** A resource's events, each with who it is attributed to: a live query. */
     @JvmExposeBoxed
-    public fun events(resourceId: ResourceId): Cached<List<AttributedEvent>> = of(resourceId, live.events, resourceId) { it }
+    override fun events(resourceId: ResourceId): Cached<List<AttributedEvent>> = of(resourceId, live.events, resourceId) { it }
 
     /** A resource's description as linked data: itself, its annotations and the references to it. */
-    public suspend fun resourceGraph(resourceId: ResourceId): GetResourceResponse = content.getResourceGraph(resourceId)
+    override suspend fun resourceGraph(resourceId: ResourceId): GetResourceResponse = content.getResourceGraph(resourceId)
 
     /** `resourceGraph`, for Java. */
     @JvmExposeBoxed
-    public fun resourceGraphFuture(resourceId: ResourceId): CompletableFuture<GetResourceResponse> = links.future { resourceGraph(resourceId) }
+    override fun resourceGraphFuture(resourceId: ResourceId): CompletableFuture<GetResourceResponse> = links.future { resourceGraph(resourceId) }
 
     /** A resource's anchored text: the text of its content with where each run is on a page, a stored decline, or why there is none. */
-    public suspend fun resourceAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = content.getAnchoredText(resourceId)
+    override suspend fun resourceAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = content.getAnchoredText(resourceId)
 
     /** `resourceAnchoredText`, for Java. */
     @JvmExposeBoxed
-    public fun resourceAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = links.future { resourceAnchoredText(resourceId) }
+    override fun resourceAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = links.future { resourceAnchoredText(resourceId) }
 
     /**
      * A resource's bytes as the text they are: in the charset their content
@@ -153,70 +152,72 @@ public class BrowseNamespace internal constructor(private val links: Links, priv
      * byte-order mark where they begin with one. A resource whose text is not
      * its bytes is refused, as a charset that is not decoded is.
      */
-    public suspend fun resourceContent(resourceId: ResourceId): String {
+    override suspend fun resourceContent(resourceId: ResourceId): String {
         val read = content.getBinary(resourceId)
         return decodeRepresentation(read.data.value, read.contentType)
     }
 
     /** `resourceContent`, for Java. */
     @JvmExposeBoxed
-    public fun resourceContentFuture(resourceId: ResourceId): CompletableFuture<String> = links.future { resourceContent(resourceId) }
+    override fun resourceContentFuture(resourceId: ResourceId): CompletableFuture<String> = links.future { resourceContent(resourceId) }
 
     /** A resource's bytes, unchanged, with their media type. */
-    public suspend fun resourceRepresentation(resourceId: ResourceId): ResourceRepresentation = content.getBinary(resourceId)
+    override suspend fun resourceRepresentation(resourceId: ResourceId): ResourceRepresentation = content.getBinary(resourceId)
 
     /** `resourceRepresentation`, for Java. */
     @JvmExposeBoxed
-    public fun resourceRepresentationFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = links.future { resourceRepresentation(resourceId) }
+    override fun resourceRepresentationFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = links.future { resourceRepresentation(resourceId) }
 
     /** The same, as they arrive. */
-    public suspend fun resourceRepresentationStream(resourceId: ResourceId): ResourceRepresentationStream = content.getBinaryStream(resourceId)
+    override suspend fun resourceRepresentationStream(resourceId: ResourceId): ResourceRepresentationStream = content.getBinaryStream(resourceId)
 
     /** `resourceRepresentationStream`, for Java. */
     @JvmExposeBoxed
-    public fun resourceRepresentationStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = links.future { resourceRepresentationStream(resourceId) }
+    override fun resourceRepresentationStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = links.future { resourceRepresentationStream(resourceId) }
 
     /** A resource's events, each with who it is attributed to, asked for now. */
-    public suspend fun resourceEvents(resourceId: ResourceId): List<AttributedEvent> =
+    override suspend fun resourceEvents(resourceId: ResourceId): List<AttributedEvent> =
         links.request(Operations.BROWSE_EVENTS_REQUESTED, BrowseEventsRequest(resourceId = resourceId)).response.events
 
     /** `resourceEvents`, for Java. */
     @JvmExposeBoxed
-    public fun resourceEventsFuture(resourceId: ResourceId): CompletableFuture<List<AttributedEvent>> = links.future { resourceEvents(resourceId) }
+    override fun resourceEventsFuture(resourceId: ResourceId): CompletableFuture<List<AttributedEvent>> = links.future { resourceEvents(resourceId) }
 
     /** The events of one annotation. */
-    public suspend fun annotationHistory(resourceId: ResourceId, annotationId: AnnotationId): GetAnnotationHistoryResponse =
+    override suspend fun annotationHistory(resourceId: ResourceId, annotationId: AnnotationId): GetAnnotationHistoryResponse =
         links.request(Operations.BROWSE_ANNOTATION_HISTORY_REQUESTED, BrowseAnnotationHistoryRequest(resourceId = resourceId, annotationId = annotationId)).response
 
     /** `annotationHistory`, for Java. */
     @JvmExposeBoxed
-    public fun annotationHistoryFuture(resourceId: ResourceId, annotationId: AnnotationId): CompletableFuture<GetAnnotationHistoryResponse> =
+    override fun annotationHistoryFuture(resourceId: ResourceId, annotationId: AnnotationId): CompletableFuture<GetAnnotationHistoryResponse> =
         links.future { annotationHistory(resourceId, annotationId) }
 
     /** The entries of a directory of the knowledge base's tree: a path or an order left out is its default of `OptionDefaults`. */
-    public suspend fun files(path: String = OptionDefaults.BROWSE_FILES_DIR_PATH, sort: BrowseDirectoryRequestSort = OptionDefaults.BROWSE_FILES_SORT): BrowseDirectoryResultResponse =
-        links.request(Operations.BROWSE_DIRECTORY_REQUESTED, BrowseDirectoryRequest(path = path, sort = sort)).response
+    override suspend fun files(dirPath: String?, sort: BrowseDirectoryRequestSort?): BrowseDirectoryResultResponse =
+        links.request(
+            Operations.BROWSE_DIRECTORY_REQUESTED,
+            BrowseDirectoryRequest(path = dirPath ?: OptionDefaults.BROWSE_FILES_DIR_PATH, sort = sort ?: OptionDefaults.BROWSE_FILES_SORT),
+        ).response
 
     /** `files`, for Java. */
-    public fun filesFuture(path: String, sort: BrowseDirectoryRequestSort): CompletableFuture<BrowseDirectoryResultResponse> = links.future { files(path, sort) }
+    override fun filesFuture(dirPath: String?, sort: BrowseDirectoryRequestSort?): CompletableFuture<BrowseDirectoryResultResponse> = links.future { files(dirPath, sort) }
 
     /** What the knowledge base says of itself: its name and domain, and its working tree's branch. Asked every time: a branch changes with no event to say so. */
-    public suspend fun kb(): KbDescription = links.request(Operations.BROWSE_KB_REQUESTED, BrowseKbRequest).response
+    override suspend fun kb(): KbDescription = links.request(Operations.BROWSE_KB_REQUESTED, BrowseKbRequest).response
 
     /** `kb`, for Java. */
-    public fun kbFuture(): CompletableFuture<KbDescription> = links.future { kb() }
+    override fun kbFuture(): CompletableFuture<KbDescription> = links.future { kb() }
 
     /** Signal: open an annotation for this viewer, and where it is on this viewer's screen when that is known. */
-    @JvmOverloads
     @JvmExposeBoxed
-    public fun click(annotationId: AnnotationId, anchorRect: AnchorRect? = null): Unit =
+    override fun click(annotationId: AnnotationId, anchorRect: AnchorRect?): Unit =
         links.signal(Channels.BROWSE_CLICK, BrowseClickEvent(anchorRect = anchorRect, annotationId = annotationId))
 
     /** Signal: open a resource for this viewer. */
     @JvmExposeBoxed
-    public fun openResource(resourceId: ResourceId): Unit = links.signal(Channels.BROWSE_RESOURCE_OPEN, BrowseResourceOpenEvent(resourceId = resourceId))
+    override fun openResource(resourceId: ResourceId): Unit = links.signal(Channels.BROWSE_RESOURCE_OPEN, BrowseResourceOpenEvent(resourceId = resourceId))
 
     /** Report that this viewer is looking at a resource. It goes over the wire, and nobody awaits it. */
     @JvmExposeBoxed
-    public fun resourceViewed(resourceId: ResourceId): Unit = links.report(Channels.BROWSE_RESOURCE_VIEWED, BrowseResourceViewedEvent(resourceId = resourceId))
+    override fun resourceViewed(resourceId: ResourceId): Unit = links.report(Channels.BROWSE_RESOURCE_VIEWED, BrowseResourceViewedEvent(resourceId = resourceId))
 }

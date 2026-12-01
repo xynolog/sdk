@@ -26,18 +26,18 @@ import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 
 /** Jobs: their lifecycle, their status and their cancellation. */
-public class JobNamespace internal constructor(private val links: Links) {
+public class JobNamespaceImpl internal constructor(private val links: Links) : JobNamespace {
     /** The jobs queued from now on, as this client hears of them. */
-    public fun queued(): Typed<JobQueuedEvent> = links.own.frames(Channels.JOB_QUEUED, null)
+    override fun queued(): Typed<JobQueuedEvent> = links.own.frames(Channels.JOB_QUEUED, null)
 
     /** Each job's progress from now on. */
-    public fun progress(): Typed<JobReportProgressCommand> = links.own.frames(Channels.JOB_REPORT_PROGRESS, null)
+    override fun progress(): Typed<JobReportProgressCommand> = links.own.frames(Channels.JOB_REPORT_PROGRESS, null)
 
     /** Each job that completes from now on. */
-    public fun complete(): Typed<JobCompleteCommand> = links.own.frames(Channels.JOB_COMPLETE, null)
+    override fun complete(): Typed<JobCompleteCommand> = links.own.frames(Channels.JOB_COMPLETE, null)
 
     /** Each job that fails from now on. */
-    public fun fail(): Typed<JobFailCommand> = links.own.frames(Channels.JOB_FAIL, null)
+    override fun fail(): Typed<JobFailCommand> = links.own.frames(Channels.JOB_FAIL, null)
 
     /**
      * A worker's claims of the jobs `options.accepts` takes: each job it comes
@@ -51,14 +51,14 @@ public class JobNamespace internal constructor(private val links: Links) {
      * `job:queued` and `job:cancel-requested`, and, for a worker that commits,
      * the replies of `mark:commit` and `browse:annotation-requested`.
      */
-    public fun claim(options: ClaimOptions): Claims = Claims(links.transport, links.wire, options, links.scope, links.clock)
+    override fun claim(options: ClaimOptions): Claims = Claims(links.transport, links.wire, options, links.scope, links.clock)
 
     /** A job's status, asked for now. */
-    public suspend fun status(jobId: JobId): JobStatusResponse = links.request(Operations.JOB_STATUS_REQUESTED, JobStatusRequest(jobId = jobId)).response
+    override suspend fun status(jobId: JobId): JobStatusResponse = links.request(Operations.JOB_STATUS_REQUESTED, JobStatusRequest(jobId = jobId)).response
 
     /** `status`, for Java. */
     @JvmExposeBoxed
-    public fun statusFuture(jobId: JobId): CompletableFuture<JobStatusResponse> = links.future { status(jobId) }
+    override fun statusFuture(jobId: JobId): CompletableFuture<JobStatusResponse> = links.future { status(jobId) }
 
     /**
      * Ask a job's status every `everyMs` (`jobPollMs` when `options` states
@@ -68,13 +68,13 @@ public class JobNamespace internal constructor(private val links: Links) {
      * last wait is cut short there, and an ask still unanswered then is given
      * up. `onStatus` is told each status as it is answered.
      */
-    public suspend fun pollUntilComplete(
+    override suspend fun pollUntilComplete(
         jobId: JobId,
-        options: JobPollOptions = JobPollOptions(),
-        onStatus: ((JobStatusResponse) -> Unit)? = null,
+        options: JobPollOptions?,
+        onStatus: ((JobStatusResponse) -> Unit)?,
     ): JobStatusResponse {
-        val everyMs = options.everyMs ?: Timings.JOB_POLL_MS
-        val withinMs = options.withinMs ?: Timings.JOB_POLL_TIMEOUT_MS
+        val everyMs = options?.everyMs ?: Timings.JOB_POLL_MS
+        val withinMs = options?.withinMs ?: Timings.JOB_POLL_TIMEOUT_MS
         val began = links.clock.markNow()
         fun left(): Long = withinMs - began.elapsedNow().inWholeMilliseconds
         while (true) {
@@ -86,12 +86,11 @@ public class JobNamespace internal constructor(private val links: Links) {
     }
 
     /** `pollUntilComplete`, for Java. */
-    @JvmOverloads
     @JvmExposeBoxed
-    public fun pollUntilCompleteFuture(
+    override fun pollUntilCompleteFuture(
         jobId: JobId,
-        options: JobPollOptions = JobPollOptions(),
-        onStatus: Consumer<JobStatusResponse>? = null,
+        options: JobPollOptions?,
+        onStatus: Consumer<JobStatusResponse>?,
     ): CompletableFuture<JobStatusResponse> =
         links.future { pollUntilComplete(jobId, options, onStatus?.let { told -> { told.accept(it) } }) }
 
@@ -100,11 +99,11 @@ public class JobNamespace internal constructor(private val links: Links) {
      * to its worker, so true means accepted, not stopped. False is a job the
      * queue does not know, or one already over.
      */
-    public suspend fun cancel(jobId: JobId): Boolean = links.request(Operations.JOB_CANCEL_REQUESTED, JobCancelRequest(jobId = jobId)).response.cancelled
+    override suspend fun cancel(jobId: JobId): Boolean = links.request(Operations.JOB_CANCEL_REQUESTED, JobCancelRequest(jobId = jobId)).response.cancelled
 
     /** `cancel`, for Java. */
     @JvmExposeBoxed
-    public fun cancelFuture(jobId: JobId): CompletableFuture<Boolean> = links.future { cancel(jobId) }
+    override fun cancelFuture(jobId: JobId): CompletableFuture<Boolean> = links.future { cancel(jobId) }
 
     private companion object {
         /** The statuses a job ends in. */

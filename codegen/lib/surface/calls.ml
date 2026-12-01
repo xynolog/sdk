@@ -13,6 +13,7 @@ let files ~root:_ (spec : Spec.t) =
     in
     [
       Typescript.file spec methods;
+      Kotlin.file spec methods;
       Python_namespaces.file ~kinds typing spec methods;
       Python.file ~kinds typing methods;
     ]

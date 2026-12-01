@@ -41,9 +41,9 @@ internal fun generationStallDeadlineMs(maxTokens: Double?): Long {
 }
 
 /** Creating resources: by upload, by a generation delegated as a job, by cloning. */
-public class YieldNamespace internal constructor(private val links: Links, private val content: ContentTransport) {
+public class YieldNamespaceImpl internal constructor(private val links: Links, private val content: ContentTransport) : YieldNamespace {
     /** Upload a resource: it began when this returns, and reports its size, what it has sent as it sends it, and the resource made. */
-    public fun resource(data: PutBinaryRequest): Upload = content.putBinary(data)
+    override fun resource(data: PutBinaryRequest): Upload = content.putBinary(data)
 
     /**
      * Delegate the making of a resource from a gathered context, as a `yield`
@@ -53,8 +53,7 @@ public class YieldNamespace internal constructor(private val links: Links, priva
      * `params.maxTokens` when none is stated, asks for that job to be
      * cancelled and ends as stalled.
      */
-    @JvmOverloads
-    public fun delegate(params: GenerationJobParams, stallDeadlineMs: Long? = null): Delegation<YieldJobCompleteCommand> {
+    override fun delegate(params: GenerationJobParams, stallDeadlineMs: Long?): Delegation<YieldJobCompleteCommand> {
         val about = when (val focus = params.context.focus) {
             is GatheredContextFocusResource -> focus.resource.id
             is GatheredContextFocusAnnotation -> focus.sourceResource.id
@@ -64,19 +63,19 @@ public class YieldNamespace internal constructor(private val links: Links, priva
     }
 
     /** A token another knowledge base, or this one, clones a resource by. */
-    public suspend fun cloneToken(resourceId: ResourceId): CloneResourceWithTokenResponse =
+    override suspend fun cloneToken(resourceId: ResourceId): CloneResourceWithTokenResponse =
         links.request(Operations.YIELD_CLONE_TOKEN_REQUESTED, YieldCloneTokenRequest(resourceId = resourceId)).response
 
     /** `cloneToken`, for Java. */
     @JvmExposeBoxed
-    public fun cloneTokenFuture(resourceId: ResourceId): CompletableFuture<CloneResourceWithTokenResponse> = links.future { cloneToken(resourceId) }
+    override fun cloneTokenFuture(resourceId: ResourceId): CompletableFuture<CloneResourceWithTokenResponse> = links.future { cloneToken(resourceId) }
 
     /** The resource a clone token reads. */
-    public suspend fun fromToken(token: String): ResourceDescriptor =
+    override suspend fun fromToken(token: String): ResourceDescriptor =
         links.request(Operations.YIELD_CLONE_RESOURCE_REQUESTED, YieldCloneResourceRequest(token = token)).response.sourceResource
 
     /** `fromToken`, for Java. */
-    public fun fromTokenFuture(token: String): CompletableFuture<ResourceDescriptor> = links.future { fromToken(token) }
+    override fun fromTokenFuture(token: String): CompletableFuture<ResourceDescriptor> = links.future { fromToken(token) }
 
     /**
      * Create a resource as a clone of the one `options.token` was made from.
@@ -84,7 +83,7 @@ public class YieldNamespace internal constructor(private val links: Links, priva
      * path, in the format its source's allows and under a name made from its
      * own. `archiveOriginal` archives the source once the clone exists.
      */
-    public suspend fun createFromToken(options: CreateFromTokenOptions): CreateResourceResponse {
+    override suspend fun createFromToken(options: CreateFromTokenOptions): CreateResourceResponse {
         val format = cloneFormat(primaryMediaType(fromToken(options.token)))
         val clone = PutBinaryRequest(
             name = options.name,
@@ -98,9 +97,9 @@ public class YieldNamespace internal constructor(private val links: Links, priva
     }
 
     /** `createFromToken`, for Java. */
-    public fun createFromTokenFuture(options: CreateFromTokenOptions): CompletableFuture<CreateResourceResponse> =
+    override fun createFromTokenFuture(options: CreateFromTokenOptions): CompletableFuture<CreateResourceResponse> =
         links.future { createFromToken(options) }
 
     /** Signal: a clone is begun in this viewer. */
-    public fun clone(): Unit = links.signal(Channels.YIELD_CLONE, EmptyObject)
+    override fun clone(): Unit = links.signal(Channels.YIELD_CLONE, EmptyObject)
 }
