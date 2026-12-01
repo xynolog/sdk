@@ -33,6 +33,10 @@ type xynolog_browser_config = {
 
 type xynolog_browser
 
+(** Why a sign-out or removal changed nothing: the registry holds no entry of
+    the id, and no sign-in is stored for it. *)
+type forget_error = Unknown_kb of { kb_id : string }
+
 type activation_error =
   | Unknown_kb of { kb_id : string }
       (** The registry holds no knowledge base of the id, so it changes nothing.
@@ -49,9 +53,31 @@ type sign_in_error =
   | Identity of Error_codes.Kb_identity.t
 
 val new_xynolog_browser : xynolog_browser_config -> xynolog_browser
+(** A registry over its storage, holding the knowledge base kept under
+    [active_key] as the active one, and what is kept open and last viewed in
+    each. Where the storage has a [subscribe], it follows what another context
+    writes there, save which knowledge base is active, which is its own
+    (protocol/specs/src/session/registry-cases.json, [writtenElsewhere]): it
+    holds the knowledge bases storage holds, and when the active one is gone
+    from them, makes the first left active, or none, as [remove] does, and
+    activates it. When the active one's sign-in is deleted, its session ends and
+    it stays active with none, as [sign_out] leaves it, forgetting and revoking
+    nothing; when one is stored while it holds no session of it and makes none,
+    it activates it. A sign-in written anew under its session, the sign-ins of
+    the others, and [active_key] change nothing it holds, and it writes nothing
+    in answer to them. What is open and last viewed it holds as written; text
+    that does not read as kept by knowledge base, and a deletion, leave what it
+    holds as it is. It answers in the fiber the storage tells it in, an
+    activation to its end. *)
+
 val same_place : endpoint -> endpoint -> bool
 val knowledge_bases : xynolog_browser -> knowledge_base list
+
 val active_id : xynolog_browser -> string option
+(** The knowledge base the registry holds active: the one kept under
+    [active_key] when it was made, then each it makes active. Another context's
+    write of [active_key] does not change it. *)
+
 val active_client : xynolog_browser -> Client.t option
 
 val record_sign_in :
@@ -99,20 +125,25 @@ val errors :
     reads. [close] ends it. The returned function stops hearing. *)
 
 val close : xynolog_browser -> unit
-(** Ends the active session, its client first, so what the client's closing
-    flush meets is said on [errors], and then ends [errors]. *)
+(** Stops following what another context writes to the storage, ends the active
+    session, its client first, so what the client's closing flush meets is said
+    on [errors], and then ends [errors]. *)
 
-val sign_out : xynolog_browser -> string -> unit
+val sign_out : xynolog_browser -> string -> (unit, forget_error) result
 (** Forgets a knowledge base's stored sign-in and, when it is active, closes its
-    session: it stays the active one, with none. Then every key of the person
-    the sign-in named is deleted, once the client has closed, so nothing its
-    closing writes is left. *)
+    session: it stays the active one, with none, and its entry stays. Then every
+    key of the person the sign-in named is deleted, once the client has closed,
+    so nothing its closing writes is left. A sign-in stored for an id the
+    registry holds no entry of is forgotten the same way; an id with neither is
+    [Unknown_kb], and nothing changes
+    (protocol/specs/src/session/registry-cases.json, [forgets]). *)
 
-val remove : xynolog_browser -> string -> unit
+val remove : xynolog_browser -> string -> (unit, forget_error) result
 (** Forgets a knowledge base: its entry, its stored sign-in, what was open in it
     and the resource last viewed there. When it was active, its session is
     closed and the first of the others becomes active, or none. Then every key
-    of the person its sign-in named is deleted, as [sign_out] does. *)
+    of the person its sign-in named is deleted, as [sign_out] does. It forgets,
+    and refuses, the ids [sign_out] does. *)
 
 val session_status : xynolog_browser -> string -> Enums.Kb_session_status.t
 

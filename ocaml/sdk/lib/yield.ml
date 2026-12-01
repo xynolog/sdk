@@ -84,7 +84,7 @@ let create_from_token client ~token ~name ~content ?archive_original () =
           let request : Records.Put_binary_request.t =
             {
               name;
-              file = Byte_source.of_string content;
+              file = Byte_source.byte_source_of content;
               format;
               storage_uri =
                 "file://" ^ Media_types.storage_file_name ~name ~format;

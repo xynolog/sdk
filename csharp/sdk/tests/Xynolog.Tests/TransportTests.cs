@@ -715,7 +715,7 @@ public sealed partial class TransportTests
         using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
         await OpenAsync(transport);
         using var content = new HttpContentTransport(transport);
-        var uploaded = await content.PutBinaryAsync(new PutBinaryRequest { Name = "A name", Format = "image/png", StorageUri = "file:///upload", File = ByteSource.FromBytes(payload), EntityTypes = ["Person"] });
+        var uploaded = await content.PutBinaryAsync(new PutBinaryRequest { Name = "A name", Format = "image/png", StorageUri = "file:///upload", File = ByteSources.ByteSourceOf(payload), EntityTypes = ["Person"] });
         Assert.Equal("r-uploaded", uploaded.Value);
         var buffered = await content.GetBinaryAsync(uploaded);
         Assert.Equal("image/png", buffered.ContentType);
@@ -1253,6 +1253,42 @@ public sealed partial class TransportTests
         Assert.False(HeldOpen(held.File));
     }
 
+    /// <summary>One upload has one length, the size its held file had when it began: a file that grew after a sending
+    /// went unanswered fails the upload before it is sent again, and every report states the first size.</summary>
+    [Fact]
+    public async Task AHeldFileThatGrowsBeforeItIsSentAgainFailsTheUploadAndIsNotSentAgain()
+    {
+        using var held = new TemporaryFile(SampleBytes);
+        var clock = new TestClock();
+        var calls = 0;
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            calls++;
+            await ReadUploadAsync(request, cancellation);
+            using (var writer = new FileStream(held.File.FullName, FileMode.Append, FileAccess.Write, FileShare.ReadWrite)) writer.Write(SampleBytes);
+            throw new HttpRequestException("The connection closed before any response.");
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: clock);
+        await using var errors = transport.Errors().GetAsyncEnumerator();
+        using var content = new HttpContentTransport(transport);
+        var progress = new Reported();
+        var uploading = content.PutBinaryAsync(Upload(new ByteSource.Held(held.File)), progress);
+        await clock.WaitForAsync(RequestRetryPause);
+        clock.Advance(RequestRetryPause);
+        var error = await Assert.ThrowsAsync<TransportError>(() => uploading.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal(TransportErrorCode.Error, error.Code);
+        Assert.Contains($"the upload's source is {2 * SampleBytes.Length} bytes, not the {SampleBytes.Length} it states", error.Message);
+        Assert.Null(error.InnerException);
+        Assert.Equal(1, calls);
+        Assert.True(await errors.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Same(error, errors.Current);
+        Assert.Equal(SampleBytes.Length, Assert.IsType<UploadProgress.Started>(progress.Values[0]).Value.TotalBytes);
+        Assert.All(progress.Values.OfType<UploadProgress.Progress>(), update => Assert.Equal(SampleBytes.Length, update.Value.TotalBytes));
+        Assert.False(HeldOpen(held.File));
+    }
+
     [Theory]
     [InlineData("accepted")]
     [InlineData("refused")]
@@ -1307,7 +1343,7 @@ public sealed partial class TransportTests
         var every = new PutBinaryRequest
         {
             Name = "A name",
-            File = ByteSource.FromBytes(SampleBytes),
+            File = ByteSources.ByteSourceOf(SampleBytes),
             Format = "text/plain",
             StorageUri = "file://a.txt",
             Language = "en",
@@ -1327,7 +1363,7 @@ public sealed partial class TransportTests
             ["A name", "text/plain", "file://a.txt", "en", "[\"Person\"]", "a1", "r1", "Write it.", "[]", "j1", "true", "t1", "false"],
             sent.Select(field => field.Value));
         Assert.Equal([UploadField.Name, UploadField.Format, UploadField.StorageUri],
-            HttpContentTransport.Fields(Upload(ByteSource.FromBytes(SampleBytes))).Select(field => field.Field));
+            HttpContentTransport.Fields(Upload(ByteSources.ByteSourceOf(SampleBytes))).Select(field => field.Field));
     }
 
     private static PutBinaryRequest Upload(ByteSource file) =>
@@ -1538,7 +1574,7 @@ public sealed partial class TransportTests
     private static readonly byte[] SampleBytes = [0, 1, 127, 128, 255];
 
     private static PutBinaryRequest SampleUpload() =>
-        new() { Name = "A name", Format = "image/png", StorageUri = "file:///upload", File = ByteSource.FromBytes(SampleBytes), EntityTypes = ["Person"] };
+        new() { Name = "A name", Format = "image/png", StorageUri = "file:///upload", File = ByteSources.ByteSourceOf(SampleBytes), EntityTypes = ["Person"] };
 
     private static async Task<(string Key, byte[] File, Dictionary<string, string> Fields)> ReadUploadAsync(HttpRequestMessage request, CancellationToken cancellation)
     {

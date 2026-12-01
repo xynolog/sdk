@@ -494,6 +494,34 @@ the coming release's, and gathers its changes as they land.
   - `ProducedBytes` is the class that was `ByteSource`, unchanged;
     `byte_source_of` makes one. The testing double reads a held file as the
     transport does.
+- The SDK takes protocol#137.
+  - One upload of a held file has one length, the size the file has when
+    the upload begins. A sending that opens the file and finds another size
+    fails the upload with a `TransportError` of code `error` before it gives
+    a byte, its cause a `ValueError` that says so, reported on the failures
+    stream; it is not sent again. No release sent a held file otherwise.
+  - **Breaking:** `XynologBrowser.sign_out` and `remove_kb` raise
+    `xynolog.errors.UnknownKbError`, which names the id, for an id the
+    registry holds no entry of and no sign-in is stored for, and change
+    nothing it holds or keeps and publish nothing. They used to accept any
+    id. A sign-in stored for an id the registry holds no entry of is
+    forgotten as any is, and `sign_out` revokes it.
+  - `byte_source_of` is Protocol's `byteSource.byteSourceOf`, its name
+    unchanged.
+  - The conformance driver takes `upload-held`, `upload` of a file the
+    driver writes and keeps, given as its path, and `resize-held`, which
+    rewrites that file.
+- `XynologBrowser` follows what another context writes to its storage, as
+  protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`),
+  save which knowledge base is active, which is each registry's own: it
+  holds the knowledge bases the storage holds, and writes nothing back; when
+  the active one is removed elsewhere it activates the first left, or none,
+  as its own removal does; when the active one's sign-in is deleted
+  elsewhere its session ends and it stays active with none; and when a
+  sign-in is stored elsewhere for the active one while it holds no session,
+  it opens one. Another context's `ACTIVE_KEY`, and the sign-ins of the
+  other knowledge bases, change nothing it holds. It followed only what is
+  open and last viewed.
 
 ### Fixed
 

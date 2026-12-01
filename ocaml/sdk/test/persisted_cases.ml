@@ -430,8 +430,8 @@ let forget_by_registry ~sw ~clock storage (row : T.forget_item) =
      in
      ());
   (match row.by with
-  | Sign_out -> R.sign_out browser "kb-a"
-  | Removal -> R.remove browser "kb-a"
+  | Sign_out -> Result.get_ok (R.sign_out browser "kb-a")
+  | Removal -> Result.get_ok (R.remove browser "kb-a")
   | Sign_in ->
       ignore
         (Result.get_ok

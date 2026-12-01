@@ -28,6 +28,10 @@ type connection = {
   signals : State_units.Session_signals.t;
 }
 
+(* What is kept under a key by knowledge base: the resources open in each, or
+   the one last viewed there. *)
+type by_kb = { key : string; mutable held : (string * Yojson.Safe.t) list }
+
 type xynolog_browser = {
   config : xynolog_browser_config;
   lock : Eio.Mutex.t;
@@ -35,7 +39,15 @@ type xynolog_browser = {
   mutable connected : connection option;
   mutable generation : unit ref;
   mutable closed : bool;
+  mutable active : string option;
+  mutable making : int;
+  open_by_kb : by_kb;
+  viewed_by_kb : by_kb;
+  mutable hearing : (unit -> unit) list;
+  mutable hearing_sign_in : (unit -> unit) option;
 }
+
+type forget_error = Unknown_kb of { kb_id : string }
 
 type activation_error =
   | Unknown_kb of { kb_id : string }
@@ -164,18 +176,8 @@ let apply_tab_checks tabs checks =
       | _ -> Some tab)
     tabs
 
-let new_xynolog_browser config =
-  {
-    config;
-    lock = Eio.Mutex.create ();
-    said = Kept_for_first_reader.make ();
-    connected = None;
-    generation = ref ();
-    closed = false;
-  }
-
 let knowledge_bases browser = load_knowledge_bases browser.config.storage
-let active_id browser = Storage.get browser.config.storage active_key
+let active_id browser = browser.active
 
 (* A storage refuses a write by raising, and the caller may try again. *)
 let locked browser f = Lock.exclusively ~protect:false browser.lock f
@@ -220,6 +222,10 @@ let close browser =
   locked browser (fun () ->
       browser.closed <- true;
       browser.generation <- ref ();
+      List.iter (fun stop -> stop ()) browser.hearing;
+      browser.hearing <- [];
+      Option.iter (fun stop -> stop ()) browser.hearing_sign_in;
+      browser.hearing_sign_in <- None;
       disconnect browser);
   Kept_for_first_reader.close browser.said
 
@@ -280,6 +286,140 @@ let kb_read (info : Records.Kb_description.t) time =
         (Option.get (Ptime.of_float_s time));
     git_branch = info.git_branch;
   }
+
+(* An activation another context's write brought has no caller to answer: a
+   session its factory could not build is said on [errors]. *)
+let activated_elsewhere (_ : (State_units.Session.t, activation_error) result) =
+  ()
+
+(* The registry holds which knowledge base is active: what was kept under
+   [active_key] when it was made, then each it makes active. What another
+   context keeps there changes nothing it holds. It hears another context's
+   writes of the active one's sign-in, and of no other. *)
+let rec hold_active browser next =
+  if browser.active <> next then (
+    Option.iter (fun stop -> stop ()) browser.hearing_sign_in;
+    browser.active <- next;
+    browser.hearing_sign_in <-
+      (if browser.closed then None
+       else
+         Option.bind next (fun id ->
+             Storage.subscribe browser.config.storage (session_key id)
+               (active_sign_in_written_elsewhere browser id))))
+
+and keep_active browser next =
+  (match next with
+  | Some key -> Storage.set browser.config.storage active_key key
+  | None -> Storage.delete browser.config.storage active_key);
+  hold_active browser next
+
+and activate browser key =
+  let begun =
+    locked browser (fun () ->
+        if browser.closed then Error Superseded
+        else
+          match
+            List.find_opt (fun kb -> id kb = key) (knowledge_bases browser)
+          with
+          | None -> Error (Unknown_kb { kb_id = key })
+          | Some kb ->
+              let generation = ref () in
+              browser.generation <- generation;
+              browser.making <- browser.making + 1;
+              Ok (generation, browser.active, kb))
+  in
+  match begun with
+  | Error _ as refused -> refused
+  | Ok (generation, before, kb) ->
+      Fun.protect
+        ~finally:(fun () ->
+          Lock.exclusively ~protect:true browser.lock (fun () ->
+              browser.making <- browser.making - 1))
+        (fun () -> make_session browser key generation before kb)
+
+and make_session browser key generation before kb =
+  let storage = browser.config.storage in
+  let signals = State_units.Session_signals.make () in
+  match browser.config.factory { kb; storage; signals } with
+  | Error (refused : Client.session_error) ->
+      State_units.Session_signals.dispose signals;
+      if not (locked browser (fun () -> browser.closed)) then
+        Kept_for_first_reader.say browser.said
+          {
+            Client.code = Error_codes.Session.Construct_failed;
+            message =
+              "Could not construct the knowledge base's session: "
+              ^ refused.message;
+          };
+      Error (Unavailable refused)
+  | Ok (session, identity) ->
+      let connection = { session; signals } in
+      read browser connection;
+      locked browser (fun () ->
+          let reported = Identifiers.User_id.to_string identity.did in
+          if reported <> did kb then (
+            finish connection;
+            Error (Identity_conflict reported))
+          else if
+            browser.generation != generation
+            || browser.active <> before
+            || not
+                 (List.exists
+                    (fun current ->
+                      id current = key
+                      && did current = did kb
+                      && same_place (endpoint current) (endpoint kb))
+                    (knowledge_bases browser))
+          then (
+            finish connection;
+            Error Superseded)
+          else (
+            disconnect browser;
+            browser.connected <- Some connection;
+            keep_active browser (Some key);
+            Ok session))
+
+(* Another context wrote the active knowledge base's sign-in. Deleted, its
+   session ends and it stays active with none, as a sign-out here leaves it;
+   what was kept for its person the other context forgot. Stored while no
+   session of it is held or being made, a session is opened over it. Written
+   anew under a session, the session goes on: its client follows its own
+   sign-in. *)
+and active_sign_in_written_elsewhere browser key sign_in =
+  let opens =
+    locked browser (fun () ->
+        if browser.closed || browser.active <> Some key then false
+        else
+          match sign_in with
+          | None ->
+              browser.generation <- ref ();
+              disconnect browser;
+              false
+          | Some _ -> Option.is_none browser.connected && browser.making = 0)
+  in
+  if opens then activated_elsewhere (activate browser key)
+
+(* Another context wrote the list of knowledge bases, which the registry reads
+   where it is kept, writing nothing back. When the active one is gone from
+   it, the first left is made active, or none, as a removal here does, and its
+   session opened; its sign-in, and what was open in it, the other context
+   forgot. *)
+let knowledge_bases_written_elsewhere browser =
+  let next =
+    locked browser (fun () ->
+        let held = knowledge_bases browser in
+        match browser.active with
+        | Some active
+          when (not browser.closed)
+               && not (List.exists (fun kb -> id kb = active) held) ->
+            let next = Option.map id (List.nth_opt held 0) in
+            browser.generation <- ref ();
+            keep_active browser next;
+            disconnect browser;
+            next
+        | _ -> None)
+  in
+  Option.iter (fun key -> activated_elsewhere (activate browser key)) next
 
 let record_sign_in browser (signed : Records.Signed_in.t) =
   let info = Records.Kb_description.of_model signed.description in
@@ -361,7 +501,7 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
               swap_stored_session storage key (Some signed.session)
             in
             save_knowledge_bases storage values;
-            Storage.set storage active_key key;
+            keep_active browser (Some key);
             browser.generation <- ref ();
             disconnect browser;
             let expected =
@@ -381,64 +521,6 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
       forget_kept storage key replaced;
       Ok outcome
 
-let activate browser key =
-  let begun =
-    locked browser (fun () ->
-        if browser.closed then Error Superseded
-        else
-          match
-            List.find_opt (fun kb -> id kb = key) (knowledge_bases browser)
-          with
-          | None -> Error (Unknown_kb { kb_id = key })
-          | Some kb ->
-              let generation = ref () in
-              browser.generation <- generation;
-              Ok (generation, active_id browser, kb))
-  in
-  match begun with
-  | Error _ as refused -> refused
-  | Ok (generation, before, kb) -> (
-      let storage = browser.config.storage in
-      let signals = State_units.Session_signals.make () in
-      match browser.config.factory { kb; storage; signals } with
-      | Error (refused : Client.session_error) ->
-          State_units.Session_signals.dispose signals;
-          if not (locked browser (fun () -> browser.closed)) then
-            Kept_for_first_reader.say browser.said
-              {
-                Client.code = Error_codes.Session.Construct_failed;
-                message =
-                  "Could not construct the knowledge base's session: "
-                  ^ refused.message;
-              };
-          Error (Unavailable refused)
-      | Ok (session, identity) ->
-          let connection = { session; signals } in
-          read browser connection;
-          locked browser (fun () ->
-              let reported = Identifiers.User_id.to_string identity.did in
-              if reported <> did kb then (
-                finish connection;
-                Error (Identity_conflict reported))
-              else if
-                browser.generation != generation
-                || active_id browser <> before
-                || not
-                     (List.exists
-                        (fun current ->
-                          id current = key
-                          && did current = did kb
-                          && same_place (endpoint current) (endpoint kb))
-                        (knowledge_bases browser))
-              then (
-                finish connection;
-                Error Superseded)
-              else (
-                disconnect browser;
-                browser.connected <- Some connection;
-                Storage.set storage active_key key;
-                Ok session)))
-
 let session_status browser key =
   match stored_session browser.config.storage key with
   | None -> Enums.Kb_session_status.Signed_out
@@ -448,29 +530,56 @@ let session_status browser key =
           Expired
       | _ -> Authenticated)
 
+(* A knowledge base is forgotten when the registry holds an entry of it or a
+   sign-in is stored for it: a removal or a write cut short can leave one, so
+   that no credential stays stored for want of an entry. *)
+let forgettable browser key : (unit, forget_error) result =
+  if
+    List.exists (fun kb -> id kb = key) (knowledge_bases browser)
+    || Option.is_some (Storage.get browser.config.storage (session_key key))
+  then Ok ()
+  else Error (Unknown_kb { kb_id = key })
+
 let sign_out browser key =
   let storage = browser.config.storage in
   let forgotten =
     locked browser (fun () ->
-        browser.generation <- ref ();
-        let forgotten = swap_stored_session storage key None in
-        (* It stays the active one, with no session, until another is made
-           active or a sign-in brings one up. *)
-        if active_id browser = Some key then disconnect browser;
-        forgotten)
+        Result.map
+          (fun () ->
+            browser.generation <- ref ();
+            let forgotten = swap_stored_session storage key None in
+            (* It stays the active one, with no session, until another is made
+               active or a sign-in brings one up. *)
+            if browser.active = Some key then disconnect browser;
+            forgotten)
+          (forgettable browser key))
   in
-  forget_kept storage key forgotten
+  Result.map (forget_kept storage key) forgotten
 
-let by_kb browser key =
-  match Storage.get browser.config.storage key with
+let by_kb_in text =
+  match parse text with Some (`Assoc fields) -> Some fields | _ -> None
+
+let committed_by_kb = function
   | None -> []
-  | Some value -> (
-      match parse value with
-      | Some (`Assoc fields) -> fields
-      | _ -> invalid_arg "invalid registry state document")
+  | Some text -> (
+      match by_kb_in text with
+      | Some fields -> fields
+      | None -> invalid_arg "invalid registry state document")
+
+(* What is kept under [key] as the registry is made. Text that does not read as
+   kept by knowledge base leaves it holding nothing, as it leaves what it holds
+   when another context writes it. *)
+let by_kb_at storage key =
+  {
+    key;
+    held =
+      (match Option.bind (Storage.get storage key) by_kb_in with
+      | Some fields -> fields
+      | None -> []);
+  }
 
 let open_resources browser ~kb_id =
-  match List.assoc_opt kb_id (by_kb browser open_resources_by_kb_key) with
+  match List.assoc_opt kb_id browser.open_by_kb.held with
   | Some (`List tabs) ->
       List.filter_map
         (fun tab ->
@@ -481,12 +590,23 @@ let open_resources browser ~kb_id =
       |> sort_open_resources
   | _ -> []
 
-let set_by_kb browser key kb_id value =
-  let prior = List.remove_assoc kb_id (by_kb browser key) in
-  let fields =
-    Option.fold ~none:prior ~some:(fun value -> (kb_id, value) :: prior) value
-  in
-  Storage.set browser.config.storage key (json (`Assoc fields))
+(* Changes what is kept for [kb_id] against what storage holds, as one step,
+   and holds what is then kept. *)
+let set_by_kb browser kept kb_id value =
+  let written = ref kept.held in
+  Storage.update browser.config.storage kept.key (fun stored ->
+      let committed = committed_by_kb stored in
+      let prior = List.remove_assoc kb_id committed in
+      let fields =
+        Option.fold ~none:prior
+          ~some:(fun value -> (kb_id, value) :: prior)
+          value
+      in
+      written := fields;
+      if Option.is_none value && not (List.mem_assoc kb_id committed) then
+        stored
+      else Some (json (`Assoc fields)));
+  kept.held <- !written
 
 let set_open_resources browser ~kb_id tabs =
   let encode tab =
@@ -494,40 +614,75 @@ let set_open_resources browser ~kb_id tabs =
       (Yojson.Raw.to_string (Records.Open_resource.to_json tab))
   in
   locked browser (fun () ->
-      set_by_kb browser open_resources_by_kb_key kb_id
+      set_by_kb browser browser.open_by_kb kb_id
         (Some (`List (List.map encode tabs))))
 
-let last_viewed browser ~kb_id =
-  optional kb_id (by_kb browser last_viewed_resource_by_kb_key)
+let last_viewed browser ~kb_id = optional kb_id browser.viewed_by_kb.held
 
 let set_last_viewed browser ~kb_id resource =
   locked browser (fun () ->
-      set_by_kb browser last_viewed_resource_by_kb_key kb_id
-        (Option.map text resource))
+      set_by_kb browser browser.viewed_by_kb kb_id (Option.map text resource))
 
 let remove browser key =
   let storage = browser.config.storage in
   let forgotten =
     locked browser (fun () ->
-        browser.generation <- ref ();
-        let forgotten = swap_stored_session storage key None in
-        List.iter
-          (fun document ->
-            if List.mem_assoc key (by_kb browser document) then
-              set_by_kb browser document key None)
-          [ open_resources_by_kb_key; last_viewed_resource_by_kb_key ];
-        let rest =
-          List.filter (fun kb -> id kb <> key) (knowledge_bases browser)
-        in
-        save_knowledge_bases storage rest;
-        if active_id browser = Some key then (
-          (match rest with
-          | next :: _ -> Storage.set storage active_key (id next)
-          | [] -> Storage.delete storage active_key);
-          disconnect browser);
-        forgotten)
+        Result.map
+          (fun () ->
+            browser.generation <- ref ();
+            let forgotten = swap_stored_session storage key None in
+            List.iter
+              (fun kept -> set_by_kb browser kept key None)
+              [ browser.open_by_kb; browser.viewed_by_kb ];
+            let rest =
+              List.filter (fun kb -> id kb <> key) (knowledge_bases browser)
+            in
+            save_knowledge_bases storage rest;
+            if browser.active = Some key then (
+              keep_active browser (Option.map id (List.nth_opt rest 0));
+              disconnect browser);
+            forgotten)
+          (forgettable browser key))
   in
-  forget_kept storage key forgotten
+  Result.map (forget_kept storage key) forgotten
+
+(* Another context wrote what is kept under [kept]'s key: the registry holds
+   it, as it reads it when it is made. Text that does not read as kept by
+   knowledge base, and a deletion, leave what it holds as it is. *)
+let follow browser kept =
+  Storage.subscribe browser.config.storage kept.key (fun written ->
+      Option.iter
+        (fun fields -> locked browser (fun () -> kept.held <- fields))
+        (Option.bind written by_kb_in))
+
+let new_xynolog_browser config =
+  let storage = config.storage in
+  let browser =
+    {
+      config;
+      lock = Eio.Mutex.create ();
+      said = Kept_for_first_reader.make ();
+      connected = None;
+      generation = ref ();
+      closed = false;
+      active = None;
+      making = 0;
+      open_by_kb = by_kb_at storage open_resources_by_kb_key;
+      viewed_by_kb = by_kb_at storage last_viewed_resource_by_kb_key;
+      hearing = [];
+      hearing_sign_in = None;
+    }
+  in
+  hold_active browser (Storage.get storage active_key);
+  browser.hearing <-
+    List.filter_map Fun.id
+      [
+        Storage.subscribe storage knowledge_bases_key (fun _ ->
+            knowledge_bases_written_elsewhere browser);
+        follow browser browser.open_by_kb;
+        follow browser browser.viewed_by_kb;
+      ];
+  browser
 
 let pending_authorization_key = Registry_facts.pending_authorization_key
 

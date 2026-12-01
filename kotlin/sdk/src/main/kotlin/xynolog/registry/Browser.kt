@@ -87,28 +87,28 @@ private val VIEWED_BY_KB = MapSerializer(String.serializer(), ResourceId.seriali
 
 private val NO_VERDICT = KbReadVerdictNoVerdict()
 
-/** What is stored under one of the registry's keys, read; empty for what does not read as that. */
-private fun <T> storedAs(serializer: KSerializer<Map<String, T>>, stored: String?): Map<String, T> = stored?.let {
+/** What is stored under one of the registry's keys, read; null for nothing stored, or what does not read as that. */
+private fun <T> storedAs(serializer: KSerializer<Map<String, T>>, stored: String?): Map<String, T>? = stored?.let {
     try {
         wireJson.decodeFromString(serializer, it)
     } catch (_: IllegalArgumentException) {
         null
     }
-} ?: emptyMap()
+}
 
-/** What is stored of each knowledge base's open resources, each entry held to `OpenResource` by the table; empty for what does not read as that. */
-private fun openByKbOf(stored: String?): Map<String, List<OpenResource>> {
+/** What is stored of each knowledge base's open resources, each entry held to `OpenResource` by the table; null for nothing stored, or what does not read as that. */
+private fun openByKbOf(stored: String?): Map<String, List<OpenResource>>? {
     val kept = try {
         stored?.let(wireJson::parseToJsonElement)
     } catch (_: IllegalArgumentException) {
         null
-    } as? JsonObject ?: return emptyMap()
+    } as? JsonObject ?: return null
     val read = kept.values.all { entries -> entries is JsonArray && entries.all { faultOf(OpenResource.serializer().descriptor, it) == null } }
-    if (!read) return emptyMap()
+    if (!read) return null
     return try {
         wireJson.decodeFromJsonElement(OPEN_BY_KB, kept)
     } catch (_: IllegalArgumentException) {
-        emptyMap()
+        null
     }
 }
 
@@ -156,7 +156,13 @@ private class Live(val opened: OpenedSession, val signals: SessionSignals, val r
  * and what a person has open in each. It builds sessions through the
  * `SessionFactory` it is given, and so knows nothing of how a knowledge base
  * is reached. Made, it begins: it brings up the active knowledge base's
- * session, and hears what another context writes of what is open.
+ * session, and follows what another context writes of what it keeps, save
+ * which knowledge base is active, which is each registry's own. It holds the
+ * knowledge bases the storage holds, and when the active one is removed
+ * elsewhere it activates the first left, or none. When the active one's
+ * sign-in is deleted elsewhere its session ends and it stays active with
+ * none; when one is stored elsewhere while it holds no session, it brings one
+ * up.
  *
  * One session is live at a time, the active knowledge base's. Making another
  * active closes it first: its readers see no session, then the new one.
@@ -164,7 +170,10 @@ private class Live(val opened: OpenedSession, val signals: SessionSignals, val r
  * nothing. `sessionActivating` is true while one is under way. It activates
  * only a knowledge base it holds an entry of: any other id is refused with an
  * `UnknownKbError`, and nothing it holds or keeps changes, since only a
- * sign-in adds an entry.
+ * sign-in adds an entry. It signs out of, or removes, a knowledge base it
+ * holds an entry of or one a sign-in is stored for, as another context's
+ * removal or a write cut short can leave one; any other id is refused the
+ * same way.
  *
  * Look up by address, verify by did. A sign-in lands on the entry, among those
  * at the address, whose did is the one the knowledge base reported, or on a
@@ -227,8 +236,8 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
     private val lastViewedHeld = Variable<ResourceId?>(null)
     private val identityTokenHeld = Variable<String?>(null)
     private val failures = Broadcast<SessionError>(keptForFirst = Timings.ERRORS_KEPT_FOR_FIRST_READER_COUNT)
-    private var openByKb: Map<String, List<OpenResource>> = openByKbOf(storage.get(OPEN_RESOURCES_BY_KB_KEY))
-    private var viewedByKb: Map<String, ResourceId> = storedAs(VIEWED_BY_KB, storage.get(LAST_VIEWED_RESOURCE_BY_KB_KEY))
+    private var openByKb: Map<String, List<OpenResource>> = openByKbOf(storage.get(OPEN_RESOURCES_BY_KB_KEY)).orEmpty()
+    private var viewedByKb: Map<String, ResourceId> = storedAs(VIEWED_BY_KB, storage.get(LAST_VIEWED_RESOURCE_BY_KB_KEY)).orEmpty()
     private var activations = 0
     private var live: Live? = null
 
@@ -271,8 +280,8 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
         val active = if (read.any { it.id == stated }) stated else read.firstOrNull()?.id
         putKbs(read)
         putActiveId(active)
-        listening = storage.subscribe(::writtenElsewhere)
-        if (active != null) spawn { setActive(active) }
+        listening = storage.subscribe { key, _ -> writtenElsewhere(key) }
+        if (active != null) activateInBackground(active)
     }
 
     /** Each session that could not be built, and each error a session says of its own, from now on, until the registry is closed. Of what is said before anyone listens, the latest `errorsKeptForFirstReaderCount` are kept for the first listener, in the order said. */
@@ -301,9 +310,13 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
      * forgetting a saved sign-in does, what a client kept there for the person
      * the sign-in named is deleted: after the session closed, so nothing it
      * wrote as it closed is left. If it was active, the first of the others
-     * becomes active.
+     * becomes active. A sign-in stored for an id it holds no entry of is
+     * forgotten too, so no credential stays stored for want of an entry.
+     * Throws `UnknownKbError` for an id it holds no entry of and no sign-in is
+     * stored for, and changes nothing: the id names nothing to forget.
      */
     public suspend fun removeKb(kbId: String) {
+        forgettable(kbId)
         val wasActive = activeKbIdHeld.value == kbId
         val rest = replaceSignIn(storage, kbId, null) {
             forgetOpenOf(kbId)
@@ -405,10 +418,15 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
      * session is closed. Then, as forgetting a saved sign-in does, what a
      * client kept there for the person the sign-in named, its queries and its
      * stream's places, is deleted: after the session closed, so nothing it
-     * wrote as it closed is left.
+     * wrote as it closed is left. The entry stays. A sign-in stored for an id
+     * it holds no entry of is forgotten and revoked too, so no credential
+     * stays stored for want of an entry. Throws `UnknownKbError` for an id it
+     * holds no entry of and no sign-in is stored for, and changes nothing: the
+     * id names nothing to forget.
      */
     public suspend fun signOut(kbId: String) {
         if (closing) return
+        forgettable(kbId)
         replaceSignIn(storage, kbId, null) { stored ->
             // The sign-out is the local act: an issuer that cannot be reached does not keep anyone in a session they asked to end.
             if (stored != null) scope.launch { factory.revoke(stored) }
@@ -481,9 +499,9 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
      * is said on the registry's errors before they end; then what it runs in
      * the background is ended, and everything it holds ends. It returns once
      * that work has stopped, and throws the first failure of any of it:
-     * bringing up the session it began with, and the checks a session's
-     * arrival starts. What closing ended is no failure.
-     * Called from within that work, it does not wait for the work to stop,
+     * bringing up the session it began with, or one another context's writes
+     * called for, and the checks a session's arrival starts. What closing
+     * ended is no failure. Called from within that work, it does not wait for the work to stop,
      * which would never happen. Closing twice is closing once.
      */
     override fun close() {
@@ -522,6 +540,11 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
     /** Refuse an id the registry holds no entry of: an id is all it is given, and an entry is an address and a session, which only a sign-in brings. */
     private fun held(kbId: String) {
         if (kbsHeld.value.none { it.id == kbId }) throw UnknownKbError(kbId)
+    }
+
+    /** Refuse an id the registry holds no entry of and no sign-in is stored for: forgetting it would forget nothing, so the call is its caller's mistake. */
+    private fun forgettable(kbId: String) {
+        if (kbsHeld.value.none { it.id == kbId } && storage.get(sessionKey(kbId)) == null) throw UnknownKbError(kbId)
     }
 
     private fun putKbs(kbs: List<KnowledgeBase>) {
@@ -578,6 +601,18 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
             }
         } finally {
             activating(-1)
+        }
+    }
+
+    /** `setActive`, run in the background: under way from now, not from when it runs, so nobody takes it for none being under way. */
+    private fun activateInBackground(kbId: String?) {
+        activating(+1)
+        spawn {
+            try {
+                setActive(kbId)
+            } finally {
+                activating(-1)
+            }
         }
     }
 
@@ -662,7 +697,7 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
     private fun changeOpenOf(kbId: String, change: (List<OpenResource>) -> List<OpenResource>) {
         var committed = openByKb
         storage.update(OPEN_RESOURCES_BY_KB_KEY) { stored ->
-            val byKb = openByKbOf(stored).toMutableMap()
+            val byKb = openByKbOf(stored).orEmpty().toMutableMap()
             byKb[kbId] = change(byKb[kbId].orEmpty())
             committed = byKb
             wireJson.encodeToString(OPEN_BY_KB, byKb)
@@ -674,7 +709,7 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
     private fun changeViewed(change: (Map<String, ResourceId>) -> Map<String, ResourceId>) {
         var committed = viewedByKb
         storage.update(LAST_VIEWED_RESOURCE_BY_KB_KEY) { stored ->
-            change(storedAs(VIEWED_BY_KB, stored)).also { committed = it }.let { wireJson.encodeToString(VIEWED_BY_KB, it) }
+            change(storedAs(VIEWED_BY_KB, stored).orEmpty()).also { committed = it }.let { wireJson.encodeToString(VIEWED_BY_KB, it) }
         }
         viewedByKb = committed
         project()
@@ -684,27 +719,69 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
     private fun forgetOpenOf(kbId: String): Unit = synchronized(lock) {
         var committed = openByKb
         storage.update(OPEN_RESOURCES_BY_KB_KEY) { stored ->
-            (openByKbOf(stored) - kbId).also { committed = it }.let { wireJson.encodeToString(OPEN_BY_KB, it) }
+            (openByKbOf(stored).orEmpty() - kbId).also { committed = it }.let { wireJson.encodeToString(OPEN_BY_KB, it) }
         }
         openByKb = committed
         changeViewed { it - kbId }
     }
 
     /**
-     * Another context changed what is open, or where the person was. Read on
-     * the registry's own threads, not the writer's, and from what the storage
-     * holds then, so a change made here meanwhile is not put back.
+     * Another context wrote one of the keys the registry keeps
+     * (protocol/specs/src/session/registry-cases.json, WRITTEN ELSEWHERE). Read
+     * on the registry's own threads, not the writer's, and from what the
+     * storage holds then, not what was written: the other context writes each
+     * key in an order of its own, and a change made here meanwhile is not put
+     * back. Which knowledge base is active is the registry's own, so another
+     * context's `activeKey` is not heard, nor the sign-ins of knowledge bases
+     * not active here.
      */
-    private fun writtenElsewhere(key: String, value: String?) {
-        if (closing || value == null || (key != OPEN_RESOURCES_BY_KB_KEY && key != LAST_VIEWED_RESOURCE_BY_KB_KEY)) return
+    private fun writtenElsewhere(key: String) {
+        val heard = key == KNOWLEDGE_BASES_KEY || key == OPEN_RESOURCES_BY_KB_KEY || key == LAST_VIEWED_RESOURCE_BY_KB_KEY || kbOfSessionKey(key) != null
+        if (closing || !heard) return
         scope.launch {
-            synchronized(lock) {
+            val ended = synchronized(lock) {
                 if (closing) return@launch
-                openByKb = openByKbOf(storage.get(OPEN_RESOURCES_BY_KB_KEY))
-                viewedByKb = storedAs(VIEWED_BY_KB, storage.get(LAST_VIEWED_RESOURCE_BY_KB_KEY))
+                val active = activeKbIdHeld.value
+                when {
+                    key == KNOWLEDGE_BASES_KEY -> knowledgeBasesWrittenElsewhere()
+                    active != null && key == sessionKey(active) -> return@synchronized activeSignInWrittenElsewhere(active)
+                    // What does not read as what the key keeps, or a deletion, leaves what is held as it is.
+                    key == OPEN_RESOURCES_BY_KB_KEY -> openByKbOf(storage.get(key))?.let { openByKb = it }
+                    key == LAST_VIEWED_RESOURCE_BY_KB_KEY -> storedAs(VIEWED_BY_KB, storage.get(key))?.let { viewedByKb = it }
+                }
                 project()
+                null
             }
+            ended?.end()
         }
+    }
+
+    /**
+     * Another context wrote the knowledge bases: hold what the storage holds,
+     * writing nothing back. When the active one is gone from them, the first
+     * left is activated, or none, as a removal here does; its sign-in and what
+     * was open in it the other context forgot. Called under the lock.
+     */
+    private fun knowledgeBasesWrittenElsewhere() {
+        val kbs = loadKnowledgeBases(storage)
+        kbsHeld.raise(kbs)
+        val active = activeKbIdHeld.value
+        if (active != null && kbs.none { it.id == active }) activateInBackground(kbs.firstOrNull()?.id)
+    }
+
+    /**
+     * Another context wrote the active knowledge base's sign-in. Deleted, its
+     * session is taken out, for the caller to end, and the knowledge base stays
+     * active with none, as a sign-out here leaves it; what was kept for its
+     * person the other context forgot. Stored while no session of it is held or
+     * being made, a session is brought up over it. Written anew under a
+     * session, the session goes on: its client follows its own sign-in. Called
+     * under the lock.
+     */
+    private fun activeSignInWrittenElsewhere(kbId: String): Live? {
+        if (storage.get(sessionKey(kbId)) == null) return takeSession()
+        if (live == null && activations == 0) activateInBackground(kbId)
+        return null
     }
 
     // The checks a session's arrival starts.
@@ -722,7 +799,7 @@ public class XynologBrowser(config: XynologBrowserConfig) : AutoCloseable {
             return
         }
         // What the storage holds, not what is in memory: another context may have opened a resource before this session came up.
-        val waiting = openByKbOf(storage.get(OPEN_RESOURCES_BY_KB_KEY))[kbId].orEmpty().map { it.id }
+        val waiting = openByKbOf(storage.get(OPEN_RESOURCES_BY_KB_KEY))?.get(kbId).orEmpty().map { it.id }
         if (waiting.isEmpty()) return
         val lanes = Semaphore(Timings.CHECKS_AT_ONCE_COUNT.toInt())
         val checks = coroutineScope { waiting.map { id -> async { lanes.withPermit { id to checked(session, id) } } }.awaitAll() }.toMap()

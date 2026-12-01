@@ -878,8 +878,8 @@ and declare state name original ~parameters (form : T.form) =
                         [
                           "Bytes the host holds, as a file: the SDK opens and \
                            reads it, from the first byte, each time it is \
-                           sent. Their length is the file's size when a \
-                           sending opens it.";
+                           sent. Their length is the file's size as the upload \
+                           begins.";
                         ]
                       ~fields:[ T_name "FilePath" ];
                     H.named_constructor "Produced"

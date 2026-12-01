@@ -7251,6 +7251,125 @@ let cases : (string * Yojson.Safe.t) list =
                 `Assoc [ ("quiet", `Int 300) ];
               ] );
         ] );
+    ( "conformance/sdk/wire/upload-held-resized.json",
+      `Assoc
+        [
+          ( "about",
+            `String
+              "a held file whose size changed after the upload's first \
+               sending, which went unanswered, fails the upload as error when \
+               it is to be sent again: one upload has one length, the size the \
+               file had when it began, so the client sends it no more and \
+               reports the failure on the error stream" );
+          ( "source",
+            `String
+              "contract/TRANSPORT-CONTRACT.md \194\167 Content and the \
+               gateway's own operations; \
+               specs/src/client/types/ByteSource.json; \
+               specs/src/client/types/UploadProgress.json; \
+               specs/src/paths/upload-resource.json" );
+          ( "steps",
+            `List
+              [
+                `Assoc
+                  [
+                    ("backend", `String "hold");
+                    ("with", `Assoc [ ("wire", `String "POST /resources") ]);
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "open");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("channels", `List [ `String "beckon:focus" ]);
+                          ( "timing",
+                            `Assoc
+                              [
+                                ("reconnectMs", `Int 50);
+                                ("lazyRemoveMs", `Int 50);
+                              ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/subscribe");
+                    ("status", `Int 200);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                          ("global", `List [ `String "beckon:focus" ]);
+                          ("scoped", `List []);
+                          ("pendingReplies", `List []);
+                        ] );
+                  ];
+                `Assoc [ ("state", `String "open") ];
+                `Assoc
+                  [
+                    ("driver", `String "upload-held");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("file", `String "resized");
+                          ("name", `String "Resized");
+                          ("format", `String "text/plain");
+                          ("storageUri", `String "file://uploads/resized.txt");
+                          ( "bytes",
+                            `String
+                              "aGVsZCwgdGhlbiByZXNpemVkIHVuZGVyIGl0cyB1cGxvYWQ="
+                          );
+                        ] );
+                    ("as", `String "sent");
+                  ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /resources");
+                    ("at", `String "arrival");
+                    ( "headers",
+                      `Assoc
+                        [
+                          ( "Idempotency-Key",
+                            `Assoc [ ("$fresh", `String "key") ] );
+                        ] );
+                  ];
+                `Assoc
+                  [
+                    ("driver", `String "resize-held");
+                    ( "with",
+                      `Assoc
+                        [
+                          ("file", `String "resized");
+                          ( "bytes",
+                            `String
+                              "aGVsZCwgdGhlbiByZXNpemVkIHVuZGVyIGl0cyB1cGxvYWQsIGFuZCBsb25nZXIgZm9yIGl0"
+                          );
+                        ] );
+                  ];
+                `Assoc [ ("backend", `String "cut") ];
+                `Assoc
+                  [
+                    ("wire", `String "POST /bus/subscribe");
+                    ("status", `Int 200);
+                    ( "body",
+                      `Assoc
+                        [
+                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                          ("global", `List [ `String "beckon:focus" ]);
+                          ("scoped", `List []);
+                          ("pendingReplies", `List []);
+                        ] );
+                  ];
+                `Assoc [ ("state", `String "open") ];
+                `Assoc
+                  [
+                    ("settles", `String "sent");
+                    ("fails", `Assoc [ ("code", `String "error") ]);
+                  ];
+                `Assoc [ ("error", `Assoc [ ("code", `String "error") ]) ];
+                `Assoc [ ("quiet", `Int 300) ];
+              ] );
+        ] );
     ( "conformance/sdk/wire/upload-keyed.json",
       `Assoc
         [

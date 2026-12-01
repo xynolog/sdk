@@ -113,6 +113,12 @@ private var registryEndpoint: KbEndpoint {
     #expect(browser.activeSession.value?.session.kb.id == id)
     try await withinTestDeadline {
       for await opened in browser.activeSession where opened?.session.kb.id == id { break }
+      for await bases in peer.knowledgeBases where bases.contains(where: { $0.id == id }) { break }
+    }
+    // Which knowledge base is active is each registry's own: the peer holds the entry, and
+    // activates it itself.
+    try await peer.setActiveKb(id)
+    try await withinTestDeadline {
       for await opened in peer.activeSession where opened?.session.kb.id == id { break }
     }
     #expect(try await browser.kbSessionStatus(id) == .authenticated)

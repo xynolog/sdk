@@ -301,6 +301,14 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
     ( Module_member ("registry", "completeSignIn"),
       [ (Typescript, Absent "TypeScript's is a method of `XynologBrowser`.") ]
     );
+    ( Module_member ("redirectSignIn", "IdentityUnverifiableError"),
+      [
+        ( Ocaml,
+          Absent
+            "OCaml's Registry.describe_connection returns why a knowledge \
+             base's identity cannot be verified, Error_codes.Kb_identity.t, in \
+             its result." );
+      ] );
     ( Module_member ("signInStore", "stateDir"),
       [
         ( Csharp,

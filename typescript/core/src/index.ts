@@ -114,6 +114,7 @@ export type {
   HttpEndpoint,
   LocalEndpoint,
   OpenResource,
+  System,
   AnnotationBody,
   BodyOperation,
   ConnectionIdentity,
