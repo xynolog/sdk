@@ -12,6 +12,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { map, firstValueFrom, filter, BehaviorSubject } from 'rxjs';
 import {
+  ContentFormat,
   EventBus,
   Refused,
   SAVE_DEBOUNCE_MS,
@@ -104,7 +105,7 @@ function fakeYieldCreated(
     timestamp: '2026-01-01T00:00:00Z',
     payload: {
       name: `Imported ${rId}`,
-      format: 'text/plain',
+      format: ContentFormat('text/plain'),
       contentChecksum: 'sha256-test',
     },
     metadata: TEST_METADATA,

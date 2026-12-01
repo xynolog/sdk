@@ -35,18 +35,80 @@ let parsed specs file =
   | Ok json -> Ok json
   | Error e -> Error [ e ]
 
-let value specs table =
+let key name = if T.identifier name then T.Ident name else T.Quoted name
+
+(* [json], a value of [ty]: one of a type that holds a value of another
+   ([Typing.holds_another]) made by that type's constructor, each of
+   [made], and one that holds none as JSON writes it. *)
+let rec typed (typing : Typing.t) made file (ty : Typing.ty) json : T.expr =
+  let held = function
+    | Typing.Named name -> Typing.holds_another typing name
+    | _ -> false
+  in
+  if not (Typing.holds typing held ty) then T.Json_rows json
+  else
+    match (ty, json) with
+    | Typing.Named name, _ when Typing.holds_another typing name ->
+        if not (List.mem name !made) then made := name :: !made;
+        T.Call (Name name, [ T.Json json ])
+    | Typing.Named name, _ ->
+        typed_form typing made file (typing.find name).form json
+    | Typing.Inline i, _ -> typed_form typing made file i.form json
+    | Typing.Nullable _, `Null -> T.Null
+    | Typing.Nullable ty, _ -> typed typing made file ty json
+    | Typing.List (Some item), `List items ->
+        T.array (List.map (typed typing made file item) items)
+    | _ ->
+        Definitions.refuse
+          "%s holds a type that holds a value of another where this writer \
+           does not write one"
+          file
+
+and typed_form typing made file (form : Typing.form) json =
+  let entries member_type fields =
+    T.rows
+      (List.map
+         (fun (name, json) ->
+           T.entry (key name) (typed typing made file (member_type name) json))
+         fields)
+  in
+  match (form, json) with
+  | Typing.Record { members; rest }, `Assoc fields ->
+      entries
+        (fun name ->
+          match
+            List.find_opt (fun (m : Typing.member) -> m.wire = name) members
+          with
+          | Some m -> m.ty
+          | None -> ( match rest with Of ty -> ty | _ -> Typing.Any))
+        fields
+  | Typing.Map { value; _ }, `Assoc fields -> entries (fun _ -> value) fields
+  | Typing.Alias ty, _ -> typed typing made file ty json
+  | _ ->
+      Definitions.refuse
+        "%s holds a type that holds a value of another where this writer does \
+         not write one"
+        file
+
+let value typing made specs table =
   Result.map
     (fun json ->
+      let schema = Definitions.stem (Places.schema_of table) in
       T.const (constant table) ~annotation:(table_type table)
         ~about:
           [
             Doc
               (Printf.sprintf "protocol/specs/src/%s, as `%s` types it." table
-                 (Definitions.stem (Places.schema_of table)));
+                 schema);
           ]
-        (Json_rows json))
+        (typed typing made table (Typing.Named schema) json))
     (parsed specs table)
+
+(* The import of each constructor of [made], if any. *)
+let import_made made =
+  match List.sort String.compare !made with
+  | [] -> []
+  | names -> [ T.import names "./held-kinds" ]
 
 let all results =
   let found, refused =
@@ -56,8 +118,9 @@ let all results =
 
 let import_tables = T.import ~type_only:true [ "tables" ] "./types"
 
-let service_file specs spec =
+let service_file typing specs spec =
   let service = Roots.service_tables spec in
+  let made = ref [] in
   Result.map
     (fun values ->
       {
@@ -67,7 +130,8 @@ let service_file specs spec =
             {
               banner = banner [ "the services' tables of protocol/specs/src" ];
               body =
-                (import_tables :: values)
+                (import_tables :: import_made made)
+                @ values
                 @ [
                     T.const "SERVICE_TABLES" ~as_const:true
                       ~about:
@@ -83,9 +147,10 @@ let service_file specs spec =
                   ];
             };
       })
-    (all (List.map (value specs) service))
+    (all (List.map (value typing made specs) service))
 
-let retry_file specs =
+let retry_file typing specs =
+  let made = ref [] in
   Result.map
     (fun v ->
       {
@@ -94,10 +159,10 @@ let retry_file specs =
           T.text
             {
               banner = banner [ "protocol/specs/src/" ^ retry_table ];
-              body = [ import_tables; v ];
+              body = (import_tables :: import_made made) @ [ v ];
             };
       })
-    (value specs retry_table)
+    (value typing made specs retry_table)
 
 (* [LibrarianPromptScore.json] is [LIBRARIAN_PROMPT_SCORE_SCHEMA]. *)
 let element_constant file =
@@ -192,10 +257,11 @@ let archivist_file (spec : Spec.t) =
 
 let files ~root (spec : Spec.t) =
   let specs = Filename.concat root "protocol/specs/src" in
+  let typing = Typing.of_spec spec ~tables:(Roots.carried_tables spec) in
   all
     [
-      service_file specs spec;
-      retry_file specs;
+      service_file typing specs spec;
+      retry_file typing specs;
       elements_file specs;
       archivist_file spec;
     ]

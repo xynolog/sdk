@@ -180,7 +180,7 @@ def test_every_state_unit_has_a_test_that_runs_the_axioms_against_it() -> None:
 def statics(source: str) -> list[str]:
     """The statements of `source`, at its top and in a top-level `if`, that keep state.
 
-    That is anything but a constant marked `Final`, a type alias, `__all__`, an import or a definition.
+    That is anything but a constant marked `Final`, a type alias, a `NewType` bound to its own name, `__all__`, an import or a definition.
     """
 
     def kept(body: list[ast.stmt]) -> list[str]:
@@ -192,6 +192,10 @@ def statics(source: str) -> list[str]:
                 case ast.Expr(value=ast.Constant()):
                     continue
                 case ast.AnnAssign(annotation=annotation) if ast.unparse(annotation).startswith(("Final", "TypeAlias")):
+                    continue
+                case ast.Assign(
+                    targets=[ast.Name(id=name)], value=ast.Call(func=ast.Name(id="NewType"), args=[ast.Constant(value=declared), _])
+                ) if name == declared:
                     continue
                 case ast.Assign(targets=[ast.Name(id="__all__")]):
                     continue
@@ -207,9 +211,10 @@ def statics(source: str) -> list[str]:
 def test_the_static_gate_reads_what_it_is_shown() -> None:
     source = (
         '"""A module."""\nimport sys\n__all__ = ["x"]\nLIMIT: Final = 3\ntype Name = str\n_seen: dict[str, int] = {}\n'
+        'Token = NewType("Token", str)\nStray = NewType("Other", str)\n'
         "if sys.platform == 'win32':\n    import ctypes\n    _handles = []\ncount = 0\n"
     )
-    assert statics(source) == ["_seen: dict[str, int] = {}", "_handles = []", "count = 0"]
+    assert statics(source) == ["_seen: dict[str, int] = {}", "Stray = NewType('Other', str)", "_handles = []", "count = 0"]
 
 
 def test_nothing_in_the_package_holds_state_outside_an_instance() -> None:

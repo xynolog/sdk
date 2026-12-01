@@ -51,7 +51,9 @@ from xynolog.testing import (
 from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, TransportTiming
 from xynolog.transport import ContentTransport, Frame, FrameSink, GatewayOperations, Transport, byte_source_of
 from xynolog.types import (
+    AccessToken,
     AnchoredTextAbsent,
+    Binary,
     ByteSource,
     CacheStatePending,
     CacheStateReady,
@@ -541,7 +543,7 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
             assert (missing.value.code, missing.value.status) == ("not-found", 404)
             assert str(missing.value) == f"InMemoryContent: no {what} stored for res-1"
 
-        page = ResourceRepresentation(data=b"# A page", content_type="text/markdown")
+        page = ResourceRepresentation(data=Binary(b"# A page"), content_type="text/markdown")
         content.seed(RESOURCE, page)
         graph = GetResourceResponse.model_validate({"resource": DESCRIBED, "annotations": []})
         content.seed_graph(RESOURCE, graph)
@@ -571,7 +573,9 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
             UploadProgressProgress(phase="progress", bytes_uploaded=10, total_bytes=10),
             UploadProgressFinished(phase="finished", resource_id=created.resource_id),
         ]
-        assert await content.get_binary(created.resource_id) == ResourceRepresentation(data=b"some notes", content_type="text/plain")
+        assert await content.get_binary(created.resource_id) == ResourceRepresentation(
+            data=Binary(b"some notes"), content_type="text/plain"
+        )
         assert (await content.put_binary(put)).resource_id == "test-content-3"
 
         # Every call, in order, answered or not.
@@ -608,7 +612,9 @@ def test_content_in_memory_keeps_a_held_file_s_bytes_and_reports_its_size(tmp_pa
             UploadProgressStarted(phase="started", total_bytes=10),
             UploadProgressProgress(phase="progress", bytes_uploaded=10, total_bytes=10),
         ]
-        assert await content.get_binary(created.resource_id) == ResourceRepresentation(data=b"some notes", content_type="text/plain")
+        assert await content.get_binary(created.resource_id) == ResourceRepresentation(
+            data=Binary(b"some notes"), content_type="text/plain"
+        )
 
     run(scenario())
 
@@ -774,7 +780,7 @@ def test_a_test_client_is_a_real_client_over_the_doubles_it_is_given_or_makes() 
 
         # Scripted, the client's own namespaces, cache and deadlines do the rest.
         made.transport.queue_reply(ASK, [{"resource": DESCRIBED, "lastSequence": 1}])
-        made.content.seed(RESOURCE, ResourceRepresentation(data=b"text", content_type="text/plain"))
+        made.content.seed(RESOURCE, ResourceRepresentation(data=Binary(b"text"), content_type="text/plain"))
         async with made.client as client, client.browse.resource(RESOURCE) as live:
             assert await soon(anext(live)) == CacheStatePending(status="pending")
             shown = await soon(anext(live))
@@ -836,7 +842,9 @@ def test_a_test_session_is_a_real_session_over_a_test_client_ready_at_once_and_h
         kb = KbTarget(id="kb-2", label="Another", endpoint=HttpEndpoint(kind="http", host="example.org", port=443, protocol="https"))
         access = token(3600, 1)
         kept = MemorySignIn(
-            StoredSession(access=access, refresh="a-refresh-token", client_id="xynolog-cli", token_endpoint="https://issuer.test/token")
+            StoredSession(
+                access=AccessToken(access), refresh="a-refresh-token", client_id="xynolog-cli", token_endpoint="https://issuer.test/token"
+            )
         )
         given = create_test_session(transport_timing=TransportTiming(), client=client, kb=kb, kept=kept)
         assert (given.client, given.transport, given.content, given.gateway, given.kept) == (

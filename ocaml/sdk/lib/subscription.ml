@@ -91,39 +91,27 @@ type t = {
 let names =
   List.map (fun (Bus_registry.Channel channel) -> Bus_registry.name channel)
 
-let string value = `Stringlit (Yojson.Safe.to_string (`String value))
-let strings values = `List (List.map string values)
 let scope_key scope = Identifiers.Resource_id.to_string scope
 
-let encode_subscription snapshot =
-  let scoped =
-    List.map
-      (fun (scope, last) ->
-        let fields =
-          [
-            ("scope", string (scope_key scope.resource));
-            ("channels", strings (names scope.channels));
-          ]
-        in
-        let fields =
-          match last with
-          | None -> fields
-          | Some id -> ("lastEventId", string id) :: fields
-        in
-        `Assoc fields)
-      snapshot.scoped
-  in
-  let raw =
-    `Assoc
-      [
-        ("clientId", string snapshot.client_id);
-        ("global", strings (names snapshot.global));
-        ("scoped", `List scoped);
-        ("pendingReplies", strings snapshot.pending_replies);
-      ]
-  in
+let encode_subscription (snapshot : snapshot) =
   Result.map Models.encode
-    (Models.decode Models.bus_subscribe_request (Yojson.Raw.to_string raw))
+    (Records.Bus_subscribe_request.to_model
+       {
+         client_id = snapshot.client_id;
+         global = Some (names snapshot.global);
+         scoped =
+           Some
+             (List.map
+                (fun (scope, last_event_id) ->
+                  {
+                    Records.Bus_subscribe_request_scoped_item.scope =
+                      scope_key scope.resource;
+                    channels = names scope.channels;
+                    last_event_id;
+                  })
+                snapshot.scoped);
+         pending_replies = Some snapshot.pending_replies;
+       })
 
 let scope_channels holds =
   List.concat_map (fun (_, scope) -> scope.channels) holds

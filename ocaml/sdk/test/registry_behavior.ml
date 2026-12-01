@@ -711,7 +711,7 @@ let sign_in () =
         description = description domain;
         session =
           {
-            access;
+            access = Records.Access_token.Access_token access;
             refresh = "refresh";
             client_id = "script";
             token_endpoint = "https://issuer.example/token";
@@ -731,7 +731,9 @@ let sign_in () =
   assert (id (sign 4010 "one.example" "new") = "kb-1");
   assert (id (sign 4011 "one.example" "different-address") = "kb-2");
   assert (id (sign 4010 "other.example" "different-identity") = "kb-3");
-  assert ((Option.get (R.stored_session storage "kb-1")).access = "new");
+  assert (
+    (Option.get (R.stored_session storage "kb-1")).access
+    = Records.Access_token.Access_token "new");
   Result.get_ok (R.sign_out browser "kb-3");
   assert (
     R.active_id browser = Some "kb-3" && R.stored_session storage "kb-3" = None);
@@ -790,7 +792,7 @@ let sign_in_belief () =
                   [ ("name", text "Answered"); ("domain", text "one.example") ]);
            session =
              {
-               access = "access";
+               access = Records.Access_token.Access_token "access";
                refresh = "refresh";
                client_id = "script";
                token_endpoint = "https://issuer.example/token";
@@ -932,7 +934,9 @@ let redirect () =
   assert ((Option.get outcome.expected).did = "did:web:expected.example");
   assert ((Records.Knowledge_base.of_model outcome.kb).id = "kb-redirect");
   let kept = Option.get ((R.kept_in storage "kb-redirect").held ()) in
-  assert (kept.access = "access" && kept.refresh = "refresh");
+  assert (
+    kept.access = Records.Access_token.Access_token "access"
+    && kept.refresh = "refresh");
   assert (kept.revocation_endpoint = Some "https://issuer.example/revoke");
   assert (complete callback = Error (R.Sign_in Error_codes.Sign_in.No_pending));
   assert (!discovery = 2 && !exchanges = 1 && !takes = 4);
@@ -977,7 +981,7 @@ let stored_session_census () =
   let storage = hashtable_storage () in
   R.store_session storage "kb-1"
     {
-      access = "access";
+      access = Records.Access_token.Access_token "access";
       refresh = "refresh";
       client_id = "script";
       token_endpoint = "https://issuer.example/token";
@@ -1121,7 +1125,7 @@ let session_unit startup () =
   in
   let stored : Records.Stored_session.t =
     {
-      access = "original";
+      access = Records.Access_token.Access_token "original";
       refresh = "initial-refresh";
       client_id = "browser";
       token_endpoint = "https://issuer.example/token";
@@ -2471,7 +2475,7 @@ let case_registry ~clock storage factory =
 let case_sign_in ~access storage id =
   R.store_session storage id
     {
-      access = access ^ "-" ^ id;
+      access = Records.Access_token.Access_token (access ^ "-" ^ id);
       refresh = "refresh";
       client_id = "script";
       token_endpoint = "https://issuer.example/token";

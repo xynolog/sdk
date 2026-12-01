@@ -100,6 +100,21 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** each schema that holds a text, a number, a list or a map is
+  a type of its own, as the Go, Rust, Kotlin, Swift, Haskell and C# SDKs
+  declare it, made by its one constructor in `@xynolog/core`, which bears
+  the type's name, as theirs does, and checks nothing: `AccessToken`,
+  `Binary`, `ContentFormat`, `CursorsPath`, `EnginesWithLimits`,
+  `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`, `LastEventIds`,
+  `PersistedEventId`, `ReplyEventId` and `RunInstance`, where
+  `ContentFormat`, `CursorsPath`, `EphemeralEventId`, `PersistedEventId` and
+  `ReplyEventId` were each its text. An access token is made by
+  `AccessToken(value)`, which `@xynolog/sdk` exports too, where it was made
+  by `accessToken(value)`. `kbDid(domain)` is the knowledge base's did, as
+  it was. `StoredSession`'s `access` is an
+  `AccessToken`, and `ResourceUpload`'s `file` a `Binary`, where each was a
+  `string`. The service tables and `RETRY_RULES` hold each status as an
+  `HttpStatus`.
 - `XynologBrowser` follows what another context writes to its storage, as
   protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`):
   it holds the knowledge bases storage holds; when the active one is removed

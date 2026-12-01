@@ -14,7 +14,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BehaviorSubject, type Observable } from 'rxjs';
 import {
-  accessToken,
+  AccessToken,
   annotationId,
   baseUrl,
   BRIDGED_CHANNELS,
@@ -26,7 +26,6 @@ import {
   ServiceToken,
   userId,
   watched,
-  type AccessToken,
   type BusOperationKey,
   type DiscoveredKB,
   type DiscoveryRead,
@@ -322,7 +321,7 @@ class Gateway {
     const transport = new HttpTransport({
       baseUrl: baseUrl(GATEWAY),
       token$: watched(
-        new BehaviorSubject<AccessToken | null>(accessToken('a-token')),
+        new BehaviorSubject<AccessToken | null>(AccessToken('a-token')),
       ),
       channels: BRIDGED_CHANNELS,
       fetch: this.fetch,
@@ -633,7 +632,7 @@ async function renewal(given: Given | undefined, held: Held): Promise<Subject> {
   let renewals = 0;
   const storage = new InMemorySessionStorage();
   setStoredSession(storage, KB.id, {
-    access: token(lifetime, 0),
+    access: AccessToken(token(lifetime, 0)),
     refresh: 'a-refresh-token',
     clientId: 'xynolog-cli',
     tokenEndpoint: `${ISSUER}/token`,

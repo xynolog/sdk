@@ -34,7 +34,7 @@ from xynolog.session import MemorySignIn, SignInKept
 from xynolog.sign_in import SignIn
 from xynolog.sign_in_store import FILE_NAME, SignInStore
 from xynolog.timing import TransportTiming
-from xynolog.types import StoredSession
+from xynolog.types import AccessToken, StoredSession
 
 SCHEMA = read(SPEC / "sign-in-store/SignIn.json")
 RENEWALS = objects(read(SPEC / "sign-in-store/cases.json")["renewals"], "renewals")
@@ -47,7 +47,11 @@ def signed_in(n: int, *, email: str = "alice@example.org") -> str:
 
 def held(access: str, refresh: str = "refresh-1", *, revocation: str | None = f"{ISSUER}/revoke") -> StoredSession:
     return StoredSession(
-        access=access, refresh=refresh, client_id="xynolog-cli", token_endpoint=f"{ISSUER}/token", revocation_endpoint=revocation
+        access=AccessToken(access),
+        refresh=refresh,
+        client_id="xynolog-cli",
+        token_endpoint=f"{ISSUER}/token",
+        revocation_endpoint=revocation,
     )
 
 
@@ -179,7 +183,11 @@ def test_what_is_no_sign_in_is_not_kept(tmp_path: Path) -> None:
 
     # What another client was issued would be renewed here as the wrong client.
     with pytest.raises(ValueError, match="xynolog-browser"):
-        run(kept.keep(StoredSession(access=signed_in(1), refresh="r", client_id="xynolog-browser", token_endpoint=f"{ISSUER}/token")))
+        run(
+            kept.keep(
+                StoredSession(access=AccessToken(signed_in(1)), refresh="r", client_id="xynolog-browser", token_endpoint=f"{ISSUER}/token")
+            )
+        )
     # A gateway admits no token from an issuer it does not trust.
     with pytest.raises(SignInError, match="names no issuer") as lacking:
         run(kept.keep(held(jwt({"email": "alice@example.org"}))))
@@ -389,7 +397,9 @@ def test_every_renewal_is_the_tables(store: str, row: JsonObject, tmp_path: Path
                 access, refresh = tokens_of(stated, what)
                 assert refresh is not None, what
                 token_endpoint = f"{gateway.origin}{TOKEN}"
-                return StoredSession(access=named(access), refresh=refresh, client_id="xynolog-cli", token_endpoint=token_endpoint)
+                return StoredSession(
+                    access=AccessToken(named(access)), refresh=refresh, client_id="xynolog-cli", token_endpoint=token_endpoint
+                )
 
             await another.keep(sign_in(row["kept"], "kept"))
             meanwhile = row["meanwhile"]

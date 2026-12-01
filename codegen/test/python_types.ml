@@ -37,7 +37,7 @@ let cases =
               );
             ]
         in
-        has code "type Where = dict[K, int]");
+        has code {|Where = NewType("Where", dict[K, int])|});
     case "an object is a frozen model, its optional members None unless given"
       (fun () ->
         let code =
@@ -95,7 +95,7 @@ let cases =
         has
           (one
              {|{"type": "object", "additionalProperties": {"type": "integer"}}|})
-          "type S = dict[str, int]");
+          {|S = NewType("S", dict[str, int])|});
     case "a nullable member admits None, and is not optional for it" (fun () ->
         has
           (one
@@ -178,7 +178,10 @@ let cases =
             ]
         in
         has code "    a: A | None\n";
-        has code {|type A = Annotated[str, Field(description="What an A is.")]|};
+        has code {|A = NewType("A", str)
+"""
+What an A is.
+"""|};
         Alcotest.(check int)
           "A's description, once" 1
           (count code "What an A is."));

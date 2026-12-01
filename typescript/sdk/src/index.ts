@@ -112,8 +112,7 @@ export type { DelegationFailure } from './namespaces/delegation';
 // the same package as `XynologClient` is the ergonomic default.
 export type {
   Logger,
-  // Branded ID + URL + token types
-  AccessToken,
+  // Branded ID + URL types
   AnnotationId,
   BaseUrl,
   JobId,
@@ -155,8 +154,9 @@ export type {
 } from '@xynolog/core';
 export {
   // The kinds of id are made by their constructors, which hold text to the
-  // kind's rule; the others are casts.
-  accessToken,
+  // kind's rule; the others are casts. A type that holds a value of another
+  // is its constructor's type too.
+  AccessToken,
   annotationId,
   baseUrl,
   entityType,

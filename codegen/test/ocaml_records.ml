@@ -22,6 +22,23 @@ let source ~held =
      ])
     .text
 
+(* What the records writer declares for a type that holds a value of
+   [base]. *)
+let held base =
+  (O.implementation ~path:"x.ml" ~banner:"(* A banner. *)"
+     [
+       O.type_item
+         (R.declaration
+            {
+              module_ = "Access_token";
+              parameters = [];
+              form = Held { constructor = "Access_token"; base };
+              needs = [];
+              wired = true;
+            });
+     ])
+    .text
+
 let contains text part =
   let rec at i =
     i + String.length part <= String.length text
@@ -54,4 +71,16 @@ let records =
         has text "length : int option;");
   ]
 
-let () = Alcotest.run "ocaml_records" [ ("a source of bytes", records) ]
+let held_types =
+  [
+    case "a type that holds a value of another is its one constructor's"
+      (fun () ->
+        has (held R.Text_base) "type t = Access_token of string";
+        has
+          (held (R.Map_base R.Int_base))
+          "type t = Access_token of (string * int) list");
+  ]
+
+let () =
+  Alcotest.run "ocaml_records"
+    [ ("a source of bytes", records); ("a held type", held_types) ]

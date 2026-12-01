@@ -4,14 +4,7 @@ type t = {
   timing : Client_timing.transport;
 }
 
-type entry = {
-  token : string;
-  refresh_token : string option;
-  issuer : string;
-  token_endpoint : string;
-  expires_at : float option;
-  fields : (string * Yojson.Safe.t) list;
-}
+type entry = Sign_in.t
 
 exception Invalid_store
 
@@ -39,18 +32,15 @@ let state_directory ~system ~home ~xdg_state_home ~local_app_data =
 
 let make ~clock ~timing ~directory = { directory; clock; timing }
 let file t name = Filename.concat t.directory name
-let access_token entry = entry.token
-let issuer entry = entry.issuer
+let access_token entry = entry.Sign_in.token
+let issuer entry = entry.Sign_in.issuer
+let nonempty = function Some value when value <> "" -> Some value | _ -> None
 
 let field key fields =
-  match List.assoc_opt key fields with
-  | Some (`String value) when value <> "" -> Some value
-  | _ -> None
-
-let text key fields =
-  match List.assoc_opt key fields with
-  | Some (`String value) -> Some value
-  | _ -> None
+  nonempty
+    (match List.assoc_opt key fields with
+    | Some (`String value) -> Some value
+    | _ -> None)
 
 let parse_time value =
   match Ptime.of_rfc3339 value with
@@ -61,25 +51,21 @@ let format_time value = Ptime.to_rfc3339 (Option.get (Ptime.of_float_s value))
 let ( let* ) = Option.bind
 
 (* A member of the document as a sign-in: none for one with a fault as the
-   table holds a sign-in to (an empty token, a member it lacks). *)
+   table holds a sign-in to (an empty token, a member it lacks), or obtained
+   at no time. *)
 let decode json =
-  match (Models.decode Models.sign_in (Yojson.Safe.to_string json), json) with
-  | Ok _, `Assoc fields ->
-      let* token = text "token" fields in
-      let* issuer = text "issuer" fields in
-      let* token_endpoint = text "tokenEndpoint" fields in
-      let* _ = Option.bind (text "obtainedAt" fields) parse_time in
-      let expires_at = Option.bind (field "expiresAt" fields) parse_time in
-      Some
-        {
-          token;
-          refresh_token = field "refreshToken" fields;
-          issuer;
-          token_endpoint;
-          expires_at;
-          fields;
-        }
-  | _ -> None
+  match Models.decode Models.sign_in (Yojson.Safe.to_string json) with
+  | Error _ -> None
+  | Ok _ -> (
+      match Sign_in.of_json json with
+      | Ok entry when Option.is_some (parse_time entry.obtained_at) ->
+          Some entry
+      | Ok _ | Error _ -> None)
+
+let refresh_token entry = nonempty entry.Sign_in.refresh_token
+
+let expires_at entry =
+  Option.bind (nonempty entry.Sign_in.expires_at) parse_time
 
 let document t =
   try
@@ -177,30 +163,30 @@ let write t entries =
       Unix.rename path (file t Sign_in_store_names.document);
       renamed := true)
 
-let replace entries key fields =
-  (key, `Assoc fields) :: List.remove_assoc key entries
+let replace entries key entry =
+  (key, Sign_in.to_json entry) :: List.remove_assoc key entries
 
-let token_fields t (tokens : Oauth.script Oauth.tokens) previous_refresh =
+(* The sign-in [tokens] are, obtained now: its refresh token theirs, else
+   [refresh], and the rest as given. *)
+let signed_in t (tokens : Oauth.script Oauth.tokens) ~refresh ~email ~issuer
+    ~token_endpoint ~revocation_endpoint : Sign_in.t =
   let now = Clock.wall_now t.clock in
-  let optional key value =
-    Option.to_list (Option.map (fun value -> (key, `String value)) value)
-  in
-  let refresh =
-    match tokens.refresh_token with
-    | Some _ as current -> current
-    | None -> previous_refresh
-  in
-  let expiry =
-    Option.map
-      (fun seconds -> format_time (now +. float seconds))
-      tokens.expires_in
-  in
-  [
-    ("token", `String tokens.access_token);
-    ("obtainedAt", `String (format_time now));
-  ]
-  @ optional "refreshToken" refresh
-  @ optional "expiresAt" expiry
+  {
+    token = tokens.access_token;
+    refresh_token =
+      (match tokens.refresh_token with
+      | Some _ as current -> current
+      | None -> refresh);
+    email;
+    obtained_at = format_time now;
+    expires_at =
+      Option.map
+        (fun seconds -> format_time (now +. float seconds))
+        tokens.expires_in;
+    issuer;
+    token_endpoint;
+    revocation_endpoint;
+  }
 
 let jwt_claims token =
   match String.split_on_char '.' token with
@@ -223,19 +209,12 @@ let save_device t ~key ~(issuer : Records.Pending_authorization_issuer.t) tokens
   if field "iss" claims <> Some issuer.issuer then
     Error { Oauth.code = Error_codes.Sign_in.Exchange; status = None }
   else
-    let optional key value =
-      Option.to_list (Option.map (fun value -> (key, `String value)) value)
+    let entry =
+      signed_in t tokens ~refresh:None ~email:(field "email" claims)
+        ~issuer:issuer.issuer ~token_endpoint:issuer.token
+        ~revocation_endpoint:issuer.revocation
     in
-    let fields =
-      token_fields t tokens None
-      @ [
-          ("issuer", `String issuer.issuer);
-          ("tokenEndpoint", `String issuer.token);
-        ]
-      @ optional "email" (field "email" claims)
-      @ optional "revocationEndpoint" issuer.revocation
-    in
-    with_lock t (fun entries -> write t (replace entries key fields));
+    with_lock t (fun entries -> write t (replace entries key entry));
     Ok ()
 
 let remove t ~key =
@@ -243,9 +222,9 @@ let remove t ~key =
       if List.mem_assoc key entries then write t (List.remove_assoc key entries))
 
 let expiry entry =
-  match entry.expires_at with
+  match expires_at entry with
   | Some _ as expiry -> expiry
-  | None -> Session.token_expiry entry.token
+  | None -> Session.token_expiry entry.Sign_in.token
 
 let fresh t entry =
   Option.fold ~none:true
@@ -257,26 +236,26 @@ let renew t ~key ~http ~holding =
   | None -> Session.Refused
   | Some prior
     when Kept_renewal.renewed_elsewhere ~now:(Clock.wall_now t.clock) ~holding
-           ~expiry:(expiry prior) prior.token ->
+           ~expiry:(expiry prior) prior.Sign_in.token ->
       Session.Renewed prior.token
   | Some prior -> (
-      match prior.refresh_token with
+      match refresh_token prior with
       | None -> Session.Refused
-      | Some refresh_token ->
+      | Some refresh ->
           (* An issuer that rotates refresh tokens spends the old one when it
              answers: the exchange and the write of what it brought run to
              their end, whoever stops waiting. *)
           Eio.Cancel.protect (fun () ->
               let result =
                 Oauth.refresh_script ~clock:t.clock ~timing:t.timing http
-                  ~token_endpoint:prior.token_endpoint ~refresh_token
+                  ~token_endpoint:prior.token_endpoint ~refresh_token:refresh
               in
               with_lock t (fun entries ->
                   match lookup entries key with
                   | None -> Session.Refused
                   | Some current
-                    when current.token <> prior.token
-                         || current.refresh_token <> prior.refresh_token ->
+                    when current.Sign_in.token <> prior.token
+                         || refresh_token current <> refresh_token prior ->
                       Session.Renewed current.token
                   | Some current -> (
                       match result with
@@ -284,30 +263,21 @@ let renew t ~key ~http ~holding =
                           Session.Refused
                       | Error _ -> Session.Unavailable
                       | Ok tokens ->
-                          let refreshed =
-                            token_fields t tokens current.refresh_token
-                          in
-                          let fields =
-                            List.filter
-                              (fun (name, _) ->
-                                not
-                                  (List.mem name
-                                     [
-                                       "token";
-                                       "obtainedAt";
-                                       "expiresAt";
-                                       "refreshToken";
-                                     ]))
-                              current.fields
-                          in
-                          write t (replace entries key (refreshed @ fields));
+                          write t
+                            (replace entries key
+                               (signed_in t tokens
+                                  ~refresh:(refresh_token current)
+                                  ~email:current.email ~issuer:current.issuer
+                                  ~token_endpoint:current.token_endpoint
+                                  ~revocation_endpoint:
+                                    current.revocation_endpoint));
                           Session.Renewed tokens.access_token))))
 
 let session t ~sw ~key ~http =
   let found = find t ~key in
   let session =
     Session.start ~sw ~clock:t.clock ~timing:t.timing
-      ~initial_token:(Option.map (fun entry -> entry.token) found)
+      ~initial_token:(Option.map access_token found)
       ~renew:(renew t ~key ~http) ()
   in
   if Option.exists (fun entry -> not (fresh t entry)) found then
@@ -324,7 +294,9 @@ let sign_out t ~key ~http =
   in
   match held with
   | Some entry -> (
-      match (field "revocationEndpoint" entry.fields, entry.refresh_token) with
+      match
+        (nonempty entry.Sign_in.revocation_endpoint, refresh_token entry)
+      with
       | Some revocation_endpoint, Some refresh_token ->
           Result.map
             (fun () -> true)

@@ -6,15 +6,18 @@ let resource_representation client id =
         (fun ~content_type body ->
           {
             Records.Resource_representation.data =
-              Eio.Buf_read.parse_exn ~max_size:max_int Eio.Buf_read.take_all
-                body;
+              Records.Binary.Binary
+                (Eio.Buf_read.parse_exn ~max_size:max_int Eio.Buf_read.take_all
+                   body);
             content_type;
           }))
 
 let resource_content client id =
   Result.map
-    (fun { Records.Resource_representation.content_type; data } ->
-      (content_type, data))
+    (fun {
+           Records.Resource_representation.content_type;
+           data = Records.Binary.Binary data;
+         } -> (content_type, data))
     (resource_representation client id)
 
 let resource_representation_stream client id read =

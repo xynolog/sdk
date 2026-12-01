@@ -47,14 +47,13 @@
 
 import { BehaviorSubject } from 'rxjs';
 import {
-  accessToken as makeAccessToken,
+  AccessToken,
   RETRY_RULES,
   ServiceToken,
   SignInError,
   watched,
 } from '@xynolog/core';
 import type {
-  AccessToken,
   ServiceAccountCredential,
   TransportTiming,
   UserId,
@@ -127,7 +126,7 @@ export async function startAgentSession(
     timing,
     ...(fetch ? { fetch } : {}),
   });
-  const token$ = new BehaviorSubject<AccessToken>(makeAccessToken(first.token));
+  const token$ = new BehaviorSubject<AccessToken>(AccessToken(first.token));
   logger.info('Authenticated', {
     did: first.did,
     expiresAt: parseJwtExpiry(first.token)?.toISOString() ?? null,
@@ -187,7 +186,7 @@ export async function startAgentSession(
       const next = await service.token({ renewed: true });
       // The stop ended this renewal: the token it brings is not taken.
       if (stopped) return null;
-      token$.next(makeAccessToken(next));
+      token$.next(AccessToken(next));
       rearm(next);
       return next;
     } finally {
