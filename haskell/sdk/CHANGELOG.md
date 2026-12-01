@@ -471,6 +471,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Removed
 
+- **Breaking:** `Xynolog.Types` no longer exports `EmitOnBusHeader0` or
+  `UploadResourceHeader0`, which nothing constructed: a route holds a
+  required header to its schema by name. The Archivist's
+  `ArchivistStoreResourceHeader0` and `ArchivistStoreResourceHeader2` are
+  gone with them.
 - `Xynolog.Timing.Settings` no longer exports `Settings` or `protocolSettings`.
   A fixed timing is read from `Xynolog.Timing`, and cannot be set.
 - `CacheOptions` has no `cacheSaveDebounceMs`: a cache waits the protocol's

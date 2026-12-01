@@ -247,8 +247,6 @@ library internal
     Xynolog.Internal.Generated.Models.ArchivistHealth
     Xynolog.Internal.Generated.Models.ArchivistLayout
     Xynolog.Internal.Generated.Models.ArchivistMessages
-    Xynolog.Internal.Generated.Models.ArchivistStoreResourceHeader0
-    Xynolog.Internal.Generated.Models.ArchivistStoreResourceHeader2
     Xynolog.Internal.Generated.Models.ArchivistStream
     Xynolog.Internal.Generated.Models.ArchivistStreamsResponse
     Xynolog.Internal.Generated.Models.AssessingJobParams
@@ -373,7 +371,6 @@ library internal
     Xynolog.Internal.Generated.Models.DurabilityEvidence
     Xynolog.Internal.Generated.Models.EmbeddingConfig
     Xynolog.Internal.Generated.Models.EmbeddingRequests
-    Xynolog.Internal.Generated.Models.EmitOnBusHeader0
     Xynolog.Internal.Generated.Models.EmptyBusPayload
     Xynolog.Internal.Generated.Models.Engine
     Xynolog.Internal.Generated.Models.EngineEntry
@@ -743,7 +740,6 @@ library internal
     Xynolog.Internal.Generated.Models.UnscopedChannelName
     Xynolog.Internal.Generated.Models.UpdateAnnotationBodyRequest
     Xynolog.Internal.Generated.Models.UploadProgress
-    Xynolog.Internal.Generated.Models.UploadResourceHeader0
     Xynolog.Internal.Generated.Models.UserAction
     Xynolog.Internal.Generated.Models.UserId
     Xynolog.Internal.Generated.Models.UserResponse

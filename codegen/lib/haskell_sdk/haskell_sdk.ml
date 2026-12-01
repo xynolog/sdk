@@ -126,6 +126,7 @@ let files ~root (spec : Spec.t) =
     within "openapi.json"
       (Definitions.derive spec ~client_types
          ~http:(http.schemas @ archivist.schemas)
+         ~headers:(http.headers @ archivist.headers)
          ~envelopes:bus.envelopes)
   in
   let identifiers =
@@ -144,17 +145,9 @@ let files ~root (spec : Spec.t) =
              ~held:(List.map fst derivation.shapes)
              definitions))
   in
-  (* A required header's value is held by its route, to its schema
-     (Http.hs's [exchange]), not by the Required table. *)
-  let headers =
-    List.concat_map
-      (fun (r : Http.route) -> List.map snd r.headers)
-      (http.routes @ archivist.routes)
-  in
   let* () =
     match
-      Required.unheld ~file:"haskell/sdk/generated"
-        (List.filter (fun name -> not (List.mem name headers)) models.holders)
+      Required.unheld ~file:"haskell/sdk/generated" models.holders
         derivation.shapes
     with
     | [] -> Ok ()
@@ -263,7 +256,9 @@ let files ~root (spec : Spec.t) =
                           table holds no schema of")))
            | Error message ->
                Error (refused "openapi.json" (name ^ ": " ^ message)))
-         models.definitions)
+         (List.sort
+            (fun (a, _) (b, _) -> String.compare a b)
+            (models.definitions @ http.headers @ archivist.headers)))
   in
   let* codes =
     Error_codes.Table.derive ~rpc_codes:spec.tables.control_rpc_codes
