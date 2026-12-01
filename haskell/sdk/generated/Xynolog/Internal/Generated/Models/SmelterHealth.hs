@@ -38,7 +38,7 @@ data SmelterHealthIndex = SmelterHealthIndex
   }
   deriving (Eq, Show)
 
-instance FromJSON SmelterHealthIndex where parseJSON = checked "SmelterHealthIndex" $ withObject "SmelterHealthIndex" (\fields -> SmelterHealthIndex <$> (fields .: "stamp") <*> (fields .: "madeAnew"))
+instance FromJSON SmelterHealthIndex where parseJSON = withObject "SmelterHealthIndex" (\fields -> SmelterHealthIndex <$> (fields .: "stamp") <*> (fields .: "madeAnew"))
 
 instance ToJSON SmelterHealthIndex where toJSON value = Object (KM.fromList (concat [[("stamp", toJSON (smelterHealthIndexStamp value))], [("madeAnew", toJSON (smelterHealthIndexMadeAnew value))]]))
 
@@ -48,7 +48,7 @@ data SmelterHealthIndexStamp = SmelterHealthIndexStamp
   }
   deriving (Eq, Show)
 
-instance FromJSON SmelterHealthIndexStamp where parseJSON = checked "SmelterHealthIndexStamp" $ withObject "SmelterHealthIndexStamp" (\fields -> SmelterHealthIndexStamp <$> (fields .: "embedding") <*> (fields .: "chunking"))
+instance FromJSON SmelterHealthIndexStamp where parseJSON = withObject "SmelterHealthIndexStamp" (\fields -> SmelterHealthIndexStamp <$> (fields .: "embedding") <*> (fields .: "chunking"))
 
 instance ToJSON SmelterHealthIndexStamp where toJSON value = Object (KM.fromList (concat [[("embedding", toJSON (smelterHealthIndexStampEmbedding value))], [("chunking", toJSON (smelterHealthIndexStampChunking value))]]))
 
@@ -58,7 +58,7 @@ data SmelterHealthIndexStampEmbedding = SmelterHealthIndexStampEmbedding
   }
   deriving (Eq, Show)
 
-instance FromJSON SmelterHealthIndexStampEmbedding where parseJSON = checked "SmelterHealthIndexStampEmbedding" $ withObject "SmelterHealthIndexStampEmbedding" (\fields -> SmelterHealthIndexStampEmbedding <$> (fields .: "type") <*> (fields .: "model"))
+instance FromJSON SmelterHealthIndexStampEmbedding where parseJSON = withObject "SmelterHealthIndexStampEmbedding" (\fields -> SmelterHealthIndexStampEmbedding <$> (fields .: "type") <*> (fields .: "model"))
 
 instance ToJSON SmelterHealthIndexStampEmbedding where toJSON value = Object (KM.fromList (concat [[("type", toJSON (smelterHealthIndexStampEmbeddingType value))], [("model", toJSON (smelterHealthIndexStampEmbeddingModel value))]]))
 
@@ -69,13 +69,13 @@ data SmelterHealthReconcile = SmelterHealthReconcile
   }
   deriving (Eq, Show)
 
-instance FromJSON SmelterHealthReconcile where parseJSON = checked "SmelterHealthReconcile" $ withObject "SmelterHealthReconcile" (\fields -> SmelterHealthReconcile <$> (fields .: "phase") <*> optional fields "summary" <*> optional fields "error")
+instance FromJSON SmelterHealthReconcile where parseJSON = withObject "SmelterHealthReconcile" (\fields -> SmelterHealthReconcile <$> (fields .: "phase") <*> optional fields "summary" <*> optional fields "error")
 
 instance ToJSON SmelterHealthReconcile where toJSON value = Object (KM.fromList (concat [[("phase", toJSON (smelterHealthReconcilePhase value))], optionalPair "summary" (smelterHealthReconcileSummary value), optionalPair "error" (smelterHealthReconcileError value)]))
 
 data SmelterHealthReconcilePhase = SmelterHealthReconcilePhasePending | SmelterHealthReconcilePhaseRunning | SmelterHealthReconcilePhaseDone | SmelterHealthReconcilePhaseFailed deriving (Eq, Show)
 
-instance FromJSON SmelterHealthReconcilePhase where parseJSON = checked "SmelterHealthReconcilePhase" $ \value -> if value == String "pending" then pure SmelterHealthReconcilePhasePending else if value == String "running" then pure SmelterHealthReconcilePhaseRunning else if value == String "done" then pure SmelterHealthReconcilePhaseDone else if value == String "failed" then pure SmelterHealthReconcilePhaseFailed else fail "unknown enumeration member"
+instance FromJSON SmelterHealthReconcilePhase where parseJSON = \value -> if value == String "pending" then pure SmelterHealthReconcilePhasePending else if value == String "running" then pure SmelterHealthReconcilePhaseRunning else if value == String "done" then pure SmelterHealthReconcilePhaseDone else if value == String "failed" then pure SmelterHealthReconcilePhaseFailed else fail "unknown enumeration member"
 
 instance ToJSON SmelterHealthReconcilePhase where
   toJSON SmelterHealthReconcilePhasePending = String "pending"
@@ -91,7 +91,7 @@ smelterHealthReconcilePhaseText SmelterHealthReconcilePhaseFailed = "failed"
 
 data SmelterHealthStatus = SmelterHealthStatusOk deriving (Eq, Show)
 
-instance FromJSON SmelterHealthStatus where parseJSON = checked "SmelterHealthStatus" $ \value -> if value == String "ok" then pure SmelterHealthStatusOk else fail "unknown enumeration member"
+instance FromJSON SmelterHealthStatus where parseJSON = \value -> if value == String "ok" then pure SmelterHealthStatusOk else fail "unknown enumeration member"
 
 instance ToJSON SmelterHealthStatus where toJSON SmelterHealthStatusOk = String "ok"
 

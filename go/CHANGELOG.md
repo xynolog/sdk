@@ -94,6 +94,10 @@ the coming release's, and gathers its changes as they land.
     call take.
 - The surface test's census of the table's methods is gone: the generated
   interfaces hold the client to the table's methods when it compiles.
+- A kind of id's rule reads `\S` as the spec's ECMAScript does, every code
+  point but ECMA-262's white space, as the table reads it and the other SDKs
+  do: a `UserId` refuses U+000B, U+00A0, U+1680, U+2000 to U+200A, U+2028,
+  U+2029, U+202F, U+205F, U+3000 and U+FEFF, which RE2's ASCII `\s` took.
 - Every live test states its B19 window, a millisecond where it owes a
   refetch at once. None is raised to a millisecond behind its back, as a
   test that stated none was.

@@ -79,3 +79,29 @@ def test_one_kind_is_not_another_at_run_time() -> None:
 def test_an_id_reads_as_the_text_it_is() -> None:
     assert f"/resources/{ResourceId('res-1')}" == "/resources/res-1"
     assert TypeAdapter(ResourceId).dump_json(ResourceId("res-1")) == b'"res-1"'
+
+
+# The white space the spec's `\s` names is ECMA-262's, every code point of it; the code points beside it are none.
+_ECMA_WHITE_SPACE = [
+    *range(0x09, 0x0E),
+    0x20,
+    0xA0,
+    0x1680,
+    *range(0x2000, 0x200B),
+    0x2028,
+    0x2029,
+    0x202F,
+    0x205F,
+    0x3000,
+    0xFEFF,
+]
+
+
+@pytest.mark.parametrize("point", _ECMA_WHITE_SPACE)
+def test_a_user_id_holds_no_white_space_as_ecma_262_reads_it(point: int) -> None:
+    assert UserId.parse(f"did:web:a{chr(point)}b") is None
+
+
+@pytest.mark.parametrize("point", [0x1C, 0x1F, 0x85, 0x180E, 0x200B])
+def test_a_user_id_holds_what_ecma_262_reads_as_no_white_space(point: int) -> None:
+    assert UserId.parse(f"did:web:a{chr(point)}b") == f"did:web:a{chr(point)}b"

@@ -6,7 +6,6 @@ module Xynolog.Internal.Generated.Models.JobCancelResultBusEnvelope (JobCancelRe
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
-import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobCancelResult
 
 data JobCancelResultBusEnvelope = JobCancelResultBusEnvelope
@@ -14,6 +13,6 @@ data JobCancelResultBusEnvelope = JobCancelResultBusEnvelope
   }
   deriving (Eq, Show)
 
-instance FromJSON JobCancelResultBusEnvelope where parseJSON = checked "JobCancelResultBusEnvelope" $ withObject "JobCancelResultBusEnvelope" (\fields -> JobCancelResultBusEnvelope <$> (fields .: "response"))
+instance FromJSON JobCancelResultBusEnvelope where parseJSON = withObject "JobCancelResultBusEnvelope" (\fields -> JobCancelResultBusEnvelope <$> (fields .: "response"))
 
 instance ToJSON JobCancelResultBusEnvelope where toJSON value = Object (KM.fromList (concat [[("response", toJSON (jobCancelResultBusEnvelopeResponse value))]]))

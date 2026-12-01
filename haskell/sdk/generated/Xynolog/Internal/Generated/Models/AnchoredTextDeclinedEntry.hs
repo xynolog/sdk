@@ -26,6 +26,6 @@ instance Held AnchoredTextDeclinedEntry where heldAs _ = Component "AnchoredText
 
 data AnchoredTextDeclinedEntryV = AnchoredTextDeclinedEntryV3 deriving (Eq, Show)
 
-instance FromJSON AnchoredTextDeclinedEntryV where parseJSON = checked "AnchoredTextDeclinedEntryV" $ \value -> if value == Number (read "3.0") then pure AnchoredTextDeclinedEntryV3 else fail "unknown enumeration member"
+instance FromJSON AnchoredTextDeclinedEntryV where parseJSON = \value -> if value == Number (read "3.0") then pure AnchoredTextDeclinedEntryV3 else fail "unknown enumeration member"
 
 instance ToJSON AnchoredTextDeclinedEntryV where toJSON AnchoredTextDeclinedEntryV3 = Number (read "3.0")

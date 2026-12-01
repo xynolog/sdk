@@ -34,13 +34,13 @@ data KnowledgeGraphEdgesItem = KnowledgeGraphEdgesItem
   }
   deriving (Eq, Show)
 
-instance FromJSON KnowledgeGraphEdgesItem where parseJSON = checked "KnowledgeGraphEdgesItem" $ withObject "KnowledgeGraphEdgesItem" (\fields -> KnowledgeGraphEdgesItem <$> (fields .: "source") <*> (fields .: "target") <*> (fields .: "type") <*> optional fields "bidirectional" <*> optional fields "metadata")
+instance FromJSON KnowledgeGraphEdgesItem where parseJSON = withObject "KnowledgeGraphEdgesItem" (\fields -> KnowledgeGraphEdgesItem <$> (fields .: "source") <*> (fields .: "target") <*> (fields .: "type") <*> optional fields "bidirectional" <*> optional fields "metadata")
 
 instance ToJSON KnowledgeGraphEdgesItem where toJSON value = Object (KM.fromList (concat [[("source", toJSON (knowledgeGraphEdgesItemSource value))], [("target", toJSON (knowledgeGraphEdgesItemTarget value))], [("type", toJSON (knowledgeGraphEdgesItemType value))], optionalPair "bidirectional" (knowledgeGraphEdgesItemBidirectional value), optionalPair "metadata" (knowledgeGraphEdgesItemMetadata value)]))
 
 data KnowledgeGraphNodesItem = KnowledgeGraphNodesItemGraphResourceNode GraphResourceNode | KnowledgeGraphNodesItemGraphAnnotationNode GraphAnnotationNode deriving (Eq, Show)
 
-instance FromJSON KnowledgeGraphNodesItem where parseJSON = checked "KnowledgeGraphNodesItem" $ \value -> readMember "KnowledgeGraphNodesItem" [([Signature {signatureKind = ObjectKind, signatureRequired = ["id", "type", "label"], signatureAllowed = Nothing, signatureFixed = [("type", [String "resource"])], signaturePattern = Nothing, signatureValues = Nothing}], KnowledgeGraphNodesItemGraphResourceNode <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["id", "type", "label", "annotation"], signatureAllowed = Nothing, signatureFixed = [("type", [String "annotation"])], signaturePattern = Nothing, signatureValues = Nothing}], KnowledgeGraphNodesItemGraphAnnotationNode <$> parseJSON value)] value
+instance FromJSON KnowledgeGraphNodesItem where parseJSON = \value -> readMember "KnowledgeGraphNodesItem" [([Signature {signatureKind = ObjectKind, signatureRequired = ["id", "type", "label"], signatureAllowed = Nothing, signatureFixed = [("type", [String "resource"])], signatureShape = Nothing, signatureValues = Nothing}], KnowledgeGraphNodesItemGraphResourceNode <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["id", "type", "label", "annotation"], signatureAllowed = Nothing, signatureFixed = [("type", [String "annotation"])], signatureShape = Nothing, signatureValues = Nothing}], KnowledgeGraphNodesItemGraphAnnotationNode <$> parseJSON value)] value
 
 instance ToJSON KnowledgeGraphNodesItem where
   toJSON (KnowledgeGraphNodesItemGraphResourceNode value) = toJSON value

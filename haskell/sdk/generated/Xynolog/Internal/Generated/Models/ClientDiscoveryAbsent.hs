@@ -29,6 +29,6 @@ data ClientDiscoveryAbsentReasonsItem = ClientDiscoveryAbsentReasonsItem
   }
   deriving (Eq, Show)
 
-instance FromJSON ClientDiscoveryAbsentReasonsItem where parseJSON = checked "ClientDiscoveryAbsentReasonsItem" $ withObject "ClientDiscoveryAbsentReasonsItem" (\fields -> ClientDiscoveryAbsentReasonsItem <$> (fields .: "reason") <*> (fields .: "docs"))
+instance FromJSON ClientDiscoveryAbsentReasonsItem where parseJSON = withObject "ClientDiscoveryAbsentReasonsItem" (\fields -> ClientDiscoveryAbsentReasonsItem <$> (fields .: "reason") <*> (fields .: "docs"))
 
 instance ToJSON ClientDiscoveryAbsentReasonsItem where toJSON value = Object (KM.fromList (concat [[("reason", toJSON (clientDiscoveryAbsentReasonsItemReason value))], [("docs", toJSON (clientDiscoveryAbsentReasonsItemDocs value))]]))

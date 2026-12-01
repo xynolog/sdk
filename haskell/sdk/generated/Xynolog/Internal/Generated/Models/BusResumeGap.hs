@@ -26,7 +26,7 @@ instance Held BusResumeGap where heldAs _ = Component "BusResumeGap"
 
 data BusResumeGapReason = BusResumeGapReasonUnparseableLastEventId | BusResumeGapReasonScopeMismatch | BusResumeGapReasonRetentionExceeded | BusResumeGapReasonQueryError deriving (Eq, Show)
 
-instance FromJSON BusResumeGapReason where parseJSON = checked "BusResumeGapReason" $ \value -> if value == String "unparseable-last-event-id" then pure BusResumeGapReasonUnparseableLastEventId else if value == String "scope-mismatch" then pure BusResumeGapReasonScopeMismatch else if value == String "retention-exceeded" then pure BusResumeGapReasonRetentionExceeded else if value == String "query-error" then pure BusResumeGapReasonQueryError else fail "unknown enumeration member"
+instance FromJSON BusResumeGapReason where parseJSON = \value -> if value == String "unparseable-last-event-id" then pure BusResumeGapReasonUnparseableLastEventId else if value == String "scope-mismatch" then pure BusResumeGapReasonScopeMismatch else if value == String "retention-exceeded" then pure BusResumeGapReasonRetentionExceeded else if value == String "query-error" then pure BusResumeGapReasonQueryError else fail "unknown enumeration member"
 
 instance ToJSON BusResumeGapReason where
   toJSON BusResumeGapReasonUnparseableLastEventId = String "unparseable-last-event-id"

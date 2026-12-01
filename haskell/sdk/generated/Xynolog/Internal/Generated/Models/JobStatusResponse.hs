@@ -39,7 +39,7 @@ instance Held JobStatusResponse where heldAs _ = Component "JobStatusResponse"
 
 data JobStatusResponseStatus = JobStatusResponseStatusPending | JobStatusResponseStatusRunning | JobStatusResponseStatusComplete | JobStatusResponseStatusFailed | JobStatusResponseStatusCancelled deriving (Eq, Show)
 
-instance FromJSON JobStatusResponseStatus where parseJSON = checked "JobStatusResponseStatus" $ \value -> if value == String "pending" then pure JobStatusResponseStatusPending else if value == String "running" then pure JobStatusResponseStatusRunning else if value == String "complete" then pure JobStatusResponseStatusComplete else if value == String "failed" then pure JobStatusResponseStatusFailed else if value == String "cancelled" then pure JobStatusResponseStatusCancelled else fail "unknown enumeration member"
+instance FromJSON JobStatusResponseStatus where parseJSON = \value -> if value == String "pending" then pure JobStatusResponseStatusPending else if value == String "running" then pure JobStatusResponseStatusRunning else if value == String "complete" then pure JobStatusResponseStatusComplete else if value == String "failed" then pure JobStatusResponseStatusFailed else if value == String "cancelled" then pure JobStatusResponseStatusCancelled else fail "unknown enumeration member"
 
 instance ToJSON JobStatusResponseStatus where
   toJSON JobStatusResponseStatusPending = String "pending"

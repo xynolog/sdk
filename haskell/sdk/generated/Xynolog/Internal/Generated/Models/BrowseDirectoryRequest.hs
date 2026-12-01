@@ -24,7 +24,7 @@ instance Held BrowseDirectoryRequest where heldAs _ = Component "BrowseDirectory
 
 data BrowseDirectoryRequestSort = BrowseDirectoryRequestSortName | BrowseDirectoryRequestSortMtime | BrowseDirectoryRequestSortAnnotationCount deriving (Eq, Show)
 
-instance FromJSON BrowseDirectoryRequestSort where parseJSON = checked "BrowseDirectoryRequestSort" $ \value -> if value == String "name" then pure BrowseDirectoryRequestSortName else if value == String "mtime" then pure BrowseDirectoryRequestSortMtime else if value == String "annotationCount" then pure BrowseDirectoryRequestSortAnnotationCount else fail "unknown enumeration member"
+instance FromJSON BrowseDirectoryRequestSort where parseJSON = \value -> if value == String "name" then pure BrowseDirectoryRequestSortName else if value == String "mtime" then pure BrowseDirectoryRequestSortMtime else if value == String "annotationCount" then pure BrowseDirectoryRequestSortAnnotationCount else fail "unknown enumeration member"
 
 instance ToJSON BrowseDirectoryRequestSort where
   toJSON BrowseDirectoryRequestSortName = String "name"

@@ -88,6 +88,24 @@ the coming release's, and gathers its changes as they land.
     `delegate(params:stallDeadlineMs:)`.
   - `mark.delegate` and `browse.resourceViewed` throw, as every delegation
     and every signal does.
+- A request to the issuer, or to the gateway for its resource metadata or
+  whom a token names, that gets no answer says why: `The issuer did not answer
+  within 30000ms`, `OIDC discovery did not answer: …`, as the other SDKs say
+  it, where it said only that it did not answer.
+- A kind of id's rule reads `\S` from the table's white space, ECMA-262's,
+  generated where the generator held its own list of it.
+- A request the SDK's own deadline ends says the deadline, as the other SDKs
+  do: `GET /api/users/me got no answer within 30000ms`, where it said
+  `got no answer: RequestDeadline()`. An answer's body not read by then says
+  `got no answer within …ms` (it said `answered invalid …: RequestDeadline()`),
+  a resource's bytes `could not finish within …ms`, an emit
+  `/bus/emit got no answer within …ms`, and an HTTP discovery read
+  `the document was not served within …ms`.
+- The corpus walk reads each payload as the bus reads what it receives:
+  through the table, a stamp the schema does not name left out. The failure
+  whose code no client knows (`failure-codes.json`, `not-invented-yet`) is
+  read without its code, as every SDK's typed reader reads it and OCaml's
+  walk holds, where the walk listed it as a payload the type refuses.
 - **Breaking:** `Transport` carries a request's and an emit's trace. A custom
   transport implements `emit(channel:payload:scope:correlationId:trace:)`
   and `request(operation:payload:trace:enqueued:)`:

@@ -1458,23 +1458,10 @@ and identifier n pattern =
           (S.Tuple
              [
                any
-                 [
-                   is 9;
-                   is 10;
-                   is 11;
-                   is 12;
-                   is 13;
-                   is 32;
-                   is 160;
-                   is 5760;
-                   within 8192 8202;
-                   is 8232;
-                   is 8233;
-                   is 8239;
-                   is 8287;
-                   is 12288;
-                   is 65279;
-                 ];
+                 (List.map
+                    (fun (low, high) ->
+                      if low = high then is low else within low high)
+                    Ecma_classes.white_space);
              ]),
         String.sub rest 2 (String.length rest - 2) )
     else

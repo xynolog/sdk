@@ -6,10 +6,9 @@ module Xynolog.Internal.Generated.Models.ArchivistStoreResourceHeader0 (Archivis
 
 import Data.Aeson (FromJSON (..), ToJSON (..))
 import Data.Text (Text)
-import Xynolog.Internal.Codec
 
 newtype ArchivistStoreResourceHeader0 = ArchivistStoreResourceHeader0 {archivistStoreResourceHeader0Value :: Text} deriving (Eq, Show)
 
-instance FromJSON ArchivistStoreResourceHeader0 where parseJSON = checked "ArchivistStoreResourceHeader0" $ \value -> ArchivistStoreResourceHeader0 <$> parseJSON value
+instance FromJSON ArchivistStoreResourceHeader0 where parseJSON = \value -> ArchivistStoreResourceHeader0 <$> parseJSON value
 
 instance ToJSON ArchivistStoreResourceHeader0 where toJSON (ArchivistStoreResourceHeader0 value) = toJSON value
