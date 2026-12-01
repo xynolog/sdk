@@ -16295,6 +16295,26 @@ extension LibrarianPromptScore: Held {
   public static var heldShape: Shape { Shape(ref: "LibrarianPromptScore") }
 }
 
+public struct LibrarianPromptSuggestion: Codable, Sendable, Hashable {
+  public var suggestion: String
+  public init(suggestion: String) {
+    self.suggestion = suggestion
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["suggestion"], in: "LibrarianPromptSuggestion")
+    self.suggestion = try c.value("suggestion")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.suggestion, as: "suggestion")
+  }
+}
+
+extension LibrarianPromptSuggestion: Held {
+  public static var heldShape: Shape { Shape(ref: "LibrarianPromptSuggestion") }
+}
+
 public struct LimitRefusal: Codable, Sendable, Hashable {
   public var error: String
   public var code: LimitRefusalCode
@@ -33520,6 +33540,9 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["candidate", "score"],
     members: ["candidate": Shape(kinds: [.number]), "score": Shape(kinds: [.number])],
     closed: ["candidate", "score"])
+  shapes["LibrarianPromptSuggestion"] = Shape(
+    kinds: [.object], required: ["suggestion"], members: ["suggestion": Shape(kinds: [.string])],
+    closed: ["suggestion"])
   shapes["LimitRefusal"] = Shape(
     kinds: [.object],
     allOf: [

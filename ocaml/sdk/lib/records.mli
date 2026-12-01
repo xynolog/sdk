@@ -3369,6 +3369,16 @@ module Librarian_prompt_score : sig
     t -> ([ `LibrarianPromptScore ] Models.t, Models.decode_error) result
 end
 
+module Librarian_prompt_suggestion : sig
+  type t = { suggestion : string }
+
+  val of_model : [ `LibrarianPromptSuggestion ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `LibrarianPromptSuggestion ] Models.t, Models.decode_error) result
+end
+
 module Client_secret_form : sig
   module Grant_type : sig
     type t = Grant_type

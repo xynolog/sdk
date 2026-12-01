@@ -3794,6 +3794,9 @@ export interface components {
       candidate: number;
       score: number;
     };
+    LibrarianPromptSuggestion: {
+      suggestion: string;
+    };
     /** An ErrorResponse that names, in `code`, the limit the request met. */
     LimitRefusal: components['schemas']['ErrorResponse'] & LimitRefusalValue;
     /**

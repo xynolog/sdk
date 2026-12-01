@@ -9606,7 +9606,15 @@ let table : t =
                for, and refuses any other id in the same way \
                (session/registry-cases.json's `forgets`): a sign-in whose \
                entry is gone is forgotten all the same, so no credential stays \
-               stored for want of an entry. The registry is the one reader of \
+               stored for want of an entry. What another context writes to its \
+               storage it hears and follows, save the active knowledge base, \
+               which is its own: it holds the knowledge bases storage holds, \
+               ends the active session whose sign-in another context forgot, \
+               opens one over a sign-in another context stored for the active \
+               knowledge base, and shows what is open and was last viewed as \
+               another context leaves it (session/registry-cases.json's \
+               `writtenElsewhere`, `openWrittenElsewhere` and \
+               `viewedWrittenElsewhere`). The registry is the one reader of \
                each session's errors, from the first thing the session said: \
                each of the session's own it says on its own errors; a refusal \
                for lack of permission is said through the session's signals; a \

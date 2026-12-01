@@ -8051,6 +8051,24 @@ module Librarian_prompt_score = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Librarian_prompt_suggestion = struct
+  type t = { suggestion : string }
+
+  let project fields =
+    let reader = start fields in
+    { suggestion = required reader string "suggestion" }
+
+  let of_model (model : [ `LibrarianPromptSuggestion ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("suggestion", Some (json_string value.suggestion)) ]
+
+  let to_model value =
+    Models.decode Models.librarian_prompt_suggestion
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Client_secret_form = struct
   module Grant_type = struct
     type t = Grant_type

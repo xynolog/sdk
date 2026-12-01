@@ -601,6 +601,7 @@ __all__ = [
     "LibrarianHealthActorsItem",
     "LibrarianHealthStatus",
     "LibrarianPromptScore",
+    "LibrarianPromptSuggestion",
     "LimitRefusal",
     "LimitRefusalCode",
     "LimitRefusalValueCode",
@@ -8868,6 +8869,10 @@ class LibrarianHealth(WireModel, frozen=True, extra="forbid"):
 class LibrarianPromptScore(WireModel, frozen=True, extra="forbid"):
     candidate: float
     score: float
+
+
+class LibrarianPromptSuggestion(WireModel, frozen=True, extra="forbid"):
+    suggestion: str
 
 
 type LimitRefusalCode = Annotated[

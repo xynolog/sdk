@@ -14970,6 +14970,15 @@ pub struct LibrarianPromptScore {
 schema!(LibrarianPromptScore);
 held!(LibrarianPromptScore);
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibrarianPromptSuggestion {
+    pub suggestion: String,
+}
+
+schema!(LibrarianPromptSuggestion);
+held!(LibrarianPromptSuggestion);
+
 /// An ErrorResponse that names, in `code`, the limit the request met.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct LimitRefusal {

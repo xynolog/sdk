@@ -542,6 +542,7 @@ library internal
     Xynolog.Internal.Generated.Models.LibrarianEngineConfig
     Xynolog.Internal.Generated.Models.LibrarianHealth
     Xynolog.Internal.Generated.Models.LibrarianPromptScore
+    Xynolog.Internal.Generated.Models.LibrarianPromptSuggestion
     Xynolog.Internal.Generated.Models.LimitRefusal
     Xynolog.Internal.Generated.Models.LinkingJobParams
     Xynolog.Internal.Generated.Models.ListResourcesResponse

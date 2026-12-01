@@ -10618,6 +10618,10 @@ type LibrarianPromptScore struct {
 	Score     float64 `json:"score"`
 }
 
+type LibrarianPromptSuggestion struct {
+	Suggestion string `json:"suggestion"`
+}
+
 // LimitRefusal An ErrorResponse that names, in `code`, the limit the request
 // met.
 type LimitRefusal struct {
