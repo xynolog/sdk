@@ -51,6 +51,43 @@ private final class Answers: Sendable {
   }
 }
 
+// WORKER-CONTRACT R3 and T1: a claimed job whose params are not its job type's is failed at once,
+// in the trace its claim's reply arrived in, and the worker claims again.
+@Test func aJobWhoseParamsAreNotItsJobTypesIsFailedInTheTraceItsReplyArrivedIn() async throws {
+  let probe = ProbeTransport(channels: jobClaimChannels)
+  let answers = Answers()
+  probe.answerIn(
+    TraceCarrier(traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"))
+  probe.handle { _, _ in
+    if answers.next() == 1 {
+      return try jobClaimedFixture(
+        "job-1", params: ["motivation": .string("highlighting"), "density": .string("many")])
+    }
+    return try jobClaimedFixture("job-2")
+  }
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { client.dispose() }
+  let accepts = try decoded(
+    [JobFilter].self,
+    .array([
+      .object([
+        "jobType": .string("mark"), "params": .object(["motivation": .string("highlighting")]),
+      ])
+    ]))
+  let claims = client.job.claim(ClaimOptions(accepts: accepts))
+  let reading = Task {
+    var jobs = claims.makeAsyncIterator()
+    return await jobs.next()?.jobId
+  }
+  #expect(try await withinTestDeadline { await reading.value }?.value == "job-2")
+  let failed = probe.traces.filter { $0.channel == Channels.jobFail.name }
+  #expect(failed.count == 1, "\(failed)")
+  #expect(
+    failed.first?.trace?.traceparent.split(separator: "-")[1] == "0af7651916cd43dd8448eb211c80319c",
+    "the failure continues the trace its reply arrived in")
+  await claims.stop()
+}
+
 @Test func aRefusedAnnouncementIsHeardAndClaimsAsAMatchingOneDoes() async throws {
   let probe = ProbeTransport(channels: jobClaimChannels)
   let answers = Answers()
