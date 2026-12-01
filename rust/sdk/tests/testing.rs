@@ -28,9 +28,10 @@ use xynolog::transport::{ContentTransport, Events, Failures, Transport};
 use xynolog::types::ConnectionState;
 use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession};
 use xynolog::types::{
-    AnchoredTextAnswer, GatherResourceOptions, HttpEndpoint, HttpEndpointProtocol, KbEndpoint,
-    KbTarget, KnowledgeBase, PutBinaryRequest, ResourceId, UploadProgress, UploadProgressFinished,
-    UploadProgressProgress, UploadProgressStarted, UserResponse, byte_source_of,
+    AnchoredTextAnswer, ByteSource, GatherResourceOptions, HttpEndpoint, HttpEndpointProtocol,
+    KbEndpoint, KbTarget, KnowledgeBase, PutBinaryRequest, ResourceId, UploadProgress,
+    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, UserResponse,
+    byte_source_of,
 };
 
 fn message(error: XynologError) -> String {
