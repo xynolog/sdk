@@ -84,11 +84,14 @@ withAnswers fixtures answerOverride action = do
       contents =
         Content.ContentTransport
           ( \_ metadata source progress -> do
-              captured <- newEmptyTMVarIO
-              byteSourceOpen source $ \popper -> do
-                let readAll = do chunk <- popper; if Bytes.null chunk then pure Bytes.empty else (chunk <>) <$> readAll
-                readAll >>= atomically . putTMVar captured
-              bytes <- atomically (takeTMVar captured)
+              bytes <- case source of
+                Held path -> Bytes.readFile path
+                Produced {byteSourceOpen = opening} -> do
+                  captured <- newEmptyTMVarIO
+                  opening $ \popper -> do
+                    let readAll = do chunk <- popper; if Bytes.null chunk then pure Bytes.empty else (chunk <>) <$> readAll
+                    readAll >>= atomically . putTMVar captured
+                  atomically (takeTMVar captured)
               let sent = case toJSON metadata of Object fields -> Object (KM.insert "content" (String (decodeUtf8 bytes)) fields); _ -> error "upload metadata is not an object"
               atomically (writeTQueue calls (Called "content:putBinary" sent))
               let size = fromIntegral (Bytes.length bytes)

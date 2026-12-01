@@ -14,6 +14,7 @@ from contextlib import aclosing
 from dataclasses import dataclass
 from typing import Final, final, override
 
+from xynolog._produced import produced
 from xynolog.errors import TransportError
 from xynolog.identifiers import ResourceId
 from xynolog.transport import ContentTransport, Upload
@@ -146,9 +147,10 @@ class InMemoryContent(ContentTransport):
         """Stored under an id of this double's making, `test-content-<n>`."""
 
         async def stored(report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
-            length = request.file.length
+            source = await produced(request.file)
+            length = source.length
             report(UploadProgressStarted(phase="started") if length is None else UploadProgressStarted(phase="started", total_bytes=length))
-            async with aclosing(request.file.open()) as opened:
+            async with aclosing(source.open()) as opened:
                 data = b"".join([piece async for piece in opened])
             resource_id = ResourceId(f"test-content-{len(self._stored) + 1}")
             self._stored[resource_id] = ResourceRepresentation(data=data, content_type=request.format)

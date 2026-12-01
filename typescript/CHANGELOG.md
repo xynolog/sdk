@@ -88,6 +88,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The SDK takes protocol#136. `ByteSource`'s `Blob` is now generated from
+  Protocol, which says every SDK takes an upload's bytes held by its host as
+  well as produced, rather than written into the generator by hand. The type
+  is unchanged.
 - **Breaking:** `@xynolog/sdk/testing`'s `createTestClient` takes its
   `timing`, required, and `createTestSession` its `timing` and
   `transportTiming`, as a real client and session take the records their

@@ -131,50 +131,45 @@ let subscribe t ~sw snapshot ~bearer:token =
       Error
         (Subscription.Connect_retry_after (int_of_float (retry_after headers))))
 
-(* Releases an opening of a source, when it holds what can be released. *)
-let release
-    (Eio.Resource.T (opening, handler) : Eio.Flow.source_ty Eio.Resource.t) =
-  Option.iter
-    (fun close ->
-      match close opening with
-      | () -> ()
-      | exception (Source_failed _ as failed) -> raise failed
-      | exception cause ->
-          raise (Source_failed ("could not be released", Some cause)))
-    (Eio.Resource.get_opt handler Eio.Resource.Close)
+(* [bytes] as a request's body, for each sending: a stream of them, and their
+   length. *)
+let whole bytes ~sw:_ =
+  (Eio.Flow.string_source bytes, Some (String.length bytes))
 
-(* Each sending opens [body] afresh, and releases that opening when it ends:
-   answered, failed or cancelled. An opening that cannot be released is
-   reported, and the sending ends as it would have. *)
-let exchange t ~auth ?timeout_ms ?(headers = [])
-    ?(body = Byte_source.of_string "") ?(attempts = 1) ?(initial_delay = 0)
-    ?(max_delay = 0) ?(jitter = false) (meth, path) read =
+(* Each sending opens its [body] on a switch of its own, which releases what it
+   opened when the sending ends: answered, failed or cancelled. What cannot be
+   released is reported, and the sending ends as it would have. *)
+let exchange t ~auth ?timeout_ms ?(headers = []) ?(body = whole "")
+    ?(attempts = 1) ?(initial_delay = 0) ?(max_delay = 0) ?(jitter = false)
+    (meth, path) read =
   let keyed =
     Option.is_some (header Gateway_http.Header.idempotency_key headers)
   in
   let initial = if auth then Session.credential t.session else None in
   let rec attempt token renewed left delay =
     let send () =
-      let opening = body.open_ () in
-      let sent =
-        match
-          Switch.run @@ fun sw ->
-          let status, headers, stream =
-            t.call ~sw ~meth ~path
-              ~headers:(sized (bearer token headers) body.length)
-              ~body:opening
-          in
-          if status >= 200 && status < 300 then Ok (read headers stream)
-          else Error (status, headers, body_text stream)
-        with
-        | answered -> Ok answered
-        | exception failed -> Error (failed, Printexc.get_raw_backtrace ())
-      in
-      (match release opening with
-      | () -> ()
-      | exception Source_failed (how, cause) ->
-          t.on_error (source_failure how cause));
-      match sent with
+      let sent = ref None in
+      (try
+         Switch.run @@ fun holding ->
+         let opening, length = body ~sw:holding in
+         sent :=
+           Some
+             (match
+                Switch.run @@ fun sw ->
+                let status, headers, stream =
+                  t.call ~sw ~meth ~path
+                    ~headers:(sized (bearer token headers) length)
+                    ~body:opening
+                in
+                if status >= 200 && status < 300 then Ok (read headers stream)
+                else Error (status, headers, body_text stream)
+              with
+             | answered -> Ok answered
+             | exception failed -> Error (failed, Printexc.get_raw_backtrace ()))
+       with cause when Option.is_some !sent ->
+         t.on_error (source_failure "could not be released" (Some cause)));
+      (* Set whenever the opening was made: one that failed raised above. *)
+      match Option.get !sent with
       | Ok answered -> answered
       | Error (failed, trace) -> Printexc.raise_with_backtrace failed trace
     in
@@ -279,7 +274,7 @@ let emit t ~client_id ?scope ?correlation_id ?trace channel source =
         t.telemetry;
       let retry = t.timing.emit_retry in
       exchange t ~auth:true ~timeout_ms:Client_timing.emit_timeout_ms
-        ~body:(Byte_source.of_string body)
+        ~body:(whole body)
         ~headers:
           ([
              ("content-type", Gateway_http.Media.emit_on_bus_sends);
@@ -392,7 +387,7 @@ let media_token t resource =
          ])
   in
   exchange t ~auth:true ~timeout_ms:t.timing.http_request_timeout_ms
-    ~body:(Byte_source.of_string body)
+    ~body:(whole body)
     ~headers:[ ("content-type", Gateway_http.Media.create_media_token_sends) ]
     Gateway_http.create_media_token read_text
 
@@ -469,8 +464,7 @@ let[@warning "+9"] upload_parts
 (* One sending of an upload's body: [before] its file, the opening of its
    source, then [after] it, each of the opening's bytes counted to [sent] as
    it is read, and the count at its end too. An opening that cannot be read,
-   or gives more or fewer bytes than the [stated] length, fails the source.
-   Releasing it releases the opening. *)
+   or gives more or fewer bytes than the [stated] length, fails the source. *)
 module Sending = struct
   type t = {
     before : string;
@@ -533,22 +527,53 @@ module Sending = struct
             raise (Source_failed ("could not be read", Some cause))
     else if t.at < String.length t.after then from t.after t buffer
     else raise End_of_file
-
-  let close t = release t.opening
 end
 
 let sending =
   Eio.Resource.handler
-    (H (Eio.Resource.Close, Sending.close)
-    :: Eio.Resource.bindings (Eio.Flow.Pi.source (module Sending)))
+    (Eio.Resource.bindings (Eio.Flow.Pi.source (module Sending)))
+
+(* Opens an upload's [source] for one sending, on [sw], which releases what it
+   opens: a stream of its bytes, and their length, a held file's its size as it
+   is opened. What cannot be opened fails the source. *)
+let open_source ~sw (source : Records.Byte_source.t) =
+  match
+    match source with
+    | Produced { open_; length } ->
+        let (Eio.Resource.T (opened, handler) as opening) = open_ () in
+        Option.iter
+          (fun close -> Switch.on_release sw (fun () -> close opened))
+          (Eio.Resource.get_opt handler Eio.Resource.Close);
+        (opening, length)
+    | Held path ->
+        let file = Eio.Path.open_in ~sw path in
+        ( (file :> Eio.Flow.source_ty Eio.Resource.t),
+          Some (Optint.Int63.to_int (Eio.File.size file)) )
+  with
+  | opened -> opened
+  | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
+  | exception cause -> raise (Source_failed ("could not be opened", Some cause))
+
+(* The length an upload's [source] states as it starts: a held file's size
+   then, which each sending states again as it opens the file. A file whose
+   size cannot be read fails the source. *)
+let starting_length t (source : Records.Byte_source.t) =
+  match source with
+  | Produced { length; _ } -> length
+  | Held path -> (
+      match Eio.Path.stat ~follow:true path with
+      | stat -> Some (Optint.Int63.to_int stat.size)
+      | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
+      | exception cause ->
+          fail_with t (source_failure "could not be opened" (Some cause)))
 
 (* Each sending of an upload opens its source afresh, and reports how much of
-   it has gone, never less than it last said: with its length when its source
-   states one, and with none when it does not, when it is sent with no
-   Content-Length. *)
+   it has gone, never less than it last said: with the length that sending
+   opened when it has one, and with none when it does not, when it is sent
+   with no Content-Length. *)
 let put t (request : Records.Put_binary_request.t) ~on_progress =
+  let length = starting_length t request.file in
   let fields = upload_parts request in
-  let source = request.file in
   if Bus_log.active () then
     Bus_log.write "PUT" ~channel:"content"
       (`Assoc (List.map (fun (key, value) -> (key, `String value)) fields));
@@ -558,7 +583,7 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
          (Option.map
             (fun length ->
               (Telemetry_facts.attr_content_size_bytes, Telemetry.Int length))
-            source.length)
+            length)
   in
   around t Telemetry_facts.content_put attrs (fun () ->
       let key = t.key () in
@@ -577,46 +602,32 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
            \r\n"
       and after = "\r\n--" ^ boundary ^ "--\r\n" in
       let reported = ref (-1) in
-      let sent count =
-        if count > !reported then (
-          reported := count;
-          on_progress
-            (Records.Upload_progress.Progress
-               { bytes_uploaded = count; total_bytes = source.length }))
+      let body ~sw =
+        let opening, length = open_source ~sw request.file in
+        let sent count =
+          if count > !reported then (
+            reported := count;
+            on_progress
+              (Records.Upload_progress.Progress
+                 { bytes_uploaded = count; total_bytes = length }))
+        in
+        ( Eio.Resource.T
+            ( {
+                Sending.before;
+                at = 0;
+                opening;
+                stated = length;
+                read = false;
+                after;
+                sent;
+                count = 0;
+              },
+              sending ),
+          Option.map
+            (fun length -> String.length before + length + String.length after)
+            length )
       in
-      let body : Records.Byte_source.t =
-        {
-          open_ =
-            (fun () ->
-              let opening =
-                match source.open_ () with
-                | opening -> opening
-                | exception (Eio.Cancel.Cancelled _ as cancelled) ->
-                    raise cancelled
-                | exception cause ->
-                    raise (Source_failed ("could not be opened", Some cause))
-              in
-              Eio.Resource.T
-                ( {
-                    Sending.before;
-                    at = 0;
-                    opening;
-                    stated = source.length;
-                    read = false;
-                    after;
-                    sent;
-                    count = 0;
-                  },
-                  sending ));
-          length =
-            Option.map
-              (fun length ->
-                String.length before + length + String.length after)
-              source.length;
-        }
-      in
-      on_progress
-        (Records.Upload_progress.Started { total_bytes = source.length });
+      on_progress (Records.Upload_progress.Started { total_bytes = length });
       let answer =
         exchange t ~auth:true ~body
           ~headers:

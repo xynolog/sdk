@@ -538,6 +538,42 @@ let cases =
            }";
         Alcotest.(check int) "names no schema" 0 (count code "schema!(Source)");
         Alcotest.(check int) "holder unread" 0 (count code "schema!(Holder)"));
+    case
+      "a source of bytes the host may hold is held, a file's path, or \
+       produced, what opens it and its length" (fun () ->
+        let code =
+          generated
+            [
+              ( "Bytes",
+                {|{"type": "string", "format": "binary", "x-xynolog-stream": true}|}
+              );
+              ( "Source",
+                {|{"type": "string", "format": "binary", "x-xynolog-source": true, "x-xynolog-held": true}|}
+              );
+              ( "Holder",
+                {|{"type": "object", "required": ["file", "read"], "properties": {"file": {"$ref": "Source.json"}, "read": {"$ref": "Bytes.json"}}}|}
+              );
+            ]
+            "Holder"
+        in
+        has code
+          "#[derive(Clone)]\n\
+           pub enum Source {\n\
+          \    /// Bytes the host holds: the file at this path, which the SDK \
+           opens and reads, from the first byte, each time they are sent. \
+           Their length is its size when a sending opens it.\n\
+          \    Held(std::path::PathBuf),\n\
+          \    /// Bytes the SDK opens and reads, from the first byte, each \
+           time they are sent.\n\
+          \    Produced {\n\
+          \        /// Opens the bytes from the first: each call gives a \
+           stream of its own.\n\
+          \        open: std::sync::Arc<dyn Fn() -> Bytes + Send + Sync>,\n\
+          \        /// How many bytes each opening gives, when it is known.\n\
+          \        length: Option<u64>,\n\
+          \    },\n\
+           }";
+        Alcotest.(check int) "names no schema" 0 (count code "schema!(Source)"));
     case "a source of bytes with no stream of bytes to open as is refused"
       (refused "Source: its openings are the one stream of bytes, and 0 are"
          (fun () ->

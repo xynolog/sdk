@@ -10,8 +10,8 @@ use crate::errors::TransportError;
 use crate::locked;
 use crate::transport::{BoxFuture, ContentTransport, Upload};
 use crate::types::{
-    AnchoredTextAnswer, Binary, ByteSource, CreateResourceResponse, GetAnnotationsResponse,
-    GetResourceResponse, PutBinaryRequest, ResourceId, ResourceRepresentation,
+    AnchoredTextAnswer, Binary, CreateResourceResponse, GetAnnotationsResponse,
+    GetResourceResponse, Opened, PutBinaryRequest, ResourceId, ResourceRepresentation,
     ResourceRepresentationStream, UploadProgress, UploadProgressProgress, UploadProgressStarted,
 };
 use std::collections::HashMap;
@@ -96,12 +96,13 @@ impl InMemoryContent {
     }
 }
 
-/// Every byte `source` gives, read once and held to the length it states: a
-/// source that fails fails the upload, as it does over the wire.
-async fn read_whole(source: &ByteSource) -> Result<bytes::Bytes, TransportError> {
-    let mut opened = source.read();
+/// Every byte an opening of a source gives, read once and held to the
+/// length it states: a source that fails fails the upload, as it does over
+/// the wire.
+async fn read_whole(opened: Opened) -> Result<bytes::Bytes, TransportError> {
+    let mut bytes = opened.bytes;
     let mut whole = bytes::BytesMut::new();
-    while let Some(read) = tokio_stream::StreamExt::next(&mut opened).await {
+    while let Some(read) = tokio_stream::StreamExt::next(&mut bytes).await {
         whole.extend_from_slice(&read?);
     }
     Ok(whole.freeze())
@@ -126,12 +127,13 @@ impl ContentTransport for InMemoryContent {
         Upload::new(
             reported,
             Box::pin(async move {
-                let total_bytes = request.file.length;
+                let opened = request.file.open().await?;
+                let total_bytes = opened.length;
                 let _ = progress.send(UploadProgress::Started(UploadProgressStarted {
                     total_bytes,
                     ..UploadProgressStarted::new()
                 }));
-                let bytes = read_whole(&request.file).await?;
+                let bytes = read_whole(opened).await?;
                 let resource_id = {
                     let mut stored = locked(&inner.stored);
                     let resource_id: ResourceId =

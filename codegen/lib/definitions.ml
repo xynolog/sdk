@@ -66,6 +66,9 @@ and node = {
   source : bool;
       (** Whether it is bytes opened afresh for each sending of them
           ([x-xynolog-source]). *)
+  held : bool;
+      (** Whether a source of bytes is taken held by the host as well, as a
+          handle ([x-xynolog-held]). *)
 }
 
 (* A place a [$ref] names, by its key ([Schema_names.place_key]): where it is
@@ -103,6 +106,7 @@ let node keys =
     sdk_error = false;
     stream = false;
     source = false;
+    held = false;
   }
 
 (* A schema as what it means: one that states an [allOf], what its parts
@@ -422,6 +426,7 @@ let view ~ids ~named ~schemas ~referred =
               sdk_error = Option.is_some s.sdk_error;
               stream = Option.is_some s.stream;
               source = Option.is_some s.source;
+              held = Option.is_some s.held;
             }
           in
           Node own

@@ -59,6 +59,10 @@ let refused what definitions expected =
 
 let bytes = {|{"type":"string","format":"binary"}|}
 let source = {|{"type":"string","format":"binary","x-xynolog-source":true}|}
+
+let held =
+  {|{"type":"string","format":"binary","x-xynolog-source":true,"x-xynolog-held":true}|}
+
 let several = {|{"type":"string","x-xynolog-codes":["busRequest","transport"]}|}
 
 let () =
@@ -133,6 +137,25 @@ let () =
               \  { byteSourceLength :: Maybe Int64,\n\
               \    byteSourceOpen :: GivesPopper ()\n\
               \  }";
+              "import Data.Int (Int64)";
+              "import Network.HTTP.Client (GivesPopper)";
+            ];
+          holds
+            "a named source the host may hold is a file's path, or its length \
+             and what opens it"
+            [ ("ByteSource", held) ]
+            [
+              "data ByteSource\n\
+              \  = -- | Bytes the host holds, as a file: the SDK opens and \
+               reads it, from the first byte, each time it is sent. Their \
+               length is the file's size when a sending opens it.\n\
+              \    Held FilePath\n\
+              \  | -- | Bytes the SDK opens and reads, from the first byte, \
+               each time they are sent.\n\
+              \    Produced\n\
+              \      { byteSourceLength :: Maybe Int64,\n\
+              \        byteSourceOpen :: GivesPopper ()\n\
+              \      }";
               "import Data.Int (Int64)";
               "import Network.HTTP.Client (GivesPopper)";
             ];

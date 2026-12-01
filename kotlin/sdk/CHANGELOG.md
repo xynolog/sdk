@@ -407,6 +407,21 @@ the coming release's, and gathers its changes as they land.
     removed it; `BrowseDirectoryResultResponse` refuses a member it does not
     name.
   - `BrowsePanelOpenEvent` carries an optional `anchorRect`.
+- Protocol is pinned at protocol#136:
+  - **Breaking:** a `ByteSource` is either of two kinds, a sealed interface.
+    `ByteSource.Held(path)` is a file the host holds, a `java.nio.file.Path`.
+    `ByteSource.Produced(open, length)` has the form every `ByteSource` had,
+    and Java builds both with `new`. `ByteSource.of(bytes)` gives a
+    `Produced`. The SDK opens a held file afresh for each sending and closes
+    what it opened, sent, refused or given up. The file's stated length is
+    its size as the sending begins, so a file that then reads more or fewer
+    bytes fails as a length other than stated. A held file that cannot be
+    found, opened or read ends the upload as a produced source that cannot
+    does: a `TransportError` of code `error`, with its cause, reported and
+    never sent again. Its progress counts its bytes, of its size. Every
+    upload's `started` progress is reported once its upload has begun, not
+    as `putBinary` returns, since a held file's size is measured there. The
+    `InMemoryContent` double reads a held file too.
 
 ### Removed
 

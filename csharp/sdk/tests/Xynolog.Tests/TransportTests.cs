@@ -970,7 +970,7 @@ public sealed partial class TransportTests
             "fewer" => new CountedSource(SampleBytes, sized: true, states: SampleBytes.Length + 1),
             _ => null,
         };
-        var file = source?.Source ?? new ByteSource(() => throw refusal, SampleBytes.Length);
+        var file = source?.Source ?? new ByteSource.Produced(() => throw refusal, SampleBytes.Length);
         var calls = 0;
         using var server = new Handler();
         server.Other = async (request, cancellation) =>
@@ -1100,6 +1100,171 @@ public sealed partial class TransportTests
         Assert.Equal((1, 1), (source.Opened, source.Released));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AHeldFileIsSentWithItsSizeAndReadAgainFromItsFirstByteWhenSentAgain(bool linked)
+    {
+        using var held = new TemporaryFile(LargerThanABuffer);
+        var link = new FileInfo(held.File.FullName + ".link");
+        if (linked) link.CreateAsSymbolicLink(held.File.FullName);
+        var file = linked ? link : held.File;
+        try
+        {
+            await SendHeldAgainAsync(file, held.File);
+        }
+        finally
+        {
+            if (linked) link.Delete();
+        }
+    }
+
+    private static async Task SendHeldAgainAsync(FileInfo file, FileInfo target)
+    {
+        var clock = new TestClock();
+        var attempts = new List<(long? Length, byte[] File)>();
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            attempts.Add((request.Content?.Headers.ContentLength, (await ReadUploadAsync(request, cancellation)).File));
+            if (attempts.Count == 1) throw new HttpRequestException("The connection closed before any response.");
+            return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: clock);
+        using var content = new HttpContentTransport(transport);
+        var progress = new Reported();
+        var uploading = content.PutBinaryAsync(Upload(new ByteSource.Held(file)), progress);
+        await clock.WaitForAsync(RequestRetryPause);
+        clock.Advance(RequestRetryPause);
+        Assert.Equal("r-uploaded", (await uploading.WaitAsync(TimeSpan.FromSeconds(10))).Value);
+        Assert.Equal(2, attempts.Count);
+        Assert.All(attempts, attempt => Assert.Equal(LargerThanABuffer, attempt.File));
+        Assert.All(attempts, attempt => Assert.NotNull(attempt.Length));
+        Assert.Equal(LargerThanABuffer.Length, Assert.IsType<UploadProgress.Started>(progress.Values[0]).Value.TotalBytes);
+        var going = progress.Values.OfType<UploadProgress.Progress>().Select(update => update.Value).ToArray();
+        Assert.All(going, update => Assert.Equal(LargerThanABuffer.Length, update.TotalBytes));
+        Assert.Equal(LargerThanABuffer.Length, going[^1].BytesUploaded);
+        AssertNeverLess(progress);
+        Assert.False(HeldOpen(target));
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("directory")]
+    public async Task AHeldFileThatCannotBeOpenedEndsTheUploadAsAnErrorAndIsNotSentAgain(string what)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "xynolog-held-" + Guid.NewGuid().ToString("N"));
+        if (what == "directory") Directory.CreateDirectory(path);
+        try
+        {
+            var calls = 0;
+            using var server = new Handler();
+            server.Other = async (request, cancellation) =>
+            {
+                calls++;
+                await ReadUploadAsync(request, cancellation);
+                return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
+            };
+            using var client = new HttpClient(server);
+            using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
+            await using var errors = transport.Errors().GetAsyncEnumerator();
+            using var content = new HttpContentTransport(transport);
+            var progress = new Reported();
+            var error = await Assert.ThrowsAsync<TransportError>(() => content.PutBinaryAsync(Upload(new ByteSource.Held(new FileInfo(path))), progress).WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal(TransportErrorCode.Error, error.Code);
+            Assert.Contains("the upload's source could not be opened", error.Message);
+            if (what == "missing") Assert.IsType<FileNotFoundException>(error.InnerException);
+            else Assert.IsType<UnauthorizedAccessException>(error.InnerException);
+            Assert.Equal(1, calls);
+            Assert.Null(Assert.IsType<UploadProgress.Started>(Assert.Single(progress.Values)).Value.TotalBytes);
+            Assert.True(await errors.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Same(error, errors.Current);
+        }
+        finally
+        {
+            if (what == "directory") Directory.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AHeldFileWhoseSizeChangesAsItIsSentFailsAsAnotherLengthThanItStates(bool grows)
+    {
+        using var held = new TemporaryFile(LargerThanABuffer);
+        var calls = 0;
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            calls++;
+            await ReadUploadAsync(request, cancellation);
+            return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
+        using var content = new HttpContentTransport(transport);
+        var changed = false;
+        var progress = new Acting(update =>
+        {
+            if (update is not UploadProgress.Progress || changed) return;
+            changed = true;
+            using var writer = new FileStream(held.File.FullName, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            writer.SetLength(grows ? LargerThanABuffer.Length + 1 : 1);
+        });
+        var error = await Assert.ThrowsAsync<TransportError>(() => content.PutBinaryAsync(Upload(new ByteSource.Held(held.File)), progress).WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.True(changed);
+        Assert.Equal(TransportErrorCode.Error, error.Code);
+        Assert.Contains($"the {LargerThanABuffer.Length} bytes it states", error.Message);
+        Assert.Null(error.InnerException);
+        Assert.Equal(1, calls);
+        Assert.False(HeldOpen(held.File));
+    }
+
+    [Theory]
+    [InlineData("accepted")]
+    [InlineData("refused")]
+    [InlineData("cancelled")]
+    public async Task WhatTheSdkOpenedOfAHeldFileIsClosedHoweverTheUploadEnds(string ending)
+    {
+        using var held = new TemporaryFile(LargerThanABuffer);
+        var stalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            if (ending == "cancelled")
+            {
+                await (request.Content ?? throw new InvalidOperationException("No upload")).CopyToAsync(new Stalling(stalled), cancellation);
+                throw new InvalidOperationException("The body was sent whole");
+            }
+            await ReadUploadAsync(request, cancellation);
+            return ending == "accepted"
+                ? new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") }
+                : new HttpResponseMessage(HttpStatusCode.UnprocessableEntity) { Content = new StringContent("{\"error\":\"refused\"}") };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
+        using var content = new HttpContentTransport(transport);
+        using var cancellation = new CancellationTokenSource();
+        var uploading = content.PutBinaryAsync(Upload(new ByteSource.Held(held.File)), cancellation: cancellation.Token);
+        switch (ending)
+        {
+            case "accepted":
+                Assert.Equal("r-uploaded", (await uploading.WaitAsync(TimeSpan.FromSeconds(10))).Value);
+                break;
+            case "refused":
+                Assert.Equal(422, (await Assert.ThrowsAsync<TransportError>(() => uploading.WaitAsync(TimeSpan.FromSeconds(10)))).Status);
+                break;
+            default:
+                await stalled.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                Assert.True(HeldOpen(held.File));
+                cancellation.Cancel();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => uploading.WaitAsync(TimeSpan.FromSeconds(10)));
+                break;
+        }
+        Assert.False(HeldOpen(held.File));
+    }
+
     [Fact]
     public void TheFormSendsEveryMemberOfAnUploadButItsBytesUnderItsOwnName()
     {
@@ -1149,6 +1314,72 @@ public sealed partial class TransportTests
         public void Report(UploadProgress value) => Values.Add(value);
     }
 
+    /// <summary>Acts on what an upload reports, as it reports it.</summary>
+    private sealed class Acting(Action<UploadProgress> act) : IProgress<UploadProgress>
+    {
+        public void Report(UploadProgress value) => act(value);
+    }
+
+    /// <summary>More bytes than one read of an upload's source takes, so a held file of them is read more than once.</summary>
+    private static readonly byte[] LargerThanABuffer = Enumerable.Range(0, 150_000).Select(i => (byte)(i % 251)).ToArray();
+
+    /// <summary>A file of <paramref name="bytes"/>, deleted when disposed.</summary>
+    private sealed class TemporaryFile : IDisposable
+    {
+        internal FileInfo File { get; }
+
+        internal TemporaryFile(byte[] bytes)
+        {
+            File = new FileInfo(Path.Combine(Path.GetTempPath(), "xynolog-held-" + Guid.NewGuid().ToString("N")));
+            System.IO.File.WriteAllBytes(File.FullName, bytes);
+        }
+
+        public void Dispose() => File.Delete();
+    }
+
+    /// <summary>Whether something still has <paramref name="file"/> open: no one can then open it alone.</summary>
+    private static bool HeldOpen(FileInfo file)
+    {
+        try
+        {
+            using var alone = new FileStream(file.FullName, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>A body's destination that takes its first few bytes, then waits, once it is given more, until its writer
+    /// gives up.</summary>
+    private sealed class Stalling(TaskCompletionSource stalled) : Stream
+    {
+        private long written;
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            written += buffer.Length;
+            if (written <= 4096) return;
+            stalled.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+    }
+
     /// <summary>A source of <paramref name="bytes"/> that counts each opening and each release of one. Each opening reads
     /// forward only, so an opening read again is no opening afresh; one of a source that stalls waits, after its bytes,
     /// until its reader gives up.</summary>
@@ -1161,7 +1392,7 @@ public sealed partial class TransportTests
         internal int Released => Volatile.Read(ref released);
         internal Task Stalled => stalled.Task;
 
-        internal ByteSource Source => new(() =>
+        internal ByteSource.Produced Source => new(() =>
         {
             Interlocked.Increment(ref opened);
             return new ForwardOnly(bytes, stall ? stalled : null, failing, unreleasable, () => Interlocked.Increment(ref released));

@@ -1,7 +1,11 @@
 package xynologtest_test
 
 import (
+	"bytes"
 	"context"
+	"io"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -38,5 +42,39 @@ func TestAnUploadInMemoryReportsItsSizeThatAllOfItWasSentAndTheResourceMade(t *t
 	}
 	if !reflect.DeepEqual(reports, want) {
 		t.Errorf("the upload reported %+v, want %+v", reports, want)
+	}
+}
+
+// A held file is stored from its first byte, wherever its caller left its
+// offset, and is left open there.
+func TestAHeldFileInMemoryIsStoredWholeAndLeftWhereItWas(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "held")
+	if err := os.WriteFile(path, []byte("held notes"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	if _, err := file.Seek(4, io.SeekStart); err != nil {
+		t.Fatal(err)
+	}
+	content := xynologtest.NewInMemoryContent()
+	created, err := content.PutBinary(context.Background(), api.PutBinaryRequest{
+		Name: "Notes", File: api.HeldBytes{File: file}, Format: "text/plain", StorageUri: "file://held.txt",
+	}).Wait(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored, err := content.GetBinary(context.Background(), created.ResourceId)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(stored.Data, []byte("held notes")) {
+		t.Errorf("the double stored %q, want the whole file", stored.Data)
+	}
+	if at, err := file.Seek(0, io.SeekCurrent); err != nil || at != 4 {
+		t.Errorf("the caller's file is at offset %d (%v), want 4, where its caller left it", at, err)
 	}
 }
