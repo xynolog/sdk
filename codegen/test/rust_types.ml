@@ -123,14 +123,26 @@ let cases =
           (identifier "^[A-Za-z0-9_-]{1,128}$")
           "    const RULE: Rule = Rule {\n\
           \        prefix: \"\",\n\
-          \        admitted: Admitted::Of(&[('A', 'Z'), ('a', 'z'), ('0', \
-           '9'), ('_', '_'), ('-', '-')]),\n\
+          \        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), \
+           ('-', '-')],\n\
           \        least: 1,\n\
           \        most: Some(128),\n\
           \    };";
         has (identifier "^did:\\S+$")
           "        prefix: \"did:\",\n\
-          \        admitted: Admitted::NotWhitespace,\n\
+          \        admitted: &[\n\
+          \            ('\\u{0}', '\\u{8}'),\n\
+          \            ('\\u{e}', '\\u{1f}'),\n\
+          \            ('!', '\\u{9f}'),\n\
+          \            ('\\u{a1}', '\\u{167f}'),\n\
+          \            ('\\u{1681}', '\\u{1fff}'),\n\
+          \            ('\\u{200b}', '\\u{2027}'),\n\
+          \            ('\\u{202a}', '\\u{202e}'),\n\
+          \            ('\\u{2030}', '\\u{205e}'),\n\
+          \            ('\\u{2060}', '\\u{2fff}'),\n\
+          \            ('\\u{3001}', '\\u{fefe}'),\n\
+          \            ('\\u{ff00}', '\\u{10ffff}'),\n\
+          \        ],\n\
           \        least: 1,\n\
           \        most: None,";
         has
