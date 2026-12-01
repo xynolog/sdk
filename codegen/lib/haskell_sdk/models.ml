@@ -825,8 +825,8 @@ and declare state name original ~parameters (form : T.form) =
             ~read:"base64Bytes" ~write:"base64Value" (scalar_of bytes)
             (Names.mem name state.identifiers)
             ~key:(Names.mem name state.keys)
-      | Alias (Scalar (Code (_ :: _ :: _ as vocabularies))) ->
-          Ok (several_codes name vocabularies)
+      | form when Option.is_some (T.several_vocabularies form) ->
+          Ok (several_codes name (Option.get (T.several_vocabularies form)))
       | Alias (Source { held }) ->
           let produced =
             [

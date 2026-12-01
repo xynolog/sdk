@@ -85,11 +85,9 @@ type several = { name : string; vocabularies : string list }
 let several_of (typing : Typing.t) =
   List.filter_map
     (fun name ->
-      match (typing.find name).form with
-      | Typing.Alias (Typing.Scalar (Typing.Code (_ :: _ :: _ as vocabularies)))
-        ->
-          Some { name; vocabularies }
-      | _ -> None)
+      Option.map
+        (fun vocabularies -> { name; vocabularies })
+        (Typing.several_vocabularies (typing.find name).form))
     typing.names
 
 (* [several]'s module: [t], a tag per vocabulary carrying its [t]; [code];

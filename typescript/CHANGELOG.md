@@ -93,6 +93,16 @@ the coming release's, and gathers its changes as they land.
   again, or the `expectedName` given, though it is empty, where an empty one
   was left out. `beginSignIn` keeps a `kbId`, `expectedDid` or
   `expectedName` that is `''`, where it dropped it.
+- A test of `@xynolog/core` walks Protocol's conformance corpora
+  (`sdk/wire`, `sdk/live` and `worker/cases`) with no gateway, as the
+  Haskell, Kotlin, C#, Swift and OCaml tests do: every case is a
+  `ConformanceCase`, and every payload a frame states is read as a client
+  reads what its transport delivers (`asDeclared`) and written back as it
+  was, a recorded event's as the schema of its payload. A failure whose code
+  no client knows is read without its code. The corpus reaches it as data
+  the generator writes, `cases/conformance_corpus`, and the schema of each
+  recorded event's payload is a value, `PERSISTED_EVENT_PAYLOADS`, from which
+  the persisted-event catalog's types derive.
 - The SDK takes protocol#136. `ByteSource`'s `Blob` is now generated from
   Protocol, which says every SDK takes an upload's bytes held by its host as
   well as produced, rather than written into the generator by hand. The type
