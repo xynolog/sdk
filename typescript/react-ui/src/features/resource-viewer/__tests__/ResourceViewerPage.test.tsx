@@ -26,6 +26,7 @@ import type {
   UserId,
 } from '@xynolog/core';
 import {
+  Refused,
   annotationId as makeAnnotationId,
   resourceId as makeResourceId,
 } from '@xynolog/core';
@@ -55,13 +56,14 @@ vi.mock('../../../hooks/useResourceContent', () => ({
 // createResourceViewerPageStateUnit run against the full namespace API without us
 // hand-stubbing every method it touches; `stubGateway` keeps `client.auth`
 // (used by useMediaToken) wired, rejecting by name rather than reaching out.
-const { stubBrowser, stubClient } = vi.hoisted(() => {
-  const { BehaviorSubject } = require('rxjs');
-  const { DEFAULT_CLIENT_TIMING } = require('@xynolog/core');
-  const { createTestClient, stubGateway } = require('@xynolog/sdk/testing');
+const { stubBrowser, stubClient } = await vi.hoisted(async () => {
+  const { BehaviorSubject } = await import('rxjs');
+  const { testTiming } = await import('../../../__tests__/test-timing');
+  const { createTestClient, stubGateway } =
+    await import('@xynolog/sdk/testing');
   const { client } = createTestClient({
     gateway: stubGateway(),
-    timing: DEFAULT_CLIENT_TIMING,
+    timing: testTiming.timing,
   });
   const stubActiveSession$ = new BehaviorSubject({ client });
   const stubOpenResources$ = new BehaviorSubject([]);
@@ -449,9 +451,14 @@ describe('ResourceViewerPage', () => {
       expect(capturedHistory.props).not.toBeNull();
 
       const focused: Array<EventMap['beckon:focus']> = [];
-      const sub = stubClient.bus
-        .on('beckon:focus')
-        .subscribe((focus: EventMap['beckon:focus']) => focused.push(focus));
+      const sub = stubClient.bus.on('beckon:focus').subscribe((focus) => {
+        // Nothing bridges into this test's bus: a refusal on it is the test's own fault.
+        if (focus instanceof Refused)
+          throw new Error(
+            `refused: ${focus.refusal.channel} ${focus.refusal.reason} ${focus.refusal.member}`,
+          );
+        focused.push(focus);
+      });
 
       const { onEventClick } = historyProps();
       if (!onEventClick)
