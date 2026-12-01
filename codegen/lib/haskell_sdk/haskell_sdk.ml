@@ -269,6 +269,7 @@ let files ~root (spec : Spec.t) =
       (Companions.round_trip_module
          ~banner:(banner "protocol/specs/src")
          ~enumerations:models.enumerations ~unions:models.unions
+         ~headers:(List.map fst (http.headers @ archivist.headers))
          (List.map
             (fun (n, _) ->
               ( n,
