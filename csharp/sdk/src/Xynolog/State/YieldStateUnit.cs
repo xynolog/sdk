@@ -75,12 +75,12 @@ public sealed class YieldStateUnit : IStateUnit
                     if (!work.Active || revision != selected) return;
                     switch (update)
                     {
-                        case JobEvent<YieldJobCompleteCommand>.Created({ Data: var created }): JobId.Set(created.JobId); break;
-                        case JobEvent<YieldJobCompleteCommand>.Progress({ Data: var progress }):
+                        case JobEvent<YieldJobCompleteCommand>.Created { Data: var created }: JobId.Set(created.JobId); break;
+                        case JobEvent<YieldJobCompleteCommand>.Progress { Data: var progress }:
                             Progress.Set(progress);
                             IsGenerating.Set(true);
                             break;
-                        case JobEvent<YieldJobCompleteCommand>.Complete({ Data.Result: YieldJobResult.YieldJobDone(var outcome) }):
+                        case JobEvent<YieldJobCompleteCommand>.Complete { Data.Result: YieldJobResult.YieldJobDone(var outcome) }:
                             Outcome.Set(outcome);
                             break;
                     }

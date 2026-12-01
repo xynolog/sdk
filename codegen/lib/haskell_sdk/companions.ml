@@ -337,7 +337,9 @@ let union_members unions =
          clauses = [ { patterns = []; body = List listed } ];
        })
 
-let round_trip_module ~banner ~enumerations ~unions names =
+(* The round trip of each of [names] by its type, and [headers], the schemas
+   only a route's required header names, which no type holds. *)
+let round_trip_module ~banner ~enumerations ~unions ~headers names =
   let ( let* ) = Result.bind in
   let* members = union_members unions in
   Ok
@@ -419,5 +421,7 @@ let round_trip_module ~banner ~enumerations ~unions names =
             };
           enumeration_cases enumerations;
           members;
+          H.value "headerSchemas" (T_list (T_name "Text"))
+            (List (List.map (fun name -> H.Str name) headers));
         ];
     }

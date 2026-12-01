@@ -55,6 +55,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
+  `client_credentials` by hand.
 - `XynologBrowser` follows what another context writes to its storage, as
   protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`):
   it holds the knowledge bases the storage holds, writing none of them back;

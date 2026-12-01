@@ -136,6 +136,7 @@ public enum UploadField: String, Sendable, CaseIterable {
 /// order.
 public func clientSecretForm(clientId: String, clientSecret: String) -> [(String, String)] {
   return [
-    ("grant_type", "client_credentials"), ("client_id", clientId), ("client_secret", clientSecret),
+    ("grant_type", ClientSecretFormGrantType.clientCredentials.rawValue), ("client_id", clientId),
+    ("client_secret", clientSecret),
   ]
 }

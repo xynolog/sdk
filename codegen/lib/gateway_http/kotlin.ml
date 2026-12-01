@@ -90,8 +90,14 @@ let client_secret_form (m : Model.t) =
        (K.call (K.Name "listOf")
           (List.map
              (function
-               | Model.Fixed { name; value } ->
-                   K.Binary (K.Str name, K.To, K.Str value)
+               | Model.Fixed { name; value; type_ } ->
+                   K.Binary
+                     ( K.Str name,
+                       K.To,
+                       K.Member
+                         ( K.Member
+                             (K.Name type_, Kotlin_sdk.Names.variant_of value),
+                           "value" ) )
                | Filled name -> K.Binary (K.Str name, K.To, K.Name (param name)))
              m.client_secret_form)))
 
@@ -100,7 +106,13 @@ let file (m : Model.t) =
     ~banner:
       (Banner.lines ~from_:"protocol/specs/src/openapi.json and its paths"
          __FILE__)
-    ~package ~name:"GatewayHttp" ~imports:[]
+    ~package ~name:"GatewayHttp"
+    ~imports:
+      (List.filter_map
+         (function
+           | Model.Fixed { type_; _ } -> Some ("xynolog.types." ^ type_)
+           | Filled _ -> None)
+         m.client_secret_form)
     ([
        K.class_
          ?about:

@@ -279,7 +279,7 @@ let anchor_of (record : Records.Held_job_record.t) =
         "the params of a `"
         ^ Enums.Job_type.to_string record.job_type
         ^ "` job are not `" ^ Models.name schema ^ "`'s: "
-        ^ Refusals.said (Refusals.of_error error))
+        ^ Refusals.said (Refusals.fault_of error))
   in
   match record.job_type with
   | Enums.Job_type.Mark ->

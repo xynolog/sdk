@@ -64,6 +64,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
+  `client_credentials` by hand.
 - **Breaking:** the client's namespaces are interfaces generated from
   Protocol's `client/surface.json`, `IBrowseNamespace`, `IMarkNamespace` and
   the rest in `Xynolog.Namespaces`: `XynologClient.Browse` and its siblings
@@ -182,16 +185,16 @@ the coming release's, and gathers its changes as they land.
   record built in the library outside its testing kit (`SEM009`).
 - **Breaking:** `CacheState` is generated from Protocol's
   `client/types/CacheState.json` as `Xynolog.Types.CacheState<V>`, a union of
-  `Pending`, `Ready` and `Failed`, each holding its branch as its `Value`:
-  `CacheStatePending`, `CacheStateReady<V>` (its `Value`) and
-  `CacheStateFailed` (its `Error`, the `Exception` the fetch failed with). A
-  reader matches `CacheState<T>.Ready({ Value: var v })`, and `Cache.Get`'s
-  value is its `Value.Value`. The positional `Xynolog.CacheState<T>` is gone,
-  and so is its census. It has no JSON form: no converter reads or writes it.
+  `Pending`, `Ready` (its `Value`) and `Failed` (its `Error`, the `Exception`
+  the fetch failed with), each case's members on the case, as the other SDKs
+  state a generic union's. A reader matches
+  `CacheState<T>.Ready { Value: var v }`, and `Cache.Get`'s value is its
+  `Value`. The positional `Xynolog.CacheState<T>` is gone, and so is its
+  census. It has no JSON form: no converter reads or writes it.
 - **Breaking:** `JobEvent` is generated from Protocol's
-  `client/types/JobEvent.json` as `Xynolog.Types.JobEvent<C>`, each case
-  holding its branch, whose `Data` is what the case held: a reader matches
-  `JobEvent<T>.Created({ Data: var created })`. `Refused`'s `Data` is a
+  `client/types/JobEvent.json` as `Xynolog.Types.JobEvent<C>`, each case's
+  members on the case, whose `Data` is what the case held: a reader matches
+  `JobEvent<T>.Created { Data: var created }`. `Refused`'s `Data` is a
   `JobEventRefusedData` of its `Channel`, `Member` and `Reason`. It is read
   and written as its schema states. The positional `Xynolog.JobEvent<T>` is
   gone, and so is its census.

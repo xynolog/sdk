@@ -67,22 +67,37 @@ let client_secret_form (m : Model.t) =
              "The form a service account posts with a client secret, each \
               member by its name, in the schema's order.");
       body =
-        [
-          P.Return
-            (P.List
-               (P.items ~magic:true
-                  (List.map
-                     (function
-                       | Model.Fixed { name; value } ->
-                           P.item
-                             (P.tuple
-                                [ P.item (P.Str name); P.item (P.Str value) ])
-                       | Filled name ->
-                           P.item
-                             (P.tuple
-                                [ P.item (P.Str name); P.item (P.Name name) ]))
-                     m.client_secret_form)));
-        ];
+        (* Each fixed member's word, held to its generated type. *)
+        List.filter_map
+          (function
+            | Model.Fixed { name; value; type_ } ->
+                Some
+                  (P.Assign
+                     {
+                       about = [];
+                       target = name;
+                       annotation = Some (P.Name type_);
+                       value = Some (P.Str value);
+                       doc = None;
+                     })
+            | Filled _ -> None)
+          m.client_secret_form
+        @ [
+            P.Return
+              (P.List
+                 (P.items ~magic:true
+                    (List.map
+                       (function
+                         | Model.Fixed { name; _ } ->
+                             P.item
+                               (P.tuple
+                                  [ P.item (P.Str name); P.item (P.Name name) ])
+                         | Filled name ->
+                             P.item
+                               (P.tuple
+                                  [ P.item (P.Str name); P.item (P.Name name) ]))
+                       m.client_secret_form)));
+          ];
     }
 
 let file (m : Model.t) =
@@ -123,6 +138,15 @@ let file (m : Model.t) =
               [
                 P.From ("dataclasses", [ "dataclass" ]);
                 P.From ("typing", [ "Final"; "final" ]);
+              ];
+              [
+                P.From
+                  ( "xynolog.types",
+                    List.filter_map
+                      (function
+                        | Model.Fixed { type_; _ } -> Some type_
+                        | Filled _ -> None)
+                      m.client_secret_form );
               ];
             ];
           body =

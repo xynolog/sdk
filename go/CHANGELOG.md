@@ -69,6 +69,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `api.ClientSecretFormGrantTypeClientCredentials` names, where it spelled
+  `client_credentials` by hand.
 - **Breaking:** The client's namespaces are the interfaces Protocol's
   surface states, generated into `namespaces_gen.go` from
   `client/surface.json`: `Client.Frame` is a `FrameNamespace`, `Client.Browse`

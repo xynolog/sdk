@@ -94,7 +94,9 @@ end
 
 let client_secret_form ~client_id ~client_secret =
   [
-    ("grant_type", "client_credentials");
+    ( "grant_type",
+      Records.Client_secret_form.Grant_type.to_string
+        Records.Client_secret_form.Grant_type.Grant_type );
     ("client_id", client_id);
     ("client_secret", client_secret);
   ]

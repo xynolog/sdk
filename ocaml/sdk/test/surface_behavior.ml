@@ -531,9 +531,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
   Session.close session
 
 (* The surface's refusals module, as OCaml has each member of it: [said]
-   says each fault as the module's docs say every SDK says it, and the fault
-   [faultOf] finds is the one Refusals.of_error takes from what refused a
-   read. A member OCaml lacks is named in codegen's Surface_coverage, and one
+   says each fault as the module's docs say every SDK says it, and
+   [fault_of] takes the fault from what refused a read. A member OCaml lacks is named in codegen's Surface_coverage, and one
    this test does not know fails it. *)
 let refusals () =
   let refusals =
@@ -567,7 +566,7 @@ let refusals () =
           | Error refused ->
               Alcotest.(check string)
                 "the fault of what refused a read" "it is malformed"
-                (Refusals.said (Refusals.of_error refused)))
+                (Refusals.said (Refusals.fault_of refused)))
       | Surface.Function { member = "faultSaid"; _ }
       | Surface.Type { member = "Fault"; _ } ->
           ()

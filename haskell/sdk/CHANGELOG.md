@@ -73,6 +73,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantTypeClientCredentials` names, where it spelled
+  `client_credentials` by hand.
 - **Breaking:** Every method of every namespace is declared at its type,
   generated from Protocol's `client/surface.json`, and the namespace's module
   exports each type beside its method, named `<Namespace>Namespace<Method>`:
@@ -549,6 +552,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Removed
 
+- **Breaking:** `Xynolog.Types` no longer exports `EmitOnBusHeader0` or
+  `UploadResourceHeader0`, which nothing constructed: a route holds a
+  required header to its schema by name. The Archivist's
+  `ArchivistStoreResourceHeader0` and `ArchivistStoreResourceHeader2` are
+  gone with them.
 - `Xynolog.Timing.Settings` no longer exports `Settings` or `protocolSettings`.
   A fixed timing is read from `Xynolog.Timing`, and cannot be set.
 - `CacheOptions` has no `cacheSaveDebounceMs`: a cache waits the protocol's

@@ -1,6 +1,7 @@
 (* The C# SDK's models, in Xynolog.Types, of Protocol's schemas as [Typing]
    reads them: a record of its properties per object, an enum per string
-   enumeration, a closed record of a case per member per union, each with
+   enumeration, a closed record of a case per member per union (a generic
+   union's case is its member, the others' hold it), each with
    the converter System.Text.Json reads and writes it with; a schema whose
    value is a text, a number, a boolean, bytes, a list or a map, and is
    JSON, is a record that holds that value, read and written as it, so a
@@ -171,6 +172,10 @@ let rec plain state (form : T.form) =
   | T.Alias (T.Scalar T.Boolean) -> Some (C.T "bool")
   | T.Union u when Deviations.text_union u -> Some (C.T "string")
   | _ -> None
+
+(* A union's case: one that holds its member as its [Value], of this type,
+   or one that is its member, this declaration. *)
+type case = Held of C.type_ | Flat of C.decl
 
 type field = {
   wire : string;
@@ -672,8 +677,11 @@ and object_ state name ~wired ~parameters ~attributes (members : T.member list)
   ]
 
 (* A union: a case per member, named by its variant ([Typing]), and, where
-   it is [wired], the signatures its converter reads a value by. A generic
-   union's converter is named its cases unbound. *)
+   it is [wired], the signatures its converter reads a value by. A case holds
+   its member as its [Value], but a generic union's case is its member, an
+   object written in place, with its fields on the case, as each SDK whose
+   cases are of their own states a generic union's. A generic union's
+   converter is named its cases unbound. *)
 and union state name ~wired ~parameters (u : T.union) validated =
   (match T.apart_by_pattern_only u with
   | Some (a, b) ->
@@ -685,8 +693,12 @@ and union state name ~wired ~parameters (u : T.union) validated =
   let cases =
     List.mapi
       (fun i (b : T.branch) ->
-        ( identifier (Text.pascal b.variant),
-          type_of state name b.variant (b.ty, member_of i validated) ))
+        let case = identifier (Text.pascal b.variant) in
+        let validated = member_of i validated in
+        ( case,
+          match parameters with
+          | [] -> Held (type_of state name b.variant (b.ty, validated))
+          | _ -> Flat (flattened state name ~parameters case b validated) ))
       u.branches
   in
   let names = List.map fst cases in
@@ -771,23 +783,61 @@ and union state name ~wired ~parameters (u : T.union) validated =
             ( Packed,
               (if wired then [ members ] else [])
               @ List.map
-                  (fun (case, t) ->
-                    C.Nested
-                      (Type
-                         {
-                           attributes = [];
-                           modifiers = [ Public; Sealed ];
-                           kind = Record;
-                           name = case;
-                           generics = [];
-                           params =
-                             Some [ { by = `Value; type_ = t; name = "Value" } ];
-                           base = Some (of_parameters name parameters);
-                           body = None;
-                         }))
+                  (function
+                    | case, Held t ->
+                        C.Nested
+                          (Type
+                             {
+                               attributes = [];
+                               modifiers = [ Public; Sealed ];
+                               kind = Record;
+                               name = case;
+                               generics = [];
+                               params =
+                                 Some
+                                   [
+                                     { by = `Value; type_ = t; name = "Value" };
+                                   ];
+                               base = Some (of_parameters name parameters);
+                               body = None;
+                             })
+                    | _, Flat decl -> C.Nested decl)
                   cases );
       };
   ]
+
+(* The case [case] of the generic union [union]: its member [b], an object
+   written in place, declared as the case. Its schema is validated by the
+   name [Typing] gives the member, which is the union's and the case's, as
+   the converter names a case's schema. *)
+and flattened state union ~parameters case (b : T.branch) validated =
+  match b.ty with
+  | T.Inline ({ form = T.Record { members; rest }; composition = None; _ } as i)
+    -> (
+      if i.name <> union ^ case then
+        refuse "%s: its member %s is named %s, not %s%s" union b.variant i.name
+          union case;
+      define state i.name validated;
+      let wired = wire state ~in_place:true i.name (T.Inline i) in
+      let attributes : C.attribute list =
+        if wired then
+          [ { name = "global::Xynolog.Serialization.WireObject"; args = [] } ]
+        else []
+      in
+      match
+        within state wired (fun () ->
+            object_ state i.name ~wired ~parameters:[] ~attributes members rest
+              validated)
+      with
+      | [ C.Type t ] ->
+          C.Type
+            { t with name = case; base = Some (of_parameters union parameters) }
+      | _ -> refuse "%s: its member %s is no one record" union b.variant)
+  | _ ->
+      refuse
+        "%s: its member %s is no object written in place, which each member of \
+         a generic union is"
+        union b.variant
 
 type t = {
   models : (string * C.decl list) list;  (** By name. *)
