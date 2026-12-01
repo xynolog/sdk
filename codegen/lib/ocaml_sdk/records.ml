@@ -28,7 +28,9 @@
    table record or the enum it names, a string, a
    boolean, an integer or a number, a string component as a string and any
    other as its [Models] value, or a list of one of those; one that may be
-   absent, or null, is an option. Each is read from JSON and written to it
+   absent, or null, is an option. A schema that holds a value of another
+   ([Typing.holds_another]) is a type of its own, of one constructor, of the
+   value it holds. Each is read from JSON and written to it
    through ocaml/sdk/lib/table_codec.ml, a read naming the first member that
    is not of its shape, but one of no wire form ([Typing.has_wire_form]),
    which has no codec. A read-once stream is Eio's flow source, and a schema
@@ -806,7 +808,8 @@ let derive (spec : Spec.t) (typing : T.t) table =
               && not (List.exists (fun (_, title) -> title = name) written)
             then
               Some
-                ( Option.value (List.assoc_opt name files)
+                ( Option.value
+                    (List.assoc_opt name files)
                     ~default:"protocol/specs/src",
                   name )
             else None)
