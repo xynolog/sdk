@@ -83,6 +83,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `XynologBrowser` follows what another context writes to its storage, as
+  protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`):
+  it holds the knowledge bases the storage holds; when the active one is
+  removed elsewhere it makes the first left active, or none; when the active
+  one's sign-in is deleted elsewhere its session ends and it stays active
+  with none; and when a sign-in is stored elsewhere for the active one while
+  it holds no session, it opens one. Another context's `activeKey`, and the
+  sign-ins of knowledge bases not active, change nothing it holds. It
+  followed only what is open and last viewed. What it does in answer runs on
+  the runtime the browser was built in, whichever thread the storage tells
+  of a change on.
 - `XynologBrowser::signed_in` reports an empty name believed as `""`, as the
   other SDKs do: `expected.name` is the label of the entry signed in to
   again, or the `expected_name` given, though it is empty, where an empty one

@@ -51,17 +51,30 @@
 //! writes returns the storage's error, and `close` returns one made in the
 //! background.
 //!
+//! **What another context writes, it follows**, save which knowledge base
+//! is active, which is each browser's own
+//! (protocol/specs/src/session/registry-cases.json, `writtenElsewhere`). It
+//! holds the knowledge bases the storage holds, and when the active one is
+//! gone from them, makes the first left active, or none, as its own removal
+//! does. When the active one's sign-in is deleted, its session ends and it
+//! stays active with none, as its own sign-out leaves it; when one is stored
+//! while it holds no session, it opens one over it. Another context's
+//! `activeKey`, and the other knowledge bases' sign-ins, change nothing it
+//! holds, and it writes nothing in answer to them.
+//!
 //! `close` is the graceful end. A browser is built inside a Tokio runtime.
 
 use super::factory::{SessionFactory, SessionFactoryOptions};
 use super::open_resource::{apply_tab_checks, sort_open_resources};
 use super::signals::SessionSignals;
 use super::stored::{
-    forget_kept, is_token_expired, load_knowledge_bases, replace_stored_session,
+    forget_kept, is_token_expired, kb_of_session_key, load_knowledge_bases, replace_stored_session,
     save_knowledge_bases, session_key, store_session, stored_session,
 };
 use super::xynolog_session::XynologSession;
-use super::{ACTIVE_KEY, LAST_VIEWED_RESOURCE_BY_KB_KEY, OPEN_RESOURCES_BY_KB_KEY};
+use super::{
+    ACTIVE_KEY, KNOWLEDGE_BASES_KEY, LAST_VIEWED_RESOURCE_BY_KB_KEY, OPEN_RESOURCES_BY_KB_KEY,
+};
 use crate::errors::{
     BusRequestErrorCode, SessionError, SessionSaid, TransportErrorCode, UnknownKbError,
     XynologError,
@@ -114,6 +127,9 @@ struct Inner {
     active_signals: Held<Option<Arc<SessionSignals>>>,
     /// The reading of the live session's errors (`Inner::read`).
     active_reading: Mutex<Option<JoinHandle<()>>>,
+    /// Sessions taken out in answer to another context, each closed in the
+    /// background; `close` closes what is still here.
+    closing: Mutex<Vec<Ended>>,
     session_activating: Held<bool>,
     open_resources: Held<Vec<OpenResource>>,
     last_viewed_resource: Held<Option<ResourceId>>,
@@ -193,6 +209,7 @@ impl XynologBrowser {
             active_session: Held::new(None),
             active_signals: Held::new(None),
             active_reading: Mutex::new(None),
+            closing: Mutex::new(Vec::new()),
             session_activating: Held::new(false),
             open_resources: Held::new(Vec::new()),
             last_viewed_resource: Held::new(None),
@@ -209,8 +226,12 @@ impl XynologBrowser {
         inner.put_active_id(active.clone())?;
 
         let heard = Arc::downgrade(&inner);
+        // A storage may tell of a change on a thread of its own: what the
+        // browser does in answer runs on the runtime it was built in.
+        let runtime = tokio::runtime::Handle::current();
         *locked(&inner.storage_changes) = inner.storage.subscribe(Arc::new(move |key, value| {
             if let Some(inner) = heard.upgrade() {
+                let _in_runtime = runtime.enter();
                 inner.written_elsewhere(key, value);
             }
         }));
@@ -600,6 +621,10 @@ impl XynologBrowser {
             return Ok(());
         }
         if let Some(ended) = inner.take_session() {
+            ended.close().await;
+        }
+        let left = std::mem::take(&mut *locked(&inner.closing));
+        for ended in left {
             ended.close().await;
         }
         // A close made from inside the browser's own work does not wait for
@@ -1086,11 +1111,25 @@ impl Inner {
         })
     }
 
-    /// Another context changed what is open, or where the person was.
-    fn written_elsewhere(&self, key: &str, value: Option<&str>) {
+    /// Another context wrote what the browser keeps. See the module's
+    /// documentation.
+    fn written_elsewhere(self: &Arc<Self>, key: &str, value: Option<&str>) {
         if self.closed() {
             return;
         }
+        if key == KNOWLEDGE_BASES_KEY {
+            self.knowledge_bases_written_elsewhere();
+            return;
+        }
+        // A sign-in is the active one's when it is heard.
+        if let Some(active) = self.active_kb_id.now()
+            && kb_of_session_key(key) == Some(active.as_str())
+        {
+            self.active_sign_in_written_elsewhere(active, value.is_some());
+            return;
+        }
+        // What does not read as what the key keeps, and a deletion, leave
+        // what is held as it is.
         let Some(value) = value else { return };
         match key {
             OPEN_RESOURCES_BY_KB_KEY => {
@@ -1106,6 +1145,53 @@ impl Inner {
             _ => return,
         }
         self.project();
+    }
+
+    /// Another context wrote the list of knowledge bases: hold what it
+    /// holds, writing nothing back. When the active one is gone from it, the
+    /// first left is made active, or none, as a removal here does; its
+    /// sign-in and what was open in it the other context forgot.
+    fn knowledge_bases_written_elsewhere(self: &Arc<Self>) {
+        let kbs = load_knowledge_bases(self.storage.as_ref());
+        let gone = self
+            .active_kb_id
+            .now()
+            .is_some_and(|active| kbs.iter().all(|kb| kb.id != active));
+        self.kbs.raise(kbs);
+        if gone {
+            let activating = self.clone();
+            // The first left when the activation runs: a later write may
+            // have taken the first left now.
+            self.spawn(async move {
+                let next = activating.kbs.now().first().map(|kb| kb.id.clone());
+                activating.set_active_kb(next).await
+            });
+        }
+    }
+
+    /// Another context wrote the active knowledge base's sign-in. Deleted,
+    /// its session ends and it stays active with none, as a sign-out here
+    /// leaves it; what was kept for its person the other context forgot.
+    /// Stored while no session of it is held or being made, a session is
+    /// opened over it. Written anew under a session, the session goes on:
+    /// its client follows its own sign-in.
+    fn active_sign_in_written_elsewhere(self: &Arc<Self>, id: String, stored: bool) {
+        if !stored {
+            if let Some(ended) = self.take_session() {
+                locked(&self.closing).push(ended);
+                let closing = self.clone();
+                self.spawn(async move {
+                    let ended = locked(&closing.closing).pop();
+                    if let Some(ended) = ended {
+                        ended.close().await;
+                    }
+                    Ok(())
+                });
+            }
+        } else if self.active_session.now().is_none() && locked(&self.kept).activations == 0 {
+            let activating = self.clone();
+            self.spawn(async move { activating.set_active_kb(Some(id)).await });
+        }
     }
 
     // ── The checks a session's arrival starts ───────────────────────────
@@ -1594,14 +1680,17 @@ mod registry_cases {
     use crate::testing::{ScriptedSessions, SharedStorage};
     use crate::timing::TransportTiming;
     use crate::types::{AccessToken, HttpEndpoint, HttpEndpointProtocol};
-    use serde_json::Value;
+    use serde_json::{Value, json};
     use std::collections::BTreeSet;
     use std::time::Duration;
 
+    const A: &str = "kb-a";
+
     /// protocol/specs/src/session/registry-cases.json: when every SDK's
     /// registry takes two endpoints for one place, the order it shows the
-    /// resources open in a knowledge base in, what activating one does, and
-    /// what signing out of one and removing one do.
+    /// resources open in a knowledge base in, what activating one does, what
+    /// signing out of one and removing one do, and what it does when another
+    /// context writes what it keeps.
     const REGISTRY_CASES: &str = include_str!("../../specs/session/registry-cases.json");
 
     /// The ids a case lists under `name`.
@@ -1614,23 +1703,35 @@ mod registry_cases {
             .collect()
     }
 
-    /// An entry of each id a case registers, each at an address of its own.
-    fn entries(case: &Value) -> Vec<KnowledgeBase> {
-        ids(case, "registered")
-            .into_iter()
-            .zip(4000..)
-            .map(|(id, port)| KnowledgeBase {
-                id: id.to_owned(),
-                label: id.to_owned(),
-                did: kb_did(&format!("{id}.example.org")),
-                endpoint: KbEndpoint::HttpEndpoint(HttpEndpoint::new(
-                    "localhost",
-                    port,
-                    HttpEndpointProtocol::Http,
-                )),
-                last_read: None,
-            })
-            .collect()
+    /// The entry of a knowledge base, at an address of its own.
+    fn entry(id: &str) -> KnowledgeBase {
+        KnowledgeBase {
+            id: id.to_owned(),
+            label: id.to_owned(),
+            did: kb_did(&format!("{id}.example.org")),
+            endpoint: KbEndpoint::HttpEndpoint(HttpEndpoint::new(
+                format!("{id}.localhost"),
+                4000,
+                HttpEndpointProtocol::Http,
+            )),
+            last_read: None,
+        }
+    }
+
+    /// An entry of each id a case lists under `name`.
+    fn entries(case: &Value, name: &str) -> Vec<KnowledgeBase> {
+        ids(case, name).into_iter().map(entry).collect()
+    }
+
+    /// A sign-in stored for `id`, told apart from the others by its refresh
+    /// token, its id.
+    fn signed_in(id: &str) -> StoredSession {
+        StoredSession::new(
+            AccessToken(format!("access-{id}")),
+            id,
+            "a-client",
+            "http://localhost:4000/token",
+        )
     }
 
     /// A browser over `storage`, which holds `registered` and `active`,
@@ -1698,7 +1799,7 @@ mod registry_cases {
         assert!(!cases.is_empty());
         for case in cases {
             let why = case["why"].as_str().expect("a case says why");
-            let registered = entries(case);
+            let registered = entries(case, "registered");
             let active = case["active"].as_str();
             let activates = case["activates"]
                 .as_str()
@@ -1741,7 +1842,7 @@ mod registry_cases {
         assert!(!cases.is_empty());
         for case in cases {
             let why = case["why"].as_str().expect("a case says why");
-            let registered = entries(case);
+            let registered = entries(case, "registered");
             let stored = ids(case, "stored");
             let active = case["active"].as_str();
             let forgets = case["forgets"]
@@ -1753,15 +1854,6 @@ mod registry_cases {
             let registered_after = ids(case, "registeredAfter");
             let stored_after = ids(case, "storedAfter");
             let active_after = case["activeAfter"].as_str();
-            // Each sign-in told apart by its refresh token, its id.
-            let signed_in = |id: &str| {
-                StoredSession::new(
-                    AccessToken(format!("access-{id}")),
-                    id,
-                    "a-client",
-                    "http://localhost:4000/token",
-                )
-            };
 
             let storage = Arc::new(SharedStorage::new());
             for id in &stored {
@@ -1835,6 +1927,238 @@ mod registry_cases {
                 },
                 "{why}: a sign-out revokes the sign-in it forgot"
             );
+        }
+    }
+
+    /// Once what the browser does in answer to what it heard is done. On a
+    /// paused clock time moves on only when every task waits, so a sleep
+    /// lets what a write started run as far as it goes; an activation it
+    /// started is then waited out, and what the session's arrival starts.
+    async fn settled(browser: &XynologBrowser) {
+        tokio::time::sleep(Duration::from_millis(1)).await;
+        let mut activating = browser.session_activating();
+        tokio::time::timeout(
+            Duration::from_secs(60),
+            activating.wait_for(|activating| !activating),
+        )
+        .await
+        .expect("the activation ends in time")
+        .expect("the browser is open");
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+
+    /// The id of the knowledge base whose session the browser holds.
+    fn session_of(browser: &XynologBrowser) -> Option<String> {
+        browser
+            .active_session()
+            .borrow()
+            .as_ref()
+            .map(|session| session.kb().id.clone())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn what_another_context_writes_is_followed_as_the_shared_table_states() {
+        let table: Value = serde_json::from_str(REGISTRY_CASES).expect("the table is JSON");
+        let cases = table["writtenElsewhere"]
+            .as_array()
+            .expect("the table has writtenElsewhere");
+        assert!(!cases.is_empty());
+        for case in cases {
+            let why = case["why"].as_str().expect("a case says why");
+            let registered = ids(case, "registered");
+            let stored = ids(case, "stored");
+            let active = case["active"].as_str();
+            let registered_then = ids(case, "registeredThen");
+            let stored_then = ids(case, "storedThen");
+            let active_then = case["activeThen"].as_str();
+            let registered_after = ids(case, "registeredAfter");
+            let active_after = case["activeAfter"].as_str();
+            let session_after = case["sessionAfter"]
+                .as_bool()
+                .expect("a case says whether a session is held after");
+
+            let storage = Arc::new(SharedStorage::new());
+            let there = storage.context();
+            for id in &stored {
+                store_session(storage.as_ref(), id, &signed_in(id)).expect("stored");
+            }
+            let browser = opened(
+                storage.clone(),
+                scripted(),
+                &entries(case, "registered"),
+                active,
+            )
+            .await;
+            // Its session of `active` is open when a sign-in is stored for
+            // it: a browser opens one at its start whether or not, and its
+            // own sign-out leaves it active with none.
+            if let Some(active) = active
+                && !stored.contains(&active)
+            {
+                browser.sign_out(active).await.expect("signed out");
+            }
+            settled(&browser).await;
+            assert_eq!(
+                browser.active_kb_id().borrow().as_deref(),
+                active,
+                "{why}: what it starts with active"
+            );
+            assert_eq!(
+                session_of(&browser).as_deref(),
+                active.filter(|active| stored.contains(active)),
+                "{why}: the session it starts with"
+            );
+
+            for id in stored.iter().filter(|id| !stored_then.contains(id)) {
+                there.delete(&session_key(id)).expect("deleted");
+            }
+            for id in stored_then.iter().filter(|id| !stored.contains(id)) {
+                there
+                    .set(&session_key(id), &signed_in(id).written())
+                    .expect("stored");
+            }
+            if registered_then != registered {
+                save_knowledge_bases(&there, &entries(case, "registeredThen")).expect("stored");
+            }
+            if active_then != active {
+                match active_then {
+                    Some(id) => there.set(ACTIVE_KEY, id),
+                    None => there.delete(ACTIVE_KEY),
+                }
+                .expect("written");
+            }
+            for id in ids(case, "rewritten") {
+                let anew = StoredSession {
+                    access: AccessToken(format!("access-{id}-anew")),
+                    ..signed_in(id)
+                };
+                there
+                    .set(&session_key(id), &anew.written())
+                    .expect("stored");
+            }
+            settled(&browser).await;
+
+            let held: Vec<String> = browser
+                .kbs()
+                .borrow()
+                .iter()
+                .map(|kb| kb.id.clone())
+                .collect();
+            assert_eq!(held, registered_after, "{why}: what it holds");
+            assert_eq!(
+                browser.active_kb_id().borrow().as_deref(),
+                active_after,
+                "{why}: what it holds active"
+            );
+            assert_eq!(
+                session_of(&browser).as_deref(),
+                active_after.filter(|_| session_after),
+                "{why}: the session it holds"
+            );
+            // It keeps under `activeKey` only an activation of its own:
+            // another context's write of it stays.
+            assert_eq!(
+                storage.get(ACTIVE_KEY).as_deref(),
+                if active_after != active {
+                    active_after
+                } else {
+                    active_then
+                },
+                "{why}: what is kept active"
+            );
+            browser.close().await.expect("the browser closes");
+        }
+    }
+
+    /// A browser over a storage that holds kb-a registered, signed in to
+    /// and active, and `kept` for kb-a under `key`, once its session is open
+    /// and what its arrival starts is done; and another context's handle on
+    /// that storage.
+    async fn signed_in_to(key: &str, kept: &Value) -> (XynologBrowser, SharedStorage) {
+        let storage = Arc::new(SharedStorage::new());
+        let there = storage.context();
+        store_session(storage.as_ref(), A, &signed_in(A)).expect("stored");
+        storage
+            .set(key, &json!({ A: kept }).to_string())
+            .expect("stored");
+        let browser = opened(storage, scripted(), &[entry(A)], Some(A)).await;
+        settled(&browser).await;
+        (browser, there)
+    }
+
+    /// Another context writing `written` under `key`, or deleting it for
+    /// null.
+    fn write_elsewhere(there: &SharedStorage, key: &str, written: &Value) {
+        match written {
+            Value::String(written) => there.set(key, written),
+            Value::Null => there.delete(key),
+            other => panic!("what is written is text or null, not {other}"),
+        }
+        .expect("written");
+    }
+
+    fn shown(browser: &XynologBrowser) -> Vec<String> {
+        browser
+            .open_resources()
+            .borrow()
+            .iter()
+            .map(|resource| resource.id.to_string())
+            .collect()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn what_another_context_opens_is_shown_as_the_shared_table_states() {
+        let table: Value = serde_json::from_str(REGISTRY_CASES).expect("the table is JSON");
+        let cases = table["openWrittenElsewhere"]
+            .as_array()
+            .expect("the table has openWrittenElsewhere");
+        assert!(!cases.is_empty());
+        for case in cases {
+            let why = case["why"].as_str().expect("a case says why");
+            let open: Vec<&str> = case["open"]
+                .as_array()
+                .expect("a case says what is open")
+                .iter()
+                .map(|resource| resource["id"].as_str().expect("an id"))
+                .collect();
+            let (browser, there) = signed_in_to(OPEN_RESOURCES_BY_KB_KEY, &case["open"]).await;
+            assert_eq!(shown(&browser), open, "{why}: what it shows at first");
+
+            write_elsewhere(&there, OPEN_RESOURCES_BY_KB_KEY, &case["written"]);
+            settled(&browser).await;
+
+            assert_eq!(shown(&browser), ids(case, "shown"), "{why}");
+            browser.close().await.expect("the browser closes");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn what_another_context_views_is_held_as_the_shared_table_states() {
+        let table: Value = serde_json::from_str(REGISTRY_CASES).expect("the table is JSON");
+        let cases = table["viewedWrittenElsewhere"]
+            .as_array()
+            .expect("the table has viewedWrittenElsewhere");
+        assert!(!cases.is_empty());
+        for case in cases {
+            let why = case["why"].as_str().expect("a case says why");
+            let viewed = case["viewed"].as_str();
+            let (browser, there) =
+                signed_in_to(LAST_VIEWED_RESOURCE_BY_KB_KEY, &case["viewed"]).await;
+            assert_eq!(
+                browser.last_viewed_resource().borrow().as_deref(),
+                viewed,
+                "{why}: what it holds at first"
+            );
+
+            write_elsewhere(&there, LAST_VIEWED_RESOURCE_BY_KB_KEY, &case["written"]);
+            settled(&browser).await;
+
+            assert_eq!(
+                browser.last_viewed_resource().borrow().as_deref(),
+                case["viewedAfter"].as_str(),
+                "{why}"
+            );
+            browser.close().await.expect("the browser closes");
         }
     }
 
