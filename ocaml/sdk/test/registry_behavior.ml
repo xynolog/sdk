@@ -2475,7 +2475,7 @@ let case_registry ~clock storage factory =
 let case_sign_in ~access storage id =
   R.store_session storage id
     {
-      access = access ^ "-" ^ id;
+      access = Records.Access_token.Access_token (access ^ "-" ^ id);
       refresh = "refresh";
       client_id = "script";
       token_endpoint = "https://issuer.example/token";
