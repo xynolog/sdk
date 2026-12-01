@@ -1,6 +1,7 @@
 (* The client secret form as the Haskell SDK posts it
    (generated/.../ServiceProof.hs): [secretProof], of the account's id and
-   secret, the form's members in order, its fixed members as they are. *)
+   secret, the form's members in order, each fixed member the word of its
+   generated constructor. *)
 
 module H = Haskell_syntax
 
@@ -32,7 +33,21 @@ let file (m : Model.t) =
                   __FILE__;
               extensions = [ "OverloadedStrings" ];
               name = "Xynolog.Internal.Generated.ServiceProof";
-              imports = [ H.import "Data.Text" ~items:[ Plain "Text" ] ];
+              imports =
+                [
+                  H.import "Data.Text" ~items:[ Plain "Text" ];
+                  H.import "Xynolog.Types"
+                    ~items:
+                      (List.concat_map
+                         (function
+                           | Model.Fixed { type_; _ } ->
+                               [
+                                 H.All type_;
+                                 H.Plain (Haskell_sdk.Models.words_of type_);
+                               ]
+                           | Filled _ -> [])
+                         m.client_secret_form);
+                ];
               body =
                 [
                   H.Value
@@ -60,7 +75,19 @@ let file (m : Model.t) =
       })
     (Model.each
        (function
-         | Model.Fixed { name; value } -> Ok (H.Tuple [ Str name; Str value ])
+         | Model.Fixed { name; value; type_ } ->
+             Ok
+               (H.Tuple
+                  [
+                    Str name;
+                    Apply
+                      ( Name (Haskell_sdk.Models.words_of type_),
+                        [
+                          Name
+                            (Haskell_sdk.Models.constructor type_
+                               (String_literal value));
+                        ] );
+                  ])
          | Filled name ->
              Result.map
                (fun argument -> H.Tuple [ Str name; Name argument ])

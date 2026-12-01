@@ -1,10 +1,10 @@
-public struct AuthNamespace: Sendable {
+struct AuthNamespace: AuthNamespaceProtocol {
   let gateway: any GatewayOperations
-  public func me() async throws -> UserResponse { try await gateway.getCurrentUser() }
-  public func mediaToken(_ resourceId: ResourceId) async throws -> MediaTokenResponse {
+  func me() async throws -> UserResponse { try await gateway.getCurrentUser() }
+  func mediaToken(_ resourceId: ResourceId) async throws -> MediaTokenResponse {
     try await gateway.getMediaToken(resourceId)
   }
-  public func protectedResourceMetadata() async throws -> ProtectedResourceMetadata {
+  func protectedResourceMetadata() async throws -> ProtectedResourceMetadata {
     try await gateway.getProtectedResourceMetadata()
   }
 }

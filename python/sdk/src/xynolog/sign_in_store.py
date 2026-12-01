@@ -44,7 +44,7 @@ from xynolog.oauth_clients import SCRIPT_CLIENT_ID
 from xynolog.required import as_read
 from xynolog.session import SignInKept, text_claim, token_expiry
 from xynolog.sign_in import SignIn
-from xynolog.types import Fault, StoredSession, System
+from xynolog.types import AccessToken, Fault, StoredSession, System
 
 __all__ = ["FILE_NAME", "SignInStore", "state_dir", "this_system"]
 
@@ -372,7 +372,7 @@ class _Entry(SignInKept):
         if entry is None or not entry.refresh_token:
             return None
         return StoredSession(
-            access=entry.token,
+            access=AccessToken(entry.token),
             refresh=entry.refresh_token,
             client_id=SCRIPT_CLIENT_ID,
             token_endpoint=entry.token_endpoint,

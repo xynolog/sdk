@@ -150,6 +150,7 @@ library internal
     Xynolog.Content
     Xynolog.Gateway
     Xynolog.Frame
+    Xynolog.Internal.Auth
     Xynolog.Auth
     Xynolog.System
     Xynolog.Client
@@ -211,6 +212,7 @@ library internal
     Xynolog.Internal.Issuer
     Xynolog.Internal.Digest
     Xynolog.Internal.Generated.HeldJob
+    Xynolog.Internal.Generated.Namespaces
     Xynolog.Internal.Generated.WorkerChannels
     Xynolog.Internal.Generated.Models.AboutParams
     Xynolog.Internal.Generated.Models.AboutResult
@@ -247,8 +249,6 @@ library internal
     Xynolog.Internal.Generated.Models.ArchivistHealth
     Xynolog.Internal.Generated.Models.ArchivistLayout
     Xynolog.Internal.Generated.Models.ArchivistMessages
-    Xynolog.Internal.Generated.Models.ArchivistStoreResourceHeader0
-    Xynolog.Internal.Generated.Models.ArchivistStoreResourceHeader2
     Xynolog.Internal.Generated.Models.ArchivistStream
     Xynolog.Internal.Generated.Models.ArchivistStreamsResponse
     Xynolog.Internal.Generated.Models.AssessingJobParams
@@ -373,7 +373,6 @@ library internal
     Xynolog.Internal.Generated.Models.DurabilityEvidence
     Xynolog.Internal.Generated.Models.EmbeddingConfig
     Xynolog.Internal.Generated.Models.EmbeddingRequests
-    Xynolog.Internal.Generated.Models.EmitOnBusHeader0
     Xynolog.Internal.Generated.Models.EmptyBusPayload
     Xynolog.Internal.Generated.Models.Engine
     Xynolog.Internal.Generated.Models.EngineEntry
@@ -744,7 +743,6 @@ library internal
     Xynolog.Internal.Generated.Models.UnscopedChannelName
     Xynolog.Internal.Generated.Models.UpdateAnnotationBodyRequest
     Xynolog.Internal.Generated.Models.UploadProgress
-    Xynolog.Internal.Generated.Models.UploadResourceHeader0
     Xynolog.Internal.Generated.Models.UserAction
     Xynolog.Internal.Generated.Models.UserId
     Xynolog.Internal.Generated.Models.UserResponse
@@ -792,7 +790,7 @@ test-suite schema-cases
   type: exitcode-stdio-1.0
   main-is: Main.hs
   hs-source-dirs: test
-  other-modules: Xynolog.Internal.Generated.RoundTrip, Xynolog.Internal.Generated.ChannelRoundTrip, Xynolog.Internal.Generated.ErrorRoundTrip, Xynolog.Internal.Generated.TimingValues, Xynolog.Internal.Generated.ServiceEnvironmentValues, Runtime, Discovery, BusCases, SchemaCases, HttpCases, HttpDiscoveryCases, AnnotationCases, IdentityCases, BusLogCases, PersistenceCases, PersistedCases, GatewayStage, CacheDocumentCases, StateUnitCases, FlowCases, ActorCases, TestingCases, RegistryCases, OpenResourceCases, RegistryErrorsCases, RegistryRuntimeCases, LifetimeCases, WorkerCases, GatewayCases, HeldCases, SurfaceCases, CacheCases, ControlledTime, ClockCases, ResourceCases, FrameCases, RefreshCases, TextCases, DelegationCases, TokenStorageCases, SessionCases, ShapeCases, IssuerCases, ClientAssertionCases, SignInStoreCases, TestProcess
+  other-modules: Xynolog.Internal.Generated.RoundTrip, Xynolog.Internal.Generated.NamespaceMethods, Xynolog.Internal.Generated.ChannelRoundTrip, Xynolog.Internal.Generated.ErrorRoundTrip, Xynolog.Internal.Generated.TimingValues, Xynolog.Internal.Generated.ServiceEnvironmentValues, Runtime, Discovery, BusCases, SchemaCases, HttpCases, HttpDiscoveryCases, AnnotationCases, IdentityCases, BusLogCases, PersistenceCases, PersistedCases, GatewayStage, CacheDocumentCases, StateUnitCases, FlowCases, ActorCases, TestingCases, RegistryCases, OpenResourceCases, RegistryErrorsCases, RegistryRuntimeCases, LifetimeCases, WorkerCases, GatewayCases, HeldCases, SurfaceCases, CacheCases, ControlledTime, ClockCases, ResourceCases, FrameCases, RefreshCases, TextCases, DelegationCases, TokenStorageCases, SessionCases, ShapeCases, IssuerCases, ClientAssertionCases, SignInStoreCases, TestProcess
   ghc-options: -threaded
   build-depends: xynolog:internal, process >=1.6 && <1.7, directory >=1.3 && <1.4, filepath >=1.5 && <1.6, time >=1.12 && <1.15
 

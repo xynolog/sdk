@@ -1,0 +1,337 @@
+// Generated from protocol/specs/src/client/surface.json; do not edit.
+// Regenerate: make generate (codegen/lib/surface/kotlin.ml)
+
+package xynolog.namespaces
+
+import xynolog.Delegation
+import xynolog.Running
+import xynolog.bus.Typed
+import xynolog.cache.Cached
+import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.JobId
+import xynolog.identifiers.ResourceId
+import xynolog.jobs.Claims
+import xynolog.transport.Upload
+import xynolog.types.AnchorRect
+import xynolog.types.AnchoredTextAnswer
+import xynolog.types.Annotation
+import xynolog.types.AnnotationSelector
+import xynolog.types.AttributedEvent
+import xynolog.types.BindBodyOperation
+import xynolog.types.BindInitiateCommand
+import xynolog.types.BrowseDirectoryRequestSort
+import xynolog.types.BrowseDirectoryResultResponse
+import xynolog.types.BrowseResourcesRequest
+import xynolog.types.ClaimOptions
+import xynolog.types.CloneResourceWithTokenResponse
+import xynolog.types.CreateAnnotationRequest
+import xynolog.types.CreateFromTokenOptions
+import xynolog.types.CreateResourceResponse
+import xynolog.types.EnginesWithLimits
+import xynolog.types.GatherAnnotationComplete
+import xynolog.types.GatherAnnotationOptions
+import xynolog.types.GatherResourceOptions
+import xynolog.types.GatheredContext
+import xynolog.types.GenerationJobParams
+import xynolog.types.GetAnnotationHistoryResponse
+import xynolog.types.GetReferencedByResponseReferencedByItem
+import xynolog.types.GetResourceResponse
+import xynolog.types.HealthResponse
+import xynolog.types.JobCompleteCommand
+import xynolog.types.JobFailCommand
+import xynolog.types.JobPollOptions
+import xynolog.types.JobQueuedEvent
+import xynolog.types.JobReportProgressCommand
+import xynolog.types.JobStatusResponse
+import xynolog.types.KbDescription
+import xynolog.types.ListResourcesResponse
+import xynolog.types.MarkCreateOkResponse
+import xynolog.types.MarkJobCompleteCommand
+import xynolog.types.MarkJobParams
+import xynolog.types.MarkSubmitEvent
+import xynolog.types.MatchResourcesResponse
+import xynolog.types.MatchSearchOptions
+import xynolog.types.MatchSearchRequest
+import xynolog.types.MatchSearchResult
+import xynolog.types.MediaTokenResponse
+import xynolog.types.Motivation
+import xynolog.types.ProtectedResourceMetadata
+import xynolog.types.PutBinaryRequest
+import xynolog.types.ResourceDescriptor
+import xynolog.types.ResourceErrorEvent
+import xynolog.types.ResourceRepresentation
+import xynolog.types.ResourceRepresentationStream
+import xynolog.types.ResourceSearchFilters
+import xynolog.types.StatusResponse
+import xynolog.types.TagSchema
+import xynolog.types.UserResponse
+import xynolog.types.YieldJobCompleteCommand
+import java.util.concurrent.CompletableFuture
+import java.util.function.Consumer
+
+/** The knowledge base's vocabulary: what kinds of things exist. */
+public interface FrameNamespace {
+    public suspend fun addEntityType(type: String)
+
+    /** `addEntityType`, for Java. */
+    public fun addEntityTypeFuture(type: String): CompletableFuture<Unit>
+
+    public suspend fun addEntityTypes(types: kotlin.collections.List<String>)
+
+    /** `addEntityTypes`, for Java. */
+    public fun addEntityTypesFuture(types: kotlin.collections.List<String>): CompletableFuture<Unit>
+
+    public suspend fun addTagSchema(schema: TagSchema)
+
+    /** `addTagSchema`, for Java. */
+    public fun addTagSchemaFuture(schema: TagSchema): CompletableFuture<Unit>
+}
+
+/** Reads: live queries, one-shot reads, and this viewer's own signals. */
+public interface BrowseNamespace {
+    public fun resource(resourceId: ResourceId): Cached<ResourceDescriptor>
+
+    public fun resources(filters: BrowseResourcesRequest? = null): Cached<ListResourcesResponse>
+
+    public fun annotations(resourceId: ResourceId): Cached<kotlin.collections.List<Annotation>>
+
+    public fun annotation(resourceId: ResourceId, annotationId: AnnotationId): Cached<Annotation>
+
+    public fun entityTypes(): Cached<kotlin.collections.List<String>>
+
+    public fun tagSchemas(): Cached<kotlin.collections.List<TagSchema>>
+
+    public fun engines(): Cached<EnginesWithLimits>
+
+    public fun events(resourceId: ResourceId): Cached<kotlin.collections.List<AttributedEvent>>
+
+    public suspend fun resourceContent(resourceId: ResourceId): String
+
+    /** `resourceContent`, for Java. */
+    public fun resourceContentFuture(resourceId: ResourceId): CompletableFuture<String>
+
+    public suspend fun resourceGraph(resourceId: ResourceId): GetResourceResponse
+
+    /** `resourceGraph`, for Java. */
+    public fun resourceGraphFuture(resourceId: ResourceId): CompletableFuture<GetResourceResponse>
+
+    public suspend fun resourceAnchoredText(resourceId: ResourceId): AnchoredTextAnswer
+
+    /** `resourceAnchoredText`, for Java. */
+    public fun resourceAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer>
+
+    public suspend fun resourceRepresentation(resourceId: ResourceId): ResourceRepresentation
+
+    /** `resourceRepresentation`, for Java. */
+    public fun resourceRepresentationFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation>
+
+    public suspend fun resourceRepresentationStream(resourceId: ResourceId): ResourceRepresentationStream
+
+    /** `resourceRepresentationStream`, for Java. */
+    public fun resourceRepresentationStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream>
+
+    public suspend fun resourceEvents(resourceId: ResourceId): kotlin.collections.List<AttributedEvent>
+
+    /** `resourceEvents`, for Java. */
+    public fun resourceEventsFuture(resourceId: ResourceId): CompletableFuture<kotlin.collections.List<AttributedEvent>>
+
+    public suspend fun annotationHistory(resourceId: ResourceId, annotationId: AnnotationId): GetAnnotationHistoryResponse
+
+    /** `annotationHistory`, for Java. */
+    public fun annotationHistoryFuture(resourceId: ResourceId, annotationId: AnnotationId): CompletableFuture<GetAnnotationHistoryResponse>
+
+    public suspend fun files(dirPath: String? = null, sort: BrowseDirectoryRequestSort? = null): BrowseDirectoryResultResponse
+
+    /** `files`, for Java. */
+    public fun filesFuture(dirPath: String? = null, sort: BrowseDirectoryRequestSort? = null): CompletableFuture<BrowseDirectoryResultResponse>
+
+    public suspend fun kb(): KbDescription
+
+    /** `kb`, for Java. */
+    public fun kbFuture(): CompletableFuture<KbDescription>
+
+    public fun click(annotationId: AnnotationId, anchorRect: AnchorRect? = null): Unit
+
+    public fun openResource(resourceId: ResourceId): Unit
+
+    public fun resourceViewed(resourceId: ResourceId): Unit
+}
+
+/** Annotations: their creation and removal, a resource's own metadata, and the annotating of a resource delegated as a job. */
+public interface MarkNamespace {
+    public suspend fun annotation(input: CreateAnnotationRequest): MarkCreateOkResponse
+
+    /** `annotation`, for Java. */
+    public fun annotationFuture(input: CreateAnnotationRequest): CompletableFuture<MarkCreateOkResponse>
+
+    public suspend fun delete(resourceId: ResourceId, annotationId: AnnotationId)
+
+    /** `delete`, for Java. */
+    public fun deleteFuture(resourceId: ResourceId, annotationId: AnnotationId): CompletableFuture<Unit>
+
+    public suspend fun archive(resourceId: ResourceId)
+
+    /** `archive`, for Java. */
+    public fun archiveFuture(resourceId: ResourceId): CompletableFuture<Unit>
+
+    public suspend fun unarchive(resourceId: ResourceId)
+
+    /** `unarchive`, for Java. */
+    public fun unarchiveFuture(resourceId: ResourceId): CompletableFuture<Unit>
+
+    public suspend fun updateEntityTypes(resourceId: ResourceId, current: kotlin.collections.List<String>, updated: kotlin.collections.List<String>)
+
+    /** `updateEntityTypes`, for Java. */
+    public fun updateEntityTypesFuture(resourceId: ResourceId, current: kotlin.collections.List<String>, updated: kotlin.collections.List<String>): CompletableFuture<Unit>
+
+    public fun delegate(resourceId: ResourceId, params: MarkJobParams): Delegation<MarkJobCompleteCommand>
+
+    public fun request(source: ResourceId, selector: AnnotationSelector, motivation: Motivation): Unit
+
+    public fun submit(input: MarkSubmitEvent): Unit
+
+    public fun reportDeleteError(input: ResourceErrorEvent): Unit
+}
+
+/** Linking a reference to what it refers to. */
+public interface BindNamespace {
+    public suspend fun body(resourceId: ResourceId, annotationId: AnnotationId, operations: kotlin.collections.List<BindBodyOperation>)
+
+    /** `body`, for Java. */
+    public fun bodyFuture(resourceId: ResourceId, annotationId: AnnotationId, operations: kotlin.collections.List<BindBodyOperation>): CompletableFuture<Unit>
+
+    public fun initiate(input: BindInitiateCommand): Unit
+
+    public fun reportBodyError(input: ResourceErrorEvent): Unit
+}
+
+/** Assembling the context a model is given, and what refers to a resource. */
+public interface GatherNamespace {
+    public fun annotation(resourceId: ResourceId, annotationId: AnnotationId, options: GatherAnnotationOptions? = null): Running<GatherAnnotationComplete>
+
+    public suspend fun resource(resourceId: ResourceId, options: GatherResourceOptions? = null): GatheredContext
+
+    /** `resource`, for Java. */
+    public fun resourceFuture(resourceId: ResourceId, options: GatherResourceOptions? = null): CompletableFuture<GatheredContext>
+
+    public fun referencedBy(resourceId: ResourceId): Cached<kotlin.collections.List<GetReferencedByResponseReferencedByItem>>
+}
+
+/** Searching: for what a reference could refer to, and for resources by text. */
+public interface MatchNamespace {
+    public fun search(resourceId: ResourceId, referenceId: AnnotationId, context: GatheredContext, options: MatchSearchOptions? = null): Running<MatchSearchResult>
+
+    public fun requestSearch(input: MatchSearchRequest, correlationId: String): Unit
+
+    public fun resources(search: String, filters: ResourceSearchFilters? = null): Cached<MatchResourcesResponse>
+}
+
+/** Creating resources: by upload, by a generation delegated as a job, by cloning. */
+public interface YieldNamespace {
+    public fun resource(data: PutBinaryRequest): Upload
+
+    public fun delegate(params: GenerationJobParams, stallDeadlineMs: Long? = null): Delegation<YieldJobCompleteCommand>
+
+    public suspend fun cloneToken(resourceId: ResourceId): CloneResourceWithTokenResponse
+
+    /** `cloneToken`, for Java. */
+    public fun cloneTokenFuture(resourceId: ResourceId): CompletableFuture<CloneResourceWithTokenResponse>
+
+    public suspend fun fromToken(token: String): ResourceDescriptor
+
+    /** `fromToken`, for Java. */
+    public fun fromTokenFuture(token: String): CompletableFuture<ResourceDescriptor>
+
+    public suspend fun createFromToken(options: CreateFromTokenOptions): CreateResourceResponse
+
+    /** `createFromToken`, for Java. */
+    public fun createFromTokenFuture(options: CreateFromTokenOptions): CompletableFuture<CreateResourceResponse>
+
+    public fun clone(): Unit
+}
+
+/** Attention: driving the other participants' viewers, and this viewer's own signals. */
+public interface BeckonNamespace {
+    public suspend fun attention(resourceId: ResourceId, annotationId: AnnotationId? = null): Long?
+
+    /** `attention`, for Java. */
+    public fun attentionFuture(resourceId: ResourceId, annotationId: AnnotationId? = null): CompletableFuture<Long?>
+
+    public suspend fun click(annotationId: AnnotationId): Long?
+
+    /** `click`, for Java. */
+    public fun clickFuture(annotationId: AnnotationId): CompletableFuture<Long?>
+
+    public suspend fun openResource(resourceId: ResourceId): Long?
+
+    /** `openResource`, for Java. */
+    public fun openResourceFuture(resourceId: ResourceId): CompletableFuture<Long?>
+
+    public suspend fun sparkleAll(annotationId: AnnotationId): Long?
+
+    /** `sparkleAll`, for Java. */
+    public fun sparkleAllFuture(annotationId: AnnotationId): CompletableFuture<Long?>
+
+    public fun hover(annotationId: AnnotationId?): Unit
+
+    public fun sparkle(annotationId: AnnotationId): Unit
+}
+
+/** Jobs: their lifecycle as it is announced, their status, their cancellation, and, for a worker, the claiming of them. */
+public interface JobNamespace {
+    public fun queued(): Typed<JobQueuedEvent>
+
+    public fun progress(): Typed<JobReportProgressCommand>
+
+    public fun complete(): Typed<JobCompleteCommand>
+
+    public fun fail(): Typed<JobFailCommand>
+
+    public suspend fun status(jobId: JobId): JobStatusResponse
+
+    /** `status`, for Java. */
+    public fun statusFuture(jobId: JobId): CompletableFuture<JobStatusResponse>
+
+    public suspend fun pollUntilComplete(jobId: JobId, options: JobPollOptions? = null, onStatus: ((JobStatusResponse) -> Unit)? = null): JobStatusResponse
+
+    /** `pollUntilComplete`, for Java. */
+    public fun pollUntilCompleteFuture(jobId: JobId, options: JobPollOptions? = null, onStatus: Consumer<JobStatusResponse>? = null): CompletableFuture<JobStatusResponse>
+
+    public suspend fun cancel(jobId: JobId): Boolean
+
+    /** `cancel`, for Java. */
+    public fun cancelFuture(jobId: JobId): CompletableFuture<Boolean>
+
+    public fun claim(options: ClaimOptions): Claims
+}
+
+/** The gateway's view of who is signed in. Present when the client was given a gateway. */
+public interface AuthNamespace {
+    public suspend fun me(): UserResponse
+
+    /** `me`, for Java. */
+    public fun meFuture(): CompletableFuture<UserResponse>
+
+    public suspend fun mediaToken(resourceId: ResourceId): MediaTokenResponse
+
+    /** `mediaToken`, for Java. */
+    public fun mediaTokenFuture(resourceId: ResourceId): CompletableFuture<MediaTokenResponse>
+
+    public suspend fun protectedResourceMetadata(): ProtectedResourceMetadata
+
+    /** `protectedResourceMetadata`, for Java. */
+    public fun protectedResourceMetadataFuture(): CompletableFuture<ProtectedResourceMetadata>
+}
+
+/** What the knowledge base says about itself. Present when the client was given a gateway. */
+public interface SystemNamespace {
+    public suspend fun healthCheck(): HealthResponse
+
+    /** `healthCheck`, for Java. */
+    public fun healthCheckFuture(): CompletableFuture<HealthResponse>
+
+    public suspend fun status(): StatusResponse
+
+    /** `status`, for Java. */
+    public fun statusFuture(): CompletableFuture<StatusResponse>
+}

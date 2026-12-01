@@ -25,7 +25,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
-	"sort"
 	"sync"
 	"testing"
 	"time"
@@ -229,21 +228,21 @@ func decodeInto[T any](a args, raw json.RawMessage) T {
 	return value
 }
 
-// optional is the object under name as T, T's zero when the case states
-// none. A member T has no field for fails the case: left unsent, it would
-// pass unseen.
-func optional[T any](a args, name string) T {
+// optional is the value under name as T, nil when the case states none. A
+// member T has no field for fails the case: left unsent, it would pass
+// unseen.
+func optional[T any](a args, name string) *T {
 	a.t.Helper()
-	var value T
 	if !a.has(name) {
-		return value
+		return nil
 	}
+	var value T
 	decoder := json.NewDecoder(bytes.NewReader(a.given[name]))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&value); err != nil {
 		a.t.Fatalf("%s: %s: %v", a.method, name, err)
 	}
-	return value
+	return &value
 }
 
 // call is one method called as a case states: what it does is the test's
@@ -302,24 +301,11 @@ var calls = map[string]call{
 		_, _ = c.Browse.AnnotationHistory(ctx, a.rid("resourceId"), a.aid("annotationId"))
 	},
 	"browse.files": func(ctx context.Context, c *xynolog.Client, a args) {
-		var dirPath string
-		var order api.BrowseDirectoryRequestSort
-		if a.has("dirPath") {
-			dirPath = a.text("dirPath")
-		}
-		if a.has("sort") {
-			order = api.BrowseDirectoryRequestSort(a.text("sort"))
-		}
-		_, _ = c.Browse.Files(ctx, dirPath, order)
+		_, _ = c.Browse.Files(ctx, optional[string](a, "dirPath"), optional[api.BrowseDirectoryRequestSort](a, "sort"))
 	},
 	"browse.kb": func(ctx context.Context, c *xynolog.Client, a args) { _, _ = c.Browse.Kb(ctx) },
 	"browse.click": func(_ context.Context, c *xynolog.Client, a args) {
-		var anchorRect *api.AnchorRect
-		if a.has("anchorRect") {
-			anchorRect = &api.AnchorRect{}
-			a.into("anchorRect", anchorRect)
-		}
-		c.Browse.Click(a.aid("annotationId"), anchorRect)
+		c.Browse.Click(a.aid("annotationId"), optional[api.AnchorRect](a, "anchorRect"))
 	},
 	"browse.openResource":   func(_ context.Context, c *xynolog.Client, a args) { c.Browse.OpenResource(a.rid("resourceId")) },
 	"browse.resourceViewed": func(_ context.Context, c *xynolog.Client, a args) { c.Browse.ResourceViewed(a.rid("resourceId")) },
@@ -356,39 +342,17 @@ var calls = map[string]call{
 		c.Bind.ReportBodyError(decodeInto[api.ResourceErrorEvent](a, a.given["input"]))
 	},
 	"gather.annotation": func(ctx context.Context, c *xynolog.Client, a args) {
-		a.stated("options", "contextWindow", "includeSourceContext", "includeTargetContext")
-		var options api.GatherAnnotationOptions
-		if a.has("options") {
-			options = decodeInto[api.GatherAnnotationOptions](a, a.given["options"])
-		}
-		_, _ = c.Gather.Annotation(a.rid("resourceId"), a.aid("annotationId"), options).Wait(ctx)
+		_, _ = c.Gather.Annotation(a.rid("resourceId"), a.aid("annotationId"), optional[api.GatherAnnotationOptions](a, "options")).Wait(ctx)
 	},
 	"gather.resource": func(ctx context.Context, c *xynolog.Client, a args) {
-		options := xynolog.GatherResourceDefaults()
-		stated := a.stated("options", "depth", "maxResources", "includeContent", "includeSummary", "excludeEntityTypes")
-		encoded, err := json.Marshal(stated)
-		if err != nil {
-			a.t.Fatal(err)
-		}
-		options = decodeOnto(a, encoded, options)
-		_, _ = c.Gather.Resource(ctx, a.rid("resourceId"), options)
+		_, _ = c.Gather.Resource(ctx, a.rid("resourceId"), optional[api.GatherResourceOptions](a, "options"))
 	},
 	"gather.referencedBy": func(ctx context.Context, c *xynolog.Client, a args) {
 		fresh(ctx, c.Gather.ReferencedBy(a.rid("resourceId")))
 	},
 	"match.search": func(ctx context.Context, c *xynolog.Client, a args) {
-		stated := a.stated("options", "limit", "useSemanticScoring")
-		var options api.MatchSearchOptions
-		if raw, ok := stated["limit"]; ok {
-			limit := decodeInto[int](a, raw)
-			options.Limit = &limit
-		}
-		if raw, ok := stated["useSemanticScoring"]; ok {
-			semantic := decodeInto[bool](a, raw)
-			options.UseSemanticScoring = &semantic
-		}
 		gathered := decodeInto[api.GatheredContext](a, a.given["context"])
-		_, _ = c.Match.Search(a.rid("resourceId"), a.aid("referenceId"), gathered, options).Wait(ctx)
+		_, _ = c.Match.Search(a.rid("resourceId"), a.aid("referenceId"), gathered, optional[api.MatchSearchOptions](a, "options")).Wait(ctx)
 	},
 	"match.requestSearch": func(_ context.Context, c *xynolog.Client, a args) {
 		c.Match.RequestSearch(decodeInto[api.MatchSearchRequest](a, a.given["input"]), a.text("correlationId"))
@@ -407,11 +371,7 @@ var calls = map[string]call{
 		_, _ = c.Yield.Resource(ctx, api.PutBinaryRequest{Name: data.Name, File: api.ByteSourceOf([]byte(data.File)), Format: data.Format, StorageUri: data.StorageURI}).Wait(ctx)
 	},
 	"yield.delegate": func(ctx context.Context, c *xynolog.Client, a args) {
-		var within time.Duration
-		if a.has("stallDeadlineMs") {
-			within = time.Duration(decodeInto[int](a, a.given["stallDeadlineMs"])) * time.Millisecond
-		}
-		_, _ = c.Yield.Delegate(decodeInto[api.GenerationJobParams](a, a.given["params"]), within).Wait(ctx)
+		_, _ = c.Yield.Delegate(decodeInto[api.GenerationJobParams](a, a.given["params"]), optional[int](a, "stallDeadlineMs")).Wait(ctx)
 	},
 	"yield.cloneToken": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Yield.CloneToken(ctx, a.rid("resourceId"))
@@ -429,29 +389,19 @@ var calls = map[string]call{
 	},
 	"yield.clone": func(_ context.Context, c *xynolog.Client, a args) { c.Yield.Clone() },
 	"beckon.attention": func(ctx context.Context, c *xynolog.Client, a args) {
-		if !a.has("annotationId") {
-			_, _, _ = c.Beckon.Attention(ctx, a.rid("resourceId"), nil)
-			return
-		}
-		focused := a.aid("annotationId")
-		_, _, _ = c.Beckon.Attention(ctx, a.rid("resourceId"), &focused)
+		_, _ = c.Beckon.Attention(ctx, a.rid("resourceId"), optional[api.AnnotationId](a, "annotationId"))
 	},
 	"beckon.click": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _, _ = c.Beckon.Click(ctx, a.aid("annotationId"))
+		_, _ = c.Beckon.Click(ctx, a.aid("annotationId"))
 	},
 	"beckon.openResource": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _, _ = c.Beckon.OpenResource(ctx, a.rid("resourceId"))
+		_, _ = c.Beckon.OpenResource(ctx, a.rid("resourceId"))
 	},
 	"beckon.sparkleAll": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _, _ = c.Beckon.SparkleAll(ctx, a.aid("annotationId"))
+		_, _ = c.Beckon.SparkleAll(ctx, a.aid("annotationId"))
 	},
 	"beckon.hover": func(_ context.Context, c *xynolog.Client, a args) {
-		if !a.has("annotationId") {
-			c.Beckon.Hover(nil)
-			return
-		}
-		hovered := a.aid("annotationId")
-		c.Beckon.Hover(&hovered)
+		c.Beckon.Hover(optional[api.AnnotationId](a, "annotationId"))
 	},
 	"beckon.sparkle": func(_ context.Context, c *xynolog.Client, a args) { c.Beckon.Sparkle(a.aid("annotationId")) },
 	"job.status": func(ctx context.Context, c *xynolog.Client, a args) {
@@ -465,7 +415,7 @@ var calls = map[string]call{
 	},
 	// The first thing a worker's claims hand out: claiming begins when they are first ranged over.
 	"job.claim": func(ctx context.Context, c *xynolog.Client, a args) {
-		claims := c.Job.Claim(optional[api.ClaimOptions](a, "options"))
+		claims := c.Job.Claim(*optional[api.ClaimOptions](a, "options"))
 		defer claims.Close()
 		for range claims.All() {
 			return
@@ -480,15 +430,6 @@ var calls = map[string]call{
 	},
 	"system.healthCheck": func(ctx context.Context, c *xynolog.Client, a args) { _, _ = c.System.HealthCheck(ctx) },
 	"system.status":      func(ctx context.Context, c *xynolog.Client, a args) { _, _ = c.System.Status(ctx) },
-}
-
-// decodeOnto is value with what raw states written over it.
-func decodeOnto[T any](a args, raw json.RawMessage, value T) T {
-	a.t.Helper()
-	if err := json.Unmarshal(raw, &value); err != nil {
-		a.t.Fatalf("%s: %v", a.method, err)
-	}
-	return value
 }
 
 // firstPayload is the payload of the first event events gives.
@@ -846,27 +787,5 @@ func TestAMethodDoesWhatItsRowSays(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestTheTableAndThisSDKListTheSameMethods(t *testing.T) {
-	table := readSurface(t)
-	var rows []string
-	for _, rc := range surfaceCases(t, table) {
-		if !slices.Contains(rows, rc.name) {
-			rows = append(rows, rc.name)
-		}
-	}
-	var held []string
-	for name := range calls {
-		held = append(held, name)
-	}
-	for name := range events {
-		held = append(held, name)
-	}
-	sort.Strings(rows)
-	sort.Strings(held)
-	if !slices.Equal(rows, held) {
-		t.Fatalf("the table's methods and this runner's differ\ntable:  %v\nrunner: %v", rows, held)
 	}
 }

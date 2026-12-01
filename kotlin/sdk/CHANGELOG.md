@@ -55,6 +55,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
+  `client_credentials` by hand.
 - `XynologBrowser` follows what another context writes to its storage, as
   protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`):
   it holds the knowledge bases the storage holds, writing none of them back;
@@ -82,6 +85,24 @@ the coming release's, and gathers its changes as they land.
   can neither call it through the interface nor implement it. Java hands an
   `HttpTransport` a `CoupledBookmarks`, and reads them through
   `CoupledBookmarks.load`.
+- **Breaking:** the client's namespaces are the interfaces Protocol's
+  `client/surface.json` states, generated: `xynolog.namespaces.BrowseNamespace`
+  and the rest are interfaces, and the classes behind them, which the
+  client's properties give, are `BrowseNamespaceImpl` and the rest. Java calls
+  the classes, whose members take ids as Java holds them (`@JvmExposeBoxed`,
+  which an interface's member cannot carry). A parameter a caller need not
+  give is nullable, `null` by default on the interface; an implementation
+  cannot add `@JvmOverloads` to it, so Java passes `null` for one it leaves
+  out: `getBrowse().resources(null)`, `getBrowse().click(annotationId, null)`,
+  `getMatch().resources(search, null)`, `getMatch().search(…, null)`,
+  `getGather().annotation(…, null)`, `getGather().resourceFuture(…, null)`,
+  `getJob().pollUntilCompleteFuture(jobId, null, null)`,
+  `getBeckon().attentionFuture(resourceId, null)` and
+  `getYield().delegate(params, null)`. Each parameter is named as the table
+  names it: `frame.addEntityType(type)` and `addEntityTypes(types)`; `input`
+  for `mark.annotation`, `mark.submit`, `mark.reportDeleteError`,
+  `bind.initiate`, `bind.reportBodyError` and `match.requestSearch`; and
+  `browse.files(dirPath, sort)`, both nullable, as `filesFuture`'s are.
 - **Breaking:** each error stream is typed to what it carries. A
   transport's `failures()` is `Events<TransportError>`, and
   `FaultyTransport.fail` takes a `TransportError`. A session's `errors()` is
@@ -301,15 +322,16 @@ the coming release's, and gathers its changes as they land.
   makes one with its `builder`.
 - What is kept of a sign-in is `xynolog.types.StoredSession`, in place of
   `xynolog.signin.HeldSignIn`.
-- A method takes the options Protocol states as one value, of Protocol's
-  type: `browse.resources(BrowseResourcesRequest)`,
-  `match.resources(search, ResourceSearchFilters)`,
-  `match.search(…, MatchSearchOptions)`, `gather.annotation(…,
-  GatherAnnotationOptions)`, `gather.resource(…, GatherResourceOptions)`,
+- **Breaking:** a method takes the options Protocol states as one value, of
+  Protocol's type: `browse.resources(BrowseResourcesRequest?)`,
+  `match.resources(search, ResourceSearchFilters?)`,
+  `match.search(…, MatchSearchOptions?)`, `gather.annotation(…,
+  GatherAnnotationOptions?)`, `gather.resource(…, GatherResourceOptions?)`,
   `yield.createFromToken(CreateFromTokenOptions)`,
-  `job.pollUntilComplete(jobId, JobPollOptions, onStatus)` and
-  `job.claim(ClaimOptions)`, and the gather state unit's two methods. A
-  member left out is what was taken before.
+  `job.pollUntilComplete(jobId, JobPollOptions?, onStatus)` and
+  `job.claim(ClaimOptions)`, and the gather state unit's two methods. One a
+  caller may leave out is `null` when left out, and a member left out is
+  what was taken before.
 - A worker's vitals state its times as RFC 3339 text and its active job as
   `WorkerActiveJob`, as `WorkerEngineHealth` does, and
   `Claims.health(engine)` is that health. `xynolog.jobs.ActiveJob` is gone.

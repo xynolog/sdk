@@ -1,7 +1,7 @@
 /// Runs locally requested searches and answers under the asker's correlation ID.
 public final class MatchStateUnit: StateUnit {
   private let bus: EventBus
-  private let match: MatchNamespace
+  private let match: any MatchNamespaceProtocol
   private let life = Lifetime()
 
   public init(client: XynologClient) {
@@ -24,7 +24,12 @@ public final class MatchStateUnit: StateUnit {
     let id = request.correlationId
     life.start { [weak self, match] in
       do {
-        let found = try await match.search(payload).completed()
+        let found = try await match.search(
+          resourceId: payload.resourceId, referenceId: payload.referenceId,
+          context: payload.context,
+          options: MatchSearchOptions(
+            limit: payload.limit, useSemanticScoring: payload.useSemanticScoring)
+        ).completed()
         self?.emit(Channels.matchSearchResults, found, correlationId: id)
       } catch {
         self?.emit(

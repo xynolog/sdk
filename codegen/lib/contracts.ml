@@ -133,13 +133,14 @@ let constructors = [ ("= ", ""); ("| ", "") ]
 
 (* What declares a type for a schema in each SDK's written files. C# makes a
    schema of one plain value a type of its own language (a string, a long),
-   and so names every schema it validates against in WireSchemas; OCaml
+   and so names every schema it validates against in WireSchemas; Python
+   names a type that holds a value of another as a NewType; OCaml
    names each in Models, its value on the line after the name where the two
    are long. *)
 let schema_forms = function
   | Sdk.Go -> plain [ "\ntype " ] @ [ ("\n\t", " =") ]
   | Typescript -> [ ("\n    ", ":") ]
-  | Python -> plain [ "\nclass "; "\ntype " ]
+  | Python -> plain [ "\nclass "; "\ntype " ] @ [ ("\n", " = NewType(") ]
   | Rust -> plain [ "pub struct "; "pub enum "; "pub type " ]
   | Swift ->
       plain
@@ -1075,8 +1076,11 @@ let surface_method t sdk namespace method_ =
   match sdk with
   | Sdk.Go ->
       declares
-        (t.checkout ("go/" ^ namespace ^ ".go"))
-        ("Namespace) ", "(") (pascal method_)
+        (block
+           ~opening:("\ntype " ^ pascal namespace ^ "Namespace interface {")
+           ~closing:"\n}"
+           (t.generated Surface.Go.path))
+        ("\n\t", "(") (pascal method_)
   | Typescript ->
       any
         (block
@@ -1104,32 +1108,33 @@ let surface_method t sdk namespace method_ =
         ("\n    fn ", "(")
         (Rust_syntax.snake method_)
   | Swift ->
-      members ~keyword:"public " ~stops:[ '('; '<'; ':'; '=' ]
-        (t.checkout
-           ("swift/sdk/Sources/Xynolog/Namespaces/" ^ pascal namespace
-          ^ "Namespace.swift"))
-        [ method_ ]
+      declares
+        (block
+           ~opening:
+             ("\npublic protocol " ^ Surface.Swift.protocol_name namespace ^ ":")
+           ~closing:"\n}"
+           (t.generated Surface.Swift.path))
+        ("\n  func ", "(") method_
   | Kotlin ->
-      members ~keyword:"public " ~stops:[ '('; '<'; ':'; '=' ]
-        (t.checkout
-           ("kotlin/sdk/src/main/kotlin/xynolog/namespaces/" ^ pascal namespace
-          ^ "Namespace.kt"))
-        [ method_ ]
+      any
+        (block
+           ~opening:("\npublic interface " ^ pascal namespace ^ "Namespace {")
+           ~closing:"\n}"
+           (t.generated Surface.Kotlin.path))
+        [ ("\n    public fun ", "("); ("\n    public suspend fun ", "(") ]
+        method_
   | Csharp ->
       members ~keyword:"public " ~stops:[ '('; '{'; '=' ]
-        (t.checkout
-           ("csharp/sdk/src/Xynolog/Namespaces/" ^ pascal namespace
-          ^ "Namespace.cs"))
+        (block
+           ~opening:("public interface I" ^ pascal namespace ^ "Namespace\n")
+           ~closing:"\n}"
+           (t.generated Surface.Csharp.path))
         [ pascal method_; pascal method_ ^ "Async" ]
   | Haskell ->
       declares
-        (t.checkout ("haskell/sdk/src/Xynolog/" ^ pascal namespace ^ ".hs")
-        ^ present t
-            [
-              "haskell/sdk/internal/Xynolog/Internal/" ^ pascal namespace
-              ^ ".hs";
-            ])
-        ("\n", " ::") method_
+        (t.generated Haskell_sdk.Namespaces.path)
+        ("\ntype ", "")
+        (Haskell_sdk.Namespaces.type_name namespace method_)
   | Ocaml ->
       (* A module with an interface exports what its .mli states; one
          without, every top-level value. *)

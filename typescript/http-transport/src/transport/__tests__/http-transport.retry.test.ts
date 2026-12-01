@@ -15,7 +15,7 @@ import { describe, test, expect, beforeEach, vi } from 'vitest';
 import {
   BRIDGED_CHANNELS,
   REQUEST_RETRY_PAUSE_MS,
-  accessToken,
+  AccessToken,
   baseUrl,
   resourceId,
   DEFAULT_TRANSPORT_TIMING,
@@ -422,7 +422,7 @@ describe('currentUserOf — one request, and no transport behind it', () => {
     await expect(
       currentUserOf(
         baseUrl('http://localhost:4000/'),
-        accessToken('tok-1'),
+        AccessToken('tok-1'),
         DEFAULT_TRANSPORT_TIMING,
       ),
     ).resolves.toMatchObject({ email: 'a@b.c' });
@@ -444,7 +444,7 @@ describe('currentUserOf — one request, and no transport behind it', () => {
 
     const thrown = await currentUserOf(
       testBaseUrl,
-      accessToken('tok-1'),
+      AccessToken('tok-1'),
       DEFAULT_TRANSPORT_TIMING,
     ).then(
       () => null,
@@ -466,7 +466,7 @@ describe('currentUserOf — one request, and no transport behind it', () => {
 
     const thrown = await currentUserOf(
       testBaseUrl,
-      accessToken('tok-1'),
+      AccessToken('tok-1'),
       DEFAULT_TRANSPORT_TIMING,
     ).then(
       () => null,
@@ -488,7 +488,7 @@ describe('currentUserOf — one request, and no transport behind it', () => {
 
     const thrown = await currentUserOf(
       testBaseUrl,
-      accessToken('tok-1'),
+      AccessToken('tok-1'),
       DEFAULT_TRANSPORT_TIMING,
     ).then(
       () => null,

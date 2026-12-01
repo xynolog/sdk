@@ -64,6 +64,23 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
+  `client_credentials` by hand.
+- **Breaking:** the client's namespaces are interfaces generated from
+  Protocol's `client/surface.json`, `IBrowseNamespace`, `IMarkNamespace` and
+  the rest in `Xynolog.Namespaces`: `XynologClient.Browse` and its siblings
+  are typed by them, and the classes behind them are internal. What each
+  method takes and gives is the table's, so:
+  - `Mark.Delegate` and `Yield.Delegate` name their params `params_`, where
+    they were `parameters`.
+  - `Browse.FilesAsync` takes `string? dirPath` and
+    `BrowseDirectoryRequestSort? sort`, each null where it is not given and
+    then the root and by name, where they were given those as defaults.
+  - `Frame.AddEntityTypesAsync` takes an `IReadOnlyList<string>`, where it
+    took an `IEnumerable<string>`.
+  - `Yield.Delegate`'s `stallDeadlineMs` is a `long?`, where it was an
+    `int?`.
 - `XynologBrowser` follows what another context writes to its storage as
   protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`,
   `openWrittenElsewhere` and `viewedWrittenElsewhere`). When a sign-in is
@@ -168,16 +185,16 @@ the coming release's, and gathers its changes as they land.
   record built in the library outside its testing kit (`SEM009`).
 - **Breaking:** `CacheState` is generated from Protocol's
   `client/types/CacheState.json` as `Xynolog.Types.CacheState<V>`, a union of
-  `Pending`, `Ready` and `Failed`, each holding its branch as its `Value`:
-  `CacheStatePending`, `CacheStateReady<V>` (its `Value`) and
-  `CacheStateFailed` (its `Error`, the `Exception` the fetch failed with). A
-  reader matches `CacheState<T>.Ready({ Value: var v })`, and `Cache.Get`'s
-  value is its `Value.Value`. The positional `Xynolog.CacheState<T>` is gone,
-  and so is its census. It has no JSON form: no converter reads or writes it.
+  `Pending`, `Ready` (its `Value`) and `Failed` (its `Error`, the `Exception`
+  the fetch failed with), each case's members on the case, as the other SDKs
+  state a generic union's. A reader matches
+  `CacheState<T>.Ready { Value: var v }`, and `Cache.Get`'s value is its
+  `Value`. The positional `Xynolog.CacheState<T>` is gone, and so is its
+  census. It has no JSON form: no converter reads or writes it.
 - **Breaking:** `JobEvent` is generated from Protocol's
-  `client/types/JobEvent.json` as `Xynolog.Types.JobEvent<C>`, each case
-  holding its branch, whose `Data` is what the case held: a reader matches
-  `JobEvent<T>.Created({ Data: var created })`. `Refused`'s `Data` is a
+  `client/types/JobEvent.json` as `Xynolog.Types.JobEvent<C>`, each case's
+  members on the case, whose `Data` is what the case held: a reader matches
+  `JobEvent<T>.Created { Data: var created }`. `Refused`'s `Data` is a
   `JobEventRefusedData` of its `Channel`, `Member` and `Reason`. It is read
   and written as its schema states. The positional `Xynolog.JobEvent<T>` is
   gone, and so is its census.
@@ -253,10 +270,11 @@ the coming release's, and gathers its changes as they land.
   `Xynolog.Http.BinaryContent`: `Browse.ResourceRepresentationAsync` and
   `HttpContentTransport.GetBinaryAsync` answer one, and its bytes are its
   `Data`, where they were `Bytes`.
-- `BrowseNamespace.Engines()` is a
-  `Cached<IReadOnlyList<Xynolog.Types.EngineWithLimits>>`, the type of
-  Protocol's `client/types/EnginesWithLimits.json`, where it was of
-  `Xynolog.EngineWithLimits`: an engine's `Engine` and `Jobs` are its own,
+- **Breaking:** `Browse.Engines()` is a
+  `Cached<Xynolog.Types.EnginesWithLimits>`, the type of Protocol's
+  `client/types/EnginesWithLimits.json`, whose `Value` is the engines, where
+  it was a `Cached<IReadOnlyList<Xynolog.EngineWithLimits>>`: an engine is a
+  `Xynolog.Types.EngineWithLimits`, and its `Engine` and `Jobs` are its own,
   where they were its `Entry`'s.
 - The SDK reads the refresh table, the media types, the OAuth clients, the
   sign-in store's owner-only permissions and its telemetry as their

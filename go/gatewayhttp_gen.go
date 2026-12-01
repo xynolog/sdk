@@ -4,7 +4,11 @@
 
 package xynolog
 
-import "net/url"
+import (
+	"net/url"
+
+	"github.com/xynolog/sdk/go/api"
+)
 
 // GatewayRoute is an operation of the gateway: its method and its path, a
 // {name} for each parameter, which the caller fills.
@@ -148,5 +152,5 @@ const (
 
 // clientSecretForm is the form a service account posts with a client secret.
 func clientSecretForm(clientID string, clientSecret string) url.Values {
-	return url.Values{"grant_type": {"client_credentials"}, "client_id": {clientID}, "client_secret": {clientSecret}}
+	return url.Values{"grant_type": {string(api.ClientSecretFormGrantTypeClientCredentials)}, "client_id": {clientID}, "client_secret": {clientSecret}}
 }

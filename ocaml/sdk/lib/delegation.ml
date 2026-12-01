@@ -97,23 +97,53 @@ let safe value = Yojson.Safe.from_string (Yojson.Raw.to_string value)
 (* The completion a complete status stands for: the job it names, of its
    type, about [resource], which a status does not state, with the result its
    worker reported. A job completed without a result is stored with an empty
-   one, which stands for none. Read as the delegated verb's completion, a
-   status of another verb's job, or a result of another verb's, does not
-   read. *)
+   one, which stands for none. A status whose result is another verb's stands
+   for none; read as the delegated verb's completion, a status of another
+   verb's job does not read. *)
 let learned ~resource (status : Records.Job_status_response.t) =
-  let result =
+  let resource_id = Identifiers.Resource_id.to_string resource in
+  (* The result as [verb] holds one: none, or [Some None] for no result. *)
+  let held verb =
     match status.result with
-    | Some (JobResult result) ->
-        [ ("result", safe (Records.Job_result.to_json result)) ]
-    | Some (Empty _) | None -> []
+    | Some (JobResult result) -> Option.map Option.some (verb result)
+    | Some (Empty _) | None -> Some None
   in
-  `Assoc
-    ([
-       ("jobId", text status.job_id);
-       ("jobType", text (Enums.Job_type.to_string status.type_));
-       ("resourceId", text (Identifiers.Resource_id.to_string resource));
-     ]
-    @ result)
+  match status.type_ with
+  | Mark ->
+      held (function
+        | Records.Job_result.MarkJobDone done_ ->
+            Some (Records.Mark_job_result.MarkJobDone done_)
+        | JobDeclined declined -> Some (JobDeclined declined)
+        | YieldJobDone _ -> None)
+      |> Option.map (fun result ->
+          Records.Job_complete_command.MarkJobCompleteCommand
+            {
+              field_user_id = None;
+              resource_id;
+              job_id = status.job_id;
+              job_type = Mark;
+              attempt = None;
+              result;
+              durability = None;
+            })
+  | Yield ->
+      held (function
+        | Records.Job_result.YieldJobDone done_ ->
+            Some (Records.Yield_job_result.YieldJobDone done_)
+        | JobDeclined declined -> Some (JobDeclined declined)
+        | MarkJobDone _ -> None)
+      |> Option.map (fun result ->
+          Records.Job_complete_command.YieldJobCompleteCommand
+            {
+              field_user_id = None;
+              resource_id;
+              job_id = status.job_id;
+              job_type = Yield;
+              attempt = None;
+              annotation_id = None;
+              result;
+              durability = None;
+            })
 
 let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
     ~on_close () =
@@ -175,10 +205,9 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
     | Error _ -> refuse unread
   in
   let unread = "A report of the job's does not read as its schema states." in
+  let completion_unread = "The job's completion is not the delegated verb's." in
   let complete payload =
-    decoded completion
-      ~unread:"The job's completion is not the delegated verb's." payload
-      (fun data ->
+    decoded completion ~unread:completion_unread payload (fun data ->
         on_report (Records.Job_event.Complete { data });
         finish ())
   in
@@ -294,7 +323,14 @@ let start_open t ~command ~resource ?stall_ms ~completion ~on_report ~on_failure
                               Records.Job_status_response.of_model response
                             in
                             match status.status with
-                            | Complete -> complete (learned ~resource status)
+                            | Complete -> (
+                                match learned ~resource status with
+                                | Some completion ->
+                                    complete
+                                      (safe
+                                         (Records.Job_complete_command.to_json
+                                            completion))
+                                | None -> refuse completion_unread)
                             | Failed -> fail (`Job Error_codes.Job.Failed) value
                             | Cancelled ->
                                 fail (`Job Error_codes.Job.Cancelled) value

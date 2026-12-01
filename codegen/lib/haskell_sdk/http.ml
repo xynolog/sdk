@@ -28,6 +28,9 @@ type t = {
   routes : route list;
   schemas : (string * Schema.t) list;
       (** What the routes state in place, by the names the models give them. *)
+  headers : (string * Schema.t) list;
+      (** Each required header's schema, by the name its route holds it to:
+          validated, never typed, since no caller constructs a header. *)
 }
 
 let refused message = Error message
@@ -164,18 +167,24 @@ let routes ~prefix ~no_content (spec : Spec.t) (document : Openapi.document) =
                   authenticated;
                   headers = List.map (fun (h, n, _) -> (h, n)) headers;
                 },
-                extra @ request_extra
-                @ List.map (fun (_, n, s) -> (n, s)) headers ))
+                extra @ request_extra,
+                List.map (fun (_, n, s) -> (n, s)) headers ))
           operations)
       (List.sort
          (fun (a, _) (b, _) -> String.compare a b)
          document.Openapi.paths)
   in
   let rows = List.concat rows in
-  let names = List.map (fun (r, _) -> r.constructor) rows in
+  let names = List.map (fun (r, _, _) -> r.constructor) rows in
   if List.length (List.sort_uniq String.compare names) <> List.length names then
     refused "HTTP constructor collision"
-  else Ok { routes = List.map fst rows; schemas = List.concat_map snd rows }
+  else
+    Ok
+      {
+        routes = List.map (fun (r, _, _) -> r) rows;
+        schemas = List.concat_map (fun (_, s, _) -> s) rows;
+        headers = List.concat_map (fun (_, _, h) -> h) rows;
+      }
 
 (* What a route table is declared as: its GADT, and the functions that give
    each route's facts, named [lower] and the fact. *)

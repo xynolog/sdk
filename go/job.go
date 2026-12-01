@@ -15,38 +15,38 @@ import (
 	"github.com/xynolog/sdk/go/internal/timing"
 )
 
-// JobNamespace is jobs: their lifecycle, their status, their cancellation,
+// jobNamespace is jobs: their lifecycle, their status, their cancellation,
 // and a worker's claiming of them.
-type JobNamespace struct {
+type jobNamespace struct {
 	links *links
 }
 
 // Queued is every job:queued from now on, until ctx is done: each a mark job's announcement or
 // a yield job's, as its jobType says.
-func (n *JobNamespace) Queued(ctx context.Context) iter.Seq2[api.Delivered[api.JobQueuedEvent], error] {
+func (n *jobNamespace) Queued(ctx context.Context) iter.Seq2[api.Delivered[api.JobQueuedEvent], error] {
 	return Published(ctx, n.links.own, bus.JobQueued)
 }
 
 // Progress is every job:report-progress from now on, of every job, until
 // ctx is done.
-func (n *JobNamespace) Progress(ctx context.Context) iter.Seq2[api.Delivered[api.JobReportProgressCommand], error] {
+func (n *jobNamespace) Progress(ctx context.Context) iter.Seq2[api.Delivered[api.JobReportProgressCommand], error] {
 	return Published(ctx, n.links.own, bus.JobReportProgress)
 }
 
 // Complete is every job:complete from now on, of every job, until ctx is
 // done: each a mark
 // job's completion or a yield job's, as its jobType says.
-func (n *JobNamespace) Complete(ctx context.Context) iter.Seq2[api.Delivered[api.JobCompleteCommand], error] {
+func (n *jobNamespace) Complete(ctx context.Context) iter.Seq2[api.Delivered[api.JobCompleteCommand], error] {
 	return Published(ctx, n.links.own, bus.JobComplete)
 }
 
 // Fail is every job:fail from now on, of every job, until ctx is done.
-func (n *JobNamespace) Fail(ctx context.Context) iter.Seq2[api.Delivered[api.JobFailCommand], error] {
+func (n *jobNamespace) Fail(ctx context.Context) iter.Seq2[api.Delivered[api.JobFailCommand], error] {
 	return Published(ctx, n.links.own, bus.JobFail)
 }
 
 // Status is a job's status, as the queue holds it.
-func (n *JobNamespace) Status(ctx context.Context, jobID api.JobId) (api.JobStatusResponse, error) {
+func (n *jobNamespace) Status(ctx context.Context, jobID api.JobId) (api.JobStatusResponse, error) {
 	status, err := Request(ctx, n.links.wire, bus.JobStatusRequested, api.JobStatusRequest{JobId: jobID})
 	return status.Response, err
 }
@@ -56,11 +56,15 @@ func (n *JobNamespace) Status(ctx context.Context, jobID api.JobId) (api.JobStat
 // status the job ended with. One that has not ended within options.WithinMs
 // of the first ask, its asks and the waits between them included, fails as a
 // timeout then: an ask or a wait under way at that instant is cut short. A
-// wait left out (nil) is jobPollMs and jobPollTimeoutMs of
+// wait left out (nil, or options nil) is jobPollMs and jobPollTimeoutMs of
 // protocol/specs/src/client/timing.json.
-func (n *JobNamespace) PollUntilComplete(ctx context.Context, jobID api.JobId, options api.JobPollOptions, onStatus func(api.JobStatusResponse)) (api.JobStatusResponse, error) {
-	every := waitStated(options.EveryMs, timing.JobPoll)
-	within := waitStated(options.WithinMs, timing.JobPollTimeout)
+func (n *jobNamespace) PollUntilComplete(ctx context.Context, jobID api.JobId, options *api.JobPollOptions, onStatus func(api.JobStatusResponse)) (api.JobStatusResponse, error) {
+	var stated api.JobPollOptions
+	if options != nil {
+		stated = *options
+	}
+	every := waitStated(stated.EveryMs, timing.JobPoll)
+	within := waitStated(stated.WithinMs, timing.JobPollTimeout)
 	deadline := time.Now().Add(within)
 	polling, stop := context.WithDeadline(ctx, deadline)
 	defer stop()
@@ -102,7 +106,7 @@ func (n *JobNamespace) PollUntilComplete(ctx context.Context, jobID api.JobId, o
 // cancelled outright. A running one is left to its worker, so true means
 // accepted, not stopped. False is a job the queue does not know, or one
 // already over.
-func (n *JobNamespace) Cancel(ctx context.Context, jobID api.JobId) (bool, error) {
+func (n *jobNamespace) Cancel(ctx context.Context, jobID api.JobId) (bool, error) {
 	answer, err := Request(ctx, n.links.wire, bus.JobCancelRequested, api.JobCancelRequest{JobId: jobID})
 	return answer.Response.Cancelled, err
 }
@@ -115,6 +119,6 @@ func (n *JobNamespace) Cancel(ctx context.Context, jobID api.JobId) (bool, error
 // commits. Each wait options leaves out (nil) is
 // protocol/specs/src/client/timing.json's: jobClaimTimeoutMs, heldJobStallMs,
 // heldJobStallCheckMs and markCommitTimeoutMs.
-func (n *JobNamespace) Claim(options api.ClaimOptions) *Claims {
+func (n *jobNamespace) Claim(options api.ClaimOptions) *Claims {
 	return newClaims(n.links, options)
 }

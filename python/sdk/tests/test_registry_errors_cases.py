@@ -48,7 +48,7 @@ from xynolog.storage_keys import cache_key, person_key
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, ClientTiming, TransportTiming
 from xynolog.transport import Transport
-from xynolog.types import HttpEndpoint, KbTarget, KnowledgeBase, PermissionDenied, StoredSession
+from xynolog.types import AccessToken, HttpEndpoint, KbTarget, KnowledgeBase, PermissionDenied, StoredSession
 from xynolog.watched import Variable, reached
 
 
@@ -94,7 +94,9 @@ def test_every_section_of_the_table_is_run_here() -> None:
 
 def signed_in(token_endpoint: str) -> StoredSession:
     """A stored sign-in whose token is good for an hour, naming nobody until a gateway names them."""
-    return StoredSession(access=token(3600, 1), refresh="refresh-1", client_id="xynolog-browser", token_endpoint=token_endpoint)
+    return StoredSession(
+        access=AccessToken(token(3600, 1)), refresh="refresh-1", client_id="xynolog-browser", token_endpoint=token_endpoint
+    )
 
 
 def holding_signed_in(storage: SessionStorage, kb: KnowledgeBase, token_endpoint: str) -> SessionStorage:

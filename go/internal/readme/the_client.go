@@ -41,11 +41,13 @@ func Annotate(ctx context.Context, client *xynolog.Client, resource api.Resource
 		}
 	}
 
-	reached, counted, err := client.Beckon.Attention(ctx, resource, &annotation) // a drive: how many the gateway reached
+	reached, err := client.Beckon.Attention(ctx, resource, &annotation) // a drive: how many the gateway reached, or nil
 	if err != nil {
 		return err
 	}
 	client.Browse.Click(annotation, nil) // a signal: this viewer's own, never sent
-	fmt.Println(reached, counted)
+	if reached != nil {
+		fmt.Println(*reached)
+	}
 	return nil
 }

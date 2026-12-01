@@ -136,7 +136,7 @@ let control_answers (t : Table.t) =
   let control = t.control.go_name in
   let answering ~about ~returns name key value =
     K.function_ ~about:(K.Doc about) ~visibility:K.Public
-      ~params:[ ("code", K.Type control) ]
+      ~params:[ K.param "code" (K.Type control) ]
       ~returns:(K.Type returns) name
       (K.Same_line
          (K.When
@@ -218,7 +218,7 @@ let file ~(types : Kotlin_sdk.Types.spec) (t : Table.t) =
     @ [
         K.function_ ~about:(K.Doc "The code a refusal of `status` fails with.")
           ~visibility:K.Internal
-          ~params:[ ("status", K.Type "Int") ]
+          ~params:[ K.param "status" (K.Type "Int") ]
           ~returns:(K.Type transport) "transportErrorCodeFor"
           (K.Same_line
              (K.When
@@ -252,7 +252,7 @@ let file ~(types : Kotlin_sdk.Types.spec) (t : Table.t) =
                "The client code each of CommandError's codes, a failure's own \
                 code, becomes.")
           ~visibility:K.Internal
-          ~params:[ ("code", code_type) ]
+          ~params:[ K.param "code" code_type ]
           ~returns:(K.Type bus) "busRequestCodeOf"
           (K.Same_line
              (K.When

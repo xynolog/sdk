@@ -3,7 +3,7 @@ using Xynolog.Types;
 namespace Xynolog.Namespaces;
 
 /// <summary>The knowledge base's vocabulary: what kinds of things exist.</summary>
-public sealed class FrameNamespace
+internal sealed class FrameNamespace : IFrameNamespace
 {
     private readonly Bus wire;
 
@@ -16,7 +16,7 @@ public sealed class FrameNamespace
     }
 
     /// <summary>Adds each entity type to the knowledge base's vocabulary, one after another.</summary>
-    public async Task AddEntityTypesAsync(IEnumerable<string> types, CancellationToken cancellation = default)
+    public async Task AddEntityTypesAsync(IReadOnlyList<string> types, CancellationToken cancellation = default)
     {
         foreach (var type in types)
             await AddEntityTypeAsync(type, cancellation).ConfigureAwait(Spawning.Captures);

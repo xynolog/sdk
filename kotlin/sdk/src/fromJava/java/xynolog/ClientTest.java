@@ -182,9 +182,9 @@ final class ClientTest {
     void aRunningOperationIsAwaitedOrReadFromJava() throws Exception {
         try (Opened opened = new Opened()) {
             opened.gateway.answer = body -> reply("gather:complete", "{\"annotationId\":\"ann-1\",\"response\":" + CONTEXT + "}", body);
-            GatherAnnotationComplete awaited = opened.client.getGather().annotation(new ResourceId("res-1"), new AnnotationId("ann-1")).awaitFuture().get(10, SECONDS);
+            GatherAnnotationComplete awaited = opened.client.getGather().annotation(new ResourceId("res-1"), new AnnotationId("ann-1"), null).awaitFuture().get(10, SECONDS);
             assertEquals(new AnnotationId("ann-1"), awaited.getAnnotationId());
-            List<GatherAnnotationComplete> read = everything(opened.client.getGather().annotation(new ResourceId("res-1"), new AnnotationId("ann-1")).asPublisher()).get(10, SECONDS);
+            List<GatherAnnotationComplete> read = everything(opened.client.getGather().annotation(new ResourceId("res-1"), new AnnotationId("ann-1"), null).asPublisher()).get(10, SECONDS);
             assertEquals(List.of(awaited), read);
         }
     }

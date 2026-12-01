@@ -40,9 +40,9 @@ public final class Programs {
     public static YieldJobCompleteCommand gatherThenDelegate(XynologClient client, ResourceId resource, AnnotationId annotation)
             throws InterruptedException, ExecutionException {
         // readme: gather-then-delegate-java
-        GatheredContext context = client.getGather().annotation(resource, annotation).awaitFuture().get().getResponse();
+        GatheredContext context = client.getGather().annotation(resource, annotation, null).awaitFuture().get().getResponse();
         GenerationJobParams params = GenerationJobParams.builder("A summary", "file://summary.md", context).build();
-        YieldJobCompleteCommand done = client.getYield().delegate(params).awaitFuture().get();
+        YieldJobCompleteCommand done = client.getYield().delegate(params, null).awaitFuture().get();
         System.out.println("made " + done.getResult());
         // readme: end
         return done;

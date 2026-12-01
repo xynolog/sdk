@@ -94,7 +94,7 @@ let kb_b = knowledge_base "kb-b"
 
 let sign_in ~access ~refresh person_key : Records.Stored_session.t =
   {
-    access;
+    access = Records.Access_token.Access_token access;
     refresh;
     client_id = "browser";
     token_endpoint = "https://issuer.example/token";
@@ -657,7 +657,9 @@ let in_process (row : T.in_process_item) () =
       let kept = R.kept_in here "kb-a" in
       let read = Option.get (kept.held ()) in
       match row.stored with
-      | None -> kept.forget ~holding:read.access
+      | None ->
+          let (Records.Access_token.Access_token holding) = read.access in
+          kept.forget ~holding
       | Some { person_key = Some person } when person = jo.person_key ->
           let renewed = unexpired 6 in
           Alcotest.(check (option string))

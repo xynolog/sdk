@@ -72,6 +72,27 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType.clientCredentials` names, where it spelled
+  `client_credentials` by hand.
+- **Breaking:** the client's namespaces are protocols generated from
+  Protocol's `client/surface.json`, `BrowseNamespaceProtocol`,
+  `MarkNamespaceProtocol` and the rest: `XynologClient.browse` and its
+  siblings are `any BrowseNamespaceProtocol` and so on, and the structs
+  behind them (`BrowseNamespace`, …) are internal. A method's first parameter
+  is unlabelled when it is the method's only required one, and every other is
+  labelled; each protocol's extension gives its methods with the parameters a
+  caller need not give left out. So:
+  - `browse.files(dirPath:sort:)`, where it was `files(_:sort:)`; each is
+    optional, the root and by name where it is nil.
+  - `beckon.attention(_:annotationId:)`, where it was
+    `attention(resourceId:annotationId:)`.
+  - `match.requestSearch(input:correlationId:)`, where it was
+    `requestSearch(_:correlationId:)`.
+  - `yield.delegate(_:stallDeadlineMs:)`, where it was
+    `delegate(params:stallDeadlineMs:)`.
+  - `mark.delegate` and `browse.resourceViewed` throw, as every delegation
+    and every signal does.
 - **Breaking:** `XynologBrowser` follows what another context writes to its
   storage as protocol#140 states it (`session/registry-cases.json`,
   `writtenElsewhere`), save which knowledge base is active, which is each
@@ -354,7 +375,7 @@ the coming release's, and gathers its changes as they land.
   `ContentTransport.getBinary` answer one, made by
   `ResourceRepresentation(data:contentType:)`, and its bytes are its `data`,
   where they were `bytes`.
-- `BrowseNamespace.engines()` is a `Cached<EnginesWithLimits>`, the type of
+- `browse.engines()` is a `Cached<EnginesWithLimits>`, the type of
   Protocol's `client/types/EnginesWithLimits.json`, whose `EngineWithLimits`
   is `Codable` and `Hashable` as every generated type is, where the SDK's own
   was only `Encodable`.
@@ -407,12 +428,12 @@ the coming release's, and gathers its changes as they land.
 - Every type Protocol states is `Hashable`, and so is `JSONValue`.
 - A method's options are the types Protocol states for them:
   `job.claim(ClaimOptions)` in place of the accepts and `WorkerTiming`,
-  `job.pollUntilComplete(_:options: JobPollOptions, onStatus:)` in place of
-  `intervalMs` and `timeoutMs`, `match.search(…, options: MatchSearchOptions)`
+  `job.pollUntilComplete(_:options: JobPollOptions?, onStatus:)` in place of
+  `intervalMs` and `timeoutMs`, `match.search(…, options: MatchSearchOptions?)`
   in place of `limit` and `useSemanticScoring`, and
   `yield.createFromToken(CreateFromTokenOptions)`.
-- `browse.resources` takes `BrowseResourcesRequest` and `match.resources`
-  takes `ResourceSearchFilters`, in place of `ResourceFilters`. Filters that
+- `browse.resources` takes `BrowseResourcesRequest?` and `match.resources`
+  takes `ResourceSearchFilters?`, in place of `ResourceFilters`. Filters that
   send the same request share one live query.
 - A failure a bus request is answered with is read as `CommandError`.
 - What a caller leaves out of these options is not sent, and the service's

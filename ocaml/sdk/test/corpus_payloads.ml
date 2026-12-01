@@ -4,8 +4,7 @@
    ConformanceCase. A frame's payload is read as its channel reads what it
    receives (Bus_registry.decode_received); a recorded event's payload, which
    a `record` step hands the backend to record, as the schema the registry
-   names for it, by the library's private codec, copied here as test/dune
-   copies it. What a payload states is resolved as the suite resolves it
+   names for it, found by that name (Models.of_name). What a payload states is resolved as the suite resolves it
    (protocol/conformance/sdk/README.md, Values): `$var` is a value the suite
    binds before a case begins or a `let` step binds, and `$join` the text its
    parts make. A payload that captures what only a run tells (an unbound
@@ -26,8 +25,7 @@ let bound =
 
 (* What a payload the corpus states to see a client turn it away is read as:
    refused, or read and written back without the members at the paths named,
-   a code it does not recognize, which a reader leaves out (Schema_codec's
-   [unrecognized]). *)
+   a code it does not recognize, which a reader leaves out. *)
 type turned_away = Refused | Read_without of string list
 
 (* Each payload the corpus states to see a client turn it away, in the file
@@ -192,18 +190,14 @@ let read_back (B.Channel channel) payload =
   let json = Yojson.Safe.to_string payload in
   match B.payload channel with
   | B.Recorded { payload = schema; _ } -> (
-      match
-        Schema_codec.decode_received "_userId"
-          (Schema_shape.reference schema)
-          json
-      with
-      | Ok read -> Ok (Yojson.Safe.from_string (Yojson.Raw.to_string read))
-      | Error (Schema_codec.Invalid_json why) -> Error why
-      | Error (Schema_codec.Invalid_payload fault) ->
-          Error
-            (Printf.sprintf "%s at %S"
-               (Enums.Frame_refusal_reason.to_string fault.reason)
-               fault.member))
+      match Xynolog.Models.of_name schema with
+      | None -> Error ("the registry names " ^ schema ^ ", which is no schema")
+      | Some (Descriptor descriptor) -> (
+          match
+            Xynolog.Models.read descriptor (Yojson.Raw.from_string json)
+          with
+          | Ok read -> Ok (Yojson.Safe.from_string (Xynolog.Models.encode read))
+          | Error fault -> Error (Xynolog.Refusals.said fault)))
   | B.Component _ | B.Envelope _ | B.Empty | B.Void -> (
       match B.decode_received channel json with
       | Ok read ->

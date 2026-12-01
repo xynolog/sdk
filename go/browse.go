@@ -29,8 +29,8 @@ func joined(entries []api.EngineEntry, reported []api.EngineLimits) api.EnginesW
 	return engines
 }
 
-// BrowseNamespace is reads, and this viewer's own signals.
-type BrowseNamespace struct {
+// browseNamespace is reads, and this viewer's own signals.
+type browseNamespace struct {
 	links   *links
 	content ContentTransport
 	live    *live
@@ -38,39 +38,43 @@ type BrowseNamespace struct {
 
 // Resource is one resource's description. Watching it holds the resource's
 // scope.
-func (n *BrowseNamespace) Resource(resourceID api.ResourceId) *Cached[api.ResourceDescriptor] {
+func (n *browseNamespace) Resource(resourceID api.ResourceId) *Cached[api.ResourceDescriptor] {
 	return keyed(n.links, n.live.resource, resourceID, itself[api.ResourceDescriptor], resourceID)
 }
 
 // Resources is a page of the knowledge base's resources, among those filters
-// admits: the knowledge base's own page when filters states none. It is kept
+// admits: the knowledge base's own page when filters is nil or states none. It is kept
 // true by what every client hears and by the events of the resources this
 // client holds the scope of, and by nothing else. Finding resources by text
 // is Match.Resources.
-func (n *BrowseNamespace) Resources(filters api.BrowseResourcesRequest) *Cached[api.ListResourcesResponse] {
-	return keyed(n.links, n.live.resources, sentKeyOf(filters), itself[api.ListResourcesResponse], api.ResourceId{})
+func (n *browseNamespace) Resources(filters *api.BrowseResourcesRequest) *Cached[api.ListResourcesResponse] {
+	var stated api.BrowseResourcesRequest
+	if filters != nil {
+		stated = *filters
+	}
+	return keyed(n.links, n.live.resources, sentKeyOf(stated), itself[api.ListResourcesResponse], api.ResourceId{})
 }
 
 // Annotations is a resource's annotations. Watching it holds the resource's
 // scope.
-func (n *BrowseNamespace) Annotations(resourceID api.ResourceId) *Cached[[]api.Annotation] {
+func (n *browseNamespace) Annotations(resourceID api.ResourceId) *Cached[[]api.Annotation] {
 	return keyed(n.links, n.live.annotations, resourceID, func(answer api.GetAnnotationsResponse) []api.Annotation { return answer.Annotations }, resourceID)
 }
 
 // Annotation is one annotation of a resource. Watching it holds the
 // resource's scope.
-func (n *BrowseNamespace) Annotation(resourceID api.ResourceId, annotationID api.AnnotationId) *Cached[api.Annotation] {
+func (n *browseNamespace) Annotation(resourceID api.ResourceId, annotationID api.AnnotationId) *Cached[api.Annotation] {
 	n.live.annotationOn(annotationID, resourceID)
 	return keyed(n.links, n.live.annotation, annotationID, itself[api.Annotation], resourceID)
 }
 
 // EntityTypes is the knowledge base's entity types.
-func (n *BrowseNamespace) EntityTypes() *Cached[[]string] {
+func (n *browseNamespace) EntityTypes() *Cached[[]string] {
 	return keyed(n.links, n.live.entityTypes, whole{}, itself[[]string], api.ResourceId{})
 }
 
 // TagSchemas is the knowledge base's tag schemas.
-func (n *BrowseNamespace) TagSchemas() *Cached[[]api.TagSchema] {
+func (n *browseNamespace) TagSchemas() *Cached[[]api.TagSchema] {
 	return keyed(n.links, n.live.tagSchemas, whole{}, itself[[]api.TagSchema], api.ResourceId{})
 }
 
@@ -78,19 +82,19 @@ func (n *BrowseNamespace) TagSchemas() *Cached[[]api.TagSchema] {
 // model's limits as the services holding its credentials report them. A
 // service that is down, silent or mistaken reports none: its models show no
 // limits. Engines that cannot be had fail the read at once.
-func (n *BrowseNamespace) Engines() *Cached[api.EnginesWithLimits] {
+func (n *browseNamespace) Engines() *Cached[api.EnginesWithLimits] {
 	return n.live.enginesWithLimits()
 }
 
 // Events is a resource's events, each with who it is attributed to.
 // Watching it holds the resource's scope.
-func (n *BrowseNamespace) Events(resourceID api.ResourceId) *Cached[[]api.AttributedEvent] {
+func (n *browseNamespace) Events(resourceID api.ResourceId) *Cached[[]api.AttributedEvent] {
 	return keyed(n.links, n.live.events, resourceID, itself[[]api.AttributedEvent], resourceID)
 }
 
 // ResourceContent is a resource's text, read out of its bytes by the rule
 // every reader of a resource's text keeps (DecodeRepresentation).
-func (n *BrowseNamespace) ResourceContent(ctx context.Context, resourceID api.ResourceId) (string, error) {
+func (n *browseNamespace) ResourceContent(ctx context.Context, resourceID api.ResourceId) (string, error) {
 	content, err := n.content.GetBinary(ctx, resourceID)
 	if err != nil {
 		return "", err
@@ -99,75 +103,70 @@ func (n *BrowseNamespace) ResourceContent(ctx context.Context, resourceID api.Re
 }
 
 // ResourceGraph is a resource's description as linked data.
-func (n *BrowseNamespace) ResourceGraph(ctx context.Context, resourceID api.ResourceId) (api.GetResourceResponse, error) {
+func (n *browseNamespace) ResourceGraph(ctx context.Context, resourceID api.ResourceId) (api.GetResourceResponse, error) {
 	return n.content.GetResourceGraph(ctx, resourceID)
 }
 
 // ResourceAnchoredText is a resource's anchored text: the text read out of
 // its content, with where each run of it is on a page.
-func (n *BrowseNamespace) ResourceAnchoredText(ctx context.Context, resourceID api.ResourceId) (api.AnchoredTextAnswer, error) {
+func (n *browseNamespace) ResourceAnchoredText(ctx context.Context, resourceID api.ResourceId) (api.AnchoredTextAnswer, error) {
 	return n.content.GetAnchoredText(ctx, resourceID)
 }
 
 // ResourceRepresentation is a resource's bytes, with their media type.
-func (n *BrowseNamespace) ResourceRepresentation(ctx context.Context, resourceID api.ResourceId) (api.ResourceRepresentation, error) {
+func (n *browseNamespace) ResourceRepresentation(ctx context.Context, resourceID api.ResourceId) (api.ResourceRepresentation, error) {
 	return n.content.GetBinary(ctx, resourceID)
 }
 
 // ResourceRepresentationStream is a resource's bytes as they arrive, with
 // their media type.
-func (n *BrowseNamespace) ResourceRepresentationStream(ctx context.Context, resourceID api.ResourceId) (api.ResourceRepresentationStream, error) {
+func (n *browseNamespace) ResourceRepresentationStream(ctx context.Context, resourceID api.ResourceId) (api.ResourceRepresentationStream, error) {
 	return n.content.GetBinaryStream(ctx, resourceID)
 }
 
 // ResourceEvents is a resource's events, each with who it is attributed to,
 // asked for now.
-func (n *BrowseNamespace) ResourceEvents(ctx context.Context, resourceID api.ResourceId) ([]api.AttributedEvent, error) {
+func (n *browseNamespace) ResourceEvents(ctx context.Context, resourceID api.ResourceId) ([]api.AttributedEvent, error) {
 	answer, err := Request(ctx, n.links.wire, bus.BrowseEventsRequested, api.BrowseEventsRequest{ResourceId: resourceID})
 	return answer.Response.Events, err
 }
 
 // AnnotationHistory is an annotation's history: the events of the record
 // that made it what it is.
-func (n *BrowseNamespace) AnnotationHistory(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId) (api.GetAnnotationHistoryResponse, error) {
+func (n *browseNamespace) AnnotationHistory(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId) (api.GetAnnotationHistoryResponse, error) {
 	answer, err := Request(ctx, n.links.wire, bus.BrowseAnnotationHistoryRequested, api.BrowseAnnotationHistoryRequest{ResourceId: resourceID, AnnotationId: annotationID})
 	return answer.Response, err
 }
 
 // Files is a directory of the knowledge base's working tree, its entries in
-// sort's order: an empty dirPath or sort is its default of
+// sort's order: a nil dirPath or sort is its default of
 // option_defaults_gen.go.
-func (n *BrowseNamespace) Files(ctx context.Context, dirPath string, sort api.BrowseDirectoryRequestSort) (api.BrowseDirectoryResultResponse, error) {
-	if dirPath == "" {
-		dirPath = browseFilesDirPath
-	}
-	if sort == "" {
-		sort = browseFilesSort
-	}
-	answer, err := Request(ctx, n.links.wire, bus.BrowseDirectoryRequested, api.BrowseDirectoryRequest{Path: dirPath, Sort: &sort})
+func (n *browseNamespace) Files(ctx context.Context, dirPath *string, sort *api.BrowseDirectoryRequestSort) (api.BrowseDirectoryResultResponse, error) {
+	order := valueOr(sort, browseFilesSort)
+	answer, err := Request(ctx, n.links.wire, bus.BrowseDirectoryRequested, api.BrowseDirectoryRequest{Path: valueOr(dirPath, browseFilesDirPath), Sort: &order})
 	return answer.Response, err
 }
 
 // Kb is what the knowledge base says of itself. Asked every time: a branch
 // changes with no event to say so.
-func (n *BrowseNamespace) Kb(ctx context.Context) (api.KbDescription, error) {
+func (n *browseNamespace) Kb(ctx context.Context) (api.KbDescription, error) {
 	answer, err := Request(ctx, n.links.wire, bus.BrowseKbRequested, api.BrowseKbRequest{})
 	return answer.Response, err
 }
 
 // Click signals that this viewer clicked an annotation, and where it is on
 // this viewer's screen when that is known (nil: not known).
-func (n *BrowseNamespace) Click(annotationID api.AnnotationId, anchorRect *api.AnchorRect) {
+func (n *browseNamespace) Click(annotationID api.AnnotationId, anchorRect *api.AnchorRect) {
 	signal(n.links, bus.BrowseClick, api.BrowseClickEvent{AnnotationId: annotationID, AnchorRect: anchorRect}, api.Envelope{})
 }
 
 // OpenResource signals that this viewer opens a resource.
-func (n *BrowseNamespace) OpenResource(resourceID api.ResourceId) {
+func (n *browseNamespace) OpenResource(resourceID api.ResourceId) {
 	signal(n.links, bus.BrowseResourceOpen, api.BrowseResourceOpenEvent{ResourceId: resourceID}, api.Envelope{})
 }
 
 // ResourceViewed reports that this viewer viewed a resource. A report, so it
 // goes over the wire; nothing awaits it.
-func (n *BrowseNamespace) ResourceViewed(resourceID api.ResourceId) {
+func (n *browseNamespace) ResourceViewed(resourceID api.ResourceId) {
 	report(n.links, bus.BrowseResourceViewed, api.BrowseResourceViewedEvent{ResourceId: resourceID})
 }
