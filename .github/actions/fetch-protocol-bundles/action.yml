@@ -1,0 +1,21 @@
+name: Fetch the Protocol bundles
+description: >-
+  Download the Protocol bundles the bundles job built or restored for this
+  run into the store scripts/bundle-protocol.sh copies them from, so this job
+  builds no reader. The artifact is named by the fingerprint of all the
+  reader is built and run from, as the store is: a job whose fingerprint is
+  not the bundles job's finds no artifact and fails, rather than building the
+  reader itself.
+runs:
+  using: composite
+  steps:
+    - id: store
+      shell: bash
+      run: |
+        store="$(bash scripts/bundle-protocol.sh --store)"
+        echo "path=$store" >> "$GITHUB_OUTPUT"
+        echo "fingerprint=${store##*/}" >> "$GITHUB_OUTPUT"
+    - uses: actions/download-artifact@v8
+      with:
+        name: protocol-bundles-${{ steps.store.outputs.fingerprint }}
+        path: ${{ steps.store.outputs.path }}

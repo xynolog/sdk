@@ -8,6 +8,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import '@testing-library/jest-dom';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { SearchModal } from '../SearchModal';
 import {
   matchResourcesMock,
@@ -38,6 +39,7 @@ describe('SearchModal — the search box', () => {
         onNavigate={vi.fn()}
         translations={searchTranslations}
       />,
+      testTiming,
     );
 
     fireEvent.change(box(), { target: { value: 'test@#$%^&*()' } });
@@ -58,7 +60,10 @@ describe('SearchModal — the search box', () => {
       onNavigate: vi.fn(),
       translations: searchTranslations,
     };
-    const { rerender } = renderWithProviders(<SearchModal isOpen {...props} />);
+    const { rerender } = renderWithProviders(
+      <SearchModal isOpen {...props} />,
+      testTiming,
+    );
     fireEvent.change(box(), { target: { value: 'marathon' } });
     expect(box()).toHaveValue('marathon');
 

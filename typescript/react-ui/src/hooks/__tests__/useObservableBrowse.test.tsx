@@ -10,6 +10,7 @@ import {
   useObservableExternalNavigation,
 } from '../useObservableBrowse';
 import { createTestXynologWrapper } from '../../test-utils';
+import { testTiming } from '../../__tests__/test-timing';
 
 function makeWrapper(): {
   Wrapper: React.ComponentType<{ children: React.ReactNode }>;
@@ -17,7 +18,7 @@ function makeWrapper(): {
 } {
   // useObservableRouter/ExternalNavigation emit nav:* on the app-scoped
   // (XynologBrowser) bus; `browser.stream(channel)` is its published reader.
-  const { XynologWrapper, browser } = createTestXynologWrapper();
+  const { XynologWrapper, browser } = createTestXynologWrapper(testTiming);
   const Wrapper = ({ children }: { children: React.ReactNode }) => (
     <XynologWrapper>{children}</XynologWrapper>
   );

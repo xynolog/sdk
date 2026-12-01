@@ -296,8 +296,8 @@ and declaration st name ~parameters ~wire (form : T.form) doc =
       refuse "%s: a generic schema other than a struct of members" name
   | T.Union u -> union_declaration st name u doc
   | T.Enum { base; values; docs } -> enumeration name base values docs doc
-  | T.Alias (T.Scalar (T.Code (_ :: _ :: _ as vocabularies))) ->
-      several_vocabularies name vocabularies doc
+  | form when Option.is_some (T.several_vocabularies form) ->
+      several_vocabularies name (Option.get (T.several_vocabularies form)) doc
   | T.Alias (T.Source { held }) -> source st name ~held doc
   | T.Alias ((T.Scalar _ | T.List _) as ty) when wire ->
       holding (type_of st name ty)

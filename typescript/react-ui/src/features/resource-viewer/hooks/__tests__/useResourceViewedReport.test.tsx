@@ -13,10 +13,11 @@ import { describe, it, expect, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { useResourceViewedReport } from '../useResourceViewedReport';
 import { createTestXynologWrapper } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 import { resourceId } from '@xynolog/core';
 
 function makeWrapper() {
-  const { XynologWrapper, client } = createTestXynologWrapper();
+  const { XynologWrapper, client } = createTestXynologWrapper(testTiming);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <XynologWrapper>{children}</XynologWrapper>
   );
