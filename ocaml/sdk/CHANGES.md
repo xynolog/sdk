@@ -110,6 +110,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `Records.Client_secret_form.Grant_type.Grant_type` names, where it spelled
+  `client_credentials` by hand.
 - `Registry.record_sign_in` lands a sign-in on the first entry at the address
   whose did the knowledge base reported, as the other SDKs do, where it chose
   the entry `kb_id` named among them. What the person named is reported back,

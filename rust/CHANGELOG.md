@@ -80,6 +80,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType::ClientCredentials` names, where it spelled
+  `client_credentials` by hand.
 - `XynologBrowser::signed_in` reports an empty name believed as `""`, as the
   other SDKs do: `expected.name` is the label of the entry signed in to
   again, or the `expected_name` given, though it is empty, where an empty one

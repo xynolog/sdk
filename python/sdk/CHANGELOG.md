@@ -81,6 +81,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType` names, where it spelled `client_credentials`
+  by hand.
 - **Breaking:** each error stream is typed to what it carries. A
   transport's `failures()` is `Events[TransportError]`, and the testing
   transport's `fail` takes a `TransportError`; a session's `errors()` is

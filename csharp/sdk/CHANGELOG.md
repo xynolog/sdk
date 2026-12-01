@@ -61,6 +61,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
+  `client_credentials` by hand.
 - **Breaking:** each error stream is typed to what it carries.
   `HttpTransport.Errors` is `IAsyncEnumerable<TransportError>`. A session's
   `Errors()` is `IAsyncEnumerable<ISessionSaid>`, a new interface that

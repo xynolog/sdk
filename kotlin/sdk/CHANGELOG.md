@@ -55,6 +55,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
+  `client_credentials` by hand.
 - `Bookmarks`' KDoc and the README say how Java reads the places a
   `Bookmarks` keeps: `load` gives the value class `LastEventIds`, so Java
   can neither call it through the interface nor implement it. Java hands an

@@ -70,6 +70,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType.clientCredentials` names, where it spelled
+  `client_credentials` by hand.
 - **Breaking:** `Transport` carries a request's and an emit's trace. A custom
   transport implements `emit(channel:payload:scope:correlationId:trace:)`
   and `request(operation:payload:trace:enqueued:)`:

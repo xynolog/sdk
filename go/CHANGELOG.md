@@ -67,6 +67,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `api.ClientSecretFormGrantTypeClientCredentials` names, where it spelled
+  `client_credentials` by hand.
 - Every live test states its B19 window, a millisecond where it owes a
   refetch at once. None is raised to a millisecond behind its back, as a
   test that stated none was.
