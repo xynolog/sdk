@@ -1,0 +1,264 @@
+// ⚠ GENERATED FILE — do not edit.
+//
+// Authority:   protocol/specs/src/client/surface.json
+// Regenerate:  make generate  (codegen/lib/surface/typescript.ml)
+
+import type {
+  BrowseDirectoryRequestSort,
+  PutBinaryRequest,
+  Refused,
+  ResourceRepresentationStream,
+  components,
+  records,
+} from '@xynolog/core';
+
+import type {
+  CacheObservable,
+  DelegationObservable,
+  StreamObservable,
+  UploadObservable,
+} from '../awaitable';
+
+import type { ClaimsObservable } from '../claims';
+
+import type { Observable } from 'rxjs';
+
+/** The knowledge base's vocabulary: what kinds of things exist. */
+export interface FrameNamespace {
+  addEntityType: (type: string) => Promise<void>;
+  addEntityTypes: (types: string[]) => Promise<void>;
+  addTagSchema: (schema: components['schemas']['TagSchema']) => Promise<void>;
+}
+
+/** Reads: live queries, one-shot reads, and this viewer's own signals. */
+export interface BrowseNamespace {
+  resource: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => CacheObservable<components['schemas']['ResourceDescriptor']>;
+  resources: (
+    filters?: components['schemas']['BrowseResourcesRequest'],
+  ) => CacheObservable<components['schemas']['ListResourcesResponse']>;
+  annotations: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => CacheObservable<components['schemas']['Annotation'][]>;
+  annotation: (
+    resourceId: components['schemas']['ResourceId'],
+    annotationId: components['schemas']['AnnotationId'],
+  ) => CacheObservable<components['schemas']['Annotation']>;
+  entityTypes: () => CacheObservable<string[]>;
+  tagSchemas: () => CacheObservable<components['schemas']['TagSchema'][]>;
+  engines: () => CacheObservable<records['EnginesWithLimits']>;
+  events: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => CacheObservable<components['schemas']['AttributedEvent'][]>;
+  resourceContent: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => Promise<string>;
+  resourceGraph: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => Promise<components['schemas']['GetResourceResponse']>;
+  resourceAnchoredText: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => Promise<components['schemas']['AnchoredTextAnswer']>;
+  resourceRepresentation: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => Promise<records['ResourceRepresentation']>;
+  resourceRepresentationStream: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => Promise<ResourceRepresentationStream>;
+  resourceEvents: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => Promise<components['schemas']['AttributedEvent'][]>;
+  annotationHistory: (
+    resourceId: components['schemas']['ResourceId'],
+    annotationId: components['schemas']['AnnotationId'],
+  ) => Promise<components['schemas']['GetAnnotationHistoryResponse']>;
+  files: (
+    dirPath?: string,
+    sort?: BrowseDirectoryRequestSort,
+  ) => Promise<components['schemas']['BrowseDirectoryResultResponse']>;
+  kb: () => Promise<components['schemas']['KbDescription']>;
+  click: (
+    annotationId: components['schemas']['AnnotationId'],
+    anchorRect?: components['schemas']['AnchorRect'],
+  ) => void;
+  openResource: (resourceId: components['schemas']['ResourceId']) => void;
+  resourceViewed: (resourceId: components['schemas']['ResourceId']) => void;
+}
+
+/**
+ * Annotations: their creation and removal, a resource's own metadata, and the
+ * annotating of a resource delegated as a job.
+ */
+export interface MarkNamespace {
+  annotation: (
+    input: components['schemas']['CreateAnnotationRequest'],
+  ) => Promise<components['schemas']['MarkCreateOkResponse']>;
+  delete: (
+    resourceId: components['schemas']['ResourceId'],
+    annotationId: components['schemas']['AnnotationId'],
+  ) => Promise<void>;
+  archive: (resourceId: components['schemas']['ResourceId']) => Promise<void>;
+  unarchive: (resourceId: components['schemas']['ResourceId']) => Promise<void>;
+  updateEntityTypes: (
+    resourceId: components['schemas']['ResourceId'],
+    current: string[],
+    updated: string[],
+  ) => Promise<void>;
+  delegate: (
+    resourceId: components['schemas']['ResourceId'],
+    params: components['schemas']['MarkJobParams'],
+  ) => DelegationObservable<components['schemas']['MarkJobCompleteCommand']>;
+  request: (
+    source: components['schemas']['ResourceId'],
+    selector: components['schemas']['AnnotationSelector'],
+    motivation: components['schemas']['Motivation'],
+  ) => void;
+  submit: (input: components['schemas']['MarkSubmitEvent']) => void;
+  reportDeleteError: (
+    input: components['schemas']['ResourceErrorEvent'],
+  ) => void;
+}
+
+/** Linking a reference to what it refers to. */
+export interface BindNamespace {
+  body: (
+    resourceId: components['schemas']['ResourceId'],
+    annotationId: components['schemas']['AnnotationId'],
+    operations: components['schemas']['BindBodyOperation'][],
+  ) => Promise<void>;
+  initiate: (input: components['schemas']['BindInitiateCommand']) => void;
+  reportBodyError: (input: components['schemas']['ResourceErrorEvent']) => void;
+}
+
+/** Assembling the context a model is given, and what refers to a resource. */
+export interface GatherNamespace {
+  annotation: (
+    resourceId: components['schemas']['ResourceId'],
+    annotationId: components['schemas']['AnnotationId'],
+    options?: components['schemas']['GatherAnnotationOptions'],
+  ) => StreamObservable<components['schemas']['GatherAnnotationComplete']>;
+  resource: (
+    resourceId: components['schemas']['ResourceId'],
+    options?: records['GatherResourceOptions'],
+  ) => Promise<components['schemas']['GatheredContext']>;
+  referencedBy: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => CacheObservable<
+    components['schemas']['GetReferencedByResponseReferencedByItem'][]
+  >;
+}
+
+/**
+ * Searching: for what a reference could refer to, and for resources by text.
+ */
+export interface MatchNamespace {
+  search: (
+    resourceId: components['schemas']['ResourceId'],
+    referenceId: components['schemas']['AnnotationId'],
+    context: components['schemas']['GatheredContext'],
+    options?: records['MatchSearchOptions'],
+  ) => StreamObservable<components['schemas']['MatchSearchResult']>;
+  requestSearch: (
+    input: components['schemas']['MatchSearchRequest'],
+    correlationId: string,
+  ) => void;
+  resources: (
+    search: string,
+    filters?: records['ResourceSearchFilters'],
+  ) => CacheObservable<components['schemas']['MatchResourcesResponse']>;
+}
+
+/**
+ * Creating resources: by upload, by a generation delegated as a job, by
+ * cloning.
+ */
+export interface YieldNamespace {
+  resource: (data: PutBinaryRequest) => UploadObservable;
+  delegate: (
+    params: components['schemas']['GenerationJobParams'],
+    stallDeadlineMs?: number,
+  ) => DelegationObservable<components['schemas']['YieldJobCompleteCommand']>;
+  cloneToken: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => Promise<components['schemas']['CloneResourceWithTokenResponse']>;
+  fromToken: (
+    token: string,
+  ) => Promise<components['schemas']['ResourceDescriptor']>;
+  createFromToken: (
+    options: records['CreateFromTokenOptions'],
+  ) => Promise<components['schemas']['CreateResourceResponse']>;
+  clone: () => void;
+}
+
+/**
+ * Attention: driving the other participants' viewers, and this viewer's own
+ * signals.
+ */
+export interface BeckonNamespace {
+  attention: (
+    resourceId: components['schemas']['ResourceId'],
+    annotationId?: components['schemas']['AnnotationId'],
+  ) => Promise<number | undefined>;
+  click: (
+    annotationId: components['schemas']['AnnotationId'],
+  ) => Promise<number | undefined>;
+  openResource: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => Promise<number | undefined>;
+  sparkleAll: (
+    annotationId: components['schemas']['AnnotationId'],
+  ) => Promise<number | undefined>;
+  hover: (annotationId: components['schemas']['AnnotationId'] | null) => void;
+  sparkle: (annotationId: components['schemas']['AnnotationId']) => void;
+}
+
+/**
+ * Jobs: their lifecycle as it is announced, their status, their cancellation,
+ * and, for a worker, the claiming of them.
+ */
+export interface JobNamespace {
+  readonly queued$: Observable<
+    components['schemas']['JobQueuedEvent'] | Refused
+  >;
+  readonly progress$: Observable<
+    components['schemas']['JobReportProgressCommand'] | Refused
+  >;
+  readonly complete$: Observable<
+    components['schemas']['JobCompleteCommand'] | Refused
+  >;
+  readonly fail$: Observable<components['schemas']['JobFailCommand'] | Refused>;
+  status: (
+    jobId: components['schemas']['JobId'],
+  ) => Promise<components['schemas']['JobStatusResponse']>;
+  pollUntilComplete: (
+    jobId: components['schemas']['JobId'],
+    options?: records['JobPollOptions'],
+    onStatus?: (value: components['schemas']['JobStatusResponse']) => void,
+  ) => Promise<components['schemas']['JobStatusResponse']>;
+  cancel: (jobId: components['schemas']['JobId']) => Promise<boolean>;
+  claim: (options: records['ClaimOptions']) => ClaimsObservable;
+}
+
+/**
+ * The gateway's view of who is signed in. Present when the client was given a
+ * gateway.
+ */
+export interface AuthNamespace {
+  me: () => Promise<components['schemas']['UserResponse']>;
+  mediaToken: (
+    resourceId: components['schemas']['ResourceId'],
+  ) => Promise<components['schemas']['MediaTokenResponse']>;
+  protectedResourceMetadata: () => Promise<
+    components['schemas']['ProtectedResourceMetadata']
+  >;
+}
+
+/**
+ * What the knowledge base says about itself. Present when the client was given
+ * a gateway.
+ */
+export interface SystemNamespace {
+  healthCheck: () => Promise<components['schemas']['HealthResponse']>;
+  status: () => Promise<components['schemas']['StatusResponse']>;
+}

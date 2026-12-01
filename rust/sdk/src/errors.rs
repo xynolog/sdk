@@ -308,18 +308,6 @@ impl XynologError {
         }
     }
 
-    /// The code a delegated job's follower that ended without its result
-    /// carries: how the job ended, or why a request of the follower failed.
-    /// None for a session's or a registry's, which no follower ends with.
-    pub fn delegation_failure_code(&self) -> Option<DelegationFailureCode> {
-        match self {
-            XynologError::Job(error) => Some(error.code.into()),
-            XynologError::Bus(error) => Some(error.code.into()),
-            XynologError::Transport(error) => Some(error.code.into()),
-            XynologError::Session(_) | XynologError::UnknownKb(_) => None,
-        }
-    }
-
     /// The HTTP status, when a server stated one.
     pub fn status(&self) -> Option<u16> {
         match self {
@@ -364,6 +352,124 @@ impl fmt::Display for SessionSaid {
 }
 
 impl std::error::Error for SessionSaid {}
+
+/// Why a request did not resolve: the peer's failure or a fact only this
+/// side knows, or a failure of the transport that carried it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RequestFailure {
+    Bus(BusRequestError),
+    Transport(TransportError),
+}
+
+impl RequestFailure {
+    pub fn code(&self) -> RequestFailureCode {
+        match self {
+            RequestFailure::Bus(error) => error.code.into(),
+            RequestFailure::Transport(error) => error.code.into(),
+        }
+    }
+}
+
+impl fmt::Display for RequestFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            RequestFailure::Bus(error) => error.fmt(f),
+            RequestFailure::Transport(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for RequestFailure {}
+
+impl From<BusRequestError> for RequestFailure {
+    fn from(error: BusRequestError) -> RequestFailure {
+        RequestFailure::Bus(error)
+    }
+}
+
+impl From<TransportError> for RequestFailure {
+    fn from(error: TransportError) -> RequestFailure {
+        RequestFailure::Transport(error)
+    }
+}
+
+/// Why a delegated job's follower ended without its result: how the job
+/// ended, or why a request of the follower failed (protocol/contract/JOBS.md
+/// § Following a job).
+#[derive(Debug, Clone, PartialEq)]
+pub enum DelegationFailure {
+    Job(JobError),
+    Bus(BusRequestError),
+    Transport(TransportError),
+}
+
+impl DelegationFailure {
+    pub fn code(&self) -> DelegationFailureCode {
+        match self {
+            DelegationFailure::Job(error) => error.code.into(),
+            DelegationFailure::Bus(error) => error.code.into(),
+            DelegationFailure::Transport(error) => error.code.into(),
+        }
+    }
+}
+
+impl fmt::Display for DelegationFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            DelegationFailure::Job(error) => error.fmt(f),
+            DelegationFailure::Bus(error) => error.fmt(f),
+            DelegationFailure::Transport(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for DelegationFailure {}
+
+impl From<JobError> for DelegationFailure {
+    fn from(error: JobError) -> DelegationFailure {
+        DelegationFailure::Job(error)
+    }
+}
+
+impl From<BusRequestError> for DelegationFailure {
+    fn from(error: BusRequestError) -> DelegationFailure {
+        DelegationFailure::Bus(error)
+    }
+}
+
+impl From<TransportError> for DelegationFailure {
+    fn from(error: TransportError) -> DelegationFailure {
+        DelegationFailure::Transport(error)
+    }
+}
+
+impl From<RequestFailure> for DelegationFailure {
+    fn from(failure: RequestFailure) -> DelegationFailure {
+        match failure {
+            RequestFailure::Bus(error) => DelegationFailure::Bus(error),
+            RequestFailure::Transport(error) => DelegationFailure::Transport(error),
+        }
+    }
+}
+
+impl From<DelegationFailure> for XynologError {
+    fn from(failure: DelegationFailure) -> XynologError {
+        match failure {
+            DelegationFailure::Job(error) => XynologError::Job(error),
+            DelegationFailure::Bus(error) => XynologError::Bus(error),
+            DelegationFailure::Transport(error) => XynologError::Transport(error),
+        }
+    }
+}
+
+impl From<RequestFailure> for XynologError {
+    fn from(failure: RequestFailure) -> XynologError {
+        match failure {
+            RequestFailure::Bus(error) => XynologError::Bus(error),
+            RequestFailure::Transport(error) => XynologError::Transport(error),
+        }
+    }
+}
 
 impl From<JobError> for XynologError {
     fn from(error: JobError) -> XynologError {
@@ -446,6 +552,53 @@ mod tests {
             &TransportErrorCode::ALL,
             TransportErrorCode::as_str,
         );
+    }
+
+    /// The failure that carries `code`: one arm for each vocabulary the union
+    /// is made of, so a vocabulary Protocol adds to it fails the build here.
+    fn request_failure_carrying(code: RequestFailureCode) -> RequestFailure {
+        match code {
+            RequestFailureCode::BusRequest(code) => BusRequestError::new(code, "").into(),
+            RequestFailureCode::Transport(code) => {
+                TransportError::without_response("", code).into()
+            }
+        }
+    }
+
+    /// As `request_failure_carrying`, for the delegation's union.
+    fn delegation_failure_carrying(code: DelegationFailureCode) -> DelegationFailure {
+        match code {
+            DelegationFailureCode::Job(code) => JobError {
+                code,
+                job_id: None,
+                message: String::new(),
+                failure_class: None,
+            }
+            .into(),
+            DelegationFailureCode::BusRequest(code) => BusRequestError::new(code, "").into(),
+            DelegationFailureCode::Transport(code) => {
+                TransportError::without_response("", code).into()
+            }
+        }
+    }
+
+    #[test]
+    fn every_code_of_a_failure_union_is_carried_by_the_failure_of_its_vocabulary() {
+        let requests = BusRequestErrorCode::ALL
+            .map(RequestFailureCode::from)
+            .into_iter()
+            .chain(TransportErrorCode::ALL.map(RequestFailureCode::from));
+        for code in requests {
+            assert_eq!(request_failure_carrying(code).code(), code);
+        }
+        let delegations = JobErrorCode::ALL
+            .map(DelegationFailureCode::from)
+            .into_iter()
+            .chain(BusRequestErrorCode::ALL.map(DelegationFailureCode::from))
+            .chain(TransportErrorCode::ALL.map(DelegationFailureCode::from));
+        for code in delegations {
+            assert_eq!(delegation_failure_carrying(code).code(), code);
+        }
     }
 
     #[test]

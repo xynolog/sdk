@@ -25,7 +25,6 @@ import { filter } from 'rxjs/operators';
 import type {
   CacheState,
   JobEvent,
-  ResourceId,
   UploadProgress,
   components,
 } from '@xynolog/core';
@@ -106,6 +105,9 @@ export class CacheObservable<T> extends Observable<CacheState<T>> {
    */
   private fetchFresh?: () => Promise<T>;
 
+  /** What `.invalidate()` does: the cache's own invalidation of this key. */
+  private invalidateKey?: () => void;
+
   /**
    * Explicit one-shot read: a FRESH network fetch that updates the store
    * (subscribers see it too), resolves with the value, and REJECTS on
@@ -135,12 +137,27 @@ export class CacheObservable<T> extends Observable<CacheState<T>> {
   }
 
   /**
+   * The caller says this query's key is out of date: the cache asks the
+   * service again at once, whatever it holds, and its observers see the
+   * answer. A query no cache keeps has no key to invalidate, and refuses.
+   */
+  invalidate(): void {
+    if (!this.invalidateKey) {
+      throw new Error(
+        'This query is kept by no cache: it has no key to invalidate',
+      );
+    }
+    this.invalidateKey();
+  }
+
+  /**
    * Wrap an existing Observable's subscribe behavior in a `CacheObservable`.
    *
    * `fetchFresh`, when supplied, backs `.fresh()`: it resolves to a freshly
    * fetched value (rejecting on failure), so a one-shot read reflects writes
    * without a scoped subscription. `.subscribe(...)` consumers keep
-   * the SWR view over `source`.
+   * the SWR view over `source`. `invalidateKey`, when supplied, backs
+   * `.invalidate()`.
    *
    * Memoizes on source identity: passing the same `source` returns the same
    * wrapper instance. The Browse cache primitive already returns a stable
@@ -154,6 +171,7 @@ export class CacheObservable<T> extends Observable<CacheState<T>> {
   static from<T>(
     source: Observable<CacheState<T>>,
     fetchFresh?: () => Promise<T>,
+    invalidateKey?: () => void,
   ): CacheObservable<T> {
     let wrapper = wrapperCache.get(source) as CacheObservable<T> | undefined;
     if (!wrapper) {
@@ -161,6 +179,7 @@ export class CacheObservable<T> extends Observable<CacheState<T>> {
         source.subscribe(subscriber),
       );
       wrapper.fetchFresh = fetchFresh;
+      wrapper.invalidateKey = invalidateKey;
       wrapperCache.set(source, wrapper);
     }
     return wrapper;
@@ -190,11 +209,14 @@ const wrapperCache = new WeakMap<
  */
 export class UploadObservable
   extends Observable<UploadProgress>
-  implements PromiseLike<{ resourceId: ResourceId }>
+  implements PromiseLike<components['schemas']['CreateResourceResponse']>
 {
-  then<R1 = { resourceId: ResourceId }, R2 = never>(
+  then<R1 = components['schemas']['CreateResourceResponse'], R2 = never>(
     onfulfilled?:
-      ((v: { resourceId: ResourceId }) => R1 | PromiseLike<R1>) | null,
+      | ((
+          v: components['schemas']['CreateResourceResponse'],
+        ) => R1 | PromiseLike<R1>)
+      | null,
     onrejected?: ((e: unknown) => R2 | PromiseLike<R2>) | null,
   ): PromiseLike<R1 | R2> {
     return lastValueFrom(this).then((v) => {
@@ -203,7 +225,9 @@ export class UploadObservable
           `UploadObservable resolved on a non-finished event: ${v.phase}`,
         );
       }
-      const result = { resourceId: v.resourceId };
+      const result: components['schemas']['CreateResourceResponse'] = {
+        resourceId: v.resourceId,
+      };
       return onfulfilled ? onfulfilled(result) : (result as unknown as R1);
     }, onrejected);
   }
@@ -217,27 +241,29 @@ export class UploadObservable
    */
   run(
     onNext: (event: UploadProgress) => void,
-  ): Promise<{ resourceId: ResourceId }> {
-    return new Promise<{ resourceId: ResourceId }>((resolve, reject) => {
-      let last: UploadProgress | undefined;
-      this.subscribe({
-        next: (e) => {
-          last = e;
-          onNext(e);
-        },
-        error: reject,
-        complete: () => {
-          if (last?.phase === 'finished')
-            resolve({ resourceId: last.resourceId });
-          else
-            reject(
-              new Error(
-                `UploadObservable completed on a non-finished event: ${last?.phase ?? '<none>'}`,
-              ),
-            );
-        },
-      });
-    });
+  ): Promise<components['schemas']['CreateResourceResponse']> {
+    return new Promise<components['schemas']['CreateResourceResponse']>(
+      (resolve, reject) => {
+        let last: UploadProgress | undefined;
+        this.subscribe({
+          next: (e) => {
+            last = e;
+            onNext(e);
+          },
+          error: reject,
+          complete: () => {
+            if (last?.phase === 'finished')
+              resolve({ resourceId: last.resourceId });
+            else
+              reject(
+                new Error(
+                  `UploadObservable completed on a non-finished event: ${last?.phase ?? '<none>'}`,
+                ),
+              );
+          },
+        });
+      },
+    );
   }
 }
 

@@ -93,6 +93,10 @@ the coming release's, and gathers its changes as they land.
   `StateValue (Maybe DelegationFailure)`, where it was
   `Maybe SomeException`. `Xynolog.Delegation.DelegationFailure` is a job's
   `JobError`, a `BusRequestError` or a `TransportError`.
+- **Breaking:** the gather state unit's `error` and `resourceError` are
+  `StateValue (Maybe RequestFailure)`, where they were
+  `Maybe SomeException`. `Xynolog.Errors.RequestFailure` is a
+  `BusRequestError` or a `TransportError`.
 - **Breaking:** The types Protocol states in `client/types` are written by
   the one models writer, as every other SDK's, and `Xynolog.Types` exports
   each:

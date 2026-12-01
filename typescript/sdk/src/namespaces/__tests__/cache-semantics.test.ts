@@ -2,7 +2,7 @@
  * Cache-semantics contract tests.
  *
  * Enumerates behaviors B1–B16, B19 and B20 from
- * `protocol/contract/CACHE-SEMANTICS.md` against `BrowseNamespace`.
+ * `protocol/contract/CACHE-SEMANTICS.md` against `Browse`.
  *
  * Each `describe` block is tagged with the behavior number it verifies.
  * Adding a behavior to the spec must add a test here; changing one must
@@ -31,7 +31,7 @@ import type {
   ClientTiming,
 } from '@xynolog/core';
 import type { ConnectionState } from '@xynolog/core';
-import { BrowseNamespace } from '../browse';
+import { Browse } from '../browse';
 import { isReady, readyValue } from '../../cache';
 import type { CacheState } from '@xynolog/core';
 import { coupledLastEventId } from '../../cache-persister';
@@ -71,7 +71,7 @@ function mockResource(id: string, name?: string): ResourceDescriptor {
 }
 
 /**
- * Build a fully-typed StoredEvent for the bus channels BrowseNamespace
+ * Build a fully-typed StoredEvent for the bus channels Browse
  * subscribes to. Tests only care about the fields the handler reads
  * (resourceId, payload.annotation); the rest is filled out to satisfy
  * the schema without `as any` casts.
@@ -218,7 +218,7 @@ interface HarnessOptions {
   state$?: BehaviorSubject<ConnectionState>;
   /** Channels the harness never answers — for timeout-path tests. */
   silentChannels?: string[];
-  /** Threaded to BrowseNamespace, or to the client: timeout tests state a short deadline, to run on short real time. */
+  /** Threaded to Browse, or to the client: timeout tests state a short deadline, to run on short real time. */
   timing?: Partial<ClientTiming>;
 }
 
@@ -363,7 +363,7 @@ function createHarness(opts: HarnessOptions = {}) {
   const { transport, content, emitSpy, getAnnotations, state } =
     createWire(opts);
   const eventBus = new EventBus();
-  const browse = new BrowseNamespace(
+  const browse = new Browse(
     transport,
     new Bus(transport, { ...DEFAULT_CLIENT_TIMING, ...opts.timing }),
     eventBus,
@@ -390,7 +390,7 @@ function flush(): Promise<void> {
   return new Promise((r) => setTimeout(r, 0));
 }
 
-describe('Cache semantics — behaviors B1–B16, B19 and B20 against BrowseNamespace', () => {
+describe('Cache semantics — behaviors B1–B16, B19 and B20 against Browse', () => {
   const RID = resourceId('res-1');
   const AID = annotationId('ann-1');
 
@@ -1401,7 +1401,7 @@ describe('Cache semantics — behaviors B1–B16, B19 and B20 against BrowseName
   // B16 — disposal is terminal and inert at the namespace level. Without
   // it, a B14 retry straddling client teardown has Bus.request fail with
   // `bus.closed`, and the key's observers are told `failed` by a client that
-  // is going away. The rule is structural: BrowseNamespace owns its caches
+  // is going away. The rule is structural: Browse owns its caches
   // (A7-owned), so disposing it completes every per-key observable and
   // detaches its bus handlers; the straddling failure then has no observers
   // to reach. No `bus.closed` special-casing.

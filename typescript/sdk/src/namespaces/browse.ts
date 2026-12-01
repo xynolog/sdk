@@ -55,10 +55,7 @@ import {
   type WholeKey,
 } from '../cache-persister';
 import { BROWSE_FILES_DIR_PATH, BROWSE_FILES_SORT } from '../option-defaults';
-import type {
-  BrowseNamespace as IBrowseNamespace,
-  AnnotationHistoryResponse,
-} from './types';
+import type { BrowseNamespace } from './surface';
 type GetResourceResponse = components['schemas']['GetResourceResponse'];
 type ListResourcesResponse = components['schemas']['ListResourcesResponse'];
 type BrowseResourcesRequest = components['schemas']['BrowseResourcesRequest'];
@@ -96,7 +93,7 @@ function joinLimits(
   });
 }
 
-export class BrowseNamespace implements IBrowseNamespace {
+export class Browse implements BrowseNamespace {
   // ── Caches, backed by the RxJS-native `Cache<K, V>` primitive ───────────
   //
   // Each cache encapsulates the BehaviorSubject store, in-flight guard,
@@ -414,6 +411,7 @@ export class BrowseNamespace implements IBrowseNamespace {
     return CacheObservable.from(
       this.scoped.of(resourceId, this.resourceCache.observe(resourceId)),
       () => this.resourceCache.fetch(resourceId),
+      () => this.resourceCache.invalidate(resourceId),
     );
   }
 
@@ -424,8 +422,10 @@ export class BrowseNamespace implements IBrowseNamespace {
     // Remember the filter blob so `invalidateResourceLists` can drive
     // per-key SWR refetches without the caller re-passing filters.
     this.resourceListFilters.set(key, filters ?? {});
-    return CacheObservable.from(this.resourceListCache.observe(key), () =>
-      this.resourceListCache.fetch(key),
+    return CacheObservable.from(
+      this.resourceListCache.observe(key),
+      () => this.resourceListCache.fetch(key),
+      () => this.resourceListCache.invalidate(key),
     );
   }
 
@@ -443,10 +443,13 @@ export class BrowseNamespace implements IBrowseNamespace {
         );
       this.annotationListObs.set(resourceId, obs);
     }
-    return CacheObservable.from(this.scoped.of(resourceId, obs), () =>
-      this.annotationListCache
-        .fetch(resourceId)
-        .then((r) => r.annotations as Annotation[]),
+    return CacheObservable.from(
+      this.scoped.of(resourceId, obs),
+      () =>
+        this.annotationListCache
+          .fetch(resourceId)
+          .then((r) => r.annotations as Annotation[]),
+      () => this.annotationListCache.invalidate(resourceId),
     );
   }
 
@@ -464,18 +467,23 @@ export class BrowseNamespace implements IBrowseNamespace {
         this.annotationDetailCache.observe(annotationId),
       ),
       () => this.annotationDetailCache.fetch(annotationId),
+      () => this.annotationDetailCache.invalidate(annotationId),
     );
   }
 
   entityTypes(): CacheObservable<string[]> {
-    return CacheObservable.from(this.entityTypesCache.observe(WHOLE_KEY), () =>
-      this.entityTypesCache.fetch(WHOLE_KEY),
+    return CacheObservable.from(
+      this.entityTypesCache.observe(WHOLE_KEY),
+      () => this.entityTypesCache.fetch(WHOLE_KEY),
+      () => this.entityTypesCache.invalidate(WHOLE_KEY),
     );
   }
 
   tagSchemas(): CacheObservable<TagSchema[]> {
-    return CacheObservable.from(this.tagSchemasCache.observe(WHOLE_KEY), () =>
-      this.tagSchemasCache.fetch(WHOLE_KEY),
+    return CacheObservable.from(
+      this.tagSchemasCache.observe(WHOLE_KEY),
+      () => this.tagSchemasCache.fetch(WHOLE_KEY),
+      () => this.tagSchemasCache.invalidate(WHOLE_KEY),
     );
   }
 
@@ -488,21 +496,26 @@ export class BrowseNamespace implements IBrowseNamespace {
    * changed engines presents as one) and `.fresh()` (which always fetches).
    */
   engines(): CacheObservable<EnginesWithLimits> {
-    return CacheObservable.from(this.engines$, async () => {
-      const [engines, ...reports] = await Promise.all([
-        this.enginesCache.fetch(WHOLE_KEY),
-        ...LIMITS_OPERATIONS.map((operation) =>
-          this.limitsCache.fetch(operation),
-        ),
-      ]);
-      return joinLimits(engines, reports.flat());
-    });
+    return CacheObservable.from(
+      this.engines$,
+      async () => {
+        const [engines, ...reports] = await Promise.all([
+          this.enginesCache.fetch(WHOLE_KEY),
+          ...LIMITS_OPERATIONS.map((operation) =>
+            this.limitsCache.fetch(operation),
+          ),
+        ]);
+        return joinLimits(engines, reports.flat());
+      },
+      () => this.invalidateEngines(),
+    );
   }
 
   events(resourceId: ResourceId): CacheObservable<AttributedEvent[]> {
     return CacheObservable.from(
       this.scoped.of(resourceId, this.resourceEventsCache.observe(resourceId)),
       () => this.resourceEventsCache.fetch(resourceId),
+      () => this.resourceEventsCache.invalidate(resourceId),
     );
   }
 
@@ -575,7 +588,7 @@ export class BrowseNamespace implements IBrowseNamespace {
   async annotationHistory(
     resourceId: ResourceId,
     annotationId: AnnotationId,
-  ): Promise<AnnotationHistoryResponse> {
+  ): Promise<components['schemas']['GetAnnotationHistoryResponse']> {
     return (
       await this.wire.request('browse:annotation-history-requested', {
         resourceId,

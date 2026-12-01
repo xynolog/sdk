@@ -39,8 +39,12 @@ let rpc_constant r = "CONTROL_RPC_" ^ Text.upper_snake (Table.rpc_pascal r)
 let answering (t : Table.t) ~doc ~returns name value =
   P.Def
     {
+      is_async = false;
       name;
-      params = [ ("code", P.Name t.control.name) ];
+      self = false;
+      keyword_only = [];
+      params =
+        [ { P.param = "code"; type_ = P.Name t.control.name; default = None } ];
       returns = P.Name returns;
       doc = Some (As_is doc);
       body =
@@ -125,20 +129,27 @@ let text (t : Table.t) =
         @ [
             P.Def
               {
+                is_async = false;
                 name = "bus_request_code_for_wire_code";
+                self = false;
+                keyword_only = [];
                 params =
                   [
                     (* CommandError.code's enumeration, every member of which
                        the table restates: xynolog.types names this module's
                        vocabularies, so this module reads nothing of it. *)
-                    ( "code",
-                      P.Binary
-                        ( P.sub "Literal"
-                            (List.map
-                               (fun (wire, _) -> P.item (P.Str wire))
-                               t.wire),
-                          P.Or,
-                          P.Name "None" ) );
+                    {
+                      P.param = "code";
+                      default = None;
+                      type_ =
+                        P.Binary
+                          ( P.sub "Literal"
+                              (List.map
+                                 (fun (wire, _) -> P.item (P.Str wire))
+                                 t.wire),
+                            P.Or,
+                            P.Name "None" );
+                    };
                   ];
                 returns = P.Name t.bus.name;
                 doc =
@@ -175,8 +186,14 @@ let text (t : Table.t) =
         @ [
             P.Def
               {
+                is_async = false;
                 name = "transport_error_code_for_status";
-                params = [ ("status", P.Name "int") ];
+                self = false;
+                keyword_only = [];
+                params =
+                  [
+                    { P.param = "status"; type_ = P.Name "int"; default = None };
+                  ];
                 returns = P.Name t.transport.name;
                 doc = Some (As_is "The transport code an HTTP status becomes.");
                 body =

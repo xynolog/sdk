@@ -209,8 +209,11 @@ let python_owner_only (o : Owner_only.t) =
   let access_list name (l : Owner_only.access_list) =
     P.Def
       {
+        is_async = false;
         name;
-        params = [ ("owner", P.Name "str") ];
+        self = false;
+        keyword_only = [];
+        params = [ { P.param = "owner"; type_ = P.Name "str"; default = None } ];
         returns = P.Name "str";
         doc = Some (Wrapped l.docs);
         body =

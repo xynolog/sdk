@@ -484,6 +484,12 @@ the coming release's, and gathers its changes as they land.
   or recorded. What it opened is closed however the upload ends. It threw the
   source's error from `putBinary` itself, and kept a source that gave other
   than the length it states.
+- `MarkStateUnit` and `YieldStateUnit` end a delegated job however its
+  follower ends. A follower that threw an error that is no
+  `DelegationFailure` left the job looking under way: still delegating or
+  generating, its id and its progress held. It now ends as a failed job does,
+  its progress cleared, with no `failure`, and the error is thrown on to the
+  client's scope.
 
 ## 0.8.1
 

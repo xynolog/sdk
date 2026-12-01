@@ -148,7 +148,7 @@ let derived =
         | _ -> Alcotest.fail "ms is not an integer stated alone");
     case "a callback is no argument" (fun () ->
         match taken [ row "poll" [ callback "onStatus" ] ] with
-        | M.Callback -> ()
+        | M.Callback _ -> ()
         | _ -> Alcotest.fail "onStatus is an argument");
     case "a callback a caller must give is refused" (fun () ->
         refused (fun () ->

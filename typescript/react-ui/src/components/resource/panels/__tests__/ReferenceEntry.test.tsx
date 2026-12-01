@@ -12,7 +12,6 @@ import {
 } from '../../../../test-utils';
 import { testTiming } from '../../../../__tests__/test-timing';
 import userEvent from '@testing-library/user-event';
-import { BindNamespace } from '@xynolog/sdk';
 
 import type { Annotation, AnnotationId } from '@xynolog/core';
 
@@ -381,7 +380,7 @@ describe('ReferenceEntry', () => {
       mockGetBodySource.mockReturnValue('linked-doc');
 
       const bindSpy = vi
-        .spyOn(BindNamespace.prototype, 'body')
+        .spyOn(session.client.bind, 'body')
         .mockResolvedValue(undefined);
 
       const { container } = renderEntry({ annotateMode: true });
@@ -413,7 +412,7 @@ describe('ReferenceEntry', () => {
       mockGetBodySource.mockReturnValue('linked-doc');
 
       const bindSpy = vi
-        .spyOn(BindNamespace.prototype, 'body')
+        .spyOn(session.client.bind, 'body')
         .mockRejectedValue(new Error('link is load-bearing'));
       const errors: unknown[] = [];
       eventBus.on('bind:body-error').subscribe((e) => errors.push(e));
