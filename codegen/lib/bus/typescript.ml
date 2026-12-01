@@ -334,19 +334,35 @@ let persisted (bus : Registry.t) =
               T.import ~type_only:true [ "ResourceId" ] "./identifiers";
               T.import ~type_only:true [ "EventBase" ] "./event-base";
             ];
-          T.type_alias "PersistedEventCatalog" ~export:false
+          T.const "PERSISTED_EVENT_PAYLOADS" ~as_const:true
             ~about:
               [
                 Doc
-                  "Each persisted event type and the payload the registry \
-                   states it carries.";
+                  "Each persisted event type and the component schema of the \
+                   payload the registry states it carries.";
               ]
-            (T_object
-               ( Rows,
-                 List.map
-                   (fun s ->
-                     T.member (channel_key s.event) (T.schema s.payload))
-                   stored ));
+            ~satisfies:
+              (T_generic ("Record", [ T_name "string"; component_name ]))
+            (T.rows
+               (List.map
+                  (fun s -> T.entry (channel_key s.event) (word s.payload))
+                  stored));
+          T.type_alias "PersistedEventCatalog" ~export:false
+            ~about:
+              [ Doc "Each persisted event type and the payload it carries." ]
+            (T_mapped
+               {
+                 layout = Rows;
+                 readonly = false;
+                 key = "K";
+                 in_ = T_keyof (T_typeof "PERSISTED_EVENT_PAYLOADS");
+                 value =
+                   T_index
+                     ( schemas,
+                       T_index
+                         ( T_paren (T_typeof "PERSISTED_EVENT_PAYLOADS"),
+                           T_name "K" ) );
+               });
           T.type_alias "SystemEventType" ~export:false
             ~about:
               [

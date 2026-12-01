@@ -25,14 +25,8 @@ import {
   annotatorKeyForMotivation,
   type AnnotatorKey,
 } from '../../../../lib/annotation-registry';
-import {
-  jobId,
-  resourceId,
-  DEFAULT_CLIENT_TIMING,
-  DEFAULT_TRANSPORT_TIMING,
-  type JobId,
-  type Motivation,
-} from '@xynolog/core';
+import { jobId, resourceId, type JobId, type Motivation } from '@xynolog/core';
+import { testTiming } from '../../../../__tests__/test-timing';
 
 const TestLink = ({ href, children, ...rest }: LinkComponentProps) => (
   <a href={href} {...rest}>
@@ -59,8 +53,7 @@ afterEach(() => {
 
 function harness() {
   const { session, client } = createTestSession({
-    timing: DEFAULT_CLIENT_TIMING,
-    transportTiming: DEFAULT_TRANSPORT_TIMING,
+    ...testTiming,
   });
   sessions.push(session);
   const mark = createMarkStateUnit(client, resourceId('res-1'));
