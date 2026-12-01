@@ -69,6 +69,33 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** The client's namespaces are the interfaces Protocol's
+  surface states, generated into `namespaces_gen.go` from
+  `client/surface.json`: `Client.Frame` is a `FrameNamespace`, `Client.Browse`
+  a `BrowseNamespace`, and so on, where each was a pointer to an exported
+  struct. The structs behind them are unexported. Each method takes the
+  parameters the table states, in its order, and one a caller need not give
+  is a pointer, nil where it is not given:
+  - `Browse.Files` takes `dirPath *string` and `sort
+    *api.BrowseDirectoryRequestSort`, where the empty string stood for the
+    default.
+  - `Gather.Annotation` takes `*api.GatherAnnotationOptions`, and
+    `Match.Search` `*api.MatchSearchOptions`.
+  - `Gather.Resource` takes `*api.GatherResourceOptions`, each option left
+    out its default, and `GatherResourceDefaults` is gone. It took
+    `api.GatherResourceRequestOptions`, whose zero value sent a depth and a
+    count of zero.
+  - `Yield.Delegate` takes `stallDeadlineMs *int`, in place of a
+    `time.Duration` whose zero stood for the deadline that grows with the
+    length asked for.
+  - A drive (`Beckon.Attention`, `Click`, `OpenResource`, `SparkleAll`) gives
+    `(*int64, error)`, nil where the gateway kept no count, in place of
+    `(subscribers int, counted bool, err error)`.
+  - `state.GatherStateUnit.GatherAnnotation` and `GatherResource`, and
+    `state.YieldStateUnit.Generate`, take what the namespace methods they
+    call take.
+- The surface test's census of the table's methods is gone: the generated
+  interfaces hold the client to the table's methods when it compiles.
 - `registry.XynologBrowser` follows what another context writes to its
   storage, as protocol#140 states it (`session/registry-cases.json`,
   `writtenElsewhere`): it holds the knowledge bases the storage holds; when
@@ -424,15 +451,16 @@ the coming release's, and gathers its changes as they land.
   spells them, and an issuer with no device or revocation endpoint states
   none (nil). `Issuer.Discover` and `SignInWithDevice` give the issuer as
   that type, and `Bookmarks.Load` gives the places as `api.LastEventIds`.
-- `Browse.Resources` takes `api.BrowseResourcesRequest` and `Match.Resources`
-  takes `api.ResourceSearchFilters`, the types Protocol states, in place of
-  `ResourceFilters`, which is gone. A limit stated as zero is now sent as
-  zero.
+- `Browse.Resources` takes `*api.BrowseResourcesRequest` and
+  `Match.Resources` takes `*api.ResourceSearchFilters`, the types Protocol
+  states, in place of `ResourceFilters`, which is gone: nil states none. A
+  limit stated as zero is now sent as zero.
 - A union's member interface is exported (`api.MarkJobParamsMember`,
   `api.ConformanceDriverLineMember`, …), so a function can take any member
   of a union. Its marker method is still unexported: no other type joins it.
-- `Job.PollUntilComplete` takes `api.JobPollOptions` in place of its `every`
-  and `within` durations; a wait left out (nil) is the client's timing.
+- `Job.PollUntilComplete` takes `*api.JobPollOptions` in place of its `every`
+  and `within` durations; a wait left out (nil, or the options nil) is the
+  client's timing.
 - `Job.Claim` takes `api.ClaimOptions`: the filters it accepts, and any of its
   four waits in place of the client's timing.
 - A worker's claims give the types Protocol states, in place of the

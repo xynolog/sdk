@@ -1,7 +1,8 @@
 //! The client's surface against protocol/specs/src/client/surface.json: every method
 //! the table lists is called as each of its cases states, and what the call
-//! did first is held to the row. A row with no call here fails, and so does a
-//! call here with no row: the table and this SDK list the same methods.
+//! did first is held to the row. A row with no call here fails. That the
+//! client has each method the table lists, and no other, is the namespaces'
+//! traits' to hold (`xynolog::prelude`), which the table generates.
 //!
 //! What a method does first is one of: a request of a bus operation, a frame
 //! sent over the wire, a frame published on the client's own bus, a call of
@@ -15,15 +16,14 @@ use std::time::Duration;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::JOB_CLAIM_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
+use xynolog::prelude::*;
 use xynolog::testing::as_id;
 use xynolog::testing::{
     ContentCall, FaultyTransport, InMemoryContent, StubGateway, TestClientOptions,
     create_test_client,
 };
 use xynolog::transport::Frame;
-use xynolog::types::{
-    AnchorRect, Envelope, GatherAnnotationOptions, PutBinaryRequest, byte_source_of,
-};
+use xynolog::types::{Envelope, GatherAnnotationOptions, PutBinaryRequest, byte_source_of};
 
 fn table() -> Value {
     serde_json::from_str(include_str!("../specs/client/surface.json"))
@@ -145,107 +145,12 @@ impl Args {
         })
     }
 
-    fn options(&self) -> Map<String, Value> {
-        self.0.get("options").map(object).unwrap_or_default()
-    }
-
-    /// An argument a method may be given, as the type the method takes: its
-    /// default when the case states none.
-    fn stated<T: DeserializeOwned + Default>(&self, name: &str) -> T {
-        if self.0.contains_key(name) {
-            self.typed(name)
-        } else {
-            T::default()
-        }
+    /// An argument a method may be given, as the type the method takes:
+    /// none when the case states none.
+    fn given<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
+        self.0.contains_key(name).then(|| self.typed(name))
     }
 }
-
-/// Every method this SDK's client has, as the table names them.
-const METHODS: &[(&str, &[&str])] = &[
-    (
-        "frame",
-        &["addEntityType", "addEntityTypes", "addTagSchema"],
-    ),
-    (
-        "browse",
-        &[
-            "resource",
-            "resources",
-            "annotations",
-            "annotation",
-            "entityTypes",
-            "tagSchemas",
-            "engines",
-            "events",
-            "resourceContent",
-            "resourceGraph",
-            "resourceAnchoredText",
-            "resourceRepresentation",
-            "resourceRepresentationStream",
-            "resourceEvents",
-            "annotationHistory",
-            "files",
-            "kb",
-            "click",
-            "openResource",
-            "resourceViewed",
-        ],
-    ),
-    (
-        "mark",
-        &[
-            "annotation",
-            "delete",
-            "archive",
-            "unarchive",
-            "updateEntityTypes",
-            "delegate",
-            "request",
-            "submit",
-            "reportDeleteError",
-        ],
-    ),
-    ("bind", &["body", "initiate", "reportBodyError"]),
-    ("gather", &["annotation", "resource", "referencedBy"]),
-    ("match", &["search", "requestSearch", "resources"]),
-    (
-        "yield",
-        &[
-            "resource",
-            "delegate",
-            "cloneToken",
-            "fromToken",
-            "createFromToken",
-            "clone",
-        ],
-    ),
-    (
-        "beckon",
-        &[
-            "attention",
-            "click",
-            "openResource",
-            "sparkleAll",
-            "hover",
-            "sparkle",
-        ],
-    ),
-    (
-        "job",
-        &[
-            "queued",
-            "progress",
-            "complete",
-            "fail",
-            "status",
-            "pollUntilComplete",
-            "cancel",
-            "claim",
-        ],
-    ),
-    ("auth", &["me", "mediaToken", "protectedResourceMetadata"]),
-    ("system", &["healthCheck", "status"]),
-];
 
 /// Start `namespace.method` as the case states it. A call that is awaited is
 /// driven on its own task, and what it resolves with is not this test's to
@@ -265,8 +170,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             go!(client.frame.add_entity_type(&entity_type))
         }
         ("frame", "addEntityTypes") => {
-            let entity_types: Vec<String> = args.typed("types");
-            go!(client.frame.add_entity_types(&entity_types))
+            go!(client.frame.add_entity_types(args.typed("types")))
         }
         ("frame", "addTagSchema") => go!(client.frame.add_tag_schema(args.typed("schema"))),
 
@@ -274,7 +178,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             .browse
             .resource(&as_id(&args.text("resourceId")))
             .fresh()),
-        ("browse", "resources") => go!(client.browse.resources(args.stated("filters")).fresh()),
+        ("browse", "resources") => go!(client.browse.resources(args.given("filters")).fresh()),
         ("browse", "annotations") => {
             go!(client
                 .browse
@@ -332,18 +236,13 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 .annotation_history(&as_id(&resource_id), &as_id(&annotation_id)))
         }
         ("browse", "files") => {
-            let path = args.optional_text("dirPath");
-            let sort = args.0.get("sort").map(|_| args.typed("sort"));
-            go!(client.browse.files(path.as_deref(), sort))
+            let dir_path = args.optional_text("dirPath");
+            go!(client.browse.files(dir_path.as_deref(), args.given("sort")))
         }
         ("browse", "kb") => go!(client.browse.kb()),
-        ("browse", "click") => client.browse.click(
-            &as_id(&args.text("annotationId")),
-            args.0
-                .contains_key("anchorRect")
-                .then(|| args.typed::<AnchorRect>("anchorRect"))
-                .as_ref(),
-        ),
+        ("browse", "click") => client
+            .browse
+            .click(&as_id(&args.text("annotationId")), args.given("anchorRect")),
         ("browse", "openResource") => client
             .browse
             .open_resource(&as_id(&args.text("resourceId"))),
@@ -402,7 +301,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
 
         ("gather", "annotation") => {
             let mut options = GatherAnnotationOptions::default();
-            for (name, stated) in args.options() {
+            for (name, stated) in args.0.get("options").map(object).unwrap_or_default() {
                 match name.as_str() {
                     "contextWindow" => {
                         options.context_window = stated
@@ -421,14 +320,14 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 .annotation(
                     &as_id(&args.text("resourceId")),
                     &as_id(&args.text("annotationId")),
-                    options
+                    Some(options)
                 )
                 .into_future())
         }
         ("gather", "resource") => {
             go!(client
                 .gather
-                .resource(&as_id(&args.text("resourceId")), args.stated("options")))
+                .resource(&as_id(&args.text("resourceId")), args.given("options")))
         }
         ("gather", "referencedBy") => {
             go!(client
@@ -444,7 +343,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                     &as_id(&args.text("resourceId")),
                     &as_id(&args.text("referenceId")),
                     args.typed("context"),
-                    args.stated("options"),
+                    args.given("options"),
                 )
                 .into_future())
         }
@@ -453,7 +352,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             .request_search(args.typed("input"), &args.text("correlationId")),
         ("match", "resources") => go!(client
             .match_
-            .resources(&args.text("search"), args.stated("filters"))
+            .resources(&args.text("search"), args.given("filters"))
             .fresh()),
 
         ("yield", "resource") => {
@@ -485,14 +384,9 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
         ("yield", "delegate") => {
             // The stall deadline is the caller's own, given beside the job's
             // parameters.
-            let stall = args
-                .0
-                .get("stallDeadlineMs")
-                .and_then(Value::as_u64)
-                .map(Duration::from_millis);
             go!(client
                 .yield_
-                .delegate(args.typed("params"), stall)
+                .delegate(args.typed("params"), args.given("stallDeadlineMs"))
                 .into_future())
         }
         ("yield", "cloneToken") => {
@@ -504,7 +398,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             go!(client.yield_.from_token(&token))
         }
         ("yield", "createFromToken") => {
-            let options = Args(args.options());
+            let options = Args(object(&args.0["options"]));
             let options = xynolog::types::CreateFromTokenOptions::new(
                 options.text("token"),
                 options.text("name"),
@@ -548,7 +442,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             let job_id = args.text("jobId");
             go!(client
                 .job
-                .poll_until_complete(&as_id(&job_id), args.stated("options"), |_| {}))
+                .poll_until_complete(&as_id(&job_id), args.given("options"), None))
         }
         ("job", "cancel") => {
             let job_id = args.text("jobId");
@@ -717,13 +611,11 @@ async fn held_to(world: &World, at: usize, via: &Map<String, Value>, sends: &Val
 async fn every_method_does_what_its_row_says() {
     let table = table();
     let fixtures = &table["fixtures"];
-    let mut listed: Vec<(String, String)> = Vec::new();
 
     for namespace in table["namespaces"].as_array().expect("namespaces") {
         let name = namespace["namespace"].as_str().expect("a namespace's name");
         for row in namespace["methods"].as_array().expect("methods") {
             let method = row["method"].as_str().expect("a method's name");
-            listed.push((name.to_owned(), method.to_owned()));
             let via = object(&row["via"]);
             let (kind, channel) = via
                 .iter()
@@ -813,19 +705,4 @@ async fn every_method_does_what_its_row_says() {
             }
         }
     }
-
-    let mut called: Vec<(String, String)> = METHODS
-        .iter()
-        .flat_map(|(namespace, methods)| {
-            methods
-                .iter()
-                .map(|method| ((*namespace).to_owned(), (*method).to_owned()))
-        })
-        .collect();
-    listed.sort();
-    called.sort();
-    assert_eq!(
-        called, listed,
-        "the methods this SDK has, and the table's rows for it"
-    );
 }

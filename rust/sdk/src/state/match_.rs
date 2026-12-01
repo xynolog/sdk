@@ -10,6 +10,7 @@ use super::{Tasks, said, signal};
 use crate::channels::{Channel, MatchSearchFailed, MatchSearchRequested, MatchSearchResults};
 use crate::client::XynologClient;
 use crate::event_bus::BusFrames;
+use crate::prelude::MatchNamespace;
 use crate::state_unit::StateUnit;
 use crate::types::Envelope;
 use crate::types::{self, MatchSearchOptions, MatchSearchRequest};
@@ -65,7 +66,7 @@ async fn listen(shared: Arc<Shared>, mut heard: BusFrames) {
                 searching
                     .client
                     .match_
-                    .search(&resource_id, &reference_id, context, options);
+                    .search(&resource_id, &reference_id, context, Some(options));
             match search.await {
                 Ok(found) => signal::<MatchSearchResults>(&searching.client, &found, under),
                 Err(error) => signal::<MatchSearchFailed>(

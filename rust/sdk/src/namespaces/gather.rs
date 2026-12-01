@@ -11,6 +11,7 @@ use crate::option_defaults::{
     GATHER_RESOURCE_DEPTH, GATHER_RESOURCE_INCLUDE_CONTENT, GATHER_RESOURCE_INCLUDE_SUMMARY,
     GATHER_RESOURCE_MAX_RESOURCES,
 };
+use crate::prelude::GatherNamespace;
 use crate::running::Running;
 use crate::state_unit::StateUnit;
 use crate::types::{AnnotationId, ResourceId};
@@ -23,15 +24,15 @@ use crate::types::{
 /// An annotation elsewhere that refers to a resource.
 pub(super) type ReferencedBy = GetReferencedByResponseReferencedByItem;
 
-pub struct GatherNamespace {
+pub struct Gather {
     links: Links,
     /// What refers to each resource asked about. Kept as long as the client
     /// is: an answer of the graph, asked for again by the next client.
     pub(super) referenced_by: Cache<ResourceId, Vec<ReferencedBy>>,
 }
 
-impl GatherNamespace {
-    pub(crate) fn new(links: Links) -> GatherNamespace {
+impl Gather {
+    pub(crate) fn new(links: Links) -> Gather {
         let referenced_by = Cache::new({
             let links = links.clone();
             move |resource_id: ResourceId| {
@@ -47,7 +48,7 @@ impl GatherNamespace {
                 }
             }
         });
-        GatherNamespace {
+        Gather {
             links,
             referenced_by,
         }
@@ -57,10 +58,12 @@ impl GatherNamespace {
     pub(crate) fn dispose(&self) {
         self.referenced_by.dispose();
     }
+}
 
+impl GatherNamespace for Gather {
     /// The annotations elsewhere that refer to a resource, kept per
     /// resource. Watching it holds the resource's scope.
-    pub fn referenced_by(
+    fn referenced_by(
         &self,
         resource_id: &ResourceId,
     ) -> Cached<Vec<GetReferencedByResponseReferencedByItem>> {
@@ -76,17 +79,17 @@ impl GatherNamespace {
     /// the source, and the source's context and the target's each included
     /// or left out, as stated, and as the gatherer decides when not. Options
     /// that state nothing are not sent.
-    pub fn annotation(
+    fn annotation(
         &self,
         resource_id: &ResourceId,
         annotation_id: &AnnotationId,
-        options: GatherAnnotationOptions,
+        options: Option<GatherAnnotationOptions>,
     ) -> Running<GatherAnnotationComplete, XynologError> {
         let links = self.links.clone();
         let request = GatherAnnotationRequest {
             annotation_id: annotation_id.clone(),
             resource_id: resource_id.clone(),
-            options: (options != GatherAnnotationOptions::default()).then_some(options),
+            options: options.filter(|options| *options != GatherAnnotationOptions::default()),
         };
         Running::new(|_| async move { links.request::<GatherRequested>(&request).await })
     }
@@ -94,10 +97,10 @@ impl GatherNamespace {
     /// The context around a whole resource. An option left out is its
     /// default of `option_defaults`. An empty exclusion excludes nothing,
     /// and is not sent.
-    pub async fn resource(
+    async fn resource(
         &self,
         resource_id: &ResourceId,
-        options: GatherResourceOptions,
+        options: Option<GatherResourceOptions>,
     ) -> Result<GatheredContext, XynologError> {
         let GatherResourceOptions {
             depth,
@@ -105,7 +108,7 @@ impl GatherNamespace {
             include_content,
             include_summary,
             exclude_entity_types,
-        } = options;
+        } = options.unwrap_or_default();
         let gathered = self
             .links
             .request::<GatherResourceRequested>(&GatherResourceRequest {
@@ -123,7 +126,7 @@ impl GatherNamespace {
     }
 }
 
-impl Drop for GatherNamespace {
+impl Drop for Gather {
     fn drop(&mut self) {
         self.dispose();
     }

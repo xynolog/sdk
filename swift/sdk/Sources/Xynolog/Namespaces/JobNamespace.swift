@@ -1,32 +1,31 @@
-public struct JobNamespace: Sendable {
+struct JobNamespace: JobNamespaceProtocol {
   let wire: Bus
   let bus: EventBus
   let transport: any Transport
   let lifetime: Lifetime
   let clock: any Clock<Duration>
 
-  public func claim(_ options: ClaimOptions) -> Claims {
+  func claim(_ options: ClaimOptions) -> Claims {
     Claims(options: options, transport: transport, lifetime: lifetime, clock: clock)
   }
-  public func queued() -> Typed<JobQueuedEvent> { bus.frames(Channels.jobQueued) }
-  public func progress() -> Typed<JobReportProgressCommand> {
+  func queued() -> Typed<JobQueuedEvent> { bus.frames(Channels.jobQueued) }
+  func progress() -> Typed<JobReportProgressCommand> {
     bus.frames(Channels.jobReportProgress)
   }
-  public func complete() -> Typed<JobCompleteCommand> { bus.frames(Channels.jobComplete) }
-  public func fail() -> Typed<JobFailCommand> { bus.frames(Channels.jobFail) }
-  public func status(_ jobId: JobId) async throws -> JobStatusResponse {
+  func complete() -> Typed<JobCompleteCommand> { bus.frames(Channels.jobComplete) }
+  func fail() -> Typed<JobFailCommand> { bus.frames(Channels.jobFail) }
+  func status(_ jobId: JobId) async throws -> JobStatusResponse {
     try await wire.request(Operations.jobStatusRequested, JobStatusRequest(jobId: jobId)).response
   }
-  public func cancel(_ jobId: JobId) async throws -> Bool {
+  func cancel(_ jobId: JobId) async throws -> Bool {
     try await wire.request(Operations.jobCancelRequested, JobCancelRequest(jobId: jobId)).response
       .cancelled
   }
-  public func pollUntilComplete(
-    _ jobId: JobId, options: JobPollOptions = JobPollOptions(),
-    onStatus: (@Sendable (JobStatusResponse) -> Void)? = nil
+  func pollUntilComplete(
+    _ jobId: JobId, options: JobPollOptions?, onStatus: (@Sendable (JobStatusResponse) -> Void)?
   ) async throws -> JobStatusResponse {
-    let interval = Duration.milliseconds(options.everyMs ?? Timings.jobPollMs)
-    let timeout = Duration.milliseconds(options.withinMs ?? Timings.jobPollTimeoutMs)
+    let interval = Duration.milliseconds(options?.everyMs ?? Timings.jobPollMs)
+    let timeout = Duration.milliseconds(options?.withinMs ?? Timings.jobPollTimeoutMs)
     let elapsed = stopwatch(clock)
     while true {
       try Task.checkCancellation()

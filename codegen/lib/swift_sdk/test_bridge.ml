@@ -83,6 +83,7 @@ let decls ~(models : M.t) ~identifiers =
                  default = None;
                };
              ];
+           async = false;
            throws = true;
            result = Some json_value;
            body =
@@ -143,6 +144,7 @@ let decls ~(models : M.t) ~identifiers =
                  default = None;
                };
              ];
+           async = false;
            throws = true;
            result = Some json_value;
            body =

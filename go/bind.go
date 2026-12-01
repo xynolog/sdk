@@ -9,26 +9,26 @@ import (
 	"github.com/xynolog/sdk/go/bus"
 )
 
-// BindNamespace is linking a reference to what it refers to.
-type BindNamespace struct {
+// bindNamespace is linking a reference to what it refers to.
+type bindNamespace struct {
 	links *links
 }
 
 // Body applies operations to an annotation's body: adding, removing or
 // replacing what it links to. It returns when the knowledge base says the
 // body is recorded.
-func (n *BindNamespace) Body(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId, operations []api.BindBodyOperation) error {
+func (n *bindNamespace) Body(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId, operations []api.BindBodyOperation) error {
 	_, err := Request(ctx, n.links.wire, bus.BindUpdateBody, api.BindUpdateBodyCommand{AnnotationId: annotationID, ResourceId: resourceID, Operations: operations})
 	return err
 }
 
 // Initiate signals that the linking of a reference is begun.
-func (n *BindNamespace) Initiate(input api.BindInitiateCommand) {
+func (n *bindNamespace) Initiate(input api.BindInitiateCommand) {
 	signal(n.links, bus.BindInitiate, input, api.Envelope{})
 }
 
 // ReportBodyError signals that a body's update failed where nothing could
 // show it. Said by whoever waited for Body, which knows the resource.
-func (n *BindNamespace) ReportBodyError(input api.ResourceErrorEvent) {
+func (n *bindNamespace) ReportBodyError(input api.ResourceErrorEvent) {
 	signal(n.links, bus.BindBodyError, input, api.Envelope{})
 }

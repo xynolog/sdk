@@ -1,0 +1,187 @@
+// Generated from protocol/specs/src/client/surface.json; do not edit.
+// Regenerate: make generate (codegen/lib/surface/swift.ml)
+import Foundation
+
+/// The knowledge base's vocabulary: what kinds of things exist.
+public protocol FrameNamespaceProtocol: Sendable {
+  func addEntityType(_ type: String) async throws
+  func addEntityTypes(_ types: [String]) async throws
+  func addTagSchema(_ schema: TagSchema) async throws
+}
+
+/// Reads: live queries, one-shot reads, and this viewer's own signals.
+public protocol BrowseNamespaceProtocol: Sendable {
+  func resource(_ resourceId: ResourceId) -> Cached<ResourceDescriptor>
+  func resources(filters: BrowseResourcesRequest?) -> Cached<ListResourcesResponse>
+  func annotations(_ resourceId: ResourceId) -> Cached<[Annotation]>
+  func annotation(resourceId: ResourceId, annotationId: AnnotationId) -> Cached<Annotation>
+  func entityTypes() -> Cached<[String]>
+  func tagSchemas() -> Cached<[TagSchema]>
+  func engines() -> Cached<EnginesWithLimits>
+  func events(_ resourceId: ResourceId) -> Cached<[AttributedEvent]>
+  func resourceContent(_ resourceId: ResourceId) async throws -> String
+  func resourceGraph(_ resourceId: ResourceId) async throws -> GetResourceResponse
+  func resourceAnchoredText(_ resourceId: ResourceId) async throws -> AnchoredTextAnswer
+  func resourceRepresentation(_ resourceId: ResourceId) async throws -> ResourceRepresentation
+  func resourceRepresentationStream(_ resourceId: ResourceId) async throws
+    -> ResourceRepresentationStream
+  func resourceEvents(_ resourceId: ResourceId) async throws -> [AttributedEvent]
+  func annotationHistory(resourceId: ResourceId, annotationId: AnnotationId) async throws
+    -> GetAnnotationHistoryResponse
+  func files(dirPath: String?, sort: BrowseDirectoryRequestSort?) async throws
+    -> BrowseDirectoryResultResponse
+  func kb() async throws -> KbDescription
+  func click(_ annotationId: AnnotationId, anchorRect: AnchorRect?) throws
+  func openResource(_ resourceId: ResourceId) throws
+  func resourceViewed(_ resourceId: ResourceId) throws
+}
+
+extension BrowseNamespaceProtocol {
+  public func resources() -> Cached<ListResourcesResponse> { resources(filters: nil) }
+  public func files(dirPath: String?) async throws -> BrowseDirectoryResultResponse {
+    try await files(dirPath: dirPath, sort: nil)
+  }
+  public func files(sort: BrowseDirectoryRequestSort?) async throws -> BrowseDirectoryResultResponse
+  { try await files(dirPath: nil, sort: sort) }
+  public func files() async throws -> BrowseDirectoryResultResponse {
+    try await files(dirPath: nil, sort: nil)
+  }
+  public func click(_ annotationId: AnnotationId) throws {
+    try click(annotationId, anchorRect: nil)
+  }
+}
+
+/// Annotations: their creation and removal, a resource's own metadata, and the annotating of a resource delegated as a job.
+public protocol MarkNamespaceProtocol: Sendable {
+  func annotation(_ input: CreateAnnotationRequest) async throws -> MarkCreateOkResponse
+  func delete(resourceId: ResourceId, annotationId: AnnotationId) async throws
+  func archive(_ resourceId: ResourceId) async throws
+  func unarchive(_ resourceId: ResourceId) async throws
+  func updateEntityTypes(resourceId: ResourceId, current: [String], updated: [String]) async throws
+  func delegate(resourceId: ResourceId, params: MarkJobParams) throws -> Delegation<
+    MarkJobCompleteCommand
+  >
+  func request(source: ResourceId, selector: AnnotationSelector, motivation: Motivation) throws
+  func submit(_ input: MarkSubmitEvent) throws
+  func reportDeleteError(_ input: ResourceErrorEvent) throws
+}
+
+/// Linking a reference to what it refers to.
+public protocol BindNamespaceProtocol: Sendable {
+  func body(resourceId: ResourceId, annotationId: AnnotationId, operations: [BindBodyOperation])
+    async throws
+  func initiate(_ input: BindInitiateCommand) throws
+  func reportBodyError(_ input: ResourceErrorEvent) throws
+}
+
+/// Assembling the context a model is given, and what refers to a resource.
+public protocol GatherNamespaceProtocol: Sendable {
+  func annotation(
+    resourceId: ResourceId, annotationId: AnnotationId, options: GatherAnnotationOptions?
+  ) -> Running<GatherAnnotationComplete>
+  func resource(_ resourceId: ResourceId, options: GatherResourceOptions?) async throws
+    -> GatheredContext
+  func referencedBy(_ resourceId: ResourceId) -> Cached<[GetReferencedByResponseReferencedByItem]>
+}
+
+extension GatherNamespaceProtocol {
+  public func annotation(resourceId: ResourceId, annotationId: AnnotationId) -> Running<
+    GatherAnnotationComplete
+  > { annotation(resourceId: resourceId, annotationId: annotationId, options: nil) }
+  public func resource(_ resourceId: ResourceId) async throws -> GatheredContext {
+    try await resource(resourceId, options: nil)
+  }
+}
+
+/// Searching: for what a reference could refer to, and for resources by text.
+public protocol MatchNamespaceProtocol: Sendable {
+  func search(
+    resourceId: ResourceId, referenceId: AnnotationId, context: GatheredContext,
+    options: MatchSearchOptions?
+  ) -> Running<MatchSearchResult>
+  func requestSearch(input: MatchSearchRequest, correlationId: String) throws
+  func resources(_ search: String, filters: ResourceSearchFilters?) -> Cached<
+    MatchResourcesResponse
+  >
+}
+
+extension MatchNamespaceProtocol {
+  public func search(resourceId: ResourceId, referenceId: AnnotationId, context: GatheredContext)
+    -> Running<MatchSearchResult>
+  { search(resourceId: resourceId, referenceId: referenceId, context: context, options: nil) }
+  public func resources(_ search: String) -> Cached<MatchResourcesResponse> {
+    resources(search, filters: nil)
+  }
+}
+
+/// Creating resources: by upload, by a generation delegated as a job, by cloning.
+public protocol YieldNamespaceProtocol: Sendable {
+  func resource(_ data: PutBinaryRequest) throws -> Upload
+  func delegate(_ params: GenerationJobParams, stallDeadlineMs: Int?) throws -> Delegation<
+    YieldJobCompleteCommand
+  >
+  func cloneToken(_ resourceId: ResourceId) async throws -> CloneResourceWithTokenResponse
+  func fromToken(_ token: String) async throws -> ResourceDescriptor
+  func createFromToken(_ options: CreateFromTokenOptions) async throws -> CreateResourceResponse
+  func clone() throws
+}
+
+extension YieldNamespaceProtocol {
+  public func delegate(_ params: GenerationJobParams) throws -> Delegation<YieldJobCompleteCommand>
+  { try delegate(params, stallDeadlineMs: nil) }
+}
+
+/// Attention: driving the other participants' viewers, and this viewer's own signals.
+public protocol BeckonNamespaceProtocol: Sendable {
+  func attention(_ resourceId: ResourceId, annotationId: AnnotationId?) async throws -> Int?
+  func click(_ annotationId: AnnotationId) async throws -> Int?
+  func openResource(_ resourceId: ResourceId) async throws -> Int?
+  func sparkleAll(_ annotationId: AnnotationId) async throws -> Int?
+  func hover(_ annotationId: AnnotationId?) throws
+  func sparkle(_ annotationId: AnnotationId) throws
+}
+
+extension BeckonNamespaceProtocol {
+  public func attention(_ resourceId: ResourceId) async throws -> Int? {
+    try await attention(resourceId, annotationId: nil)
+  }
+}
+
+/// Jobs: their lifecycle as it is announced, their status, their cancellation, and, for a worker, the claiming of them.
+public protocol JobNamespaceProtocol: Sendable {
+  func queued() -> Typed<JobQueuedEvent>
+  func progress() -> Typed<JobReportProgressCommand>
+  func complete() -> Typed<JobCompleteCommand>
+  func fail() -> Typed<JobFailCommand>
+  func status(_ jobId: JobId) async throws -> JobStatusResponse
+  func pollUntilComplete(
+    _ jobId: JobId, options: JobPollOptions?, onStatus: (@Sendable (JobStatusResponse) -> Void)?
+  ) async throws -> JobStatusResponse
+  func cancel(_ jobId: JobId) async throws -> Bool
+  func claim(_ options: ClaimOptions) -> Claims
+}
+
+extension JobNamespaceProtocol {
+  public func pollUntilComplete(_ jobId: JobId, options: JobPollOptions?) async throws
+    -> JobStatusResponse
+  { try await pollUntilComplete(jobId, options: options, onStatus: nil) }
+  public func pollUntilComplete(_ jobId: JobId, onStatus: (@Sendable (JobStatusResponse) -> Void)?)
+    async throws -> JobStatusResponse
+  { try await pollUntilComplete(jobId, options: nil, onStatus: onStatus) }
+  public func pollUntilComplete(_ jobId: JobId) async throws -> JobStatusResponse {
+    try await pollUntilComplete(jobId, options: nil, onStatus: nil)
+  }
+}
+
+/// The gateway's view of who is signed in. Present when the client was given a gateway.
+public protocol AuthNamespaceProtocol: Sendable {
+  func me() async throws -> UserResponse
+  func mediaToken(_ resourceId: ResourceId) async throws -> MediaTokenResponse
+  func protectedResourceMetadata() async throws -> ProtectedResourceMetadata
+}
+
+/// What the knowledge base says about itself. Present when the client was given a gateway.
+public protocol SystemNamespaceProtocol: Sendable {
+  func healthCheck() async throws -> HealthResponse
+  func status() async throws -> StatusResponse
+}

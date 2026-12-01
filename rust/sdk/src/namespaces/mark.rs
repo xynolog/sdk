@@ -10,6 +10,7 @@ use crate::channels::{
 };
 use crate::client::Links;
 use crate::errors::XynologError;
+use crate::prelude::MarkNamespace;
 use crate::types::Envelope;
 use crate::types::{AnnotationId, ResourceId};
 use crate::types::{
@@ -19,17 +20,19 @@ use crate::types::{
     MarkUpdateEntityTypesCommand, Motivation, ResourceErrorEvent,
 };
 
-pub struct MarkNamespace {
+pub struct Mark {
     links: Links,
 }
 
-impl MarkNamespace {
-    pub(crate) fn new(links: Links) -> MarkNamespace {
-        MarkNamespace { links }
+impl Mark {
+    pub(crate) fn new(links: Links) -> Mark {
+        Mark { links }
     }
+}
 
+impl MarkNamespace for Mark {
     /// Create an annotation on the resource its target names.
-    pub async fn annotation(
+    async fn annotation(
         &self,
         input: CreateAnnotationRequest,
     ) -> Result<MarkCreateOkResponse, XynologError> {
@@ -43,7 +46,7 @@ impl MarkNamespace {
         Ok(created.response)
     }
 
-    pub async fn delete(
+    async fn delete(
         &self,
         resource_id: &ResourceId,
         annotation_id: &AnnotationId,
@@ -58,7 +61,7 @@ impl MarkNamespace {
         Ok(())
     }
 
-    pub async fn archive(&self, resource_id: &ResourceId) -> Result<(), XynologError> {
+    async fn archive(&self, resource_id: &ResourceId) -> Result<(), XynologError> {
         self.links
             .request::<MarkArchive>(&MarkArchiveCommand {
                 _user_id: None,
@@ -70,7 +73,7 @@ impl MarkNamespace {
         Ok(())
     }
 
-    pub async fn unarchive(&self, resource_id: &ResourceId) -> Result<(), XynologError> {
+    async fn unarchive(&self, resource_id: &ResourceId) -> Result<(), XynologError> {
         self.links
             .request::<MarkUnarchive>(&MarkUnarchiveCommand {
                 _user_id: None,
@@ -83,7 +86,7 @@ impl MarkNamespace {
 
     /// Replace a resource's own entity types: `current` is what it has now,
     /// `updated` the whole set it is to have.
-    pub async fn update_entity_types(
+    async fn update_entity_types(
         &self,
         resource_id: &ResourceId,
         current: Vec<String>,
@@ -139,15 +142,15 @@ impl MarkNamespace {
     ///
     /// let params = TaggingJobParams::new();
     /// ```
-    pub fn delegate(
+    fn delegate(
         &self,
         resource_id: &ResourceId,
-        params: impl Into<MarkJobParams>,
+        params: MarkJobParams,
     ) -> Delegation<MarkJobCompleteCommand> {
         follow(
             self.links.clone(),
             Following {
-                create: MarkJobCreateCommand::new(resource_id.clone(), params.into()).into(),
+                create: MarkJobCreateCommand::new(resource_id.clone(), params).into(),
                 resource_id: resource_id.clone(),
                 stall: None,
             },
@@ -155,12 +158,7 @@ impl MarkNamespace {
     }
 
     /// Signal: a new annotation is wanted on `source`.
-    pub fn request(
-        &self,
-        source: &ResourceId,
-        selector: AnnotationSelector,
-        motivation: Motivation,
-    ) {
+    fn request(&self, source: &ResourceId, selector: AnnotationSelector, motivation: Motivation) {
         self.links.signal::<MarkRequested>(
             &MarkRequestedEvent {
                 source: source.clone(),
@@ -172,13 +170,13 @@ impl MarkNamespace {
     }
 
     /// Signal: submit the annotation that is pending.
-    pub fn submit(&self, input: MarkSubmitEvent) {
+    fn submit(&self, input: MarkSubmitEvent) {
         self.links.signal::<MarkSubmit>(&input, Envelope::default());
     }
 
     /// Signal: a delete failed where nothing could show it. Said by whoever
     /// awaited [`delete`](Self::delete), which knows the resource.
-    pub fn report_delete_error(&self, input: ResourceErrorEvent) {
+    fn report_delete_error(&self, input: ResourceErrorEvent) {
         self.links
             .signal::<MarkDeleteError>(&input, Envelope::default());
     }

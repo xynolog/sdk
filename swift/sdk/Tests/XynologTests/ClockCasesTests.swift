@@ -890,7 +890,7 @@ private func jobFollower(_ given: [String: JSONValue], _ clock: TestClock) async
     }
   }
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
-  let delegation = client.mark.delegate(
+  let delegation = try client.mark.delegate(
     resourceId: try ResourceId("res-1"), params: try markParams())
   let following = Task { for try await _ in delegation {} }
   let asked = Operations.jobStatusRequested.request.name

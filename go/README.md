@@ -94,7 +94,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	}
 
 	// Gather: the paper, its annotations, and what the knowledge base holds around it.
-	gathered, err := client.Gather.Resource(ctx, paperID, api.GatherResourceRequestOptions{})
+	gathered, err := client.Gather.Resource(ctx, paperID, nil)
 	if err != nil {
 		return api.ResourceId{}, false, err
 	}
@@ -106,7 +106,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 		StorageUri: "file://generated/attention-summary.md",
 		Context:    gathered,
 		Task:       &task,
-	}, 0).Wait(ctx)
+	}, nil).Wait(ctx)
 	if err != nil {
 		return api.ResourceId{}, false, err
 	}
@@ -424,12 +424,14 @@ func Annotate(ctx context.Context, client *xynolog.Client, resource api.Resource
 		}
 	}
 
-	reached, counted, err := client.Beckon.Attention(ctx, resource, &annotation) // a drive: how many the gateway reached
+	reached, err := client.Beckon.Attention(ctx, resource, &annotation) // a drive: how many the gateway reached, or nil
 	if err != nil {
 		return err
 	}
 	client.Browse.Click(annotation, nil) // a signal: this viewer's own, never sent
-	fmt.Println(reached, counted)
+	if reached != nil {
+		fmt.Println(*reached)
+	}
 	return nil
 }
 ```
@@ -445,7 +447,7 @@ Every method returns one of nine shapes, and the table says which:
 | a query | `*Cached[T]` | building it sends nothing; `Fresh(ctx)` reads it once, and `States(ctx)` watches it |
 | a worker's claims | `*Claims` | `All()`: each job the worker comes to hold, or a claim it was refused; a held job says its own lifecycle and commits its own annotations, and `Complete`, `Fail` and `Cancel` each settle it once |
 | a signal | no result | published on the client's own bus, or sent and not awaited |
-| a drive | `(subscribers int, counted bool, err error)` | how many participants the gateway reached; `counted` is false when it kept no count |
+| a drive | `(*int64, error)` | how many participants the gateway reached; nil when it kept no count |
 | a channel's events | `iter.Seq2[api.Delivered[P], error]`, given a context | each event's payload decoded, until the context is done; a frame refused, or whose payload is not its channel's, is a `*api.FrameRefusal` in its place |
 
 - **A delegated job** (`Mark.Delegate`, `Yield.Delegate`) is described by

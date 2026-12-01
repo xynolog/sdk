@@ -5,7 +5,7 @@ namespace Xynolog.Namespaces;
 
 /// <summary>Annotations: their creation and removal, a resource's own metadata, and the annotating of a resource
 /// delegated as a job.</summary>
-public sealed class MarkNamespace
+internal sealed class MarkNamespace : IMarkNamespace
 {
     private readonly Bus wire;
     private readonly EventBus bus;
@@ -54,11 +54,11 @@ public sealed class MarkNamespace
         }, cancellation: cancellation);
 
     /// <summary>Follows the job that annotates a resource.</summary>
-    public Delegation<MarkJobCompleteCommand> Delegate(ResourceId resourceId, MarkJobParams parameters) =>
+    public Delegation<MarkJobCompleteCommand> Delegate(ResourceId resourceId, MarkJobParams params_) =>
         follower.Follow(new JobCreateCommand.MarkJobCreateCommand(new MarkJobCreateCommand
         {
             ResourceId = resourceId,
-            Params = parameters,
+            Params = params_,
         }), resourceId, JobCompletion.Mark);
 
     /// <summary>Asks, on this client's own bus, for a new annotation of the selection, for the resource's viewer to compose.</summary>

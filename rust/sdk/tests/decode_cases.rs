@@ -21,6 +21,7 @@ use serde_json::Value;
 use xynolog::client::ClientTiming;
 use xynolog::errors::{TransportErrorCode, XynologError};
 use xynolog::media_types::{TextSource, text_source_of};
+use xynolog::prelude::*;
 use xynolog::testing::{InMemoryContent, TestClientOptions, as_id, create_test_client};
 use xynolog::types::{Binary, ResourceRepresentation};
 

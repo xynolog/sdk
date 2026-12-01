@@ -4,7 +4,7 @@ using Xynolog.Types;
 namespace Xynolog.Namespaces;
 
 /// <summary>Attention: driving the other participants' viewers, and this viewer's own signals.</summary>
-public sealed class BeckonNamespace
+internal sealed class BeckonNamespace : IBeckonNamespace
 {
     private readonly Bus wire;
     private readonly EventBus bus;

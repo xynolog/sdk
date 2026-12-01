@@ -57,6 +57,7 @@ type expr =
   | Tuple of expr list  (** One element is a parenthesised expression. *)
   | Try of expr
   | Try_optional of expr
+  | Await of expr
   | Not of expr
   | Binary of expr * string * expr
       (** The writer states the grouping: an operand that is itself an operation
@@ -136,6 +137,8 @@ and decl_body =
       layout : layout;
       members : decl list;
     }
+  | Protocol of { name : string; inherits : type_ list; members : decl list }
+      (** Its members a line each. *)
   | Typealias of { name : string; type_ : type_ }
   | Property of {
       var : bool;
@@ -149,10 +152,18 @@ and decl_body =
       name : string;
       generics : generic list;
       params : param list;
+      async : bool;
       throws : bool;
       result : type_ option;
       body : block;
     }
+  | Requirement of {
+      name : string;
+      params : param list;
+      async : bool;
+      throws : bool;
+      result : type_ option;
+    }  (** A protocol's method: a [Func] with no body. *)
   | Case of { name : string; value : case_value }
 
 type gap = Line | Blank
@@ -737,6 +748,12 @@ let rec expr b ~place e =
       let t = tok ~try_:true b "try" in
       let question = tok ~try_:true b "?" in
       trying b o t question inner
+  | Await inner ->
+      (* swift-format groups an [await] as it does a [try], and a call it
+         precedes as one a [try] precedes. *)
+      let o = visit b in
+      let t = tok ~try_:true b "await" in
+      trying b o t t inner
   | Not inner ->
       let bang = tok b "!" in
       let n = expr b ~place:Argument inner in
@@ -1366,6 +1383,9 @@ let rec decl b { doc; modifiers = mods; body } =
   | Extension { name = n; inherits; where_; layout; members } ->
       type_decl b ~doc ~mods ~keyword:"extension" ~name:n ~generics:[] ~where_
         ~inherits ~layout members
+  | Protocol { name = n; inherits; members } ->
+      type_decl b ~doc ~mods ~keyword:"protocol" ~name:n ~generics:[] ~inherits
+        ~layout:Lines members
   | Typealias { name = n; type_ = t } ->
       let o = visit b in
       let ms = modifiers b o mods in
@@ -1410,10 +1430,13 @@ let rec decl b { doc; modifiers = mods; body } =
       span first close Other
   | Init { params; throws; body } ->
       function_like b ~doc ~mods ~keyword:"init" ~name:None ~generics:[] ~params
-        ~throws ~result:None body
-  | Func { name = n; generics; params; throws; result; body } ->
+        ~async:false ~throws ~result:None (Some body)
+  | Func { name = n; generics; params; async; throws; result; body } ->
       function_like b ~doc ~mods ~keyword:"func" ~name:(Some n) ~generics
-        ~params ~throws ~result body
+        ~params ~async ~throws ~result (Some body)
+  | Requirement { name = n; params; async; throws; result } ->
+      function_like b ~doc ~mods ~keyword:"func" ~name:(Some n) ~generics:[]
+        ~params ~async ~throws ~result None
   | Case { name = n; value } ->
       let o = visit b in
       let keyword = tok b "case" in
@@ -1535,7 +1558,7 @@ and type_decl b ~doc ~mods ~keyword ~name:n ~generics ?(where_ = []) ~inherits
   span first close Other
 
 (* swift-format's FunctionDecl and InitializerDecl visits. *)
-and function_like b ~doc ~mods ~keyword ~name:n ~generics ~params ~throws
+and function_like b ~doc ~mods ~keyword ~name:n ~generics ~params ~async ~throws
     ~result body =
   let o = visit b in
   let ms = modifiers b o mods in
@@ -1549,18 +1572,29 @@ and function_like b ~doc ~mods ~keyword ~name:n ~generics ~params ~throws
   ignore (generic_parameters b generics);
   let open_, close, any = parameters b o ~body:true params in
   if any then after b o open_ [ L.Close ] else after b o close [ L.Close ];
-  if throws then before b o (tok b "throws") [ continue_ ];
+  let last = ref close in
+  let specifier word =
+    let t = tok b word in
+    before b o t [ continue_ ];
+    last := t
+  in
+  if async then specifier "async";
+  if throws then specifier "throws";
   Option.iter
     (fun r ->
       let arrow = tok b "->" in
       before b o arrow [ continue_ ];
       after b o arrow [ space ];
-      ignore (type_ b r))
+      last := (type_ b r).last)
     result;
   let first = match ms with m :: _ -> m | [] -> keyword_tok in
   before b o first [ group ];
   before b o first [ group ];
-  let close = code_block b o ~reset:true body in
+  let close =
+    match body with
+    | Some body -> code_block b o ~reset:true body
+    | None -> !last
+  in
   after b o close [ L.Close ];
   doc_comment first doc;
   span first close Other

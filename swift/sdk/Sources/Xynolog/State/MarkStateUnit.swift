@@ -10,7 +10,7 @@ public final class MarkStateUnit: StateUnit {
   public let failure = Watched<(any Error)?>(nil)
   public let jobId = Watched<JobId?>(nil)
 
-  private let mark: MarkNamespace
+  private let mark: any MarkNamespaceProtocol
   private let bus: EventBus
   private let resourceId: ResourceId
   private let silence: Duration
@@ -112,7 +112,7 @@ public final class MarkStateUnit: StateUnit {
       do {
         try await turn.wait()
         timer.reset()
-        for try await event in mark.delegate(resourceId: resourceId, params: params) {
+        for try await event in try mark.delegate(resourceId: resourceId, params: params) {
           // A refused frame is no word of the job: its quiet goes on being counted.
           if case .refused = event { continue }
           timer.reset()

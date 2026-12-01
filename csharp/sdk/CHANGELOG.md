@@ -64,6 +64,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the client's namespaces are interfaces generated from
+  Protocol's `client/surface.json`, `IBrowseNamespace`, `IMarkNamespace` and
+  the rest in `Xynolog.Namespaces`: `XynologClient.Browse` and its siblings
+  are typed by them, and the classes behind them are internal. What each
+  method takes and gives is the table's, so:
+  - `Mark.Delegate` and `Yield.Delegate` name their params `params_`, where
+    they were `parameters`.
+  - `Browse.FilesAsync` takes `string? dirPath` and
+    `BrowseDirectoryRequestSort? sort`, each null where it is not given and
+    then the root and by name, where they were given those as defaults.
+  - `Frame.AddEntityTypesAsync` takes an `IReadOnlyList<string>`, where it
+    took an `IEnumerable<string>`.
+  - `Yield.Delegate`'s `stallDeadlineMs` is a `long?`, where it was an
+    `int?`.
 - `XynologBrowser` follows what another context writes to its storage as
   protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`,
   `openWrittenElsewhere` and `viewedWrittenElsewhere`). When a sign-in is
@@ -253,10 +267,11 @@ the coming release's, and gathers its changes as they land.
   `Xynolog.Http.BinaryContent`: `Browse.ResourceRepresentationAsync` and
   `HttpContentTransport.GetBinaryAsync` answer one, and its bytes are its
   `Data`, where they were `Bytes`.
-- `BrowseNamespace.Engines()` is a
-  `Cached<IReadOnlyList<Xynolog.Types.EngineWithLimits>>`, the type of
-  Protocol's `client/types/EnginesWithLimits.json`, where it was of
-  `Xynolog.EngineWithLimits`: an engine's `Engine` and `Jobs` are its own,
+- **Breaking:** `Browse.Engines()` is a
+  `Cached<Xynolog.Types.EnginesWithLimits>`, the type of Protocol's
+  `client/types/EnginesWithLimits.json`, whose `Value` is the engines, where
+  it was a `Cached<IReadOnlyList<Xynolog.EngineWithLimits>>`: an engine is a
+  `Xynolog.Types.EngineWithLimits`, and its `Engine` and `Jobs` are its own,
   where they were its `Entry`'s.
 - The SDK reads the refresh table, the media types, the OAuth clients, the
   sign-in store's owner-only permissions and its telemetry as their
