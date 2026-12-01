@@ -205,8 +205,8 @@
     "lib/media_facts.ml": "462bb526a754d71c947d838d618ffdc3ad255ab8b61307ac3aa05ddc498fcf2a",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "b600cf630a7da508f4a9d4142afbde34c1b03e50ed775834762afa24f48cad8d",
-    "lib/models.mli": "45c734b1b9fee322cdf4a4f0fa7690afbdd9c0334d2ac697d6d415bfd1f14333",
+    "lib/models.ml": "85001b8cec70bf9f33364d7c5d0abca44483649c9800bff35bf44aac80863da4",
+    "lib/models.mli": "73eb89f8fe0a58b0bb507f330167a53c98b35b30b2b603a79bc78dc44521ac92",
     "lib/namespace_methods.ml": "37178853cd16d5975132820d07bf0ee703039b946557167dd39560f0b5025147",
     "lib/oauth.ml": "9aff6a446eb3d91342c5fb312db469583cc53f07cec3713c949d20ada898849b",
     "lib/oauth.mli": "d2b7f17dd93087938e24261b68248a48bd734d61a7765ea29ab48867a9d51f64",
@@ -216,8 +216,8 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "2ba77ff167980b557410a0cadcb3b83bea47593a52904ff6513e856c8004acf1",
     "lib/record_reader.mli": "a14cbaa76b5a05c6cacca54ab85396fb6ace8c19037f2c963424e7df05e289fa",
-    "lib/records.ml": "b9bf852275d5784f0e460b57f7a97b3c0de40806df2cd71cbdafc7665fc0b535",
-    "lib/records.mli": "49ca1d5ccbd24612ef7df965a1ae722621ff9db20d29fe614cd88122e3198c2c",
+    "lib/records.ml": "9c8921faaf61d58c0a0628c5c4858a72757ae3da52e94f934aef3baa600a83d6",
+    "lib/records.mli": "3c17868b9afea7387e2098d1366f0037f66972bc2a57a1d2e585bfdc5ecb13b6",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "ff036b40da6d39862eaee1c8e0d2c1e6fcab52df71f4b987331c15bbc85f52c1",
     "lib/registry.ml": "7069c24f696cd5ef33f37f339900fae2315986203cb9390f704a35f0e493d8e8",
@@ -236,7 +236,7 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "1910be333768864403b63eb541afe40fce5e27c11af69aa6e09d96494620bc32",
     "lib/schema_shape.ml": "d81d5e9313ecb2bb7cb3613072538c36290c95c879c9cfe168d6f2b7e97b74ee",
-    "lib/schema_shapes.ml": "b106f385227afb9b4bc65efc2b5cd189815fc86fb487f0af43170e68b5404ddc",
+    "lib/schema_shapes.ml": "4ed3d955970aaa343ad534b6b1166df94da116cb645060bd745e34613c797c0e",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "be50256b0b16170c6fa81eb442d56962436126bc5640bdd8a9f4942884f59dbc",
@@ -8140,6 +8140,11 @@
       "kind": "value",
       "path": "Xynolog.Models.librarian_prompt_score",
       "declaration": "val librarian_prompt_score : [ `LibrarianPromptScore ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.librarian_prompt_suggestion",
+      "declaration": "val librarian_prompt_suggestion : [ `LibrarianPromptSuggestion ] descriptor"
     },
     {
       "kind": "value",
@@ -19366,6 +19371,35 @@
       "kind": "value",
       "path": "Xynolog.Records.Librarian_prompt_score.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `LibrarianPromptScore ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Librarian_prompt_suggestion",
+      "declaration": "module Librarian_prompt_suggestion :\n  sig\n    type t = { suggestion : string; }\n    val of_model : [ `LibrarianPromptSuggestion ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `LibrarianPromptSuggestion ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Librarian_prompt_suggestion.t",
+      "declaration": "type t = { suggestion : string; }",
+      "representation": "record",
+      "fields": [
+        "suggestion"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Librarian_prompt_suggestion.of_model",
+      "declaration": "val of_model : [ `LibrarianPromptSuggestion ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Librarian_prompt_suggestion.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Librarian_prompt_suggestion.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `LibrarianPromptSuggestion ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",
