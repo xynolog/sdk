@@ -12,9 +12,10 @@ import { createMatchStateUnit } from '@xynolog/sdk';
 import { createYieldStateUnit, type YieldStateUnit } from '@xynolog/sdk';
 import type { XynologSession } from '@xynolog/sdk';
 import { groupAnnotations } from '../../../lib/annotation-groups';
-import type { ReferencedByEntry } from '@xynolog/sdk';
+import type { Annotation, components } from '@xynolog/core';
 
-import type { Annotation } from '@xynolog/core';
+type ReferencedBy =
+  components['schemas']['GetReferencedByResponseReferencedByItem'];
 
 export interface AnnotationGroups {
   highlights: Annotation[];
@@ -50,7 +51,7 @@ export interface ResourceViewerPageStateUnit extends StateUnit {
   annotations: ListState<Annotation[]>;
   entityTypes: ListState<string[]>;
   events: ListState<AttributedEvent[]>;
-  referencedBy: ListState<ReferencedByEntry[]>;
+  referencedBy: ListState<ReferencedBy[]>;
   /** Derived from `annotations.value$`; failure/loading live on `annotations`. */
   annotationGroups$: Observable<AnnotationGroups>;
   wizard$: Observable<WizardState>;
@@ -99,7 +100,7 @@ export function createResourceViewerPageStateUnit(
     () => client.browse.events(resourceId),
     [],
   );
-  const referencedBy = trackList<ReferencedByEntry[]>(
+  const referencedBy = trackList<ReferencedBy[]>(
     () => client.gather.referencedBy(resourceId),
     [],
   );

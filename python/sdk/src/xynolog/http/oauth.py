@@ -55,6 +55,7 @@ from xynolog.storage import SessionStorage
 from xynolog.stored import PENDING_AUTHORIZATION_KEY
 from xynolog.timing import DEVICE_POLL_FLOOR_MS, DEVICE_POLL_MS, DEVICE_SLOW_DOWN_MS, REFRESH_RETRY, TransportTiming
 from xynolog.types import (
+    AccessToken,
     BeginAuthorizationOptions,
     DeviceCode,
     Fault,
@@ -102,7 +103,7 @@ def stored_session_of(client_id: str, issuer: PendingAuthorizationIssuer, tokens
     `SCRIPT_CLIENT_ID`.
     """
     return StoredSession(
-        access=tokens.access,
+        access=AccessToken(tokens.access),
         refresh=tokens.refresh,
         client_id=client_id,
         token_endpoint=issuer.token,
@@ -182,7 +183,9 @@ async def discover_issuer(base_url: str, *, timing: TransportTiming, http: httpx
     try:
         async with issuer_client(http=http) as client, _within(timing):
             response = await client.get(url, headers={"Accept": "application/json"})
-    except (TimeoutError, httpx.HTTPError) as error:
+    except TimeoutError:
+        raise SignInError("discovery", f"Issuer {issuer}: discovery was not answered within {timing.http_request_timeout_ms}ms") from None
+    except httpx.HTTPError as error:
         raise SignInError("discovery", f"Issuer {issuer}: discovery was not answered: {why_unanswered(error)}") from None
     status = response.status_code
     if not response.is_success:
@@ -227,7 +230,9 @@ async def post_form(
                 content=_form(form),
                 headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
             )
-    except (TimeoutError, httpx.HTTPError) as error:
+    except TimeoutError:
+        raise SignInError("exchange", f"The issuer did not answer within {timing.http_request_timeout_ms}ms") from None
+    except httpx.HTTPError as error:
         raise SignInError("exchange", f"The issuer did not answer: {why_unanswered(error)}") from None
     return response.status_code, object_in(response.content)
 

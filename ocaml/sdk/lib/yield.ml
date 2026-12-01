@@ -1,4 +1,5 @@
-include Namespace_methods.Yield
+module B = Bus_registry
+module R = Records
 
 let stall_deadline_ms max_tokens =
   let tokens =
@@ -13,91 +14,83 @@ let stall_deadline_ms max_tokens =
 
 (* The job's resource is the one its context's focus names, as the dispatcher
    derives it: the resource focused, or the one holding the annotation. *)
-let delegate follower ?stall_ms ~params ~on_report ~on_failure ~on_close () =
-  let generation = Records.Generation_job_params.of_model params in
+let delegate client ?stall_deadline_ms:stall
+    (params : R.Generation_job_params.t) ~on_report ~on_failure ~on_close () =
   let resource =
-    match generation.context.focus with
+    match params.context.focus with
     | Resource { resource; _ } -> resource.field_id
     | Annotation { source_resource; _ } -> source_resource.field_id
   in
-  let stall_ms =
-    match stall_ms with
-    | Some stall_ms -> stall_ms
-    | None -> stall_deadline_ms generation.max_tokens
-  in
   let command =
-    `Assoc
-      [
-        ("jobType", `String (Enums.Job_type.to_string Yield));
-        ("params", Yojson.Safe.from_string (Models.encode params));
-      ]
+    R.Job_create_command.YieldJobCreateCommand
+      { field_user_id = None; field_roles = None; job_type = Yield; params }
   in
-  Delegation.start follower
-    ~command:
-      (Models.decode Models.job_create_command (Yojson.Safe.to_string command)
-      |> Result.get_ok)
+  Delegation.start
+    (Client_core.delegation client)
+    ~command:(Delegation.command command)
     ~resource:(Identifiers.Resource_id.of_string resource |> Result.get_ok)
-    ~stall_ms ~completion:Models.yield_job_complete_command ~on_report
+    ~stall_ms:
+      (Option.value stall ~default:(stall_deadline_ms params.max_tokens))
+    ~completion:Models.yield_job_complete_command
+    ~on_report:
+      (Delegation.reports R.Yield_job_complete_command.of_model on_report)
     ~on_failure ~on_close ()
 
 let resource client request ~on_progress =
   Upload.make (fun () ->
-      Client_core.content (fun () ->
-          Http_wire.put (Client_core.http client) request ~on_progress))
+      Result.map
+        (fun resource_id -> { R.Create_resource_response.resource_id })
+        (Client_core.content (fun () ->
+             Http_wire.put (Client_core.http client) request ~on_progress)))
 
-let create_from_token client ~token ~name ~content ?archive_original () =
-  let module B = Bus_registry in
-  let request = Yojson.Safe.to_string (`Assoc [ ("token", `String token) ]) in
-  match B.decode B.Channels.yield_clone_resource_requested request with
-  | Error _ ->
-      Error
-        {
-          Request_failure.code = `Transport Error_codes.Transport.Bad_request;
-          message = "The clone token does not read as a clone request.";
-          status = None;
-          cause = None;
-        }
-  | Ok payload ->
-      Result.bind (from_token client payload) (fun reply ->
-          let open Yojson.Safe.Util in
-          let descriptor =
-            Yojson.Safe.from_string (B.encode reply)
-            |> member "response" |> member "sourceResource"
-          in
-          let media =
-            let representation =
-              match member "representations" descriptor with
-              | `List (first :: _) -> first
-              | `Assoc _ as first -> first
-              | _ -> `Null
-            in
-            match representation with
-            | `Assoc _ -> (
-                match member "mediaType" representation with
-                | `String value ->
-                    String.split_on_char ';' value
-                    |> List.hd |> String.trim |> String.lowercase_ascii
-                | _ -> "")
-            | _ -> ""
-          in
-          let format = Media_types.clone_format media in
-          let request : Records.Put_binary_request.t =
-            {
-              name;
-              file = Byte_source.of_string content;
-              format;
-              storage_uri =
-                "file://" ^ Media_types.storage_file_name ~name ~format;
-              language = None;
-              entity_types = None;
-              source_annotation_id = None;
-              source_resource_id = None;
-              generation_prompt = None;
-              generator = None;
-              job_id = None;
-              is_draft = None;
-              clone_token = Some token;
-              archive_original;
-            }
-          in
-          Upload.await (resource client request ~on_progress:ignore))
+let clone_token client resource =
+  Client_core.answer client B.Operations.yield_clone_token_requested
+    (R.Yield_clone_token_request.to_json
+       { resource_id = Identifiers.Resource_id.to_string resource })
+    (Client_core.read_member "response"
+       (Client_core.read Models.clone_resource_with_token_response
+          R.Clone_resource_with_token_response.of_model))
+
+let from_token client token =
+  Client_core.answer client B.Operations.yield_clone_resource_requested
+    (R.Yield_clone_resource_request.to_json { token })
+    (Client_core.read_member "response"
+       (Client_core.read Models.get_resource_by_token_response (fun model ->
+            (R.Get_resource_by_token_response.of_model model).source_resource)))
+
+(* The media type of the descriptor's first representation, bare and in lower
+   case, or none. *)
+let media_type (descriptor : R.Resource_descriptor.t) =
+  match descriptor.representations with
+  | R.Resource_descriptor_representations.Representation first
+  | List (first :: _) ->
+      String.split_on_char ';' first.media_type
+      |> List.hd |> String.trim |> String.lowercase_ascii
+  | List [] -> ""
+
+let create_from_token client (options : R.Create_from_token_options.t) =
+  Result.bind (from_token client options.token) (fun descriptor ->
+      let format = Media_types.clone_format (media_type descriptor) in
+      let name = options.name in
+      Upload.await
+        (resource client
+           {
+             name;
+             file = Byte_source.byte_source_of options.content;
+             format;
+             storage_uri =
+               "file://" ^ Media_types.storage_file_name ~name ~format;
+             language = None;
+             entity_types = None;
+             source_annotation_id = None;
+             source_resource_id = None;
+             generation_prompt = None;
+             generator = None;
+             job_id = None;
+             is_draft = None;
+             clone_token = Some options.token;
+             archive_original = options.archive_original;
+           }
+           ~on_progress:ignore))
+
+let clone client = Client_core.send client B.Channels.yield_clone (`Assoc [])

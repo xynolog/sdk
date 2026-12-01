@@ -15,7 +15,6 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseEither, parseJSON)
 import Data.ByteString qualified as Bytes
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -314,7 +313,7 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     anchorRect <- optional "anchorRect" args
     atomically (Browse.click (Client.browse client) annotation anchorRect)
   ("browse", "openResource") -> field "resourceId" args >>= atomically . Browse.openResource (Client.browse client)
-  ("browse", "resourceViewed") -> field "resourceId" args >>= Browse.resourceViewed (Client.browse client)
+  ("browse", "resourceViewed") -> field "resourceId" args >>= atomically . Browse.resourceViewed (Client.browse client)
   ("gather", "annotation") -> do
     identity <- field "resourceId" args
     mark <- field "annotationId" args
@@ -365,9 +364,23 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
   ("mark", "reportDeleteError") -> field "input" args >>= atomically . Mark.reportDeleteError (Client.mark client)
   ("yield", "resource") -> do
     input <- field "data" args
-    text <- field "file" input
-    metadata <- case input of Object fields -> decode (Object (KM.delete "file" fields)); _ -> ioError (userError "resource data is not an object")
-    Yield.resource (Client.yield client) metadata (Content.bytesSource (encodeUtf8 text)) >>= void . Running.await
+    upload <-
+      PutBinaryRequest
+        <$> field "name" input
+        <*> (Content.byteSourceOf . encodeUtf8 <$> field "file" input)
+        <*> field "format" input
+        <*> field "storageUri" input
+        <*> optional "language" input
+        <*> optional "entityTypes" input
+        <*> optional "sourceAnnotationId" input
+        <*> optional "sourceResourceId" input
+        <*> optional "generationPrompt" input
+        <*> optional "generator" input
+        <*> optional "jobId" input
+        <*> optional "isDraft" input
+        <*> optional "cloneToken" input
+        <*> optional "archiveOriginal" input
+    Yield.resource (Client.yield client) upload >>= void . Running.await
   ("yield", "delegate") -> do
     params <- field "params" args
     stall <- optional "stallDeadlineMs" args
@@ -382,13 +395,13 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
   ("job", "pollUntilComplete") -> do
     identity <- field "jobId" args
     options <- optional "options" args
-    void (Job.pollUntilComplete (Client.job client) identity (fromMaybe (JobPollOptions Nothing Nothing) options) (const (pure ())))
+    void (Job.pollUntilComplete (Client.job client) identity options Nothing)
   ("job", "cancel") -> field "jobId" args >>= void . Job.cancel (Client.job client)
   ("job", "claim") -> do
     options <- field "options" args
     bracket (Job.claim (Client.job client) options) Worker.stop $ \claims ->
       void (Worker.next claims)
-  ("auth", "me") -> auth >>= \value -> void (Auth.me value Nothing)
+  ("auth", "me") -> auth >>= void . Auth.me
   ("auth", "mediaToken") -> do resource <- field "resourceId" args; auth >>= \value -> void (Auth.mediaToken value resource)
   ("auth", "protectedResourceMetadata") -> auth >>= void . Auth.protectedResourceMetadata
   ("system", "healthCheck") -> system >>= void . System.healthCheck

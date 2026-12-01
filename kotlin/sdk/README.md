@@ -131,9 +131,9 @@ In Java, a model is made through its builder, and awaiting a delegation gives it
 
 <!-- readme: gather-then-delegate-java -->
 ```java
-GatheredContext context = client.getGather().annotation(resource, annotation).awaitFuture().get().getResponse();
+GatheredContext context = client.getGather().annotation(resource, annotation, null).awaitFuture().get().getResponse();
 GenerationJobParams params = GenerationJobParams.builder("A summary", "file://summary.md", context).build();
-YieldJobCompleteCommand done = client.getYield().delegate(params).awaitFuture().get();
+YieldJobCompleteCommand done = client.getYield().delegate(params, null).awaitFuture().get();
 System.out.println("made " + done.getResult());
 ```
 
@@ -179,7 +179,7 @@ client.getBrowse().annotations(resource).asPublisher().subscribe(new Flow.Subscr
 });
 ```
 
-A client given a `CachePersistence(storage, kbId, personKey(did))` keeps its small queries in a `SessionStorage` for that person, one key per query, so the next client of the same knowledge base and person shows them at once and asks for them anew. `CoupledBookmarks` keeps the stream's place in each scope beside them, for an `HttpTransport` to resume from: coupled to the client (`coupleTo`), it is written only with the caches, never ahead of them. Both are kept as `protocol/specs/src/session/stored.json` says, so a client in any SDK over the same storage reads what this one kept. A registry's session keeps for the person once its stored sign-in names them, and forgetting that sign-in, however it is forgotten, signing in again included, deletes what was kept. A session the SDK builds, `sessionFromKept` with a storage too, writes only while the sign-in it holds names its person; a client you construct with a `CachePersistence` of your own writes unchecked. Such a session says each write its storage refuses once, on its `errors()`, as `session.save-refused`, and the write stays owed for the client's next change or its closing; closing what `sessionFromKept` gives closes the client first, so what its closing flush meets is said before the session's errors end.
+A client given a `CachePersistence(storage, kbId, personKey(did))` keeps its small queries in a `SessionStorage` for that person, one key per query, so the next client of the same knowledge base and person shows them at once and asks for them anew. `CoupledBookmarks` keeps the stream's place in each scope beside them, for an `HttpTransport` to resume from: coupled to the client (`coupleTo`), it is written only with the caches, never ahead of them. Java reads the places through `CoupledBookmarks.load`: `Bookmarks.load` gives the value class `LastEventIds`, so Java can neither call it through the interface nor implement it. Both are kept as `protocol/specs/src/session/stored.json` says, so a client in any SDK over the same storage reads what this one kept. A registry's session keeps for the person once its stored sign-in names them, and forgetting that sign-in, however it is forgotten, signing in again included, deletes what was kept. A session the SDK builds, `sessionFromKept` with a storage too, writes only while the sign-in it holds names its person; a client you construct with a `CachePersistence` of your own writes unchecked. Such a session says each write its storage refuses once, on its `errors()`, as `session.save-refused`, and the write stays owed for the client's next change or its closing; closing what `sessionFromKept` gives closes the client first, so what its closing flush meets is said before the session's errors end.
 
 ## Taking work
 
@@ -218,7 +218,7 @@ Java reaches the ids as their own types, not as text, through Kotlin's `@JvmExpo
 
 ## The wire
 
-`xynolog.http.HttpTransport` is the bus over HTTP: emits to `POST /bus/emit` and one event stream from `POST /bus/subscribe` (protocol/contract/TRANSPORT-HTTP.md). It reads its token from a `StateFlow` its owner feeds, and asks a `TokenRefresher` for another when the gateway refuses it, telling it the token refused: a session or an agent that holds another by then gives it and renews nothing. `HttpContentTransport` carries what never rides the bus: uploads, and a resource's bytes, description, annotations and anchored text. An upload's bytes are a `ByteSource`: a file the host holds, `ByteSource.Held(path)`, whose length is its size, or `ByteSource.Produced(open, length)`, which states its length or not. Either is opened afresh for each sending of them, and `ByteSource.of(bytes)` makes one of bytes held whole.
+`xynolog.http.HttpTransport` is the bus over HTTP: emits to `POST /bus/emit` and one event stream from `POST /bus/subscribe` (protocol/contract/TRANSPORT-HTTP.md). It reads its token from a `StateFlow` its owner feeds, and asks a `TokenRefresher` for another when the gateway refuses it, telling it the token refused: a session or an agent that holds another by then gives it and renews nothing. `HttpContentTransport` carries what never rides the bus: uploads, and a resource's bytes, description, annotations and anchored text. An upload's bytes are a `ByteSource`: a file the host holds, `ByteSource.Held(path)`, whose length is its size when the upload begins, or `ByteSource.Produced(open, length)`, which states its length or not. Either is opened afresh for each sending of them, and `byteSourceOf(bytes)` makes one of bytes held whole. A held file found another size as a sending begins fails the upload, and is not sent again.
 
 `xynolog.bus.Bus` is the bus typed by channel. A channel is a constant of `Channels`, typed by the payload its frames carry, and an operation a constant of `Operations`, typed by what it sends and what each reply carries: `emit`, `frames` and `request` each take one, and the compiler refuses a payload that is not its channel's.
 

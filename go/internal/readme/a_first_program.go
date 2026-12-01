@@ -14,7 +14,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	// Ingest: the paper's bytes become a resource.
 	created, err := client.Yield.Resource(ctx, api.PutBinaryRequest{
 		Name:       "Attention Is All You Need",
-		File:       api.BytesSource(paper),
+		File:       api.ByteSourceOf(paper),
 		Format:     "application/pdf",
 		StorageUri: "file://papers/attention-is-all-you-need.pdf",
 	}).Wait(ctx)
@@ -33,7 +33,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	}
 
 	// Gather: the paper, its annotations, and what the knowledge base holds around it.
-	gathered, err := client.Gather.Resource(ctx, paperID, api.GatherResourceRequestOptions{})
+	gathered, err := client.Gather.Resource(ctx, paperID, nil)
 	if err != nil {
 		return api.ResourceId{}, false, err
 	}
@@ -45,7 +45,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 		StorageUri: "file://generated/attention-summary.md",
 		Context:    gathered,
 		Task:       &task,
-	}, 0).Wait(ctx)
+	}, nil).Wait(ctx)
 	if err != nil {
 		return api.ResourceId{}, false, err
 	}

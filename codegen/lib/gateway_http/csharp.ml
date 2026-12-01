@@ -122,7 +122,9 @@ let client_secret_form (m : Model.t) =
                           (List.map
                              (function
                                | Model.Fixed { name; value; type_ } ->
-                                   let enum = "global::Xynolog.Types." ^ type_ in
+                                   let enum =
+                                     "global::Xynolog.Types." ^ type_
+                                   in
                                    ( C.Str name,
                                      C.Call
                                        ( C.Static

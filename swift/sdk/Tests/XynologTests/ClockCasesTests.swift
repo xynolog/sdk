@@ -427,7 +427,8 @@ private func unansweredEmit(_ given: [String: JSONValue], _ clock: TestClock) as
   let gateway = try await Gateway.open(.holds, unanswered: [emitPath], clock: clock)
   let emitting = Task {
     try await gateway.transport.emit(
-      channel: Channels.beckonHover.name, payload: ["annotationId": .string("ann-1")])
+      channel: Channels.beckonHover.name, payload: ["annotationId": .string("ann-1")], scope: nil,
+      correlationId: nil, trace: nil)
   }
   return Subject(
     counted: { gateway.ledger.asked(emitPath) }, activity: { gateway.ledger.events },
@@ -889,7 +890,7 @@ private func jobFollower(_ given: [String: JSONValue], _ clock: TestClock) async
     }
   }
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
-  let delegation = client.mark.delegate(
+  let delegation = try client.mark.delegate(
     resourceId: try ResourceId("res-1"), params: try markParams())
   let following = Task { for try await _ in delegation {} }
   let asked = Operations.jobStatusRequested.request.name

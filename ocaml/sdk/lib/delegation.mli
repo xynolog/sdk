@@ -40,5 +40,16 @@ val start :
     verb's [completion]. A report that does not read as its schema states fails
     the delegation. The returned function releases the observer. *)
 
+val reports :
+  ('completion -> 'read) ->
+  ('read Records.Job_event.t -> unit) ->
+  'completion Records.Job_event.t ->
+  unit
+(** Hands each report on, its completion read by [read]. *)
+
+val command : Records.Job_create_command.t -> [ `JobCreateCommand ] Models.t
+(** The command as its schema holds it. Raises [Invalid_argument] when the
+    schema refuses it: a command its caller built out of its range. *)
+
 val close : t -> unit
 (** Releases all followers and prevents new delegations. *)

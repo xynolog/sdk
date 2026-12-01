@@ -5,7 +5,7 @@ using Xynolog.Types;
 namespace Xynolog.Namespaces;
 
 /// <summary>Searching: for what a reference could refer to, and for resources by text.</summary>
-public sealed class MatchNamespace
+internal sealed class MatchNamespace : IMatchNamespace
 {
     private readonly Bus wire;
     private readonly LiveQueries live;

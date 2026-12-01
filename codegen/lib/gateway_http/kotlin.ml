@@ -83,7 +83,7 @@ let client_secret_form (m : Model.t) =
          "The form a service account posts with a client secret, each member \
           by its name, in the schema's order.")
     ~visibility:K.Internal
-    ~params:(List.map (fun name -> (param name, string)) filled)
+    ~params:(List.map (fun name -> K.param (param name) string) filled)
     ~returns:(K.Generic ("List", [ K.Generic ("Pair", [ string; string ]) ]))
     "clientSecretForm"
     (K.Same_line

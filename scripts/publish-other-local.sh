@@ -3,7 +3,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/run-container-quietly.sh"
+source "$ROOT/scripts/checkout-archive.sh"
 source "$ROOT/scripts/require-protocol-pin.sh"
+source "$ROOT/scripts/ocaml-opam-switch.sh"
 RUNTIME="$(detect_container_runtime)"
 STATE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/xynolog-sdk/local"
 PROTOCOL="$ROOT/protocol"
@@ -14,7 +16,6 @@ case "$LANGUAGE" in
 esac
 PROTOCOL_REVISION="$(require_protocol_pin "$ROOT")"
 mkdir -p "$STATE_ROOT"/{go-proxy,nuget,nuget-cache,haskell,kotlin-maven,gradle-cache,opam-repo,swift,swift-cache,go-mod-cache,go-build-cache}
-OPAM_VOLUME=xynolog-sdk-opam-5-5
 # The version this build gives a language's packages: the release's, or a
 # development version. Each container is handed its own.
 version_of() { python3 "$ROOT/scripts/sdk_version.py" "$1"; }
@@ -36,41 +37,38 @@ trap 'rm -rf "$GO_MODULE_SOURCE"' EXIT
 git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- go LICENSE .gitattributes \
   | while IFS= read -r -d '' path; do if [[ -e "$ROOT/$path" ]]; then printf '%s\0' "$path"; fi; done \
   | tar -C "$ROOT" --null -T - -cf - | tar -C "$GO_MODULE_SOURCE" -xf -
-run_container_quietly "$RUNTIME" run --rm \
-  --volume "$ROOT:/source:ro" --volume "$PROTOCOL:/protocol:ro" \
+checkout_archive "$ROOT" . | run_container_quietly "$RUNTIME" run --rm --interactive \
   --volume "$GO_MODULE_SOURCE:/module-source:ro" \
   --volume "$STATE_ROOT/go-proxy:/out" --volume "$STATE_ROOT/go-mod-cache:/go/pkg/mod" \
   --volume "$STATE_ROOT/go-build-cache:/root/.cache/go-build" \
   --env "SDK_SOURCE_TIME=$SDK_SOURCE_TIME" --env "XYNOLOG_SDK_VERSION=$go_package_version" \
   --workdir /tmp "golang:$(sh "$ROOT/go/scripts/go-toolchain.sh")-bookworm" bash -euc '
     version="$XYNOLOG_SDK_VERSION"
-    mkdir -p /tmp/sdk && cp -a /source/. /tmp/sdk/ && rm -rf /tmp/sdk/protocol && cp -a /protocol /tmp/sdk/protocol && cd /tmp/sdk/go && go build ./...
+    mkdir /tmp/sdk && tar -C /tmp/sdk -xf - && cd /tmp/sdk/go && go build ./...
     module="github.com/xynolog/sdk/go"
     mkdir -p "/out/$module/@v"
     printf "{\"Version\":\"v%s\",\"Time\":\"%s\"}\n" "$version" "$SDK_SOURCE_TIME" > "/out/$module/@v/v$version.info"
-    cp /source/go/go.mod "/out/$module/@v/v$version.mod"
+    cp /tmp/sdk/go/go.mod "/out/$module/@v/v$version.mod"
     printf "v%s\\n" "$version" > "/out/$module/@v/list"
     # Go packages a module from a commit: commit the staged tree in a scratch repository.
     cp -R /module-source /tmp/module-repository
     git -C /tmp/module-repository init -q
     git -C /tmp/module-repository add -A -f
     git -C /tmp/module-repository -c user.name=go-module-zip -c user.email=go-module-zip@localhost commit -q -m "go-module-zip"
-    (cd /source/scripts/go-module-zip && go run . "$module" "v$version" /tmp/module-repository HEAD go "/out/$module/@v/v$version.zip")
+    (cd /tmp/sdk/scripts/go-module-zip && go run . "$module" "v$version" /tmp/module-repository HEAD go "/out/$module/@v/v$version.zip")
   '
 fi
 if [[ "$LANGUAGE" == all || "$LANGUAGE" == csharp ]]; then
 echo 'Packing the .NET SDK in a .NET container…'
 csharp_package_version="$(version_of csharp)"
 dotnet_version="$(sh "$ROOT/csharp/scripts/dotnet-version.sh" --image-tag)"
-run_container_quietly "$RUNTIME" run --rm \
-  --volume "$ROOT:/source:ro" --volume "$PROTOCOL:/protocol:ro" \
+checkout_archive "$ROOT" . | run_container_quietly "$RUNTIME" run --rm --interactive \
   --volume "$STATE_ROOT/nuget:/out" --volume "$STATE_ROOT/nuget-cache:/root/.nuget/packages" --workdir /tmp \
   --env "XYNOLOG_SDK_VERSION=$csharp_package_version" \
   "mcr.microsoft.com/dotnet/sdk:$dotnet_version" bash -euc '
     version="$XYNOLOG_SDK_VERSION"
-    cp -a /source /tmp/sdk
-    rm -rf /tmp/sdk/protocol
-    cp -a /protocol /tmp/sdk/protocol
+    mkdir /tmp/sdk
+    tar -C /tmp/sdk -xf -
     # ContinuousIntegrationBuild writes /_/ into the PDBs in place of the
     # paths of the container, so two builds of one commit write the same bytes.
     dotnet pack /tmp/sdk/csharp/sdk/src/Xynolog/Xynolog.csproj -c Release --verbosity quiet \
@@ -85,11 +83,10 @@ haskell_package_version="$(version_of haskell)"
 # The source distribution is written, not built: scripts/clean-room.sh builds
 # it on the newest GHC tested-with names, and the tests job builds the
 # package on cabal.project's.
-run_container_quietly "$RUNTIME" run --rm --volume "$ROOT/haskell/sdk:/source:ro" \
-  --volume "$ROOT/haskell/scripts/cabal-version.sh:/cabal-version.sh:ro" \
-  --volume "$STATE_ROOT/haskell:/out" --workdir /tmp \
+checkout_archive "$ROOT" haskell/sdk haskell/scripts/cabal-version.sh |
+  run_container_quietly "$RUNTIME" run --rm --interactive --volume "$STATE_ROOT/haskell:/out" --workdir /tmp \
   --env "XYNOLOG_SDK_VERSION=$haskell_package_version" \
-  "haskell:$(bash "$ROOT/haskell/toolchain/toolchain.sh" --ghc)" bash -euc 'mkdir -p /tmp/sdk && cp -a /source/. /tmp/sdk/ && bash /cabal-version.sh "$XYNOLOG_SDK_VERSION" /tmp/sdk/xynolog.cabal && cd /tmp/sdk && printf "packages: .\\n" > cabal.project && cabal sdist --output-directory=/out'
+  "haskell:$(bash "$ROOT/haskell/toolchain/toolchain.sh" --ghc)" bash -euc 'mkdir /tmp/checkout && tar -C /tmp/checkout -xf - && mv /tmp/checkout/haskell/sdk /tmp/sdk && bash /tmp/checkout/haskell/scripts/cabal-version.sh "$XYNOLOG_SDK_VERSION" /tmp/sdk/xynolog.cabal && cd /tmp/sdk && printf "packages: .\\n" > cabal.project && cabal sdist --output-directory=/out'
 fi
 
 if [[ "$LANGUAGE" == all || "$LANGUAGE" == kotlin ]]; then
@@ -98,12 +95,12 @@ if [[ "$LANGUAGE" == all || "$LANGUAGE" == kotlin ]]; then
 echo 'Building and publishing the Kotlin SDK to a local Maven repository in a JDK container…'
 kotlin_package_version="$(version_of kotlin)"
 jdk="$(sh "$ROOT/kotlin/scripts/jdk-version.sh")"
-run_container_quietly "$RUNTIME" run --rm --memory 4g --volume "$ROOT:/source:ro" \
-  --volume "$PROTOCOL:/protocol:ro" --volume "$STATE_ROOT/kotlin-maven:/out" \
+checkout_archive "$ROOT" . | run_container_quietly "$RUNTIME" run --rm --interactive --memory 4g \
+  --volume "$STATE_ROOT/kotlin-maven:/out" \
   --volume "$STATE_ROOT/gradle-cache:/root/.gradle" \
   --env "XYNOLOG_SDK_VERSION=$kotlin_package_version" \
   --workdir /tmp eclipse-temurin:"$jdk"-jdk bash -euc '
-    mkdir -p /tmp/sdk && cp -a /source/. /tmp/sdk/ && rm -rf /tmp/sdk/protocol && cp -a /protocol /tmp/sdk/protocol
+    mkdir /tmp/sdk && tar -C /tmp/sdk -xf -
     cd /tmp/sdk/kotlin/sdk
     ./gradlew --no-daemon -Pversion="$XYNOLOG_SDK_VERSION" assemble -x checkKotlinAbi publishMavenPublicationToBuildRepository
     cp -R build/repository/. /out/
@@ -113,28 +110,28 @@ fi
 if [[ "$LANGUAGE" == all || "$LANGUAGE" == ocaml ]]; then
 echo 'Building and archiving the OCaml SDK in an OCaml container…'
 ocaml_package_version="$(version_of ocaml)"
-ocaml_image="$(python3 "$ROOT/build-tools/ocaml/check-toolchain.py" --base-image)"
+ocaml_image="$(ocaml_opam_switch_image)"
 opam_archive_uri="file://$STATE_ROOT/opam-repo/repo/archives/xynolog.$ocaml_package_version.tar.gz"
 opam_archive_uri="${opam_archive_uri// /%20}"
-if ! "$RUNTIME" volume inspect "$OPAM_VOLUME" >/dev/null 2>&1; then
-  "$RUNTIME" volume create "$OPAM_VOLUME" >/dev/null
+if ! "$RUNTIME" volume inspect "$OCAML_OPAM_SWITCH" >/dev/null 2>&1; then
+  "$RUNTIME" volume create "$OCAML_OPAM_SWITCH" >/dev/null
 fi
-if ! run_container_quietly "$RUNTIME" run --rm --volume "$OPAM_VOLUME:/cache" \
+if ! run_container_quietly "$RUNTIME" run --rm --volume "$OCAML_OPAM_SWITCH:/cache" \
   "$ocaml_image" bash -euc 'test -s /cache/config'; then
   echo 'Seeding the pinned OCaml switch cache…'
-  run_container_quietly "$RUNTIME" run --rm --user 0:0 --volume "$OPAM_VOLUME:/cache" \
+  run_container_quietly "$RUNTIME" run --rm --user 0:0 --volume "$OCAML_OPAM_SWITCH:/cache" \
     "$ocaml_image" bash -euc 'cp -R /home/opam/.opam/. /cache/ && chown -R opam:opam /cache'
 fi
 # The OCaml image runs as its opam user, who writes the repository here.
 chmod 0777 "$STATE_ROOT/opam-repo"
-run_container_quietly "$RUNTIME" run --rm --memory 4g --volume "$ROOT/ocaml/sdk:/source:ro" \
+checkout_archive "$ROOT" ocaml/sdk | run_container_quietly "$RUNTIME" run --rm --interactive --memory 4g \
   --volume "$STATE_ROOT/opam-repo:/out" \
-  --volume "$OPAM_VOLUME:/home/opam/.opam" \
+  --volume "$OCAML_OPAM_SWITCH:/home/opam/.opam" \
   --env "XYNOLOG_SDK_VERSION=$ocaml_package_version" --env "XYNOLOG_OPAM_ARCHIVE_URI=$opam_archive_uri" \
   --workdir /tmp \
   "$ocaml_image" bash -euc '
     sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libgmp-dev pkg-config >/dev/null
-    cp -a /source /tmp/sdk && cd /tmp/sdk
+    mkdir /tmp/checkout && tar -C /tmp/checkout -xf - && mv /tmp/checkout/ocaml/sdk /tmp/sdk && cd /tmp/sdk
     rm -rf /home/opam/.opam/5.5/.opam-switch/sources/uring.2.15.0
     opam install . --deps-only -y --jobs "$(nproc)"
     eval "$(opam env)"
@@ -159,12 +156,13 @@ swift_version="$(cat "$ROOT/swift/sdk/.swift-version")"
 # LICENSE.
 # Its dependencies resolve as an application's do, to the newest versions
 # Package.swift allows; the tests job builds against Package.resolved.
-run_container_quietly "$RUNTIME" run --rm --memory "$(sh "$ROOT/swift/scripts/container-memory.sh")" \
-  --volume "$ROOT:/source:ro" --volume "$STATE_ROOT/swift:/out" --volume "$STATE_ROOT/swift-cache:/root/.cache" \
+checkout_archive "$ROOT" LICENSE swift |
+  run_container_quietly "$RUNTIME" run --rm --interactive --memory "$(sh "$ROOT/swift/scripts/container-memory.sh")" \
+  --volume "$STATE_ROOT/swift:/out" --volume "$STATE_ROOT/swift-cache:/root/.cache" \
   --env "XYNOLOG_SDK_VERSION=$swift_package_version" --workdir /tmp "swift:$swift_version" bash -euc '
     apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 zip >/dev/null
-    mkdir -p /tmp/sdk
-    cp -a /source/LICENSE /source/swift /tmp/sdk/
+    mkdir /tmp/sdk
+    tar -C /tmp/sdk -xf -
     if ! sh /tmp/sdk/swift/scripts/distribution.sh "$XYNOLOG_SDK_VERSION" /tmp/distribution > /out/distribution.log 2>&1; then tail -n 100 /out/distribution.log; exit 1; fi
     cd /tmp/distribution
     rm -f "/out/sdk-swift-$XYNOLOG_SDK_VERSION.zip"

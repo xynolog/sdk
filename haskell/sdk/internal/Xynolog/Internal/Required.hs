@@ -1,7 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
-module Xynolog.Internal.Required (Shape, walk, heldShape, readAs, faultOf, faultChannel, faultSaid, undecoded, channelValue, channelRead, faultHttp) where
+module Xynolog.Internal.Required (Shape, walk, heldShape, readAs, readNamed, faultOf, faultOfMember, faultChannel, faultSaid, undecoded, channelValue, channelRead, faultHttp) where
 
 import Control.Applicative ((<|>))
 import Control.Monad (unless)
@@ -286,8 +286,21 @@ statesNothing =
 readAs :: Shape -> Value -> Either Fault Value
 readAs shape value = maybe (Right (readValue shape value)) Left (walk shape value "")
 
+-- | A value of the schema named, as a reader of it reads it, or what every
+-- SDK says of its first fault.
+readNamed :: Text -> Value -> Either Text Value
+readNamed name value = let Tables schemas _ _ = tables in either (Left . faultSaid) Right (readAs (lookupShape name schemas) value)
+
 faultOf :: Text -> Value -> Maybe Fault
 faultOf name value = let Tables schemas _ _ = tables in walk (lookupShape name schemas) value ""
+
+-- | A value's first fault against the shape the schema named states its
+-- member is of.
+faultOfMember :: Text -> Text -> Value -> Maybe Fault
+faultOfMember name member value =
+  let Tables schemas _ _ = tables
+      shape = fromMaybe (error ("unknown generated required member: " ++ Text.unpack name ++ "." ++ Text.unpack member)) (lookup member (members (resolved (lookupShape name schemas))))
+   in walk shape value ""
 
 faultChannel :: Text -> Value -> Maybe Fault
 faultChannel name value = let Tables _ channels _ = tables in walk (lookupShape name channels) (channelValue name value) ""

@@ -20,6 +20,7 @@ use xynolog::bus::reply_channels_for;
 use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{BusRequestError, BusRequestErrorCode, XynologError};
+use xynolog::prelude::*;
 use xynolog::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
 use xynolog::timing::ERRORS_KEPT_FOR_FIRST_READER_COUNT;
 use xynolog::transport::{Events, Frame};

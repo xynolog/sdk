@@ -52,6 +52,20 @@ public sealed class UnionTests
     }
 
     [Fact]
+    public void AGenericUnionsCaseIsReadAndWrittenAsItsMember()
+    {
+        const string wire = "{\"kind\":\"refused\",\"data\":{\"channel\":\"job:complete\",\"member\":\"payload.jobId\",\"reason\":\"lacks\"}}";
+        JobEvent<MarkJobCompleteCommand> refused = new JobEvent<MarkJobCompleteCommand>.Refused
+        {
+            Data = new JobEventRefusedData { Channel = "job:complete", Member = "payload.jobId", Reason = FrameRefusalReason.Lacks },
+        };
+        Assert.Equal(wire, JsonSerializer.Serialize(refused));
+        Assert.Equal(refused, JsonSerializer.Deserialize<JobEvent<MarkJobCompleteCommand>>(wire));
+        Assert.StartsWith("JobEvent.data.member: missing required", Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<JobEvent<MarkJobCompleteCommand>>("{\"kind\":\"refused\",\"data\":{\"channel\":\"job:complete\"}}")).Message);
+    }
+
+    [Fact]
     public void AValueNoMemberNamesIsNoneOfThem()
     {
         Assert.Null(Signature.Member(Json("\"text\""), AnchoredTextAnswer.Members));

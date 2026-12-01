@@ -31,7 +31,7 @@ instance Held YieldJobQueuedEvent where heldAs _ = Component "YieldJobQueuedEven
 
 data YieldJobQueuedEventJobType = YieldJobQueuedEventJobTypeYield deriving (Eq, Show)
 
-instance FromJSON YieldJobQueuedEventJobType where parseJSON = checked "YieldJobQueuedEventJobType" $ \value -> if value == String "yield" then pure YieldJobQueuedEventJobTypeYield else fail "unknown enumeration member"
+instance FromJSON YieldJobQueuedEventJobType where parseJSON = \value -> if value == String "yield" then pure YieldJobQueuedEventJobTypeYield else fail "unknown enumeration member"
 
 instance ToJSON YieldJobQueuedEventJobType where toJSON YieldJobQueuedEventJobTypeYield = String "yield"
 

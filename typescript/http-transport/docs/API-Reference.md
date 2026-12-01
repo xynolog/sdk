@@ -62,12 +62,11 @@ import {
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
   baseUrl,
-  accessToken,
-  type AccessToken,
+  AccessToken,
 } from '@xynolog/core';
 import { BehaviorSubject } from 'rxjs';
 
-const token$ = new BehaviorSubject<AccessToken | null>(accessToken('...'));
+const token$ = new BehaviorSubject<AccessToken | null>(AccessToken('...'));
 const transport = new HttpTransport({
   baseUrl: baseUrl('https://kb.example.com'),
   channels: BRIDGED_CHANNELS,

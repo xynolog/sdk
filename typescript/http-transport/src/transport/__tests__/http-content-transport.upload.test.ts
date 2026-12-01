@@ -9,6 +9,13 @@
  */
 
 import {
+  appendFileSync,
+  mkdtempSync,
+  openAsBlob,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import {
   createServer,
   type IncomingMessage,
   type Server,
@@ -20,12 +27,14 @@ import {
   type Server as Listener,
   type Socket,
 } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 import {
   BRIDGED_CHANNELS,
   REQUEST_RETRY_PAUSE_MS,
   TransportError,
-  accessToken,
+  AccessToken,
   baseUrl,
   byteSourceOf,
   type ByteSource,
@@ -152,7 +161,7 @@ afterEach(async () => {
   listener = undefined;
 });
 
-const TOKEN = accessToken('first');
+const TOKEN = AccessToken('first');
 
 /** A transport with no token of its own, so it opens no stream: each upload names its token. */
 function contentOf(
@@ -584,6 +593,48 @@ describe('an upload outside a browser', () => {
         'a cancellation its caller asked for is not a transport failure',
       ).toEqual([]);
     });
+  });
+
+  test('a held file that grows after a sending the gateway left unanswered fails the upload as error when it is to be sent again: one upload has one length, the size it had when it began', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'xynolog-held-'));
+    try {
+      const path = join(directory, 'held.bin');
+      const first = bytes(1024);
+      writeFileSync(path, first);
+      // The first sending arrives whole and goes unanswered, and the file grows before it is sent again.
+      const { url, received } = await gateway((request) => {
+        appendFileSync(path, bytes(512));
+        request.socket.destroy();
+      });
+      const { content, errors } = contentOf(url);
+      const reports: Report[] = [];
+
+      const failure = await content
+        .putBinary(upload(first, await openAsBlob(path)), {
+          auth: TOKEN,
+          onProgress: (report) => reports.push(report),
+        })
+        .catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(TransportError);
+      expect((failure as TransportError).code).toBe('error');
+      expect((failure as Error).cause).toMatchObject({
+        name: 'NotReadableError',
+      });
+      expect(errors).toEqual([failure]);
+      await pause(REQUEST_RETRY_PAUSE_MS + 100);
+      expect(
+        received.filter((record) => record.body !== undefined),
+        'the first sending alone arrives whole',
+      ).toHaveLength(1);
+      expect(reports.length).toBeGreaterThan(0);
+      for (const report of reports)
+        expect(report.totalBytes, 'the size it had when it began').toBe(
+          first.length,
+        );
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });
 

@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.namespaces._surface`: a protocol per namespace, generated from
+  Protocol's `client/surface.json` (`FrameNamespace`, `BrowseNamespace`, …),
+  a method per row taking the row's parameters and giving what its shape
+  gives. `XynologClient`'s namespaces are annotated with them, so pyright and
+  mypy hold a call to what the surface states, and each class conforms.
 - A type of its own for each closed set of one word that is no union's tag,
   as the other SDKs have one: `ClientSecretFormGrantType`,
   `AnnotationContext`, `BodyOperationAddOp`, `WorkerHealthStatus` and the
@@ -81,6 +86,36 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType` names, where it spelled `client_credentials`
+  by hand.
+- **Breaking:** each schema that holds a text, a number, a list or a map is
+  a type of its own in `xynolog.types`, a `NewType` of what it holds, as the
+  Go, Rust, Kotlin, Swift, Haskell and C# SDKs declare it: `AccessToken`,
+  `Binary`, `ContentFormat`, `CursorsPath`, `EnginesWithLimits`,
+  `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`, `LastEventIds`,
+  `PersistedEventId`, `ReplyEventId` and `RunInstance`, where
+  `ContentFormat`, `CursorsPath`, `EphemeralEventId`, `PersistedEventId` and
+  `ReplyEventId` were each an alias of `str`. A type checker holds a value
+  of one to it: `StoredSession(access=AccessToken(token), ...)`, where
+  `access` was a `str`, and `ResourceUpload`'s `file` is a `Binary`, where it
+  was `bytes`.
+- `yield_.delegate` and the yield state unit's `generate` take
+  `stall_deadline_ms` by position as well as by keyword, as the surface
+  orders it.
+- A kind of id's rule reads `\S` as the spec's ECMAScript does, every code
+  point but ECMA-262's white space, as the table reads it and the other SDKs
+  do: a `UserId` holds U+001C to U+001F and U+0085, which Python's `re` reads
+  as white space and the rule refused.
+- A request to the issuer, or to the gateway for whom a token names, that
+  `http_request_timeout_ms` ends says so: `The issuer did not answer within
+  30000ms`, `OIDC discovery for … got no answer within 30000ms`, as the
+  gateway's requests and the other SDKs say it, where it said
+  `TimeoutError()`. `why_unanswered` is given the HTTP library's errors alone.
+- Tests hold two values the table passes that a generated decoder refuses,
+  which `required.decoded_as` says as malformed: an integer member holding an
+  integral number beyond 64 bits (`1e300`), a number member holding an
+  integer no float holds.
 - **Breaking:** each error stream is typed to what it carries. A
   transport's `failures()` is `Events[TransportError]`, and the testing
   transport's `fail` takes a `TransportError`; a session's `errors()` is
@@ -462,6 +497,34 @@ the coming release's, and gathers its changes as they land.
   - `ProducedBytes` is the class that was `ByteSource`, unchanged;
     `byte_source_of` makes one. The testing double reads a held file as the
     transport does.
+- The SDK takes protocol#137.
+  - One upload of a held file has one length, the size the file has when
+    the upload begins. A sending that opens the file and finds another size
+    fails the upload with a `TransportError` of code `error` before it gives
+    a byte, its cause a `ValueError` that says so, reported on the failures
+    stream; it is not sent again. No release sent a held file otherwise.
+  - **Breaking:** `XynologBrowser.sign_out` and `remove_kb` raise
+    `xynolog.errors.UnknownKbError`, which names the id, for an id the
+    registry holds no entry of and no sign-in is stored for, and change
+    nothing it holds or keeps and publish nothing. They used to accept any
+    id. A sign-in stored for an id the registry holds no entry of is
+    forgotten as any is, and `sign_out` revokes it.
+  - `byte_source_of` is Protocol's `byteSource.byteSourceOf`, its name
+    unchanged.
+  - The conformance driver takes `upload-held`, `upload` of a file the
+    driver writes and keeps, given as its path, and `resize-held`, which
+    rewrites that file.
+- `XynologBrowser` follows what another context writes to its storage, as
+  protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`),
+  save which knowledge base is active, which is each registry's own: it
+  holds the knowledge bases the storage holds, and writes nothing back; when
+  the active one is removed elsewhere it activates the first left, or none,
+  as its own removal does; when the active one's sign-in is deleted
+  elsewhere its session ends and it stays active with none; and when a
+  sign-in is stored elsewhere for the active one while it holds no session,
+  it opens one. Another context's `ACTIVE_KEY`, and the sign-ins of the
+  other knowledge bases, change nothing it holds. It followed only what is
+  open and last viewed.
 
 ### Fixed
 
@@ -472,6 +535,12 @@ the coming release's, and gathers its changes as they land.
   source's own error, releases what it opened, and stores nothing. It
   raised the source's error as it was, and stored whatever a source gave
   whatever length it stated.
+- The mark and yield state units end a delegated job however its follower
+  ends. A job whose follower raised an error that is none of a follower's,
+  neither a `JobError`, a `BusRequestError` nor a `TransportError`, was left
+  looking under way: still delegating or generating, its id and its progress
+  held. It now ends as a failed job does, its progress cleared, with no
+  `failure`, and the error is raised on from the unit's task.
 
 ## 0.8.1
 

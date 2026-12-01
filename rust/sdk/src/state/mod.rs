@@ -33,7 +33,7 @@ pub use yield_::YieldStateUnit;
 use crate::bus::decoded;
 use crate::channels::Channel;
 use crate::client::XynologClient;
-use crate::errors::{JobErrorCode, XynologError};
+use crate::errors::{DelegationFailure, JobErrorCode};
 use crate::locked;
 use crate::transport::Frame;
 use crate::types::Envelope;
@@ -206,6 +206,6 @@ pub(crate) fn signal<C: Channel>(client: &XynologClient, payload: &C::Payload, e
 
 /// Whether a delegated run ended because it was cancelled. Its commits
 /// stand, so a unit keeps such a run's progress, to show how it ended.
-pub(crate) fn cancelled(error: &XynologError) -> bool {
-    matches!(error, XynologError::Job(job) if job.code == JobErrorCode::Cancelled)
+pub(crate) fn cancelled(failure: &DelegationFailure) -> bool {
+    matches!(failure, DelegationFailure::Job(job) if job.code == JobErrorCode::Cancelled)
 }

@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- The conformance driver runs `upload-held`, an upload of a file it writes
+  and keeps, given as a `ByteSource.Held`, and `resize-held`, which rewrites
+  that file, for the wire case `upload-held-resized`.
 - `RetryRules` and its rules' types (`RetryRulesBoot`, `RetryRulesJob`,
   `RetryRulesTransport`, `RetryRulesRefresh`, `RetryRulesFollow`), Protocol's
   `retry/rules.json` typed by its own schema, as the other SDKs carry it.
@@ -61,6 +64,56 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantType.ClientCredentials` names, where it spelled
+  `client_credentials` by hand.
+- **Breaking:** the client's namespaces are interfaces generated from
+  Protocol's `client/surface.json`, `IBrowseNamespace`, `IMarkNamespace` and
+  the rest in `Xynolog.Namespaces`: `XynologClient.Browse` and its siblings
+  are typed by them, and the classes behind them are internal. What each
+  method takes and gives is the table's, so:
+  - `Mark.Delegate` and `Yield.Delegate` name their params `params_`, where
+    they were `parameters`.
+  - `Browse.FilesAsync` takes `string? dirPath` and
+    `BrowseDirectoryRequestSort? sort`, each null where it is not given and
+    then the root and by name, where they were given those as defaults.
+  - `Frame.AddEntityTypesAsync` takes an `IReadOnlyList<string>`, where it
+    took an `IEnumerable<string>`.
+  - `Yield.Delegate`'s `stallDeadlineMs` is a `long?`, where it was an
+    `int?`.
+- `XynologBrowser` follows what another context writes to its storage as
+  protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`,
+  `openWrittenElsewhere` and `viewedWrittenElsewhere`). When a sign-in is
+  stored elsewhere for the active knowledge base while it holds no session
+  of it, it opens one over that sign-in; it ended a session whose sign-in
+  was deleted elsewhere, and opened none. It holds what is open and last
+  viewed in each knowledge base, and text written elsewhere that does not
+  read as what its key keeps, or the key's deletion, leaves that as it is,
+  where it showed none open and none viewed. Another context's sign-ins of
+  knowledge bases not active, and its `activeKey`, change nothing it holds.
+- The SDK takes protocol#137.
+  - The bytes constructor is `ByteSources.ByteSourceOf(bytes)`, the one name
+    `client/surface.json`'s `byteSource` module gives it in every SDK. No
+    release had another name for it.
+  - A held file states one length for its whole upload, the size it has
+    when the upload begins: `started` and every `progress` report it, and a
+    sending that finds the file another size fails the upload with a
+    `TransportError` of code `error`, on the error stream, before any of it
+    is sent again. No release sent a held file otherwise.
+  - **Breaking:** `XynologBrowser.SignOutAsync` and `RemoveKbAsync` refuse
+    an id the registry holds no entry of and no sign-in is stored for, with
+    the `UnknownKbError` naming it that `SetActiveKbAsync` throws, changing
+    nothing. A sign-in stored for an id whose entry is gone is forgotten,
+    and a sign-out revokes it, as `session/registry-cases.json`'s `forgets`
+    states.
+- A kind of id's rule reads `\S` as the set of every code point but the
+  table's white space, ECMA-262's, where it took .NET's `\S` with NEL added
+  and refused a BOM apart.
+- The corpus walk reads each payload as the bus reads what it receives:
+  through the table, a stamp the schema does not name left out. The failure
+  whose code no client knows (`failure-codes.json`, `not-invented-yet`) is
+  read without its code, as every SDK's typed reader reads it and OCaml's
+  walk holds, where the walk listed it as a payload the type refuses.
 - **Breaking:** each error stream is typed to what it carries.
   `HttpTransport.Errors` is `IAsyncEnumerable<TransportError>`. A session's
   `Errors()` is `IAsyncEnumerable<ISessionSaid>`, a new interface that
@@ -132,16 +185,16 @@ the coming release's, and gathers its changes as they land.
   record built in the library outside its testing kit (`SEM009`).
 - **Breaking:** `CacheState` is generated from Protocol's
   `client/types/CacheState.json` as `Xynolog.Types.CacheState<V>`, a union of
-  `Pending`, `Ready` and `Failed`, each holding its branch as its `Value`:
-  `CacheStatePending`, `CacheStateReady<V>` (its `Value`) and
-  `CacheStateFailed` (its `Error`, the `Exception` the fetch failed with). A
-  reader matches `CacheState<T>.Ready({ Value: var v })`, and `Cache.Get`'s
-  value is its `Value.Value`. The positional `Xynolog.CacheState<T>` is gone,
-  and so is its census. It has no JSON form: no converter reads or writes it.
+  `Pending`, `Ready` (its `Value`) and `Failed` (its `Error`, the `Exception`
+  the fetch failed with), each case's members on the case, as the other SDKs
+  state a generic union's. A reader matches
+  `CacheState<T>.Ready { Value: var v }`, and `Cache.Get`'s value is its
+  `Value`. The positional `Xynolog.CacheState<T>` is gone, and so is its
+  census. It has no JSON form: no converter reads or writes it.
 - **Breaking:** `JobEvent` is generated from Protocol's
-  `client/types/JobEvent.json` as `Xynolog.Types.JobEvent<C>`, each case
-  holding its branch, whose `Data` is what the case held: a reader matches
-  `JobEvent<T>.Created({ Data: var created })`. `Refused`'s `Data` is a
+  `client/types/JobEvent.json` as `Xynolog.Types.JobEvent<C>`, each case's
+  members on the case, whose `Data` is what the case held: a reader matches
+  `JobEvent<T>.Created { Data: var created }`. `Refused`'s `Data` is a
   `JobEventRefusedData` of its `Channel`, `Member` and `Reason`. It is read
   and written as its schema states. The positional `Xynolog.JobEvent<T>` is
   gone, and so is its census.
@@ -217,10 +270,11 @@ the coming release's, and gathers its changes as they land.
   `Xynolog.Http.BinaryContent`: `Browse.ResourceRepresentationAsync` and
   `HttpContentTransport.GetBinaryAsync` answer one, and its bytes are its
   `Data`, where they were `Bytes`.
-- `BrowseNamespace.Engines()` is a
-  `Cached<IReadOnlyList<Xynolog.Types.EngineWithLimits>>`, the type of
-  Protocol's `client/types/EnginesWithLimits.json`, where it was of
-  `Xynolog.EngineWithLimits`: an engine's `Engine` and `Jobs` are its own,
+- **Breaking:** `Browse.Engines()` is a
+  `Cached<Xynolog.Types.EnginesWithLimits>`, the type of Protocol's
+  `client/types/EnginesWithLimits.json`, whose `Value` is the engines, where
+  it was a `Cached<IReadOnlyList<Xynolog.EngineWithLimits>>`: an engine is a
+  `Xynolog.Types.EngineWithLimits`, and its `Engine` and `Jobs` are its own,
   where they were its `Entry`'s.
 - The SDK reads the refresh table, the media types, the OAuth clients, the
   sign-in store's owner-only permissions and its telemetry as their
@@ -415,9 +469,9 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** `BrowseFilesResponse`, which stated what
     `BrowseDirectoryResultResponse` states, is gone from Protocol and from
     `Xynolog.Types`. `Browse.FilesAsync` gives the latter, as it did.
-  - **Breaking:** an upload's bytes are a `Xynolog.Types.ByteSource`, which
-    is generated: `Open`, a function that opens them afresh as a `Stream`, and
-    `Length`, stated when it is known. `ByteSource.FromBytes` makes one of
+  - **Breaking:** an upload's bytes are a `Xynolog.Types.ByteSource`, which is
+    generated: `Open`, a function that opens them afresh as a `Stream`, and
+    `Length`, stated when it is known. `ByteSources.ByteSourceOf` makes one of
     bytes held whole. `PutBinaryRequest.File` is one, where it was a `byte[]`,
     so `Yield.Resource` and `HttpContentTransport.PutBinaryAsync` take no
     bytes. Each sending of an upload, the one sent again after no answer or a
@@ -425,25 +479,25 @@ the coming release's, and gathers its changes as they land.
     opened, however the sending ends. A source that states no length is sent
     with no `Content-Length`, its `UploadProgress` states no `TotalBytes`, and
     `content.put` records no `content.size_bytes`. An upload sent again
-    reports no less than it last did, and an empty one reports 0 bytes sent.
-    A source that cannot be opened or read, or that gives other than the
-    length it states, ends the upload with a `TransportError` of code `error`
-    holding the source's own exception as its `InnerException`, reported on
-    `Errors()` and not sent again; a failure of the network is still sent once
-    more and then `unavailable`. A source whose release fails changes nothing
-    of how the upload ends; the failure is reported on `Errors()` as a
+    reports no less than it last did, and an empty one reports 0 bytes sent. A
+    source that cannot be opened or read, or that gives other than the length
+    it states, ends the upload with a `TransportError` of code `error` holding
+    the source's own exception as its `InnerException`, reported on `Errors()`
+    and not sent again; a failure of the network is still sent once more and
+    then `unavailable`. A source whose release fails changes nothing of how
+    the upload ends; the failure is reported on `Errors()` as a
     `TransportError` of code `error`. `PutBinaryRequest` is no longer read or
     written as JSON.
 - **Breaking:** the SDK takes protocol#136: a `ByteSource` is of either of
   two kinds, a closed record of `ByteSource.Held(FileInfo File)`, a file the
   host holds, and `ByteSource.Produced(Func<Stream> Open, long? Length)`,
   which is what a `ByteSource` was. `new ByteSource(open, length)` is now
-  `new ByteSource.Produced(open, length)`, and `ByteSource.FromBytes` makes a
-  `Produced`. The SDK opens a held file for reading at each sending, and
-  disposes what it opened however the sending ends; it states the file's size
-  as the sending begins, a link's being the size of the file it leads to, so
-  a file that then reads more or fewer bytes fails
-  as a source that gives other than the length it states. A held file that is
+  `new ByteSource.Produced(open, length)`, and `ByteSources.ByteSourceOf`
+  makes a `Produced`. The SDK opens a held file for reading at each sending,
+  and disposes what it opened however the sending ends; it states the size
+  the file has when the upload begins, a link's being the size of the file
+  it leads to, so a file that then reads more or fewer bytes fails as a
+  source that gives other than the length it states. A held file that is
   not there, or is no file, states no length, and cannot be opened: the
   upload ends with a `TransportError` of code `error`, the file's own
   exception its `InnerException`, and is not sent again.
@@ -451,6 +505,12 @@ the coming release's, and gathers its changes as they land.
   socket having read the request's head and 64 KiB of a 32 MiB body and
   nothing more, and holds that the upload releases its source's opening
   within 5 s while the gateway still holds the connection.
+- The clock cases play on one thread, as the state cases do, and a settle
+  ends once nothing the case made ready is left to run. It ended after 20 ms
+  of wall-clock time in which no timer changed, so on a loaded machine a pass
+  could move the clock before the SDK set its next timer, and a case failed
+  with a count one short (`invalidationWindow`, `jobPollTimeout`, an agent's
+  sign-in). Their gateway ends a request nobody answers on the case's thread.
 
 ### Removed
 
@@ -459,6 +519,15 @@ the coming release's, and gathers its changes as they land.
   `emitTimeoutMs`, and a worker sets the other four in its `ClaimOptions`.
 - `Xynolog.Types.Stated<T>` is removed. No member of Protocol is both optional
   and nullable, so a model's optional member is a nullable type, absent when
+  null.
+
+### Fixed
+
+- `MarkStateUnit` and `YieldStateUnit` end a delegated job's display however
+  its follower ends. A follower that threw an error that is no
+  `IDelegationFailure` cleared the job's id and its busy state but left its
+  progress, and the mark unit its progress motivation, shown as a cancelled
+  job's is. They are now cleared as a failed job's are, and `Failure` stays
   null.
 
 ## 0.8.1

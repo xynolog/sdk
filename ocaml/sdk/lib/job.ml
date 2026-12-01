@@ -1,20 +1,46 @@
-include Namespace_methods.Job
 module B = Bus_registry
+module R = Records
 
-let queued client receive =
-  Client_core.on_channel client B.Channels.job_queued receive
+(* Each event of [channel] handed to [receive] as its record. The channel
+   has read it as its schema, so it reads. *)
+let heard channel descriptor of_model client receive =
+  Client_core.on_channel client channel (fun payload ->
+      match
+        Client_core.read descriptor of_model
+          (Yojson.Safe.from_string (B.encode payload))
+      with
+      | Ok event -> receive event
+      | Error failure -> invalid_arg failure.message)
 
-let progress client receive =
-  Client_core.on_channel client B.Channels.job_report_progress receive
+let queued client =
+  heard B.Channels.job_queued Models.job_queued_event
+    R.Job_queued_event.of_model client
 
-let complete client receive =
-  Client_core.on_channel client B.Channels.job_complete receive
+let progress client =
+  heard B.Channels.job_report_progress Models.job_report_progress_command
+    R.Job_report_progress_command.of_model client
 
-let fail client receive =
-  Client_core.on_channel client B.Channels.job_fail receive
+let complete client =
+  heard B.Channels.job_complete Models.job_complete_command
+    R.Job_complete_command.of_model client
 
-let poll_until_complete client ?(every_ms = Client_timing.job_poll_ms)
-    ?(within_ms = Client_timing.job_poll_timeout_ms) ~on_status payload =
+let fail client =
+  heard B.Channels.job_fail Models.job_fail_command R.Job_fail_command.of_model
+    client
+
+let status client job =
+  Client_core.answer client B.Operations.job_status_requested
+    (R.Job_status_request.to_json { job_id = Identifiers.Job_id.to_string job })
+    (Client_core.read Models.job_status_result (fun model ->
+         (R.Job_status_result.of_model model).response))
+
+let poll_until_complete client ?(options : R.Job_poll_options.t option)
+    ?on_status job =
+  let given read default = Option.value (Option.bind options read) ~default in
+  let every_ms = given (fun o -> o.every_ms) Client_timing.job_poll_ms in
+  let within_ms =
+    given (fun o -> o.within_ms) Client_timing.job_poll_timeout_ms
+  in
   let clock = Client_core.clock client in
   let after stamp milliseconds =
     Mtime.add_span stamp Mtime.Span.(max 0 milliseconds * ms)
@@ -25,26 +51,30 @@ let poll_until_complete client ?(every_ms = Client_timing.job_poll_ms)
   let rec poll () =
     if Mtime.compare (Clock.monotonic_now clock) deadline >= 0 then timeout
     else
-      match status client payload with
+      match status client job with
       | Error _ as error -> error
-      | Ok reply -> (
-          on_status reply;
-          let again () =
-            Clock.sleep_until clock
-              (after (Clock.monotonic_now clock) (max 1 every_ms));
-            poll ()
-          in
-          match Models.decode Models.job_status_result (B.encode reply) with
-          | Error _ -> again ()
-          | Ok result -> (
-              match
-                (Records.Job_status_result.of_model result).response.status
-              with
-              | Complete | Failed | Cancelled -> Ok reply
-              | Pending | Running -> again ()))
+      | Ok (response : R.Job_status_response.t) -> (
+          Option.iter (fun on_status -> on_status response) on_status;
+          match response.status with
+          | Complete | Failed | Cancelled -> Ok response
+          | Pending | Running ->
+              Clock.sleep_until clock
+                (after (Clock.monotonic_now clock) (max 1 every_ms));
+              poll ())
   in
   Eio.Fiber.first poll (fun () ->
       Clock.sleep_until clock deadline;
       timeout)
 
-let claim = Claims.make
+let cancel client job =
+  Client_core.answer client B.Operations.job_cancel_requested
+    (R.Job_cancel_request.to_json { job_id = Identifiers.Job_id.to_string job })
+    (Client_core.read_member "response"
+       (Client_core.read Models.job_cancel_result (fun model ->
+            (R.Job_cancel_result.of_model model).cancelled)))
+
+let claim client (options : R.Claim_options.t) =
+  Claims.make client ?timeout_ms:options.job_claim_timeout_ms
+    ?commit_timeout_ms:options.mark_commit_timeout_ms
+    ?stall_ms:options.held_job_stall_ms
+    ?stall_check_ms:options.held_job_stall_check_ms options.accepts

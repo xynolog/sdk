@@ -29,3 +29,10 @@ regenerate and drift-check the SDK-owned outputs, build the affected native
 packages, and record that Protocol commit in the artifact manifest. Product
 repositories consume those packages; they do not regenerate SDK types from a
 separate Protocol checkout.
+
+The code generator does not translate a single AST into nine languages. It
+reads Protocol into typed OCaml models, validates and derives shared meaning,
+then each language writer builds that language's own syntax representation and
+prints it. The [Codegen guide](codegen/README.md#from-a-protocol-row-to-generated-language-code)
+walks through one bus channel from its Protocol row to concrete Go and Kotlin
+output.

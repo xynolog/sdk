@@ -607,12 +607,7 @@ describe('HttpTransport afterResponse — a refused credential is renewed once, 
 // harness; the ky mock above is irrelevant to the SSE path).
 
 import { BehaviorSubject } from 'rxjs';
-import {
-  Bus,
-  accessToken,
-  type AccessToken,
-  type ConnectionState,
-} from '@xynolog/core';
+import { Bus, AccessToken, type ConnectionState } from '@xynolog/core';
 import { mockFetch } from './helpers/mock-conn';
 
 describe('HttpTransport errors$ bridge (SSE connect refusals)', () => {
@@ -630,7 +625,7 @@ describe('HttpTransport errors$ bridge (SSE connect refusals)', () => {
       channels: BRIDGED_CHANNELS,
       timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
       token$: new BehaviorSubject<AccessToken | null>(
-        accessToken('real-but-refused-tok'),
+        AccessToken('real-but-refused-tok'),
       ),
     });
     const seen: TransportError[] = [];
@@ -662,7 +657,7 @@ describe('HttpTransport errors$ bridge (SSE connect refusals)', () => {
       channels: BRIDGED_CHANNELS,
       timing: { ...DEFAULT_TRANSPORT_TIMING, httpRequestTimeoutMs: 10_000 },
       token$: new BehaviorSubject<AccessToken | null>(
-        accessToken('real-but-refused-tok'),
+        AccessToken('real-but-refused-tok'),
       ),
     });
     const states: ConnectionState[] = [];

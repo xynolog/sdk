@@ -3833,7 +3833,7 @@ public struct BusSubscribeRequestScopedItem: Codable, Sendable, Hashable {
 
 public enum ByteSource: Sendable {
   /// Bytes the host holds, as the file at a file URL: the SDK reads them, from the first
-  /// byte, each time they are sent. Their length is the file's size when a sending opens it.
+  /// byte, each time they are sent. Their length is the file's size as the upload begins.
   case held(URL)
   /// Bytes the SDK opens and reads, from the first byte, each time they are sent: `open`
   /// opens them afresh, and whoever calls it releases what it returns; `length` is how many
@@ -16295,6 +16295,26 @@ extension LibrarianPromptScore: Held {
   public static var heldShape: Shape { Shape(ref: "LibrarianPromptScore") }
 }
 
+public struct LibrarianPromptSuggestion: Codable, Sendable, Hashable {
+  public var suggestion: String
+  public init(suggestion: String) {
+    self.suggestion = suggestion
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["suggestion"], in: "LibrarianPromptSuggestion")
+    self.suggestion = try c.value("suggestion")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.suggestion, as: "suggestion")
+  }
+}
+
+extension LibrarianPromptSuggestion: Held {
+  public static var heldShape: Shape { Shape(ref: "LibrarianPromptSuggestion") }
+}
+
 public struct LimitRefusal: Codable, Sendable, Hashable {
   public var error: String
   public var code: LimitRefusalCode
@@ -25679,10 +25699,9 @@ public struct UserId: Identifier {
     let scalars = value.unicodeScalars.dropFirst(4)
     guard scalars.count >= 1,
       scalars.allSatisfy({ c in
-        !(c.value == 9 || c.value == 10 || c.value == 11 || c.value == 12 || c.value == 13
-          || c.value == 32 || c.value == 160 || c.value == 5760 || (8192...8202).contains(c.value)
-          || c.value == 8232 || c.value == 8233 || c.value == 8239 || c.value == 8287
-          || c.value == 12288 || c.value == 65279)
+        !((9...13).contains(c.value) || c.value == 32 || c.value == 160 || c.value == 5760
+          || (8192...8202).contains(c.value) || (8232...8233).contains(c.value) || c.value == 8239
+          || c.value == 8287 || c.value == 12288 || c.value == 65279)
       })
     else { throw InvalidIdentifier(kind: "UserId", pattern: "^did:\\S+$", value: value) }
     self.value = value
@@ -33520,6 +33539,9 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["candidate", "score"],
     members: ["candidate": Shape(kinds: [.number]), "score": Shape(kinds: [.number])],
     closed: ["candidate", "score"])
+  shapes["LibrarianPromptSuggestion"] = Shape(
+    kinds: [.object], required: ["suggestion"], members: ["suggestion": Shape(kinds: [.string])],
+    closed: ["suggestion"])
   shapes["LimitRefusal"] = Shape(
     kinds: [.object],
     allOf: [

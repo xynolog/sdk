@@ -5,6 +5,7 @@ package xynolog
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"time"
 
@@ -28,44 +29,41 @@ func generationStallDeadline(maxTokens *float64) time.Duration {
 	return max(timing.GenerationStallFloor, grown)
 }
 
-// YieldNamespace is creating resources.
-type YieldNamespace struct {
+// yieldNamespace is creating resources.
+type yieldNamespace struct {
 	links   *links
 	content ContentTransport
 }
 
 // Resource uploads bytes as a new resource: the upload's progress, and the
 // resource created.
-func (n *YieldNamespace) Resource(ctx context.Context, data api.PutBinaryRequest) *Upload {
+func (n *yieldNamespace) Resource(ctx context.Context, data api.PutBinaryRequest) *Upload {
 	return n.content.PutBinary(ctx, data)
 }
 
 // Delegate delegates the making of a resource from a gathered context, as a
 // yield job: its progress and its completion. The context's focus says what
 // the job is about, so the job names no resource. A follower that hears
-// nothing for stallDeadline asks for that job to be cancelled and ends as
-// stalled; when stallDeadline is zero, for a deadline that grows with
-// params.MaxTokens, by the generationStall timings of
+// nothing for stallDeadlineMs milliseconds asks for that job to be cancelled
+// and ends as stalled; when stallDeadlineMs is nil, for a deadline that grows
+// with params.MaxTokens, by the generationStall timings of
 // protocol/specs/src/client/timing.json.
-func (n *YieldNamespace) Delegate(params api.GenerationJobParams, stallDeadline time.Duration) *Delegation[api.YieldJobCompleteCommand] {
-	about, err := focusOf(params.Context)
-	if err != nil {
-		return refused[api.YieldJobCompleteCommand](n.links, err)
+func (n *yieldNamespace) Delegate(params api.GenerationJobParams, stallDeadlineMs *int) *Delegation[api.YieldJobCompleteCommand] {
+	about, unfocused := focusOf(params.Context)
+	if unfocused != nil {
+		return refused[api.YieldJobCompleteCommand](n.links, unfocused)
 	}
-	within := stallDeadline
-	if within == 0 {
-		within = generationStallDeadline(params.MaxTokens)
-	}
+	within := waitStated(stallDeadlineMs, generationStallDeadline(params.MaxTokens))
 	var create api.JobCreateCommand
 	if err := create.From(api.YieldJobCreateCommand{JobType: api.YieldJobCreateCommandJobTypeYield, Params: params}); err != nil {
-		return refused[api.YieldJobCompleteCommand](n.links, err)
+		return refused[api.YieldJobCompleteCommand](n.links, transportErrorWithoutResponse(fmt.Sprintf("a yield job whose parameters do not encode: %v", err), api.TransportErrorCodeError))
 	}
 	return follow[api.YieldJobCompleteCommand](n.links, create, api.JobTypeYield, about, &within)
 }
 
 // focusOf is the resource a gathered context is about: the resource it was
 // gathered for, or the one holding the annotation it was gathered for.
-func focusOf(gathered api.GatheredContext) (api.ResourceId, error) {
+func focusOf(gathered api.GatheredContext) (api.ResourceId, *TransportError) {
 	var resource api.GatheredContextFocusResource
 	if gathered.Focus.As(&resource) == nil && resource.Kind == api.GatheredContextFocusResourceKindResource && !resource.Resource.Id.IsZero() {
 		return resource.Resource.Id, nil
@@ -79,13 +77,13 @@ func focusOf(gathered api.GatheredContext) (api.ResourceId, error) {
 
 // CloneToken is a token another resource can be created from: a clone of
 // this one.
-func (n *YieldNamespace) CloneToken(ctx context.Context, resourceID api.ResourceId) (api.CloneResourceWithTokenResponse, error) {
+func (n *yieldNamespace) CloneToken(ctx context.Context, resourceID api.ResourceId) (api.CloneResourceWithTokenResponse, error) {
 	answer, err := Request(ctx, n.links.wire, bus.YieldCloneTokenRequested, api.YieldCloneTokenRequest{ResourceId: resourceID})
 	return answer.Response, err
 }
 
 // FromToken is the resource a clone token was made from.
-func (n *YieldNamespace) FromToken(ctx context.Context, token string) (api.ResourceDescriptor, error) {
+func (n *yieldNamespace) FromToken(ctx context.Context, token string) (api.ResourceDescriptor, error) {
 	answer, err := Request(ctx, n.links.wire, bus.YieldCloneResourceRequested, api.YieldCloneResourceRequest{Token: token})
 	return answer.Response.SourceResource, err
 }
@@ -94,7 +92,7 @@ func (n *YieldNamespace) FromToken(ctx context.Context, token string) (api.Resou
 // made from. The source is read first. The clone's content then goes by the
 // upload path, in the format its source's allows (mediatypes.CloneFormat)
 // and under a name made from its own.
-func (n *YieldNamespace) CreateFromToken(ctx context.Context, options api.CreateFromTokenOptions) (api.CreateResourceResponse, error) {
+func (n *yieldNamespace) CreateFromToken(ctx context.Context, options api.CreateFromTokenOptions) (api.CreateResourceResponse, error) {
 	source, err := n.FromToken(ctx, options.Token)
 	if err != nil {
 		return api.CreateResourceResponse{}, err
@@ -109,7 +107,7 @@ func (n *YieldNamespace) CreateFromToken(ctx context.Context, options api.Create
 	}
 	return n.content.PutBinary(ctx, api.PutBinaryRequest{
 		Name:            options.Name,
-		File:            api.BytesSource([]byte(options.Content)),
+		File:            api.ByteSourceOf([]byte(options.Content)),
 		Format:          format.MediaType,
 		StorageUri:      mediatypes.StorageURI(options.Name, format),
 		CloneToken:      &options.Token,
@@ -118,6 +116,6 @@ func (n *YieldNamespace) CreateFromToken(ctx context.Context, options api.Create
 }
 
 // Clone signals that a clone of the open resource is wanted.
-func (n *YieldNamespace) Clone() {
+func (n *yieldNamespace) Clone() {
 	signal(n.links, bus.YieldClone, bus.Empty{}, api.Envelope{})
 }

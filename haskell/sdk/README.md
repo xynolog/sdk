@@ -195,9 +195,8 @@ is the service's, on its own backoff. The service token
 remains owned by its caller. Each renewal is handed the token it renews: the
 one held, expired or not, at the start the stored one though it has expired,
 and after a renewal that got no answer, the one that renewal was for;
-`Auth.me auth (Just token)` validates an explicit credential in one attempt,
-without renewing or quarantining the inherited token. `Auth.me auth Nothing`
-uses the client's own token and retry policy.
+`Auth.me auth` asks who the client's own token is, under the client's retry
+policy.
 
 `Xynolog.SignInStore` reads the launcher's `tokens.json`, preserving unknown
 members and refusing to overwrite a corrupt document. `stateDirectory` runs the
@@ -275,12 +274,14 @@ getters include `Client.browse`, `Client.gather` and `Client.match`.
 HTTP content supports scoped binary streams, buffered binary reads, metadata,
 annotations and anchored text. Uploads take generated `ResourceUploadMetadata`
 and a `ByteSource` of either kind. `Held` is a file's path: the SDK opens the
-file for each sending and closes it however the sending ends, and its length is
-its size when the sending opens it. `Produced` is its length when it is known
+file for each sending and closes it however the sending ends. One upload has
+one length: the file's size when the upload begins, which every progress report
+states, so a sending that finds the file another size fails the upload as a
+source that gives other than its length, and it is not sent again. `Produced` is its length when it is known
 (`byteSourceLength`), and `byteSourceOpen`, which opens the bytes afresh, from
 the first, and releases what it opened when its callback returns. Those name
 its fields where a source is built or matched; neither is a function.
-`Content.bytesSource` makes a produced one of whole bytes. Each sending opens
+`Content.byteSourceOf` makes a produced one of whole bytes. Each sending opens
 the source again, a retry and the resend after a renewed credential among
 them. Its idempotency key stays the same and
 progress never decreases across replay. A source that states no length is sent
@@ -303,7 +304,10 @@ The Haskell client implements the
 [client surface](https://github.com/xynolog/protocol/blob/main/specs/src/client/surface.json), with typed
 channel and operation descriptors in `Xynolog.Channels`.
 All methods of Frame, Bind, Beckon, Browse, Gather, Match, Mark, Yield, Job,
-Auth and System are available. See the
+Auth and System are available. Each is declared at the type its namespace's
+module exports beside it, generated from Protocol's client surface:
+`Browse.resource :: BrowseNamespace -> BrowseNamespaceResource`, where
+`BrowseNamespaceResource` is `ResourceId -> Query ResourceDescriptor`. See the
 [builder guide](https://github.com/xynolog/docs/blob/main/builder/README.md) for the shared model.
 
 ## Delegation
@@ -341,7 +345,8 @@ channel, fault path and reason. It neither completes the job nor resets silence 
 Yield's silence guard derives from the requested token budget and the protocol
 floor, or accepts an explicit per-call deadline. Each progress or retryable
 failure restarts it. On expiry it requests cancellation of the known job and
-raises `job.stalled`. `Yield.resource` returns `Running UploadProgress ResourceId`,
+raises `job.stalled`. `Yield.resource` takes a `PutBinaryRequest`, its bytes a
+`ByteSource`, and returns `Running UploadProgress CreateResourceResponse`,
 reporting started, byte progress and finished; abandoning its reader cancels
 the upload.
 

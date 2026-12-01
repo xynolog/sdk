@@ -11,8 +11,6 @@ package state
 // else.
 
 import (
-	"time"
-
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 )
@@ -27,7 +25,7 @@ type YieldStateUnit struct {
 	generating *xynolog.Variable[bool]
 	progress   *xynolog.Variable[*api.JobProgress]
 	outcome    *xynolog.Variable[*api.YieldJobDone]
-	failure    *xynolog.Variable[error]
+	failure    *xynolog.Variable[xynolog.DelegationFailure]
 	jobID      *xynolog.Variable[api.JobId]
 }
 
@@ -43,7 +41,7 @@ func NewYieldStateUnit(client *xynolog.Client, locale string) *YieldStateUnit {
 		generating: xynolog.NewVariable(false),
 		progress:   xynolog.NewVariable[*api.JobProgress](nil),
 		outcome:    xynolog.NewVariable[*api.YieldJobDone](nil),
-		failure:    xynolog.NewVariable[error](nil),
+		failure:    xynolog.NewVariable[xynolog.DelegationFailure](nil),
 		jobID:      xynolog.NewVariable(api.JobId{}),
 	}
 }
@@ -62,18 +60,20 @@ func (u *YieldStateUnit) Outcome() xynolog.Watched[*api.YieldJobDone] { return u
 // Failure is why the last run ended without a result: it failed, stalled or
 // was cancelled. Nil while one runs, after one that completed, and once
 // dismissed.
-func (u *YieldStateUnit) Failure() xynolog.Watched[error] { return u.failure.Reading() }
+func (u *YieldStateUnit) Failure() xynolog.Watched[xynolog.DelegationFailure] {
+	return u.failure.Reading()
+}
 
 // JobId is the generation job's id, from the queue's answer to its creation
 // to its end: what Job.Cancel names.
 func (u *YieldStateUnit) JobId() xynolog.Watched[api.JobId] { return u.jobID.Reading() }
 
 // Generate generates a resource from a gathered context, as Yield.Delegate
-// does, given stallDeadline as it is. It is written in this unit's locale
+// does, given stallDeadlineMs as it is. It is written in this unit's locale
 // when params states no language. Runs are asked for in the order they are
 // begun: a run asks for its job once the run begun before it has had its
 // job's creation answered, or has ended.
-func (u *YieldStateUnit) Generate(params api.GenerationJobParams, stallDeadline time.Duration) {
+func (u *YieldStateUnit) Generate(params api.GenerationJobParams, stallDeadlineMs *int) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.closed {
@@ -88,7 +88,7 @@ func (u *YieldStateUnit) Generate(params api.GenerationJobParams, stallDeadline 
 		params.Language = &locale
 	}
 	before, answered := u.nextRun()
-	go u.run(u.client.Yield.Delegate(params, stallDeadline), before, answered)
+	go u.run(u.client.Yield.Delegate(params, stallDeadlineMs), before, answered)
 }
 
 // DismissProgress clears the display of a run: its progress, its outcome and
@@ -112,7 +112,7 @@ func (u *YieldStateUnit) run(run *xynolog.Delegation[api.YieldJobCompleteCommand
 	}
 	// This job's id. At the job's end it is let go only while it is still the one held: a run begun later replaces it.
 	var created api.JobId
-	for event, err := range run.Events(u.alive) {
+	for event, failure := range run.Events(u.alive) {
 		// The first event answers the job's creation, or ends the run.
 		answered()
 		u.mu.Lock()
@@ -134,10 +134,10 @@ func (u *YieldStateUnit) run(run *xynolog.Delegation[api.YieldJobCompleteCommand
 				u.outcome.Set(done)
 			}
 		}
-		if err != nil {
+		if failure != nil {
 			// Why it ended is said before the end itself. A cancelled run's progress stays.
-			u.failure.Set(err)
-			if !cancelled(err) {
+			u.failure.Set(failure)
+			if !cancelled(failure) {
 				u.progress.Set(nil)
 			}
 		}

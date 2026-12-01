@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- A live query's `invalidate()`: its key is out of date, and the cache asks
+  the service again at once, keeping what it holds visible until the answer
+  comes (`client.browse.annotations(id).invalidate()`).
+- `@xynolog/react-ui/test-utils`' `createTestXynologWrapper` takes the
+  content transport its client reads through (`TestStack`), as
+  `createTestSession` does.
 - `base64url` and `sha256` in `@xynolog/core`: unpadded base64url (RFC 4648
   section 5) and SHA-256 (FIPS 180-4). `@xynolog/sdk`'s session layer makes
   a person's key and a sign-in's PKCE values with them, where it kept a
@@ -94,6 +100,54 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** each schema that holds a text, a number, a list or a map is
+  a type of its own, as the Go, Rust, Kotlin, Swift, Haskell and C# SDKs
+  declare it, made by its one constructor in `@xynolog/core`, which bears
+  the type's name, as theirs does, and checks nothing: `AccessToken`,
+  `Binary`, `ContentFormat`, `CursorsPath`, `EnginesWithLimits`,
+  `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`, `LastEventIds`,
+  `PersistedEventId`, `ReplyEventId` and `RunInstance`, where
+  `ContentFormat`, `CursorsPath`, `EphemeralEventId`, `PersistedEventId` and
+  `ReplyEventId` were each its text. An access token is made by
+  `AccessToken(value)`, which `@xynolog/sdk` exports too, where it was made
+  by `accessToken(value)`. `kbDid(domain)` is the knowledge base's did, as
+  it was. `StoredSession`'s `access` is an
+  `AccessToken`, and `ResourceUpload`'s `file` a `Binary`, where each was a
+  `string`. The service tables and `RETRY_RULES` hold each status as an
+  `HttpStatus`.
+- `XynologBrowser` follows what another context writes to its storage, as
+  protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`):
+  it holds the knowledge bases storage holds; when the active one is removed
+  elsewhere it activates the first left, or none; when the active one's
+  sign-in is deleted elsewhere its session ends and it stays active with
+  none; and when a sign-in is stored elsewhere for the active one while it
+  holds no session, it opens one. Another context's `activeKey`, and the
+  sign-ins of knowledge bases not active, change nothing it holds. It
+  followed only what is open and last viewed.
+- **Breaking:** `XynologClient`'s namespaces are typed by the interfaces
+  generated from Protocol's client surface (`client/surface.json`):
+  `FrameNamespace`, `BrowseNamespace`, `MarkNamespace`, `BindNamespace`,
+  `GatherNamespace`, `MatchNamespace`, `YieldNamespace`, `BeckonNamespace`,
+  `JobNamespace`, `AuthNamespace` and `SystemNamespace`, each a member per
+  method the surface states, taking its parameters and giving what its shape
+  gives. The classes behind them are no longer exported. A test that built
+  one takes a client's (`new XynologClient(transport, content, undefined,
+  { timing }).browse`), and one that spied on a prototype
+  (`BindNamespace.prototype.body`) spies on a client's own
+  (`vi.spyOn(client.bind, 'body')`), as `@xynolog/sdk/testing` now says. What
+  the surface states no method for is not on the client's namespaces:
+  `browse`'s `attachPersistence`, `persistenceSettled`, `fetchesSettled`,
+  `dispose`, `removeAnnotationDetail`, `updateAnnotationInPlace` and its
+  `invalidate*` methods, `gather`'s `invalidateReferencedBy` and `dispose`,
+  and `match`'s `invalidateResources` and `dispose`. A live query's
+  `invalidate()` invalidates its key.
+- `bind.body` takes the `BindBodyOperation`s its channel carries, which a
+  `BodyOperation` is one of.
+- `XynologBrowser.completeSignIn` reports an empty name believed as `''`,
+  as the other SDKs do: `expected.name` is the label of the entry signed in to
+  again, or the `expectedName` given, though it is empty, where an empty one
+  was left out. `beginSignIn` keeps a `kbId`, `expectedDid` or
+  `expectedName` that is `''`, where it dropped it.
 - **Breaking:** the mark and yield state units' `failure$` is
   `Watched<DelegationFailure | null>`. `DelegationFailure`, now exported, is
   a `JobFailedError`, `JobCancelledError`, `GenerationStallError`,
@@ -113,6 +167,25 @@ the coming release's, and gathers its changes as they land.
   the generator writes, `cases/conformance_corpus`, and the schema of each
   recorded event's payload is a value, `PERSISTED_EVENT_PAYLOADS`, from which
   the persisted-event catalog's types derive.
+- The SDK takes protocol#137. A held `ByteSource` states one length for
+  the whole upload, the size its `Blob` has when the upload begins, which
+  every progress report states; a file-backed `Blob` (Node's
+  `fs.openAsBlob`) whose file changed before a sending fails that sending's
+  read, so the upload fails with a `TransportError` coded `error` and is
+  not sent again; no release sent a held file otherwise. A test now holds
+  it. The wire driver takes `upload-held` and `resize-held`. `byteSourceOf`
+  is the name Protocol's surface gives the bytes constructor, unchanged.
+  `@xynolog/core` exports `System`, the system `stateDir` finds a state home
+  on, which it took as `components['schemas']['System']`, and
+  `@xynolog/sdk` exports `renewalDelayMs` beside `refreshDelayMs`, the names
+  Protocol's surface gives TypeScript for both. One change is breaking:
+  - **Breaking:** `XynologBrowser.signOut` and `removeKb` refuse an id the
+    registry holds no knowledge base of and no sign-in is stored for, with
+    `UnknownKbError` naming it, and change nothing it holds or keeps nor
+    publish anything, where they accepted any id. A sign-in stored for an
+    id with no entry, as another context's removal or a write cut short
+    can leave one, is forgotten as any is: a sign-out revokes it, and a
+    removal deletes it.
 - The SDK takes protocol#136. `ByteSource`'s `Blob` is now generated from
   Protocol, which says every SDK takes an upload's bytes held by its host as
   well as produced, rather than written into the generator by hand. The type
@@ -483,9 +556,18 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
     where it took what differed from the table; left out, it is
     `DEFAULT_CLIENT_TIMING`. `createTestSession` builds its session over
     `DEFAULT_TRANSPORT_TIMING`.
+- The tests of a held job's stall read the stall check's clock as the test
+  moves it, not the machine's. On a loaded machine 15 ms between a job's
+  progress reports could outlast the 40 ms threshold, and a job that kept
+  reporting was reported stalled.
 
 ### Removed
 
+- **Breaking:** the namespaces' last aliases, for the generated types they
+  named: `GatherAnnotationComplete`, `ReferencedByEntry`
+  (`GetReferencedByResponseReferencedByItem`), `AnnotationHistoryResponse`
+  (`GetAnnotationHistoryResponse`) and `User` (`UserResponse`), each
+  `components['schemas'][…]` of `@xynolog/core`.
 - **Breaking:** `ClientSecretForm` from `gateway-http`: it restated the
   generated `components['schemas']['ClientSecretForm']`, which a service
   account's form is now held to.
@@ -509,6 +591,10 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Fixed
 
+- A job a worker holds when its claims stop is failed in the job's own trace,
+  the one its claim's reply arrived in (WORKER-CONTRACT T1), and so is one a
+  claim is answered with after they stopped. The first was failed in the
+  trace of whoever called `stop()`, and the second in none.
 - `@xynolog/sdk/testing`'s `inMemoryContent` reads a source it opens as the
   HTTP transport reads one into a `Blob`, by `heldOf`: a source that cannot
   be opened, fails as it is read, or gives other than the length it states

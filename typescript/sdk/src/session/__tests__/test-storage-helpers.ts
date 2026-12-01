@@ -8,7 +8,11 @@ import {
   type SessionStorage,
 } from '../session-storage';
 import { MemorySignIn } from '../sign-in-kept';
-import { SESSION_KEY_PREFIX, type StoredSession } from '@xynolog/core';
+import {
+  AccessToken,
+  SESSION_KEY_PREFIX,
+  type StoredSession,
+} from '@xynolog/core';
 
 export const SESSION_PREFIX_RE = new RegExp(
   `^${SESSION_KEY_PREFIX.replace('.', '\\.')}`,
@@ -47,7 +51,7 @@ export function freshJwt(expSecondsFromNow = 3600): string {
 /** A stored session as the Browser's sign-in would persist it. */
 export function testSession(access: string, refresh: string): StoredSession {
   return {
-    access,
+    access: AccessToken(access),
     refresh,
     clientId: 'xynolog-browser',
     tokenEndpoint: TEST_TOKEN_ENDPOINT,

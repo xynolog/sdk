@@ -61,6 +61,13 @@ vi.mock('../../client', async () => {
   };
 });
 
+// The sdk's persistence reaches the class behind a client's browse through
+// `browseOf`; a mocked client's browse is the one it holds.
+vi.mock('../../namespaces/owned', () => ({
+  ownBrowse: () => {},
+  browseOf: (client: { browse: unknown }) => client.browse,
+}));
+
 import { HttpTransport } from '@xynolog/http-transport';
 import { XynologBrowser } from '../xynolog-browser';
 import { createHttpSessionFactory } from '../http-session-factory';
@@ -1902,6 +1909,42 @@ describe('XynologBrowser — sign-in through the issuer', () => {
     });
     // Registered anyway: verification reports, it never blocks.
     expect(outcome.kb.did).toBe(KB_A.did);
+    await browser.dispose();
+  });
+
+  it('reports an empty name believed as the name believed', async () => {
+    const browser = makeBrowser();
+    const { callback } = await begin(browser, {
+      expectedDid: 'did:web:someone-else',
+      expectedName: '',
+    });
+
+    const outcome = await browser.completeSignIn(callback);
+
+    expect(outcome.expected).toEqual({ did: 'did:web:someone-else', name: '' });
+    await browser.dispose();
+  });
+
+  it('reports the empty label of the entry signed in to again as the name believed', async () => {
+    storage.set(STORAGE_KEY, JSON.stringify([{ ...KB_A, label: '' }]));
+    // Signed out, the KB answers nothing, so the row keeps the empty label.
+    const answers = mockKb;
+    mockKb = async () => {
+      throw new BusRequestError('no credential', 'bus.timeout');
+    };
+    const browser = makeBrowser();
+    await firstValueFrom(
+      browser.activeSession$.pipe(
+        filter((s) => s !== null),
+        take(1),
+      ),
+    );
+    mockKb = answers;
+    const { callback } = await begin(browser, { kbId: KB_A.id });
+
+    const outcome = await browser.completeSignIn(callback);
+
+    expect(outcome.expected).toEqual({ did: KB_A.did, name: '' });
     await browser.dispose();
   });
 

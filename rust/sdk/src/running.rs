@@ -12,11 +12,11 @@
 //! Nothing is sent until it is first polled, and dropping it abandons the
 //! operation: what was sent stays sent, and nothing more is.
 //!
-//! An operation may end in something it never reports (`Running<T, F>`):
+//! An operation may end in something it never reports (`Running<T, E, F>`):
 //! awaited it gives that, and as a stream its last item is that value as a
 //! report.
 
-use crate::errors::{BusRequestError, BusRequestErrorCode, XynologError};
+use crate::errors::{BusRequestError, BusRequestErrorCode};
 use crate::transport::BoxFuture;
 use futures_core::Stream;
 use std::future::{Future, IntoFuture};
@@ -37,25 +37,26 @@ impl<T> Reporter<T> {
     }
 }
 
-/// See the module's documentation. `T` is what it reports, and `F` its final
-/// value: the same, unless the operation ends in something it never reports.
-pub struct Running<T, F = T> {
+/// See the module's documentation. `T` is what it reports, `E` what it fails
+/// with, and `F` its final value: the same as `T`, unless the operation ends
+/// in something it never reports.
+pub struct Running<T, E, F = T> {
     reports: mpsc::UnboundedReceiver<T>,
-    work: Option<BoxFuture<'static, Result<F, XynologError>>>,
-    outcome: Option<Result<F, XynologError>>,
+    work: Option<BoxFuture<'static, Result<F, E>>>,
+    outcome: Option<Result<F, E>>,
 }
 
 // Nothing in it is pinned in place: the work is boxed, and a value is only
 // ever moved out.
-impl<T, F> Unpin for Running<T, F> {}
+impl<T, E, F> Unpin for Running<T, E, F> {}
 
-impl<T: Send + 'static, F: Send + 'static> Running<T, F> {
+impl<T: Send + 'static, E: Send + 'static, F: Send + 'static> Running<T, E, F> {
     /// An operation `work` performs: it reports through the `Reporter` it is
     /// given and resolves with the final value.
-    pub fn new<W, Fut>(work: W) -> Running<T, F>
+    pub fn new<W, Fut>(work: W) -> Running<T, E, F>
     where
         W: FnOnce(Reporter<T>) -> Fut,
-        Fut: Future<Output = Result<F, XynologError>> + Send + 'static,
+        Fut: Future<Output = Result<F, E>> + Send + 'static,
     {
         let (reports, receiver) = mpsc::unbounded_channel();
         Running {
@@ -75,18 +76,18 @@ impl<T: Send + 'static, F: Send + 'static> Running<T, F> {
     }
 }
 
-impl<T: Send + 'static, F: Into<T> + Send + 'static> Running<T, F> {
+impl<T: Send + 'static, E: Send + 'static, F: Into<T> + Send + 'static> Running<T, E, F> {
     /// The next report, the final value after the last of them, or the
     /// failure; `None` once one of the last two has been given.
-    pub async fn next(&mut self) -> Option<Result<T, XynologError>> {
+    pub async fn next(&mut self) -> Option<Result<T, E>> {
         std::future::poll_fn(|cx| Pin::new(&mut *self).poll_next(cx)).await
     }
 }
 
-impl<T: Send + 'static> Running<T> {
+impl<T: Send + 'static, E: From<BusRequestError> + Send + 'static> Running<T, E> {
     /// Give every report and the final value to `on_each`, in order, then
     /// return the final value.
-    pub async fn run(mut self, mut on_each: impl FnMut(&T)) -> Result<T, XynologError> {
+    pub async fn run(mut self, mut on_each: impl FnMut(&T)) -> Result<T, E> {
         let mut last = None;
         while let Some(item) = self.next().await {
             let value = item?;
@@ -95,20 +96,21 @@ impl<T: Send + 'static> Running<T> {
         }
         // The stream's last item is the work's outcome, so one that ended
         // without a failure gave a final value.
-        last.ok_or_else(ended_without_a_value)
+        last.ok_or_else(|| ended_without_a_value().into())
     }
 }
 
-fn ended_without_a_value() -> XynologError {
+fn ended_without_a_value() -> BusRequestError {
     BusRequestError::new(
         BusRequestErrorCode::Closed,
         "The operation ended before it gave a value",
     )
-    .into()
 }
 
-impl<T: Send + 'static, F: Into<T> + Send + 'static> Stream for Running<T, F> {
-    type Item = Result<T, XynologError>;
+impl<T: Send + 'static, E: Send + 'static, F: Into<T> + Send + 'static> Stream
+    for Running<T, E, F>
+{
+    type Item = Result<T, E>;
 
     fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         self.drive(cx);
@@ -125,8 +127,8 @@ impl<T: Send + 'static, F: Into<T> + Send + 'static> Stream for Running<T, F> {
     }
 }
 
-impl<T: Send + 'static, F: Send + 'static> IntoFuture for Running<T, F> {
-    type Output = Result<F, XynologError>;
+impl<T: Send + 'static, E: Send + 'static, F: Send + 'static> IntoFuture for Running<T, E, F> {
+    type Output = Result<F, E>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
 
     fn into_future(mut self) -> Self::IntoFuture {
@@ -147,11 +149,11 @@ impl<T: Send + 'static, F: Send + 'static> IntoFuture for Running<T, F> {
 mod tests {
     use super::*;
 
-    fn refused() -> XynologError {
-        BusRequestError::new(BusRequestErrorCode::Rejected, "refused").into()
+    fn refused() -> BusRequestError {
+        BusRequestError::new(BusRequestErrorCode::Rejected, "refused")
     }
 
-    fn counting_to(last: u32) -> Running<u32> {
+    fn counting_to(last: u32) -> Running<u32, BusRequestError> {
         Running::new(move |reporter| async move {
             for n in 1..last {
                 reporter.report(n);
@@ -187,7 +189,7 @@ mod tests {
 
     #[tokio::test]
     async fn one_that_ends_in_another_type_gives_it_awaited_and_as_its_last_report() {
-        let ending = || -> Running<u64, u32> {
+        let ending = || -> Running<u64, BusRequestError, u32> {
             Running::new(|reporter| async move {
                 reporter.report(1_u64);
                 Ok(2_u32)
@@ -202,7 +204,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_failure_is_the_streams_last_item_after_what_was_reported() {
-        let mut running: Running<u32> = Running::new(|reporter| async move {
+        let mut running: Running<u32, BusRequestError> = Running::new(|reporter| async move {
             reporter.report(1);
             Err(refused())
         });
@@ -213,7 +215,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_failure_is_what_awaiting_and_running_return() {
-        let failing = || -> Running<u32> { Running::new(|_| async { Err(refused()) }) };
+        let failing =
+            || -> Running<u32, BusRequestError> { Running::new(|_| async { Err(refused()) }) };
         assert_eq!(failing().await, Err(refused()));
         assert_eq!(failing().run(|_| {}).await, Err(refused()));
     }
@@ -222,7 +225,7 @@ mod tests {
     async fn nothing_runs_until_it_is_polled_and_dropping_it_stops_the_work() {
         let (started, mut was_started) = mpsc::unbounded_channel();
         let (finished, mut was_finished) = mpsc::unbounded_channel::<()>();
-        let mut running: Running<u32> = Running::new(move |reporter| async move {
+        let mut running: Running<u32, BusRequestError> = Running::new(move |reporter| async move {
             let _ = started.send(());
             reporter.report(1);
             std::future::pending::<()>().await;

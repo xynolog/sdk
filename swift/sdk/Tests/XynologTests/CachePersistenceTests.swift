@@ -219,7 +219,7 @@ private func saved(
     timing: ClientTiming(),
     persistence: CachePersistence(
       storage: storage, kbId: "kb", person: nil, writer: WritesAsGiven()))
-  let reading = client.browse.live.resources.observe(resource)
+  let reading = client.live.resources.observe(resource)
   try await withinTestDeadline {
     for await state in reading {
       if case .failed = state { return }
@@ -265,8 +265,8 @@ private func saved(
     timing: ClientTiming(),
     persistence: CachePersistence(
       storage: storage, kbId: "kb", person: nil, writer: WritesAsGiven()))
-  _ = try await client.browse.live.resources.fetch(resource)
-  await client.browse.live.entityTypes.replace(.ready(value: ["Person"]))
+  _ = try await client.live.resources.fetch(resource)
+  await client.live.entityTypes.replace(.ready(value: ["Person"]))
   await client.attach(jo)
   client.dispose()
   #expect(storage.get(documentKey) == kept, "Attaching writes nothing over what was kept")
@@ -305,7 +305,7 @@ private func saved(
     timing: ClientTiming(),
     persistence: CachePersistence(
       storage: storage, kbId: "kb", person: nil, writer: WritesAsGiven()))
-  let live = client.browse.live
+  let live = client.live
   _ = try await live.resources.fetch(ids[0])
   await live.resources.remove(ids[1], gone: BusRequestError(.busNotFound, "res-2 is gone"))
   _ = try await live.resources.fetch(ids[3])
@@ -480,7 +480,7 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
     answer.finish()
     client.dispose()
   }
-  _ = try await client.browse.live.resources.fetch(held)
+  _ = try await client.live.resources.fetch(held)
   // The stream holds both resources' scopes, as a gateway sends a resource's events only then; only
   // res-1 has a value in the cache.
   let scopes = [await probe.subscribeToResource(held), await probe.subscribeToResource(unheld)]
@@ -499,7 +499,7 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
     throw SpecFailure.shape("The refresher did not ask again")
   }
   try await drained(probe, client)
-  await client.browse.live.entityTypes.replace(.ready(value: ["Person"]))
+  await client.live.entityTypes.replace(.ready(value: ["Person"]))
   try await saved(storage, cacheKey("kb", jo, .entityTypes), on: clock) { _ in true }
   #expect(
     storedPlaces(storage.get(placesKey)) == placed([unheld: "p-res-2-1"]),
@@ -510,7 +510,7 @@ private func drained(_ probe: ProbeTransport, _ client: XynologClient) async thr
   let joined = SpawnWatch()
   let read = spawn {
     try await Spawning.$executor.withValue(joined) {
-      try await client.browse.live.resources.fetch(held)
+      try await client.live.resources.fetch(held)
     }
   }
   try await withinTestDeadline {

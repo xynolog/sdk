@@ -13,7 +13,7 @@
 
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import {
-  accessToken as makeAccessToken,
+  AccessToken,
   baseUrl as makeBaseUrl,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
@@ -75,7 +75,7 @@ describe('XynologClient.fromHttp', () => {
   });
 
   test('accepts already-branded AccessToken', () => {
-    const tok = makeAccessToken('header.payload.sig');
+    const tok = AccessToken('header.payload.sig');
     const client = XynologClient.fromHttp({
       baseUrl: 'http://test.local',
       token: tok,

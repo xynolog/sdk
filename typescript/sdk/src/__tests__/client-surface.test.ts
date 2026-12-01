@@ -4,15 +4,15 @@
  * did first is held to the row. Every SDK runs the same table, so two SDKs
  * given the same call send the same thing.
  *
- * `CALLS` is typed by the namespace interfaces, so a method added to one
- * with no entry here does not compile, and neither does an entry for a
- * method that is gone. The test then holds `CALLS` and the table to each
- * other: a row with no call fails, and so does a call with no row.
+ * `CALLS` is typed by the namespace interfaces, which the generator writes
+ * from the same table, so a row with no call here does not compile, and
+ * neither does a call for a method the table does not list.
  */
 
 import { describe, it, expect, vi } from 'vitest';
 import { Observable } from 'rxjs';
 import {
+  Binary,
   annotationId,
   BRIDGED_CHANNELS,
   byteSourceOf,
@@ -58,7 +58,7 @@ import type {
   MatchNamespace,
   SystemNamespace,
   YieldNamespace,
-} from '../namespaces/types';
+} from '../namespaces/surface';
 import {
   table,
   type Json,
@@ -307,7 +307,7 @@ function recordingContent(calls: Recorded[]): IContentTransport {
     },
     async getBinary(id) {
       read('getBinary', id);
-      return { data: new Blob([]), contentType: 'text/plain' };
+      return { data: Binary(new Blob([])), contentType: 'text/plain' };
     },
     async getBinaryStream(id) {
       read('getBinaryStream', id);
@@ -441,16 +441,6 @@ describe('the client surface (protocol/specs/src/client/surface.json)', () => {
   const listed = table.namespaces.flatMap(({ namespace, methods }) =>
     methods.map((row) => ({ namespace, row })),
   );
-
-  it('lists the methods this SDK has, and no other', () => {
-    const calls: Record<string, Record<string, Call>> = CALLS;
-    const called = Object.entries(calls).flatMap(([namespace, methods]) =>
-      Object.keys(methods).map((method) => `${namespace}.${method}`),
-    );
-    expect(called.sort()).toEqual(
-      listed.map(({ namespace, row }) => `${namespace}.${row.method}`).sort(),
-    );
-  });
 
   for (const { namespace, row } of listed) {
     const [[kind, channel]] = Object.entries(row.via) as [[keyof Via, string]];

@@ -26,7 +26,7 @@ instance Held HttpEndpoint where heldAs _ = Component "HttpEndpoint"
 
 data HttpEndpointKind = HttpEndpointKindHttp deriving (Eq, Show)
 
-instance FromJSON HttpEndpointKind where parseJSON = checked "HttpEndpointKind" $ \value -> if value == String "http" then pure HttpEndpointKindHttp else fail "unknown enumeration member"
+instance FromJSON HttpEndpointKind where parseJSON = \value -> if value == String "http" then pure HttpEndpointKindHttp else fail "unknown enumeration member"
 
 instance ToJSON HttpEndpointKind where toJSON HttpEndpointKindHttp = String "http"
 
@@ -35,7 +35,7 @@ httpEndpointKindText HttpEndpointKindHttp = "http"
 
 data HttpEndpointProtocol = HttpEndpointProtocolHttp | HttpEndpointProtocolHttps deriving (Eq, Show)
 
-instance FromJSON HttpEndpointProtocol where parseJSON = checked "HttpEndpointProtocol" $ \value -> if value == String "http" then pure HttpEndpointProtocolHttp else if value == String "https" then pure HttpEndpointProtocolHttps else fail "unknown enumeration member"
+instance FromJSON HttpEndpointProtocol where parseJSON = \value -> if value == String "http" then pure HttpEndpointProtocolHttp else if value == String "https" then pure HttpEndpointProtocolHttps else fail "unknown enumeration member"
 
 instance ToJSON HttpEndpointProtocol where
   toJSON HttpEndpointProtocolHttp = String "http"

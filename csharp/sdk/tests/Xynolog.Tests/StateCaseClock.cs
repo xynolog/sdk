@@ -6,10 +6,6 @@ internal sealed class StateCaseClock(DateTimeOffset start) : TimeProvider
     private readonly object gate = new();
     private readonly List<Timer> timers = [];
     private long now;
-    private long changes;
-
-    /// <summary>How many times a timer has been set, changed or let go: what a runner settles on.</summary>
-    internal long Changes { get { lock (gate) return changes; } }
 
     public override DateTimeOffset GetUtcNow() => start.AddTicks(GetTimestamp());
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
@@ -48,7 +44,6 @@ internal sealed class StateCaseClock(DateTimeOffset start) : TimeProvider
             lock (clock.gate)
             {
                 if (closed) return false;
-                clock.changes++;
                 clock.timers.Remove(this);
                 Period = period;
                 if (dueTime != Timeout.InfiniteTimeSpan)
@@ -64,7 +59,7 @@ internal sealed class StateCaseClock(DateTimeOffset start) : TimeProvider
 
         public void Dispose()
         {
-            lock (clock.gate) { closed = true; clock.changes++; clock.timers.Remove(this); }
+            lock (clock.gate) { closed = true; clock.timers.Remove(this); }
         }
 
         public ValueTask DisposeAsync()

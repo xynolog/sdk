@@ -3,7 +3,8 @@
    Protocol's tables, what its
    HTTP transport says, the bus's channels and the methods that are one
    each, the facts of tables no group writes for it, the launcher's control API,
-   the held job's members that are its record's, and the tables Protocol states for its services; and
+   the held job's members that are its record's, the namespaces' module
+   types, and the tables Protocol states for its services; and
    the repository's LICENSE, which its package ships. Each group that owns a
    table writes the OCaml SDK's module of it itself. *)
 
@@ -16,6 +17,7 @@ module Bus_modules = Bus_modules
 module Service_tables = Service_tables
 module Control = Control
 module Held_job_members = Held_job_members
+module Namespace_types = Namespace_types
 
 let files ~root (spec : Spec.t) =
   let ( let* ) = Result.bind in
@@ -35,6 +37,7 @@ let files ~root (spec : Spec.t) =
   let* selector = Selector.derive spec in
   let* records = Records.derive spec typing table in
   let* held_job = Held_job_members.file spec records in
+  let* namespace_types = Namespace_types.file spec typing records in
   let* codes =
     Error_codes.Table.derive ~rpc_codes:spec.tables.control_rpc_codes
       spec.tables.errors_codes
@@ -58,6 +61,6 @@ let files ~root (spec : Spec.t) =
   in
   Ok
     (Enums.files enums @ Selector.files selector @ Records.files records
-    @ (http :: control :: held_job :: facts)
+    @ (http :: control :: held_job :: namespace_types :: facts)
     @ bus_modules @ service_tables
     @ [ { Output.path = "ocaml/sdk/LICENSE"; text = license } ])

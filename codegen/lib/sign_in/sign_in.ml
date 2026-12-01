@@ -209,8 +209,11 @@ let python_owner_only (o : Owner_only.t) =
   let access_list name (l : Owner_only.access_list) =
     P.Def
       {
+        is_async = false;
         name;
-        params = [ ("owner", P.Name "str") ];
+        self = false;
+        keyword_only = [];
+        params = [ { P.param = "owner"; type_ = P.Name "str"; default = None } ];
         returns = P.Name "str";
         doc = Some (Wrapped l.docs);
         body =
@@ -324,6 +327,83 @@ let typescript (entry : Flat.t) (o : Owner_only.t) (names : Contract.t) =
             ];
         };
   }
+
+(* One entry of the sign-in store as the OCaml SDK holds it
+   (ocaml/sdk/lib/sign_in.ml): a record of its members, each a string and one
+   an entry may lack an option, read through ocaml/sdk/lib/table_codec.ml, a
+   read naming the first member that is not of its shape, and written with
+   the members it holds, in the schema's order. *)
+let ocaml_entry (entry : Flat.t) =
+  let module O = Ocaml_syntax in
+  let banner = Banner.ocaml ~from_:Roots.sign_in_entry __FILE__ in
+  let name (f : Flat.field) = snake f.name in
+  let record =
+    O.type_declaration "t"
+      (O.Record
+         (List.map
+            (fun (f : Flat.field) ->
+              ( name f,
+                if f.required then O.type_ "string"
+                else O.type_ "option" ~args:[ O.type_ "string" ] ))
+            entry.fields))
+  in
+  let of_json_type =
+    O.arrow (O.type_ "Yojson.Safe.t")
+      (O.type_ "result" ~args:[ O.type_ "t"; O.type_ "Fault.t" ])
+  in
+  let to_json_type = O.arrow (O.type_ "t") (O.type_ "Yojson.Safe.t") in
+  let read =
+    List.fold_right
+      (fun (f : Flat.field) body ->
+        O.let_star
+          (O.Pattern.var (name f))
+          (O.call
+             (if f.required then "required" else "optional")
+             [ O.ident "string"; O.string f.name; O.ident "members" ])
+          body)
+      entry.fields
+      (O.construct "Ok"
+         ~arg:
+           (O.record
+              (List.map
+                 (fun (f : Flat.field) -> (name f, O.ident (name f)))
+                 entry.fields)))
+  in
+  let written (f : Flat.field) =
+    let value = O.field (O.ident "value") (name f) in
+    O.tuple
+      [
+        O.string f.name;
+        (if f.required then O.some (O.call "json_string" [ value ])
+         else O.call "Option.map" [ O.ident "json_string"; value ]);
+      ]
+  in
+  [
+    O.interface ~path:"ocaml/sdk/lib/sign_in.mli" ~banner
+      [
+        O.type_spec record;
+        O.val_ "of_json" of_json_type;
+        O.val_ "to_json" to_json_type;
+      ];
+    O.implementation ~path:"ocaml/sdk/lib/sign_in.ml" ~banner
+      [
+        O.type_item record;
+        O.let_ ~type_:of_json_type "of_json"
+          (O.open_in "Table_codec"
+             (O.function_
+                [
+                  O.case
+                    (O.Pattern.variant "Assoc" ~arg:(O.Pattern.var "members"))
+                    read;
+                  O.case O.Pattern.any (O.call "malformed" [ O.string "" ]);
+                ]));
+        O.let_ ~type_:to_json_type "to_json"
+          (O.open_in "Table_codec"
+             (O.fun_
+                [ O.Pattern.var "value" ]
+                (O.call "write" [ O.list (List.map written entry.fields) ])));
+      ];
+  ]
 
 (* The owner-only modes as the OCaml SDK and its storage probe hold them
    (ocaml/sdk/lib/store_policy.ml, ocaml/sdk/probes/store_policy.ml). *)
@@ -449,7 +529,8 @@ let files ~root (spec : Spec.t) =
             Rust.file o;
             Kotlin.file o;
           ]
-          @ ocaml_owner_only o @ Store_names.files names @ haskell_files)
+          @ ocaml_entry entry @ ocaml_owner_only o @ Store_names.files names
+          @ haskell_files)
         (haskell o names)
   | _ ->
       let errors = function Ok _ -> [] | Error e -> e in

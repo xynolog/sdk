@@ -31,7 +31,7 @@ instance Held JobComplete where heldAs _ = Component "JobComplete"
 
 data JobCompleteStatus = JobCompleteStatusComplete deriving (Eq, Show)
 
-instance FromJSON JobCompleteStatus where parseJSON = checked "JobCompleteStatus" $ \value -> if value == String "complete" then pure JobCompleteStatusComplete else fail "unknown enumeration member"
+instance FromJSON JobCompleteStatus where parseJSON = \value -> if value == String "complete" then pure JobCompleteStatusComplete else fail "unknown enumeration member"
 
 instance ToJSON JobCompleteStatus where toJSON JobCompleteStatusComplete = String "complete"
 

@@ -1,22 +1,23 @@
-public struct MatchNamespace: Sendable {
+struct MatchNamespace: MatchNamespaceProtocol {
   let wire: Bus
   let bus: EventBus
   let lifetime: Lifetime
   let live: LiveQueries
 
-  public func resources(
-    _ search: String, filters: ResourceSearchFilters = ResourceSearchFilters()
-  ) -> Cached<MatchResourcesResponse> {
-    live.matchedResources.observe(MatchResourcesRequest(search, filters: filters))
+  func resources(_ search: String, filters: ResourceSearchFilters?) -> Cached<
+    MatchResourcesResponse
+  > {
+    live.matchedResources.observe(
+      MatchResourcesRequest(search, filters: filters ?? ResourceSearchFilters()))
   }
-  public func search(
+  func search(
     resourceId: ResourceId, referenceId: AnnotationId, context: GatheredContext,
-    options: MatchSearchOptions = MatchSearchOptions()
+    options: MatchSearchOptions?
   ) -> Running<MatchSearchResult> {
     search(
       MatchSearchRequest(
-        resourceId: resourceId, referenceId: referenceId, context: context, limit: options.limit,
-        useSemanticScoring: options.useSemanticScoring))
+        resourceId: resourceId, referenceId: referenceId, context: context, limit: options?.limit,
+        useSemanticScoring: options?.useSemanticScoring))
   }
 
   /// The search `request` asks for, its limit filled where it leaves it out with
@@ -28,7 +29,7 @@ public struct MatchNamespace: Sendable {
       try await wire.request(Operations.matchSearchRequested, request)
     }
   }
-  public func requestSearch(_ input: MatchSearchRequest, correlationId: String) throws {
+  func requestSearch(input: MatchSearchRequest, correlationId: String) throws {
     try bus.emit(Channels.matchSearchRequested, input, correlationId: correlationId)
   }
 }

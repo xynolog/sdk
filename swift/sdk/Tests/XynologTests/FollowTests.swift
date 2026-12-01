@@ -228,7 +228,7 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
   }
   let params = try GenerationJobParams(
     title: "Notes", storageUri: "file://notes.md", context: contextFixture())
-  let (names, reading) = named(try client.yield.delegate(params: params, stallDeadlineMs: 1000))
+  let (names, reading) = named(try client.yield.delegate(params, stallDeadlineMs: 1000))
   try await withinTestDeadline { for await heard in names where heard == ["created"] { return } }
   // The deadline was set when the following began, at the clock's start.
   try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(1000)))
@@ -472,7 +472,7 @@ final class AskedClock: Clock {
   }
   let params = try GenerationJobParams(
     title: "Notes", storageUri: "file://notes.md", context: contextFixture())
-  let (names, reading) = named(try client.yield.delegate(params: params, stallDeadlineMs: 100))
+  let (names, reading) = named(try client.yield.delegate(params, stallDeadlineMs: 100))
   try await withinTestDeadline { for await heard in names where heard == ["created"] { return } }
   // The deadline was set when the following began, at the clock's start.
   try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(100)))
@@ -497,7 +497,7 @@ final class AskedClock: Clock {
   let params = try GenerationJobParams(
     title: "Notes", storageUri: "file://notes.md", context: contextFixture())
   let stallMs = 2_000
-  let following = try client.yield.delegate(params: params, stallDeadlineMs: stallMs)
+  let following = try client.yield.delegate(params, stallDeadlineMs: stallMs)
   let created = Watched(false)
   let collector = Task {
     for try await event in following {

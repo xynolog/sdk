@@ -12,7 +12,7 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobStoredProgress = JobStoredProgressJobProgress JobProgress | JobStoredProgressEmpty JobStoredProgressEmpty deriving (Eq, Show)
 
-instance FromJSON JobStoredProgress where parseJSON = checked "JobStoredProgress" $ \value -> readMember "JobStoredProgress" [([Signature {signatureKind = ObjectKind, signatureRequired = ["percentage"], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], JobStoredProgressJobProgress <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = [], signatureAllowed = Just [], signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], JobStoredProgressEmpty <$> parseJSON value)] value
+instance FromJSON JobStoredProgress where parseJSON = checked "JobStoredProgress" $ \value -> readMember "JobStoredProgress" [([Signature {signatureKind = ObjectKind, signatureRequired = ["percentage"], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], JobStoredProgressJobProgress <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = [], signatureAllowed = Just [], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], JobStoredProgressEmpty <$> parseJSON value)] value
 
 instance ToJSON JobStoredProgress where
   toJSON (JobStoredProgressJobProgress value) = toJSON value
@@ -25,6 +25,6 @@ data JobStoredProgressEmpty = MkJobStoredProgressEmpty
   }
   deriving (Eq, Show)
 
-instance FromJSON JobStoredProgressEmpty where parseJSON = checked "JobStoredProgressEmpty" $ withObject "JobStoredProgressEmpty" (\fields -> MkJobStoredProgressEmpty <$> traverse parseJSON (withoutFields [] fields))
+instance FromJSON JobStoredProgressEmpty where parseJSON = withObject "JobStoredProgressEmpty" (\fields -> MkJobStoredProgressEmpty <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON JobStoredProgressEmpty where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (jobStoredProgressEmptyAdditionalProperties value)))

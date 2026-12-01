@@ -7,13 +7,12 @@
 import { BehaviorSubject } from 'rxjs';
 import { HttpContentTransport, HttpTransport } from '@xynolog/http-transport';
 import {
-  accessToken,
+  AccessToken,
   baseUrl,
   BusRequestError,
   kbDid,
   isUserId,
   replyChannelsFor,
-  type AccessToken,
   type ClientTiming,
   type ConnectionIdentity,
   type IdentityUnverifiableReason,
@@ -57,7 +56,7 @@ export async function describeConnection(
   // client carries the token from birth. It subscribes to this one
   // operation's replies and nothing else, and sends with `fetch` when it is
   // given one. Everything it opens is torn down on every exit.
-  const token$ = new BehaviorSubject<AccessToken | null>(accessToken(access));
+  const token$ = new BehaviorSubject<AccessToken | null>(AccessToken(access));
   const transport = new HttpTransport({
     baseUrl: baseUrl(kbGatewayUrl(target)),
     token$,

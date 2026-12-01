@@ -2,7 +2,8 @@
    a newtype of a ByteString, read and written as their base64, since aeson
    has no JSON of bytes; bytes stated in place have no such name, and are
    refused. A type of a schema the Required table holds a value to is Held as
-   that schema. And a code of several vocabularies: a named one is a sum of each
+   that schema, and a value of it is held to the table as it is read; one of a
+   type stated in place, which the table does not hold, is only decoded. And a code of several vocabularies: a named one is a sum of each
    vocabulary's code, read and written as the code's text; one in place has
    no name to be written by, and is refused. A named source of bytes is a
    record of its length, when it is known, and what opens it afresh; one in
@@ -148,7 +149,7 @@ let () =
               "data ByteSource\n\
               \  = -- | Bytes the host holds, as a file: the SDK opens and \
                reads it, from the first byte, each time it is sent. Their \
-               length is the file's size when a sending opens it.\n\
+               length is the file's size as the upload begins.\n\
               \    Held FilePath\n\
               \  | -- | Bytes the SDK opens and reads, from the first byte, \
                each time they are sent.\n\
@@ -190,6 +191,23 @@ let () =
                   Alcotest.(check (list string))
                     "holders" [ "Token" ] models.M.holders
               | Error message -> Alcotest.fail message);
+          case
+            "a value of a schema the table holds is held to it as it is read, \
+             and one of a type stated in place only decoded" (fun () ->
+              let haskell =
+                written
+                  [
+                    ( "Grant",
+                      {|{"type":"object","required":["kind"],"properties":{"kind":{"type":"string","enum":["a","b"]}}}|}
+                    );
+                  ]
+              in
+              if not (contains haskell "parseJSON = checked \"Grant\" $") then
+                Alcotest.failf "Grant is not held in:\n%s" haskell;
+              if not (contains haskell "instance FromJSON GrantKind") then
+                Alcotest.failf "no GrantKind in:\n%s" haskell;
+              if contains haskell "checked \"GrantKind\"" then
+                Alcotest.failf "GrantKind is held in:\n%s" haskell);
         ] );
       ( "unwired",
         [

@@ -71,4 +71,6 @@ class UserId(Identifier):
 
     __slots__ = ()
     PATTERN: ClassVar[str] = "^did:\\S+$"
-    _RULE: ClassVar[re.Pattern[str]] = re.compile("did:\\S+")
+    _RULE: ClassVar[re.Pattern[str]] = re.compile(
+        "did:[^\\u0009-\\u000d\\u0020\\u00a0\\u1680\\u2000-\\u200a\\u2028-\\u2029\\u202f\\u205f\\u3000\\ufeff]+"
+    )

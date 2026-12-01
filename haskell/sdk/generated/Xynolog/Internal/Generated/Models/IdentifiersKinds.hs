@@ -31,7 +31,7 @@ data IdentifiersKindsKindsItem = IdentifiersKindsKindsItem
   }
   deriving (Eq, Show)
 
-instance FromJSON IdentifiersKindsKindsItem where parseJSON = checked "IdentifiersKindsKindsItem" $ withObject "IdentifiersKindsKindsItem" (\fields -> IdentifiersKindsKindsItem <$> (fields .: "schema") <*> (fields .: "properties") <*> (fields .: "accepts") <*> (fields .: "refuses"))
+instance FromJSON IdentifiersKindsKindsItem where parseJSON = withObject "IdentifiersKindsKindsItem" (\fields -> IdentifiersKindsKindsItem <$> (fields .: "schema") <*> (fields .: "properties") <*> (fields .: "accepts") <*> (fields .: "refuses"))
 
 instance ToJSON IdentifiersKindsKindsItem where toJSON value = Object (KM.fromList (concat [[("schema", toJSON (identifiersKindsKindsItemSchema value))], [("properties", toJSON (identifiersKindsKindsItemProperties value))], [("accepts", toJSON (identifiersKindsKindsItemAccepts value))], [("refuses", toJSON (identifiersKindsKindsItemRefuses value))]]))
 
@@ -41,7 +41,7 @@ data IdentifiersKindsKindsItemAcceptsItem = IdentifiersKindsKindsItemAcceptsItem
   }
   deriving (Eq, Show)
 
-instance FromJSON IdentifiersKindsKindsItemAcceptsItem where parseJSON = checked "IdentifiersKindsKindsItemAcceptsItem" $ withObject "IdentifiersKindsKindsItemAcceptsItem" (\fields -> IdentifiersKindsKindsItemAcceptsItem <$> (fields .: "id") <*> (fields .: "why"))
+instance FromJSON IdentifiersKindsKindsItemAcceptsItem where parseJSON = withObject "IdentifiersKindsKindsItemAcceptsItem" (\fields -> IdentifiersKindsKindsItemAcceptsItem <$> (fields .: "id") <*> (fields .: "why"))
 
 instance ToJSON IdentifiersKindsKindsItemAcceptsItem where toJSON value = Object (KM.fromList (concat [[("id", toJSON (identifiersKindsKindsItemAcceptsItemId value))], [("why", toJSON (identifiersKindsKindsItemAcceptsItemWhy value))]]))
 
@@ -51,6 +51,6 @@ data IdentifiersKindsOthersItem = IdentifiersKindsOthersItem
   }
   deriving (Eq, Show)
 
-instance FromJSON IdentifiersKindsOthersItem where parseJSON = checked "IdentifiersKindsOthersItem" $ withObject "IdentifiersKindsOthersItem" (\fields -> IdentifiersKindsOthersItem <$> (fields .: "property") <*> (fields .: "docs"))
+instance FromJSON IdentifiersKindsOthersItem where parseJSON = withObject "IdentifiersKindsOthersItem" (\fields -> IdentifiersKindsOthersItem <$> (fields .: "property") <*> (fields .: "docs"))
 
 instance ToJSON IdentifiersKindsOthersItem where toJSON value = Object (KM.fromList (concat [[("property", toJSON (identifiersKindsOthersItemProperty value))], [("docs", toJSON (identifiersKindsOthersItemDocs value))]]))

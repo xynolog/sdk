@@ -302,17 +302,17 @@ pub fn none_of(union: &str, members: &[&[Signature]]) -> String {
 
 include!("generated/types.rs");
 
-impl ByteSource {
-    /// A source of `bytes`, held whole: each opening gives all of them at
-    /// once, and their length is stated.
-    pub fn from_bytes(bytes: impl Into<bytes::Bytes>) -> ByteSource {
-        let bytes = bytes.into();
-        ByteSource::Produced {
-            length: Some(bytes.len() as u64),
-            open: std::sync::Arc::new(move || Box::pin(tokio_stream::once(Ok(bytes.clone())))),
-        }
+/// A source of `bytes`, held whole: each opening gives all of them at once,
+/// and their length is stated.
+pub fn byte_source_of(bytes: impl Into<bytes::Bytes>) -> ByteSource {
+    let bytes = bytes.into();
+    ByteSource::Produced {
+        length: Some(bytes.len() as u64),
+        open: std::sync::Arc::new(move || Box::pin(tokio_stream::once(Ok(bytes.clone())))),
     }
+}
 
+impl ByteSource {
     /// Opens it afresh for one sending: a held file is opened and its size
     /// read then, which is the length it states; a produced source states
     /// its own. A file that cannot be opened, or whose size cannot be read,
@@ -510,17 +510,11 @@ impl std::error::Error for InvalidIdentifier {}
 /// regular-expression engine into every client for a few rules.
 struct Rule {
     prefix: &'static str,
-    admitted: Admitted,
+    /// The characters admitted after the prefix, as ranges: a single
+    /// character is a range of one.
+    admitted: &'static [(char, char)],
     least: usize,
     most: Option<usize>,
-}
-
-/// The characters a rule admits after its prefix.
-enum Admitted {
-    /// `\S`: any but whitespace.
-    NotWhitespace,
-    /// A set, as its ranges: a single character is a range of one.
-    Of(&'static [(char, char)]),
 }
 
 impl Rule {
@@ -532,9 +526,10 @@ impl Rule {
         let count = value.chars().count();
         count >= self.least
             && self.most.is_none_or(|most| count <= most)
-            && value.chars().all(|c| match self.admitted {
-                Admitted::NotWhitespace => !c.is_whitespace(),
-                Admitted::Of(ranges) => ranges.iter().any(|&(low, high)| (low..=high).contains(&c)),
+            && value.chars().all(|c| {
+                self.admitted
+                    .iter()
+                    .any(|&(low, high)| (low..=high).contains(&c))
             })
     }
 }

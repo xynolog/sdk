@@ -47,8 +47,14 @@ let client_secret_form (m : Model.t) =
   in
   P.Def
     {
+      is_async = false;
       name = "client_secret_form";
-      params = List.map (fun name -> (name, P.Name "str")) filled;
+      self = false;
+      keyword_only = [];
+      params =
+        List.map
+          (fun param -> { P.param; type_ = P.Name "str"; default = None })
+          filled;
       returns =
         P.sub "list"
           [
@@ -77,21 +83,21 @@ let client_secret_form (m : Model.t) =
             | Filled _ -> None)
           m.client_secret_form
         @ [
-          P.Return
-            (P.List
-               (P.items ~magic:true
-                  (List.map
-                     (function
-                       | Model.Fixed { name; _ } ->
-                           P.item
-                             (P.tuple
-                                [ P.item (P.Str name); P.item (P.Name name) ])
-                       | Filled name ->
-                           P.item
-                             (P.tuple
-                                [ P.item (P.Str name); P.item (P.Name name) ]))
-                     m.client_secret_form)));
-        ];
+            P.Return
+              (P.List
+                 (P.items ~magic:true
+                    (List.map
+                       (function
+                         | Model.Fixed { name; _ } ->
+                             P.item
+                               (P.tuple
+                                  [ P.item (P.Str name); P.item (P.Name name) ])
+                         | Filled name ->
+                             P.item
+                               (P.tuple
+                                  [ P.item (P.Str name); P.item (P.Name name) ]))
+                       m.client_secret_form)));
+          ];
     }
 
 let file (m : Model.t) =

@@ -1,0 +1,112 @@
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
+
+package xynolog.namespaces
+
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import xynolog.Timings
+import xynolog.bus.Operations
+import xynolog.bus.Typed
+import xynolog.channels.Channels
+import xynolog.errors.BusRequestError
+import xynolog.errors.BusRequestErrorCode
+import xynolog.identifiers.JobId
+import xynolog.jobs.Claims
+import xynolog.types.ClaimOptions
+import xynolog.types.JobCancelRequest
+import xynolog.types.JobCompleteCommand
+import xynolog.types.JobFailCommand
+import xynolog.types.JobPollOptions
+import xynolog.types.JobQueuedEvent
+import xynolog.types.JobReportProgressCommand
+import xynolog.types.JobStatusRequest
+import xynolog.types.JobStatusResponse
+import xynolog.types.JobStatusResponseStatus
+import java.util.concurrent.CompletableFuture
+import java.util.function.Consumer
+
+/** Jobs: their lifecycle, their status and their cancellation. */
+public class JobNamespaceImpl internal constructor(private val links: Links) : JobNamespace {
+    /** The jobs queued from now on, as this client hears of them. */
+    override fun queued(): Typed<JobQueuedEvent> = links.own.frames(Channels.JOB_QUEUED, null)
+
+    /** Each job's progress from now on. */
+    override fun progress(): Typed<JobReportProgressCommand> = links.own.frames(Channels.JOB_REPORT_PROGRESS, null)
+
+    /** Each job that completes from now on. */
+    override fun complete(): Typed<JobCompleteCommand> = links.own.frames(Channels.JOB_COMPLETE, null)
+
+    /** Each job that fails from now on. */
+    override fun fail(): Typed<JobFailCommand> = links.own.frames(Channels.JOB_FAIL, null)
+
+    /**
+     * A worker's claims of the jobs `options.accepts` takes: each job it comes
+     * to hold, one at a time, and each claim it was refused
+     * (protocol/contract/WORKER-CONTRACT.md). Nothing is claimed until they
+     * are first read. A claim waits `jobClaimTimeoutMs` for its answer; a held
+     * job silent for `heldJobStallMs` is stalled, looked for every
+     * `heldJobStallCheckMs`; each of a commit's requests waits
+     * `markCommitTimeoutMs`, each client/timing.json's when `options` states
+     * none. The transport's stream names the replies of `job:claim`,
+     * `job:queued` and `job:cancel-requested`, and, for a worker that commits,
+     * the replies of `mark:commit` and `browse:annotation-requested`.
+     */
+    override fun claim(options: ClaimOptions): Claims = Claims(links.transport, links.wire, options, links.scope, links.clock)
+
+    /** A job's status, asked for now. */
+    override suspend fun status(jobId: JobId): JobStatusResponse = links.request(Operations.JOB_STATUS_REQUESTED, JobStatusRequest(jobId = jobId)).response
+
+    /** `status`, for Java. */
+    @JvmExposeBoxed
+    override fun statusFuture(jobId: JobId): CompletableFuture<JobStatusResponse> = links.future { status(jobId) }
+
+    /**
+     * Ask a job's status every `everyMs` (`jobPollMs` when `options` states
+     * none) until it has ended: the status it ended with. One that has not
+     * ended `withinMs` (`jobPollTimeoutMs`) from the first ask, the asks and
+     * the waits between them included, fails as a timeout at that moment: the
+     * last wait is cut short there, and an ask still unanswered then is given
+     * up. `onStatus` is told each status as it is answered.
+     */
+    override suspend fun pollUntilComplete(
+        jobId: JobId,
+        options: JobPollOptions?,
+        onStatus: ((JobStatusResponse) -> Unit)?,
+    ): JobStatusResponse {
+        val everyMs = options?.everyMs ?: Timings.JOB_POLL_MS
+        val withinMs = options?.withinMs ?: Timings.JOB_POLL_TIMEOUT_MS
+        val began = links.clock.markNow()
+        fun left(): Long = withinMs - began.elapsedNow().inWholeMilliseconds
+        while (true) {
+            val answered = withTimeoutOrNull(left()) { status(jobId) } ?: throw BusRequestError(BusRequestErrorCode.Timeout, "Job polling timeout after ${withinMs}ms")
+            onStatus?.invoke(answered)
+            if (answered.status in ENDED) return answered
+            delay(minOf(everyMs, left()))
+        }
+    }
+
+    /** `pollUntilComplete`, for Java. */
+    @JvmExposeBoxed
+    override fun pollUntilCompleteFuture(
+        jobId: JobId,
+        options: JobPollOptions?,
+        onStatus: Consumer<JobStatusResponse>?,
+    ): CompletableFuture<JobStatusResponse> =
+        links.future { pollUntilComplete(jobId, options, onStatus?.let { told -> { told.accept(it) } }) }
+
+    /**
+     * Cancel a job. A pending job is cancelled outright; a running one is left
+     * to its worker, so true means accepted, not stopped. False is a job the
+     * queue does not know, or one already over.
+     */
+    override suspend fun cancel(jobId: JobId): Boolean = links.request(Operations.JOB_CANCEL_REQUESTED, JobCancelRequest(jobId = jobId)).response.cancelled
+
+    /** `cancel`, for Java. */
+    @JvmExposeBoxed
+    override fun cancelFuture(jobId: JobId): CompletableFuture<Boolean> = links.future { cancel(jobId) }
+
+    private companion object {
+        /** The statuses a job ends in. */
+        val ENDED = setOf(JobStatusResponseStatus.Complete, JobStatusResponseStatus.Failed, JobStatusResponseStatus.Cancelled)
+    }
+}

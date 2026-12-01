@@ -1,17 +1,87 @@
-include Namespace_methods.Mark
+module B = Bus_registry
+module R = Records
 
-let delegate follower ~resource ~params ~on_report ~on_failure ~on_close () =
+let annotation client (input : R.Create_annotation_request.t) =
+  Client_core.answer client B.Operations.mark_create_request
+    (R.Mark_create_request.to_json
+       { resource_id = input.target.source; request = input })
+    (Client_core.read Models.mark_create_ok (fun model ->
+         (R.Mark_create_ok.of_model model).response))
+
+let delete client resource annotation =
+  Client_core.answer client B.Operations.mark_delete
+    (R.Mark_delete_command.to_json
+       {
+         field_user_id = None;
+         annotation_id = Identifiers.Annotation_id.to_string annotation;
+         resource_id = Some (Identifiers.Resource_id.to_string resource);
+       })
+    Client_core.read_nothing
+
+let archive client resource =
+  Client_core.answer client B.Operations.mark_archive
+    (R.Mark_archive_command.to_json
+       {
+         field_user_id = None;
+         resource_id = Identifiers.Resource_id.to_string resource;
+         storage_uri = None;
+         keep_file = None;
+       })
+    Client_core.read_nothing
+
+let unarchive client resource =
+  Client_core.answer client B.Operations.mark_unarchive
+    (R.Mark_unarchive_command.to_json
+       {
+         field_user_id = None;
+         resource_id = Identifiers.Resource_id.to_string resource;
+         storage_uri = None;
+       })
+    Client_core.read_nothing
+
+let update_entity_types client resource ~current ~updated =
+  Client_core.answer client B.Operations.mark_update_entity_types
+    (R.Mark_update_entity_types_command.to_json
+       {
+         resource_id = Identifiers.Resource_id.to_string resource;
+         field_user_id = None;
+         current_entity_types = current;
+         updated_entity_types = updated;
+       })
+    Client_core.read_nothing
+
+let delegate client resource params ~on_report ~on_failure ~on_close () =
   let command =
-    `Assoc
-      [
-        ("jobType", `String (Enums.Job_type.to_string Mark));
-        ("resourceId", `String (Identifiers.Resource_id.to_string resource));
-        ("params", Yojson.Safe.from_string (Models.encode params));
-      ]
+    R.Job_create_command.MarkJobCreateCommand
+      {
+        field_user_id = None;
+        field_roles = None;
+        job_type = Mark;
+        resource_id = Identifiers.Resource_id.to_string resource;
+        params;
+      }
   in
-  Delegation.start follower
-    ~command:
-      (Models.decode Models.job_create_command (Yojson.Safe.to_string command)
-      |> Result.get_ok)
-    ~resource ~completion:Models.mark_job_complete_command ~on_report
+  Delegation.start
+    (Client_core.delegation client)
+    ~command:(Delegation.command command)
+    ~resource ~completion:Models.mark_job_complete_command
+    ~on_report:
+      (Delegation.reports R.Mark_job_complete_command.of_model on_report)
     ~on_failure ~on_close ()
+
+let request client source selector motivation =
+  Client_core.send client B.Channels.mark_requested
+    (R.Mark_requested_event.to_json
+       {
+         source = Identifiers.Resource_id.to_string source;
+         selector;
+         motivation;
+       })
+
+let submit client event =
+  Client_core.send client B.Channels.mark_submit
+    (R.Mark_submit_event.to_json event)
+
+let report_delete_error client event =
+  Client_core.send client B.Channels.mark_delete_error
+    (R.Resource_error_event.to_json event)

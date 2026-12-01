@@ -66,16 +66,75 @@ the coming release's, and gathers its changes as they land.
 - `Xynolog.Discovery.discoveryUrlPath`, where a launcher's discovery document
   is, generated from `client/surface.json`.
 - `PutBinaryRequest`, the type of Protocol's
-  `client/types/PutBinaryRequest.json`. Uploads take a
-  `ResourceUploadMetadata` and a `ByteSource`, so a body of unknown length,
-  or one larger than memory, is read from its source as it is sent.
+  `client/types/PutBinaryRequest.json`, which `Yield.resource` takes.
+  `Content.putBinary` takes a `ResourceUploadMetadata` and a `ByteSource`, so
+  a body of unknown length, or one larger than memory, is read from its source
+  as it is sent.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `ClientSecretFormGrantTypeClientCredentials` names, where it spelled
+  `client_credentials` by hand.
+- **Breaking:** Every method of every namespace is declared at its type,
+  generated from Protocol's `client/surface.json`, and the namespace's module
+  exports each type beside its method, named `<Namespace>Namespace<Method>`:
+  `Browse.resource :: BrowseNamespace -> BrowseNamespaceResource`. A test
+  module names each method at its type, so a method the surface states and the
+  SDK lacks fails to compile. A method that took or gave other than what the
+  surface states takes and gives what it states:
+  - `Frame.addEntityType`, `Frame.addEntityTypes`, `Frame.addTagSchema`,
+    `Mark.delete`, `Mark.archive`, `Mark.unarchive`, `Mark.updateEntityTypes`
+    and `Bind.body` give `()`, where they gave the reply's payload.
+  - `Mark.annotation` gives the `MarkCreateOkResponse`, where it gave the new
+    annotation's id.
+  - `Match.resources` takes `Maybe ResourceSearchFilters`, where it took
+    `Maybe BrowseResourcesRequest`.
+  - `Yield.delegate`'s stall deadline, and `Xynolog.State.Yield.generate`'s,
+    is `Maybe Integer` milliseconds, where it was `Maybe Scientific`.
+  - `Auth.me` takes no token: it asks who the client's own token is. A
+    session still validates the token it is given in one attempt, renewing
+    and quarantining nothing.
+  - `Browse.resourceViewed` is an `STM ()` signal, as every signal is, where
+    it was an `IO ()`: each view is reported on the wire once its transaction
+    commits, in the order viewed.
+- `Xynolog.Registry`'s registry follows what another context writes to its
+  storage, as protocol#140 states it (`session/registry-cases.json`,
+  `writtenElsewhere`): it holds the knowledge bases storage holds; when the
+  active one is removed elsewhere it activates the first left, or none; when
+  the active one's sign-in is deleted elsewhere its session ends and it stays
+  active with none; and when a sign-in is stored elsewhere for the active one
+  while it holds no session, it opens one. Another context's `activeKey`, and
+  the sign-ins of knowledge bases not active, change nothing it holds. A
+  deletion elsewhere of what is open or last viewed leaves what it holds as it
+  is, where it emptied it. It followed only what is open and last viewed.
+- **Breaking:** `Registry.kbs` no longer says its entries again when another
+  context writes a sign-in: it says them when what it holds changes.
+- A decoded value is held to the Required table, as every SDK holds it,
+  where the SDK held it to a JSON-Schema validator of its own besides: a
+  generated model's `FromJSON` reads its value as the table reads it, so a
+  failure whose code no client knows is read without its code, and a type
+  stated in place is held by its parent's schema. A union tells its members
+  apart by the table's shapes, a gateway URL is held to `HttpEndpoint`'s, and
+  a reply's correlation id to `BusFrame`'s. `format` and `uniqueItems`, which
+  the table states nothing of, are no longer refused. A refusal says the
+  table's fault (`its \`x\` is malformed`).
+- The corpus walk reads each payload as the bus reads what it receives:
+  through the table (`Xynolog.Internal.Required`), a stamp the channel does
+  not declare left out, where it held each to the JSON Schema validator. The
+  failure whose code no client knows (`failure-codes.json`,
+  `not-invented-yet`) is read without its code, as every SDK's typed reader
+  reads it and OCaml's walk holds, where the walk counted it as a
+  schema-invalid refusal. Each payload the corpus turns away is listed, and
+  must be found.
 - **Breaking:** the mark and yield state units' `failure` is
   `StateValue (Maybe DelegationFailure)`, where it was
   `Maybe SomeException`. `Xynolog.Delegation.DelegationFailure` is a job's
   `JobError`, a `BusRequestError` or a `TransportError`.
+- **Breaking:** the gather state unit's `error` and `resourceError` are
+  `StateValue (Maybe RequestFailure)`, where they were
+  `Maybe SomeException`. `Xynolog.Errors.RequestFailure` is a
+  `BusRequestError` or a `TransportError`.
 - **Breaking:** The types Protocol states in `client/types` are written by
   the one models writer, as every other SDK's, and `Xynolog.Types` exports
   each:
@@ -279,8 +338,9 @@ the coming release's, and gathers its changes as they land.
   protocol's. A filter list that is empty, a stall check that is not positive,
   or a claim, stall or commit timeout that is negative, is
   `InvalidClaimOptions`, in place of `InvalidWorkerTiming`.
-- `Job.pollUntilComplete` takes `JobPollOptions`, the type Protocol states, in
-  place of `PollOptions`, and the callback that is told each status.
+- `Job.pollUntilComplete` takes `Maybe JobPollOptions`, the type Protocol
+  states, in place of `PollOptions`, and `Maybe` the callback that is told
+  each status: either may be left out.
 - `Content.putBinary`, `Yield.resource` and `Yield.createFromToken` answer
   `CreateResourceResponse`, the type Protocol states, in place of the new
   resource's id; `Yield.createFromToken` takes `CreateFromTokenOptions`.
@@ -432,9 +492,10 @@ the coming release's, and gathers its changes as they land.
     `browsePanelOpenEventAnchorRect`, so a record built of it states one.
   - **Breaking:** `ReplayableBody` and `bytesBody` are gone.
     `Xynolog.Types.ByteSource`, generated from Protocol's
-    `client/types/ByteSource.json`, is what `Content.putBinary` and
-    `Yield.resource` take: `byteSourceLength`, when it is known, and
-    `byteSourceOpen`, which opens the bytes afresh. `Content.bytesSource`
+    `client/types/ByteSource.json`, is what `Content.putBinary` takes, and
+    `Yield.resource` takes it as the `putBinaryRequestFile` of a
+    `PutBinaryRequest`: `byteSourceLength`, when it is known, and
+    `byteSourceOpen`, which opens the bytes afresh. `Content.byteSourceOf`
     makes one of whole bytes. A source that states no length is sent chunked,
     with no `Content-Length`; its progress states no total and reaches every
     byte by the time the upload resolves. Every sending opens the source
@@ -458,14 +519,34 @@ the coming release's, and gathers its changes as they land.
     `byteSourceLength` and `byteSourceOpen`, so a source built with the
     `ByteSource` constructor is built with `Produced`. Those two name its
     fields only where a source is built or matched: neither is a function,
-    which would fail on a held one. `Content.bytesSource` still makes a
-    produced one. The SDK opens a held file for each sending and
-    closes it however the sending ends. Its length is its size when the
-    sending opens it, so a file that then grows or shrinks fails as a length
+    which would fail on a held one. `Content.byteSourceOf` still makes a
+    produced one. The SDK opens a held file for each sending and closes it
+    however the sending ends. Its length is the size it has when the
+    upload begins, so a file that then grows or shrinks fails as a length
     mismatch. A file that cannot be opened or read fails the upload as a
     `TransportError` of code `error`, its cause kept, and is not sent again.
   - An upload's `content.put` span learns the source's size inside the span,
     so an upload whose held file cannot be measured fails in its span.
+- Protocol is pinned at protocol#137:
+  - The bytes constructor is `Content.byteSourceOf`, the name Protocol's
+    surface gives it in every SDK. It makes a produced source that states
+    the bytes' length. No release had another name for it.
+  - A held file's length is the size it has when its upload begins, which
+    `UploadStarted` and every `UploadProgress` state. A sending that finds
+    the file another size, a resend after an unanswered send among them,
+    fails the upload as a `TransportError` of code `error`, reported on
+    `Transport.errors`, whose message begins `Upload source failed:` and
+    names both sizes, and the file is not sent again. No release sent a
+    held file otherwise.
+  - **Breaking:** `Registry.signOut` and `Registry.removeKb` refuse an id the
+    registry holds no entry of and no sign-in is stored for with
+    `Xynolog.Errors.UnknownKbError`, which names it, and change nothing the
+    registry holds or keeps, as `setActiveKb` does. A sign-in stored for an id
+    with no entry, as another context's removal can leave one, is forgotten
+    and revoked as any is. Both used to accept any id.
+  - The conformance driver runs `upload-held`, which writes its bytes to a
+    file of its own directory and uploads it as `Held`, and `resize-held`,
+    which puts other bytes in its place.
 - A test cancels an upload while its connection is stalled, the gateway
   having read the request's head and 64 KiB of a 32 MiB body and nothing
   more, and holds that the upload releases its source's opening within 5 s
@@ -502,6 +583,13 @@ the coming release's, and gathers its changes as they land.
   `discoveryAbsentReasonText`, in place of `DiscoveryAbsentCode`,
   `DiscoveryAbsentNotFound`, …, `discoveryAbsentCode` and
   `parseDiscoveryAbsentCode`.
+
+### Fixed
+
+- A job a worker holds when `Xynolog.Worker.stop` stops it is failed in the
+  job's own trace, the one its claim's reply arrived in (WORKER-CONTRACT
+  T1), where it was failed in none. A job a claim is answered with as the
+  worker stops is failed in its own trace too.
 
 ## 0.8.1
 

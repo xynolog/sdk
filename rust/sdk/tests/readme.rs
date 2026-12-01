@@ -13,6 +13,7 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::{Held, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, Mark};
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
+use xynolog::prelude::*;
 use xynolog::session::{
     SessionFactory, SessionFactoryOptions, XynologBrowser, XynologBrowserConfig, XynologSession,
     save_knowledge_bases,
@@ -29,13 +30,13 @@ use xynolog::timing::TransportTiming;
 use xynolog::transport::{BoxFuture, Frame};
 use xynolog::types::StoredSession;
 use xynolog::types::{
-    Agent, ClaimOptions, GatherResourceOptions, GenerationJobParams, HighlightingJobParams,
-    HttpEndpoint, HttpEndpointProtocol, InvalidIdentifier, JobCompleteCommand, KbEndpoint,
-    KnowledgeBase, LinkingJobParams, MarkJobCompleteCommand, MarkJobDone, Motivation,
-    PendingAnnotation, QuotedText, ResourceId, TextSpan, YieldJobResult,
+    Agent, ClaimOptions, GenerationJobParams, HighlightingJobParams, HttpEndpoint,
+    HttpEndpointProtocol, InvalidIdentifier, JobCompleteCommand, KbEndpoint, KnowledgeBase,
+    LinkingJobParams, MarkJobCompleteCommand, MarkJobDone, Motivation, PendingAnnotation,
+    QuotedText, ResourceId, TextSpan, YieldJobResult,
 };
 use xynolog::types::{BusFrame, Envelope};
-use xynolog::types::{ByteSource, PutBinaryRequest};
+use xynolog::types::{ByteSource, PutBinaryRequest, byte_source_of};
 
 // ── The examples ────────────────────────────────────────────────────────
 
@@ -71,15 +72,15 @@ async fn a_first_program(
     // Annotate: a model reads it and marks each mention of a concept.
     client
         .mark
-        .delegate(&paper_id, LinkingJobParams::new(vec!["Concept".to_owned()]))
+        .delegate(
+            &paper_id,
+            LinkingJobParams::new(vec!["Concept".to_owned()]).into(),
+        )
         .await?;
 
     // Gather: the paper, its annotations, and what the knowledge base holds
     // around it.
-    let context = client
-        .gather
-        .resource(&paper_id, GatherResourceOptions::default())
-        .await?;
+    let context = client.gather.resource(&paper_id, None).await?;
 
     // Generate: a new resource, grounded in that context and linked to its
     // source.
@@ -122,7 +123,7 @@ async fn a_script(
     // A job another party does, awaited for its completion.
     let done = client
         .mark
-        .delegate(&resource_id, HighlightingJobParams::new())
+        .delegate(&resource_id, HighlightingJobParams::new().into())
         .await?;
     // </readme:script>
     Ok(done)
@@ -356,7 +357,7 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
     });
     let (client, program) = (test.client.clone(), test.client.clone());
     let paper = Bytes::from_static(b"%PDF-1.7 the paper");
-    let sent = ByteSource::from_bytes(paper.clone());
+    let sent = byte_source_of(paper.clone());
     let running = tokio::spawn(async move { a_first_program(&program, sent).await });
     settle().await;
 

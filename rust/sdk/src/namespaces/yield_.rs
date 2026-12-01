@@ -6,18 +6,19 @@ use crate::channels::{Empty, YieldClone, YieldCloneResourceRequested, YieldClone
 use crate::client::Links;
 use crate::errors::XynologError;
 use crate::media_types::{clone_format, derive_storage_uri};
+use crate::prelude::YieldNamespace;
 use crate::resources::primary_media_type;
 use crate::timing::{
     GENERATION_STALL_ASSUMED_TOKENS_COUNT, GENERATION_STALL_FLOOR, GENERATION_STALL_PER_TOKEN,
 };
 use crate::transport::{ContentTransport, Upload};
 use crate::types::ResourceId;
-use crate::types::{ByteSource, Envelope, PutBinaryRequest};
 use crate::types::{
     CloneResourceWithTokenResponse, CreateFromTokenOptions, CreateResourceResponse,
     GatheredContextFocus, GenerationJobParams, ResourceDescriptor, YieldCloneResourceRequest,
     YieldCloneTokenRequest, YieldJobCompleteCommand, YieldJobCreateCommand,
 };
+use crate::types::{Envelope, PutBinaryRequest, byte_source_of};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -25,24 +26,26 @@ use std::time::Duration;
 /// up on it: a floor, and a wait that grows with the length asked for. A
 /// generation says nothing while its model writes, so the silence it is
 /// allowed depends on how much it was asked to write.
-pub fn stall_deadline(max_tokens: Option<f64>) -> Duration {
+pub(crate) fn stall_deadline(max_tokens: Option<f64>) -> Duration {
     let tokens = max_tokens.unwrap_or(GENERATION_STALL_ASSUMED_TOKENS_COUNT as f64);
     GENERATION_STALL_FLOOR.max(GENERATION_STALL_PER_TOKEN.mul_f64(tokens.max(0.0)))
 }
 
-pub struct YieldNamespace {
+pub struct Yield {
     links: Links,
     content: Arc<dyn ContentTransport>,
 }
 
-impl YieldNamespace {
-    pub(crate) fn new(links: Links, content: Arc<dyn ContentTransport>) -> YieldNamespace {
-        YieldNamespace { links, content }
+impl Yield {
+    pub(crate) fn new(links: Links, content: Arc<dyn ContentTransport>) -> Yield {
+        Yield { links, content }
     }
+}
 
+impl YieldNamespace for Yield {
     /// Upload bytes as a new resource: the upload's progress, and the id of
     /// the resource created.
-    pub fn resource(&self, data: PutBinaryRequest) -> Upload {
+    fn resource(&self, data: PutBinaryRequest) -> Upload {
         self.content.put_binary(data)
     }
 
@@ -50,15 +53,16 @@ impl YieldNamespace {
     /// job: its progress and its completion, whose result is a `yield` job's:
     /// the resource it made, or a decline. The context's focus says what
     /// the job is about, so the job names no resource. A follower that hears
-    /// nothing for `stall_deadline`, or for
-    /// `stall_deadline(params.max_tokens)` when none is stated, asks for that
-    /// job to be cancelled and ends as stalled.
-    pub fn delegate(
+    /// nothing for `stall_deadline_ms` milliseconds, or, when none is stated,
+    /// for a floor or a wait that grows with `params.max_tokens`, whichever
+    /// is longer, asks for that job to be cancelled and ends as stalled.
+    fn delegate(
         &self,
         params: GenerationJobParams,
-        stall_deadline: Option<Duration>,
+        stall_deadline_ms: Option<u64>,
     ) -> Delegation<YieldJobCompleteCommand> {
-        let within = stall_deadline.unwrap_or_else(|| self::stall_deadline(params.max_tokens));
+        let within = stall_deadline_ms
+            .map_or_else(|| stall_deadline(params.max_tokens), Duration::from_millis);
         let resource_id = match &params.context.focus {
             GatheredContextFocus::Resource(focus) => focus.resource.id.clone(),
             GatheredContextFocus::Annotation(focus) => focus.source_resource.id.clone(),
@@ -74,7 +78,7 @@ impl YieldNamespace {
     }
 
     /// A token another resource can be created from: a clone of this one.
-    pub async fn clone_token(
+    async fn clone_token(
         &self,
         resource_id: &ResourceId,
     ) -> Result<CloneResourceWithTokenResponse, XynologError> {
@@ -88,7 +92,7 @@ impl YieldNamespace {
     }
 
     /// The resource a clone token was made from.
-    pub async fn from_token(&self, token: &str) -> Result<ResourceDescriptor, XynologError> {
+    async fn from_token(&self, token: &str) -> Result<ResourceDescriptor, XynologError> {
         let answer = self
             .links
             .request::<YieldCloneResourceRequested>(&YieldCloneResourceRequest {
@@ -102,7 +106,7 @@ impl YieldNamespace {
     /// from. The source is read first; the clone's content then goes by the
     /// upload path, in the format its source's allows
     /// (`media_types::clone_format`) and under a name made from its own.
-    pub async fn create_from_token(
+    async fn create_from_token(
         &self,
         options: CreateFromTokenOptions,
     ) -> Result<CreateResourceResponse, XynologError> {
@@ -116,7 +120,7 @@ impl YieldNamespace {
                 archive_original: options.archive_original,
                 ..PutBinaryRequest::new(
                     options.name,
-                    ByteSource::from_bytes(options.content),
+                    byte_source_of(options.content),
                     format.media_type,
                     storage_uri,
                 )
@@ -126,8 +130,25 @@ impl YieldNamespace {
     }
 
     /// Signal: a clone of the open resource is wanted.
-    pub fn clone(&self) {
+    fn clone(&self) {
         self.links
             .signal::<YieldClone>(&Empty {}, Envelope::default());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stall_deadline;
+    use crate::timing::GENERATION_STALL_FLOOR;
+    use std::time::Duration;
+
+    #[test]
+    fn how_long_a_generation_may_be_silent_grows_with_what_was_asked_of_it() {
+        // Unstated, and short: the floor decides.
+        assert_eq!(stall_deadline(None), GENERATION_STALL_FLOOR);
+        assert_eq!(stall_deadline(Some(100.0)), GENERATION_STALL_FLOOR);
+        // Long: the length does.
+        assert_eq!(stall_deadline(Some(4000.0)), Duration::from_secs(300));
+        assert_eq!(stall_deadline(Some(16_000.0)), Duration::from_secs(1200));
     }
 }

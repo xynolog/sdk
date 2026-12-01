@@ -19,10 +19,10 @@ module Xynolog.State.Gather
 where
 
 import Control.Concurrent.STM
-import Control.Exception (Handler (..), SomeException, catches, finally, toException)
+import Control.Exception (Handler (..), catches, finally)
 import Control.Monad (unless, when)
 import Xynolog.Client qualified as Client
-import Xynolog.Errors (BusRequestError, TransportError)
+import Xynolog.Errors (RequestFailure (..))
 import Xynolog.Gather qualified as Gather
 import Xynolog.Internal.StateTasks qualified as Tasks
 import Xynolog.Internal.StateValue qualified as State
@@ -30,7 +30,7 @@ import Xynolog.Running qualified as Running
 import Xynolog.Types hiding (annotationId)
 import Prelude hiding (error)
 
-data Slot = Slot (State.StateValue (Maybe GatheredContext)) (State.StateValue Bool) (State.StateValue (Maybe SomeException))
+data Slot = Slot (State.StateValue (Maybe GatheredContext)) (State.StateValue Bool) (State.StateValue (Maybe RequestFailure))
 
 data GatherStateUnit = GatherStateUnit Tasks.Tasks Client.Client ResourceId Slot (State.StateValue (Maybe AnnotationId)) Slot
 
@@ -50,7 +50,7 @@ loading, resourceLoading :: GatherStateUnit -> State.StateValue Bool
 loading (GatherStateUnit _ _ _ (Slot _ value _) _ _) = value
 resourceLoading (GatherStateUnit _ _ _ _ _ (Slot _ value _)) = value
 
-error, resourceError :: GatherStateUnit -> State.StateValue (Maybe SomeException)
+error, resourceError :: GatherStateUnit -> State.StateValue (Maybe RequestFailure)
 error (GatherStateUnit _ _ _ (Slot _ _ value) _ _) = value
 resourceError (GatherStateUnit _ _ _ _ _ (Slot _ _ value)) = value
 
@@ -63,9 +63,8 @@ begin (Slot value busy failed) = State.update value Nothing >> State.update fail
 land :: Slot -> IO GatheredContext -> IO ()
 land (Slot value busy failed) action = do
   let success = action >>= atomically . State.update value . Just
-      refused :: SomeException -> IO ()
       refused problem = atomically (State.update failed (Just problem))
-  success `catches` [Handler (refused . toException :: BusRequestError -> IO ()), Handler (refused . toException :: TransportError -> IO ())]
+  success `catches` [Handler (refused . RequestFailureBusRequest), Handler (refused . RequestFailureTransport)]
   atomically (State.update busy False)
 
 gatherAnnotation :: GatherStateUnit -> AnnotationId -> Maybe GatherAnnotationOptions -> IO ()

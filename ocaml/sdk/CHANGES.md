@@ -12,6 +12,12 @@ the coming release's, and gathers its changes as they land.
   `client/refresh.json` marks them `persisted`: each with what its entries
   are keyed by and the type of its value, generated with
   `session/stored.json`.
+- `Models.of_name`: the descriptor of the schema Protocol names, found by
+  that name as a `Models.packed`, or none for a name no schema has. A
+  recorded channel's payload, whose schema the registry names
+  (`Bus_registry.Recorded`), is read by it, as Python's
+  `RecordedChannel.event_payload` and TypeScript's `PERSISTED_EVENT_PAYLOADS`
+  read one.
 - `Models.read`: a parsed value held to its schema's shape and read as the
   table reads it, a member whose code the table does not recognize left out.
 - `Storage_persister.person_key`, `cache_key` and `last_event_id_key`: the
@@ -97,7 +103,8 @@ the coming release's, and gathers its changes as they land.
 
 - `Registry.remove`: forgets a knowledge base, its entry, its stored sign-in,
   what was open in it and the resource last viewed there, and closes its
-  session when it is active, as the other SDKs' registries do.
+  session when it is active, as the other SDKs' registries do. It is
+  `(unit, Registry.forget_error) result`, refusing as `sign_out` does.
 - `Registry.http_session_factory` keeps for the person the gateway names, as
   Protocol's `session/persisted-cases.json` states and the other SDKs do: the
   stored sign-in records their `personKey` once the gateway names them, the
@@ -110,21 +117,137 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** each namespace of `Client` is the module type Protocol's
+  `client/surface.json` states, generated in `Namespace_types`: every method
+  takes the client and then the table's parameters, typed (an id as its
+  `Identifiers` type, a record as its `Records` type, an option as an optional
+  argument), and gives the table's `returns` in
+  `(_, Request_failure.t) result`, as the other SDKs' namespaces are. Each
+  took a payload decoded to its channel and gave the raw reply, where a
+  method was one channel or operation. Among them:
+  - `Job.cancel` gives whether the job was cancelled,
+    `(bool, Request_failure.t) result`, and takes its `Identifiers.Job_id.t`.
+  - `Job.claim` takes `Records.Claim_options.t`; its `markCommitTimeoutMs`
+    is how long each held job's commit waits, as in Go and Python. `Claims.make`
+    and `Worker.claim` take it as `?commit_timeout_ms`.
+  - `Job.queued`, `progress`, `complete` and `fail` hand each event to their
+    listener as its record; `Job.status` and `poll_until_complete` give the
+    `Records.Job_status_response.t`, and `poll_until_complete` takes its
+    timing as `?options:Records.Job_poll_options.t`.
+  - `Mark.delegate` and `Yield.delegate` take the client, not its
+    `Delegation.t`, and the job's parameters as their records; a report's
+    completion is its record. `Mark.delegate` takes the resource first;
+    `Yield.delegate` finds it in its context's focus and takes its stall
+    deadline as `?stall_deadline_ms`. `Yield_state.generate` sends the
+    parameters as their record writes them, so a whole `maxTokens` or
+    `temperature` is written as a float (`900.0`), the same JSON number.
+  - `Browse.resource_content` gives the content decoded as text, where it gave
+    its media type and bytes; a media type or charset it cannot decode is a
+    failure of the transport. `Resources.resource_text`, which decoded it, is
+    removed.
+  - `Browse.resource_graph`, `resource_anchored_text`, `Auth` and `System` give
+    the gateway's reply as its record, where each gave its text.
+  - `Yield.resource` gives an `Upload.t` of the `Create_resource_response.t`;
+    `Upload.t` is `'a Upload.t`. `Yield.create_from_token` takes
+    `Records.Create_from_token_options.t` and gives the resource it created.
+  - `Beckon.hover` takes `Identifiers.Annotation_id.t option`, and Beckon's
+    methods take no `?scope`.
+- **Breaking:** a live query is typed by what it holds: `'v Client.query`,
+  each namespace's query giving its value as the record or list its row
+  returns, and a resource's annotations as their list. `Client.query` takes
+  the reader of its value; one that does not read is a failure of the
+  transport. `Client_core.read`, `read_json`, `read_text`, `read_list`,
+  `read_member`, `answer`, `send`, `held` and `gateway` are how a namespace
+  asks and reads.
+- A service account's client secret form posts the grant the generated
+  `Records.Client_secret_form.Grant_type.Grant_type` names, where it spelled
+  `client_credentials` by hand.
+- The sign-in store reads and writes each entry as the record Protocol's
+  `sign-in-store/SignIn.json` states, generated: an entry is written with its
+  members in the schema's order, and a renewal keeps the members the schema
+  names and no other, as the Python SDK writes an entry. An entry is read as
+  it was.
+- `Mark_state`, `Gather_state`, the bus subscription and a delegation's
+  completion build what they send as the generated records of its schema.
+  So an annotation submitted with no body is requested with none: it was
+  requested with a `null` body its channel refused, and the submission
+  failed.
+- **Breaking:** each schema that holds a text, a number, a list or a map is
+  a type of its own in `Records`, as the Go, Rust, Kotlin, Swift, Haskell and
+  C# SDKs declare it: a module whose `t` is one constructor of the value it
+  holds, read and written by its `of_json` and `to_json`. They are
+  `Access_token`, `Binary`, `Content_format`, `Cursors_path`,
+  `Engines_with_limits`, `Ephemeral_event_id`, `Http_status`, `Image`,
+  `Kb_did`, `Last_event_ids`, `Persisted_event_id`, `Reply_event_id` and
+  `Run_instance`. A record's member of one is that type, where it was its
+  text or raw JSON: `Stored_session.access` is an `Access_token.t` and
+  `Resource_upload.file` a `Binary.t`, where each was a `string`;
+  `Last_event_ids.t` and `Engines_with_limits.t` are each a constructor of
+  the list they were.
+- **Breaking:** a registry follows what another context writes to its
+  storage, through the storage's `subscribe`, save which knowledge base is
+  active, as protocol#140 states it (`session/registry-cases.json`,
+  `writtenElsewhere`). `Registry.active_id` is the one the registry holds:
+  what was kept under `active_key` when it was made, then each it makes
+  active, where it read `active_key` at each call and so followed another
+  context's write of it. When the active one is removed elsewhere, the
+  registry makes the first left active, or none, and activates it; when the
+  active one's sign-in is deleted elsewhere, its session ends and it stays
+  active with none; and when a sign-in is stored elsewhere for the active one
+  while it holds no session and makes none, it activates it. The sign-ins of
+  the others change nothing it holds. `Registry.open_resources` and
+  `Registry.last_viewed` give what the registry holds, read as it is made
+  and as another context writes it, where they read storage at each call and
+  raised `Invalid_argument` for text that is no object by knowledge base:
+  such text, and a deletion, leave what it holds as it is. `Registry.close`
+  stops following.
+- Protocol is pinned at protocol#137:
+  - The bytes constructor is `Byte_source.byte_source_of`, Protocol's
+    `byteSource.byteSourceOf` (`client/surface.json`'s `modules`) as OCaml
+    spells a function. No release had another name for it.
+  - An upload of a held file has one length, the size it has when the
+    upload begins: `Started`, every `Progress` and every sending's
+    Content-Length state it. A sending that opens the file at another size
+    fails the upload as `Error`, saying both sizes, reported on the error
+    stream and not sent again. No release sent a held file otherwise.
+  - The conformance driver runs `upload-held`, an upload of a file it writes
+    and holds, and `resize-held`, which rewrites that file.
+  - **Breaking:** `Registry.sign_out` and `Registry.remove` are
+    `(unit, Registry.forget_error) result`, where `sign_out` was `unit`; no
+    release had `remove` otherwise. An id the registry holds no entry of,
+    with no sign-in stored for it, is refused as `Unknown_kb { kb_id }`,
+    naming it, as an activation of it is, and nothing the registry holds or
+    keeps changes, where it overtook an activation in flight. A sign-in
+    stored for an id with no entry is forgotten as any stored sign-in is; the
+    registry revokes none (`session/registry-cases.json`'s `forgets`).
+- The README says what the cohttp-eio adapter does with an upload: cohttp-eio
+  6.3.0 copies the body into its write buffer without waiting for the socket,
+  so the source is read through and held in memory while a slow gateway reads
+  it. It said the body was sent as it was read, never held whole.
+- `Registry.record_sign_in` lands a sign-in on the first entry at the address
+  whose did the knowledge base reported, as the other SDKs do, where it chose
+  the entry `kb_id` named among them. What the person named is reported back,
+  never acted on. With no `expected_did`, `expected` is the did and label of
+  the entry `kb_id` names, or, with no `kb_id`, of the one entry at the
+  address, where it was absent.
+- `Registry.record_sign_in` keeps the address of the entry it lands on, and
+  writes the entry's last read (`at` and `gitBranch`), as the other SDKs do,
+  where it put the sign-in's address in its place and wrote none.
+- `Registry.sign_out` leaves the knowledge base it signs out of the active
+  one, with no session, as the other SDKs do, where it made none active.
 - Protocol is pinned at protocol#136:
   - **Breaking:** `Records.Byte_source.t` is two kinds of an upload's bytes.
     `Held of Eio.Fs.dir_ty Eio.Path.t` is a file the host holds: each sending
     opens it with `Eio.Path.open_in` on a switch of the sending's own, which
-    closes it however the sending ends, and states its size as it opens it as
-    the bytes' length. `Produced of { open_; length }` is the record
-    `Byte_source.t` was, and `Byte_source.of_string` is one. Either reaches
-    `call` as the same stream of bytes. A held file that cannot be opened or
-    read, or reads more or fewer bytes than its size when it was opened,
+    closes it however the sending ends. `Produced of { open_; length }` is
+    the record `Byte_source.t` was, and `Byte_source.byte_source_of` makes
+    one. Either reaches `call` as the same stream of bytes. A held file that
+    cannot be opened or read, or reads more or fewer bytes than its length,
     fails the upload as a source does: `Error`, its cause kept, not sent
     again.
   - An upload of a held file states its size as it starts, in `Started`
-    and the span's `content.size_bytes`, and each sending its size as that
-    sending opens it. One whose size cannot be read fails as a file that
-    cannot be opened, before it starts.
+    and the span's `content.size_bytes`. One whose size cannot be read fails
+    as a file that cannot be opened, before it starts.
 - A test cancels an upload while its connection is stalled, the gateway
   having read the request's head and 64 KiB of a 32 MiB body and nothing
   more, and holds that the upload releases its source's opening within 5 s
@@ -196,7 +319,7 @@ the coming release's, and gathers its changes as they land.
     stream, and `length`, their length when it is stated.
     `Records.Put_binary_request.t`'s `file` is one, so `Yield.resource` and
     `Http_wire.put` take no string, and `Put_binary_request` has no
-    `of_json` or `to_json`. `Byte_source.of_string` is a source of whole
+    `of_json` or `to_json`. `Byte_source.byte_source_of` is a source of whole
     bytes. Each sending of an upload, its resend and the one after a renewed
     credential among them, opens its source afresh and releases that opening
     (closing it, where it can be closed) when the sending ends, answered,

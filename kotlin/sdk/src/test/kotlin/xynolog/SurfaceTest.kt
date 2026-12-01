@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -21,7 +22,6 @@ import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
-import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import xynolog.bus.Typed
 import xynolog.bus.decoded
@@ -38,7 +38,6 @@ import xynolog.types.BindBodyOperation
 import xynolog.types.BindInitiateCommand
 import xynolog.types.BrowseDirectoryRequestSort
 import xynolog.types.BrowseResourcesRequest
-import xynolog.types.ByteSource
 import xynolog.types.ClaimOptions
 import xynolog.types.CreateAnnotationRequest
 import xynolog.types.CreateFromTokenOptions
@@ -56,7 +55,7 @@ import xynolog.types.PutBinaryRequest
 import xynolog.types.ResourceErrorEvent
 import xynolog.types.ResourceSearchFilters
 import xynolog.types.TagSchema
-import xynolog.types.of
+import xynolog.types.byteSourceOf
 import xynolog.types.wireJson
 
 /** `value` with every `{"$fixture": name}` in it the table's fixture of that name. */
@@ -78,8 +77,8 @@ private class Args(private val stated: JsonObject, private val fixtures: JsonObj
 
     fun <T> read(name: String, serializer: KSerializer<T>): T = wireJson.decodeFromJsonElement(serializer, getValue(name))
 
-    /** An object argument the case may leave out: one left out is the object that states nothing. */
-    fun <T> stated(name: String, serializer: KSerializer<T>): T = wireJson.decodeFromJsonElement(serializer, get(name) ?: JsonObject(emptyMap()))
+    /** An argument the case may leave out: null where it is left out. */
+    fun <T> stated(name: String, serializer: KSerializer<T>): T? = get(name)?.let { wireJson.decodeFromJsonElement(serializer, it) }
 
     fun resource(name: String = "resourceId"): ResourceId = ResourceId(text(name))
 
@@ -113,11 +112,9 @@ private val calls: Map<String, Call> = mapOf(
     "browse.resourceRepresentationStream" to { c, a -> c.browse.resourceRepresentationStream(a.resource()) },
     "browse.resourceEvents" to { c, a -> c.browse.resourceEvents(a.resource()) },
     "browse.annotationHistory" to { c, a -> c.browse.annotationHistory(a.resource(), a.annotation()) },
-    "browse.files" to { c, a ->
-        if (a["dirPath"] == null) c.browse.files() else c.browse.files(a.text("dirPath"), a.read("sort", BrowseDirectoryRequestSort.serializer()))
-    },
+    "browse.files" to { c, a -> c.browse.files(a.stated("dirPath", String.serializer()), a.stated("sort", BrowseDirectoryRequestSort.serializer())) },
     "browse.kb" to { c, _ -> c.browse.kb() },
-    "browse.click" to { c, a -> c.browse.click(a.annotation(), a["anchorRect"]?.let { a.read("anchorRect", AnchorRect.serializer()) }) },
+    "browse.click" to { c, a -> c.browse.click(a.annotation(), a.stated("anchorRect", AnchorRect.serializer())) },
     "browse.openResource" to { c, a -> c.browse.openResource(a.resource()) },
     "browse.resourceViewed" to { c, a -> c.browse.resourceViewed(a.resource()) },
     "mark.annotation" to { c, a -> c.mark.annotation(a.read("input", CreateAnnotationRequest.serializer())) },
@@ -150,7 +147,7 @@ private val calls: Map<String, Call> = mapOf(
     "yield.resource" to { c, a ->
         val data = a.getValue("data").jsonObject
         fun text(name: String) = data.getValue(name).jsonPrimitive.content
-        c.yield.resource(PutBinaryRequest(name = text("name"), file = ByteSource.of(text("file").toByteArray()), format = text("format"), storageUri = text("storageUri")))
+        c.yield.resource(PutBinaryRequest(name = text("name"), file = byteSourceOf(text("file").toByteArray()), format = text("format"), storageUri = text("storageUri")))
     },
     "yield.delegate" to { c, a -> c.yield.delegate(a.read("params", GenerationJobParams.serializer()), a["stallDeadlineMs"]?.jsonPrimitive?.long).await() },
     "yield.createFromToken" to { c, a -> c.yield.createFromToken(a.read("options", CreateFromTokenOptions.serializer())) },
@@ -185,8 +182,8 @@ private fun channelNamed(name: String): Channel<*> = Channels::class.java.fields
 /**
  * The client's surface against protocol/specs/src/client/surface.json: every method the
  * table lists is called as each of its cases states, and what the call did
- * first is held to the row. A row with no call here fails, and so does a call
- * here with no row: the table and this SDK list the same methods.
+ * first is held to the row. That the SDK has every method the table lists is
+ * the generated namespaces' interfaces', which the client's classes implement.
  */
 class SurfaceTest {
     private val table = Spec.read("client/surface.json").jsonObject
@@ -198,11 +195,6 @@ class SurfaceTest {
             namespace.getValue("methods").jsonArray.map { it.jsonObject }
                 .map { row -> "${namespace.getValue("namespace").jsonPrimitive.content}.${row.getValue("method").jsonPrimitive.content}" to row }
         }.toMap()
-
-    @Test
-    fun theTableAndThisSdkListTheSameMethods() {
-        assertEquals(rows.keys, calls.keys)
-    }
 
     @TestFactory
     fun eachCaseDoesWhatItsRowSays(): List<DynamicTest> = rows.flatMap { (method, row) ->

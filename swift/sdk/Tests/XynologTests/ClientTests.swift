@@ -24,6 +24,11 @@ struct Call: Equatable, Sendable {
   let name: String
   let payload: [String: JSONValue]
 }
+
+struct EmittedTrace: Equatable, Sendable {
+  let channel: String
+  let trace: TraceCarrier?
+}
 /// A transport given its global channels, as a real one is: it delivers those, and a
 /// resource-scoped frame only while its scope is held, and refuses a read or a request of another.
 final class ProbeTransport: Transport, GatewayOperations, Sendable {
@@ -36,6 +41,8 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
   private let failureEvents = Broadcast<TransportError>(keepingForFirst: true)
   private struct State: Sendable {
     var calls: [Call] = []
+    var traces: [EmittedTrace] = []
+    var replyTrace: TraceCarrier?
     var count: Int? = 7
     var onFrames: (@Sendable () -> Void)?
     var frameEnds = 0
@@ -47,6 +54,8 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
   }
   private let storage = Mutex(State())
   var calls: [Call] { storage.withLock { $0.calls } }
+  /// Each emit's channel, and the trace it was sent in.
+  var traces: [EmittedTrace] { storage.withLock { $0.traces } }
   /// How many reads, emits and requests came from a task that does not prefer the bound executor.
   var strays: Int { storage.withLock { $0.strays } }
   private func noteStray() {
@@ -64,6 +73,8 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
   func reset() { storage.withLock { $0.calls = [] } }
   func setCount(_ count: Int?) { storage.withLock { $0.count = count } }
   func setFailure(_ failure: BusRequestError?) { storage.withLock { $0.failure = failure } }
+  /// Each reply from now on arrives in `trace`, as a gateway's stream carries a reply's trace.
+  func answerIn(_ trace: TraceCarrier?) { storage.withLock { $0.replyTrace = trace } }
   func deliver(_ carried: Carried) {
     if subscription.carries(carried) { hub.yield(carried) }
   }
@@ -81,28 +92,36 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
     subscription.hold(resource)
   }
   func emit(
-    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?
+    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,
+    trace: TraceCarrier?
   ) async throws -> Int? {
     noteStray()
     let count = storage.withLock {
       $0.calls.append(Call(via: "emit", name: channel, payload: payload))
+      $0.traces.append(EmittedTrace(channel: channel, trace: trace))
       return $0.count
     }
     emitted.set(true)
     return count
   }
-  func request(operation: String, payload: [String: JSONValue]) async throws
-    -> [String: JSONValue]
-  {
+  func request(
+    operation: String, payload: [String: JSONValue], trace: TraceCarrier?,
+    enqueued: (@Sendable () -> Void)?
+  ) async throws -> ReceivedFrame {
     noteStray()
     if let channel = subscription.unanswered(operation) { throw unsubscribed(channel) }
-    let handler = try storage.withLock { state in
+    guard let result = replyChannelsFor([operation]).first else {
+      throw SpecFailure.shape("Unknown operation: \(operation)")
+    }
+    let (handler, replyTrace) = try storage.withLock { state in
       state.calls.append(Call(via: "request", name: operation, payload: payload))
       if let failure = state.failure { throw failure }
-      return state.handler
+      return (state.handler, state.replyTrace)
     }
+    enqueued?()
     guard let handler else { throw SpecFailure.shape("Unscripted request: \(operation)") }
-    return try await handler(operation, payload)
+    return ReceivedFrame(
+      channel: result, payload: try await handler(operation, payload), trace: replyTrace)
   }
   func dispose() {
     storage.withLock { $0.disposals += 1 }
@@ -212,7 +231,6 @@ private let callsByName:
       try await encoded(
         client.browse.resources(
           filters: args["filters"].map { try decoded(BrowseResourcesRequest.self, $0) }
-            ?? BrowseResourcesRequest()
         ).fresh())
     },
     "browse.engines": { client, _ in
@@ -223,7 +241,6 @@ private let callsByName:
         client.match.resources(
           required(args, "search").text,
           filters: args["filters"].map { try decoded(ResourceSearchFilters.self, $0) }
-            ?? ResourceSearchFilters()
         ).fresh())
     },
     "browse.resource": { client, args in
@@ -290,7 +307,8 @@ private let callsByName:
       let data = try required(args, "data").object
       let upload = try client.yield.resource(
         PutBinaryRequest(
-          name: required(data, "name").text, file: .bytes(Data(required(data, "file").text.utf8)),
+          name: required(data, "name").text,
+          file: byteSourceOf(Data(required(data, "file").text.utf8)),
           format: required(data, "format").text, storageUri: required(data, "storageUri").text))
       return try await encoded(upload.completed())
     },
@@ -310,12 +328,10 @@ private let callsByName:
           annotationId: decoded(AnnotationId.self, required(args, "annotationId"))))
     },
     "browse.files": { client, args in
-      if let path = args["dirPath"] {
-        return try await encoded(
-          client.browse.files(
-            path.text, sort: decoded(BrowseDirectoryRequestSort.self, required(args, "sort"))))
-      }
-      return try await encoded(client.browse.files())
+      try await encoded(
+        client.browse.files(
+          dirPath: args["dirPath"]?.text,
+          sort: args["sort"].map { try decoded(BrowseDirectoryRequestSort.self, $0) }))
     },
     "browse.kb": { client, _ in try await encoded(client.browse.kb()) },
     "browse.click": { client, args in
@@ -392,8 +408,7 @@ private let callsByName:
       try await encoded(
         client.job.pollUntilComplete(
           decoded(JobId.self, required(args, "jobId")),
-          options: args["options"].map { try decoded(JobPollOptions.self, $0) }
-            ?? JobPollOptions()))
+          options: args["options"].map { try decoded(JobPollOptions.self, $0) }))
     },
     "job.cancel": { client, args in
       try await encoded(client.job.cancel(decoded(JobId.self, required(args, "jobId"))))
@@ -402,7 +417,7 @@ private let callsByName:
       let deadline = try args["stallDeadlineMs"].map { try Int(number($0)) }
       return try await encoded(
         client.yield.delegate(
-          params: decoded(GenerationJobParams.self, required(args, "params")),
+          decoded(GenerationJobParams.self, required(args, "params")),
           stallDeadlineMs: deadline
         ).completed())
     },
@@ -438,12 +453,11 @@ private let callsByName:
           referenceId: decoded(AnnotationId.self, required(args, "referenceId")),
           context: decoded(GatheredContext.self, required(args, "context")),
           options: args["options"].map { try decoded(MatchSearchOptions.self, $0) }
-            ?? MatchSearchOptions()
         ).completed())
     },
     "match.requestSearch": { client, args in
       try client.match.requestSearch(
-        decoded(MatchSearchRequest.self, required(args, "input")),
+        input: decoded(MatchSearchRequest.self, required(args, "input")),
         correlationId: required(args, "correlationId").text)
       return nil
     },
@@ -476,7 +490,7 @@ private let callsByName:
     },
     "beckon.attention": { client, args in
       try await client.beckon.attention(
-        resourceId: decoded(ResourceId.self, required(args, "resourceId")),
+        decoded(ResourceId.self, required(args, "resourceId")),
         annotationId: args["annotationId"].map { try decoded(AnnotationId.self, $0) }
       ).map { .number(Double($0)) } ?? .null
     },
@@ -515,14 +529,12 @@ private let callsByName:
   ]
 @Test func everyNamespaceRunsEverySurfaceCase() async throws {
   let table = try Spec.read("client/surface.json").object
-  var reached: Set<String> = []
   for value in try required(table, "namespaces").array {
     let namespace = try value.object
     let name = try required(namespace, "namespace").text
     for method in try required(namespace, "methods").array {
       let row = try method.object
       let key = name + "." + (try required(row, "method").text)
-      reached.insert(key)
       let invoke = callsByName[key]
       for value in try required(row, "cases").array {
         let item = try expanded(value, fixtures: required(table, "fixtures").object).object
@@ -598,7 +610,6 @@ private let callsByName:
       }
     }
   }
-  #expect(reached == Set(callsByName.keys).union(eventReadersByName.keys))
 }
 
 @Test func typedWirePreservesEnvelopeRefusesBadPayloadsAndKeepsReading() async throws {
@@ -726,7 +737,7 @@ private let callsByName:
   probe.reset()
   for count in [nil, 0, 11] as [Int?] {
     probe.setCount(count)
-    #expect(try await client.beckon.attention(resourceId: ResourceId("res-1")) == count)
+    #expect(try await client.beckon.attention(ResourceId("res-1")) == count)
   }
 }
 @Test func malformedOperationRepliesFailWithoutDiscardingARequiredName() async throws {

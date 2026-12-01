@@ -26,7 +26,7 @@ import {
 import type { EventMap } from '@xynolog/core';
 import type { IContentTransport, ResourceId } from '@xynolog/core';
 import { readyValue } from '../cache';
-import { BrowseNamespace } from '../namespaces/browse';
+import { Browse } from '../namespaces/browse';
 import {
   inMemoryTransport,
   contentTransportSpies,
@@ -113,7 +113,7 @@ function makeContent(): IContentTransport {
 
 describe('browse live-query subscription acquires the resource scope', () => {
   let bus: EventBus;
-  let browse: BrowseNamespace;
+  let browse: Browse;
   let subscribeToResource: ReturnType<
     typeof makeFakeTransport
   >['subscribeToResource'];
@@ -125,7 +125,7 @@ describe('browse live-query subscription acquires the resource scope', () => {
     const fake = makeFakeTransport();
     subscribeToResource = fake.subscribeToResource;
     releases = fake.releases;
-    browse = new BrowseNamespace(
+    browse = new Browse(
       fake.transport,
       new Bus(fake.transport, DEFAULT_CLIENT_TIMING),
       bus,
@@ -189,7 +189,7 @@ describe('multi-scope: distinct-rid live queries COMPOSE — all fully live', ()
   it('two distinct-rid live queries BOTH acquire their scopes — no throw, no degradation, both deliver', async () => {
     const bus = new EventBus();
     const { transport, subscribeToResource } = makeFakeTransport();
-    const browse = new BrowseNamespace(
+    const browse = new Browse(
       transport,
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       bus,
@@ -231,7 +231,7 @@ describe('multi-scope: distinct-rid live queries COMPOSE — all fully live', ()
   it('releases are per-resource: dropping one loader keeps the other scoped', async () => {
     const bus = new EventBus();
     const { transport, subscribeToResource, releases } = makeFakeTransport();
-    const browse = new BrowseNamespace(
+    const browse = new Browse(
       transport,
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       bus,

@@ -9,6 +9,9 @@
  * observes is what a caller of the SDK gets. Node runs this file as it is
  * (types stripped); `npm run typecheck:conformance` is its type check.
  */
+import { mkdtempSync, openAsBlob, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { BehaviorSubject } from 'rxjs';
 import {
@@ -16,13 +19,12 @@ import {
   DEFAULT_TRANSPORT_TIMING,
   Refused,
   errorCodeOf,
-  accessToken,
+  AccessToken,
   annotationId,
   baseUrl,
   byteSourceOf,
   jobId,
   resourceId,
-  type AccessToken,
   type BusOperationKey,
   type ByteSource,
   type ContentFormat,
@@ -121,6 +123,19 @@ function contentTransport(): HttpContentTransport {
   return content;
 }
 
+/** Where the driver keeps the files `upload-held` writes, made when it writes the first. */
+let heldDirectory: string | undefined;
+/** Each file `upload-held` wrote, by its name. */
+const heldFiles = new Map<string, string>();
+
+/** The file `resize-held` names, one `upload-held` wrote. */
+function heldFile(args: Arguments): string {
+  const name = text(args, 'file');
+  const file = heldFiles.get(name);
+  if (file === undefined) throw new Misuse(`no upload-held wrote ${name}`);
+  return file;
+}
+
 /** The bytes an upload is asked for with. */
 const bytesOf = (args: Arguments): Uint8Array =>
   new Uint8Array(Buffer.from(text(args, 'bytes'), 'base64'));
@@ -158,7 +173,7 @@ async function uploading(
   }
 }
 
-/** The upload `put`, `upload` and `upload-unsized` are asked for, of `file`. */
+/** The upload `put`, `upload`, `upload-unsized` and `upload-held` are asked for, of `file`. */
 function uploadOf(args: Arguments, file: ByteSource): PutBinaryRequest {
   return {
     name: text(args, 'name'),
@@ -216,7 +231,7 @@ const operations: Record<
       else transportTiming[name] = count(timing, name);
     }
     const source = new BehaviorSubject<AccessToken | null>(
-      accessToken(text(args, 'token')),
+      AccessToken(text(args, 'token')),
     );
     token$ = source;
     // The tokens the client's refresher gives, one each time it is asked, and
@@ -230,7 +245,7 @@ const operations: Record<
         : async (): Promise<string | null> => {
             const renewed = renewals.shift();
             if (renewed === undefined) return null;
-            source.next(accessToken(renewed));
+            source.next(AccessToken(renewed));
             return renewed;
           };
     transport = new HttpTransport({
@@ -250,7 +265,7 @@ const operations: Record<
 
   'set-token'(args) {
     opened();
-    token$!.next(accessToken(text(args, 'token')));
+    token$!.next(AccessToken(text(args, 'token')));
   },
 
   listen(args) {
@@ -343,6 +358,19 @@ const operations: Record<
 
   'upload-unsized'(args, id) {
     return uploading(uploadOf(args, unsized(args)), id);
+  },
+
+  /** `upload` of a file the driver writes and keeps, given as the `Blob` Node holds of it. */
+  async 'upload-held'(args, id) {
+    heldDirectory ??= mkdtempSync(join(tmpdir(), 'xynolog-wire-driver-'));
+    const file = join(heldDirectory, text(args, 'file'));
+    writeFileSync(file, bytesOf(args));
+    heldFiles.set(text(args, 'file'), file);
+    return uploading(uploadOf(args, await openAsBlob(file)), id);
+  },
+
+  'resize-held'(args) {
+    writeFileSync(heldFile(args), bytesOf(args));
   },
 
   async get(args) {
@@ -443,6 +471,8 @@ const lines = createInterface({ input: process.stdin });
 lines.on('line', (line) => void run(line));
 lines.on('close', () => {
   transport?.dispose();
+  if (heldDirectory !== undefined)
+    rmSync(heldDirectory, { recursive: true, force: true });
   // Whatever it had not exported yet goes out before it exits.
   void shutdownObservabilityNode().finally(() => process.exit(0));
 });

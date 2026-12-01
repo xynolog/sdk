@@ -64,12 +64,87 @@ the coming release's, and gathers its changes as they land.
   source that cannot be opened, whose read fails, or that gives more or fewer
   bytes than its `Length` fails the double's upload as it fails one over HTTP,
   and the double closes what it opened.
+- `bus.Operation.Replies()`: an operation's replies, as `bus.Operations`
+  holds them by its request channel.
 
 ### Changed
 
+- A service account's client secret form posts the grant the generated
+  `api.ClientSecretFormGrantTypeClientCredentials` names, where it spelled
+  `client_credentials` by hand.
+- **Breaking:** The client's namespaces are the interfaces Protocol's
+  surface states, generated into `namespaces_gen.go` from
+  `client/surface.json`: `Client.Frame` is a `FrameNamespace`, `Client.Browse`
+  a `BrowseNamespace`, and so on, where each was a pointer to an exported
+  struct. The structs behind them are unexported. Each method takes the
+  parameters the table states, in its order, and one a caller need not give
+  is a pointer, nil where it is not given:
+  - `Browse.Files` takes `dirPath *string` and `sort
+    *api.BrowseDirectoryRequestSort`, where the empty string stood for the
+    default.
+  - `Gather.Annotation` takes `*api.GatherAnnotationOptions`, and
+    `Match.Search` `*api.MatchSearchOptions`.
+  - `Gather.Resource` takes `*api.GatherResourceOptions`, each option left
+    out its default, and `GatherResourceDefaults` is gone. It took
+    `api.GatherResourceRequestOptions`, whose zero value sent a depth and a
+    count of zero.
+  - `Yield.Delegate` takes `stallDeadlineMs *int`, in place of a
+    `time.Duration` whose zero stood for the deadline that grows with the
+    length asked for.
+  - A drive (`Beckon.Attention`, `Click`, `OpenResource`, `SparkleAll`) gives
+    `(*int64, error)`, nil where the gateway kept no count, in place of
+    `(subscribers int, counted bool, err error)`.
+  - `state.GatherStateUnit.GatherAnnotation` and `GatherResource`, and
+    `state.YieldStateUnit.Generate`, take what the namespace methods they
+    call take.
+- The surface test's census of the table's methods is gone: the generated
+  interfaces hold the client to the table's methods when it compiles.
+- `registry.XynologBrowser` follows what another context writes to its
+  storage, as protocol#140 states it (`session/registry-cases.json`,
+  `writtenElsewhere`): it holds the knowledge bases the storage holds; when
+  the active one is removed elsewhere it activates the first left, or none;
+  when the active one's sign-in is deleted elsewhere its session ends and it
+  stays active with none; and when a sign-in is stored elsewhere for the
+  active one while it holds no session, it opens one. Another context's
+  `ActiveKey`, and the sign-ins of knowledge bases not active, change nothing
+  it holds. It followed only what is open and last viewed.
+- A kind of id's rule reads `\S` as the spec's ECMAScript does, every code
+  point but ECMA-262's white space, as the table reads it and the other SDKs
+  do: a `UserId` refuses U+000B, U+00A0, U+1680, U+2000 to U+200A, U+2028,
+  U+2029, U+202F, U+205F, U+3000 and U+FEFF, which RE2's ASCII `\s` took.
+- Every live test states its B19 window, a millisecond where it owes a
+  refetch at once. None is raised to a millisecond behind its back, as a
+  test that stated none was.
+- `registry.NewXynologBrowser` takes its activation of the stored active
+  knowledge base's turn before it returns, as the other SDKs' registries do.
+  A `SetActiveKb` asked for right after it waits behind that activation and
+  overtakes it, where the constructor's activation could run late and put the
+  old id back as the active one.
 - **Breaking:** a session's `Errors()` is `iter.Seq[SessionSaid]`, a new
   sealed interface that only `*SessionError` and `*TransportError`
   implement, where it was `iter.Seq[Error]`.
+- **Breaking:** `DelegationFailure` is sealed: only `*JobError`,
+  `*BusRequestError` and `*TransportError` implement it, and
+  `RequestFailure` is one. A `Delegation`'s `Events` is
+  `iter.Seq2[api.JobEvent[C], DelegationFailure]`, where it was
+  `iter.Seq2[api.JobEvent[C], error]`: a job that does not complete gives
+  its `DelegationFailure` where the completion would have been, and a
+  context done first ends it with neither. Ranging over a delegation already
+  waited for or ranged over panics. `Wait` gives a `DelegationFailure`, or
+  the context's error when it was done first.
+- **Breaking:** the mark and yield state units' `Failure()` is
+  `Watched[DelegationFailure]`, where it was `Watched[error]`. Mark job
+  parameters that state no motivation of theirs are held there as a
+  `*TransportError` coded `error`.
+- A mark or yield job whose parameters do not encode, a payload that does
+  not encode or is no JSON object, and an emit its transport fails with an
+  error of its own each fail as a `*TransportError` coded `error`, the last
+  carrying the transport's error. Each was the plain error the encoding or
+  the transport gave.
+- A test holds `DelegationFailure` and `RequestFailure` to the vocabularies
+  Protocol's `DelegationFailureCode` and `RequestFailureCode` are made of:
+  each vocabulary is carried by exactly one type that implements the union,
+  with its every code, so a vocabulary either side gains or loses fails it.
 - A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
   `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
   OCaml tests do: every payload a frame states is read as every typed read of
@@ -135,7 +210,7 @@ the coming release's, and gathers its changes as they land.
     that gives them afresh, from the first byte, and their `Length` when it is
     known; and `api.HeldBytes`, a file the host holds.
     `api.PutBinaryRequest.File` is one, where it was `[]byte`;
-    `api.BytesSource(b)` is `b` as `api.ProducedBytes`, each opening reading
+    `api.ByteSourceOf(b)` is `b` as `api.ProducedBytes`, each opening reading
     `b` from its first byte, its `Length` `len(b)`. Each sending opens the
     source again, a resend and the one after a renewed credential too, and
     closes the opening, made, refused or abandoned. One whose source states no
@@ -159,6 +234,21 @@ the coming release's, and gathers its changes as they land.
   size, fails as a length mismatch. A file whose size or bytes cannot be read
   (one already closed, or opened only for writing) ends the upload with a
   `*TransportError` coded `error`, its cause kept, not sent again.
+- The SDK takes protocol#137. A held file states one length for its whole
+  upload, its size as the upload begins, as #136 made it: every progress
+  total is that size, and a sending that finds the file another size fails
+  the upload, unsent; no release sent a held file otherwise. The bytes
+  constructor is `api.ByteSourceOf`, the name `client/surface.json` gives
+  it; no release had another name for it. The wire driver answers
+  `upload-held`, an `*os.File` it writes and keeps in a directory of its
+  own, and `resize-held`, which rewrites that file in place. One change is
+  breaking:
+  - **Breaking:** `registry.XynologBrowser.SignOut` and `RemoveKb` refuse an
+    id the registry holds no entry of and no sign-in is stored for with a
+    `*registry.UnknownKbError` naming it, and change nothing it holds or
+    keeps, where each returned as if it had forgotten it. A sign-in stored
+    for an id the registry holds no entry of is forgotten as any is, and a
+    sign-out revokes it.
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
@@ -364,15 +454,16 @@ the coming release's, and gathers its changes as they land.
   spells them, and an issuer with no device or revocation endpoint states
   none (nil). `Issuer.Discover` and `SignInWithDevice` give the issuer as
   that type, and `Bookmarks.Load` gives the places as `api.LastEventIds`.
-- `Browse.Resources` takes `api.BrowseResourcesRequest` and `Match.Resources`
-  takes `api.ResourceSearchFilters`, the types Protocol states, in place of
-  `ResourceFilters`, which is gone. A limit stated as zero is now sent as
-  zero.
+- `Browse.Resources` takes `*api.BrowseResourcesRequest` and
+  `Match.Resources` takes `*api.ResourceSearchFilters`, the types Protocol
+  states, in place of `ResourceFilters`, which is gone: nil states none. A
+  limit stated as zero is now sent as zero.
 - A union's member interface is exported (`api.MarkJobParamsMember`,
   `api.ConformanceDriverLineMember`, …), so a function can take any member
   of a union. Its marker method is still unexported: no other type joins it.
-- `Job.PollUntilComplete` takes `api.JobPollOptions` in place of its `every`
-  and `within` durations; a wait left out (nil) is the client's timing.
+- `Job.PollUntilComplete` takes `*api.JobPollOptions` in place of its `every`
+  and `within` durations; a wait left out (nil, or the options nil) is the
+  client's timing.
 - `Job.Claim` takes `api.ClaimOptions`: the filters it accepts, and any of its
   four waits in place of the client's timing.
 - A worker's claims give the types Protocol states, in place of the

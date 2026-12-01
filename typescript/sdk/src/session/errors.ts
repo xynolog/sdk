@@ -28,10 +28,11 @@ export class XynologSessionError extends XynologError {
 }
 
 /**
- * A registry was asked to activate a knowledge base it holds no entry of. An
- * id is all it was given, and an entry is an address and a session, which
- * only a sign-in brings: it refuses, and changes nothing it holds or keeps. A
- * caller's mistake, so it carries no code.
+ * A registry was asked to activate a knowledge base it holds no entry of, or
+ * to sign out of or remove one it holds no entry of and no sign-in is stored
+ * for. An id is all it was given, and an entry is an address and a session,
+ * which only a sign-in brings: it refuses, and changes nothing it holds or
+ * keeps. A caller's mistake, so it carries no code.
  */
 export class UnknownKbError extends XynologError {
   constructor(readonly kbId: string) {

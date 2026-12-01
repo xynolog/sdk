@@ -62,22 +62,8 @@ module Tab_check : sig
   val to_json : t -> Yojson.Safe.t
 end
 
-module Stored_session : sig
-  type t = {
-    access : string;
-    refresh : string;
-    client_id : string;
-    token_endpoint : string;
-    revocation_endpoint : string option;
-    person_key : string option;
-  }
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
-module Last_event_ids : sig
-  type t = (string * string) list
+module Access_token : sig
+  type t = Access_token of string
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -101,8 +87,8 @@ module Byte_source : sig
     | Held of Eio.Fs.dir_ty Eio.Path.t
         [@ocaml.doc
           "A file the host holds, which the SDK opens and reads from its first \
-           byte each time it is sent. Its length is its size when the sending \
-           opens it."]
+           byte each time it is sent. Its length is its size as the upload \
+           begins."]
     | Produced of {
         open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;
         length : int option;
@@ -395,13 +381,6 @@ module Reconciled_span : sig
   val to_json : t -> Yojson.Safe.t
 end
 
-module Resource_representation : sig
-  type t = { data : string; content_type : string }
-
-  val of_json : Yojson.Safe.t -> (t, Fault.t) result
-  val to_json : t -> Yojson.Safe.t
-end
-
 module Resource_search_filters : sig
   type t = {
     archived : bool option;
@@ -476,15 +455,71 @@ module Worker_vitals : sig
   val to_json : t -> Yojson.Safe.t
 end
 
-module Signed_in : sig
-  type t = {
-    endpoint : [ `KbEndpoint ] Models.t;
-    description : [ `KbDescription ] Models.t;
-    session : Stored_session.t;
-    kb_id : string option;
-    expected_did : string option;
-    expected_name : string option;
-  }
+module Binary : sig
+  type t = Binary of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
+module Content_format : sig
+  type t = Content_format of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
+module Cursors_path : sig
+  type t = Cursors_path of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
+module Ephemeral_event_id : sig
+  type t = Ephemeral_event_id of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
+module Http_status : sig
+  type t = Http_status of int
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
+module Image : sig
+  type t = Image of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
+module Kb_did : sig
+  type t = Kb_did of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
+module Persisted_event_id : sig
+  type t = Persisted_event_id of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
+module Reply_event_id : sig
+  type t = Reply_event_id of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
+module Run_instance : sig
+  type t = Run_instance of string
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -492,6 +527,20 @@ end
 
 module Sign_in_outcome : sig
   type t = { kb : [ `KnowledgeBase ] Models.t; expected : Expected.t option }
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
+module Stored_session : sig
+  type t = {
+    access : Access_token.t;
+    refresh : string;
+    client_id : string;
+    token_endpoint : string;
+    revocation_endpoint : string option;
+    person_key : string option;
+  }
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -508,6 +557,13 @@ module Pending_authorization : sig
     expected_did : string option;
     expected_name : string option;
   }
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
+module Last_event_ids : sig
+  type t = Last_event_ids of (string * Persisted_event_id.t) list
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -548,7 +604,7 @@ module Discovery_state : sig
 end
 
 module Engines_with_limits : sig
-  type t = Engine_with_limits.t list
+  type t = Engines_with_limits of Engine_with_limits.t list
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
@@ -589,8 +645,29 @@ module Put_binary_request : sig
   }
 end
 
+module Resource_representation : sig
+  type t = { data : Binary.t; content_type : string }
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
 module Resource_representation_stream : sig
   type t = { stream : Byte_stream.t; content_type : string }
+end
+
+module Signed_in : sig
+  type t = {
+    endpoint : [ `KbEndpoint ] Models.t;
+    description : [ `KbDescription ] Models.t;
+    session : Stored_session.t;
+    kb_id : string option;
+    expected_did : string option;
+    expected_name : string option;
+  }
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
 end
 
 module Discovery_diff : sig
@@ -2111,7 +2188,7 @@ module Yield_clone_create_command : sig
     storage_uri : string;
     content_checksum : string;
     byte_size : int;
-    format : string;
+    format : Content_format.t;
     archive_original : bool option;
   }
 
@@ -2149,7 +2226,7 @@ module Yield_clone_persist_command : sig
     storage_uri : string;
     content_checksum : string;
     byte_size : int;
-    format : string;
+    format : Content_format.t;
     language : string option;
     entity_types : string list option;
     parent_resource_id : string;
@@ -2246,7 +2323,7 @@ end
 module Resource_upload : sig
   type t = {
     name : string;
-    file : string;
+    file : Binary.t;
     format : string;
     storage_uri : string;
     language : string option;
@@ -3010,7 +3087,7 @@ module Service_host_result : sig
 end
 
 module Service_run_result : sig
-  type t = { instance : string; exit_code : int; ran_ms : int }
+  type t = { instance : Run_instance.t; exit_code : int; ran_ms : int }
 
   val of_model : [ `ServiceRunResult ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -3350,7 +3427,7 @@ module Librarian_health : sig
     val of_string : string -> t option
   end
 
-  type t = { status : Status.t; kb : string; actors : Actors.t list }
+  type t = { status : Status.t; kb : Kb_did.t; actors : Actors.t list }
 
   val of_model : [ `LibrarianHealth ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -3367,6 +3444,16 @@ module Librarian_prompt_score : sig
 
   val to_model :
     t -> ([ `LibrarianPromptScore ] Models.t, Models.decode_error) result
+end
+
+module Librarian_prompt_suggestion : sig
+  type t = { suggestion : string }
+
+  val of_model : [ `LibrarianPromptSuggestion ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `LibrarianPromptSuggestion ] Models.t, Models.decode_error) result
 end
 
 module Client_secret_form : sig
@@ -4195,13 +4282,13 @@ module Errors_codes_transport_codes_item_status_limit_refusals_item : sig
     val of_string : string -> t option
   end
 
-  type t = { status : int; code : Code.t }
+  type t = { status : Http_status.t; code : Code.t }
 
   val to_json : t -> Yojson.Raw.t
 end
 
 module Errors_codes_transport_codes_item_status_from : sig
-  type t = { code : string; docs : string; status_from : int }
+  type t = { code : string; docs : string; status_from : Http_status.t }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -5202,7 +5289,7 @@ end
 module Service_output : sig
   type t = {
     request_id : Request_id.t;
-    instance : string;
+    instance : Run_instance.t;
     stream : Enums.Output_stream.t;
     line : string;
   }
@@ -5218,7 +5305,7 @@ module Service_run_params : sig
     target : Local_target.t;
     runtime : Enums.Runtime.t option;
     service : Enums.Run_service.t;
-    instance : string;
+    instance : Run_instance.t;
     document : string option;
     args : string list option;
     environment : (string * string) list;
@@ -5246,7 +5333,7 @@ module Service_signal_params : sig
     api_version : Enums.Api_version.t;
     target : Local_target.t;
     runtime : Enums.Runtime.t option;
-    instance : string;
+    instance : Run_instance.t;
     signal : Signal.t;
   }
 
@@ -5260,7 +5347,7 @@ end
 module Service_started : sig
   type t = {
     request_id : Request_id.t;
-    instance : string;
+    instance : Run_instance.t;
     container : string;
     document_path : string option;
     address : string;
@@ -5850,7 +5937,7 @@ module Errors_codes_transport_codes_item_status : sig
   type t = {
     code : string;
     docs : string;
-    status : int;
+    status : Http_status.t;
     limit_refusals :
       Errors_codes_transport_codes_item_status_limit_refusals_item.t list option;
   }
@@ -6546,7 +6633,7 @@ module Smelter_config : sig
     vectors : Vectors_config.t;
     chunking : Smelter_chunking.t;
     pdfs_at_once : int;
-    cursors_path : string;
+    cursors_path : Cursors_path.t;
     port : int;
     log_level : Enums.Log_level.t;
     log_format : Enums.Log_format.t;
@@ -6564,7 +6651,7 @@ module Weaver_config : sig
     identity : Service_identity.t;
     archivist : Service_address.t;
     graph : Graph_config.t;
-    cursors_path : string;
+    cursors_path : Cursors_path.t;
     port : int;
     log_level : Enums.Log_level.t;
     log_format : Enums.Log_format.t;
@@ -6585,7 +6672,7 @@ module Weaver_health : sig
 
   type t = {
     status : Status.t;
-    kb : string;
+    kb : Kb_did.t;
     following : Follower_following.t;
     reconcile : Weaver_health_reconcile.t;
   }
@@ -6820,7 +6907,7 @@ module Smelter_health_index : sig
 end
 
 module Browser_spec : sig
-  type t = { image : string; resources : Resources.t; port : int }
+  type t = { image : Image.t; resources : Resources.t; port : int }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -6830,7 +6917,7 @@ module Issuer_spec_database : sig
     type_ : string;
     name : string;
     user : string;
-    image : string option;
+    image : Image.t option;
     resources : Resources.t option;
     port : int option;
     external_ : Issuer_spec_database_external.t option;
@@ -6843,7 +6930,7 @@ module Knowledge_index_spec_graph : sig
   type t = {
     type_ : string;
     username : string;
-    image : string option;
+    image : Image.t option;
     resources : Resources.t option;
     external_ : Knowledge_index_spec_graph_external.t option;
   }
@@ -6855,7 +6942,7 @@ module Knowledge_index_spec_vectors : sig
   type t = {
     type_ : string;
     shared : (string * Yojson.Raw.t) list option;
-    image : string option;
+    image : Image.t option;
     resources : Resources.t option;
     external_ : Knowledge_index_spec_vectors_external.t option;
   }
@@ -6865,7 +6952,7 @@ end
 
 module Knowledge_index_spec_librarian : sig
   type t = {
-    image : string;
+    image : Image.t;
     resources : Resources.t;
     gather : Knowledge_index_spec_librarian_gather.t;
     search : Knowledge_index_spec_librarian_search.t;
@@ -6875,20 +6962,20 @@ module Knowledge_index_spec_librarian : sig
 end
 
 module Knowledge_index_spec_smelter : sig
-  type t = { image : string; resources : Resources.t; pdfs_at_once : int }
+  type t = { image : Image.t; resources : Resources.t; pdfs_at_once : int }
 
   val to_json : t -> Yojson.Raw.t
 end
 
 module Knowledge_index_spec_weaver : sig
-  type t = { image : string; resources : Resources.t }
+  type t = { image : Image.t; resources : Resources.t }
 
   val to_json : t -> Yojson.Raw.t
 end
 
 module Stack_knowledge_base_spec_gateway : sig
   type t = {
-    image : string;
+    image : Image.t;
     resources : Resources.t;
     port : int;
     public_url : string;
@@ -6898,14 +6985,14 @@ module Stack_knowledge_base_spec_gateway : sig
 end
 
 module Stack_knowledge_base_spec_dispatcher : sig
-  type t = { image : string; resources : Resources.t }
+  type t = { image : Image.t; resources : Resources.t }
 
   val to_json : t -> Yojson.Raw.t
 end
 
 module Stack_knowledge_base_spec_archivist : sig
   type t = {
-    image : string;
+    image : Image.t;
     resources : Resources.t;
     address : Host_port.t option;
   }
@@ -6917,7 +7004,7 @@ module Stack_knowledge_base_spec_messaging : sig
   type t = {
     jobs : Stack_knowledge_base_spec_messaging_jobs.t;
     signal : Stack_knowledge_base_spec_messaging_signal.t;
-    image : string option;
+    image : Image.t option;
     resources : Resources.t option;
     external_ : Stack_knowledge_base_spec_messaging_external.t option;
   }
@@ -6928,7 +7015,7 @@ end
 module Vector_store_spec : sig
   type t = {
     type_ : string;
-    image : string;
+    image : Image.t;
     resources : Resources.t;
     port : int;
   }
@@ -6937,7 +7024,7 @@ module Vector_store_spec : sig
 end
 
 module Worker_pool_spec_worker : sig
-  type t = { image : string; resources : Resources.t }
+  type t = { image : Image.t; resources : Resources.t }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -7169,7 +7256,7 @@ end
 module Resource_cloned_payload : sig
   type t = {
     name : string;
-    format : string;
+    format : Content_format.t;
     content_checksum : string;
     content_byte_size : int option;
     storage_uri : string option;
@@ -7190,7 +7277,7 @@ end
 module Resource_created_payload : sig
   type t = {
     name : string;
-    format : string;
+    format : Content_format.t;
     content_checksum : string;
     content_byte_size : int option;
     entity_types : string list option;
@@ -7297,7 +7384,7 @@ module Yield_create_command : sig
     storage_uri : string;
     content_checksum : string;
     byte_size : int;
-    format : string;
+    format : Content_format.t;
     language : string option;
     entity_types : string list option;
     is_draft : bool option;
@@ -7522,7 +7609,7 @@ module Smelter_health : sig
 
   type t = {
     status : Status.t;
-    kb : string;
+    kb : Kb_did.t;
     stream : Enums.Connection_state.t;
     following : Follower_following.t;
     events_processed : int;
@@ -7702,7 +7789,7 @@ end
 module Issuer_spec : sig
   type t = {
     type_ : string;
-    image : string;
+    image : Image.t;
     resources : Resources.t;
     port : int;
     database : Issuer_spec_database.t;

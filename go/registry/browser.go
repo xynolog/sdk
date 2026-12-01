@@ -13,7 +13,11 @@
 // tells "a session is coming" from "there is none". It activates only a
 // knowledge base it holds an entry of: any other id is refused with an
 // *UnknownKbError naming it, and nothing it holds or keeps changes, since
-// only a sign-in adds an entry.
+// only a sign-in adds an entry. It signs out of and removes a knowledge base
+// it holds an entry of, or one a sign-in is stored for though it holds no
+// entry of it, as another context's removal or a write cut short can leave
+// one, so no credential stays stored for want of an entry; any other id is
+// refused in the same way.
 //
 // Look up by address, verify by did. A sign-in lands on the entry, among those
 // at the address, whose did is the one the knowledge base reported, or on a
@@ -41,6 +45,12 @@
 // step, so two contexts that each open a resource both keep theirs. A write the
 // storage refuses changes nothing, there or here; a method that writes returns
 // the refusal, and Close returns one made in the background.
+//
+// What another context writes to the storage it follows, save which knowledge
+// base is active, which is each registry's own: it holds the knowledge bases
+// the storage holds, and activates the first left, or none, when the active
+// one is removed; the active one's sign-in deleted ends its session, and one
+// stored while it has none opens one.
 //
 // Close is the graceful end.
 package registry
@@ -164,7 +174,15 @@ func NewXynologBrowser(config XynologBrowserConfig) (*XynologBrowser, error) {
 		b.stopListening = stopListening
 	}
 	if active != "" {
-		b.spawn(func() error { return b.setActiveKb(active) })
+		// Its turn is taken before the registry is handed back, so an
+		// activation its caller asks for next waits behind it, and overtakes
+		// it: what that caller made active is never put back.
+		b.takeTurn()
+		b.spawn(func() error {
+			defer b.passTurn()
+			b.activateInTurn(active)
+			return nil
+		})
 	}
 	return b, nil
 }
@@ -258,8 +276,13 @@ func (b *XynologBrowser) AddKb(input api.NewKnowledgeBase, session api.StoredSes
 // closed and the first of the others becomes active. Then what its sessions
 // kept of the person its sign-in named is deleted (forgetKept): forgetting a
 // saved sign-in deletes its person's entries, once the client has closed, so
-// nothing its closing writes is left.
+// nothing its closing writes is left. An id the registry holds no entry of
+// and no sign-in is stored for is refused with an *UnknownKbError, and
+// nothing changes.
 func (b *XynologBrowser) RemoveKb(id string) error {
+	if err := b.forgettable(id); err != nil {
+		return err
+	}
 	stored, _, err := swapStoredSession(b.storage, id, nil)
 	if err != nil {
 		return err
@@ -330,9 +353,10 @@ func (b *XynologBrowser) SetActiveKb(id string) error {
 	return b.setActiveKb(id)
 }
 
-// UnknownKbError is an id a registry was asked of that it holds no entry of.
-// An id is all it was given, and an entry is an address and a session, which
-// only a sign-in brings. It is a caller's mistake, under no code.
+// UnknownKbError is an id a registry was asked of that it holds no entry of,
+// or, asked to sign out of it or remove it, no entry of and no stored sign-in
+// for. An id is all it was given, and an entry is an address and a session,
+// which only a sign-in brings. It is a caller's mistake, under no code.
 type UnknownKbError struct {
 	// KbID is the id asked of.
 	KbID string
@@ -353,6 +377,15 @@ func (b *XynologBrowser) held(id string) error {
 		return &UnknownKbError{KbID: id}
 	}
 	return nil
+}
+
+// forgettable refuses an id the registry holds no entry of and no sign-in is
+// stored for: one it can neither sign out of nor remove.
+func (b *XynologBrowser) forgettable(id string) error {
+	if _, stored := b.storage.Get(SessionKey(id)); stored {
+		return nil
+	}
+	return b.held(id)
 }
 
 // SignIn keeps a new sign-in for a registered knowledge base in place of the
@@ -440,10 +473,16 @@ func (b *XynologBrowser) SignedIn(signedIn api.SignedIn) (api.SignInOutcome, err
 // its session is closed. Then what its sessions kept of the person its
 // sign-in named is deleted (forgetKept): forgetting a saved sign-in deletes
 // its person's entries, once the client has closed, so nothing its closing
-// writes is left.
+// writes is left. A sign-in stored for an id the registry holds no entry of
+// is forgotten as any is. An id the registry holds no entry of and no
+// sign-in is stored for is refused with an *UnknownKbError, and nothing
+// changes.
 func (b *XynologBrowser) SignOut(id string) error {
 	if b.closed.Load() {
 		return nil
+	}
+	if err := b.forgettable(id); err != nil {
+		return err
 	}
 	stored, ok, err := swapStoredSession(b.storage, id, nil)
 	if err != nil {
@@ -781,23 +820,40 @@ func (b *XynologBrowser) setActiveKb(id string) error {
 	}
 	taken := b.takeSession()
 
-	b.activating(1)
-	defer b.activating(-1)
-	b.turn <- struct{}{}
-	defer func() { <-b.turn }()
+	b.takeTurn()
+	defer b.passTurn()
 	if taken != nil {
 		taken.close()
 	}
-	if !b.closed.Load() && b.activeKbID.Value() == id {
-		// One left live by whoever had the turn before.
-		if left := b.takeSession(); left != nil {
-			left.close()
-		}
-		if id != "" {
-			b.activate(id)
-		}
-	}
+	b.activateInTurn(id)
 	return nil
+}
+
+// takeTurn waits for the one activation running to end, and says one is under
+// way while it waits and until passTurn.
+func (b *XynologBrowser) takeTurn() {
+	b.activating(1)
+	b.turn <- struct{}{}
+}
+
+func (b *XynologBrowser) passTurn() {
+	<-b.turn
+	b.activating(-1)
+}
+
+// activateInTurn brings id's session up, unless an activation asked for since
+// overtook it.
+func (b *XynologBrowser) activateInTurn(id string) {
+	if b.closed.Load() || b.activeKbID.Value() != id {
+		return
+	}
+	// One left live by whoever had the turn before.
+	if left := b.takeSession(); left != nil {
+		left.close()
+	}
+	if id != "" {
+		b.activate(id)
+	}
 }
 
 func (b *XynologBrowser) activating(change int) {
@@ -990,14 +1046,25 @@ func (b *XynologBrowser) forgetOpenIn(kbID string) error {
 	return b.mutateLastViewed(func(viewed map[string]api.ResourceId) { delete(viewed, kbID) })
 }
 
-// writtenElsewhere hears another context change what is open, or where the
-// person was.
+// writtenElsewhere hears another context write what the registry keeps, and
+// follows it, save which knowledge base is active, which is the registry's own
+// (protocol/specs/src/session/registry-cases.json, WRITTEN ELSEWHERE): another
+// context's ActiveKey, and its writes of the sign-ins of the knowledge bases
+// not active here, change nothing. It runs on the writer's goroutine, so what
+// waits, an activation, runs in the background.
 func (b *XynologBrowser) writtenElsewhere(key, value string, has bool) {
-	if b.closed.Load() || !has {
+	if b.closed.Load() {
 		return
 	}
-	switch key {
-	case OpenResourcesByKbKey:
+	active := b.activeKbID.Value()
+	switch {
+	case key == KnowledgeBasesKey:
+		b.knowledgeBasesWrittenElsewhere()
+	case active != "" && key == SessionKey(active):
+		b.activeSignInWrittenElsewhere(active, has)
+	case key == OpenResourcesByKbKey && has:
+		// What does not read as what the key keeps, and a deletion, leave what
+		// is held as it is.
 		open, ok := required.ReadAs[map[string][]api.OpenResource]([]byte(value))
 		if !ok {
 			return
@@ -1005,7 +1072,8 @@ func (b *XynologBrowser) writtenElsewhere(key, value string, has bool) {
 		b.mu.Lock()
 		b.openByKb = open
 		b.mu.Unlock()
-	case LastViewedResourceByKbKey:
+		b.project()
+	case key == LastViewedResourceByKbKey && has:
 		viewed, ok := required.ReadAs[map[string]api.ResourceId]([]byte(value))
 		if !ok {
 			return
@@ -1013,10 +1081,47 @@ func (b *XynologBrowser) writtenElsewhere(key, value string, has bool) {
 		b.mu.Lock()
 		b.lastViewedByKb = viewed
 		b.mu.Unlock()
-	default:
+		b.project()
+	}
+}
+
+// knowledgeBasesWrittenElsewhere holds the knowledge bases the storage holds,
+// writing nothing back. When the active one is gone from them, the first left
+// is activated, or none, as a removal here does; its sign-in, and what was
+// open in it, the other context forgot.
+func (b *XynologBrowser) knowledgeBasesWrittenElsewhere() {
+	kbs := LoadKnowledgeBases(b.storage)
+	b.knowledgeBases.raise(kbs)
+	active := b.activeKbID.Value()
+	if active == "" || slices.ContainsFunc(kbs, func(kb api.KnowledgeBase) bool { return kb.Id == active }) {
 		return
 	}
-	b.project()
+	next := ""
+	if len(kbs) > 0 {
+		next = kbs[0].Id
+	}
+	b.spawn(func() error { return b.setActiveKb(next) })
+}
+
+// activeSignInWrittenElsewhere follows another context's write of the active
+// knowledge base's sign-in. Deleted, its session ends and it stays active with
+// none, as a sign-out here leaves it; what was kept of its person the other
+// context forgot. Stored while no session of it is held or being made, one is
+// opened over it. Written anew under a session, the session goes on: its
+// client follows its own sign-in.
+func (b *XynologBrowser) activeSignInWrittenElsewhere(id string, stored bool) {
+	if !stored {
+		if taken := b.takeSession(); taken != nil {
+			taken.close()
+		}
+		return
+	}
+	b.mu.Lock()
+	idle := b.activeSession.Value() == nil && b.activations == 0
+	b.mu.Unlock()
+	if idle {
+		b.spawn(func() error { return b.setActiveKb(id) })
+	}
 }
 
 // ── The checks a session's arrival starts ───────────────────────────────

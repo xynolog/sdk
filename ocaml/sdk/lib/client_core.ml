@@ -247,36 +247,94 @@ let drive t ?scope channel payload =
   | Http_wire.Failed failure -> Error (Request_outcome.of_http failure)
   | Yojson.Json_error _ -> Ok None
 
-type query = {
+type 'v query = {
   cache : (Live_query.key, Yojson.Safe.t) Live_query.t;
   query_key : Live_query.key;
-  shown : Yojson.Safe.t -> Yojson.Safe.t;
-      (** What a reader sees of the value the cache holds: a resource's
-          annotations, of the GetAnnotationsResponse kept; any other value as it
-          is. *)
+  read : Yojson.Safe.t -> ('v, Request_failure.t) result;
+      (** What a reader sees of the value the cache holds, read as its type: a
+          resource's annotations, of the GetAnnotationsResponse kept; any other
+          value as it is. *)
 }
 
-let query (t : t) query_key =
+let query (t : t) query_key read =
   match Client_query.asked query_key with
   | None -> invalid_arg (Client_query.misused query_key)
   | Some (Annotations _) ->
       {
         cache = t.cache;
         query_key;
-        shown = Yojson.Safe.Util.member "annotations";
+        read = (fun held -> read (Yojson.Safe.Util.member "annotations" held));
       }
-  | Some (Operation _) -> { cache = t.cache; query_key; shown = Fun.id }
+  | Some (Operation _) -> { cache = t.cache; query_key; read }
 
 let observe query ~on_state ~on_close =
   Live_query.observe query.cache query.query_key ~on_close ~on_state:(function
     | Records.Cache_state.Ready { value } ->
-        on_state (Records.Cache_state.Ready { value = query.shown value })
-    | (Pending | Failed _) as state -> on_state state)
+        on_state
+          (match query.read value with
+          | Ok value -> Records.Cache_state.Ready { value }
+          | Error error -> Failed { error })
+    | Pending -> on_state Pending
+    | Failed { error } -> on_state (Failed { error }))
 
 let fresh query =
-  Result.map query.shown (Live_query.fresh query.cache query.query_key)
+  Result.bind (Live_query.fresh query.cache query.query_key) query.read
 
 let invalidate query = Live_query.invalidate query.cache query.query_key
+
+let unreadable what =
+  Error
+    {
+      Request_failure.code = `Transport Error_codes.Transport.Error;
+      message = "The reply does not read as " ^ what ^ ".";
+      status = None;
+      cause = None;
+    }
+
+let refused schema (fault : Fault.t) =
+  unreadable (schema ^ ": its member " ^ fault.member ^ " is refused")
+
+let read descriptor of_model value =
+  match
+    Models.read descriptor
+      (Yojson.Raw.from_string (Yojson.Safe.to_string value))
+  with
+  | Ok model -> Ok (of_model model)
+  | Error fault -> refused (Models.name descriptor) fault
+
+let read_json schema of_json value =
+  match of_json value with
+  | Ok read -> Ok read
+  | Error fault -> refused schema fault
+
+let read_text = function `String text -> Ok text | _ -> unreadable "text"
+let read_nothing (_ : Yojson.Safe.t) = Ok ()
+
+let read_list item = function
+  | `List values ->
+      List.fold_right
+        (fun value rest ->
+          Result.bind (item value) (fun read ->
+              Result.map (fun rest -> read :: rest) rest))
+        values (Ok [])
+  | _ -> unreadable "a list"
+
+let read_member name item value = item (Yojson.Safe.Util.member name value)
+
+let held channel value =
+  match Bus_registry.decode channel (Yojson.Raw.to_string value) with
+  | Ok payload -> payload
+  | Error _ ->
+      invalid_arg
+        ("a payload of " ^ Bus_registry.name channel ^ " out of its range")
+
+let answer t operation request read =
+  Result.bind
+    (ask t operation (held (Bus_registry.request operation) request))
+    (fun reply -> read (Yojson.Safe.from_string (Bus_registry.encode reply)))
+
+let send t ?correlation_id channel payload =
+  publish t ?correlation_id channel (held channel payload)
 
 type unsubscribe = unit -> unit
 
@@ -301,3 +359,9 @@ let on_channel t channel receive =
 let content run =
   try Ok (run ())
   with Http_wire.Failed failure -> Error (Request_outcome.of_http failure)
+
+let gateway descriptor of_model reply =
+  Result.bind (content reply) (fun body ->
+      match Yojson.Safe.from_string body with
+      | value -> read descriptor of_model value
+      | exception Yojson.Json_error _ -> unreadable (Models.name descriptor))

@@ -11,13 +11,14 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 use tokio::sync::watch;
 use tokio::task::{AbortHandle, JoinSet};
 use xynolog::cached::Observed;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
+use xynolog::errors::XynologError;
 use xynolog::namespaces::Delegation;
+use xynolog::prelude::*;
 use xynolog::refresh::CacheQuery;
 use xynolog::resume::CoupledBookmarks;
 use xynolog::session::{last_event_id_key, person_key};
@@ -388,7 +389,7 @@ impl Live {
             while let Some(reported) = following.next().await {
                 let state = match reported {
                     Ok(event) => ready(&event),
-                    Err(error) => failed_state(&error),
+                    Err(failure) => failed_state(&XynologError::from(failure)),
                 };
                 say(said(&name, state));
             }
@@ -421,8 +422,8 @@ impl Live {
             let params: GenerationJobParams =
                 serde_json::from_value(Value::Object(object(args, "params")?.clone()))
                     .map_err(|e| Ended::Misuse(format!("params: {e}")))?;
-            let stall = Duration::from_millis(count(args, "stallDeadlineMs")?);
-            Ok(client.yield_.delegate(params, Some(stall)))
+            let stall_deadline_ms = count(args, "stallDeadlineMs")?;
+            Ok(client.yield_.delegate(params, Some(stall_deadline_ms)))
         })
     }
 

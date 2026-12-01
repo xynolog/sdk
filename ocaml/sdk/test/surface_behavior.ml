@@ -20,7 +20,6 @@ let get = function
 
 let member name fields = List.assoc_opt name fields
 let option_text name value = Option.map J.to_string (member name (fields value))
-let decode = Surface_dispatch.decode
 
 let rec resolve fixtures = function
   | `Assoc [ ("$fixture", `String name) ] -> field name fixtures
@@ -30,12 +29,16 @@ let rec resolve fixtures = function
   | `List values -> `List (List.map (resolve fixtures) values)
   | value -> value
 
+(* A JSON number is one value however it is written: a record types a
+   [number] member as [float], and writes 10 as 10.0. *)
 let rec normalize = function
   | `Assoc fields ->
       `Assoc
         (List.sort compare
            (List.map (fun (key, value) -> (key, normalize value)) fields))
   | `List values -> `List (List.map normalize values)
+  | `Float number when Float.is_integer number && Float.abs number < 0x1p53 ->
+      `Int (Float.to_int number)
   | value -> value
 
 let check label expected actual =
@@ -43,74 +46,6 @@ let check label expected actual =
     label
     (json (normalize expected))
     (json (normalize actual))
-
-let defaults value base =
-  let actual = fields value in
-  `Assoc
-    (actual
-    @ List.filter (fun (name, _) -> not (List.mem_assoc name actual)) base)
-
-let filters args = fields (field "filters" args)
-
-let args_payload name args =
-  match name with
-  | "frame.addEntityType" -> `Assoc [ ("tag", field "type" args) ]
-  | "browse.files" ->
-      `Assoc
-        [
-          ( "path",
-            Option.value
-              (member "dirPath" (fields args))
-              ~default:(text Option_defaults.browse_files_dir_path) );
-          ( "sort",
-            Option.value
-              (member "sort" (fields args))
-              ~default:(text Option_defaults.browse_files_sort) );
-        ]
-  | "mark.annotation" ->
-      let input = field "input" args in
-      `Assoc
-        [
-          ("resourceId", field "source" (field "target" input));
-          ("request", input);
-        ]
-  | "mark.updateEntityTypes" ->
-      `Assoc
-        [
-          ("resourceId", field "resourceId" args);
-          ("currentEntityTypes", field "current" args);
-          ("updatedEntityTypes", field "updated" args);
-        ]
-  | "gather.resource" ->
-      let options =
-        `Assoc
-          (List.filter
-             (fun pair -> pair <> ("excludeEntityTypes", `List []))
-             (fields (field "options" args)))
-      in
-      `Assoc
-        (( "options",
-           defaults options
-             [
-               ("depth", `Int Option_defaults.gather_resource_depth);
-               ( "maxResources",
-                 `Int Option_defaults.gather_resource_max_resources );
-               ( "includeContent",
-                 `Bool Option_defaults.gather_resource_include_content );
-               ( "includeSummary",
-                 `Bool Option_defaults.gather_resource_include_summary );
-             ] )
-        :: List.remove_assoc "options" (fields args))
-  | "match.search" ->
-      let options =
-        defaults (field "options" args)
-          [ ("limit", `Int Option_defaults.match_search_limit) ]
-      in
-      `Assoc (fields options @ List.remove_assoc "options" (fields args))
-  | _ -> (
-      match member "input" (fields args) with
-      | Some input -> input
-      | None -> args)
 
 let await_open client =
   let bus = C.subscription client in
@@ -235,41 +170,60 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
       ~client_id:"surface" ~key ~call ~global:Bus_registry.bridged_channels
       ~on_event ()
   in
-  let resource () =
-    get (Identifiers.Resource_id.of_string (string "resourceId" args))
+  let value name = member name (fields args) in
+  let given name read =
+    match value name with None | Some `Null -> None | Some v -> Some (read v)
   in
-  let annotation () =
-    get (Identifiers.Annotation_id.of_string (string "annotationId" args))
+  let read descriptor of_model v =
+    of_model (get (Models.decode descriptor (json v)))
   in
-  let notify channel payload =
-    Eio.Stream.add stream
-      (Bus (B.name channel, None, Yojson.Safe.from_string (B.encode payload)))
+  let resource_id v = get (Identifiers.Resource_id.of_string (J.to_string v)) in
+  let annotation_id v =
+    get (Identifiers.Annotation_id.of_string (J.to_string v))
+  in
+  let job_id v = get (Identifiers.Job_id.of_string (J.to_string v)) in
+  let strings v = List.map J.to_string (J.to_list v) in
+  let resource () = resource_id (field "resourceId" args) in
+  let annotation () = annotation_id (field "annotationId" args) in
+  let input descriptor of_model =
+    read descriptor of_model (field "input" args)
+  in
+  let written to_json value =
+    Yojson.Safe.from_string (Yojson.Raw.to_string (to_json value))
+  in
+  let notify channel to_json event =
+    Eio.Stream.add stream (Bus (channel, None, written to_json event))
   in
   let send_upload data =
     ignore
       (Upload.await
          (C.Yield.resource client
             (Upload_request.of_json data
-               ~file:(Byte_source.of_string (string "file" data)))
+               ~file:(Byte_source.byte_source_of (string "file" data)))
             ~on_progress:ignore))
   in
   let invoke () =
     match name with
+    | "frame.addEntityType" ->
+        ignore (C.Frame.add_entity_type client (string "type" args))
     | "frame.addEntityTypes" ->
-        let payloads =
-          J.to_list (field "types" args)
-          |> List.map (fun tag ->
-              decode B.Channels.frame_add_entity_type (`Assoc [ ("tag", tag) ]))
-        in
-        ignore (C.Frame.add_entity_types client payloads)
+        ignore (C.Frame.add_entity_types client (strings (field "types" args)))
+    | "frame.addTagSchema" ->
+        ignore
+          (C.Frame.add_tag_schema client
+             (read Models.tag_schema Records.Tag_schema.of_model
+                (field "schema" args)))
     | "browse.resource" ->
         ignore (C.fresh (C.Browse.resource client (resource ())))
     | "browse.resources" ->
         ignore
           (C.fresh
              (C.Browse.resources client
-                (decode B.Channels.browse_resources_requested
-                   (`Assoc (filters args)))))
+                ?filters:
+                  (given "filters"
+                     (read Models.browse_resources_request
+                        Records.Browse_resources_request.of_model))
+                ()))
     | "browse.annotations" ->
         ignore (C.fresh (C.Browse.annotations client (resource ())))
     | "browse.annotation" ->
@@ -291,86 +245,193 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         ignore
           (C.Browse.resource_representation_stream client (resource ())
              (fun _ -> ()))
+    | "browse.resourceEvents" ->
+        ignore (C.Browse.resource_events client (resource ()))
+    | "browse.annotationHistory" ->
+        ignore
+          (C.Browse.annotation_history client (resource ()) (annotation ()))
+    | "browse.files" ->
+        ignore
+          (C.Browse.files client
+             ?dir_path:(given "dirPath" J.to_string)
+             ?sort:
+               (given "sort" (fun v ->
+                    Option.get
+                      (Records.Browse_directory_request.Sort.of_string
+                         (J.to_string v))))
+             ())
+    | "browse.kb" -> ignore (C.Browse.kb client)
+    | "browse.click" ->
+        C.Browse.click client
+          ?anchor_rect:
+            (given "anchorRect"
+               (read Models.anchor_rect Records.Anchor_rect.of_model))
+          (annotation ())
+    | "browse.openResource" -> C.Browse.open_resource client (resource ())
+    | "browse.resourceViewed" -> C.Browse.resource_viewed client (resource ())
+    | "mark.annotation" ->
+        ignore
+          (C.Mark.annotation client
+             (input Models.create_annotation_request
+                Records.Create_annotation_request.of_model))
+    | "mark.delete" ->
+        ignore (C.Mark.delete client (resource ()) (annotation ()))
+    | "mark.archive" -> ignore (C.Mark.archive client (resource ()))
+    | "mark.unarchive" -> ignore (C.Mark.unarchive client (resource ()))
+    | "mark.updateEntityTypes" ->
+        ignore
+          (C.Mark.update_entity_types client (resource ())
+             ~current:(strings (field "current" args))
+             ~updated:(strings (field "updated" args)))
+    | "mark.request" ->
+        C.Mark.request client
+          (resource_id (field "source" args))
+          (read Models.annotation_selector Records.Annotation_selector.of_model
+             (field "selector" args))
+          (Option.get (Enums.Motivation.of_string (string "motivation" args)))
+    | "mark.submit" ->
+        C.Mark.submit client
+          (input Models.mark_submit_event Records.Mark_submit_event.of_model)
+    | "mark.reportDeleteError" ->
+        C.Mark.report_delete_error client
+          (input Models.resource_error_event
+             Records.Resource_error_event.of_model)
+    | "bind.body" ->
+        ignore
+          (C.Bind.body client (resource ()) (annotation ())
+             (List.map
+                (read Models.bind_body_operation
+                   Records.Bind_body_operation.of_model)
+                (J.to_list (field "operations" args))))
+    | "bind.initiate" ->
+        C.Bind.initiate client
+          (input Models.bind_initiate_command
+             Records.Bind_initiate_command.of_model)
+    | "bind.reportBodyError" ->
+        C.Bind.report_body_error client
+          (input Models.resource_error_event
+             Records.Resource_error_event.of_model)
     | "gather.annotation" ->
         ignore
           (Running.await
              (C.Gather.annotation client
-                (decode B.Channels.gather_requested (args_payload name args))))
+                ?options:
+                  (given "options"
+                     (read Models.gather_annotation_options
+                        Records.Gather_annotation_options.of_model))
+                (resource ()) (annotation ())))
+    | "gather.resource" ->
+        ignore
+          (C.Gather.resource client
+             ?options:
+               (given "options" (fun v ->
+                    get (Records.Gather_resource_options.of_json v)))
+             (resource ()))
     | "gather.referencedBy" ->
         ignore (C.fresh (C.Gather.referenced_by client (resource ())))
     | "match.search" ->
         ignore
           (Running.await
              (C.Match.search client
-                (decode B.Channels.match_search_requested
-                   (args_payload name args))))
+                ?options:
+                  (given "options" (fun v ->
+                       get (Records.Match_search_options.of_json v)))
+                (resource ())
+                (annotation_id (field "referenceId" args))
+                (read Models.gathered_context Records.Gathered_context.of_model
+                   (field "context" args))))
+    | "match.requestSearch" ->
+        C.Match.request_search client
+          (input Models.match_search_request
+             Records.Match_search_request.of_model)
+          (string "correlationId" args)
     | "match.resources" ->
-        let payload =
-          `Assoc (("search", field "search" args) :: filters args)
-        in
         ignore
           (C.fresh
              (C.Match.resources client
-                (decode B.Channels.match_resources_requested payload)))
+                ?filters:
+                  (given "filters" (fun v ->
+                       get (Records.Resource_search_filters.of_json v)))
+                (string "search" args)))
     | "yield.resource" -> send_upload (field "data" args)
-    | "yield.createFromToken" ->
-        let options = field "options" args in
-        ignore
-          (C.Yield.create_from_token client ~token:(string "token" options)
-             ~name:(string "name" options) ~content:(string "content" options)
-             ())
-    | "mark.delegate" | "yield.delegate" ->
-        let descriptor = field "params" args |> json in
-        let follower = C.delegation client in
-        let on_report _ = () and on_failure _ = () and on_close () = () in
+    | "yield.delegate" ->
         let _release =
-          if name = "mark.delegate" then
-            C.Mark.delegate follower ~resource:(resource ())
-              ~params:(get (Models.decode Models.mark_job_params descriptor))
-              ~on_report ~on_failure ~on_close ()
-          else
-            C.Yield.delegate follower
-              ~params:
-                (get (Models.decode Models.generation_job_params descriptor))
-              ~on_report ~on_failure ~on_close ()
+          C.Yield.delegate client
+            ?stall_deadline_ms:(given "stallDeadlineMs" J.to_int)
+            (read Models.generation_job_params
+               Records.Generation_job_params.of_model (field "params" args))
+            ~on_report:ignore ~on_failure:ignore ~on_close:ignore ()
         in
         ()
+    | "yield.cloneToken" -> ignore (C.Yield.clone_token client (resource ()))
+    | "yield.fromToken" ->
+        ignore (C.Yield.from_token client (string "token" args))
+    | "yield.createFromToken" ->
+        ignore
+          (C.Yield.create_from_token client
+             (get
+                (Records.Create_from_token_options.of_json
+                   (field "options" args))))
+    | "yield.clone" -> C.Yield.clone client
+    | "mark.delegate" ->
+        let _release =
+          C.Mark.delegate client (resource ())
+            (read Models.mark_job_params Records.Mark_job_params.of_model
+               (field "params" args))
+            ~on_report:ignore ~on_failure:ignore ~on_close:ignore ()
+        in
+        ()
+    | "beckon.attention" ->
+        ignore
+          (C.Beckon.attention client
+             ?annotation_id:(given "annotationId" annotation_id)
+             (resource ()))
+    | "beckon.click" -> ignore (C.Beckon.click client (annotation ()))
+    | "beckon.openResource" ->
+        ignore (C.Beckon.open_resource client (resource ()))
+    | "beckon.sparkleAll" ->
+        ignore (C.Beckon.sparkle_all client (annotation ()))
+    | "beckon.hover" ->
+        C.Beckon.hover client (given "annotationId" annotation_id)
+    | "beckon.sparkle" -> C.Beckon.sparkle client (annotation ())
     | "job.queued" | "job.progress" | "job.complete" | "job.fail" ->
+        let channel = Option.get observed in
         let _release =
           match name with
-          | "job.queued" -> C.Job.queued client (notify B.Channels.job_queued)
+          | "job.queued" ->
+              C.Job.queued client
+                (notify channel Records.Job_queued_event.to_json)
           | "job.progress" ->
-              C.Job.progress client (notify B.Channels.job_report_progress)
+              C.Job.progress client
+                (notify channel Records.Job_report_progress_command.to_json)
           | "job.complete" ->
-              C.Job.complete client (notify B.Channels.job_complete)
-          | _ -> C.Job.fail client (notify B.Channels.job_fail)
+              C.Job.complete client
+                (notify channel Records.Job_complete_command.to_json)
+          | _ ->
+              C.Job.fail client
+                (notify channel Records.Job_fail_command.to_json)
         in
         await_open client;
-        frame (Option.get observed) None sends
+        frame channel None sends
+    | "job.status" -> ignore (C.Job.status client (job_id (field "jobId" args)))
     | "job.pollUntilComplete" ->
         ignore
-          (C.Job.poll_until_complete client ~within_ms:1000 ~on_status:ignore
-             (decode B.Channels.job_status_requested args))
+          (C.Job.poll_until_complete client
+             ~options:{ every_ms = None; within_ms = Some 1000 }
+             (job_id (field "jobId" args)))
+    | "job.cancel" -> ignore (C.Job.cancel client (job_id (field "jobId" args)))
     | "job.claim" ->
-        let filters =
-          field "accepts" (field "options" args)
-          |> J.to_list
-          |> List.map (fun filter ->
-              get (Models.decode Models.job_filter (json filter)))
-        in
-        ignore (Claims.next (C.Job.claim client filters))
+        ignore
+          (Claims.next
+             (C.Job.claim client
+                (get (Records.Claim_options.of_json (field "options" args)))))
     | "auth.me" -> ignore (C.Auth.me client)
     | "auth.mediaToken" -> ignore (C.Auth.media_token client (resource ()))
     | "auth.protectedResourceMetadata" ->
         ignore (C.Auth.protected_resource_metadata client)
     | "system.healthCheck" -> ignore (C.System.health_check client)
     | "system.status" -> ignore (C.System.status client)
-    | name ->
-        if
-          not
-            (Surface_dispatch.invoke client ~correlation_id:correlation name
-               (args_payload name args))
-        then failwith ("missing surface case dispatch for " ^ name)
+    | name -> failwith ("missing surface case dispatch for " ^ name)
   in
   let expect ~seen sends =
     let next () = Eio.Stream.take stream in

@@ -76,7 +76,7 @@
 
 (test
  (name surface_behavior)
- (modules surface_behavior surface_dispatch)
+ (modules surface_behavior)
  (libraries protocol_cases xynolog served_body upload_request eio.mock yojson alcotest))
 
 (test
@@ -114,48 +114,10 @@
  (modules closure_behavior)
  (libraries protocol_cases xynolog yojson alcotest))
 
-; A recorded event's payload is read by its schema's name, which the library's
-; private codec reads by, copied here.
 (tests
  (names shape_cases corpus_payloads)
- (modules shape_cases corpus_payloads pattern schema_shape schema_shapes
-  schema_codec strict_json enums fault)
- (libraries protocol_cases xynolog yojson uutf zarith alcotest))
-
-(rule
- (target pattern.ml)
- (deps ../lib/pattern.ml)
- (action (copy %{deps} %{target})))
-
-(rule
- (target schema_shape.ml)
- (deps ../lib/schema_shape.ml)
- (action (copy %{deps} %{target})))
-
-(rule
- (target schema_shapes.ml)
- (deps ../lib/schema_shapes.ml)
- (action (copy %{deps} %{target})))
-
-(rule
- (target schema_codec.ml)
- (deps ../lib/schema_codec.ml)
- (action (copy %{deps} %{target})))
-
-(rule
- (target enums.ml)
- (deps ../lib/enums.ml)
- (action (copy %{deps} %{target})))
-
-(rule
- (target fault.ml)
- (deps ../lib/fault.ml)
- (action (copy %{deps} %{target})))
-
-(rule
- (target strict_json.ml)
- (deps ../lib/strict_json.ml)
- (action (copy %{deps} %{target})))
+ (modules shape_cases corpus_payloads)
+ (libraries protocol_cases xynolog yojson alcotest))
 
 (test
  (name record_reader_behavior)

@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use tokio::io::AsyncBufReadExt;
 use tokio::task::{AbortHandle, JoinHandle, JoinSet};
-use xynolog::errors::{JobError, TransportError, XynologError};
+use xynolog::errors::{JobError, RequestFailure, TransportError, XynologError};
 use xynolog::service_environment::OTEL_EXPORTER_OTLP_ENDPOINT;
 use xynolog::timing::{ClientTiming, TransportTiming};
 use xynolog::types::{
@@ -49,6 +49,12 @@ impl From<XynologError> for Ended {
 impl From<TransportError> for Ended {
     fn from(error: TransportError) -> Ended {
         Ended::Failed(Arc::new(XynologError::from(error)))
+    }
+}
+
+impl From<RequestFailure> for Ended {
+    fn from(failure: RequestFailure) -> Ended {
+        Ended::Failed(Arc::new(XynologError::from(failure)))
     }
 }
 

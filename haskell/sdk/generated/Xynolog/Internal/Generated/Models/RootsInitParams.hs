@@ -36,7 +36,7 @@ instance Held RootsInitParams where heldAs _ = Component "RootsInitParams"
 
 data RootsInitParamsInference = RootsInitParamsInferenceAnthropic | RootsInitParamsInferenceOllama deriving (Eq, Show)
 
-instance FromJSON RootsInitParamsInference where parseJSON = checked "RootsInitParamsInference" $ \value -> if value == String "anthropic" then pure RootsInitParamsInferenceAnthropic else if value == String "ollama" then pure RootsInitParamsInferenceOllama else fail "unknown enumeration member"
+instance FromJSON RootsInitParamsInference where parseJSON = \value -> if value == String "anthropic" then pure RootsInitParamsInferenceAnthropic else if value == String "ollama" then pure RootsInitParamsInferenceOllama else fail "unknown enumeration member"
 
 instance ToJSON RootsInitParamsInference where
   toJSON RootsInitParamsInferenceAnthropic = String "anthropic"

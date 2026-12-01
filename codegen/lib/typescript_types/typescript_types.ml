@@ -250,19 +250,23 @@ and object_of ~names (members : Typing.member list) (rest : Typing.rest) :
   | [], [ signature ] -> signature
   | members, beside -> intersection (T_object (Rows, members) :: beside)
 
-(* A kind of id: text, and a type of its own. *)
-let branded name =
+(* A type of its own: [held], branded [name]. *)
+let branded name held =
   T.T_intersection
     [
-      T_name "string";
+      operand held;
       T_object
         (Inline, [ T.member ~readonly:true (Ident "__brand") (T_str name) ]);
     ]
 
-(* A declaration's type: a kind of id branded, any other as its form. *)
-let declared ~names (d : Typing.declaration) =
+(* A declaration's type: a kind of id branded text, one that holds a value
+   of another type ([Typing.holds_another]) that value branded, any other
+   as its form. *)
+let declared ~typing ~names (d : Typing.declaration) =
   match d.form with
-  | Identifier _ -> branded d.name
+  | Identifier _ -> branded d.name (T_name "string")
+  | form when Typing.holds_another typing d.name ->
+      branded d.name (form_of ~names form d.composition)
   | form -> form_of ~names form d.composition
 
 (* [records[name]]: the type of a record Protocol states in a table, or of a
@@ -272,10 +276,85 @@ let record name = T.T_index (T_name "records", T_str name)
 (* [tables[name]]: the type of a table the SDK carries as a value, or of a
    schema only such tables reach. *)
 let table name = T.T_index (T_name "tables", T_str name)
+let held_kinds_path = "typescript/core/src/held-kinds.ts"
 
-(* The tables the SDK carries as values ([Roots.carried_tables]). Each
-   table's schema is a record, named as its file is ([Places.schema_of]). *)
-let text (spec : Spec.t) =
+(* The types that hold a value of another ([Typing.holds_another]), each as
+   types.ts names it ([named]) and the one constructor, of the type's own
+   name, that makes it of the value it holds, unchecked, as every SDK makes
+   one: a value is held to its schema where it is read. What they share is the SDK's own
+   (typescript/core/src/held-kind.ts). *)
+let held_kinds_text ~typing named =
+  let names = names ~typing named in
+  let kind name =
+    let d = typing.find name in
+    let held = form_of ~names d.form d.composition in
+    [
+      T.type_alias name ~about:(about d.description) (named name);
+      T.const name
+        ~about:
+          [
+            Doc
+              (Printf.sprintf
+                 "`value` held as the type `%s`, unchecked: a value is held to \
+                  its schema where it is read."
+                 name);
+          ]
+        (Call (Instantiate (Name "heldKind", [ T_name name; held ]), []));
+    ]
+  in
+  let held =
+    List.filter
+      (Typing.holds_another typing)
+      (List.sort String.compare typing.names)
+  in
+  let body = List.concat_map kind held in
+  if names.met <> [] then
+    Definitions.refuse
+      "a type that holds a value of another holds one written in place (%s)"
+      (String.concat ", " names.met);
+  let written = T.text { banner = []; body } in
+  let read root =
+    let needle = root ^ "[" in
+    let n = String.length needle and w = String.length written in
+    let rec at i =
+      i + n <= w && (String.sub written i n = needle || at (i + 1))
+    in
+    at 0
+  in
+  T.text
+    {
+      banner =
+        Banner.typescript_lines
+          ~authority:
+            [ "the schemas of protocol/specs/src that hold a value of another" ]
+          __FILE__;
+      body =
+        T.Adjacent
+          [
+            T.import ~type_only:true
+              (List.filter read [ "components"; "records"; "tables" ])
+              "./types";
+            T.import [ "heldKind" ] "./held-kind";
+          ]
+        :: body;
+    }
+
+(* What types.ts declares, by where it declares it: the component schemas;
+   the records and what only they reach, the generic among them apart; the
+   types that are never JSON; and the schemas of the tables the SDK carries
+   as values ([Roots.carried_tables]), each table's schema a record named as
+   its file is ([Places.schema_of]). *)
+type declarations = {
+  typing : Typing.t;
+  components : string list;
+  stated_records : string list;
+  records : string list;
+  generics : string list;
+  unwritten : string list;
+  table_names : string list;
+}
+
+let declarations (spec : Spec.t) =
   let tables = Roots.carried_tables spec in
   let typing = Typing.of_spec spec ~tables in
   let components = typing.gateway in
@@ -303,6 +382,21 @@ let text (spec : Spec.t) =
   in
   let generic name = (typing.find name).parameters <> [] in
   let generics, records = List.partition generic stated_records in
+  {
+    typing;
+    components;
+    stated_records;
+    records;
+    generics;
+    unwritten;
+    table_names;
+  }
+
+(* How types.ts and every module that imports it name a schema: a record by
+   [records], a type that is never JSON by its own name, a table's schema by
+   [tables], and any other as a component. *)
+let naming { typing; records; generics; unwritten; table_names; _ } =
+  let generic name = (typing.find name).parameters <> [] in
   let named name =
     if List.mem name generics || (List.mem name unwritten && generic name) then
       Definitions.refuse "%s is generic, and named with no type arguments" name
@@ -311,17 +405,34 @@ let text (spec : Spec.t) =
     else if List.mem name table_names then table name
     else T.schema name
   in
-  let names = names ~typing named in
+  names ~typing named
+
+(* types.ts as written, with the names it met writing it: every alias of a
+   type written in place that it declares is among them. *)
+let written (spec : Spec.t) =
+  let ({
+         typing;
+         components;
+         stated_records;
+         generics;
+         unwritten;
+         table_names;
+         _;
+       } as declarations) =
+    declarations spec
+  in
+  let names = naming declarations in
+  let named = names.named in
   let declare name =
     let d = typing.find name in
     T.type_alias name ~about:(about d.description)
       ~params:(type_params ~names d.parameters)
-      (declared ~names d)
+      (declared ~typing ~names d)
   in
   let declarations = List.map declare (generics @ unwritten) in
   let schema name =
     let d = typing.find name in
-    T.member (key name) (declared ~names d) ~about:(about d.description)
+    T.member (key name) (declared ~typing ~names d) ~about:(about d.description)
   in
   (* A generic record is held as a value of any type where its parameters
      stand, each at its bound where it has one, so its name is among the
@@ -386,9 +497,9 @@ let text (spec : Spec.t) =
         };
     ]
   in
-  T.text
+  ( names,
     {
-      banner =
+      T.banner =
         Banner.typescript_lines
           ~authority:
             [
@@ -411,7 +522,15 @@ let text (spec : Spec.t) =
                   "./error-codes";
               ])
         @ interfaces @ declarations @ aliases names;
-    }
+    } )
+
+let text spec = T.text (snd (written spec))
+
+(* held-kinds.ts, each type that holds a value of another named as types.ts
+   names it. *)
+let held_kinds spec =
+  let declarations = declarations spec in
+  held_kinds_text ~typing:declarations.typing (naming declarations).named
 
 (* The launcher's control API as the TypeScript SDK reads it
    (typescript/core/src/control-methods.ts, from
@@ -559,11 +678,12 @@ let control_text (spec : Spec.t) =
     }
 
 let files ~root (spec : Spec.t) =
-  match (text spec, control_text spec) with
-  | text, control ->
+  match (text spec, held_kinds spec, control_text spec) with
+  | text, held_kinds, control ->
       Result.map
         (fun tables ->
           { Output.path; text }
+          :: { Output.path = held_kinds_path; text = held_kinds }
           :: { Output.path = control_path; text = control }
           :: tables)
         (Table_modules.files ~root spec)

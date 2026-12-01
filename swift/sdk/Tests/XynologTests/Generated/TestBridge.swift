@@ -344,6 +344,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> JSONValue {
   case "LibrarianEngineConfig": return try roundTrip(LibrarianEngineConfig.self, value)
   case "LibrarianHealth": return try roundTrip(LibrarianHealth.self, value)
   case "LibrarianPromptScore": return try roundTrip(LibrarianPromptScore.self, value)
+  case "LibrarianPromptSuggestion": return try roundTrip(LibrarianPromptSuggestion.self, value)
   case "LimitRefusal": return try roundTrip(LimitRefusal.self, value)
   case "LinkingJobParams": return try roundTrip(LinkingJobParams.self, value)
   case "ListResourcesResponse": return try roundTrip(ListResourcesResponse.self, value)

@@ -27,7 +27,7 @@ use xynolog::timing::REQUEST_RETRY_PAUSE;
 use xynolog::transport::{BoxFuture, ContentTransport, Failures, Transport, Upload};
 use xynolog::types::{
     ByteSource, ByteStream, CreateResourceResponse, PutBinaryRequest, UploadProgress,
-    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted,
+    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, byte_source_of,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{
@@ -102,7 +102,7 @@ async fn an_upload_sent_again_with_a_renewed_token_never_reports_less_than_it_la
     let content = HttpContentTransport::new(&transport);
     let mut sending = content.put_binary(PutBinaryRequest::new(
         "Every byte",
-        ByteSource::from_bytes(bytes.clone()),
+        byte_source_of(bytes.clone()),
         "image/png",
         "file://uploads/every-byte.png",
     ));
@@ -117,7 +117,7 @@ async fn an_upload_sent_again_with_a_renewed_token_never_reports_less_than_it_la
     content
         .put_binary(PutBinaryRequest::new(
             "Another",
-            ByteSource::from_bytes(bytes),
+            byte_source_of(bytes),
             "image/png",
             "file://uploads/another.png",
         ))
@@ -197,7 +197,7 @@ fn every_byte() -> PutBinaryRequest {
     let bytes: Bytes = (0..100 * 1024).map(|i| (i % 251) as u8).collect();
     PutBinaryRequest::new(
         "Every byte",
-        ByteSource::from_bytes(bytes),
+        byte_source_of(bytes),
         "image/png",
         "file://uploads/every-byte.png",
     )
@@ -325,6 +325,9 @@ enum Answer {
     Refused(u16),
     /// Nothing: it reads the upload whole and closes its connection.
     Unanswered,
+    /// Nothing, as `Unanswered`, once it has made this change: what comes
+    /// between a sending and the next.
+    UnansweredAfter(Box<dyn FnOnce() + Send>),
 }
 
 /// An upload as it arrived: its `Idempotency-Key`, its `Content-Length`
@@ -416,6 +419,10 @@ async fn serve(
             Answer::Accepted => (202, json!({ "resourceId": "uploaded" })),
             Answer::Refused(status) => (status, json!({ "error": format!("refused {status}") })),
             Answer::Unanswered => return,
+            Answer::UnansweredAfter(change) => {
+                change();
+                return;
+            }
         };
         let said = said.to_string();
         let reason = reqwest::StatusCode::from_u16(status)
@@ -799,8 +806,7 @@ async fn an_empty_source_reports_its_start_and_then_a_bytes_report_of_none() {
     let transport = transport(gateway.origin.clone(), None);
 
     let (reports, created) = reported(
-        HttpContentTransport::new(&transport)
-            .put_binary(upload_of(ByteSource::from_bytes(Bytes::new()))),
+        HttpContentTransport::new(&transport).put_binary(upload_of(byte_source_of(Bytes::new()))),
     )
     .await;
     let created = created.expect("the upload is accepted");
@@ -910,6 +916,64 @@ async fn a_held_file_is_sent_at_its_size_and_read_from_its_first_byte_when_sent_
         last = report.bytes_uploaded;
     }
     assert_eq!(last, bytes.len() as u64, "the last report is every byte");
+    #[cfg(target_os = "linux")]
+    all_closed(&file.0).await;
+}
+
+/// One upload has one length, the size its held file has as it begins: a
+/// file resized after a sending that went unanswered is another size when
+/// it is to be sent again, so the upload fails as its source's failure,
+/// `error`, reported on the error stream and not sent again, and every
+/// total it reported is the size it began with.
+#[tokio::test]
+async fn a_held_file_resized_after_an_unanswered_sending_fails_the_upload_and_is_not_sent_again() {
+    let began_with: &[u8] = b"held, then resized under its upload";
+    let resized_to: &[u8] = b"held, then resized under its upload, and longer for it";
+    let file = Scratch::holding(began_with);
+    let resized = file.0.clone();
+    let gateway = Scripted::start(vec![Answer::UnansweredAfter(Box::new(move || {
+        std::fs::write(&resized, resized_to).expect("the file is rewritten");
+    }))])
+    .await;
+    let transport = transport(gateway.origin.clone(), None);
+    let mut failures = transport.failures();
+
+    let (reports, failed) = reported(
+        HttpContentTransport::new(&transport)
+            .put_binary(upload_of(ByteSource::Held(file.0.clone()))),
+    )
+    .await;
+    let failed = failed.expect_err("the upload fails");
+
+    let size = began_with.len() as u64;
+    assert_eq!(failed.code, TransportErrorCode::Error);
+    assert_eq!(failed.status, None);
+    assert_eq!(
+        failed.message,
+        format!(
+            "the upload's source failed: it is {} bytes, not the {size} it states",
+            resized_to.len()
+        )
+    );
+    assert!(failed.cause.is_none());
+    told_its_failure(&mut failures, &failed).await;
+    tokio::time::sleep(REQUEST_RETRY_PAUSE * 3).await;
+    assert_eq!(gateway.began(), 1, "it is not sent again");
+    assert_eq!(
+        reports.first(),
+        Some(&UploadProgress::Started(UploadProgressStarted {
+            total_bytes: Some(size),
+            ..UploadProgressStarted::new()
+        })),
+        "its total is the size it began with"
+    );
+    assert!(reports.len() > 1, "the first sending reports what it sent");
+    for report in &reports[1..] {
+        let UploadProgress::Progress(report) = report else {
+            panic!("an upload that fails reports only what is sent after its start: {report:?}");
+        };
+        assert_eq!(report.total_bytes, Some(size), "every total is the first");
+    }
     #[cfg(target_os = "linux")]
     all_closed(&file.0).await;
 }

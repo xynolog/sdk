@@ -1,0 +1,147 @@
+// ⚠ GENERATED FILE — do not edit.
+//
+// Authority:   the schemas of protocol/specs/src that hold a value of another
+// Regenerate:  make generate  (codegen/lib/typescript_types/typescript_types.ml)
+
+import type { components, records } from './types';
+import { heldKind } from './held-kind';
+
+/**
+ * An access token, as its issuer issued it: short-lived, and what a session's
+ * transport sends as a Bearer token. Opaque to a client, which reads nothing in
+ * it but its expiry.
+ */
+export type AccessToken = records['AccessToken'];
+
+/** `value` held as the type `AccessToken`, unchecked: a value is held to its schema where it is read. */
+export const AccessToken = heldKind<AccessToken, string>();
+
+/** Bytes held whole: all of them at once, read as often as wanted. */
+export type Binary = components['schemas']['Binary'];
+
+/** `value` held as the type `Binary`, unchecked: a value is held to its schema where it is read. */
+export const Binary = heldKind<Binary, Blob>();
+
+/**
+ * Content format as a MIME type, optionally with parameters. The base type
+ * (everything before the first ';') MUST be a SupportedMediaType; parameters
+ * such as charset are preserved as metadata. Semantic validation happens in
+ * code at the create/yield boundary — there is deliberately no pattern here,
+ * the vocabulary lives in SupportedMediaType. Examples: text/plain, text/plain;
+ * charset=iso-8859-1, text/markdown; charset=windows-1252, image/png,
+ * application/pdf
+ */
+export type ContentFormat = components['schemas']['ContentFormat'];
+
+/** `value` held as the type `ContentFormat`, unchecked: a value is held to its schema where it is read. */
+export const ContentFormat = heldKind<ContentFormat, string>();
+
+/**
+ * The file a follower of the record keeps its cursors in: for each log of the
+ * record it follows, the sequence number of the last event of it taken
+ * (contract/TRANSPORT-CONTRACT.md § What repairs a passing frame). A file of
+ * the service's own disk, never of the knowledge base: a service that finds
+ * none starts each log as it starts one with no cursor, so losing it costs time
+ * and never correctness.
+ */
+export type CursorsPath = components['schemas']['CursorsPath'];
+
+/** `value` held as the type `CursorsPath`, unchecked: a value is held to its schema where it is read. */
+export const CursorsPath = heldKind<CursorsPath, string>();
+
+/**
+ * The knowledge base's engines, in the order `browse:engines-result` names
+ * them, each with the limits reported for it.
+ */
+export type EnginesWithLimits = records['EnginesWithLimits'];
+
+/** `value` held as the type `EnginesWithLimits`, unchecked: a value is held to its schema where it is read. */
+export const EnginesWithLimits = heldKind<
+  EnginesWithLimits,
+  records['EngineWithLimits'][]
+>();
+
+/**
+ * `e-<publishId>` — the id of any other frame, given once when the frame is
+ * published: the same on every connection that carries it, through every
+ * replica, so a copy arriving on two connections (a reconnect overlap) dedups.
+ * Never a resumption watermark.
+ */
+export type EphemeralEventId = components['schemas']['EphemeralEventId'];
+
+/** `value` held as the type `EphemeralEventId`, unchecked: a value is held to its schema where it is read. */
+export const EphemeralEventId = heldKind<EphemeralEventId, string>();
+
+/**
+ * An HTTP response's status code, as the tables state one. No API states it, so
+ * it is no component.
+ */
+export type HttpStatus = components['schemas']['HttpStatus'];
+
+/** `value` held as the type `HttpStatus`, unchecked: a value is held to its schema where it is read. */
+export const HttpStatus = heldKind<HttpStatus, number>();
+
+/**
+ * The container image a service runs, as a registry names it:
+ * `ghcr.io/xynolog/xynolog-gateway:latest`.
+ */
+export type Image = components['schemas']['Image'];
+
+/** `value` held as the type `Image`, unchecked: a value is held to its schema where it is read. */
+export const Image = heldKind<Image, string>();
+
+/**
+ * A knowledge base's DID: `did:web:` and its domain. No API states one as such,
+ * so it is no component.
+ */
+export type KbDid = components['schemas']['KbDid'];
+
+/** `value` held as the type `KbDid`, unchecked: a value is held to its schema where it is read. */
+export const KbDid = heldKind<KbDid, string>();
+
+/**
+ * Where a knowledge base's stream was: for each scope, a resource's id, the id
+ * of the last recorded event delivered on it.
+ */
+export type LastEventIds = records['LastEventIds'];
+
+/** `value` held as the type `LastEventIds`, unchecked: a value is held to its schema where it is read. */
+export const LastEventIds = heldKind<
+  LastEventIds,
+  Record<
+    components['schemas']['ResourceId'],
+    components['schemas']['PersistedEventId']
+  >
+>();
+
+/**
+ * `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a
+ * scoped subscription. Resumable: send it back as that scope's `lastEventId`.
+ * Stable across connections, so a client dedups by it.
+ */
+export type PersistedEventId = components['schemas']['PersistedEventId'];
+
+/** `value` held as the type `PersistedEventId`, unchecked: a value is held to its schema where it is read. */
+export const PersistedEventId = heldKind<PersistedEventId, string>();
+
+/**
+ * `e-<channel>:<correlationId>` — the id of a frame that carries a
+ * correlationId. Deterministic: the same reply has the same id on every
+ * connection, so a copy arriving on two connections (a reconnect overlap, or a
+ * replay of a retained reply) dedups. Never a resumption watermark.
+ */
+export type ReplyEventId = components['schemas']['ReplyEventId'];
+
+/** `value` held as the type `ReplyEventId`, unchecked: a value is held to its schema where it is read. */
+export const ReplyEventId = heldKind<ReplyEventId, string>();
+
+/**
+ * A run's instance, by the name its caller gave it: unique among the target's
+ * instances that run on this machine. A second dispatcher beside the first is
+ * another instance. The launcher names the instance's container from the
+ * target's key and this name.
+ */
+export type RunInstance = components['schemas']['RunInstance'];
+
+/** `value` held as the type `RunInstance`, unchecked: a value is held to its schema where it is read. */
+export const RunInstance = heldKind<RunInstance, string>();

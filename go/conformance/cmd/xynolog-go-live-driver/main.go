@@ -16,7 +16,6 @@ import (
 	"net/http"
 	"os"
 	"sync"
-	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
@@ -124,18 +123,18 @@ func object(args protocol.Arguments, name string) (protocol.Arguments, error) {
 // filters is the filters a case states for a list of resources, or for a
 // search, as T, the filters that query takes. A filter T has no member for is
 // the suite's mistake.
-func filters[T any](q protocol.Arguments) (T, error) {
-	var listed T
+func filters[T any](q protocol.Arguments) (*T, error) {
 	raw, given := q["filters"]
 	if !given {
-		return listed, nil
+		return nil, nil
 	}
+	var listed T
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&listed); err != nil {
-		return listed, protocol.Misused("filters: %v", err)
+		return nil, protocol.Misused("filters: %v", err)
 	}
-	return listed, nil
+	return &listed, nil
 }
 
 // queryOf is the live query a case names: a query of
@@ -493,12 +492,9 @@ func (l *live) unobserve(args protocol.Arguments) error {
 // completion.
 func following[C api.JobCompleteCommandMember](observer string, job *xynolog.Delegation[C], done func()) {
 	defer done()
-	for event, err := range job.Events(context.Background()) {
-		if err != nil {
-			var refused xynolog.Error
-			if errors.As(err, &refused) {
-				emission(observer, failed(err))
-			}
+	for event, failure := range job.Events(context.Background()) {
+		if failure != nil {
+			emission(observer, failed(failure))
 			break
 		}
 		emission(observer, ready(event))
@@ -546,7 +542,7 @@ func (l *live) yieldDelegate(args protocol.Arguments) error {
 	if err != nil {
 		return err
 	}
-	job := c.Yield.Delegate(params, time.Duration(stall)*time.Millisecond)
+	job := c.Yield.Delegate(params, new(int(stall)))
 	l.reporters.Add(1)
 	go following(observer, job, func() { l.reporters.Done() })
 	return nil

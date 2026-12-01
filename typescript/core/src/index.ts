@@ -14,19 +14,18 @@ export type * from './types';
 export type {
   // OpenAPI types
   Motivation,
-  ContentFormat,
-  // Authentication & tokens
-  AccessToken,
   // System identifiers
   EntityType,
   BaseUrl,
 } from './branded-types';
 export {
   // Helper functions
-  accessToken,
   entityType,
   baseUrl,
 } from './branded-types';
+
+// The types that hold a value of another, each with its constructor
+export * from './held-kinds';
 
 // The kinds of id, generated from the spec
 export type { ResourceId, AnnotationId, JobId, UserId } from './identifiers';
@@ -103,7 +102,6 @@ export type {
   JobType,
   EngineEntry,
   EngineWithLimits,
-  EnginesWithLimits,
   ResourceRepresentation,
   KbDescription,
   DiscoveryDocument,
@@ -116,6 +114,7 @@ export type {
   HttpEndpoint,
   LocalEndpoint,
   OpenResource,
+  System,
   AnnotationBody,
   BodyOperation,
   ConnectionIdentity,
@@ -130,7 +129,6 @@ export type {
   SessionEndReason,
   StoredSession,
   PendingAuthorization,
-  LastEventIds,
   AnchorMethod,
   MatchQuality,
   FrameRefusalReason,

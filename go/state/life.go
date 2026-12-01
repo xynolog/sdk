@@ -2,7 +2,6 @@ package state
 
 import (
 	"context"
-	"errors"
 	"iter"
 	"sync"
 
@@ -86,7 +85,7 @@ func (l *life) listen(frames iter.Seq2[xynolog.Frame, error], heard func(xynolog
 
 // cancelled reports whether a job ended because it was cancelled: its
 // commits stand, and its display stays to say so.
-func cancelled(err error) bool {
-	var ended *xynolog.JobError
-	return errors.As(err, &ended) && ended.Code == api.JobErrorCodeCancelled
+func cancelled(failure xynolog.DelegationFailure) bool {
+	ended, isJobs := failure.(*xynolog.JobError)
+	return isJobs && ended.Code == api.JobErrorCodeCancelled
 }

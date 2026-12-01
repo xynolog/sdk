@@ -9,7 +9,7 @@ import Data.Int (Int64)
 import Network.HTTP.Client (GivesPopper)
 
 data ByteSource
-  = -- | Bytes the host holds, as a file: the SDK opens and reads it, from the first byte, each time it is sent. Their length is the file's size when a sending opens it.
+  = -- | Bytes the host holds, as a file: the SDK opens and reads it, from the first byte, each time it is sent. Their length is the file's size as the upload begins.
     Held FilePath
   | -- | Bytes the SDK opens and reads, from the first byte, each time they are sent.
     Produced

@@ -24,10 +24,12 @@ val claim :
   ?on_activity:(unit -> unit) ->
   ?on_settled:(bool -> unit) ->
   ?timeout_ms:int ->
+  ?commit_timeout_ms:int ->
   accepts:Yojson.Safe.t ->
   unit ->
   claim
-(** Claim a job, in [trace], a trace of the claim's own (WORKER-CONTRACT T1). A
+(** Claim a job, in [trace], a trace of the claim's own (WORKER-CONTRACT T1),
+    its commits waiting [commit_timeout_ms] unless a commit says otherwise. A
     claim that fails is refused with the bus code it failed with, or with none
     when its failure has none (ClaimRefusal). *)
 

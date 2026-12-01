@@ -93,29 +93,18 @@ export type { CachePersistence } from './cache-persister';
 // its `BusRequestErrorCode`) are re-exported below for catch-convenience, so
 // consumers catch every SDK error from one package.
 
-// Verb-oriented namespace API. Frame is the schema-layer flow's surface;
-// the others are content-layer flows + job/auth/system.
-export { FrameNamespace } from './namespaces/frame';
-export { BrowseNamespace } from './namespaces/browse';
-export { MarkNamespace } from './namespaces/mark';
-export { BindNamespace } from './namespaces/bind';
-export { GatherNamespace } from './namespaces/gather';
-export { MatchNamespace } from './namespaces/match';
-export { YieldNamespace } from './namespaces/yield';
+// The namespaces: each the interface the generator writes from Protocol's
+// client/surface.json, which the client's namespaces are.
+export type * from './namespaces/surface';
 export {
   GenerationStallError,
   deriveStallDeadlineMs,
 } from './namespaces/generation-stall';
-export { BeckonNamespace } from './namespaces/beckon';
-export { JobNamespace } from './namespaces/job';
 export {
   JobCancelledError,
   JobFailedError,
 } from './namespaces/job-status-poll';
 export type { DelegationFailure } from './namespaces/delegation';
-export { AuthNamespace } from './namespaces/auth';
-export { SystemNamespace } from './namespaces/system';
-export type * from './namespaces/types';
 
 // Re-exports from @xynolog/core for one-import convenience. The principled
 // boundary still holds — sdk depends on core, never the reverse — but most
@@ -123,8 +112,7 @@ export type * from './namespaces/types';
 // the same package as `XynologClient` is the ergonomic default.
 export type {
   Logger,
-  // Branded ID + URL + token types
-  AccessToken,
+  // Branded ID + URL types
   AnnotationId,
   BaseUrl,
   JobId,
@@ -166,8 +154,9 @@ export type {
 } from '@xynolog/core';
 export {
   // The kinds of id are made by their constructors, which hold text to the
-  // kind's rule; the others are casts.
-  accessToken,
+  // kind's rule; the others are casts. A type that holds a value of another
+  // is its constructor's type too.
+  AccessToken,
   annotationId,
   baseUrl,
   entityType,
@@ -340,13 +329,15 @@ export {
   keptIn,
   // One refresh policy for every holder of a gateway token: when a token
   // expires is the token's own claim, and when to renew it is
-  // `refreshDelayMs`. Sidecars outside this package schedule from both.
+  // `refreshDelayMs`, which reads the token's lifetime from its claims, or
+  // `renewalDelayMs`, given the lifetime and what is left of it. Sidecars
+  // outside this package schedule from them.
   parseJwtExpiry,
   // The key a person's kept caches are held under: what a client built by
   // hand (the conformance driver) keeps them for.
   personKey,
 } from './session/storage';
-export { refreshDelayMs } from '@xynolog/core';
+export { refreshDelayMs, renewalDelayMs } from '@xynolog/core';
 // Where a session's sign-in is kept: a registry's storage (`keptIn`), memory,
 // or an entry of the sign-ins `xynolog login` keeps, over the files a caller
 // gives; and a script's sign-out of one.

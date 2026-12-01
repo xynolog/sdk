@@ -9,10 +9,9 @@
 # own, and every container builds a workspace at /tmp/sdk/<its path>. CI
 # caches each directory (.github/actions/restore-ocaml-dune-cache).
 #
-# The cache cannot spare every fetch. Dune 3.24 does not keep menhir's archive
-# in it, the one locked archive that holds symlinks, so every build of a
-# workspace that locks menhir fetches it again, cache or no cache. The
-# containers' curl retries a fetch that fails (scripts/ocaml-toolchain.curlrc).
+# A cached workspace fetches nothing, menhir's archive, which holds symlinks,
+# included. The containers' curl retries a fetch that fails
+# (scripts/ocaml-toolchain.curlrc).
 
 # ocaml_dune_cache_dir WORKSPACE: the host directory of the dune workspace's
 # cache, WORKSPACE being its path from the checkout's root.
@@ -27,10 +26,8 @@ ocaml_dune_cache_dir() {
 #
 # Each build adds what it built to the cache, the workspace's own rules too,
 # so a cache never trimmed grows without bound. Before each build it is
-# trimmed to 50 GB. Copied in and out rather than hard-linked, its entries
-# are trimmed oldest-stored first (dune's trimmer.ml), however recently a
-# build used them: a trim that reaches the locked packages costs the next
-# build their rebuild.
+# trimmed to 50 GB, least recently used first: dune trims by an entry's
+# ctime (trimmer.ml), and restoring an entry by copy updates it.
 ocaml_dune_options() {
   local cache
   cache="$(ocaml_dune_cache_dir "$1")"

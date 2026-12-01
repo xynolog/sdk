@@ -108,6 +108,7 @@ let encoding_func layout stmts =
          name = "encode";
          generics = [];
          params = [ encoder_param ];
+         async = false;
          throws = true;
          result = None;
          body = { S.layout; stmts };
@@ -462,7 +463,7 @@ and source t ~modifiers ~held n =
                      "Bytes the host holds, as the file at a file URL: the SDK \
                       reads them, from the first";
                      "byte, each time they are sent. Their length is the \
-                      file's size when a sending opens it.";
+                      file's size as the upload begins.";
                    ]
                  "held"
                  (S.Associated [ (None, S.Named "URL") ]);
@@ -1457,23 +1458,10 @@ and identifier n pattern =
           (S.Tuple
              [
                any
-                 [
-                   is 9;
-                   is 10;
-                   is 11;
-                   is 12;
-                   is 13;
-                   is 32;
-                   is 160;
-                   is 5760;
-                   within 8192 8202;
-                   is 8232;
-                   is 8233;
-                   is 8239;
-                   is 8287;
-                   is 12288;
-                   is 65279;
-                 ];
+                 (List.map
+                    (fun (low, high) ->
+                      if low = high then is low else within low high)
+                    Ecma_classes.white_space);
              ]),
         String.sub rest 2 (String.length rest - 2) )
     else
@@ -1642,6 +1630,7 @@ and identifier n pattern =
                     name = "parse";
                     generics = [];
                     params = [ value_param ];
+                    async = false;
                     throws = false;
                     result = Some (S.Optional self_type);
                     body =
@@ -1670,6 +1659,7 @@ and identifier n pattern =
                           default = None;
                         };
                       ];
+                    async = false;
                     throws = false;
                     result = Some (S.Named "Bool");
                     body =
@@ -1697,6 +1687,7 @@ and identifier n pattern =
                           default = None;
                         };
                       ];
+                    async = false;
                     throws = false;
                     result = None;
                     body =

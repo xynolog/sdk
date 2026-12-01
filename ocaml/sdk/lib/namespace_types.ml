@@ -1,0 +1,314 @@
+(* Generated from protocol/specs/src/client/surface.json. Do not edit.
+   Regenerate: make generate (codegen/lib/ocaml_sdk/namespace_types.ml) *)
+
+open Records
+
+module type Frame = sig
+  val add_entity_type :
+    Client_core.t -> string -> (unit, Request_failure.t) result
+
+  val add_entity_types :
+    Client_core.t -> string list -> (unit, Request_failure.t) result
+
+  val add_tag_schema :
+    Client_core.t -> Tag_schema.t -> (unit, Request_failure.t) result
+end
+
+module type Browse = sig
+  val resource :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Resource_descriptor.t Client_core.query
+
+  val resources :
+    Client_core.t ->
+    ?filters:Browse_resources_request.t ->
+    unit ->
+    List_resources_response.t Client_core.query
+
+  val annotations :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Annotation.t list Client_core.query
+
+  val annotation :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Identifiers.Annotation_id.t ->
+    Annotation.t Client_core.query
+
+  val entity_types : Client_core.t -> string list Client_core.query
+  val tag_schemas : Client_core.t -> Tag_schema.t list Client_core.query
+  val engines : Client_core.t -> Engines_with_limits.t Client_core.query
+
+  val events :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Attributed_event.t list Client_core.query
+
+  val resource_content :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    (string, Request_failure.t) result
+
+  val resource_graph :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    (Get_resource_response.t, Request_failure.t) result
+
+  val resource_anchored_text :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    (Anchored_text_answer.t, Request_failure.t) result
+
+  val resource_representation :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    (Resource_representation.t, Request_failure.t) result
+
+  val resource_representation_stream :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    (Resource_representation_stream.t -> 'a) ->
+    ('a, Request_failure.t) result
+
+  val resource_events :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    (Attributed_event.t list, Request_failure.t) result
+
+  val annotation_history :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Identifiers.Annotation_id.t ->
+    (Get_annotation_history_response.t, Request_failure.t) result
+
+  val files :
+    Client_core.t ->
+    ?dir_path:string ->
+    ?sort:Browse_directory_request.Sort.t ->
+    unit ->
+    (Browse_directory_result_response.t, Request_failure.t) result
+
+  val kb : Client_core.t -> (Kb_description.t, Request_failure.t) result
+
+  val click :
+    Client_core.t ->
+    ?anchor_rect:Anchor_rect.t ->
+    Identifiers.Annotation_id.t ->
+    unit
+
+  val open_resource : Client_core.t -> Identifiers.Resource_id.t -> unit
+  val resource_viewed : Client_core.t -> Identifiers.Resource_id.t -> unit
+end
+
+module type Mark = sig
+  val annotation :
+    Client_core.t ->
+    Create_annotation_request.t ->
+    (Mark_create_ok_response.t, Request_failure.t) result
+
+  val delete :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Identifiers.Annotation_id.t ->
+    (unit, Request_failure.t) result
+
+  val archive :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    (unit, Request_failure.t) result
+
+  val unarchive :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    (unit, Request_failure.t) result
+
+  val update_entity_types :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    current:string list ->
+    updated:string list ->
+    (unit, Request_failure.t) result
+
+  val delegate :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Mark_job_params.t ->
+    on_report:(Mark_job_complete_command.t Job_event.t -> unit) ->
+    on_failure:(Delegation.failure -> unit) ->
+    on_close:(unit -> unit) ->
+    unit ->
+    Delegation.release
+
+  val request :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Annotation_selector.t ->
+    Enums.Motivation.t ->
+    unit
+
+  val submit : Client_core.t -> Mark_submit_event.t -> unit
+  val report_delete_error : Client_core.t -> Resource_error_event.t -> unit
+end
+
+module type Bind = sig
+  val body :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Identifiers.Annotation_id.t ->
+    Bind_body_operation.t list ->
+    (unit, Request_failure.t) result
+
+  val initiate : Client_core.t -> Bind_initiate_command.t -> unit
+  val report_body_error : Client_core.t -> Resource_error_event.t -> unit
+end
+
+module type Gather = sig
+  val annotation :
+    Client_core.t ->
+    ?options:Gather_annotation_options.t ->
+    Identifiers.Resource_id.t ->
+    Identifiers.Annotation_id.t ->
+    (Gather_annotation_complete.t, Request_failure.t) result Running.t
+
+  val resource :
+    Client_core.t ->
+    ?options:Gather_resource_options.t ->
+    Identifiers.Resource_id.t ->
+    (Gathered_context.t, Request_failure.t) result
+
+  val referenced_by :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Get_referenced_by_response_referenced_by_item.t list Client_core.query
+end
+
+module type Match = sig
+  val search :
+    Client_core.t ->
+    ?options:Match_search_options.t ->
+    Identifiers.Resource_id.t ->
+    Identifiers.Annotation_id.t ->
+    Gathered_context.t ->
+    (Match_search_result.t, Request_failure.t) result Running.t
+
+  val request_search : Client_core.t -> Match_search_request.t -> string -> unit
+
+  val resources :
+    Client_core.t ->
+    ?filters:Resource_search_filters.t ->
+    string ->
+    Match_resources_response.t Client_core.query
+end
+
+module type Yield = sig
+  val resource :
+    Client_core.t ->
+    Put_binary_request.t ->
+    on_progress:(Upload_progress.t -> unit) ->
+    Create_resource_response.t Upload.t
+
+  val delegate :
+    Client_core.t ->
+    ?stall_deadline_ms:int ->
+    Generation_job_params.t ->
+    on_report:(Yield_job_complete_command.t Job_event.t -> unit) ->
+    on_failure:(Delegation.failure -> unit) ->
+    on_close:(unit -> unit) ->
+    unit ->
+    Delegation.release
+
+  val clone_token :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    (Clone_resource_with_token_response.t, Request_failure.t) result
+
+  val from_token :
+    Client_core.t -> string -> (Resource_descriptor.t, Request_failure.t) result
+
+  val create_from_token :
+    Client_core.t ->
+    Create_from_token_options.t ->
+    (Create_resource_response.t, Request_failure.t) result
+
+  val clone : Client_core.t -> unit
+end
+
+module type Beckon = sig
+  val attention :
+    Client_core.t ->
+    ?annotation_id:Identifiers.Annotation_id.t ->
+    Identifiers.Resource_id.t ->
+    (int option, Request_failure.t) result
+
+  val click :
+    Client_core.t ->
+    Identifiers.Annotation_id.t ->
+    (int option, Request_failure.t) result
+
+  val open_resource :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    (int option, Request_failure.t) result
+
+  val sparkle_all :
+    Client_core.t ->
+    Identifiers.Annotation_id.t ->
+    (int option, Request_failure.t) result
+
+  val hover : Client_core.t -> Identifiers.Annotation_id.t option -> unit
+  val sparkle : Client_core.t -> Identifiers.Annotation_id.t -> unit
+end
+
+module type Job = sig
+  val queued :
+    Client_core.t -> (Job_queued_event.t -> unit) -> Client_core.unsubscribe
+
+  val progress :
+    Client_core.t ->
+    (Job_report_progress_command.t -> unit) ->
+    Client_core.unsubscribe
+
+  val complete :
+    Client_core.t -> (Job_complete_command.t -> unit) -> Client_core.unsubscribe
+
+  val fail :
+    Client_core.t -> (Job_fail_command.t -> unit) -> Client_core.unsubscribe
+
+  val status :
+    Client_core.t ->
+    Identifiers.Job_id.t ->
+    (Job_status_response.t, Request_failure.t) result
+
+  val poll_until_complete :
+    Client_core.t ->
+    ?options:Job_poll_options.t ->
+    ?on_status:(Job_status_response.t -> unit) ->
+    Identifiers.Job_id.t ->
+    (Job_status_response.t, Request_failure.t) result
+
+  val cancel :
+    Client_core.t -> Identifiers.Job_id.t -> (bool, Request_failure.t) result
+
+  val claim : Client_core.t -> Claim_options.t -> Claims.t
+end
+
+module type Auth = sig
+  val me : Client_core.t -> (User_response.t, Request_failure.t) result
+
+  val media_token :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    (Media_token_response.t, Request_failure.t) result
+
+  val protected_resource_metadata :
+    Client_core.t -> (Protected_resource_metadata.t, Request_failure.t) result
+end
+
+module type System = sig
+  val health_check :
+    Client_core.t -> (Health_response.t, Request_failure.t) result
+
+  val status : Client_core.t -> (Status_response.t, Request_failure.t) result
+end

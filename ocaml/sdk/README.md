@@ -67,23 +67,21 @@ let () =
       ~transport_timing ~sw ~clock ~session ~client_id:(key ()) ~key ~call
       ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
-  let request =
-    Result.get_ok
-      (Bus_registry.decode Bus_registry.Channels.browse_kb_requested "{}")
-  in
-  (match Client.Browse.kb client request with
-  | Ok description -> print_endline (Bus_registry.encode description)
+  (match Client.Browse.kb client with
+  | Ok description ->
+      print_endline
+        (Yojson.Raw.to_string (Records.Kb_description.to_json description))
   | Error { Request_failure.message; _ } -> prerr_endline message);
   Client.close client;
   Session.close session
 ```
 
-Its Dune `libraries` are `xynolog eio_main cohttp-eio uri cstruct`. The session renews nothing, so the client holds the token until the gateway refuses it. The adapter speaks plain HTTP: TLS is the adapter's, and for an `https` gateway the application gives `Cohttp_eio.Client.make` its `~https`. It sends each body as it is read, never held whole: with the Content-Length the client puts in its headers, and chunked when they carry none, as for an upload whose source states no length. A held file, `Records.Byte_source.Held` of its path, reaches `call` as the same stream a produced source does: the client opens it with `Eio.Path.open_in` for each sending and states its size as its length. cohttp-eio says a gateway hung up without answering by raising `Failure "connection closed by peer"`; the adapter raises `End_of_file` for it, so the client counts it as the network's failure.
+Its Dune `libraries` are `xynolog eio_main cohttp-eio uri cstruct yojson`. The session renews nothing, so the client holds the token until the gateway refuses it. The adapter speaks plain HTTP: TLS is the adapter's, and for an `https` gateway the application gives `Cohttp_eio.Client.make` its `~https`. It sends each body with the Content-Length the client puts in its headers, and chunked when they carry none, as for an upload whose source states no length. The client hands `call` the body as a stream it reads piece by piece, but cohttp-eio 6.3.0 copies what it reads into its write buffer without waiting for the socket: an upload's source is read through, and its bytes held in memory, while the socket drains them, however slowly the gateway reads. A held file, `Records.Byte_source.Held` of its path, reaches `call` as the same stream a produced source does: the client opens it with `Eio.Path.open_in` for each sending, and states its size as the upload starts as its length, the one every sending states: a sending that finds it another size fails the upload as `Error`, sent no more. cohttp-eio says a gateway hung up without answering by raising `Failure "connection closed by peer"`; the adapter raises `End_of_file` for it, so the client counts it as the network's failure.
 
 ## Sign in and connect
 
 - **Script.** Discover the issuer with `OAuth.discover`, obtain the user code with `OAuth.begin_device`, then call `OAuth.await_device` with the application's clock. To reuse the launcher's sign-in on Linux or macOS, open the launcher directory with `Sign_in_store.make` and select the stack with `Sign_in_store.session`.
-- **Interactive application.** Use `Registry.begin_sign_in` to store the pending PKCE exchange and get the authorization URL. After the redirect, use `Registry.complete_sign_in` to consume the callback and verify the knowledge base. The registry keeps everything in the `Storage.t` it is given, whose `update` must commit atomically when several application contexts share it. `Registry.http_session_factory` builds each knowledge base's session over its gateway, as `Client.connect` does, and renews its sign-in at the issuer. Its client keeps the persisted queries and the stream's places for the person the gateway names, which the stored sign-in records, and writes them only while the stored sign-in names that person. Signing out, removing the knowledge base, a new sign-in in its place, and a session whose sign-in expires or is refused each delete every key of that person.
+- **Interactive application.** Use `Registry.begin_sign_in` to store the pending PKCE exchange and get the authorization URL. After the redirect, use `Registry.complete_sign_in` to consume the callback and verify the knowledge base. The registry keeps everything in the `Storage.t` it is given, whose `update` must commit atomically when several application contexts share it. `Registry.http_session_factory` builds each knowledge base's session over its gateway, as `Client.connect` does, and renews its sign-in at the issuer. Its client keeps the persisted queries and the stream's places for the person the gateway names, which the stored sign-in records, and writes them only while the stored sign-in names that person. Signing out, removing the knowledge base, a new sign-in in its place, and a session whose sign-in expires or is refused each delete every key of that person. `Registry.sign_out` and `Registry.remove` act on a knowledge base the registry holds an entry of or a sign-in is stored for, and refuse any other id as `Unknown_kb`, changing nothing.
 - **Agent.** Use `Agent.sign_in` with a client secret or RSA key. For RSA assertions, initialize Mirage's secure random generator and supply a fresh assertion ID. Use `Service_token` when you need the issuer bearer or authorization header independently of a client.
 
 Pass the credential session, Eio switch, clock, and gateway HTTP adapter to `Client.connect`, with the channels its bus subscribes to as `~global`: `Bus_registry.bridged_channels` for a full client. The application owns the HTTP adapter, the client, and the lifetime of its Eio switch. `~client_timing` and `~transport_timing`, both required, are what a caller may set of the timing a client and its transport keep: `Client_timing.client_defaults` and `Client_timing.transport_defaults`, or a record changed from them. The transport's record bounds every request it names, so each maker of a request to the issuer, a launcher's discovery read, a session or an agent takes it too (`~timing`). Every other timing is a constant of `Client_timing`. The [sign-in guide](https://github.com/xynolog/docs/blob/main/builder/SIGN-IN.md) describes the grants.
@@ -92,20 +90,20 @@ Pass the credential session, Eio switch, clock, and gateway HTTP adapter to `Cli
 
 ## Eight verbs
 
-The client's eight verb namespaces are `Client.Yield`, `Client.Mark`, `Client.Bind` and `Client.Frame` for writes, `Client.Browse`, `Client.Match` and `Client.Gather` for reads, and `Client.Beckon` for attention. `Client.Job`, `Client.Auth` and `Client.System` hold the rest of the [client surface](https://github.com/xynolog/protocol/blob/main/specs/src/client/surface.json). A request's payload is decoded against its channel with `Bus_registry.decode`, as the first program's is.
+The client's eight verb namespaces are `Client.Yield`, `Client.Mark`, `Client.Bind` and `Client.Frame` for writes, `Client.Browse`, `Client.Match` and `Client.Gather` for reads, and `Client.Beckon` for attention. `Client.Job`, `Client.Auth` and `Client.System` hold the rest of the [client surface](https://github.com/xynolog/protocol/blob/main/specs/src/client/surface.json). Each namespace is the module type of `Namespace_types`, generated from that surface: a method takes the client and then its parameters, an id as its `Identifiers` type and a record as its `Records` type, and gives what the surface says it returns in `(_, Request_failure.t) result`.
 
 ## Live queries
 
-Get a query from `Client.Browse`, `Client.Match`, or `Client.Gather`. Use `Client.fresh` for a fresh answer, or `Client.observe` for state updates until you release the observation. The [checked example](https://github.com/xynolog/sdk/blob/v0.8.2/ocaml/sdk/examples/builder.ml) reads and watches a resource.
+Get a query from `Client.Browse`, `Client.Match`, or `Client.Gather`, typed by the value it holds. Use `Client.fresh` for a fresh answer, or `Client.observe` for state updates until you release the observation. The [checked example](https://github.com/xynolog/sdk/blob/v0.8.2/ocaml/sdk/examples/builder.ml) reads and watches a resource.
 
 For a durable cache, pass a `Storage_persister.persistence` to `Client.connect`: the storage, the knowledge base's id, and the key of the person signed in (`Storage_persister.person_key` of the did the gateway answers for their token). The client keeps each query `Kept_queries` names as a document of its own, under the keys every SDK uses, so a client of another SDK over the same storage reads what it wrote. Each stored value is held to its schema before it is read, and an entry that does not hold is skipped. The client debounces its writes, and writes where its stream was only after the queries' documents, while no kept query is fetching. A write the storage refuses stays owed, and the client says it on `Client.errors` as `session.save-refused`.
 
 ## Delegate work
 
-Use `Client.Mark.delegate` or `Client.Yield.delegate` with `Client.delegation client`. The client already connects the follower to its subscription. Supply validated parameters and callbacks for reports, terminal failures, and closure. The returned function releases the follower.
+Use `Client.Mark.delegate` or `Client.Yield.delegate` with the client. The client already connects the follower to its subscription. Supply the job's parameters as their record and callbacks for reports, terminal failures, and closure. The returned function releases the follower.
 
 ## Run a worker
 
-Use `Client.Job.claim` and `Claims.next` to take a job, then use `Worker` to start it, report progress, checkpoint, and settle it. A claimed job whose params are not its job type's is failed at once and never handed out, and `Claims.next` claims again. Include `Claims.job_claim_channels` in the client's subscription and add `Claims.job_commit_channels` for annotation commits. `Claims.refused` and `Claims.stalled` say each claim refused and each held job that stalls: the first reader of each is first given the latest said before it came, in order, and a reader who comes after `Claims.stop` hears only the end.
+Use `Client.Job.claim` with a `Records.Claim_options.t` and `Claims.next` to take a job, then use `Worker` to start it, report progress, checkpoint, and settle it. A claimed job whose params are not its job type's is failed at once and never handed out, and `Claims.next` claims again. Include `Claims.job_claim_channels` in the client's subscription and add `Claims.job_commit_channels` for annotation commits. `Claims.refused` and `Claims.stalled` say each claim refused and each held job that stalls: the first reader of each is first given the latest said before it came, in order, and a reader who comes after `Claims.stop` hears only the end.
 
 Working on the SDK itself? See [CONTRIBUTING.md](https://github.com/xynolog/sdk/blob/main/CONTRIBUTING.md).

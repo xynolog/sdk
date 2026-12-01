@@ -14,7 +14,9 @@
 //! upload's `ByteSource` afresh, a held file as much as a produced source,
 //! and states its length only when that opening does, the body otherwise
 //! sent chunked. A source that cannot be opened fails the upload before that
-//! sending is made. Each request is logged (`[bus PUT]`, `[bus GET]`) and
+//! sending is made. One upload has one length, its first opening's: a held
+//! file a later sending opens at another size fails the upload as its
+//! source's failure, and it is not sent again. Each request is logged (`[bus PUT]`, `[bus GET]`) and
 //! made in a client span (`content.put`, `content.get`, `content.get_graph`,
 //! `content.get_annotations`, `content.get_anchored_text`).
 
@@ -290,7 +292,18 @@ impl ContentTransport for HttpContentTransport {
                         let taken = locked(first).take();
                         let opened = match taken {
                             Some(opened) => opened,
-                            None => form.file.open().await?,
+                            None => {
+                                let opened = form.file.open().await?;
+                                if let (Some(now), Some(stated)) = (opened.length, size)
+                                    && now != stated
+                                {
+                                    return Err(TransportError::of_source(
+                                        format!("it is {now} bytes, not the {stated} it states"),
+                                        None,
+                                    ));
+                                }
+                                opened
+                            }
                         };
                         let builder = match UPLOAD_RESOURCE.sends {
                             Some(media) => builder.header(
@@ -492,12 +505,12 @@ fn interrupted(resource_id: &ResourceId, error: &reqwest::Error) -> TransportErr
 mod tests {
     use super::*;
     use xynolog::testing::as_id;
-    use xynolog::types::ByteSource;
+    use xynolog::types::{ByteSource, byte_source_of};
 
     fn request() -> PutBinaryRequest {
         PutBinaryRequest {
             name: "A \"quoted\" name".to_owned(),
-            file: ByteSource::from_bytes(Bytes::from_static(&[0, 1, 2, 255])),
+            file: byte_source_of(Bytes::from_static(&[0, 1, 2, 255])),
             format: "image/png".to_owned(),
             storage_uri: "file://uploads/a.png".to_owned(),
             entity_types: Some(vec!["Person".to_owned(), "Place".to_owned()]),
@@ -565,7 +578,7 @@ mod tests {
     async fn the_body_is_the_form_and_its_progress_counts_the_sources_bytes_to_their_length() {
         let file = Bytes::from(vec![7u8; UPLOAD_CHUNK * 2 + 10]);
         let mut large = request();
-        large.file = ByteSource::from_bytes(file.clone());
+        large.file = byte_source_of(file.clone());
         let form = Form::of(&large);
         let (length, sent, reports) = sent(&form).await;
         assert_eq!(length, Some(sent.len() as u64));
@@ -635,7 +648,7 @@ mod tests {
     #[tokio::test]
     async fn an_empty_source_reports_that_none_of_its_bytes_are_left_to_send() {
         let mut empty = request();
-        empty.file = ByteSource::from_bytes(Bytes::new());
+        empty.file = byte_source_of(Bytes::new());
         let form = Form::of(&empty);
         let (_, sent, reports) = sent(&form).await;
         assert_eq!(sent, [form.before.clone(), form.after.clone()].concat());

@@ -38,6 +38,7 @@ use xynolog::errors::{BusRequestError, SessionError, TransportError};
 use xynolog::event_bus::EventBus;
 use xynolog::gateway_http::{EMIT_ON_BUS, GET_CURRENT_USER, SUBSCRIBE_TO_BUS};
 use xynolog::identity::kb_did;
+use xynolog::prelude::*;
 use xynolog::refresh::CacheQuery;
 use xynolog::session::{
     SessionFactory, SessionFactoryOptions, SessionSignals, XynologBrowser, XynologBrowserConfig,
@@ -757,10 +758,10 @@ impl SessionFactory for ClosingSessions {
 
 /// The registry signs out of kb-a, removes it, or signs in to it again with
 /// a new sign-in (`by`), over stand-in sessions whose closing writes under
-/// the `resource` key of the person their sign-in named; kb-a is active
-/// when `open`. A sign-in is of a registered knowledge base, so for one kb-a
-/// is registered whether or not it is open, and when it is not, kb-b is the
-/// active one. How it is not that a sign-in left its new sign-in stored.
+/// the `resource` key of the person their sign-in named; kb-a is registered
+/// whether or not it is open, and active when `open`, kb-b the active one
+/// when it is not. How it is not that a sign-in left its new sign-in
+/// stored.
 async fn forgotten_by_the_registry(
     storage: &Arc<SharedStorage>,
     by: &str,
@@ -770,11 +771,10 @@ async fn forgotten_by_the_registry(
     if let Some(signed_in) = &signed_in {
         store_session(storage.as_ref(), KB, signed_in).expect("stored");
     }
-    // A knowledge base that is not registered has no client to open.
-    let registered = match (by, open) {
-        (_, true) => vec![loaded(KB)],
-        ("signIn", false) => vec![loaded("kb-b"), loaded(KB)],
-        (_, false) => Vec::new(),
+    let registered = if open {
+        vec![loaded(KB)]
+    } else {
+        vec![loaded("kb-b"), loaded(KB)]
     };
     save_knowledge_bases(storage.as_ref(), &registered).expect("stored");
     let browser = XynologBrowser::new(XynologBrowserConfig {
@@ -782,9 +782,7 @@ async fn forgotten_by_the_registry(
         session_factory: Arc::new(ClosingSessions),
     })
     .expect("a browser");
-    if !registered.is_empty() {
-        live(&browser).await;
-    }
+    live(&browser).await;
     let new = sign_in(2, None);
     match by {
         "signOut" => browser.sign_out(KB).await.expect("signed out"),

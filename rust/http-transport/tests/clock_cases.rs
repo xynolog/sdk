@@ -55,10 +55,11 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::JOB_CLAIM_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::discovery::{DiscoveryTransport, subscribe_discovery};
-use xynolog::errors::{BusRequestErrorCode, XynologError};
+use xynolog::errors::{BusRequestErrorCode, RequestFailure, XynologError};
 use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_HEALTH, GET_PROTECTED_RESOURCE_METADATA, SUBSCRIBE_TO_BUS,
 };
+use xynolog::prelude::*;
 use xynolog::session::{XynologSession, XynologSessionConfig, kept_in, store_session};
 use xynolog::storage::InMemorySessionStorage;
 use xynolog::testing::{FaultyTransport, TestClientOptions, as_id, create_test_client};
@@ -66,7 +67,7 @@ use xynolog::transport::{BoxFuture, Frame, GatewayOperations, ResourceHold, Tran
 use xynolog::types::{AccessToken, ClaimOptions, StoredSession};
 use xynolog::types::{
     BusFrame, DiscoveredKB, HighlightingJobParams, HttpEndpoint, HttpEndpointProtocol, JobFilter,
-    JobPollOptions, JobProgress, JobStatusResponse, KbTarget, UserResponse,
+    JobProgress, JobStatusResponse, KbTarget, UserResponse,
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
@@ -684,7 +685,7 @@ fn unanswered_emit(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
 }
 
 /// How a bus request ended, once it has.
-type Ended = Arc<Mutex<Option<Result<Option<Value>, XynologError>>>>;
+type Ended = Arc<Mutex<Option<Result<Option<Value>, RequestFailure>>>>;
 
 /// A bus request of a resource's events, made as the case begins, over a
 /// gateway that holds its stream open and refuses every emit; and how it
@@ -740,7 +741,7 @@ fn timed_out_bus_request(given: Map<String, Value>) -> LocalBoxFuture<'static, S
         Subject {
             counted: Box::new(move || match &*ended.lock().expect("the outcome") {
                 None => 0,
-                Some(Err(XynologError::Bus(failed)))
+                Some(Err(RequestFailure::Bus(failed)))
                     if failed.code == BusRequestErrorCode::Timeout =>
                 {
                     1
@@ -1325,7 +1326,7 @@ fn job_follower(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
         .client;
         let mut following = client
             .mark
-            .delegate(&as_id("res-1"), HighlightingJobParams::new());
+            .delegate(&as_id("res-1"), HighlightingJobParams::new().into());
         tokio::spawn(async move { while following.next().await.is_some() {} });
         let (counting, delivering) = (transport.clone(), transport);
         Subject {
@@ -1379,7 +1380,7 @@ fn polling() -> (FaultyTransport, Arc<XynologClient>, Polled) {
     tokio::spawn(async move {
         let polled = asking
             .job
-            .poll_until_complete(&as_id("job-1"), JobPollOptions::default(), |_| {})
+            .poll_until_complete(&as_id("job-1"), None, None)
             .await;
         *telling.lock().expect("the outcome") = Some(polled);
     });

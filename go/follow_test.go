@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"iter"
+	"math"
 	"reflect"
 	"slices"
 	"sort"
@@ -90,14 +91,14 @@ func highlighting(t *testing.T, c *xynolog.Client) *xynolog.Delegation[api.MarkJ
 	return c.Mark.Delegate(resourceOf(t, "res-1"), params)
 }
 
-func generation(t *testing.T, c *xynolog.Client, stall time.Duration, maxTokens *float64) *xynolog.Delegation[api.YieldJobCompleteCommand] {
+func generation(t *testing.T, c *xynolog.Client, stallMs *int, maxTokens *float64) *xynolog.Delegation[api.YieldJobCompleteCommand] {
 	t.Helper()
 	var params api.GenerationJobParams
 	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+followContext+`}`), &params); err != nil {
 		t.Fatal(err)
 	}
 	params.MaxTokens = maxTokens
-	return c.Yield.Delegate(params, stall)
+	return c.Yield.Delegate(params, stallMs)
 }
 
 func resourceOf(t *testing.T, text string) api.ResourceId {
@@ -208,13 +209,13 @@ type followedJob[C api.JobCompleteCommandMember] struct {
 }
 
 // following ranges over events on a goroutine of its own.
-func following[C api.JobCompleteCommandMember](events iter.Seq2[api.JobEvent[C], error]) <-chan followedJob[C] {
+func following[C api.JobCompleteCommandMember](events iter.Seq2[api.JobEvent[C], xynolog.DelegationFailure]) <-chan followedJob[C] {
 	out := make(chan followedJob[C], 1)
 	go func() {
 		var got followedJob[C]
-		for event, err := range events {
-			if err != nil {
-				got.kinds = append(got.kinds, "error "+codeOf(err))
+		for event, failure := range events {
+			if failure != nil {
+				got.kinds = append(got.kinds, "error "+failure.ErrorCode())
 				continue
 			}
 			got.seen = append(got.seen, event)
@@ -368,7 +369,7 @@ func TestWhatAMarkJobReportsIsItsCountsOrADecline(t *testing.T) {
 func TestWaitedForAGenerationGivesTheResourceItMade(t *testing.T) {
 	t.Parallel()
 	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	waited := waiting(generation(t, c, 0, nil))
+	waited := waiting(generation(t, c, nil, nil))
 	created(t, fake, 1)
 	var made map[string]any
 	if err := json.Unmarshal([]byte(generated), &made); err != nil {
@@ -398,20 +399,16 @@ func TestADelegationIsWaitedForOrRangedOverAndOnce(t *testing.T) {
 	if _, err := read.Wait(context.Background()); err == nil {
 		t.Fatal("a delegation ranged over is waited for too")
 	}
-	for _, err := range read.Events(context.Background()) {
-		if err == nil {
-			t.Fatal("a delegation ranged over is ranged over again")
-		}
+	if !rangingPanics(read) {
+		t.Fatal("a delegation ranged over is ranged over again")
 	}
 
 	fake.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`))
 	awaited := highlighting(t, c)
 	waited := waiting(awaited)
 	created(t, fake, 2)
-	for _, err := range awaited.Events(context.Background()) {
-		if err == nil {
-			t.Fatal("a delegation waited for is ranged over too")
-		}
+	if !rangingPanics(awaited) {
+		t.Fatal("a delegation waited for is ranged over too")
 	}
 	say(t, c, jobComplete, "job-1", "mark", nil)
 	if got := waitedWithin(t, waited, time.Second); got.err != nil {
@@ -421,6 +418,15 @@ func TestADelegationIsWaitedForOrRangedOverAndOnce(t *testing.T) {
 	if n := len(requestsOn(fake, jobCreate)); n != 2 {
 		t.Fatalf("two delegations created %d jobs", n)
 	}
+}
+
+// rangingPanics reports whether ranging over d panics, as ranging over a
+// delegation already consumed does.
+func rangingPanics[C api.JobCompleteCommandMember](d *xynolog.Delegation[C]) (panicked bool) {
+	defer func() { panicked = recover() != nil }()
+	for range d.Events(context.Background()) {
+	}
+	return false
 }
 
 func TestNothingIsSentUntilADelegationIsWaitedForOrRangedOver(t *testing.T) {
@@ -568,7 +574,7 @@ func TestAStatusWhoseCompletionIsNotTheVerbsEndsTheFollowerAndIsNoFailureOfTheJo
 			if c.delegated == api.JobTypeMark {
 				kinds = followedWithin(t, following(highlighting(t, client).Events(context.Background())), 2*time.Second).kinds
 			} else {
-				kinds = followedWithin(t, following(generation(t, client, 0, nil).Events(context.Background())), 2*time.Second).kinds
+				kinds = followedWithin(t, following(generation(t, client, nil, nil).Events(context.Background())), 2*time.Second).kinds
 			}
 			// What the knowledge base answered is not the protocol's: no completion is made of it, and the job is not said to have failed.
 			if !slices.Equal(kinds, []string{"created job-1", "error error"}) {
@@ -779,7 +785,7 @@ func TestAnOptionOfAJobGivenAsNothingIsNotSent(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+came+`}`), &asked); err != nil {
 		t.Fatal(err)
 	}
-	generating := waiting(c.Yield.Delegate(asked, 0))
+	generating := waiting(c.Yield.Delegate(asked, nil))
 	created(t, fake, 2)
 	var cameAs map[string]any
 	if err := json.Unmarshal([]byte(came), &cameAs); err != nil {
@@ -819,6 +825,32 @@ func TestAJobWhoseCreationIsRefusedIsItsFollowersFailure(t *testing.T) {
 	var refused *xynolog.BusRequestError
 	if !errors.As(got.err, &refused) || refused.Code != api.BusRequestErrorCodeRejected {
 		t.Fatalf("the follower ended with %v", got.err)
+	}
+}
+
+// A job whose parameters do not encode is never created: its follower ends
+// with a transport error coded error, as a payload that does not encode is
+// refused anywhere, and nothing is sent.
+func TestAJobWhoseParametersDoNotEncodeIsItsFollowersFailureAndNothingIsSent(t *testing.T) {
+	t.Parallel()
+	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
+	var params api.GenerationJobParams
+	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+followContext+`}`), &params); err != nil {
+		t.Fatal(err)
+	}
+	unencodable := math.NaN()
+	params.Temperature = &unencodable
+	for name, ended := range map[string]error{
+		"mark":  waitedWithin(t, waiting(c.Mark.Delegate(resourceOf(t, "res-1"), api.MarkJobParams{})), time.Second).err,
+		"yield": waitedWithin(t, waiting(c.Yield.Delegate(params, nil)), time.Second).err,
+	} {
+		var refused *xynolog.TransportError
+		if !errors.As(ended, &refused) || refused.Code != api.TransportErrorCodeError {
+			t.Errorf("%s: the follower ended with %v", name, ended)
+		}
+	}
+	if sent := fake.Emitted(); len(sent) != 0 {
+		t.Fatalf("a job whose parameters do not encode sent %d frames", len(sent))
 	}
 }
 
@@ -925,7 +957,7 @@ func TestARefusedFrameDoesNotStartTheStallDeadlineAgain(t *testing.T) {
 	t.Parallel()
 	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
 	stall := 600 * time.Millisecond
-	followed := following(generation(t, c, stall, nil).Events(context.Background()))
+	followed := following(generation(t, c, new(int(stall.Milliseconds())), nil).Events(context.Background()))
 	created(t, fake, 1)
 	start := time.Now()
 	time.Sleep(400 * time.Millisecond)
@@ -948,7 +980,7 @@ func TestAGenerationThatSaysNothingIsCancelledAndGivenUpOn(t *testing.T) {
 	// Its status says it is running for as long as it is asked: only the deadline ends it.
 	fake.QueueReply(jobStatus, statuses(statusOf(t, "running", nil), 100)...)
 	stall := 600 * time.Millisecond
-	waited := waiting(generation(t, c, stall, nil))
+	waited := waiting(generation(t, c, new(int(stall.Milliseconds())), nil))
 	sent := created(t, fake, 1)
 	var payload map[string]json.RawMessage
 	if err := json.Unmarshal(sent.Payload, &payload); err != nil {
@@ -988,7 +1020,7 @@ func TestAGenerationThatSaysNothingIsCancelledAndGivenUpOn(t *testing.T) {
 func TestAGenerationThatStallsBeforeItsJobIsKnownHasNothingToCancel(t *testing.T) {
 	t.Parallel()
 	c, fake := jobWorld(t, false, xynolog.DefaultClientTiming())
-	got := waitedWithin(t, waiting(generation(t, c, 200*time.Millisecond, nil)), 2*time.Second)
+	got := waitedWithin(t, waiting(generation(t, c, new(200), nil)), 2*time.Second)
 	var ended *xynolog.JobError
 	if !errors.As(got.err, &ended) || ended.Code != api.JobErrorCodeStalled || !ended.JobID.IsZero() {
 		t.Fatalf("the follower ended with %v", got.err)
@@ -1003,7 +1035,7 @@ func TestWhatAGenerationSaysStartsItsStallDeadlineAgainAndASetbackIsFollowedPast
 	t.Parallel()
 	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
 	stall, step := 600*time.Millisecond, 350*time.Millisecond
-	followed := following(generation(t, c, stall, nil).Events(context.Background()))
+	followed := following(generation(t, c, new(int(stall.Milliseconds())), nil).Events(context.Background()))
 	created(t, fake, 1)
 	time.Sleep(step)
 	say(t, c, jobProgress, "job-1", "yield", progressOf(10))
@@ -1037,7 +1069,7 @@ func TestAGenerationWaitsAsLongAsItsLengthAllowsWhenNoDeadlineIsStated(t *testin
 		fake.QueueReply(jobStatus, statuses(statusOf(t, "running", nil), 100)...)
 		// Four thousand tokens allow five minutes, past the floor of two.
 		tokens := 4000.0
-		waited := waiting(generation(t, c, 0, &tokens))
+		waited := waiting(generation(t, c, nil, &tokens))
 		created(t, fake, 1)
 		time.Sleep(4 * time.Minute)
 		select {

@@ -13,9 +13,9 @@ import type {
   IGatewayOperations,
   StatusResponse,
 } from '@xynolog/core';
-import type { SystemNamespace as ISystemNamespace } from './types';
+import type { SystemNamespace } from './surface';
 
-export class SystemNamespace implements ISystemNamespace {
+export class System implements SystemNamespace {
   constructor(private readonly gateway: IGatewayOperations) {}
 
   async healthCheck(): Promise<HealthCheckResponse> {

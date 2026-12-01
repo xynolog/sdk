@@ -196,8 +196,8 @@ internal sealed class LiveDriver : IDisposable
                 WireDriver.Say(state switch
                 {
                     CacheState<T>.Pending => Lines.Pending(observer),
-                    CacheState<T>.Ready({ Value: var value }) => Lines.Value(observer, encode(value)),
-                    CacheState<T>.Failed({ Error: var error }) => Lines.Unread(observer, error),
+                    CacheState<T>.Ready { Value: var value } => Lines.Value(observer, encode(value)),
+                    CacheState<T>.Failed { Error: var error } => Lines.Unread(observer, error),
                 });
                 first.TrySetResult();
             }

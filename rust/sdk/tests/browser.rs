@@ -24,6 +24,7 @@ use tokio::sync::watch;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming};
 use xynolog::errors::{SessionError, SessionErrorCode, TransportError, TransportErrorCode};
+use xynolog::prelude::*;
 use xynolog::session::{
     ACTIVE_KEY, KNOWLEDGE_BASES_KEY, LAST_VIEWED_RESOURCE_BY_KB_KEY, MemorySignIn,
     OPEN_RESOURCES_BY_KB_KEY, SessionFactory, SessionFactoryOptions, SignInKept, XynologBrowser,
@@ -898,6 +899,56 @@ async fn a_sign_in_to_a_registered_knowledge_base_takes_what_it_and_the_issuer_n
 }
 
 #[tokio::test(start_paused = true)]
+async fn an_empty_name_believed_is_reported_as_the_name_believed() {
+    let unnamed = KnowledgeBase {
+        label: String::new(),
+        ..kb_a()
+    };
+    let world = World::with(&[unnamed]);
+    let browser = world.browser();
+    live(&browser).await;
+    let renamed = || {
+        signed_in(
+            endpoint("localhost", 4000),
+            description("KB A", "example.org:kb-a", None),
+            "r2",
+        )
+    };
+
+    let outcome = browser
+        .signed_in(SignedIn {
+            kb_id: Some(A.to_owned()),
+            ..renamed()
+        })
+        .await
+        .expect("signed in");
+    // The entry's label is the name they believed, though it is empty.
+    assert_eq!(
+        outcome.expected,
+        Some(Expected {
+            did: DID_A.to_owned(),
+            name: Some(String::new())
+        })
+    );
+
+    let outcome = browser
+        .signed_in(SignedIn {
+            expected_did: Some(DID_A.to_owned()),
+            expected_name: Some(String::new()),
+            ..renamed()
+        })
+        .await
+        .expect("signed in");
+    assert_eq!(
+        outcome.expected,
+        Some(Expected {
+            did: DID_A.to_owned(),
+            name: Some(String::new())
+        })
+    );
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_sign_in_a_different_knowledge_base_answers_leaves_the_entry_and_lands_on_a_new_one() {
     let believed = KnowledgeBase {
         last_read: Some(KbRead {
@@ -1214,6 +1265,24 @@ async fn what_another_context_opens_or_views_is_shown_and_neither_loses_the_othe
         here.last_viewed_resource().borrow().as_deref(),
         Some("from-there")
     );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_session_whose_sign_in_another_context_deletes_is_closed_though_the_browser_closes_at_once()
+ {
+    let world = World::with(&[kb_a()]);
+    let browser = world.browser();
+    live(&browser).await;
+
+    world
+        .storage
+        .context()
+        .delete(&session_key(A))
+        .expect("deleted");
+    assert_eq!(session_of(&browser), None);
+    browser.close().await.expect("the browser closes");
+
+    assert!(closed(&world.factory.transports(A)[0]));
 }
 
 #[tokio::test(start_paused = true)]

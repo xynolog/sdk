@@ -54,19 +54,9 @@ let resource_loading t = t.resource_side.loading
 let resource_error t = t.resource_side.error
 let text value = `String value
 
-(* The request of [operation] that [payload] is, held to its channel: a
-   payload these state units build that its channel refuses is an argument
-   out of its range. *)
-let held operation payload =
-  match B.decode (B.request operation) (Yojson.Safe.to_string payload) with
-  | Ok payload -> payload
-  | Error _ ->
-      invalid_arg
-        ("a request of " ^ B.name (B.request operation) ^ " out of its range")
-
 let run t side operation payload =
   if not (State_task.disposed side.task) then (
-    let payload = held operation payload in
+    let payload = Client_core.held (B.request operation) payload in
     State_value.set side.context_writer None;
     State_value.set side.error_writer None;
     State_value.set side.loading_writer true;
@@ -101,51 +91,45 @@ let gather_annotation t ?context_window ?include_source_context
     ?include_target_context annotation_id =
   if not (State_task.disposed t.annotation.task) then (
     State_value.set t.annotation_writer (Some annotation_id);
-    let optional name json value =
-      Option.to_list (Option.map (fun value -> (name, json value)) value)
-    in
-    let options =
-      optional "contextWindow" (fun value -> `Int value) context_window
-      @ optional "includeSourceContext"
-          (fun value -> `Bool value)
-          include_source_context
-      @ optional "includeTargetContext"
-          (fun value -> `Bool value)
-          include_target_context
-    in
     run t t.annotation B.Operations.gather_requested
-      (`Assoc
-         ([
-            ("resourceId", text (Identifiers.Resource_id.to_string t.resource));
-            ( "annotationId",
-              text (Identifiers.Annotation_id.to_string annotation_id) );
-          ]
-         @ if options = [] then [] else [ ("options", `Assoc options) ])))
+      (Records.Gather_annotation_request.to_json
+         {
+           annotation_id = Identifiers.Annotation_id.to_string annotation_id;
+           resource_id = Identifiers.Resource_id.to_string t.resource;
+           options =
+             (match
+                (include_source_context, include_target_context, context_window)
+              with
+             | None, None, None -> None
+             | _ ->
+                 Some
+                   {
+                     include_source_context;
+                     include_target_context;
+                     context_window;
+                   });
+         }))
 
 let gather_resource t ?(depth = Option_defaults.gather_resource_depth)
     ?(max_resources = Option_defaults.gather_resource_max_resources)
     ?(include_content = Option_defaults.gather_resource_include_content)
     ?(include_summary = Option_defaults.gather_resource_include_summary)
     ?(exclude_entity_types = []) resource =
-  let options =
-    `Assoc
-      ([
-         ("depth", `Int depth);
-         ("maxResources", `Int max_resources);
-         ("includeContent", `Bool include_content);
-         ("includeSummary", `Bool include_summary);
-       ]
-      @
-      if exclude_entity_types = [] then []
-      else
-        [ ("excludeEntityTypes", `List (List.map text exclude_entity_types)) ])
-  in
   run t t.resource_side B.Operations.gather_resource_requested
-    (`Assoc
-       [
-         ("resourceId", text (Identifiers.Resource_id.to_string resource));
-         ("options", options);
-       ])
+    (Records.Gather_resource_request.to_json
+       {
+         resource_id = Identifiers.Resource_id.to_string resource;
+         options =
+           {
+             depth;
+             max_resources;
+             include_content;
+             include_summary;
+             exclude_entity_types =
+               (if exclude_entity_types = [] then None
+                else Some exclude_entity_types);
+           };
+       })
 
 let dispose t =
   let close side =

@@ -497,8 +497,8 @@ and source_declaration name ~held about : written =
                   ~about:
                     (K.Doc
                        "Bytes the host holds: a file, which the SDK reads each \
-                        time they are sent. Their length is the file's size \
-                        when a sending opens it.")
+                        time they are sent. Their length is the file's size as \
+                        the upload begins.")
                   ~visibility:K.Public
                   ~constructor:
                     (K.constructor
@@ -740,7 +740,7 @@ and by_content name props open_ =
     in
     [
       K.function_ ~override:true
-        ~params:[ ("other", K.Nullable (t "Any")) ]
+        ~params:[ K.param "other" (K.Nullable (t "Any")) ]
         ~returns:(t "Boolean") "equals"
         (K.Same_line
            (List.fold_left
@@ -830,7 +830,7 @@ and builder name ~parameters props open_ =
   in
   let setter ~annotations field type_ value =
     K.function_ ~annotations ~visibility:K.Public
-      ~params:[ (field, type_) ]
+      ~params:[ K.param field type_ ]
       ~returns:builder_type field
       (K.Same_line
          (K.call
@@ -902,7 +902,7 @@ and builder name ~parameters props open_ =
                  [ K.annotation "JvmExposeBoxed" ]
                else []))
             ~visibility:K.Public ~type_params
-            ~params:(List.map (fun p -> (p.name, taken p)) given)
+            ~params:(List.map (fun p -> K.param p.name (taken p)) given)
             ~returns:builder_type "builder"
             (K.Same_line
                (K.call (K.Name "Builder")
@@ -1023,7 +1023,8 @@ and identifier name pattern description =
                         ]))
                 "descriptor";
               K.function_ ~override:true
-                ~params:[ ("encoder", t "Encoder"); ("value", t name) ]
+                ~params:
+                  [ K.param "encoder" (t "Encoder"); K.param "value" (t name) ]
                 "serialize"
                 (K.Block
                    [
@@ -1032,7 +1033,7 @@ and identifier name pattern description =
                           [ K.Name "value.value" ]);
                    ]);
               K.function_ ~override:true
-                ~params:[ ("decoder", t "Decoder") ]
+                ~params:[ K.param "decoder" (t "Decoder") ]
                 ~returns:(t name) "deserialize"
                 (K.Below
                    (K.Try
@@ -1071,7 +1072,7 @@ and identifier name pattern description =
                 ~annotations:
                   [ K.annotation "JvmStatic"; K.annotation "JvmExposeBoxed" ]
                 ~visibility:K.Public
-                ~params:[ ("value", t "String") ]
+                ~params:[ K.param "value" (t "String") ]
                 ~returns:(K.Nullable (t name))
                 "parse"
                 (K.Same_line
@@ -1080,7 +1081,7 @@ and identifier name pattern description =
                         K.call (K.Name name) [ K.Name "value" ],
                         K.Null )));
               K.function_ ~visibility:K.Private
-                ~params:[ ("value", t "String") ]
+                ~params:[ K.param "value" (t "String") ]
                 ~returns:(t "Boolean") "admits" (Rule.check rule);
             ]
           K.Companion_object "Companion";

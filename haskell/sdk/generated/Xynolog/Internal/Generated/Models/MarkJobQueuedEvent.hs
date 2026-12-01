@@ -31,7 +31,7 @@ instance Held MarkJobQueuedEvent where heldAs _ = Component "MarkJobQueuedEvent"
 
 data MarkJobQueuedEventJobType = MarkJobQueuedEventJobTypeMark deriving (Eq, Show)
 
-instance FromJSON MarkJobQueuedEventJobType where parseJSON = checked "MarkJobQueuedEventJobType" $ \value -> if value == String "mark" then pure MarkJobQueuedEventJobTypeMark else fail "unknown enumeration member"
+instance FromJSON MarkJobQueuedEventJobType where parseJSON = \value -> if value == String "mark" then pure MarkJobQueuedEventJobTypeMark else fail "unknown enumeration member"
 
 instance ToJSON MarkJobQueuedEventJobType where toJSON MarkJobQueuedEventJobTypeMark = String "mark"
 

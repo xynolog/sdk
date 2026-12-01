@@ -15,11 +15,10 @@ import {
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
   errorCodeOf,
-  accessToken,
+  AccessToken,
   annotationId,
   baseUrl,
   resourceId,
-  type AccessToken,
   type ClientTiming,
   type GenerationJobParams,
   type MarkJobParams,
@@ -207,7 +206,7 @@ const operations: Record<
     const transport = new HttpTransport({
       baseUrl: baseUrl(text(args, 'baseUrl')),
       token$: new BehaviorSubject<AccessToken | null>(
-        accessToken(text(args, 'token')),
+        AccessToken(text(args, 'token')),
       ),
       channels: BRIDGED_CHANNELS,
       timing: transportTiming,
@@ -297,29 +296,7 @@ const operations: Record<
   },
 
   invalidate(args) {
-    const { browse, gather, match } = opened();
-    const query = object(args, 'query');
-    const resource = () => resourceId(text(query, 'resource'));
-    switch (text(query, 'query')) {
-      case 'resource':
-        return browse.invalidateResourceDetail(resource());
-      case 'annotations':
-        return browse.invalidateAnnotationList(resource());
-      case 'events':
-        return browse.invalidateResourceEvents(resource());
-      case 'referencedBy':
-        return gather.invalidateReferencedBy(resource());
-      case 'resources':
-        return browse.invalidateResourceLists();
-      case 'matchedResources':
-        return match.invalidateResources();
-      case 'entityTypes':
-        return browse.invalidateEntityTypes();
-      case 'tagSchemas':
-        return browse.invalidateTagSchemas();
-      default:
-        throw new Misuse(`${String(query['query'])} cannot be invalidated`);
-    }
+    live(object(args, 'query')).invalidate();
   },
 
   // Answers after everything the client reported before it: the suite's way

@@ -182,9 +182,9 @@ final class ClientTest {
     void aRunningOperationIsAwaitedOrReadFromJava() throws Exception {
         try (Opened opened = new Opened()) {
             opened.gateway.answer = body -> reply("gather:complete", "{\"annotationId\":\"ann-1\",\"response\":" + CONTEXT + "}", body);
-            GatherAnnotationComplete awaited = opened.client.getGather().annotation(new ResourceId("res-1"), new AnnotationId("ann-1")).awaitFuture().get(10, SECONDS);
+            GatherAnnotationComplete awaited = opened.client.getGather().annotation(new ResourceId("res-1"), new AnnotationId("ann-1"), null).awaitFuture().get(10, SECONDS);
             assertEquals(new AnnotationId("ann-1"), awaited.getAnnotationId());
-            List<GatherAnnotationComplete> read = everything(opened.client.getGather().annotation(new ResourceId("res-1"), new AnnotationId("ann-1")).asPublisher()).get(10, SECONDS);
+            List<GatherAnnotationComplete> read = everything(opened.client.getGather().annotation(new ResourceId("res-1"), new AnnotationId("ann-1"), null).asPublisher()).get(10, SECONDS);
             assertEquals(List.of(awaited), read);
         }
     }
@@ -211,7 +211,7 @@ final class ClientTest {
     @Test
     void anUploadAndAResourcesTextAreHadFromJava() throws Exception {
         try (Opened opened = new Opened()) {
-            PutBinaryRequest request = PutBinaryRequest.builder("Notes", ByteSources.of(ByteSource.Companion, "the bytes".getBytes(UTF_8)), "text/plain", "file://notes.txt").build();
+            PutBinaryRequest request = PutBinaryRequest.builder("Notes", ByteSources.byteSourceOf("the bytes".getBytes(UTF_8)), "text/plain", "file://notes.txt").build();
             try (Upload upload = opened.client.getYield().resource(request)) {
                 assertEquals(new ResourceId("res-2"), upload.awaitFuture().get(10, SECONDS).getResourceId());
             }

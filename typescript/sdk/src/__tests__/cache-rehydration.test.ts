@@ -1,5 +1,5 @@
 /**
- * B17 + B18 — rehydration wired through BrowseNamespace.
+ * B17 + B18 — rehydration wired through Browse.
  *
  * What is kept is one person's, on one knowledge base: a namespace given
  * persistence at construction loads what is kept for them then; one made
@@ -32,7 +32,7 @@ import type {
   ResourceDescriptor,
 } from '@xynolog/core';
 import { isReady } from '../cache';
-import { BrowseNamespace } from '../namespaces/browse';
+import { Browse } from '../namespaces/browse';
 import { keptPersister } from '../cache-persister';
 import { cacheKey } from '../session/storage';
 import { TestStorage } from '../session/__tests__/test-storage-helpers';
@@ -59,11 +59,7 @@ const KEPT_FOR = {
 const RESOURCE_KEY = cacheKey(KEPT_FOR.kbId, KEPT_FOR.personKey, 'resource');
 
 /** Write `value` under `id` as a fetch result reaching the store would (B13b's write-through). */
-function write(
-  browse: BrowseNamespace,
-  id: string,
-  value: ResourceDescriptor,
-): void {
+function write(browse: Browse, id: string, value: ResourceDescriptor): void {
   (
     browse as unknown as {
       resourceCache: { set(k: string, v: ResourceDescriptor): void };
@@ -74,7 +70,7 @@ function write(
 const settle = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
-describe('BrowseNamespace cache rehydration (B17)', () => {
+describe('Browse cache rehydration (B17)', () => {
   it('serves a rehydrated resource instantly AND revalidates it (B18); un-cached keys still request', async () => {
     const storage = new TestStorage();
     keptPersister('resource', { storage, ...KEPT_FOR }).save(
@@ -85,7 +81,7 @@ describe('BrowseNamespace cache rehydration (B17)', () => {
       (channel: string, ...rest: unknown[]) => Promise<number>
     >(async () => 1);
     const browseTransport = inertTransport(emit);
-    const browse = new BrowseNamespace(
+    const browse = new Browse(
       browseTransport,
       new Bus(browseTransport, {
         ...DEFAULT_CLIENT_TIMING,
@@ -126,7 +122,7 @@ describe('BrowseNamespace cache rehydration (B17)', () => {
   it('persists what it fetches: a later construction rehydrates it', async () => {
     const storage = new TestStorage();
     const firstTransport = inertTransport(async () => 1);
-    const first = new BrowseNamespace(
+    const first = new Browse(
       firstTransport,
       new Bus(firstTransport, {
         ...DEFAULT_CLIENT_TIMING,
@@ -147,7 +143,7 @@ describe('BrowseNamespace cache rehydration (B17)', () => {
 
     const emit = vi.fn(async () => 1);
     const secondTransport = inertTransport(emit);
-    const second = new BrowseNamespace(
+    const second = new Browse(
       secondTransport,
       new Bus(secondTransport, {
         ...DEFAULT_CLIENT_TIMING,
@@ -192,7 +188,7 @@ describe('BrowseNamespace cache rehydration (B17)', () => {
       (channel: string, ...rest: unknown[]) => Promise<number>
     >(async () => 1);
     const browseTransport = inertTransport(emit);
-    const browse = new BrowseNamespace(
+    const browse = new Browse(
       browseTransport,
       new Bus(browseTransport, {
         ...DEFAULT_CLIENT_TIMING,

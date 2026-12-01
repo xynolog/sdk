@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass
 from os import PathLike
-from typing import Annotated, Literal, final
+from typing import Annotated, Literal, NewType, final
 from pydantic import JsonValue, Field
 from xynolog.model import WireModel
 from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
@@ -601,6 +601,7 @@ __all__ = [
     "LibrarianHealthActorsItem",
     "LibrarianHealthStatus",
     "LibrarianPromptScore",
+    "LibrarianPromptSuggestion",
     "LimitRefusal",
     "LimitRefusalCode",
     "LimitRefusalValueCode",
@@ -1017,12 +1018,10 @@ class AboutResult(WireModel, frozen=True, extra="forbid"):
     ]
 
 
-type AccessToken = Annotated[
-    str,
-    Field(
-        description="An access token, as its issuer issued it: short-lived, and what a session's transport sends as a Bearer token. Opaque to a client, which reads nothing in it but its expiry."
-    ),
-]
+AccessToken = NewType("AccessToken", str)
+"""
+An access token, as its issuer issued it: short-lived, and what a session's transport sends as a Bearer token. Opaque to a client, which reads nothing in it but its expiry.
+"""
 
 
 class AgentPerson(WireModel, frozen=True, extra="allow"):
@@ -1963,9 +1962,10 @@ class ArchivistMessagesRefusalsItem(WireModel, frozen=True, extra="forbid"):
     ]
 
 
-type HttpStatus = Annotated[
-    int, Field(description="An HTTP response's status code, as the tables state one. No API states it, so it is no component.")
-]
+HttpStatus = NewType("HttpStatus", int)
+"""
+An HTTP response's status code, as the tables state one. No API states it, so it is no component.
+"""
 
 
 class ArchivistMessagesUnauthorized(WireModel, frozen=True, extra="forbid"):
@@ -2233,7 +2233,10 @@ class BeginAuthorizationOptions(WireModel, frozen=True, extra="forbid"):
     ] = None
 
 
-type Binary = Annotated[bytes, Field(description="Bytes held whole: all of them at once, read as often as wanted.")]
+Binary = NewType("Binary", bytes)
+"""
+Bytes held whole: all of them at once, read as often as wanted.
+"""
 
 type BindBodyOperationOp = Annotated[Literal["add", "remove", "replace"], Field(description="The type of body operation")]
 
@@ -2943,9 +2946,10 @@ class Metadata(WireModel, frozen=True, extra="forbid"):
     annotations: Annotated[dict[str, str] | None, Field(description="Kubernetes annotations. The launcher reads none.")] = None
 
 
-type Image = Annotated[
-    str, Field(description="The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:latest`.")
-]
+Image = NewType("Image", str)
+"""
+The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:latest`.
+"""
 
 
 class ResourcesLimits(WireModel, frozen=True, extra="forbid"):
@@ -3039,26 +3043,20 @@ class BusEmitRequest(WireModel, frozen=True):
 
 type BusEventMessageEvent = Literal["bus-event"]
 
-type PersistedEventId = Annotated[
-    str,
-    Field(
-        description="`p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it."
-    ),
-]
+PersistedEventId = NewType("PersistedEventId", str)
+"""
+`p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it.
+"""
 
-type ReplyEventId = Annotated[
-    str,
-    Field(
-        description="`e-<channel>:<correlationId>` — the id of a frame that carries a correlationId. Deterministic: the same reply has the same id on every connection, so a copy arriving on two connections (a reconnect overlap, or a replay of a retained reply) dedups. Never a resumption watermark."
-    ),
-]
+ReplyEventId = NewType("ReplyEventId", str)
+"""
+`e-<channel>:<correlationId>` — the id of a frame that carries a correlationId. Deterministic: the same reply has the same id on every connection, so a copy arriving on two connections (a reconnect overlap, or a replay of a retained reply) dedups. Never a resumption watermark.
+"""
 
-type EphemeralEventId = Annotated[
-    str,
-    Field(
-        description="`e-<publishId>` — the id of any other frame, given once when the frame is published: the same on every connection that carries it, through every replica, so a copy arriving on two connections (a reconnect overlap) dedups. Never a resumption watermark."
-    ),
-]
+EphemeralEventId = NewType("EphemeralEventId", str)
+"""
+`e-<publishId>` — the id of any other frame, given once when the frame is published: the same on every connection that carries it, through every replica, so a copy arriving on two connections (a reconnect overlap) dedups. Never a resumption watermark.
+"""
 
 
 class BusFrame(WireModel, frozen=True, extra="forbid"):
@@ -3212,7 +3210,7 @@ class ProducedBytes:
 
 type ByteSource = PathLike[str] | ProducedBytes
 """
-Bytes an upload sends: the same bytes each time it sends them, from the first, in order. Their length is stated when it is known and stated by nothing when it is not. Every SDK takes them in either of two kinds, told apart by who holds them. Produced bytes the caller gives as a way to open them: the SDK opens them afresh for each sending and reads them once, and whoever opened them releases what they opened, so a file larger than memory can be sent, which bytes kept whole in memory could not be, and an upload sent again has its bytes again, which a ByteStream, read once, would not. Held bytes are a handle the host holds, such as a file, and their length is their size. Where the host's own network stack sends such a handle with the rest of the body, as a browser's does, no code of the SDK reads it; elsewhere the SDK reads it through the host's own means of reading it, as it reads produced bytes.
+Bytes an upload sends: the same bytes each time it sends them, from the first, in order. Their length is stated when it is known and stated by nothing when it is not. Every SDK takes them in either of two kinds, told apart by who holds them. Produced bytes the caller gives as a way to open them: the SDK opens them afresh for each sending and reads them once, and whoever opened them releases what they opened, so a file larger than memory can be sent, which bytes kept whole in memory could not be, and an upload sent again has its bytes again, which a ByteStream, read once, would not. Held bytes are a handle the host holds, such as a file, and their length is the size it has when the upload begins: one upload has one length, which every sending of it states, so a sending that finds the handle another size fails the upload as bytes that give other than their length do. Where the host's own network stack sends such a handle with the rest of the body, as a browser's does, no code of the SDK reads it; elsewhere the SDK reads it through the host's own means of reading it, as it reads produced bytes.
 
 `PathLike[str]`: A file the host holds, by its path: the SDK opens and reads it, from the first byte, each time it is sent, and its length is its size.
 
@@ -4796,12 +4794,10 @@ class ConnectionIdentity(WireModel, frozen=True, extra="forbid"):
     description: Annotated[KbDescription, Field(description="What it says of itself.")]
 
 
-type ContentFormat = Annotated[
-    str,
-    Field(
-        description="Content format as a MIME type, optionally with parameters. The base type (everything before the first ';') MUST be a SupportedMediaType; parameters such as charset are preserved as metadata. Semantic validation happens in code at the create/yield boundary — there is deliberately no pattern here, the vocabulary lives in SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, text/markdown; charset=windows-1252, image/png, application/pdf"
-    ),
-]
+ContentFormat = NewType("ContentFormat", str)
+"""
+Content format as a MIME type, optionally with parameters. The base type (everything before the first ';') MUST be a SupportedMediaType; parameters such as charset are preserved as metadata. Semantic validation happens in code at the create/yield boundary — there is deliberately no pattern here, the vocabulary lives in SupportedMediaType. Examples: text/plain, text/plain; charset=iso-8859-1, text/markdown; charset=windows-1252, image/png, application/pdf
+"""
 
 
 class ContextualSummaryResponseRelevantFields(WireModel, frozen=True, extra="forbid"):
@@ -5000,12 +4996,10 @@ class CreateResourceResponse(WireModel, frozen=True):
     ]
 
 
-type CursorsPath = Annotated[
-    str,
-    Field(
-        description="The file a follower of the record keeps its cursors in: for each log of the record it follows, the sequence number of the last event of it taken (contract/TRANSPORT-CONTRACT.md § What repairs a passing frame). A file of the service's own disk, never of the knowledge base: a service that finds none starts each log as it starts one with no cursor, so losing it costs time and never correctness."
-    ),
-]
+CursorsPath = NewType("CursorsPath", str)
+"""
+The file a follower of the record keeps its cursors in: for each log of the record it follows, the sequence number of the last event of it taken (contract/TRANSPORT-CONTRACT.md § What repairs a passing frame). A file of the service's own disk, never of the knowledge base: a service that finds none starts each log as it starts one with no cursor, so losing it costs time and never correctness.
+"""
 
 type DelegationFailureCode = Annotated[
     JobErrorCode | BusRequestErrorCode | TransportErrorCode,
@@ -5473,12 +5467,10 @@ class EngineWithLimits(WireModel, frozen=True, extra="forbid"):
     limits: InferenceLimits | None = None
 
 
-type EnginesWithLimits = Annotated[
-    list[EngineWithLimits],
-    Field(
-        description="The knowledge base's engines, in the order `browse:engines-result` names them, each with the limits reported for it."
-    ),
-]
+EnginesWithLimits = NewType("EnginesWithLimits", list[EngineWithLimits])
+"""
+The knowledge base's engines, in the order `browse:engines-result` names them, each with the limits reported for it.
+"""
 
 
 class EnrichedResourceEvent(StoredEventResponse, frozen=True):
@@ -8265,9 +8257,10 @@ class JobsStorage(WireModel, frozen=True, extra="forbid"):
     bucket: JobsStorageBucket
 
 
-type KbDid = Annotated[
-    str, Field(description="A knowledge base's DID: `did:web:` and its domain. No API states one as such, so it is no component.")
-]
+KbDid = NewType("KbDid", str)
+"""
+A knowledge base's DID: `did:web:` and its domain. No API states one as such, so it is no component.
+"""
 
 
 class LocalEndpoint(WireModel, frozen=True):
@@ -8735,12 +8728,10 @@ class KnowledgeIndex(WireModel, frozen=True, extra="forbid"):
     spec: KnowledgeIndexSpec
 
 
-type LastEventIds = Annotated[
-    dict[ResourceId, PersistedEventId],
-    Field(
-        description="Where a knowledge base's stream was: for each scope, a resource's id, the id of the last recorded event delivered on it."
-    ),
-]
+LastEventIds = NewType("LastEventIds", dict[ResourceId, PersistedEventId])
+"""
+Where a knowledge base's stream was: for each scope, a resource's id, the id of the last recorded event delivered on it.
+"""
 
 
 class QdrantVectorsConfig(WireModel, frozen=True, extra="forbid"):
@@ -8868,6 +8859,10 @@ class LibrarianHealth(WireModel, frozen=True, extra="forbid"):
 class LibrarianPromptScore(WireModel, frozen=True, extra="forbid"):
     candidate: float
     score: float
+
+
+class LibrarianPromptSuggestion(WireModel, frozen=True, extra="forbid"):
+    suggestion: str
 
 
 type LimitRefusalCode = Annotated[
@@ -10247,12 +10242,10 @@ class RootsListResult(WireModel, frozen=True, extra="forbid"):
     ] = None
 
 
-type RunInstance = Annotated[
-    str,
-    Field(
-        description="A run's instance, by the name its caller gave it: unique among the target's instances that run on this machine. A second dispatcher beside the first is another instance. The launcher names the instance's container from the target's key and this name."
-    ),
-]
+RunInstance = NewType("RunInstance", str)
+"""
+A run's instance, by the name its caller gave it: unique among the target's instances that run on this machine. A second dispatcher beside the first is another instance. The launcher names the instance's container from the target's key and this name.
+"""
 
 type RunService = Annotated[
     Literal["archivist", "dispatcher", "gateway", "librarian", "smelter", "weaver", "worker"],

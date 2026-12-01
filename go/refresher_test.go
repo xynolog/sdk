@@ -213,8 +213,8 @@ func TestB19TheRefetchesEventsAskOfOneKeyInsideAWindowAreOneRefetch(t *testing.T
 	}
 	untilReady(t, watch(t, c.Browse.Resource(resourceOf(t, "res-1"))))
 	untilReady(t, watch(t, c.Browse.Resource(resourceOf(t, "res-2"))))
-	untilReady(t, watch(t, c.Browse.Resources(api.BrowseResourcesRequest{})))
-	untilReady(t, watch(t, c.Match.Resources("text", api.ResourceSearchFilters{})))
+	untilReady(t, watch(t, c.Browse.Resources(nil)))
+	untilReady(t, watch(t, c.Match.Resources("text", nil)))
 	if asked() != 2 || listsAndSearches() != [2]int{1, 1} {
 		t.Fatalf("asked %d resources, and %v lists and searches", asked(), listsAndSearches())
 	}
@@ -275,7 +275,7 @@ func TestB19TheRefetchesEventsAskOfOneKeyInsideAWindowAreOneRefetch(t *testing.T
 }
 
 func TestB20AnEventAsksAgainOnlyForWhatTheCacheHolds(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
 	// The stream carries both resources' scopes whatever the cache holds, so
 	// every event below reaches the client, and what is asked is the cache's
 	// doing alone.
@@ -307,7 +307,7 @@ func TestB20AnEventAsksAgainOnlyForWhatTheCacheHolds(t *testing.T) {
 }
 
 func TestB20AKeyThatIsFailedOrBeingFetchedIsHeld(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
 	events := bus.BrowseEventsRequested.Request().Channel()
 	w.refuse(events)
 	res1 := resourceOf(t, "res-1")
@@ -320,7 +320,7 @@ func TestB20AKeyThatIsFailedOrBeingFetchedIsHeld(t *testing.T) {
 	w.asksCome(t, askedMark{}, map[string]int{string(events): 4})
 
 	// One whose first request nobody has answered.
-	unanswered := newLiveWorld(t, liveSetup{silent: true})
+	unanswered := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
 	isPending(t, watch(t, unanswered.client.Browse.Events(res1)).now(t))
 	unanswered.asksCome(t, askedMark{}, map[string]int{string(events): 1})
 	unanswered.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkAdded, "", "res-1", "ann-1"))
@@ -377,7 +377,7 @@ func TestAnEventThatCannotBeReadAsksAgainForEverythingHeld(t *testing.T) {
 }
 
 func TestB13OnlyAStreamThatLeftOpenAndReturnedHasReopened(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{opening: true})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond, opening: true})
 	entityTypes := bus.BrowseEntityTypesRequested.Request().Channel()
 	asked := func() int { return len(requestsOn(w.transport, entityTypes)) }
 
@@ -423,7 +423,7 @@ func TestB13OnlyAStreamThatLeftOpenAndReturnedHasReopened(t *testing.T) {
 }
 
 func TestB13bAnEventThatCarriesAnAnnotationWritesItWhereItWasOrAtTheEndAndAsksNothing(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
 	res1, ann1 := resourceOf(t, "res-1"), annotationIdOf(t, "ann-1")
 	listed := watch(t, w.client.Browse.Annotations(res1))
 	untilReady(t, listed)
@@ -485,7 +485,7 @@ func TestB13bAnEventThatCarriesAnAnnotationWritesItWhereItWasOrAtTheEndAndAsksNo
 }
 
 func TestB13aAnAnnotationThatIsGoneEndsAsNotFoundAndItsNextWatcherAsksNamingItsResource(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
 	res1, ann1 := resourceOf(t, "res-1"), annotationIdOf(t, "ann-1")
 	one := watch(t, w.client.Browse.Annotation(res1, ann1))
 	untilReady(t, one)
@@ -516,7 +516,7 @@ func TestB13aAnAnnotationThatIsGoneEndsAsNotFoundAndItsNextWatcherAsksNamingItsR
 }
 
 func TestAnEventThatNamesAnAnnotationAsksForThatOneAndOneThatNamesNoneForEachHeldOfItsResource(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
 	annotation := bus.BrowseAnnotationRequested.Request().Channel()
 	askedFor := func(since int) []string {
 		var named []string
@@ -563,7 +563,7 @@ func TestAnEventThatNamesAnAnnotationAsksForThatOneAndOneThatNamesNoneForEachHel
 
 func TestClosingAClientEndsEveryQuerysWatcherAndFailsEveryReadStillWaitingAsClosed(t *testing.T) {
 	// The knowledge base has answered nothing when the client closes: every watcher is pending, and every read waiting.
-	w := newLiveWorld(t, liveSetup{silent: true})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
 	queries := everything(t, w.client)
 	var watching []*watcher
 	for _, each := range queries {

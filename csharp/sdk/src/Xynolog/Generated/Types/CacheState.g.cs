@@ -6,7 +6,18 @@ namespace Xynolog.Types;
 
 public closed record CacheState<V>
 {
-    public sealed record Pending(global::Xynolog.Types.CacheStatePending Value) : CacheState<V>;
-    public sealed record Ready(global::Xynolog.Types.CacheStateReady<V> Value) : CacheState<V>;
-    public sealed record Failed(global::Xynolog.Types.CacheStateFailed Value) : CacheState<V>;
+    public sealed record Pending : CacheState<V>
+    {
+        public global::Xynolog.Types.CacheStatePendingStatus Status => global::Xynolog.Types.CacheStatePendingStatus.Pending;
+    }
+    public sealed record Ready : CacheState<V>
+    {
+        public global::Xynolog.Types.CacheStateReadyStatus Status => global::Xynolog.Types.CacheStateReadyStatus.Ready;
+        public required V Value { get; init; }
+    }
+    public sealed record Failed : CacheState<V>
+    {
+        public global::Xynolog.Types.CacheStateFailedStatus Status => global::Xynolog.Types.CacheStateFailedStatus.Failed;
+        public required global::System.Exception Error { get; init; }
+    }
 }

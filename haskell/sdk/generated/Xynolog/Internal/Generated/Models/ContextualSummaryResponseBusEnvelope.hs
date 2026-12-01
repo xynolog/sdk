@@ -6,7 +6,6 @@ module Xynolog.Internal.Generated.Models.ContextualSummaryResponseBusEnvelope (C
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
-import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.ContextualSummaryResponse
 
 data ContextualSummaryResponseBusEnvelope = ContextualSummaryResponseBusEnvelope
@@ -14,6 +13,6 @@ data ContextualSummaryResponseBusEnvelope = ContextualSummaryResponseBusEnvelope
   }
   deriving (Eq, Show)
 
-instance FromJSON ContextualSummaryResponseBusEnvelope where parseJSON = checked "ContextualSummaryResponseBusEnvelope" $ withObject "ContextualSummaryResponseBusEnvelope" (\fields -> ContextualSummaryResponseBusEnvelope <$> (fields .: "response"))
+instance FromJSON ContextualSummaryResponseBusEnvelope where parseJSON = withObject "ContextualSummaryResponseBusEnvelope" (\fields -> ContextualSummaryResponseBusEnvelope <$> (fields .: "response"))
 
 instance ToJSON ContextualSummaryResponseBusEnvelope where toJSON value = Object (KM.fromList (concat [[("response", toJSON (contextualSummaryResponseBusEnvelopeResponse value))]]))

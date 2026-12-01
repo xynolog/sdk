@@ -132,6 +132,8 @@ public sealed class MarkStateUnit : IStateUnit
 
     private async Task FollowAsync(Delegation<MarkJobCompleteCommand> run, Motivation motivation, long selected, CancellationToken token)
     {
+        // Whether the job's display stays once it has ended: a completed job's does, and a cancelled one's.
+        var kept = false;
         try
         {
             var reader = run.GetAsyncEnumerator(token);
@@ -162,14 +164,18 @@ public sealed class MarkStateUnit : IStateUnit
                     }
                     waiting.Cancel();
                 }
-                if (!await next.ConfigureAwait(Spawning.Captures)) return;
+                if (!await next.ConfigureAwait(Spawning.Captures))
+                {
+                    kept = true;
+                    return;
+                }
                 lock (work.Gate)
                 {
                     if (!work.Active || revision != selected) return;
                     switch (reader.Current)
                     {
-                        case JobEvent<MarkJobCompleteCommand>.Created({ Data: var created }): JobId.Set(created.JobId); break;
-                        case JobEvent<MarkJobCompleteCommand>.Progress({ Data: var progress }): Progress.Set(progress); break;
+                        case JobEvent<MarkJobCompleteCommand>.Created { Data: var created }: JobId.Set(created.JobId); break;
+                        case JobEvent<MarkJobCompleteCommand>.Progress { Data: var progress }: Progress.Set(progress); break;
                     }
                 }
                 // A refused frame is no word of the job: the silence goes on being counted through it.
@@ -184,11 +190,7 @@ public sealed class MarkStateUnit : IStateUnit
             {
                 if (!work.Active || revision != selected) return;
                 Failure.Set(failure);
-                if (!DisplayFailure.WasCancelled(failure))
-                {
-                    Progress.Set(null);
-                    ProgressMotivation.Set(null);
-                }
+                kept = DisplayFailure.WasCancelled(failure);
             }
         }
         finally
@@ -197,6 +199,12 @@ public sealed class MarkStateUnit : IStateUnit
             {
                 if (work.Active && revision == selected)
                 {
+                    // An error that is no follower's is thrown on, and the job is ended all the same, as one that failed is.
+                    if (!kept)
+                    {
+                        Progress.Set(null);
+                        ProgressMotivation.Set(null);
+                    }
                     DelegatingMotivation.Set(null);
                     JobId.Set(null);
                 }

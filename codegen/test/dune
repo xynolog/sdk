@@ -68,7 +68,7 @@
 ; dune exec test/coverage_census.exe -- ..
 (executable
  (name coverage_census)
- (modules surface_coverage coverage_census)
+ (modules surface_coverage module_declarations coverage_census)
  (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema
   xynolog-protocol.model))
 

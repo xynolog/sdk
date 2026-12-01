@@ -32,6 +32,6 @@ data BusSubscribeRequestScopedItem = BusSubscribeRequestScopedItem
   }
   deriving (Eq, Show)
 
-instance FromJSON BusSubscribeRequestScopedItem where parseJSON = checked "BusSubscribeRequestScopedItem" $ withObject "BusSubscribeRequestScopedItem" (\fields -> BusSubscribeRequestScopedItem <$> (fields .: "scope") <*> (fields .: "channels") <*> optional fields "lastEventId")
+instance FromJSON BusSubscribeRequestScopedItem where parseJSON = withObject "BusSubscribeRequestScopedItem" (\fields -> BusSubscribeRequestScopedItem <$> (fields .: "scope") <*> (fields .: "channels") <*> optional fields "lastEventId")
 
 instance ToJSON BusSubscribeRequestScopedItem where toJSON value = Object (KM.fromList (concat [[("scope", toJSON (busSubscribeRequestScopedItemScope value))], [("channels", toJSON (busSubscribeRequestScopedItemChannels value))], optionalPair "lastEventId" (busSubscribeRequestScopedItemLastEventId value)]))

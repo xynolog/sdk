@@ -75,7 +75,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	// Ingest: the paper's bytes become a resource.
 	created, err := client.Yield.Resource(ctx, api.PutBinaryRequest{
 		Name:       "Attention Is All You Need",
-		File:       api.BytesSource(paper),
+		File:       api.ByteSourceOf(paper),
 		Format:     "application/pdf",
 		StorageUri: "file://papers/attention-is-all-you-need.pdf",
 	}).Wait(ctx)
@@ -94,7 +94,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	}
 
 	// Gather: the paper, its annotations, and what the knowledge base holds around it.
-	gathered, err := client.Gather.Resource(ctx, paperID, api.GatherResourceRequestOptions{})
+	gathered, err := client.Gather.Resource(ctx, paperID, nil)
 	if err != nil {
 		return api.ResourceId{}, false, err
 	}
@@ -106,7 +106,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 		StorageUri: "file://generated/attention-summary.md",
 		Context:    gathered,
 		Task:       &task,
-	}, 0).Wait(ctx)
+	}, nil).Wait(ctx)
 	if err != nil {
 		return api.ResourceId{}, false, err
 	}
@@ -424,12 +424,14 @@ func Annotate(ctx context.Context, client *xynolog.Client, resource api.Resource
 		}
 	}
 
-	reached, counted, err := client.Beckon.Attention(ctx, resource, &annotation) // a drive: how many the gateway reached
+	reached, err := client.Beckon.Attention(ctx, resource, &annotation) // a drive: how many the gateway reached, or nil
 	if err != nil {
 		return err
 	}
 	client.Browse.Click(annotation, nil) // a signal: this viewer's own, never sent
-	fmt.Println(reached, counted)
+	if reached != nil {
+		fmt.Println(*reached)
+	}
 	return nil
 }
 ```
@@ -440,12 +442,12 @@ Every method returns one of nine shapes, and the table says which:
 |---|---|---|
 | asked once, answered once | `(T, error)`, given a context | the failure is the error |
 | a long-running operation | `*Running[T]` | `Wait(ctx)` for its final value, or `Events(ctx)` for every report and then the final value; one or the other, once |
-| a job another party does | `*Delegation[C]` | `Wait(ctx)` for the job's completion, or `Events(ctx)` for every event of the job, its completion the last; one or the other, once |
+| a job another party does | `*Delegation[C]` | `Wait(ctx)` for the job's completion, or `Events(ctx)` for every event of the job, its completion the last; one or the other, once. A job that does not complete is a `DelegationFailure` where its completion would be |
 | an upload | `*Upload` | `Progress()` for what it reports (`api.UploadProgress`: its size, how much has been sent, the resource made), `Wait(ctx)` for the resource it created |
 | a query | `*Cached[T]` | building it sends nothing; `Fresh(ctx)` reads it once, and `States(ctx)` watches it |
 | a worker's claims | `*Claims` | `All()`: each job the worker comes to hold, or a claim it was refused; a held job says its own lifecycle and commits its own annotations, and `Complete`, `Fail` and `Cancel` each settle it once |
 | a signal | no result | published on the client's own bus, or sent and not awaited |
-| a drive | `(subscribers int, counted bool, err error)` | how many participants the gateway reached; `counted` is false when it kept no count |
+| a drive | `(*int64, error)` | how many participants the gateway reached; nil when it kept no count |
 | a channel's events | `iter.Seq2[api.Delivered[P], error]`, given a context | each event's payload decoded, until the context is done; a frame refused, or whose payload is not its channel's, is a `*api.FrameRefusal` in its place |
 
 - **A delegated job** (`Mark.Delegate`, `Yield.Delegate`) is described by
@@ -793,7 +795,10 @@ made again over the same storage picks up where the last one was.
   session and brings up the next: its readers see no session, then the new
   one. `SessionActivating` says a session is on its way. It activates only a
   knowledge base it holds an entry of, and refuses any other id with an
-  `*UnknownKbError` naming it, changing nothing. A session is built by
+  `*UnknownKbError` naming it, changing nothing. `SignOut` and `RemoveKb`
+  act on an id it holds an entry of, or one a sign-in is stored for though it
+  holds no entry of it, which they forget as any; they refuse any other id
+  in the same way. A session is built by
   the `SessionFactory` the registry is given; `HttpSessionFactory` builds one
   over a knowledge base's gateway, renewing its token at the issuer its stored
   sign-in names, and keeping its caches in the registry's storage.
@@ -1040,7 +1045,7 @@ import (
 func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolog.GatewayOperations, page []byte) (api.ResourceId, error) {
 	entityTypes := []string{"Note"}
 	upload := content.PutBinary(ctx, api.PutBinaryRequest{
-		Name: "A page", File: api.BytesSource(page), Format: "text/markdown", StorageUri: "file://pages/a.md", EntityTypes: &entityTypes,
+		Name: "A page", File: api.ByteSourceOf(page), Format: "text/markdown", StorageUri: "file://pages/a.md", EntityTypes: &entityTypes,
 	})
 	for progress := range upload.Progress() {
 		member, err := progress.Member()
@@ -1090,7 +1095,7 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   never closes it; its length is its size, and a file whose size changes
   while it is sent fails the upload. Produced bytes are `api.ProducedBytes`:
   an `Open` that gives them afresh, from the first byte, each time they are
-  sent, and their `Length` when it is known. `api.BytesSource(b)` is bytes
+  sent, and their `Length` when it is known. `api.ByteSourceOf(b)` is bytes
   in memory, as produced bytes. Each opening is closed once it is sent, and one with no length
   is sent chunked.
 - **An upload** is ranged over for what it reports and waited for the

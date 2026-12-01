@@ -4,7 +4,9 @@
 type 'schema t
 type 'schema descriptor
 type decode_error = Invalid_json of string | Invalid_payload of Fault.t
+type packed = Descriptor : 'schema descriptor -> packed
 
+val of_name : string -> packed option
 val decode : 'schema descriptor -> string -> ('schema t, decode_error) result
 val read : 'schema descriptor -> Yojson.Raw.t -> ('schema t, Fault.t) result
 val encode : 'schema t -> string
@@ -354,6 +356,7 @@ val librarian_config : [ `LibrarianConfig ] descriptor
 val librarian_engine_config : [ `LibrarianEngineConfig ] descriptor
 val librarian_health : [ `LibrarianHealth ] descriptor
 val librarian_prompt_score : [ `LibrarianPromptScore ] descriptor
+val librarian_prompt_suggestion : [ `LibrarianPromptSuggestion ] descriptor
 val limit_refusal : [ `LimitRefusal ] descriptor
 val linking_job_params : [ `LinkingJobParams ] descriptor
 val list_resources_response : [ `ListResourcesResponse ] descriptor

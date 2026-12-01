@@ -5,7 +5,7 @@ using Xynolog.Types;
 namespace Xynolog.Namespaces;
 
 /// <summary>Assembling the context a model is given, and what refers to a resource.</summary>
-public sealed class GatherNamespace
+internal sealed class GatherNamespace : IGatherNamespace
 {
     private readonly Bus wire;
     private readonly LiveQueries live;

@@ -590,7 +590,12 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
             [ "typescript/sdk/src/session/__tests__/registry-cases.test.ts" ]
       | Python -> Run_by [ "python/sdk/tests/test_registry_cases.py" ]
       | Rust -> Run_by [ "rust/sdk/src/session/browser.rs" ]
-      | Go -> Run_by [ "go/registry/same_place_test.go" ]
+      | Go ->
+          Run_by
+            [
+              "go/registry/same_place_test.go";
+              "go/registry/written_elsewhere_test.go";
+            ]
       | Csharp -> Run_by [ "csharp/sdk/tests/Xynolog.Tests/RegistryTests.cs" ]
       | Haskell -> Run_by [ "haskell/sdk/test/RegistryCases.hs" ]
       | Kotlin ->

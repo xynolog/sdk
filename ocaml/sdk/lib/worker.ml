@@ -8,6 +8,7 @@ type held = {
   client_id : string;
   trace : Records.Trace_carrier.t option;
   record : Records.Held_job_record.t;
+  commit_timeout_ms : int;
   anchor : Identifiers.Annotation_id.t option;
   lock : Eio.Mutex.t;
   on_activity : unit -> unit;
@@ -129,9 +130,9 @@ let checkpoint job (reached : Records.Job_checkpoint.t) =
              unit_cursors = cursors reached.unit_cursors;
            }))
 
-let commit job subscription ~correlation_id
-    ?(timeout_ms = Client_timing.mark_commit_timeout_ms) ~resource ~annotations
+let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
     () =
+  let timeout_ms = Option.value timeout_ms ~default:job.commit_timeout_ms in
   let request operation fields =
     let correlation_id = correlation_id () in
     let send () =
@@ -298,7 +299,8 @@ let anchor_of (record : Records.Held_job_record.t) =
 
 let claim subscription http ~client_id ~correlation_id ?trace
     ?(on_activity = ignore) ?(on_settled = ignore)
-    ?(timeout_ms = Client_timing.job_claim_timeout_ms) ~accepts () =
+    ?(timeout_ms = Client_timing.job_claim_timeout_ms)
+    ?(commit_timeout_ms = Client_timing.mark_commit_timeout_ms) ~accepts () =
   let operation = B.Operations.job_claim in
   let send () =
     ignore
@@ -364,6 +366,7 @@ let claim subscription http ~client_id ~correlation_id ?trace
                   client_id;
                   trace = arrived;
                   record;
+                  commit_timeout_ms;
                   anchor;
                   lock = Eio.Mutex.create ();
                   on_activity;

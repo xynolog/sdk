@@ -38,8 +38,9 @@ public sealed class XynologClient : IDisposable
         Beckon = new BeckonNamespace(Wire, Bus);
         Gather = new GatherNamespace(Wire, live);
         Match = new MatchNamespace(Wire, Bus, live);
-        Job = new JobNamespace(Wire, Bus, transport);
-        var follower = new JobFollower(Wire, Bus, Job, transport.Clock, transport.Closed, timing);
+        var jobs = new JobNamespace(Wire, Bus, transport);
+        Job = jobs;
+        var follower = new JobFollower(Wire, Bus, jobs, transport.Clock, transport.Closed, timing);
         Mark = new MarkNamespace(Wire, Bus, follower);
         Yield = new YieldNamespace(follower, Wire, Bus, content);
         Frame = new FrameNamespace(Wire);
@@ -54,21 +55,21 @@ public sealed class XynologClient : IDisposable
     /// <summary>The in-process bus that carries the client's local signals and the frames it receives.</summary>
     public EventBus Bus { get; }
     /// <summary>Binds references' bodies to resources.</summary>
-    public BindNamespace Bind { get; }
+    public IBindNamespace Bind { get; }
     /// <summary>Draws a viewer's attention to resources and annotations.</summary>
-    public BeckonNamespace Beckon { get; }
+    public IBeckonNamespace Beckon { get; }
     /// <summary>Gathers the context of resources and annotations.</summary>
-    public GatherNamespace Gather { get; }
+    public IGatherNamespace Gather { get; }
     /// <summary>Searches for resources, by text or for a reference.</summary>
-    public MatchNamespace Match { get; }
+    public IMatchNamespace Match { get; }
     /// <summary>Creates, deletes and archives annotations and resources, and delegates annotation jobs.</summary>
-    public MarkNamespace Mark { get; }
+    public IMarkNamespace Mark { get; }
     /// <summary>Reads resources, annotations, events and the knowledge base's vocabularies, live and cached.</summary>
-    public BrowseNamespace Browse { get; }
+    public IBrowseNamespace Browse { get; }
     /// <summary>Creates resources: uploads, clones and generation jobs.</summary>
-    public YieldNamespace Yield { get; }
+    public IYieldNamespace Yield { get; }
     /// <summary>Claims, follows and cancels jobs.</summary>
-    public JobNamespace Job { get; }
+    public IJobNamespace Job { get; }
     /// <summary>The connection to the gateway, which the client owns and closes.</summary>
     public HttpTransport Transport { get; }
     /// <summary>The gateway's address.</summary>
@@ -76,12 +77,12 @@ public sealed class XynologClient : IDisposable
     /// <summary>Where the client's connection to the gateway stands now.</summary>
     public ConnectionState State => Transport.State;
     /// <summary>Adds to the knowledge base's vocabulary: entity types and tag schemas.</summary>
-    public FrameNamespace Frame { get; }
+    public IFrameNamespace Frame { get; }
     /// <summary>Asks whom the credential belongs to, for media tokens, and for the gateway's protected resource
     /// metadata.</summary>
-    public AuthNamespace Auth { get; }
+    public IAuthNamespace Auth { get; }
     /// <summary>Asks for the gateway's health and status.</summary>
-    public SystemNamespace System { get; }
+    public ISystemNamespace System { get; }
 
     /// <summary>What the client's closing save still writes once it is disposed: complete when that save has written what
     /// it could.</summary>

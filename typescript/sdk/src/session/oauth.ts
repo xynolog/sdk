@@ -10,6 +10,7 @@
 
 import { APIError, HttpTransport } from '@xynolog/http-transport';
 import {
+  AccessToken,
   BROWSER_CLIENT_ID,
   DEVICE_POLL_FLOOR_MS,
   DEVICE_POLL_MS,
@@ -176,7 +177,7 @@ export function storedSessionOf(
   tokens: IssuedTokens,
 ): StoredSession {
   return {
-    access: tokens.access,
+    access: AccessToken(tokens.access),
     refresh: tokens.refresh,
     clientId,
     tokenEndpoint: issuer.token,
@@ -205,9 +206,13 @@ export async function beginAuthorization(
     redirectUri: opts.redirectUri,
     target: opts.target,
     issuer,
-    ...(opts.kbId ? { kbId: opts.kbId } : {}),
-    ...(opts.expectedDid ? { expectedDid: opts.expectedDid } : {}),
-    ...(opts.expectedName ? { expectedName: opts.expectedName } : {}),
+    ...(opts.kbId !== undefined ? { kbId: opts.kbId } : {}),
+    ...(opts.expectedDid !== undefined
+      ? { expectedDid: opts.expectedDid }
+      : {}),
+    ...(opts.expectedName !== undefined
+      ? { expectedName: opts.expectedName }
+      : {}),
   };
   pending.set(PENDING_AUTHORIZATION_KEY, JSON.stringify(record));
   const url = new URL(issuer.authorization);

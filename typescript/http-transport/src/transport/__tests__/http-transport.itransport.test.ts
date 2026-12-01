@@ -15,9 +15,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { BehaviorSubject } from 'rxjs';
 import {
   BRIDGED_CHANNELS,
-  accessToken,
+  AccessToken,
   baseUrl,
-  type AccessToken,
   type EventMap,
   type Refused,
   annotationId,
@@ -41,7 +40,7 @@ describe('HttpTransport ITransport delegation', () => {
   });
 
   const token = () =>
-    new BehaviorSubject<AccessToken | null>(accessToken('tok'));
+    new BehaviorSubject<AccessToken | null>(AccessToken('tok'));
 
   it('emit posts the channel and payload, and resolves the subscriber count', async () => {
     mockFetch.mockResolvedValueOnce({
@@ -267,7 +266,7 @@ describe("HttpTransport given its caller's fetch", () => {
     const transport = new HttpTransport({
       baseUrl: BASE,
       channels: BRIDGED_CHANNELS,
-      token$: new BehaviorSubject<AccessToken | null>(accessToken('tok')),
+      token$: new BehaviorSubject<AccessToken | null>(AccessToken('tok')),
       fetch: given.fetch,
       timing: DEFAULT_TRANSPORT_TIMING,
     });
@@ -292,7 +291,7 @@ describe("HttpTransport given its caller's fetch", () => {
 
     await currentUserOf(
       BASE,
-      accessToken('tok'),
+      AccessToken('tok'),
       DEFAULT_TRANSPORT_TIMING,
       given.fetch,
     );

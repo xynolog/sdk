@@ -40,7 +40,7 @@ data GatewayConfigCapacity = GatewayConfigCapacity
   }
   deriving (Eq, Show)
 
-instance FromJSON GatewayConfigCapacity where parseJSON = checked "GatewayConfigCapacity" $ withObject "GatewayConfigCapacity" (\fields -> GatewayConfigCapacity <$> (fields .: "queuedBytes") <*> (fields .: "connections"))
+instance FromJSON GatewayConfigCapacity where parseJSON = withObject "GatewayConfigCapacity" (\fields -> GatewayConfigCapacity <$> (fields .: "queuedBytes") <*> (fields .: "connections"))
 
 instance ToJSON GatewayConfigCapacity where toJSON value = Object (KM.fromList (concat [[("queuedBytes", toJSON (gatewayConfigCapacityQueuedBytes value))], [("connections", toJSON (gatewayConfigCapacityConnections value))]]))
 
@@ -50,7 +50,7 @@ data GatewayConfigIdentity = GatewayConfigIdentity
   }
   deriving (Eq, Show)
 
-instance FromJSON GatewayConfigIdentity where parseJSON = checked "GatewayConfigIdentity" $ withObject "GatewayConfigIdentity" (\fields -> GatewayConfigIdentity <$> (fields .: "issuer") <*> (fields .: "subjectClaim"))
+instance FromJSON GatewayConfigIdentity where parseJSON = withObject "GatewayConfigIdentity" (\fields -> GatewayConfigIdentity <$> (fields .: "issuer") <*> (fields .: "subjectClaim"))
 
 instance ToJSON GatewayConfigIdentity where toJSON value = Object (KM.fromList (concat [[("issuer", toJSON (gatewayConfigIdentityIssuer value))], [("subjectClaim", toJSON (gatewayConfigIdentitySubjectClaim value))]]))
 
@@ -62,6 +62,6 @@ data GatewayConfigSignal = GatewayConfigSignal
   }
   deriving (Eq, Show)
 
-instance FromJSON GatewayConfigSignal where parseJSON = checked "GatewayConfigSignal" $ withObject "GatewayConfigSignal" (\fields -> GatewayConfigSignal <$> (fields .: "type") <*> optional fields "servers" <*> optional fields "userEnv" <*> optional fields "passwordEnv")
+instance FromJSON GatewayConfigSignal where parseJSON = withObject "GatewayConfigSignal" (\fields -> GatewayConfigSignal <$> (fields .: "type") <*> optional fields "servers" <*> optional fields "userEnv" <*> optional fields "passwordEnv")
 
 instance ToJSON GatewayConfigSignal where toJSON value = Object (KM.fromList (concat [[("type", toJSON (gatewayConfigSignalType value))], optionalPair "servers" (gatewayConfigSignalServers value), optionalPair "userEnv" (gatewayConfigSignalUserEnv value), optionalPair "passwordEnv" (gatewayConfigSignalPasswordEnv value)]))

@@ -33,7 +33,7 @@ import {
 } from '@xynolog/core';
 import type { EventMap } from '@xynolog/core';
 import type { ResourceId } from '@xynolog/core';
-import { BrowseNamespace } from '../namespaces/browse';
+import { Browse } from '../namespaces/browse';
 import {
   inMemoryTransport,
   contentTransportSpies,
@@ -82,7 +82,7 @@ function makeFakeTransport() {
 
 describe('browse read — await semantics on fetch failure', () => {
   let bus: EventBus;
-  let browse: BrowseNamespace;
+  let browse: Browse;
   let setOnEmit: ReturnType<typeof makeFakeTransport>['setOnEmit'];
   let push: ReturnType<typeof makeFakeTransport>['push'];
   const rId: ResourceId = makeResourceId('res-1');
@@ -92,7 +92,7 @@ describe('browse read — await semantics on fetch failure', () => {
     const fake = makeFakeTransport();
     setOnEmit = fake.setOnEmit;
     push = fake.push;
-    browse = new BrowseNamespace(
+    browse = new Browse(
       fake.transport,
       new Bus(fake.transport, DEFAULT_CLIENT_TIMING),
       bus,

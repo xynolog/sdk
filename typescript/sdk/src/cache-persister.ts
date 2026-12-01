@@ -30,17 +30,19 @@ import {
   isPlace,
   isResourceId,
   isString,
+  LastEventIds,
+  PersistedEventId,
 } from '@xynolog/core';
 import type {
   AnnotationId,
   CachePer,
   CacheValues,
-  LastEventIds,
   PersistedQuery,
   ResourceId,
 } from '@xynolog/core';
 import { warnRefusedSave, type CachePersister } from './cache';
 import type { XynologClient } from './client';
+import { browseOf } from './namespaces/owned';
 import { XynologSessionError } from './session/errors';
 import type { SessionStorage } from './session/session-storage';
 import type { SignInKept } from './session/sign-in-kept';
@@ -275,7 +277,11 @@ export function coupledLastEventId(
   const flush = (): void => {
     if (pending.size === 0 || (!sealed && atRest !== null && !atRest())) return;
     const merged = new Map([...readStored(), ...pending]);
-    const places: LastEventIds = Object.fromEntries(merged);
+    const places = LastEventIds(
+      Object.fromEntries(
+        [...merged].map(([scope, id]) => [scope, PersistedEventId(id)]),
+      ),
+    );
     storage.set(lastEventIdKey, JSON.stringify(places));
     pending.clear();
   };
@@ -307,7 +313,7 @@ export function coupledLastEventId(
     coupleTo: (client) => {
       if (sealsOf.has(client))
         throw new Error('A client is coupled to the places of one person');
-      atRest = () => client.browse.persistenceSettled();
+      atRest = () => browseOf(client).persistenceSettled();
       sealsOf.set(client, (settled) => {
         if (sealed) return;
         sealed = true;
@@ -442,7 +448,7 @@ export function personKeeping(
       const begun = keepingFor(person);
       keeping = begun;
       begun.places.coupleTo(client);
-      client.browse.attachPersistence(begun.persistence);
+      browseOf(client).attachPersistence(begun.persistence);
       const places = begun.places.loadLastEventIds();
       if (places !== null) transport.restoreLastEventIds(places);
     },

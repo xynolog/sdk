@@ -8,6 +8,11 @@ type decode_error = Schema_codec.error =
   | Invalid_json of string
   | Invalid_payload of Fault.t
 
+type packed = Descriptor : 'schema descriptor -> packed
+
+let of_name name =
+  if Hashtbl.mem Schema_codec.shapes name then Some (Descriptor name) else None
+
 let decode name = Schema_codec.decode (Schema_shape.reference name)
 let read name = Schema_codec.read (Schema_shape.reference name)
 let encode value = Yojson.Raw.to_string value
@@ -322,6 +327,7 @@ let librarian_config = "LibrarianConfig"
 let librarian_engine_config = "LibrarianEngineConfig"
 let librarian_health = "LibrarianHealth"
 let librarian_prompt_score = "LibrarianPromptScore"
+let librarian_prompt_suggestion = "LibrarianPromptSuggestion"
 let limit_refusal = "LimitRefusal"
 let linking_job_params = "LinkingJobParams"
 let list_resources_response = "ListResourcesResponse"

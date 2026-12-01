@@ -93,6 +93,9 @@ private actor Driver {
   var abandoned: Set<Int> = []
   var reporters: [Task<Void, Never>] = []
   var holds: [String: [ResourceHold]] = [:]
+  /// The directory `upload-held` writes each file in, under the name it is given, made when the
+  /// first is written.
+  var heldDirectory: URL?
   init(output: Output, mode: String?, flush: @escaping @Sendable () async -> Void) {
     self.output = output
     self.flush = flush
@@ -111,8 +114,8 @@ private actor Driver {
     }
     let supported: Set<String> = [
       "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit",
-      "request", "abandon", "put", "upload", "upload-unsized", "get", "get-stream", "graph",
-      "annotations",
+      "request", "abandon", "put", "upload", "upload-unsized", "upload-held", "resize-held", "get",
+      "get-stream", "graph", "annotations",
       "anchored-text", "health", "status", "current-user", "media-token",
       "protected-resource-metadata", "sync",
     ]
@@ -124,7 +127,7 @@ private actor Driver {
     }
     let immediate: Set<String> = [
       "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "abandon",
-      "sync",
+      "resize-held", "sync",
     ]
     if immediate.contains(op) || (live != nil && LiveDriver.immediate.contains(op))
       || (worker != nil && WorkerDriver.immediate.contains(op))
@@ -270,12 +273,12 @@ private actor Driver {
       let count = try await current().emit(
         channel: args.text("channel"), payload: args.object("payload"),
         scope: args.optionalText("scope").map(ResourceId.init),
-        correlationId: args.optionalText("correlationId"))
+        correlationId: args.optionalText("correlationId"), trace: nil)
       return count.map { .object(["subscribers": .number(Double($0))]) } ?? .object([:])
     case "request":
       let response = try await resultOf(
         args.text("operation"), args.object("payload"), over: current(),
-        timeoutMs: args.integer("timeoutMs"), clock: ContinuousClock()
+        timeoutMs: args.integer("timeoutMs"), clock: ContinuousClock(), trace: nil, enqueued: nil
       ).payload
       return .object(response["response"].map { ["response": $0] } ?? [:])
     case "health": return try await encoded(current().healthCheck())
@@ -311,16 +314,30 @@ private actor Driver {
       return .object([
         "contentType": .string(contentType), "bytes": .string(bytes.base64EncodedString()),
       ])
-    case "put", "upload", "upload-unsized":
-      guard let data = Data(base64Encoded: try args.text("bytes")) else {
-        throw Misuse(description: "bytes is not base64")
+    case "resize-held":
+      let name = try args.text("file")
+      guard let url = heldDirectory?.appendingPathComponent(name),
+        FileManager.default.fileExists(atPath: url.path)
+      else { throw Misuse(description: "No held file \(name)") }
+      try base64Bytes(args).write(to: url)
+      return .null
+    case "put", "upload", "upload-unsized", "upload-held":
+      let data = try base64Bytes(args)
+      let file: ByteSource
+      switch op {
+      case "upload-held":
+        // A file the driver writes and keeps, given as the host's own handle to it.
+        let url = try heldDirectoryMade().appendingPathComponent(args.text("file"))
+        try data.write(to: url)
+        file = .held(url)
+      case "upload-unsized":
+        // The same bytes, opened afresh each time they are asked for, stating no length.
+        guard case .produced(let open, _) = byteSourceOf(data) else {
+          preconditionFailure("Bytes held whole are a produced source")
+        }
+        file = .produced(open: open, length: nil)
+      default: file = byteSourceOf(data)
       }
-      // `upload-unsized` gives the same bytes, opened afresh each time they are asked for, and
-      // states no length.
-      guard case .produced(let open, let length) = ByteSource.bytes(data) else {
-        preconditionFailure("Bytes held whole are a produced source")
-      }
-      let file = ByteSource.produced(open: open, length: op == "upload-unsized" ? nil : length)
       let request = PutBinaryRequest(
         name: try args.text("name"), file: file, format: try args.text("format"),
         storageUri: try args.text("storageUri"), language: try args.optionalText("language"),
@@ -364,6 +381,20 @@ private actor Driver {
     default: throw Misuse(description: "Unknown operation \(op)")
     }
   }
+  func base64Bytes(_ args: [String: JSONValue]) throws -> Data {
+    guard let data = Data(base64Encoded: try args.text("bytes")) else {
+      throw Misuse(description: "bytes is not base64")
+    }
+    return data
+  }
+  func heldDirectoryMade() throws -> URL {
+    if let heldDirectory { return heldDirectory }
+    let made = FileManager.default.temporaryDirectory.appendingPathComponent(
+      "xynolog-driver-" + UUID().uuidString)
+    try FileManager.default.createDirectory(at: made, withIntermediateDirectories: false)
+    heldDirectory = made
+    return made
+  }
   func finish() async {
     transport?.dispose()
     await live?.finish()
@@ -373,6 +404,7 @@ private actor Driver {
     for task in pending { await task.value }
     for reporter in reporters { reporter.cancel() }
     for reporter in reporters { await reporter.value }
+    if let heldDirectory { try? FileManager.default.removeItem(at: heldDirectory) }
     try? await http.shutdown()
   }
 }

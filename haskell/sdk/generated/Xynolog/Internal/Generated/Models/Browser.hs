@@ -30,7 +30,7 @@ instance Held Browser where heldAs _ = Component "Browser"
 
 data BrowserKind = BrowserKindBrowser deriving (Eq, Show)
 
-instance FromJSON BrowserKind where parseJSON = checked "BrowserKind" $ \value -> if value == String "Browser" then pure BrowserKindBrowser else fail "unknown enumeration member"
+instance FromJSON BrowserKind where parseJSON = \value -> if value == String "Browser" then pure BrowserKindBrowser else fail "unknown enumeration member"
 
 instance ToJSON BrowserKind where toJSON BrowserKindBrowser = String "Browser"
 
@@ -44,6 +44,6 @@ data BrowserSpec = BrowserSpec
   }
   deriving (Eq, Show)
 
-instance FromJSON BrowserSpec where parseJSON = checked "BrowserSpec" $ withObject "BrowserSpec" (\fields -> BrowserSpec <$> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "port"))
+instance FromJSON BrowserSpec where parseJSON = withObject "BrowserSpec" (\fields -> BrowserSpec <$> (fields .: "image") <*> (fields .: "resources") <*> (fields .: "port"))
 
 instance ToJSON BrowserSpec where toJSON value = Object (KM.fromList (concat [[("image", toJSON (browserSpecImage value))], [("resources", toJSON (browserSpecResources value))], [("port", toJSON (browserSpecPort value))]]))

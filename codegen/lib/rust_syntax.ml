@@ -129,11 +129,11 @@ let quote text =
   Buffer.contents b
 
 let char_literal c =
-  match c with
-  | '\'' -> "'\\''"
-  | '\\' -> "'\\\\'"
-  | c when Char.code c >= 0x20 && Char.code c < 0x7f -> Printf.sprintf "'%c'" c
-  | c -> invalid_arg (Printf.sprintf "Rust_syntax: a char %d" (Char.code c))
+  match Uchar.to_int c with
+  | 0x27 -> "'\\''"
+  | 0x5C -> "'\\\\'"
+  | c when c >= 0x20 && c < 0x7f -> Printf.sprintf "'%c'" (Char.chr c)
+  | c -> Printf.sprintf "'\\u{%x}'" c
 
 (* A float as Rust's Debug writes it; only an integral one, which the
    tables state. *)
@@ -151,11 +151,14 @@ type ty =
   | Slice of ty
   | Array_of of ty * int
   | Tuple_of of ty list
-  | Impl_of of ty
+  | Impl_of of ty list  (** A type of its bounds: [impl A + B]. *)
   | Dyn of ty list  (** A trait object of its bounds: [dyn A + B]. *)
   | Fn_trait of ty list * ty option
       (** A closure trait, of its parameters and what it returns:
           [Fn(A, B) -> R], or [Fn(A)] returning nothing. *)
+  | Fn_mut_trait of ty list * ty option  (** [FnMut], as [Fn_trait] is [Fn]. *)
+  | Binding of string * ty
+      (** A trait's associated type, as a generic argument: [Output = T]. *)
   | Assoc of string list  (** [Self::Payload], [D::Error] *)
 
 type expr =
@@ -164,7 +167,7 @@ type expr =
   | Float of float
   | Bool of bool
   | Str of string
-  | Char of char
+  | Char of Uchar.t
   | Path of string list
   | Qualified of ty * ty * string list  (** [<T as U>::name] *)
   | Instance of string list * ty list
@@ -285,6 +288,9 @@ type item =
       items : impl_item list;
     }
   | Fn of fn_
+  | Trait of { doc : string list; vis : vis; name : string; fns : fn_ list }
+      (** A trait of the methods [fns] declare, whose bodies are none. *)
+  | Use of string list  (** [use a::b::C;] *)
   | Type_alias of { doc : string list; vis : vis; name : string; ty : ty }
   | Macro_item of string * expr list
   | Blank
@@ -335,20 +341,30 @@ let rec type_text = function
   | Named (segments, args) ->
       path segments ^ "<" ^ String.concat ", " (List.map type_text args) ^ ">"
   | Lifetime l -> lifetime l
-  | Ref (None, t) -> "&" ^ type_text t
-  | Ref (Some l, t) -> "&" ^ lifetime l ^ " " ^ type_text t
-  | Mut_ref t -> "&mut " ^ type_text t
+  | Ref (None, t) -> "&" ^ referent t
+  | Ref (Some l, t) -> "&" ^ lifetime l ^ " " ^ referent t
+  | Mut_ref t -> "&mut " ^ referent t
   | Slice t -> "[" ^ type_text t ^ "]"
   | Array_of (t, n) -> Printf.sprintf "[%s; %d]" (type_text t) n
   | Tuple_of ts -> "(" ^ String.concat ", " (List.map type_text ts) ^ ")"
-  | Impl_of t -> "impl " ^ type_text t
+  | Impl_of bounds -> "impl " ^ String.concat " + " (List.map type_text bounds)
   | Dyn bounds -> "dyn " ^ String.concat " + " (List.map type_text bounds)
-  | Fn_trait (params, returns) -> (
-      "Fn("
-      ^ String.concat ", " (List.map type_text params)
-      ^ ")"
-      ^ match returns with Some r -> " -> " ^ type_text r | None -> "")
+  | Fn_trait (params, returns) -> closure "Fn" params returns
+  | Fn_mut_trait (params, returns) -> closure "FnMut" params returns
+  | Binding (name, t) -> ident name ^ " = " ^ type_text t
   | Assoc segments -> path segments
+
+(* What a reference refers to: a type of several bounds in parentheses, which
+   Rust reads as the reference's own bounds without them. *)
+and referent = function
+  | (Impl_of (_ :: _ :: _) | Dyn (_ :: _ :: _)) as t -> "(" ^ type_text t ^ ")"
+  | t -> type_text t
+
+and closure trait_ params returns =
+  trait_ ^ "("
+  ^ String.concat ", " (List.map type_text params)
+  ^ ")"
+  ^ match returns with Some r -> " -> " ^ type_text r | None -> ""
 
 let vis_text = function
   | Pub -> "pub "
@@ -1364,8 +1380,10 @@ let param_text = function
   | Self_ref -> "&self"
   | Param (name, t) -> ident name ^ ": " ^ type_text t
 
-(* rustfmt's fn signature: on one line if it fits, else a parameter a line. *)
-let fn_text ~indent (f : fn_) =
+(* rustfmt's fn signature, before what follows it ([after]: a body's
+   [ {], a declaration's [;]): on one line if it fits, else a parameter a
+   line. *)
+let signature ~indent ~after (f : fn_) =
   let head =
     vis_text f.f_vis
     ^ (if f.const then "const " else "")
@@ -1375,22 +1393,38 @@ let fn_text ~indent (f : fn_) =
   let one_line =
     head ^ "(" ^ String.concat ", " (List.map param_text f.params) ^ ")" ^ ret
   in
-  let signature =
-    if indent + String.length one_line + 2 <= max_width then one_line
-    else if f.params = [] then
-      invalid_arg ("Rust_syntax: a signature too long: " ^ one_line)
-    else
-      head ^ "(\n"
-      ^ String.concat ""
-          (List.map
-             (fun p -> spaces (indent + tab_spaces) ^ param_text p ^ ",\n")
-             f.params)
-      ^ spaces indent ^ ")" ^ ret
-  in
+  if indent + String.length one_line + after <= max_width then one_line
+  else if f.params = [] then
+    invalid_arg ("Rust_syntax: a signature too long: " ^ one_line)
+  else
+    let closing = spaces indent ^ ")" ^ ret in
+    if String.length closing + after > max_width then
+      invalid_arg ("Rust_syntax: a return type too long: " ^ closing);
+    head ^ "(\n"
+    ^ String.concat ""
+        (List.map
+           (fun p -> spaces (indent + tab_spaces) ^ param_text p ^ ",\n")
+           f.params)
+    ^ closing
+
+let fn_text ~indent (f : fn_) =
   String.concat "\n"
     (doc_lines ~indent f.f_doc
     @ attrs_lines ~indent f.f_attrs
-    @ [ spaces indent ^ signature ^ " " ^ block f.body (indented indent) ])
+    @ [
+        spaces indent
+        ^ signature ~indent ~after:2 f
+        ^ " "
+        ^ block f.body (indented indent);
+      ])
+
+(* A trait's method, declared: its signature and no body. *)
+let fn_declaration_text ~indent (f : fn_) =
+  if f.body <> [] then invalid_arg "Rust_syntax: a declaration with a body";
+  String.concat "\n"
+    (doc_lines ~indent f.f_doc
+    @ attrs_lines ~indent f.f_attrs
+    @ [ spaces indent ^ signature ~indent ~after:1 f ^ ";" ])
 
 let const_text ~indent ~vis ~name ~ty value =
   let prefix = vis_text vis ^ "const " ^ ident name ^ ": " ^ type_text ty in
@@ -1542,6 +1576,17 @@ let item_text = function
         String.concat "\n"
           ([ head ^ " {" ] @ List.map (impl_item_text ~indent:4) items @ [ "}" ])
   | Fn f -> fn_text ~indent:0 f
+  | Trait { doc; vis; name; fns } ->
+      String.concat "\n"
+        (doc_lines ~indent:0 doc
+        @ opening (vis_text vis ^ "trait " ^ ident name)
+        @ List.map (fn_declaration_text ~indent:4) fns
+        @ [ "}" ])
+  | Use segments ->
+      let text = "use " ^ path segments ^ ";" in
+      if String.length text > max_width then
+        invalid_arg ("Rust_syntax: a use too long: " ^ text);
+      text
   | Type_alias { doc; vis; name; ty } ->
       String.concat "\n"
         (doc_lines ~indent:0 doc

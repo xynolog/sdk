@@ -110,11 +110,11 @@ uploadSent sent = UploadProgressProgress . MkUploadProgressProgress UploadProgre
 uploadFinished :: ResourceId -> UploadProgress
 uploadFinished = UploadProgressFinished . MkUploadProgressFinished UploadProgressFinishedPhaseFinished
 
--- What opens the bytes, as Content.bytesSource makes them.
+-- What opens the bytes, as Content.byteSourceOf makes them.
 openingOf :: Bytes.ByteString -> GivesPopper ()
-openingOf bytes = case Content.bytesSource bytes of
+openingOf bytes = case Content.byteSourceOf bytes of
   Produced {byteSourceOpen = opening} -> opening
-  Held path -> error ("Content.bytesSource holds a file: " <> path)
+  Held path -> error ("Content.byteSourceOf holds a file: " <> path)
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
@@ -256,7 +256,7 @@ httpCases root fixtures = do
           case Client.auth client of
             Nothing -> ioError (userError "HTTP client has no auth namespace")
             Just auth -> do
-              Auth.me auth Nothing >>= require "typed current user changed" . (== fromFixture "UserResponse")
+              Auth.me auth >>= require "typed current user changed" . (== fromFixture "UserResponse")
               Auth.mediaToken auth resource >>= require "typed media token changed" . (== fromFixture "MediaTokenResponse")
               Auth.protectedResourceMetadata auth >>= require "protected metadata changed" . (== fromFixture "ProtectedResourceMetadata")
           case Client.system client of
@@ -409,7 +409,7 @@ httpCases root fixtures = do
           ambient <- Trace.getGlobalTracerProvider
           recorder <- Trace.createTracerProvider [recording] Trace.emptyTracerProviderOptions
           bracket_ (Trace.setGlobalTracerProvider recorder) (Trace.setGlobalTracerProvider ambient) $ do
-            emptyUpload "an empty sized upload" (Content.bytesSource Bytes.empty) [uploadStarted (Just 0), uploadSent 0 (Just 0), uploadFinished (createResourceResponseResourceId uploaded)]
+            emptyUpload "an empty sized upload" (Content.byteSourceOf Bytes.empty) [uploadStarted (Just 0), uploadSent 0 (Just 0), uploadFinished (createResourceResponseResourceId uploaded)]
             emptyUpload "an empty unsized upload" (Produced Nothing (openingOf Bytes.empty)) [uploadStarted Nothing, uploadSent 0 Nothing, uploadFinished (createResourceResponseResourceId uploaded)]
           puts <- filter ((== spanContentPut) . hotName) <$> readIORef spans
           require "an upload's span stated a size its source does not state" (map (\hot -> lookupAttribute (hotAttributes hot) attributeContentSizeBytes) puts == [Just (toAttribute (0 :: Int64)), Nothing])
@@ -578,6 +578,39 @@ httpCases root fixtures = do
           writable >>= require "a held file mid-send could be opened for writing, so whether it is closed goes unseen" . either (const True) (const False)
           cancel stalledHeld
           closedFile "a held file whose upload was cancelled mid-body"
+          -- One upload has one length: a held file found another size when it is to be sent again fails the upload
+          -- as its source's error, is not sent again, and every report states the size it had when the upload began.
+          Bytes.writeFile heldPath (encodeUtf8 heldText)
+          Transport.errors (Client.transport client) $ \failures -> do
+            resizedBefore <- length . sizedUploads <$> readState peer
+            resizedProgress <- newIORef []
+            postControl peer "/test/config" (object ["uploadsUnanswered" .= (1 :: Int)])
+            resizedBegan <- readTVarIO clock
+            resizedUpload <- async (try (Content.putBinary contents Nothing metadata (Held heldPath) (\value -> modifyIORef' resizedProgress (++ [value]))) :: IO (Either TransportError CreateResourceResponse))
+            let resizedResendAt = resizedBegan + Timing.requestRetryPauseMs * 1000000
+            race (waitForDeadline waits resizedResendAt) (wait resizedUpload) >>= either pure (\outcome -> ioError (userError ("an unanswered held file was not to be sent again: " ++ show outcome)))
+            callProcess "sh" ["-c", "printf resized >> \"$1\"", "sh", heldPath]
+            atomically (writeTVar clock resizedResendAt)
+            problem <-
+              timeout 10000000 (wait resizedUpload) >>= \outcome -> case outcome of
+                Just (Left problem) -> pure problem
+                _ -> ioError (userError "a held file found resized was uploaded or retried")
+            require
+              ("a held file found resized did not end as the source's error, naming both sizes: " ++ show problem)
+              ( transportErrorCode problem == Code.TransportError
+                  && httpStatus problem == Nothing
+                  && Text.isPrefixOf "Upload source failed: " (transportErrorMessage problem)
+                  && Text.isInfixOf ("not the " <> Text.pack (show heldSize) <> " it states") (transportErrorMessage problem)
+              )
+            noticed <- Stream.toList_ (Stream.take 1 failures)
+            require "a held file found resized was not reported" (noticed == [problem])
+            sentResized <- drop resizedBefore . sizedUploads <$> readState peer
+            require "a held file found resized was sent again" (length sentResized == 1)
+            resizedNotices <- readIORef resizedProgress
+            require
+              ("a held file found resized reported another total than its size when the upload began: " ++ show resizedNotices)
+              (take 1 resizedNotices == [uploadStarted (Just heldSize)] && and [reported == Just heldSize | UploadProgressProgress (MkUploadProgressProgress _ _ reported) <- resizedNotices])
+          closedFile "a held file found resized"
           removeFile heldPath
           malformed <- either (ioError . userError) pure (mkResourceId "malformed")
           malformedAnswer <- try (Content.getResourceGraph contents Nothing malformed) :: IO (Either TransportError GetResourceResponse)

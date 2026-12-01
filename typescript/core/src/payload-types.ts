@@ -60,7 +60,6 @@ export type JobType = components['schemas']['JobType'];
 export type EngineEntry = components['schemas']['EngineEntry'];
 
 export type EngineWithLimits = records['EngineWithLimits'];
-export type EnginesWithLimits = records['EnginesWithLimits'];
 
 /** A resource's bytes, whole, with the media type they were answered with. */
 export type ResourceRepresentation = records['ResourceRepresentation'];
@@ -97,6 +96,9 @@ export type LocalEndpoint = components['schemas']['LocalEndpoint'];
 /** A resource open in a knowledge base (session/OpenResource.json): a registry keeps a list of them per knowledge base. */
 export type OpenResource = components['schemas']['OpenResource'];
 
+/** The system a launcher's state home is found on (sign-in-store/cases.json): the sign-in store's `stateDir` takes it. */
+export type System = components['schemas']['System'];
+
 /**
  * What a registry of knowledge bases hands its caller, and what the state
  * units' signals say: records Protocol states in its tables
@@ -116,7 +118,6 @@ export type KbIdentityConflict = records['KbIdentityConflict'];
 export type SessionEndReason = records['SessionEndReason'];
 export type StoredSession = records['StoredSession'];
 export type PendingAuthorization = records['PendingAuthorization'];
-export type LastEventIds = records['LastEventIds'];
 
 /**
  * The client types (protocol/specs/src/client/types) a client holds beside the

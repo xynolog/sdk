@@ -80,15 +80,15 @@ let paper_id = created.resource_id;
 // Annotate: a model reads it and marks each mention of a concept.
 client
     .mark
-    .delegate(&paper_id, LinkingJobParams::new(vec!["Concept".to_owned()]))
+    .delegate(
+        &paper_id,
+        LinkingJobParams::new(vec!["Concept".to_owned()]).into(),
+    )
     .await?;
 
 // Gather: the paper, its annotations, and what the knowledge base holds
 // around it.
-let context = client
-    .gather
-    .resource(&paper_id, GatherResourceOptions::default())
-    .await?;
+let context = client.gather.resource(&paper_id, None).await?;
 
 // Generate: a new resource, grounded in that context and linked to its
 // source.
@@ -120,12 +120,12 @@ the protocol has one.
 
 `paper` is a `ByteSource`, the bytes the upload sends, of either of two
 kinds. `ByteSource::Held(path)` is a file: the SDK opens it for each sending
-of the upload, reads it from the first byte, and states its size then as its
-length, so a file larger than memory is sent as it is read.
-`ByteSource::Produced { open, length }` is what opens the bytes afresh for
-each sending, stating their length when it is known; one whose length nobody
-knows is sent with none stated. `ByteSource::from_bytes` makes a produced one
-of bytes held whole.
+of the upload and reads it from the first byte, so a file larger than memory
+is sent as it is read. Its length is the size it has when the upload begins;
+a sending that finds it another size fails the upload. `ByteSource::Produced
+{ open, length }` is what opens the bytes afresh for each sending, stating
+their length when it is known; one whose length nobody knows is sent with
+none stated. `byte_source_of` makes a produced one of bytes held whole.
 
 Both resources, and every annotation the model made, are in the knowledge
 base for the next participant, person or agent, to read and build on.
@@ -182,7 +182,10 @@ attention. Each is a namespace of the client.
 
 `yield` and `match` are Rust's own words, so those two namespaces take a
 trailing underscore. Beside the eight are `job`, and `auth` and `system`
-when the client has a gateway. What each flow means is in
+when the client has a gateway. A namespace's methods are its trait's
+(`BrowseNamespace`, `MarkNamespace`, …), generated from Protocol's
+`client/surface.json`, and a caller brings them all in with
+`use xynolog::prelude::*;`. What each flow means is in
 [protocol/contract/flows](https://github.com/xynolog/protocol/blob/main/contract/flows/README.md).
 
 ## Three ways to use it
@@ -205,7 +208,7 @@ println!("{}", resource.name);
 // A job another party does, awaited for its completion.
 let done = client
     .mark
-    .delegate(&resource_id, HighlightingJobParams::new())
+    .delegate(&resource_id, HighlightingJobParams::new().into())
     .await?;
 ```
 
@@ -395,8 +398,8 @@ A method's return type says how to use it.
 | A method that returns | is | used as |
 |---|---|---|
 | `async fn … -> Result<T, XynologError>` | asked once, answered once | `.await?` |
-| `Running<T>` | a long-running operation | `.await` for its final value; `.next()` for each report and then the final value; `.run(f)` for both |
-| `Delegation<C>` | a job another party does | `.await` for its completion, a `C`: its verb's, `MarkJobCompleteCommand` or `YieldJobCompleteCommand`; `.next()` for each of the job's events: the queue's answer that names the job first (its id is what `job.cancel` takes), the completion last |
+| `Running<T, E>` | a long-running operation that fails with an `E` | `.await` for its final value; `.next()` for each report and then the final value; `.run(f)` for both |
+| `Delegation<C>` | a job another party does | `.await` for its completion, a `C`: its verb's, `MarkJobCompleteCommand` or `YieldJobCompleteCommand`; `.next()` for each of the job's events: the queue's answer that names the job first (its id is what `job.cancel` takes), the completion last. A job that does not complete is a `DelegationFailure` where its completion would be |
 | `Upload` | an upload in flight | `.await` for the resource created; as a stream, each `UploadProgress`: `Started`, `Progress` as the bytes are sent, and `Finished`; dropped, cancelled |
 | `Cached<T>` | a query, built without touching the wire | `.watch()` for its state now and as it changes; `.fresh().await?` for one read; `.invalidate()` to ask again |
 | nothing, from a plain `fn` | a signal to the client's own parts | called |
@@ -424,11 +427,15 @@ it missed. The rules a query keeps are
 A stream of events never drops frames silently. A reader that falls behind
 is given `Lagged(n)` in place of what it missed, and reads on.
 
-A failure the client reports is a `XynologError`. Each of its kinds that has a
-code carries it as `code`, the code every Xynolog SDK shares for it: a failed
-request's is `request_failure_code()`, and a delegated job's
-`delegation_failure_code()`. A registry's refusal of a knowledge base it does
-not hold (`UnknownKb`) names the id, and has no code.
+A failure the client reports is a `XynologError`, or, where fewer of its kinds
+can be met, just those: a request of the bus fails with a `RequestFailure`, a
+`Bus` or `Transport` one, and a delegated job's follower with a
+`DelegationFailure`, a `Job`, `Bus` or `Transport` one. Each becomes a
+`XynologError` by `?`. Each of its kinds that has a code carries it as `code`,
+the code every Xynolog SDK shares for it: a failed request's is
+`request_failure_code()`, or a `RequestFailure`'s `code()`, and a delegated
+job's a `DelegationFailure`'s `code()`. A registry's refusal of a knowledge
+base it does not hold (`UnknownKb`) names the id, and has no code.
 
 ## Ids
 
@@ -531,7 +538,7 @@ dropping cannot do: wait.
 | `OpenedSession` | Its client is closed, then its session ends. | Its session ends. The client is dropped with it, not closed. |
 | `XynologBrowser` | The active session's client is closed, then the session ends, and everything it holds ends. The first failure of what it ran in the background is its error. | Everything it holds ends. The active session is dropped, and its client with it, not closed. |
 | a state unit | `dispose()`, which is not async: it is inert and its readers have ended. | The same. |
-| `Running<T>`, `Delegation<C>`, `Upload` | | The operation is abandoned; an upload is cancelled. |
+| `Running<T, E>`, `Delegation<C>`, `Upload` | | The operation is abandoned; an upload is cancelled. |
 | a watcher of a query | | The resource's scope it held is let go. |
 
 A process that is ending calls `close` on what it built, so that what is in
@@ -594,7 +601,7 @@ and the same case tables. What differs is how each language says "later".
 | `Promise<T>` | `async fn … -> Result<T, XynologError>` | `.await?` |
 | an `Observable` of events | a `Stream` | A reader that falls behind is given `Lagged(n)` in place of what it missed. Nothing is dropped silently. |
 | a `BehaviorSubject` of state | a `watch::Receiver` | The value now, and each value after it. A slow reader sees the latest value and not each one between: state is what is true now. What must be seen in sequence, such as a job's progress, is a stream. |
-| `StreamObservable<T>` | `Running<T>` | `.await` for the final value, `.next()` for each report. It is consumed by value, so one operation is never started twice. |
+| `StreamObservable<T>` | `Running<T, E>` | `.await` for the final value, `.next()` for each report. It is consumed by value, so one operation is never started twice. |
 | `UploadObservable` | `Upload` | `.await` for the resource created; as a stream, each `UploadProgress`; dropped, cancelled. |
 | `CacheObservable<T>` | `Cached<T>` | `.watch()` for its state, `.fresh().await?` for one read. Neither is awaited itself. |
 | a method returning `void` | a plain `fn` | A signal. One that fails is said on the transport's failure stream. |
@@ -609,8 +616,8 @@ Each module is documented on [docs.rs](https://docs.rs/xynolog).
 | Module | What it holds |
 |---|---|
 | `client` | `XynologClient` and its options |
-| `namespaces` | The methods of each namespace, and the options they take |
-| `running`, `cached` | `Running<T>`, `Upload` and `Cached<T>`: what long-running operations and queries return |
+| `prelude`, `namespaces` | The trait of each namespace, its methods as Protocol states them, and what a delegated job's follower gives |
+| `running`, `cached` | `Running<T, E>`, `Upload` and `Cached<T>`: what long-running operations and queries return |
 | `types` | The protocol's types, generated from the spec when the crate is built: the ids, and every request, response and event |
 | `channels` | The bus's channels, one type each, naming its payload. A channel the protocol does not have, or a payload that is not that channel's, does not compile. Each is `Scoped`, carried by a resource's scope, or `Unscoped`. |
 | `errors`, `timing`, `retry` | The failure codes, the deadlines and the retry rules every Xynolog SDK shares |

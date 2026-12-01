@@ -15,7 +15,6 @@
 
 import type {
   BaseUrl,
-  AccessToken,
   CacheQuery,
   ClientTiming,
   TransportTiming,
@@ -24,22 +23,36 @@ import {
   BRIDGED_CHANNELS,
   Bus,
   EventBus,
-  accessToken,
+  AccessToken,
   baseUrl,
 } from '@xynolog/core';
 import { sealPlaces, type CachePersistence } from './cache-persister';
 import { BehaviorSubject } from 'rxjs';
-import { BrowseNamespace, type BROWSE_QUERIES } from './namespaces/browse';
-import { MarkNamespace } from './namespaces/mark';
-import { BindNamespace } from './namespaces/bind';
-import { GatherNamespace, type GATHER_QUERIES } from './namespaces/gather';
-import { MatchNamespace, type MATCH_QUERIES } from './namespaces/match';
-import { YieldNamespace } from './namespaces/yield';
-import { BeckonNamespace } from './namespaces/beckon';
-import { FrameNamespace } from './namespaces/frame';
-import { JobNamespace } from './namespaces/job';
-import { AuthNamespace } from './namespaces/auth';
-import { SystemNamespace } from './namespaces/system';
+import { Browse, type BROWSE_QUERIES } from './namespaces/browse';
+import { Mark } from './namespaces/mark';
+import { Bind } from './namespaces/bind';
+import { Gather, type GATHER_QUERIES } from './namespaces/gather';
+import { Match, type MATCH_QUERIES } from './namespaces/match';
+import { Yield } from './namespaces/yield';
+import { Beckon } from './namespaces/beckon';
+import { Frame } from './namespaces/frame';
+import { Job } from './namespaces/job';
+import { Auth } from './namespaces/auth';
+import { System } from './namespaces/system';
+import { ownBrowse } from './namespaces/owned';
+import type {
+  AuthNamespace,
+  BeckonNamespace,
+  BindNamespace,
+  BrowseNamespace,
+  FrameNamespace,
+  GatherNamespace,
+  JobNamespace,
+  MarkNamespace,
+  MatchNamespace,
+  SystemNamespace,
+  YieldNamespace,
+} from './namespaces/surface';
 import type {
   IGatewayOperations,
   IContentTransport,
@@ -133,6 +146,12 @@ export class XynologClient {
   public readonly auth: AuthNamespace | undefined;
   public readonly system: SystemNamespace | undefined;
 
+  // The classes behind the live queries' namespaces, which the client
+  // disposes and whose persistence it couples.
+  readonly #browse: Browse;
+  readonly #gather: Gather;
+  readonly #match: Match;
+
   /**
    * The client *owns* its bus. The constructor creates a fresh `EventBus`
    * and hands it to the transport via `transport.bridgeInto(this.bus)`.
@@ -180,8 +199,8 @@ export class XynologClient {
     const { timing } = options;
     this.wire = new Bus(this.transport, timing);
 
-    this.frame = new FrameNamespace(this.wire);
-    this.browse = new BrowseNamespace(
+    this.frame = new Frame(this.wire);
+    this.#browse = new Browse(
       this.transport,
       this.wire,
       this.bus,
@@ -193,25 +212,19 @@ export class XynologClient {
         timing,
       },
     );
-    this.mark = new MarkNamespace(this.wire, this.bus, timing);
-    this.bind = new BindNamespace(this.wire, this.bus);
-    this.gather = new GatherNamespace(
-      this.transport,
-      this.wire,
-      this.bus,
-      timing,
-    );
-    this.match = new MatchNamespace(
-      this.transport,
-      this.wire,
-      this.bus,
-      timing,
-    );
-    this.yield = new YieldNamespace(this.wire, this.bus, this.content, timing);
-    this.beckon = new BeckonNamespace(this.wire, this.bus);
-    this.job = new JobNamespace(this.transport, this.wire, this.bus, timing);
-    this.auth = gateway ? new AuthNamespace(gateway) : undefined;
-    this.system = gateway ? new SystemNamespace(gateway) : undefined;
+    this.browse = this.#browse;
+    ownBrowse(this, this.#browse);
+    this.mark = new Mark(this.wire, this.bus, timing);
+    this.bind = new Bind(this.wire, this.bus);
+    this.#gather = new Gather(this.transport, this.wire, this.bus, timing);
+    this.gather = this.#gather;
+    this.#match = new Match(this.transport, this.wire, this.bus, timing);
+    this.match = this.#match;
+    this.yield = new Yield(this.wire, this.bus, this.content, timing);
+    this.beckon = new Beckon(this.wire, this.bus);
+    this.job = new Job(this.transport, this.wire, this.bus, timing);
+    this.auth = gateway ? new Auth(gateway) : undefined;
+    this.system = gateway ? new System(gateway) : undefined;
   }
 
   /** Transport-level connection state. HTTP reflects SSE health; local is `'open'` until disposed. */
@@ -224,14 +237,14 @@ export class XynologClient {
     // disposed. Disposing drops a kept cache's fetch in flight and a refetch
     // the refresher owes, so either holds the places back from the saves
     // disposal makes; a save owed does not, since disposal makes it.
-    sealPlaces(this, this.browse.fetchesSettled());
+    sealPlaces(this, this.#browse.fetchesSettled());
     // The live queries first: completing their caches stops any SWR
     // fetch/retry chain from issuing new requests into a transport that's
     // about to go away (B16 — a chain straddling teardown must die quietly,
     // not error observers or fire post-dispose traffic).
-    this.browse.dispose();
-    this.gather.dispose();
-    this.match.dispose();
+    this.#browse.dispose();
+    this.#gather.dispose();
+    this.#match.dispose();
     this.transport.dispose();
     this.content.dispose();
     // Bus last (A7-owned: this client constructed it): everything upstream
@@ -263,7 +276,7 @@ export class XynologClient {
    * refresh and the kept sign-in.
    *
    * Strings are accepted for `baseUrl` and `token`; they are branded
-   * via `baseUrl()` / `accessToken()` from `@xynolog/core` automatically.
+   * via `baseUrl()` / `AccessToken()` from `@xynolog/core` automatically.
    * Pass the already-branded values if you have them.
    *
    * Omit `token` for unauthenticated usage (public endpoints only). Every
@@ -283,7 +296,7 @@ export class XynologClient {
       opts.token == null
         ? null
         : typeof opts.token === 'string'
-          ? accessToken(opts.token)
+          ? AccessToken(opts.token)
           : opts.token;
     const token$ = new BehaviorSubject<AccessToken | null>(tok);
     const transport = new HttpTransport({

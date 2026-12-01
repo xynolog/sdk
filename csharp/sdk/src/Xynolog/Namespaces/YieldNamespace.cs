@@ -9,7 +9,7 @@ using static Xynolog.Resources.ResourceReaders;
 namespace Xynolog.Namespaces;
 
 /// <summary>Creating resources: by upload, by a generation delegated as a job, by cloning.</summary>
-public sealed class YieldNamespace
+internal sealed class YieldNamespace : IYieldNamespace
 {
     private readonly JobFollower follower;
 
@@ -49,7 +49,7 @@ public sealed class YieldNamespace
         return await content.UploadAsync(new PutBinaryRequest
         {
             Name = options.Name,
-            File = ByteSource.FromBytes(Encoding.UTF8.GetBytes(options.Content)),
+            File = ByteSources.ByteSourceOf(Encoding.UTF8.GetBytes(options.Content)),
             Format = format,
             StorageUri = "file://" + MediaTypes.StorageFileName(options.Name, format),
             CloneToken = options.Token,
@@ -61,19 +61,20 @@ public sealed class YieldNamespace
     public void Clone() => bus.Emit(BusChannels.YieldClone, new EmptyBusPayload());
 
     /// <summary>Follows generation grounded in the supplied context. The stall deadline applies locally.</summary>
-    public Delegation<YieldJobCompleteCommand> Delegate(GenerationJobParams parameters, int? stallDeadlineMs = null)
+    public Delegation<YieldJobCompleteCommand> Delegate(GenerationJobParams params_, long? stallDeadlineMs = null)
     {
-        var resource = parameters.Context.Focus switch
+        var resource = params_.Context.Focus switch
         {
             GatheredContextFocus.Resource(var focus) => focus.Resource.Id,
             GatheredContextFocus.Annotation(var focus) => focus.SourceResource.Id,
         };
-        var stall = stallDeadlineMs ?? GenerationStallMs(parameters.MaxTokens);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stall);
+        var stall = stallDeadlineMs ?? GenerationStallMs(params_.MaxTokens);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stall, nameof(stallDeadlineMs));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(stall, int.MaxValue, nameof(stallDeadlineMs));
         return follower.Follow(new JobCreateCommand.YieldJobCreateCommand(new YieldJobCreateCommand
         {
-            Params = parameters,
-        }), resource, JobCompletion.Yield, stall);
+            Params = params_,
+        }), resource, JobCompletion.Yield, (int)stall);
     }
 
     private static int GenerationStallMs(double? maxTokens)

@@ -37,6 +37,10 @@ let write stdout line =
 
 let raw value = Yojson.Raw.from_string (Yojson.Safe.to_string value)
 
+(* A live query, and how its value is written as JSON. *)
+type observed =
+  | Observed : 'v Xynolog.Client.query * ('v -> Yojson.Safe.t) -> observed
+
 let channel name =
   match List.find_opt (fun (B.Channel ch) -> B.name ch = name) B.channels with
   | Some channel -> channel
@@ -190,7 +194,15 @@ let query_key value =
   in
   (name, resource, argument)
 
+(* The files upload-held writes, by the name each is given, are in a directory
+   of the driver's own, removed once all it ran has ended. *)
 let run mode env =
+  let held_directory =
+    Eio.Path.(Eio.Stdenv.fs env / Filename.temp_dir "xynolog-wire-driver" "")
+  in
+  Fun.protect ~finally:(fun () ->
+      Eio.Path.rmtree ~missing_ok:true held_directory)
+  @@ fun () ->
   Switch.run @@ fun sw ->
   let output = Eio.Stdenv.stdout env in
   let input = Eio.Buf_read.of_flow ~max_size:1_048_576 (Eio.Stdenv.stdin env) in
@@ -258,7 +270,6 @@ let run mode env =
   let listens = Hashtbl.create 8 in
   let holds = Hashtbl.create 8 in
   let commit_timeout = ref None in
-  let delegation = ref None in
   let delegates = Hashtbl.create 4 in
   let active = Hashtbl.create 8 in
   let get_client () =
@@ -297,8 +308,9 @@ let run mode env =
       raise (Misuse "the wire driver expects the harness HTTP proxy");
     let net = Eio.Stdenv.net env in
     let http = Cohttp_eio.Client.make ~https:None net in
-    (* cohttp-eio sends a body as it is read: with the Content-Length its
-       headers carry, and chunked when they carry none. *)
+    (* cohttp-eio sends a body with the Content-Length its headers carry,
+       and chunked when they carry none. It copies the body into its write
+       buffer without waiting for the socket. *)
     let call ~sw ~meth ~path ~headers ~body =
       let headers = Cohttp.Header.of_list headers in
       let response, body =
@@ -380,9 +392,7 @@ let run mode env =
               ~on_close:ignore
           in
           if mode = Worker then worker_facade := Some facade
-          else (
-            live := Some facade;
-            delegation := Some (Xynolog.Client.delegation facade));
+          else live := Some facade;
           (Xynolog.Client.http facade, Xynolog.Client.subscription facade)
       | Wire ->
           let http =
@@ -444,37 +454,80 @@ let run mode env =
     | Some facade -> facade
     | None -> raise (Misuse "open first")
   in
-  let decode channel source =
-    match B.decode channel source with
-    | Ok value -> value
-    | Error _ -> raise (Misuse "invalid namespace request")
-  in
   let live_query value =
     let client = facade () in
     let module Browse = Xynolog.Client.Browse in
+    let module R = Xynolog.Records in
     let name, resource, argument = query_key value in
     let resource () = resource_of_name (Option.get resource) in
+    let argued descriptor =
+      model descriptor (Yojson.Safe.from_string (Option.get argument))
+    in
+    let written to_json value =
+      Yojson.Safe.from_string (Yojson.Raw.to_string (to_json value))
+    in
+    let each to_json values = `List (List.map (written to_json) values) in
     match name with
-    | "resource" -> Browse.resource client (resource ())
-    | "annotations" -> Browse.annotations client (resource ())
+    | "resource" ->
+        Observed
+          ( Browse.resource client (resource ()),
+            written R.Resource_descriptor.to_json )
+    | "annotations" ->
+        Observed
+          (Browse.annotations client (resource ()), each R.Annotation.to_json)
     | "annotation" ->
         let annotation =
           Result.get_ok
             (Xynolog.Identifiers.Annotation_id.of_string (Option.get argument))
         in
-        Browse.annotation client (resource ()) annotation
-    | "events" -> Browse.events client (resource ())
-    | "referencedBy" -> Xynolog.Client.Gather.referenced_by client (resource ())
-    | "entityTypes" -> Browse.entity_types client
-    | "tagSchemas" -> Browse.tag_schemas client
-    | "engines" -> Browse.engines client
+        Observed
+          ( Browse.annotation client (resource ()) annotation,
+            written R.Annotation.to_json )
+    | "events" ->
+        Observed
+          (Browse.events client (resource ()), each R.Attributed_event.to_json)
+    | "referencedBy" ->
+        Observed
+          ( Xynolog.Client.Gather.referenced_by client (resource ()),
+            each R.Get_referenced_by_response_referenced_by_item.to_json )
+    | "entityTypes" ->
+        Observed
+          ( Browse.entity_types client,
+            fun types -> `List (List.map (fun tag -> `String tag) types) )
+    | "tagSchemas" ->
+        Observed (Browse.tag_schemas client, each R.Tag_schema.to_json)
+    | "engines" ->
+        Observed (Browse.engines client, R.Engines_with_limits.to_json)
     | "resources" ->
-        Browse.resources client
-          (decode B.Channels.browse_resources_requested (Option.get argument))
+        Observed
+          ( Browse.resources client
+              ~filters:
+                (R.Browse_resources_request.of_model
+                   (argued Xynolog.Models.browse_resources_request))
+              (),
+            written R.List_resources_response.to_json )
     | "matchedResources" ->
-        Xynolog.Client.Match.resources client
-          (decode B.Channels.match_resources_requested (Option.get argument))
+        let request =
+          R.Match_resources_request.of_model
+            (argued Xynolog.Models.match_resources_request)
+        in
+        Observed
+          ( Xynolog.Client.Match.resources client
+              ~filters:
+                {
+                  archived = request.archived;
+                  entity_type = request.entity_type;
+                  offset = request.offset;
+                  limit = request.limit;
+                }
+              request.search,
+            written R.Match_resources_response.to_json )
     | _ -> raise (Misuse "unknown live query")
+  in
+  let written_state write : _ -> Yojson.Safe.t Cache_state.t = function
+    | Cache_state.Pending -> Pending
+    | Cache_state.Ready { value } -> Ready { value = write value }
+    | Cache_state.Failed _ as failed -> failed
   in
   let emission_state :
       _ -> Xynolog.Records.Conformance_driver_line_emission_emission_state.t =
@@ -485,13 +538,13 @@ let run mode env =
         Failed { status = Failed; error = request_failed failure }
   in
   let delegate ~verb input =
-    let follower = Option.get !delegation in
+    let client = facade () in
     let observer = string "observer" input in
     if Hashtbl.mem observers observer then raise (Misuse "duplicate observer");
     let output state =
       output_json (Line.Emission { emission = { observer; state } })
     in
-    let on_report event =
+    let on_report to_json event =
       output
         (emission_state
            (Cache_state.Ready
@@ -499,7 +552,8 @@ let run mode env =
                 value =
                   Xynolog.Records.Job_event.to_json
                     (fun completion ->
-                      Yojson.Safe.from_string (Xynolog.Models.encode completion))
+                      Yojson.Safe.from_string
+                        (Yojson.Raw.to_string (to_json completion)))
                     event;
               }))
     in
@@ -522,25 +576,29 @@ let run mode env =
       Hashtbl.remove observers observer;
       output_json (Line.Completed { completed = observer })
     in
-    let params descriptor =
+    let params descriptor of_model =
       match
         Xynolog.Models.decode descriptor
           (Yojson.Safe.to_string (field "params" input))
       with
-      | Ok value -> value
+      | Ok value -> of_model value
       | Error _ -> raise (Misuse "invalid delegation parameters")
     in
+    let module R = Xynolog.Records in
     let release =
       if verb = "mark" then
-        Xynolog.Mark.delegate follower
-          ~resource:(resource_of_name (string "resource" input))
-          ~params:(params Xynolog.Models.mark_job_params)
-          ~on_report ~on_failure ~on_close ()
+        Xynolog.Client.Mark.delegate client
+          (resource_of_name (string "resource" input))
+          (params Xynolog.Models.mark_job_params R.Mark_job_params.of_model)
+          ~on_report:(on_report R.Mark_job_complete_command.to_json)
+          ~on_failure ~on_close ()
       else
-        Xynolog.Yield.delegate follower
-          ?stall_ms:(optional J.to_int "stallDeadlineMs" input)
-          ~params:(params Xynolog.Models.generation_job_params)
-          ~on_report ~on_failure ~on_close ()
+        Xynolog.Client.Yield.delegate client
+          ?stall_deadline_ms:(optional J.to_int "stallDeadlineMs" input)
+          (params Xynolog.Models.generation_job_params
+             R.Generation_job_params.of_model)
+          ~on_report:(on_report R.Yield_job_complete_command.to_json)
+          ~on_failure ~on_close ()
     in
     Hashtbl.replace delegates observer release;
     Hashtbl.replace observers observer release
@@ -588,7 +646,7 @@ let run mode env =
            { stalled = Xynolog.Identifiers.Job_id.to_string stall.job_id })
     in
     let stream =
-      Xynolog.Client.Job.claim
+      Xynolog.Claims.make
         (Option.get !worker_facade)
         ?timeout_ms:!claim_timeout ?stall_ms:!stall_ms
         ?stall_check_ms:!stall_check_ms ~trace ~on_cancel filters
@@ -645,8 +703,17 @@ let run mode env =
         Session.await_closed client.session)
       !client;
     client := None;
-    delegation := None;
     flush_telemetry ()
+  in
+  let held_files = Hashtbl.create 1 in
+  let write_held path bytes =
+    Eio.Path.save ~create:(`Or_truncate 0o600) path bytes
+  in
+  let hold name bytes =
+    let path = Eio.Path.(held_directory / name) in
+    write_held path bytes;
+    Hashtbl.replace held_files name path;
+    path
   in
   let perform id input =
     let ok value = Line.Ok { id; ok = raw value } in
@@ -718,16 +785,19 @@ let run mode env =
         settle (fun job -> W.fail job ~failure ~error:(string "error" input));
         done_
     | "delete" when mode = Live -> (
-        let payload =
-          `Assoc
-            [
-              ("resourceId", field "resource" input);
-              ("annotationId", field "annotation" input);
-            ]
-          |> Yojson.Safe.to_string
-          |> decode B.Channels.mark_delete
+        let annotation =
+          match
+            Xynolog.Identifiers.Annotation_id.of_string
+              (string "annotation" input)
+          with
+          | Ok value -> value
+          | Error _ -> raise (Misuse "invalid annotation ID")
         in
-        match Xynolog.Client.Mark.delete (facade ()) payload with
+        match
+          Xynolog.Client.Mark.delete (facade ())
+            (resource_of_name (string "resource" input))
+            annotation
+        with
         | Ok _ -> done_
         | Error failure -> failed (request_failed failure))
     | "markDelegate" when mode = Live ->
@@ -743,13 +813,19 @@ let run mode env =
         let observer = string "observer" input in
         if Hashtbl.mem observers observer then
           raise (Misuse "duplicate observer");
+        let (Observed (query, write)) = live_query (field "query" input) in
         let release =
-          Xynolog.Client.observe
-            (live_query (field "query" input))
+          Xynolog.Client.observe query
             ~on_state:(fun state ->
               output_json
                 (Line.Emission
-                   { emission = { observer; state = emission_state state } }))
+                   {
+                     emission =
+                       {
+                         observer;
+                         state = emission_state (written_state write state);
+                       };
+                   }))
             ~on_close:(fun () ->
               output_json (Line.Completed { completed = observer }))
         in
@@ -765,11 +841,13 @@ let run mode env =
     | "fresh" when mode = Live && !stopping ->
         failed (error C.Bus_request.(code Closed))
     | "fresh" when mode = Live -> (
-        match Xynolog.Client.fresh (live_query (field "query" input)) with
-        | Ok value -> ok (`Assoc [ ("value", value) ])
+        let (Observed (query, write)) = live_query (field "query" input) in
+        match Xynolog.Client.fresh query with
+        | Ok value -> ok (`Assoc [ ("value", write value) ])
         | Error failure -> failed (request_failed failure))
     | "invalidate" when mode = Live ->
-        Xynolog.Client.invalidate (live_query (field "query" input));
+        let (Observed (query, _)) = live_query (field "query" input) in
+        Xynolog.Client.invalidate query;
         done_
     | "listen" ->
         Hashtbl.replace listens (string "channel" input) ();
@@ -874,16 +952,18 @@ let run mode env =
                    ("contentType", text content_type);
                    ("bytes", text (Base64.encode_exn (body_text stream)));
                  ]))
-    | ("put" | "upload" | "upload-unsized") as op ->
+    | ("put" | "upload" | "upload-unsized" | "upload-held") as op ->
         let bytes = Base64.decode_exn (string "bytes" input) in
         let file : Xynolog.Records.Byte_source.t =
-          if op = "upload-unsized" then
-            Produced
-              {
-                open_ = (fun () -> Eio.Flow.string_source bytes);
-                length = None;
-              }
-          else Xynolog.Byte_source.of_string bytes
+          match op with
+          | "upload-unsized" ->
+              Produced
+                {
+                  open_ = (fun () -> Eio.Flow.string_source bytes);
+                  length = None;
+                }
+          | "upload-held" -> Held (hold (string "file" input) bytes)
+          | _ -> Xynolog.Byte_source.byte_source_of bytes
         in
         let request = Upload_request.of_json input ~file in
         (* The driver protocol reports the bytes sent: the upload's start and
@@ -898,6 +978,13 @@ let run mode env =
         ok
           (Yojson.Safe.from_string
              (H.put (get_client ()).http request ~on_progress))
+    | "resize-held" ->
+        let name = string "file" input in
+        (match Hashtbl.find_opt held_files name with
+        | Some path ->
+            write_held path (Base64.decode_exn (string "bytes" input))
+        | None -> raise (Misuse ("no held file is named " ^ name)));
+        done_
     | "abandon" ->
         Option.iter
           (fun cancel -> Eio.Cancel.cancel cancel Exit)

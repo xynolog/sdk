@@ -22,6 +22,7 @@
  */
 
 import {
+  AccessToken,
   OWNER_ONLY_DIRECTORY_MODE,
   OWNER_ONLY_FILE_MODE,
   SCRIPT_CLIENT_ID,
@@ -36,7 +37,7 @@ import {
 } from '@xynolog/core';
 import type { SignInKept } from './sign-in-kept';
 import { parseJwtExpiry, textClaim } from './storage';
-import type { StoredSession, components } from '@xynolog/core';
+import type { StoredSession, System } from '@xynolog/core';
 
 /**
  * The launcher's state home, the directory that holds the sign-in store, on
@@ -47,7 +48,7 @@ import type { StoredSession, components } from '@xynolog/core';
  * it (protocol/specs/src/sign-in-store/cases.json, `cases`).
  */
 export function stateDir(
-  system: components['schemas']['System'],
+  system: System,
   environment: {
     home: string | null;
     xdgStateHome: string | null;
@@ -143,7 +144,7 @@ function heldOf(member: unknown): StoredSession | null {
   )
     return null;
   return {
-    access: member.token,
+    access: AccessToken(member.token),
     refresh: member.refreshToken,
     clientId: SCRIPT_CLIENT_ID,
     tokenEndpoint: member.tokenEndpoint,

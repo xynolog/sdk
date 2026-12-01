@@ -23,9 +23,7 @@ use crate::channels::{Channel, Request};
 use crate::errors::{SessionErrorCode, XynologError};
 use crate::event_bus::EventBus;
 use crate::namespaces::{
-    AuthNamespace, BeckonNamespace, BindNamespace, BrowseNamespace, FrameNamespace,
-    GatherNamespace, JobNamespace, MarkNamespace, MatchNamespace, Refresher, SystemNamespace,
-    YieldNamespace,
+    Auth, Beckon, Bind, Browse, Frame, Gather, Job, Mark, Match, Refresher, System, Yield,
 };
 use crate::resume::CoupledBookmarks;
 use crate::session::SignInKept;
@@ -88,7 +86,7 @@ impl Links {
         &self,
         payload: &R::Payload,
     ) -> Result<<R::Result as Channel>::Payload, XynologError> {
-        self.wire.request::<R>(payload, None).await
+        Ok(self.wire.request::<R>(payload, None).await?)
     }
 
     /// A drive at the other participants: one frame over the wire, and how
@@ -131,30 +129,41 @@ pub struct XynologClient {
     /// client.
     refresher: Arc<Refresher>,
     /// The vocabulary: what kinds of things exist.
-    pub frame: FrameNamespace,
+    /// Its methods are [`FrameNamespace`](crate::prelude::FrameNamespace)'s.
+    pub frame: Frame,
     /// Reads, and this viewer's own signals.
-    pub browse: BrowseNamespace,
+    /// Its methods are [`BrowseNamespace`](crate::prelude::BrowseNamespace)'s.
+    pub browse: Browse,
     /// Annotations, a resource's own metadata, and the annotating of a
     /// resource delegated as a job.
-    pub mark: MarkNamespace,
+    /// Its methods are [`MarkNamespace`](crate::prelude::MarkNamespace)'s.
+    pub mark: Mark,
     /// Linking a reference to what it refers to.
-    pub bind: BindNamespace,
+    /// Its methods are [`BindNamespace`](crate::prelude::BindNamespace)'s.
+    pub bind: Bind,
     /// Assembling the context a model is given, and what refers to a
     /// resource.
-    pub gather: GatherNamespace,
+    /// Its methods are [`GatherNamespace`](crate::prelude::GatherNamespace)'s.
+    pub gather: Gather,
     /// Searching: for what a reference could refer to, and for resources
     /// by text.
-    pub match_: MatchNamespace,
+    /// Its methods are [`MatchNamespace`](crate::prelude::MatchNamespace)'s.
+    pub match_: Match,
     /// Creating resources.
-    pub yield_: YieldNamespace,
+    /// Its methods are [`YieldNamespace`](crate::prelude::YieldNamespace)'s.
+    pub yield_: Yield,
     /// Attention: driving the other participants' viewers.
-    pub beckon: BeckonNamespace,
+    /// Its methods are [`BeckonNamespace`](crate::prelude::BeckonNamespace)'s.
+    pub beckon: Beckon,
     /// Jobs: their lifecycle, their status and their cancellation.
-    pub job: JobNamespace,
+    /// Its methods are [`JobNamespace`](crate::prelude::JobNamespace)'s.
+    pub job: Job,
     /// The gateway's view of who is signed in.
-    pub auth: Option<AuthNamespace>,
+    /// Its methods are [`AuthNamespace`](crate::prelude::AuthNamespace)'s.
+    pub auth: Option<Auth>,
     /// What the knowledge base says about itself.
-    pub system: Option<SystemNamespace>,
+    /// Its methods are [`SystemNamespace`](crate::prelude::SystemNamespace)'s.
+    pub system: Option<System>,
 }
 
 impl XynologClient {
@@ -175,29 +184,29 @@ impl XynologClient {
             own: own.clone(),
             timing: options.timing,
         };
-        let browse = BrowseNamespace::new(
+        let browse = Browse::new(
             links.clone(),
             content.clone(),
             options.cache_persistence.as_ref(),
         );
-        let gather = GatherNamespace::new(links.clone());
-        let match_ = MatchNamespace::new(links.clone());
+        let gather = Gather::new(links.clone());
+        let match_ = Match::new(links.clone());
         XynologClient {
             transport,
             wire,
             own,
             refresher: Refresher::new(&links, &browse, &gather, &match_),
-            frame: FrameNamespace::new(links.clone()),
+            frame: Frame::new(links.clone()),
             browse,
-            mark: MarkNamespace::new(links.clone()),
-            bind: BindNamespace::new(links.clone()),
+            mark: Mark::new(links.clone()),
+            bind: Bind::new(links.clone()),
             gather,
             match_,
-            yield_: YieldNamespace::new(links.clone(), content),
-            beckon: BeckonNamespace::new(links.clone()),
-            job: JobNamespace::new(links),
-            auth: gateway.clone().map(AuthNamespace::new),
-            system: gateway.map(SystemNamespace::new),
+            yield_: Yield::new(links.clone(), content),
+            beckon: Beckon::new(links.clone()),
+            job: Job::new(links),
+            auth: gateway.clone().map(Auth::new),
+            system: gateway.map(System::new),
         }
     }
 

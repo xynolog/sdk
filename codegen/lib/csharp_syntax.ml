@@ -88,8 +88,17 @@ type modifier =
   | Required
   | Const
 
-type param = { by : [ `Value | `Ref | `Out ]; type_ : type_; name : string }
-type body = Block of stmt list | Arrow of expr
+(* How a parameter is passed: by value, by reference, out, or by value with
+   a value that stands where a caller passes none ([`Optional]). *)
+type param = {
+  by : [ `Value | `Ref | `Out | `Optional of expr ];
+  type_ : type_;
+  name : string;
+}
+
+(* A member's body: statements, one expression, or none ([;]), as an
+   interface declares a member. *)
+type body = Block of stmt list | Arrow of expr | Declared
 type accessor = Get | Init
 type attribute = { name : string; args : expr list }
 
@@ -539,8 +548,12 @@ and braced ~depth body =
   @ [ indent depth ^ "}" ]
 
 let param_text { by; type_; name } =
-  (match by with `Value -> "" | `Ref -> "ref " | `Out -> "out ")
+  (match by with `Value | `Optional _ -> "" | `Ref -> "ref " | `Out -> "out ")
   ^ type_text type_ ^ " " ^ checked name
+  ^
+  match by with
+  | `Optional e -> " = " ^ String.concat "\n" (expr ~depth:0 e)
+  | `Value | `Ref | `Out -> ""
 
 let params_text params = "(" ^ listed param_text params ^ ")"
 
@@ -567,6 +580,7 @@ let attributes_before ~depth attributes =
 let body_lines ~depth head = function
   | Arrow e -> line ~depth (head ^^ [ " => " ] ^^ at_least ~depth 0 e ^^ [ ";" ])
   | Block stmts -> line ~depth head @ braced ~depth stmts
+  | Declared -> line ~depth (head ^^ [ ";" ])
 
 let kind_text = function
   | Class -> "class"

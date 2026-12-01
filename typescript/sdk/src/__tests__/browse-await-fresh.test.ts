@@ -21,7 +21,7 @@ import {
   Bus,
 } from '@xynolog/core';
 import type { IContentTransport, ResourceId } from '@xynolog/core';
-import { BrowseNamespace } from '../namespaces/browse';
+import { Browse } from '../namespaces/browse';
 import {
   inMemoryTransport,
   contentTransportSpies,
@@ -44,13 +44,13 @@ function makeContent(): IContentTransport {
 // thenable, so nothing awaits one directly.
 describe('browse read — the one-shot .fresh() read is fresh', () => {
   let bus: EventBus;
-  let browse: BrowseNamespace;
+  let browse: Browse;
   const rId: ResourceId = makeResourceId('res-1');
 
   beforeEach(() => {
     bus = new EventBus();
     const browseTransport = inMemoryTransport();
-    browse = new BrowseNamespace(
+    browse = new Browse(
       browseTransport,
       new Bus(browseTransport, DEFAULT_CLIENT_TIMING),
       bus,
