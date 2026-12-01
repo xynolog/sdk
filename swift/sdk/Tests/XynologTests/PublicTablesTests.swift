@@ -75,13 +75,16 @@ private final class Answering: Transport {
   func frames(_ channels: [String]) async throws -> Events<Carried> { events }
   func subscribeToResource(_ resource: ResourceId) async -> ResourceHold { ResourceHold {} }
   func emit(
-    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?
+    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,
+    trace: TraceCarrier?
   ) async throws -> Int? {
     kept.withLock { $0.append([channel, correlationId]) }
     return 1
   }
-  func request(operation: String, payload: [String: JSONValue]) async throws -> [String: JSONValue]
-  {
+  func request(
+    operation: String, payload: [String: JSONValue], trace: TraceCarrier?,
+    enqueued: (@Sendable () -> Void)?
+  ) async throws -> ReceivedFrame {
     throw BusRequestError(.busRejected, "\(operation) is not asked here")
   }
   func tellFailures(to listener: @escaping @Sendable (TransportError) -> Void) {}

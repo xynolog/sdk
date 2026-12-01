@@ -6,13 +6,20 @@ public protocol Transport: Sendable {
   /// empty channel list listens to everything it delivers.
   func frames(_ channels: [String]) async throws -> Events<Carried>
   func subscribeToResource(_ resource: ResourceId) async -> ResourceHold
+  /// Sends one frame on `channel`, in the trace `trace` names, or in none.
   func emit(
-    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?
+    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,
+    trace: TraceCarrier?
   ) async throws -> Int?
-  /// The reply to the request of `operation`: its result's payload, or its failure as the error.
-  /// It keeps no deadline: the bus that asks keeps the request's, and gives the request up by
-  /// cancelling its task, which ends it.
-  func request(operation: String, payload: [String: JSONValue]) async throws -> [String: JSONValue]
+  /// The reply to the request of `operation`, sent in the trace `trace` names, or in none: its
+  /// result's frame, with the trace the reply arrived in, or its failure as the error. `enqueued`
+  /// is told once the request is handed to the wire, before its reply can come. It keeps no
+  /// deadline: the bus that asks keeps the request's, and gives the request up by cancelling its
+  /// task, which ends it.
+  func request(
+    operation: String, payload: [String: JSONValue], trace: TraceCarrier?,
+    enqueued: (@Sendable () -> Void)?
+  ) async throws -> ReceivedFrame
   /// Tells `listener` each failure the transport meets (everything a server refused, every request
   /// the gateway never answered, and every line its stream carried that names no reader) within
   /// the telling: before the call that met it returns, so in the order they were met. Taken first,

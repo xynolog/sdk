@@ -270,12 +270,12 @@ private actor Driver {
       let count = try await current().emit(
         channel: args.text("channel"), payload: args.object("payload"),
         scope: args.optionalText("scope").map(ResourceId.init),
-        correlationId: args.optionalText("correlationId"))
+        correlationId: args.optionalText("correlationId"), trace: nil)
       return count.map { .object(["subscribers": .number(Double($0))]) } ?? .object([:])
     case "request":
       let response = try await resultOf(
         args.text("operation"), args.object("payload"), over: current(),
-        timeoutMs: args.integer("timeoutMs"), clock: ContinuousClock()
+        timeoutMs: args.integer("timeoutMs"), clock: ContinuousClock(), trace: nil, enqueued: nil
       ).payload
       return .object(response["response"].map { ["response": $0] } ?? [:])
     case "health": return try await encoded(current().healthCheck())

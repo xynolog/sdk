@@ -1008,9 +1008,8 @@ extension HttpTransport {
   fileprivate func pendingIDForTest() -> String? { pending.keys.first }
 }
 // WORKER-CONTRACT R3 and T1: a claimed job whose params are not its job type's is failed at once,
-// and its job:fail goes out in the trace its claim's reply arrived in. Only the HTTP transport
-// carries a trace on what it sends, so the trace is read where the gateway reads it: the emit's
-// `traceparent`.
+// and its job:fail goes out in the trace its claim's reply arrived in. Over the HTTP transport the
+// trace is read where the gateway reads it: the emit's `traceparent`.
 @Test func aJobFailedForItsParamsIsFailedInTheTraceItsClaimsReplyArrivedIn() async throws {
   let log = EmitLog()
   try await server(.emits(log)) { base, http in
@@ -1150,7 +1149,8 @@ func nativeRequestsReadFailuresByTheirChannelsSchema(failure: String) async thro
     let request = Task {
       try await transport.request(
         operation: operation.request.name,
-        payload: wirePayload(FrameAddEntityTypeCommand(tag: "Person")))
+        payload: wirePayload(FrameAddEntityTypeCommand(tag: "Person")), trace: nil,
+        enqueued: nil)
     }
     let correlation = try await withinTestDeadline {
       while true {

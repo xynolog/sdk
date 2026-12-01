@@ -59,7 +59,7 @@ public final class ScriptedTransport: Transport {
     var requestLog: [RequestLogEntry] = []
     var queued: [String: [[String: JSONValue]]] = [:]
     var closed = false
-    var pending: [UUID: Task<[String: JSONValue], any Error>] = [:]
+    var pending: [UUID: Task<ReceivedFrame, any Error>] = [:]
   }
 
   public let baseUrl: String
@@ -127,20 +127,25 @@ public final class ScriptedTransport: Transport {
   }
 
   public func emit(
-    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?
+    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,
+    trace: TraceCarrier?
   ) async throws -> Int? {
     try Task.checkCancellation()
     guard !wire.withLock({ $0.closed }) else { throw closed() }
     return 1
   }
 
-  public func request(operation: String, payload: [String: JSONValue]) async throws
-    -> [String: JSONValue]
-  {
+  public func request(
+    operation: String, payload: [String: JSONValue], trace: TraceCarrier?,
+    enqueued: (@Sendable () -> Void)?
+  ) async throws -> ReceivedFrame {
     if let channel = subscription.unanswered(operation) { throw unsubscribed(channel) }
+    guard let result = replyChannelsFor([operation]).first else {
+      throw BusRequestError(.busRejected, "Unknown operation \(operation)")
+    }
     try Task.checkCancellation()
     let id = UUID()
-    let task = try wire.withLock { wire -> Task<[String: JSONValue], any Error> in
+    let task = try wire.withLock { wire -> Task<ReceivedFrame, any Error> in
       guard !wire.closed else { throw closed() }
       let index = wire.requestLog.count
       let action = schedule.indices.contains(index) ? schedule[index] : .deliver
@@ -169,19 +174,18 @@ public final class ScriptedTransport: Transport {
         let answer: [String: JSONValue]
         if let reply { answer = reply } else { answer = try await respond(operation, payload) }
         try Task.checkCancellation()
-        if let channel = replyChannelsFor([operation]).first {
-          let carried = Carried.frame(
-            ReceivedFrame(channel: channel, correlationId: id.uuidString, payload: answer))
-          if subscription.carries(carried) {
-            events.yield(carried)
-            if action == .duplicateReply { events.yield(carried) }
-          }
+        let frame = ReceivedFrame(channel: result, correlationId: id.uuidString, payload: answer)
+        let carried = Carried.frame(frame)
+        if subscription.carries(carried) {
+          events.yield(carried)
+          if action == .duplicateReply { events.yield(carried) }
         }
-        return answer
+        return frame
       }
       wire.pending[id] = task
       return task
     }
+    enqueued?()
     defer { _ = wire.withLock { $0.pending.removeValue(forKey: id) } }
     return try await withTaskCancellationHandler {
       try await task.value

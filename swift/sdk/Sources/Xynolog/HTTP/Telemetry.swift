@@ -49,6 +49,21 @@ func propagated(_ carried: TraceCarrier) -> [String: String] {
   }
 }
 
+/// The trace the propagator's `fields` carry, as the wire states one: none when it wrote none.
+func carried(_ fields: [String: String]) -> TraceCarrier? {
+  guard !fields.isEmpty else { return nil }
+  do {
+    return try JSONDecoder().decode(TraceCarrier.self, from: JSONEncoder().encode(fields))
+  } catch {
+    preconditionFailure("The propagator wrote no TraceCarrier: \(error)")
+  }
+}
+
+/// The trace of the span its caller is in, as the wire carries one: none when no span is active.
+func activeTrace() -> TraceCarrier? {
+  OpenTelemetry.instance.contextProvider.activeSpan.flatMap { carried(traceCarrier($0)) }
+}
+
 func traceCarrier(_ span: any Span) -> [String: String] {
   var fields: [String: String] = [:]
   OpenTelemetry.instance.propagators.textMapPropagator.inject(
