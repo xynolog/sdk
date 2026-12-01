@@ -44,6 +44,28 @@ let upload_fields (m : Model.t) =
           (O.list (List.map (fun f -> O.ident (name f)) m.upload_fields));
       ])
 
+(* The word of the client secret form's fixed [member], as the generated
+   record names its one value ([Records.stated_enum]):
+   [Records.Client_secret_form.Grant_type.(to_string Grant_type)]. *)
+let fixed_word ~member value =
+  let stated_in =
+    String.capitalize_ascii (Ocaml_sdk.Records.field_name member)
+  in
+  let module_ =
+    "Records."
+    ^ Ocaml_sdk.Enums.module_name (Definitions.stem Model.secret_form)
+    ^ "." ^ stated_in
+  in
+  match
+    Ocaml_sdk.Records.stated_enum stated_in [ Schema.String_literal value ] None
+  with
+  | Some { variants = [ (constructor, _, _) ]; _ } ->
+      O.call (module_ ^ ".to_string")
+        [ O.construct (module_ ^ "." ^ constructor) ]
+  | _ ->
+      Definitions.refuse "%s: the client secret form's %s is no one word" value
+        member
+
 let client_secret_form (m : Model.t) =
   let filled =
     List.filter_map
@@ -58,8 +80,8 @@ let client_secret_form (m : Model.t) =
        (O.list
           (List.map
              (function
-               | Model.Fixed { name; value } ->
-                   O.tuple [ O.string name; O.string value ]
+               | Model.Fixed { name; value; type_ = _ } ->
+                   O.tuple [ O.string name; fixed_word ~member:name value ]
                | Filled name -> O.tuple [ O.string name; O.ident name ])
              m.client_secret_form)))
 

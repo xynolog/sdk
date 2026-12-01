@@ -38,7 +38,7 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
         {
             stop.ThrowIfCancellationRequested();
             var created = await CreateAsync(command, stallMs, stop).ConfigureAwait(Spawning.Captures);
-            report?.Invoke(new JobEvent<T>.Created(new JobEventCreated { Data = created }));
+            report?.Invoke(new JobEvent<T>.Created { Data = created });
             var job = created.JobId;
             double? askAt = Now() + timing.JobSilenceMs;
             double? stallAt = stallMs;
@@ -56,7 +56,7 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
                     if (heard is Heard<Lifecycle>.Refused(var refusal))
                     {
                         // A refused frame names no job: it may be this job's or another's, and it is no word of the job.
-                        report?.Invoke(new JobEvent<T>.Refused(new JobEventRefused { Data = new JobEventRefusedData { Channel = refusal.Channel, Member = refusal.Member, Reason = refusal.Reason } }));
+                        report?.Invoke(new JobEvent<T>.Refused { Data = new JobEventRefusedData { Channel = refusal.Channel, Member = refusal.Member, Reason = refusal.Reason } });
                         continue;
                     }
                     if (heard is Heard<Lifecycle>.Delivered { Frame.Payload: var update } && update.Id == job)
@@ -67,12 +67,12 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
                         switch (update)
                         {
                             case Lifecycle.Progress(var progress):
-                                if (progress.Progress is { } detail) report?.Invoke(new JobEvent<T>.Progress(new JobEventProgress { Data = detail }));
+                                if (progress.Progress is { } detail) report?.Invoke(new JobEvent<T>.Progress { Data = detail });
                                 askAt = now + timing.JobSilenceMs;
                                 break;
                             case Lifecycle.Failed(var failure):
                                 if (failure.WillRetry != true) throw Failed(job, failure.Error, failure.FailureClass);
-                                report?.Invoke(new JobEvent<T>.Failed(new JobEventFailed { Data = failure }));
+                                report?.Invoke(new JobEvent<T>.Failed { Data = failure });
                                 askAt = null;
                                 break;
                             case Lifecycle.Complete(var value):

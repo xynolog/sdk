@@ -9,7 +9,7 @@ public sealed class Delegation<T> : IAsyncEnumerable<JobEvent<T>>
     private readonly Running<JobEvent<T>> following;
 
     internal Delegation(Func<Action<JobEvent<T>>?, CancellationToken, Task<T>> follow) =>
-        following = new(async (report, cancellation) => new JobEvent<T>.Complete(new JobEventComplete<T> { Data = await follow(report, cancellation).ConfigureAwait(Spawning.Captures) }));
+        following = new(async (report, cancellation) => new JobEvent<T>.Complete { Data = await follow(report, cancellation).ConfigureAwait(Spawning.Captures) });
 
     /// <summary>Follows the job, reading each event of its lifecycle through its completion.</summary>
     public IAsyncEnumerator<JobEvent<T>> GetAsyncEnumerator(CancellationToken cancellationToken = default) =>
@@ -19,7 +19,7 @@ public sealed class Delegation<T> : IAsyncEnumerable<JobEvent<T>>
     public async Task<T> CompleteAsync(CancellationToken cancellation = default)
     {
         var terminal = await following.CompleteAsync(cancellation).ConfigureAwait(Spawning.Captures);
-        return terminal is JobEvent<T>.Complete({ Data: var completion })
+        return terminal is JobEvent<T>.Complete { Data: var completion }
             ? completion : throw new InvalidOperationException("A delegation ended without its completion.");
     }
 

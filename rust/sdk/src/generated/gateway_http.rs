@@ -230,7 +230,10 @@ pub fn client_secret_form<'a>(
     client_secret: &'a str,
 ) -> [(&'static str, &'a str); 3] {
     [
-        ("grant_type", "client_credentials"),
+        (
+            "grant_type",
+            crate::types::ClientSecretFormGrantType::ClientCredentials.as_str(),
+        ),
         ("client_id", client_id),
         ("client_secret", client_secret),
     ]

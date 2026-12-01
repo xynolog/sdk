@@ -128,6 +128,7 @@ let files ~root (spec : Spec.t) =
     within "openapi.json"
       (Definitions.derive spec ~client_types
          ~http:(http.schemas @ archivist.schemas)
+         ~headers:(http.headers @ archivist.headers)
          ~envelopes:bus.envelopes)
   in
   let identifiers =
@@ -146,18 +147,9 @@ let files ~root (spec : Spec.t) =
              ~held:(List.map fst derivation.shapes)
              definitions))
   in
-  (* A required header's value is no value the SDK reads, and the Required
-     table states no shape of it: the one the SDK sends, the gateway's
-     Idempotency-Key, is its own new id, which no SDK holds to its schema. *)
-  let headers =
-    List.concat_map
-      (fun (r : Http.route) -> List.map snd r.headers)
-      (http.routes @ archivist.routes)
-  in
   let* () =
     match
-      Required.unheld ~file:"haskell/sdk/generated"
-        (List.filter (fun name -> not (List.mem name headers)) models.holders)
+      Required.unheld ~file:"haskell/sdk/generated" models.holders
         derivation.shapes
     with
     | [] -> Ok ()
@@ -272,7 +264,9 @@ let files ~root (spec : Spec.t) =
                           table holds no schema of")))
            | Error message ->
                Error (refused "openapi.json" (name ^ ": " ^ message)))
-         models.definitions)
+         (List.sort
+            (fun (a, _) (b, _) -> String.compare a b)
+            (models.definitions @ http.headers @ archivist.headers)))
   in
   let* codes =
     Error_codes.Table.derive ~rpc_codes:spec.tables.control_rpc_codes
@@ -283,6 +277,7 @@ let files ~root (spec : Spec.t) =
       (Companions.round_trip_module
          ~banner:(banner "protocol/specs/src")
          ~enumerations:models.enumerations ~unions:models.unions
+         ~headers:(List.map fst (http.headers @ archivist.headers))
          (List.map
             (fun (n, _) ->
               ( n,

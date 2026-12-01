@@ -149,8 +149,18 @@ let client_secret_form (m : Model.t) =
            (R.Array
               (List.map
                  (function
-                   | Model.Fixed { name; value } ->
-                       R.Tuple [ R.Str name; R.Str value ]
+                   | Model.Fixed { name; value; type_ } ->
+                       R.Tuple
+                         [
+                           R.Str name;
+                           R.Method
+                             ( R.Path
+                                 [
+                                   "crate"; "types"; type_; Naming.variant value;
+                                 ],
+                               "as_str",
+                               [] );
+                         ]
                    | Filled name -> R.Tuple [ R.Str name; R.p name ])
                  m.client_secret_form));
        ])

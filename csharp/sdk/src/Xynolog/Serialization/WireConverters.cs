@@ -205,7 +205,8 @@ internal sealed class WireObjectConverter<T> : JsonConverter<T>
 /// that member's schema, and written as the member it holds. A value one member names but does not admit is refused as
 /// that member says, and one none names is refused. Its cases are the records nested in it, one per member, each
 /// holding its member as <c>Value</c>, given in the members' order, and its <c>Members</c> each one's signatures. A
-/// generic union names its cases unbound, each read as the case of the union's own type arguments.
+/// generic union names its cases unbound, each read as the case of the union's own type arguments, and each case is its
+/// member, a model read and written as itself.
 /// </summary>
 internal sealed class WireUnionConverter<T> : JsonConverter<T>
     where T : class
@@ -238,12 +239,12 @@ internal sealed class WireUnionConverter<T> : JsonConverter<T>
         var (at, admitted) = Signature.Member(root, Members) ?? throw new JsonException(Signature.NoneOf(Schema, Members));
         WireJson.ValidateMember(Schema, at, root);
         var held = cases[at];
-        var value = WireJson.Read(root, ValueOf(held).PropertyType, options);
+        var value = WireJson.Read(root, Holds ? ValueOf(held).PropertyType : held, options);
         if (!admitted)
         {
             throw new JsonException("a " + Schema + " its member " + held.Name + " does not admit");
         }
-        return Activator.CreateInstance(held, value) as T ?? throw new JsonException("Cannot make a " + Schema + ".");
+        return (Holds ? Activator.CreateInstance(held, value) : value) as T ?? throw new JsonException("Cannot make a " + Schema + ".");
     }
 
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
@@ -253,9 +254,17 @@ internal sealed class WireUnionConverter<T> : JsonConverter<T>
         {
             throw new JsonException("Unknown union variant.");
         }
+        if (!Holds)
+        {
+            JsonSerializer.Serialize(writer, value, held, options);
+            return;
+        }
         var property = ValueOf(held);
         JsonSerializer.Serialize(writer, property.GetValue(value), property.PropertyType, options);
     }
+
+    // Whether each case holds its member as its Value: a generic union's case is its member.
+    private static readonly bool Holds = !typeof(T).IsGenericType;
 
     private static Type Bound(Type held) =>
         held.IsGenericTypeDefinition ? held.MakeGenericType(typeof(T).GetGenericArguments()) : held;

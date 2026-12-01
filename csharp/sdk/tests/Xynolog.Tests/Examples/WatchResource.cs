@@ -15,8 +15,8 @@ public static class WatchResource
             var message = state switch
             {
                 CacheState<ResourceDescriptor>.Pending => "Loading…",
-                CacheState<ResourceDescriptor>.Ready({ Value: var resource }) => resource.Name,
-                CacheState<ResourceDescriptor>.Failed({ Error: var error }) => error.Message,
+                CacheState<ResourceDescriptor>.Ready { Value: var resource } => resource.Name,
+                CacheState<ResourceDescriptor>.Failed { Error: var error } => error.Message,
             };
             await output.WriteLineAsync(message);
         }

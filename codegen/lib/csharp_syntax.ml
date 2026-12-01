@@ -36,6 +36,9 @@ type expr =
   | Int of int
   | Uint_hex of string  (** Hex digits, written [0x…U]. *)
   | Member of expr * string
+  | Static of type_ * string
+      (** [T.name]: a static member of a type, a constructed generic one among
+          them. *)
   | Call of expr * type_ list * arg list
   | New of { type_ : type_ option; args : arg list option; init : init option }
       (** [new T(args) { … }]; no type is the type the target is, and no
@@ -371,8 +374,8 @@ let binary_text = function
 
 let level = function
   | Name _ | This | Null | Default | Bool _ | Str _ | Char _ | Int _
-  | Uint_hex _ | Member _ | Call _ | New _ | Collection _ | Typeof _ | Nameof _
-    ->
+  | Uint_hex _ | Member _ | Static _ | Call _ | New _ | Collection _ | Typeof _
+  | Nameof _ ->
       primary
   | Switch _ -> switch_level
   | Is _ | Is_not_null _ -> 7
@@ -457,6 +460,7 @@ and lines ~depth = function
       then [ "0x" ^ digits ^ "U" ]
       else refuse "%S is no hex digits" digits
   | Member (e, name) -> at_least ~depth primary e ^^ [ "." ^ checked name ]
+  | Static (t, name) -> [ type_text t ^ "." ^ checked name ]
   | Call (f, types, args) ->
       at_least ~depth primary f
       ^^ (match types with

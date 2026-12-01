@@ -193,7 +193,7 @@ let normalized = function
       Error (Refused (payload_refused route source fault))
   | Ok frame -> Ok frame
   | Error (Invalid_frame { route; payload; fault }) -> (
-      let fault = Refusals.of_error fault in
+      let fault = Refusals.fault_of fault in
       match route with
       | None -> Error (Not_a_frame fault)
       | Some route -> Error (refused route payload fault.member fault.reason))
