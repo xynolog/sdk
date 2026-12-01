@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `BusChannels.PersistedEventPayloads`: each event of the record, by its
+  type, and the component schema of the payload it carries, generated from
+  the bus registry, as the other SDKs offer a recorded event's payload by its
+  channel.
 - The conformance driver runs `upload-held`, an upload of a file it writes
   and keeps, given as a `ByteSource.Held`, and `resize-held`, which rewrites
   that file, for the wire case `upload-held-resized`.

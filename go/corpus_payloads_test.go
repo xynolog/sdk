@@ -2,8 +2,8 @@ package xynolog
 
 // A client hands on what it was sent: every payload Protocol's conformance
 // corpora state (protocol/conformance/sdk/wire, sdk/live and worker/cases),
-// read as its channel reads it and written back, is the JSON it was. A
-// frame's payload is read as its channel's type, by the reader every typed
+// read as its channel reads it and written back, is the JSON it was, and
+// every case is a ConformanceCase. A frame's payload is read as its channel's type, by the reader every typed
 // read of the channel uses (payloadAs); a recorded event's payload, which a
 // `record` step hands the backend to record, as its event's own payload, by
 // the channel's Event. Which channel is of which type and kind is
@@ -36,6 +36,7 @@ import (
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/required"
 )
 
 // channelReader is a channel, and its payload read as the channel reads it
@@ -389,6 +390,52 @@ func withoutLeftOut(value, written any) any {
 	}
 }
 
+// corpusParts are the conformance corpora's directories, under
+// protocol/conformance: each JSON file in one is a case.
+var corpusParts = []string{"sdk/wire", "sdk/live", "worker/cases"}
+
+// corpusFiles is every case file of the corpora.
+func corpusFiles(t *testing.T) []string {
+	var files []string
+	for _, part := range corpusParts {
+		root := filepath.Join("..", "protocol", "conformance", filepath.FromSlash(part))
+		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+			if err == nil && !entry.IsDir() && filepath.Ext(path) == ".json" {
+				files = append(files, path)
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return files
+}
+
+// Every case of the corpora is a ConformanceCase, as the Required table and
+// Go's decoding read one.
+func TestEveryCaseTheCorporaStateIsAConformanceCase(t *testing.T) {
+	files := corpusFiles(t)
+	if len(files) == 0 {
+		t.Fatal("the corpora hold no case: the walk reads the wrong place")
+	}
+	for _, path := range files {
+		text, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		read, fault, faulty := required.Read(text, reflect.TypeFor[api.ConformanceCase]())
+		if faulty {
+			t.Errorf("%s is no ConformanceCase: %s", path, fault)
+			continue
+		}
+		var conformanceCase api.ConformanceCase
+		if err := json.Unmarshal(read, &conformanceCase); err != nil {
+			t.Errorf("%s is no ConformanceCase: %v", path, err)
+		}
+	}
+}
+
 func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 	readers := map[bus.Channel]channelReader{}
 	for _, reader := range channelReaders {
@@ -396,83 +443,73 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 	}
 	var failed []string
 	held, recorded, refusedAsSaid, readWithoutAsSaid := 0, 0, 0, 0
-	for _, part := range []string{"sdk/wire", "sdk/live", "worker/cases"} {
-		root := filepath.Join("..", "protocol", "conformance", filepath.FromSlash(part))
-		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-			if err != nil || entry.IsDir() || filepath.Ext(path) != ".json" {
-				return err
-			}
-			text, err := os.ReadFile(path)
-			if err != nil {
-				return err
-			}
-			for _, frame := range corpusFrames(t, text) {
-				reader, ok := readers[frame.channel]
-				if !ok {
-					failed = append(failed, fmt.Sprintf("%s: %s is no channel of the registry", path, frame.channel))
-					continue
-				}
-				if !frame.known {
-					if frame.away != nil {
-						failed = append(failed, fmt.Sprintf("%s %s: a payload said to be turned away states what only a run tells", path, frame.channel))
-					}
-					continue
-				}
-				payload, err := json.Marshal(frame.payload)
-				if err != nil {
-					return err
-				}
-				read := plain(t, frame.payload)
-				back, refused := reader.read(payload)
-				var written any
-				if refused == nil {
-					written = plain(t, json.RawMessage(back))
-				}
-				switch {
-				case frame.away != nil && frame.away.refused:
-					if refused != nil {
-						refusedAsSaid++
-					} else {
-						failed = append(failed, fmt.Sprintf("%s %s: %s is said to be refused, and was read as %s", path, frame.channel, payload, back))
-					}
-				case frame.away != nil:
-					if refused != nil {
-						failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read, and was not: %v", path, frame.channel, payload, refused))
-						continue
-					}
-					var ways []string
-					for _, left := range leftOutOf("", read, written) {
-						ways = append(ways, left[0])
-					}
-					if !slices.Equal(ways, frame.away.readWithout) || !reflect.DeepEqual(withoutLeftOut(read, written), written) {
-						failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read without %v, and was written back as %s", path, frame.channel, payload, frame.away.readWithout, back))
-					} else {
-						readWithoutAsSaid++
-					}
-				case refused != nil:
-					failed = append(failed, fmt.Sprintf("%s %s: %s was not read: %v", path, frame.channel, payload, refused))
-				default:
-					held++
-					if reader.recorded {
-						recorded++
-					}
-					var unstamped []string
-					for _, left := range leftOutOf("", read, written) {
-						if !strings.HasPrefix(left[1], "_") {
-							unstamped = append(unstamped, left[0])
-						}
-					}
-					if unstamped != nil {
-						failed = append(failed, fmt.Sprintf("%s %s: %s lost %v, written back as %s", path, frame.channel, payload, unstamped, back))
-					} else if !reflect.DeepEqual(withoutLeftOut(read, written), written) {
-						failed = append(failed, fmt.Sprintf("%s %s: %s was written back as %s", path, frame.channel, payload, back))
-					}
-				}
-			}
-			return nil
-		})
+	for _, path := range corpusFiles(t) {
+		text, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
+		}
+		for _, frame := range corpusFrames(t, text) {
+			reader, ok := readers[frame.channel]
+			if !ok {
+				failed = append(failed, fmt.Sprintf("%s: %s is no channel of the registry", path, frame.channel))
+				continue
+			}
+			if !frame.known {
+				if frame.away != nil {
+					failed = append(failed, fmt.Sprintf("%s %s: a payload said to be turned away states what only a run tells", path, frame.channel))
+				}
+				continue
+			}
+			payload, err := json.Marshal(frame.payload)
+			if err != nil {
+				t.Fatal(err)
+			}
+			read := plain(t, frame.payload)
+			back, refused := reader.read(payload)
+			var written any
+			if refused == nil {
+				written = plain(t, json.RawMessage(back))
+			}
+			switch {
+			case frame.away != nil && frame.away.refused:
+				if refused != nil {
+					refusedAsSaid++
+				} else {
+					failed = append(failed, fmt.Sprintf("%s %s: %s is said to be refused, and was read as %s", path, frame.channel, payload, back))
+				}
+			case frame.away != nil:
+				if refused != nil {
+					failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read, and was not: %v", path, frame.channel, payload, refused))
+					continue
+				}
+				var ways []string
+				for _, left := range leftOutOf("", read, written) {
+					ways = append(ways, left[0])
+				}
+				if !slices.Equal(ways, frame.away.readWithout) || !reflect.DeepEqual(withoutLeftOut(read, written), written) {
+					failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read without %v, and was written back as %s", path, frame.channel, payload, frame.away.readWithout, back))
+				} else {
+					readWithoutAsSaid++
+				}
+			case refused != nil:
+				failed = append(failed, fmt.Sprintf("%s %s: %s was not read: %v", path, frame.channel, payload, refused))
+			default:
+				held++
+				if reader.recorded {
+					recorded++
+				}
+				var unstamped []string
+				for _, left := range leftOutOf("", read, written) {
+					if !strings.HasPrefix(left[1], "_") {
+						unstamped = append(unstamped, left[0])
+					}
+				}
+				if unstamped != nil {
+					failed = append(failed, fmt.Sprintf("%s %s: %s lost %v, written back as %s", path, frame.channel, payload, unstamped, back))
+				} else if !reflect.DeepEqual(withoutLeftOut(read, written), written) {
+					failed = append(failed, fmt.Sprintf("%s %s: %s was written back as %s", path, frame.channel, payload, back))
+				}
+			}
 		}
 	}
 	for _, line := range failed {

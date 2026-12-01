@@ -213,6 +213,11 @@ upload driver identifier progress sourceOf args = do
   created <- Content.putBinary (Http.content http) Nothing metadata source notice
   pure (toJSON created)
 
+-- The same opening, with no length stated.
+unsized :: ByteSource -> ByteSource
+unsized (Produced {byteSourceOpen = opening}) = Produced Nothing opening
+unsized held = held
+
 perform :: Driver -> Integer -> Text -> Object -> Maybe (IO Value)
 perform driver identifier operation args = case operation of
   "open" -> Just $ open driver args
@@ -261,7 +266,7 @@ perform driver identifier operation args = case operation of
   "request" -> Just $ request driver args
   "put" -> Just $ upload driver identifier False (pure . Content.byteSourceOf) args
   "upload" -> Just $ upload driver identifier True (pure . Content.byteSourceOf) args
-  "upload-unsized" -> Just $ upload driver identifier True (pure . Produced Nothing . byteSourceOpen . Content.byteSourceOf) args
+  "upload-unsized" -> Just $ upload driver identifier True (pure . unsized . Content.byteSourceOf) args
   "upload-held" -> Just $ do
     path <- heldFile driver args
     upload driver identifier True (\bytes -> writeHeld path bytes >> pure (Held path)) (KM.delete "file" args)

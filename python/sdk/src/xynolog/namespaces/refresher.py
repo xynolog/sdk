@@ -43,7 +43,7 @@ from xynolog.refresh import (
 )
 from xynolog.stored import WHOLE_KEY
 from xynolog.transport import ConnectionState, Frame
-from xynolog.types import Annotation, FrameRefusal
+from xynolog.types import Annotation, Fault, FrameRefusal
 from xynolog.watched import Watched
 
 __all__ = ["Refresher"]
@@ -170,8 +170,9 @@ def _subject_of(frame: Frame | FrameRefusal) -> tuple[CacheRefreshTrigger, Subje
     if isinstance(frame, FrameRefusal):
         return "unreadable", Subject()
     channel = _CHANNELS[frame.channel]
+    if isinstance(decoded(CHANNELS[channel], frame.payload), Fault):
+        return "unreadable", Subject()
     try:
-        decoded(CHANNELS[channel], frame.payload)
         return channel, _named(channel, frame.payload)
     except (ValidationError, _Unreadable):
         return "unreadable", Subject()

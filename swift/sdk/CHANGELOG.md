@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `persistedEventPayloads`: each event of the record, by its type, and the
+  component schema of the payload it carries, generated from the bus
+  registry, as the other SDKs offer a recorded event's payload by its
+  channel.
 - `ByteStream`, Protocol's bytes read once as they arrive: `Events<Data>`.
 - `JobEventKind`, Protocol's kinds of a delegation's event.
 - The testing kit's `SharedStorage.settled()` waits until each of a

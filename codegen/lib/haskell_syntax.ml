@@ -173,6 +173,17 @@ let constructor ?(about = []) ?(fields = []) constructor =
 let named_constructor ?(about = []) constructor fields =
   { about; constructor; fields = Named fields }
 
+(* Whether [decl]'s field selectors would be partial: a type of several
+   constructors, one of which names its fields. A module that declares one
+   has no selectors ([NoFieldSelectors]): its fields are named only where a
+   value is constructed, matched or updated. *)
+let partial_selectors = function
+  | Data { constructors = _ :: _ :: _ as constructors; _ } ->
+      List.exists
+        (fun c -> match c.fields with Named _ -> true | Positional _ -> false)
+        constructors
+  | _ -> false
+
 let data ?(about = []) ?(params = []) ?(deriving = []) name constructors =
   Data { about; name; params; constructors; deriving }
 

@@ -29444,6 +29444,29 @@ public let persistedEventTypes = [
   "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started",
   "job:assigned", "job:completed", "job:failed",
 ]
+/// Each event of the record, by its type, and the component schema of the payload it carries.
+public let persistedEventPayloads: [String: String] = [
+  "yield:created": "ResourceCreatedPayload",
+  "yield:cloned": "ResourceClonedPayload",
+  "yield:updated": "ResourceUpdatedPayload",
+  "yield:moved": "ResourceMovedPayload",
+  "yield:representation-added": "RepresentationAddedPayload",
+  "yield:representation-removed": "RepresentationRemovedPayload",
+  "mark:added": "AnnotationAddedPayload",
+  "mark:removed": "AnnotationRemovedPayload",
+  "mark:body-updated": "AnnotationBodyUpdatedPayload",
+  "mark:entity-tag-added": "EntityTagChangedPayload",
+  "mark:entity-tag-removed": "EntityTagChangedPayload",
+  "mark:archived": "ResourceArchivedPayload",
+  "mark:unarchived": "ResourceUnarchivedPayload",
+  "frame:entity-type-added": "EntityTypeAddedPayload",
+  "frame:tag-schema-added": "TagSchemaAddedPayload",
+  "principal:profiled": "PrincipalProfiledPayload",
+  "job:started": "JobStartedPayload",
+  "job:assigned": "JobAssignedPayload",
+  "job:completed": "JobCompletedPayload",
+  "job:failed": "JobFailedPayload",
+]
 internal let requiredSchemas: [String: Shape] = {
   var shapes: [String: Shape] = [:]
   shapes["AboutParams"] = Shape(
