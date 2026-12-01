@@ -5,10 +5,10 @@ import Xynolog.Bus qualified as Bus
 import Xynolog.Channels
 import Xynolog.Internal.Cache qualified as Cache
 import Xynolog.Internal.Generated.CacheRefresh qualified as Fact
+import Xynolog.Internal.Generated.Namespaces (GatherNamespaceAnnotation, GatherNamespaceReferencedBy, GatherNamespaceResource)
 import Xynolog.Internal.Generated.OptionDefaults qualified as Option
 import Xynolog.Internal.Queries (cacheOptions, oneReport)
 import Xynolog.Internal.Refresh qualified as Refresh
-import Xynolog.Internal.Running qualified as Running
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
 
@@ -24,12 +24,12 @@ newGather wire carrier clock =
       )
       (cacheOptions clock (Transport.subscribeToResource carrier))
 
-annotation :: GatherNamespace -> ResourceId -> AnnotationId -> Maybe GatherAnnotationOptions -> IO (Running.Running GatherAnnotationComplete GatherAnnotationComplete)
+annotation :: GatherNamespace -> GatherNamespaceAnnotation
 annotation (GatherNamespace wire _) identity mark options =
   oneReport $
     Bus.request wire GatherRequestedOperation (GatherAnnotationRequest {gatherAnnotationRequestAnnotationId = mark, gatherAnnotationRequestOptions = options, gatherAnnotationRequestResourceId = identity}) Nothing
 
-resource :: GatherNamespace -> ResourceId -> Maybe GatherResourceOptions -> IO GatheredContext
+resource :: GatherNamespace -> GatherNamespaceResource
 resource (GatherNamespace wire _) identity options =
   gatherResourceCompleteResponse
     <$> Bus.request wire GatherResourceRequestedOperation (GatherResourceRequest {gatherResourceRequestOptions = selected, gatherResourceRequestResourceId = identity}) Nothing
@@ -38,7 +38,7 @@ resource (GatherNamespace wire _) identity options =
     selected =
       GatherResourceRequestOptions {gatherResourceRequestOptionsDepth = (fromMaybe Option.gatherResourceDepth (gatherResourceOptionsDepth chosen)), gatherResourceRequestOptionsExcludeEntityTypes = (case gatherResourceOptionsExcludeEntityTypes chosen of Just [] -> Nothing; other -> other), gatherResourceRequestOptionsIncludeContent = (fromMaybe Option.gatherResourceIncludeContent (gatherResourceOptionsIncludeContent chosen)), gatherResourceRequestOptionsIncludeSummary = (fromMaybe Option.gatherResourceIncludeSummary (gatherResourceOptionsIncludeSummary chosen)), gatherResourceRequestOptionsMaxResources = (fromMaybe Option.gatherResourceMaxResources (gatherResourceOptionsMaxResources chosen))}
 
-referencedBy :: GatherNamespace -> ResourceId -> Cache.Query [GetReferencedByResponseReferencedByItem]
+referencedBy :: GatherNamespace -> GatherNamespaceReferencedBy
 referencedBy (GatherNamespace _ cache) = Cache.query cache
 
 controls :: GatherNamespace -> [(Fact.Query, Refresh.Acts)]

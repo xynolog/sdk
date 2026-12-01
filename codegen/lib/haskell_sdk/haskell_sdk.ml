@@ -2,7 +2,8 @@
    every schema it reads or writes, with the module that exports them, the
    schemas it validates against and the round trips its tests drive; its
    HTTP routes; its transport's facts; its bus's channels and operations,
-   with each operation's failure; and the launcher's control API. Each group that owns a table
+   with each operation's failure; the launcher's control API; and its
+   namespaces' methods' types ([Namespaces]). Each group that owns a table
    writes the Haskell SDK's module of it itself. *)
 
 module Models = Models
@@ -15,6 +16,7 @@ module Marker = Marker
 module Constants = Constants
 module Worker = Worker
 module Control = Control
+module Namespaces = Namespaces
 module H = Haskell_syntax
 
 let ( let* ) = Result.bind
@@ -204,6 +206,12 @@ let files ~root (spec : Spec.t) =
            (banner "protocol/specs/src/client/surface.json and client/types")
          spec models)
   in
+  let* namespaces, namespace_methods =
+    within "client/surface.json"
+      (Namespaces.modules
+         ~banner:(banner "protocol/specs/src/client/surface.json")
+         spec models)
+  in
   let* control =
     within "control/methods.json"
       (Control.module_
@@ -337,5 +345,7 @@ let files ~root (spec : Spec.t) =
     @ [
         H.file ~under:"generated" (Worker.file spec);
         H.file ~under:"generated" held_job;
+        H.file ~under:"generated" namespaces;
+        H.file ~under:"test" namespace_methods;
       ]
     @ manifest)
