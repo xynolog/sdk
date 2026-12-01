@@ -41,6 +41,7 @@ with tempfile.TemporaryDirectory() as output:
         "IncompleteCacheState": "non-exhaustive",
         "IncompleteFrameRefusalReason": "non-exhaustive",
         "PersisterValue": "Held Value",
+        "ByteSourceSelector": "suppressed by NoFieldSelectors",
     }
     actual = {path.stem for path in Path("test/refusals").glob("*.hs")}
     if actual != set(expected) | {"Valid"}:
