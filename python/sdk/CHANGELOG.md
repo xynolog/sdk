@@ -82,10 +82,11 @@ the coming release's, and gathers its changes as they land.
 ### Changed
 
 - **Breaking:** each error stream is typed to what it carries. A
-  transport's `failures()` is `Events[TransportError]`; a session's
-  `errors()` is `Events[SessionError | TransportError]`; the mark and yield
-  state units' `failure` is `JobError | BusRequestError | TransportError`,
-  or `None`. A test double's `failures()` is typed the same.
+  transport's `failures()` is `Events[TransportError]`, and the testing
+  transport's `fail` takes a `TransportError`; a session's `errors()` is
+  `Events[SessionError | TransportError]`; the mark and yield state units'
+  `failure` is a `xynolog.errors.DelegationFailure`, new: a `JobError`,
+  `BusRequestError` or `TransportError`, or `None`.
 - **Breaking:** `CacheStatePending`, `CacheStateReady` and `CacheStateFailed`
   state their `status` as the one word each is, in place, as each tagged
   union's members do, and `CacheState` names `status` as its discriminator.

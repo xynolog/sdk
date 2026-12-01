@@ -215,18 +215,22 @@ export function createMarkStateUnit(
       },
       error: (error: unknown) => {
         // Why it ended is said before the end itself, so no reader sees an
-        // ended job that has no reason yet.
+        // ended job that has no reason yet. An error that is no follower's
+        // is thrown on, and the job is ended all the same.
         clearStale();
-        failure$.next(delegationFailure(error));
-        // A cancellation is announced by nothing else, and the job's commits
-        // stand: its display stays, to say so. A real failure: `job:fail`
-        // already toasts it through the outcome channel, so its display goes.
-        if (!(error instanceof JobCancelledError)) {
-          progress$.next(null);
-          progressMotivation$.next(null);
+        try {
+          failure$.next(delegationFailure(error));
+        } finally {
+          // A cancellation is announced by nothing else, and the job's commits
+          // stand: its display stays, to say so. A real failure: `job:fail`
+          // already toasts it through the outcome channel, so its display goes.
+          if (!(error instanceof JobCancelledError)) {
+            progress$.next(null);
+            progressMotivation$.next(null);
+          }
+          delegatingMotivation$.next(null);
+          forgetJob();
         }
-        delegatingMotivation$.next(null);
-        forgetJob();
       },
     });
     // Disposing stops the silence detector with the job's subscription.

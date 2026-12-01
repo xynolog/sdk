@@ -127,13 +127,17 @@ export function createYieldStateUnit(
       },
       error: (error: unknown) => {
         // Why it ended is said before the end itself, so no reader sees an
-        // ended run that has no reason yet.
-        failure$.next(delegationFailure(error));
-        // A cancelled run made nothing, and its display stays to say so; any
-        // other ending without a result clears it.
-        if (!(error instanceof JobCancelledError)) progress$.next(null);
-        isGenerating$.next(false);
-        forgetJob();
+        // ended run that has no reason yet. An error that is no follower's
+        // is thrown on, and the run is ended all the same.
+        try {
+          failure$.next(delegationFailure(error));
+        } finally {
+          // A cancelled run made nothing, and its display stays to say so; any
+          // other ending without a result clears it.
+          if (!(error instanceof JobCancelledError)) progress$.next(null);
+          isGenerating$.next(false);
+          forgetJob();
+        }
       },
     });
     subs.push(genSub);
