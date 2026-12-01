@@ -110,6 +110,12 @@ uploadSent sent = UploadProgressProgress . MkUploadProgressProgress UploadProgre
 uploadFinished :: ResourceId -> UploadProgress
 uploadFinished = UploadProgressFinished . MkUploadProgressFinished UploadProgressFinishedPhaseFinished
 
+-- What opens the bytes, as Content.bytesSource makes them.
+openingOf :: Bytes.ByteString -> GivesPopper ()
+openingOf bytes = case Content.bytesSource bytes of
+  Produced {byteSourceOpen = opening} -> opening
+  Held path -> error ("Content.bytesSource holds a file: " <> path)
+
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
 
@@ -300,7 +306,7 @@ httpCases root fixtures = do
                     resourceUploadMetadataCloneToken = Just "credential-not-for-bus-log"
                   }
               bytes = encodeUtf8 "complete upload λ"
-              source = Produced (Just (fromIntegral (Bytes.length bytes))) (\consume -> modifyIORef' opens (+ 1) >> byteSourceOpen (Content.bytesSource bytes) consume)
+              source = Produced (Just (fromIntegral (Bytes.length bytes))) (\consume -> modifyIORef' opens (+ 1) >> openingOf bytes consume)
           uploaded <- Content.putBinary contents Nothing metadata source (\value -> modifyIORef' progress (++ [value]))
           require "upload response changed" (uploaded == fromFixture "CreateResourceResponse")
           readIORef opens >>= require "renewal did not reopen the complete upload" . (== 2)
@@ -346,14 +352,14 @@ httpCases root fixtures = do
           let explicitUploads = drop 4 (values "uploads" afterExplicitUpload)
           require "explicit upload inherited or retried a credential" (map (field "token") explicitUploads == [Just (String "Bearer content-override"), Just (String "Bearer refused-content-override")])
           Content.getBinary contents Nothing resource >>= require "explicit refusal quarantined the held credential" . (\value -> binaryValue (resourceRepresentationData value) == encodeUtf8 "hello λ")
-          let invalidSource = Produced (Just (-1)) (byteSourceOpen (Content.bytesSource bytes))
+          let invalidSource = Produced (Just (-1)) (openingOf bytes)
           invalidUpload <- try (Content.putBinary contents Nothing metadata invalidSource (const (pure ()))) :: IO (Either TransportError CreateResourceResponse)
           require "negative upload size was accepted" (either ((== Code.TransportBadRequest) . transportErrorCode) (const False) invalidUpload)
           -- protocol's wire cases upload-unsized-progress and upload-unsized-unanswered, held here.
           unsizedOpens <- newIORef (0 :: Int)
           unsizedProgress <- newIORef []
           let unsizedBytes = encodeUtf8 "no length stated, every byte sent"
-              unsized = Produced Nothing (\consume -> modifyIORef' unsizedOpens (+ 1) >> byteSourceOpen (Content.bytesSource unsizedBytes) consume)
+              unsized = Produced Nothing (\consume -> modifyIORef' unsizedOpens (+ 1) >> openingOf unsizedBytes consume)
               unsizedUploads = filter ((== Just (Bool False)) . field "sized") . values "uploads"
               whole value = case field "parts" value of Just (Object fields) -> KM.lookup "file" fields == Just (String "no length stated, every byte sent"); _ -> False
           Content.putBinary contents Nothing metadata unsized (\value -> modifyIORef' unsizedProgress (++ [value])) >>= require "unsized upload returned another resource" . (== uploaded)
@@ -379,7 +385,8 @@ httpCases root fixtures = do
             [first, second] -> require "a resent unsized upload changed its key or lost bytes" (field "key" first == field "key" second && all whole resentUnsized)
             _ -> ioError (userError "an unanswered unsized upload was not sent exactly twice")
           -- Each opening of a source is released: on success, on its failure, on the network's, on cancel.
-          let counted opened released inner = Produced (byteSourceLength inner) (\consume -> atomicModifyIORef' opened (\n -> (n + 1, ())) >> (byteSourceOpen inner consume `finally` atomicModifyIORef' released (\n -> (n + 1, ()))))
+          let counted opened released (Produced {byteSourceLength = stated, byteSourceOpen = opening}) = Produced stated (\consume -> atomicModifyIORef' opened (\n -> (n + 1, ())) >> (opening consume `finally` atomicModifyIORef' released (\n -> (n + 1, ()))))
+              counted _ _ (Held path) = error ("a counted source holds a file: " <> path)
               openings what opened released expected = do
                 readIORef opened >>= require (what ++ " was not opened " ++ show expected ++ " times") . (== (expected :: Int))
                 readIORef released >>= require (what ++ " was not released each time it was opened") . (== expected)
@@ -403,7 +410,7 @@ httpCases root fixtures = do
           recorder <- Trace.createTracerProvider [recording] Trace.emptyTracerProviderOptions
           bracket_ (Trace.setGlobalTracerProvider recorder) (Trace.setGlobalTracerProvider ambient) $ do
             emptyUpload "an empty sized upload" (Content.bytesSource Bytes.empty) [uploadStarted (Just 0), uploadSent 0 (Just 0), uploadFinished (createResourceResponseResourceId uploaded)]
-            emptyUpload "an empty unsized upload" (Produced Nothing (byteSourceOpen (Content.bytesSource Bytes.empty))) [uploadStarted Nothing, uploadSent 0 Nothing, uploadFinished (createResourceResponseResourceId uploaded)]
+            emptyUpload "an empty unsized upload" (Produced Nothing (openingOf Bytes.empty)) [uploadStarted Nothing, uploadSent 0 Nothing, uploadFinished (createResourceResponseResourceId uploaded)]
           puts <- filter ((== spanContentPut) . hotName) <$> readIORef spans
           require "an upload's span stated a size its source does not state" (map (\hot -> lookupAttribute (hotAttributes hot) attributeContentSizeBytes) puts == [Just (toAttribute (0 :: Int64)), Nothing])
           -- A source that fails ends its upload as error, in its own words, and is not retried.
@@ -426,11 +433,11 @@ httpCases root fixtures = do
             noticed <- Stream.toList_ (Stream.take 1 failures)
             require "a source's failure was not reported as a transport failure" (noticed == [problem])
           void (sourceFails "a source that cannot be opened" (Produced (Just stated) (\_ -> ioError (userError "the file is gone"))) "the file is gone")
-          void (sourceFails "a source shorter than its stated length" (Produced (Just (stated + 5)) (byteSourceOpen (Content.bytesSource bytes))) "fewer bytes")
-          void (sourceFails "a source longer than its stated length" (Produced (Just (stated - 5)) (byteSourceOpen (Content.bytesSource bytes))) "more bytes")
+          void (sourceFails "a source shorter than its stated length" (Produced (Just (stated + 5)) (openingOf bytes)) "fewer bytes")
+          void (sourceFails "a source longer than its stated length" (Produced (Just (stated - 5)) (openingOf bytes)) "more bytes")
           -- A release that fails never changes the upload's outcome: it is reported as the source's error.
           Transport.errors (Client.transport client) $ \failures -> do
-            let releaseFails = Produced (Just stated) (\consume -> byteSourceOpen (Content.bytesSource bytes) consume >> ioError (userError "the handle would not close"))
+            let releaseFails = Produced (Just stated) (\consume -> openingOf bytes consume >> ioError (userError "the handle would not close"))
             Content.putBinary contents Nothing metadata releaseFails (const (pure ())) >>= require "an upload whose source's release failed did not resolve with its resource" . (== uploaded)
             noticed <- Stream.toList_ (Stream.take 1 failures)
             require

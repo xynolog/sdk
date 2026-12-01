@@ -22,7 +22,9 @@
    streaming's [Stream (Of ByteString) IO ()], and a schema of one an alias
    of it. A source of bytes is a record of its length, when it is known, and
    what opens it afresh, http-client's [GivesPopper ()]; one the host may
-   hold is either that record, [Produced], or a file's path, [Held]. A type
+   hold is either those fields, [Produced], or a file's path, [Held], and
+   its module has no field selectors, which would be partial
+   ([Haskell_syntax.partial_selectors]). A type
    of no wire form ([Typing.has_wire_form]) has no FromJSON or ToJSON,
    derives nothing a stream has not, and is no schema the SDK validates
    against. *)
@@ -1434,7 +1436,11 @@ let generate ~banner ~ids ~sources ~referred ~identifiers ~value_docs ~held
         let body = List.concat_map (fun (d : declaration) -> d.decls) owned in
         {
           H.banner;
-          extensions = [ "OverloadedStrings" ];
+          extensions =
+            (if List.exists H.partial_selectors body then
+               [ "NoFieldSelectors" ]
+             else [])
+            @ [ "OverloadedStrings" ];
           name;
           imports = imports body dependencies;
           body;

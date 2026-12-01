@@ -194,6 +194,11 @@ upload driver identifier progress sourceOf args = do
   created <- Content.putBinary (Http.content http) Nothing metadata (sourceOf bytes) notice
   pure (toJSON created)
 
+-- The same opening, with no length stated.
+unsized :: ByteSource -> ByteSource
+unsized (Produced {byteSourceOpen = opening}) = Produced Nothing opening
+unsized held = held
+
 perform :: Driver -> Integer -> Text -> Object -> Maybe (IO Value)
 perform driver identifier operation args = case operation of
   "open" -> Just $ open driver args
@@ -242,7 +247,7 @@ perform driver identifier operation args = case operation of
   "request" -> Just $ request driver args
   "put" -> Just $ upload driver identifier False Content.bytesSource args
   "upload" -> Just $ upload driver identifier True Content.bytesSource args
-  "upload-unsized" -> Just $ upload driver identifier True (Produced Nothing . byteSourceOpen . Content.bytesSource) args
+  "upload-unsized" -> Just $ upload driver identifier True (unsized . Content.bytesSource) args
   "get" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"
