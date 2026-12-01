@@ -266,18 +266,15 @@ let describe_connection client =
               Ok { Records.Connection_identity.did; description }
           | Ok _ | Error _ -> Error Error_codes.Kb_identity.Not_reported))
 
-let with_identity ~id ~endpoint (identity : Records.Connection_identity.t) =
-  let info = Records.Kb_description.of_model identity.description in
-  let source =
-    `Assoc
-      [
-        ("id", text id);
-        ("label", text info.name);
-        ("did", text (Identifiers.User_id.to_string identity.did));
-        ("endpoint", Yojson.Safe.from_string (Models.encode endpoint));
-      ]
-  in
-  Result.get_ok (Models.decode Models.knowledge_base (json source))
+(* What a knowledge base said of itself at [time], beyond its name: the time
+   in UTC, to the millisecond. *)
+let kb_read (info : Records.Kb_description.t) time =
+  {
+    Records.Kb_read.at =
+      Ptime.to_rfc3339 ~frac_s:3 ~tz_offset_s:0
+        (Option.get (Ptime.of_float_s time));
+    git_branch = info.git_branch;
+  }
 
 let record_sign_in browser (signed : Records.Signed_in.t) =
   let info = Records.Kb_description.of_model signed.description in
@@ -298,26 +295,55 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
       let key, replaced, outcome =
         locked browser (fun () ->
             let values = knowledge_bases browser in
-            let verified =
+            let at_address =
               List.filter
-                (fun kb ->
-                  same_place (endpoint kb) signed.endpoint
-                  && did kb = Identifiers.User_id.to_string identity.did)
+                (fun kb -> same_place (endpoint kb) signed.endpoint)
                 values
             in
+            (* The address, the entry signed in to again and the row clicked
+               say what the person believed, and are reported back, never acted
+               on: the did the knowledge base reports decides the entry. An
+               address with several entries singles out no belief of its own. *)
+            let believed =
+              match (signed.kb_id, at_address) with
+              | Some key, _ -> List.find_opt (fun kb -> id kb = key) values
+              | None, [ only ] -> Some only
+              | None, _ -> None
+            in
             let prior =
-              match
-                List.find_opt (fun kb -> Some (id kb) = signed.kb_id) verified
-              with
-              | Some _ as match_ -> match_
-              | None -> List.nth_opt verified 0
+              List.find_opt
+                (fun kb -> did kb = Identifiers.User_id.to_string identity.did)
+                at_address
             in
             let key =
               match prior with
               | Some kb -> id kb
               | None -> browser.config.fresh_id ()
             in
-            let kb = with_identity ~id:key ~endpoint:signed.endpoint identity in
+            (* An entry the sign-in lands on keeps its own address: it is the
+               address the knowledge base answered at. *)
+            let kb =
+              let read =
+                Some (kb_read info (Clock.wall_now browser.config.clock))
+              in
+              Result.get_ok
+                (Records.Knowledge_base.to_model
+                   (match prior with
+                   | Some prior ->
+                       {
+                         (Records.Knowledge_base.of_model prior) with
+                         label = info.name;
+                         last_read = read;
+                       }
+                   | None ->
+                       {
+                         id = key;
+                         label = info.name;
+                         endpoint = Records.Kb_endpoint.of_model signed.endpoint;
+                         did = Identifiers.User_id.to_string identity.did;
+                         last_read = read;
+                       }))
+            in
             let values =
               match prior with
               | None -> values @ [ kb ]
@@ -334,10 +360,13 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
             browser.generation <- ref ();
             disconnect browser;
             let expected =
-              Option.map
-                (fun did ->
-                  { Records.Expected.did; name = signed.expected_name })
-                signed.expected_did
+              match (signed.expected_did, believed) with
+              | Some did, _ ->
+                  Some { Records.Expected.did; name = signed.expected_name }
+              | None, Some kb ->
+                  let entry = Records.Knowledge_base.of_model kb in
+                  Some { did = entry.did; name = Some entry.label }
+              | None, None -> None
             in
             (key, replaced, { Records.Sign_in_outcome.kb; expected }))
       in
@@ -420,9 +449,9 @@ let sign_out browser key =
     locked browser (fun () ->
         browser.generation <- ref ();
         let forgotten = swap_stored_session storage key None in
-        if active_id browser = Some key then (
-          Storage.delete storage active_key;
-          disconnect browser);
+        (* It stays the active one, with no session, until another is made
+           active or a sign-in brings one up. *)
+        if active_id browser = Some key then disconnect browser;
         forgotten)
   in
   forget_kept storage key forgotten
