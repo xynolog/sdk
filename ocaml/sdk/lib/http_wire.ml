@@ -534,29 +534,39 @@ let sending =
     (Eio.Resource.bindings (Eio.Flow.Pi.source (module Sending)))
 
 (* Opens an upload's [source] for one sending, on [sw], which releases what it
-   opens: a stream of its bytes, and their length, a held file's its size as it
-   is opened. What cannot be opened fails the source. *)
-let open_source ~sw (source : Records.Byte_source.t) =
-  match
-    match source with
-    | Produced { open_; length } ->
-        let (Eio.Resource.T (opened, handler) as opening) = open_ () in
-        Option.iter
-          (fun close -> Switch.on_release sw (fun () -> close opened))
-          (Eio.Resource.get_opt handler Eio.Resource.Close);
-        (opening, length)
-    | Held path ->
-        let file = Eio.Path.open_in ~sw path in
-        ( (file :> Eio.Flow.source_ty Eio.Resource.t),
-          Some (Optint.Int63.to_int (Eio.File.size file)) )
-  with
-  | opened -> opened
-  | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
-  | exception cause -> raise (Source_failed ("could not be opened", Some cause))
+   opens: a stream of its bytes. What cannot be opened fails the source, as
+   does a held file found at other than the [length] it states. *)
+let open_source ~sw ~length (source : Records.Byte_source.t) =
+  let opening, size =
+    match
+      match source with
+      | Produced { open_; _ } ->
+          let (Eio.Resource.T (opened, handler) as opening) = open_ () in
+          Option.iter
+            (fun close -> Switch.on_release sw (fun () -> close opened))
+            (Eio.Resource.get_opt handler Eio.Resource.Close);
+          (opening, None)
+      | Held path ->
+          let file = Eio.Path.open_in ~sw path in
+          ( (file :> Eio.Flow.source_ty Eio.Resource.t),
+            Some (Optint.Int63.to_int (Eio.File.size file)) )
+    with
+    | opened -> opened
+    | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
+    | exception cause ->
+        raise (Source_failed ("could not be opened", Some cause))
+  in
+  (match (size, length) with
+  | Some size, Some stated when size <> stated ->
+      raise
+        (Source_failed
+           (Printf.sprintf "is %d bytes, not the %d it states" size stated, None))
+  | _ -> ());
+  opening
 
-(* The length an upload's [source] states as it starts: a held file's size
-   then, which each sending states again as it opens the file. A file whose
-   size cannot be read fails the source. *)
+(* The length an upload's [source] states, the one it has throughout: a held
+   file's size as the upload starts. A file whose size cannot be read fails
+   the source. *)
 let starting_length t (source : Records.Byte_source.t) =
   match source with
   | Produced { length; _ } -> length
@@ -568,8 +578,8 @@ let starting_length t (source : Records.Byte_source.t) =
           fail_with t (source_failure "could not be opened" (Some cause)))
 
 (* Each sending of an upload opens its source afresh, and reports how much of
-   it has gone, never less than it last said: with the length that sending
-   opened when it has one, and with none when it does not, when it is sent
+   it has gone, never less than it last said: with the length the upload
+   states when it has one, and with none when it does not, when it is sent
    with no Content-Length. *)
 let put t (request : Records.Put_binary_request.t) ~on_progress =
   let length = starting_length t request.file in
@@ -603,7 +613,7 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
       and after = "\r\n--" ^ boundary ^ "--\r\n" in
       let reported = ref (-1) in
       let body ~sw =
-        let opening, length = open_source ~sw request.file in
+        let opening = open_source ~sw ~length request.file in
         let sent count =
           if count > !reported then (
             reported := count;

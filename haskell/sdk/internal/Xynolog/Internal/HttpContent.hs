@@ -146,7 +146,13 @@ newContent http = do
               body = case source of
                 Produced {byteSourceLength = Nothing, byteSourceOpen = opening} -> pure (RequestBodyStreamChunked (give Nothing opening))
                 Produced {byteSourceLength = Just size, byteSourceOpen = opening} -> sized size opening
-                Held path -> heldSize path >>= \size -> sized size (fromFile path)
+                -- One upload has one length: the size its file had when the upload began.
+                Held path -> do
+                  size <- heldSize path
+                  unless
+                    (stated == Just size)
+                    (throwIO (sourceFailed ("it is " <> Text.pack (show size) <> " bytes, not the " <> foldMap (Text.pack . show) stated <> " it states")))
+                  sized size (fromFile path)
           let uploadRoute = UploadResource :: HttpRoute ResourceUpload CreateResourceResponse
           media <- case routeRequestMediaType uploadRoute of
             Just value | value == "multipart/form-data" -> pure value
@@ -169,7 +175,7 @@ newContent http = do
         Content.dispose = Lifetime.close life
       }
 
--- | The length a source states: a held file's is its size now.
+-- | The length a source states: a held file's is its size when its upload begins.
 statedLength :: ByteSource -> IO (Maybe Int64)
 statedLength (Produced {byteSourceLength = stated}) = pure stated
 statedLength (Held path) = Just <$> heldSize path

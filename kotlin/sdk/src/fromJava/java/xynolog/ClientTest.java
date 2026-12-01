@@ -211,7 +211,7 @@ final class ClientTest {
     @Test
     void anUploadAndAResourcesTextAreHadFromJava() throws Exception {
         try (Opened opened = new Opened()) {
-            PutBinaryRequest request = PutBinaryRequest.builder("Notes", ByteSources.of(ByteSource.Companion, "the bytes".getBytes(UTF_8)), "text/plain", "file://notes.txt").build();
+            PutBinaryRequest request = PutBinaryRequest.builder("Notes", ByteSources.byteSourceOf("the bytes".getBytes(UTF_8)), "text/plain", "file://notes.txt").build();
             try (Upload upload = opened.client.getYield().resource(request)) {
                 assertEquals(new ResourceId("res-2"), upload.awaitFuture().get(10, SECONDS).getResourceId());
             }

@@ -130,8 +130,8 @@
     "lib/bus_registry.ml": "774b546fe1a08bd92e870d4ec63452c7c287ea8ce54d0db46aec0f838a4c481a",
     "lib/bus_registry.mli": "cc1a1822db770fca84ba3263e7513ea6318bc998652d03ae9ace8b3b13aebfdf",
     "lib/bus_reply_bounds.ml": "f2b227aadf8284d8a8060f036e4d159f057d26f7ee21dc97af938c699b53d66c",
-    "lib/byte_source.ml": "3c5fb8e2315294689dfd7b8ddcf2f7c098b0f421fd62698a8e5186b452f1dcf4",
-    "lib/byte_source.mli": "0f878957435e74c5a685507cf53e130758382c0a8460608293153b75dd011361",
+    "lib/byte_source.ml": "1a792f21eac43c9c05c48eaf95fdbf5dd06ea3721e92b397ac9bb74a9b868b37",
+    "lib/byte_source.mli": "171b890130b6002954d8a743c2d8bf288b4c06fe8d4d3a932e58dff8413fdd48",
     "lib/cache_state.ml": "0b00f0d4561973a8c898c7bf6c70240c7bf10ba3f0015c21aace8733d727492c",
     "lib/cache_state.mli": "07aafa7a6247d0c24a108688084df840197bd7a18d7ec94734a61a729a407d60",
     "lib/claims.ml": "55560424dc62a1431970ff2ef1383ae75ae31916f596126c32eaaf73abfc6920",
@@ -174,8 +174,8 @@
     "lib/hover_dwell.ml": "2a8e9fef90c75ce18569793c04f553523e3dc523d53d869ceef4dab6a7702122",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "22bb288902aa4a0b628b9d02e7b694480c375b2b9e7ae856c3e27965055271d8",
-    "lib/http_wire.ml": "23e7a209492f68a6ab445275aa5913dff818bd72e4084bc9b369d290d1a7f2a3",
-    "lib/http_wire.mli": "4db334ff3e121445cdac8990421d1ee2b7b6b888be02ca92f852a1b70de37c03",
+    "lib/http_wire.ml": "310c3ae0e7dbb56249d7496ef97749197aecfb96ce2b5f3cf6d9f62b3b52ab51",
+    "lib/http_wire.mli": "27db0652e32554e37a551aba4ef0c83760ad0cde449f841210915e95c0e64d2e",
     "lib/identifiers.ml": "1ee61e8298715512590d2e8045869efb0687ace6df642970da0d54baffe26448",
     "lib/identifiers.mli": "d344831d9323c9ab0934e9027f4e8269b5d3554ef347c1d71b04cedc65d6a92b",
     "lib/identity.ml": "926a5ae2b89b08a294af2bbee6975347194bdaea78109f82a777b9fcff388e58",
@@ -205,8 +205,8 @@
     "lib/media_facts.ml": "462bb526a754d71c947d838d618ffdc3ad255ab8b61307ac3aa05ddc498fcf2a",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "b600cf630a7da508f4a9d4142afbde34c1b03e50ed775834762afa24f48cad8d",
-    "lib/models.mli": "45c734b1b9fee322cdf4a4f0fa7690afbdd9c0334d2ac697d6d415bfd1f14333",
+    "lib/models.ml": "85001b8cec70bf9f33364d7c5d0abca44483649c9800bff35bf44aac80863da4",
+    "lib/models.mli": "73eb89f8fe0a58b0bb507f330167a53c98b35b30b2b603a79bc78dc44521ac92",
     "lib/namespace_methods.ml": "37178853cd16d5975132820d07bf0ee703039b946557167dd39560f0b5025147",
     "lib/oauth.ml": "9aff6a446eb3d91342c5fb312db469583cc53f07cec3713c949d20ada898849b",
     "lib/oauth.mli": "d2b7f17dd93087938e24261b68248a48bd734d61a7765ea29ab48867a9d51f64",
@@ -216,12 +216,12 @@
     "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
     "lib/record_reader.ml": "2ba77ff167980b557410a0cadcb3b83bea47593a52904ff6513e856c8004acf1",
     "lib/record_reader.mli": "a14cbaa76b5a05c6cacca54ab85396fb6ace8c19037f2c963424e7df05e289fa",
-    "lib/records.ml": "181653ad4168bb5f2d12c2e0d0dae0b5ce9e4db704305f0dbdbd2a3e762f21c2",
-    "lib/records.mli": "069b290a5d077e239f483d9e8eb7e503c6f8b80a67d5378083979f89656ba8b6",
+    "lib/records.ml": "9c8921faaf61d58c0a0628c5c4858a72757ae3da52e94f934aef3baa600a83d6",
+    "lib/records.mli": "3c17868b9afea7387e2098d1366f0037f66972bc2a57a1d2e585bfdc5ecb13b6",
     "lib/redirect_sign_in.ml": "df84e85252e72cddc032e0841aa58bc3a0efc253dfa2c942102272bf77bfeb1f",
     "lib/refusals.ml": "ff036b40da6d39862eaee1c8e0d2c1e6fcab52df71f4b987331c15bbc85f52c1",
-    "lib/registry.ml": "d4ee0968ac17637c86afcbdd1904f578ddb00d298e183e787a380c86ed770549",
-    "lib/registry.mli": "4d73e04868fe034b3e8b3d378e4fed03765227bd9ae752fb5f25340654f60563",
+    "lib/registry.ml": "4341227375fdb2fcbf1688de430f55604b9aab17d19450d3322396fef76ec986",
+    "lib/registry.mli": "510ae252fdc6619140e3c9f2113298f026578ce88d097919bb28eda4e9d4f10f",
     "lib/registry_facts.ml": "c50d0adbf3eed8e39d53eeb455bc8ce522ca077a891f1a707b05be459c3d66e3",
     "lib/request_failure.ml": "c36adbb738a447df869eadc4498aa8f65015b948b82a71c806847243c0f4f44a",
     "lib/request_failure.mli": "eb31027842be1e89beff3c69e9d5cae587b032ffd7fe6f73ffd8eabef8bd3a7d",
@@ -236,7 +236,7 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "1910be333768864403b63eb541afe40fce5e27c11af69aa6e09d96494620bc32",
     "lib/schema_shape.ml": "d81d5e9313ecb2bb7cb3613072538c36290c95c879c9cfe168d6f2b7e97b74ee",
-    "lib/schema_shapes.ml": "b106f385227afb9b4bc65efc2b5cd189815fc86fb487f0af43170e68b5404ddc",
+    "lib/schema_shapes.ml": "4ed3d955970aaa343ad534b6b1166df94da116cb645060bd745e34613c797c0e",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "be50256b0b16170c6fa81eb442d56962436126bc5640bdd8a9f4942884f59dbc",
@@ -302,7 +302,7 @@
     "lib/worker_messages.ml": "f1afd7b85f6a93528e39a878d15d51c8047c00320f07417fd85ccef28554cfc7",
     "lib/xynolog.ml": "c2900dc4295398da5a5ff49cea1ead7e0f663784257131cde130494adee46161",
     "lib/xynolog.mli": "c96e9fee42d19f0343653fd4ac2730e3b19be842a29ec79219bf69f3cbdbefc1",
-    "lib/yield.ml": "b227286e024aba804c3eecbe740fa7a60a5ea616ab9f17c1c4d69bc1a3000f5f",
+    "lib/yield.ml": "66f5b687516b109f041a87ea05c28494903cbf2d033dc402a5178714a08bd4e6",
     "lib/yield.mli": "872769572557ae86f031293b323408badd06d4c1d3713e4119d7d5aa2d851fee",
     "lib/yield_state.ml": "f99cdc0029a75ae13b058ee486f85073f467486b9048896f2eb343d68cddfbf6",
     "lib/yield_state.mli": "7685f122def18109b730df1533a028cdf00ef128179801a6ae41c920656ea091",
@@ -8140,6 +8140,11 @@
       "kind": "value",
       "path": "Xynolog.Models.librarian_prompt_score",
       "declaration": "val librarian_prompt_score : [ `LibrarianPromptScore ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.librarian_prompt_suggestion",
+      "declaration": "val librarian_prompt_suggestion : [ `LibrarianPromptSuggestion ] descriptor"
     },
     {
       "kind": "value",
@@ -19366,6 +19371,35 @@
       "kind": "value",
       "path": "Xynolog.Records.Librarian_prompt_score.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `LibrarianPromptScore ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Librarian_prompt_suggestion",
+      "declaration": "module Librarian_prompt_suggestion :\n  sig\n    type t = { suggestion : string; }\n    val of_model : [ `LibrarianPromptSuggestion ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `LibrarianPromptSuggestion ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Librarian_prompt_suggestion.t",
+      "declaration": "type t = { suggestion : string; }",
+      "representation": "record",
+      "fields": [
+        "suggestion"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Librarian_prompt_suggestion.of_model",
+      "declaration": "val of_model : [ `LibrarianPromptSuggestion ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Librarian_prompt_suggestion.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Librarian_prompt_suggestion.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `LibrarianPromptSuggestion ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",
@@ -35094,8 +35128,8 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Byte_source.of_string",
-      "declaration": "val of_string : string -> Xynolog__.Records.Byte_source.t"
+      "path": "Xynolog.Byte_source.byte_source_of",
+      "declaration": "val byte_source_of : string -> Xynolog__.Records.Byte_source.t"
     },
     {
       "kind": "module",
@@ -41355,6 +41389,24 @@
     },
     {
       "kind": "type",
+      "path": "Xynolog.Registry.forget_error",
+      "declaration": "type forget_error = Unknown_kb of { kb_id : string; }",
+      "representation": "variant",
+      "constructors": [
+        "Unknown_kb"
+      ],
+      "variants": [
+        {
+          "name": "Unknown_kb",
+          "fields": [
+            "kb_id"
+          ],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "type",
       "path": "Xynolog.Registry.activation_error",
       "declaration": "type activation_error =\n    Unknown_kb of { kb_id : string; }\n  | Unavailable of Xynolog__.Client.session_error\n  | Identity_conflict of string\n  | Superseded",
       "representation": "variant",
@@ -41464,12 +41516,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Registry.sign_out",
-      "declaration": "val sign_out : xynolog_browser -> string -> unit"
+      "declaration": "val sign_out : xynolog_browser -> string -> (unit, forget_error) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Registry.remove",
-      "declaration": "val remove : xynolog_browser -> string -> unit"
+      "declaration": "val remove : xynolog_browser -> string -> (unit, forget_error) result"
     },
     {
       "kind": "value",
