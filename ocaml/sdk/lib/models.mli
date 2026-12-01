@@ -4,7 +4,9 @@
 type 'schema t
 type 'schema descriptor
 type decode_error = Invalid_json of string | Invalid_payload of Fault.t
+type packed = Descriptor : 'schema descriptor -> packed
 
+val of_name : string -> packed option
 val decode : 'schema descriptor -> string -> ('schema t, decode_error) result
 val read : 'schema descriptor -> Yojson.Raw.t -> ('schema t, Fault.t) result
 val encode : 'schema t -> string

@@ -147,13 +147,13 @@
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
     "lib/control.ml": "1a8991f00221f2d47425beb0992ca7189631df63f0db36a895390b8968c78b31",
-    "lib/delegation.ml": "d23a34e5f9782f42a8fb8e132398cdde62e72aaeb3f158d73907673c11736f3e",
+    "lib/delegation.ml": "751710c1774e3d3f8f7aee25da0c5c9570ac0502ab780a009fee65680f9ee870",
     "lib/delegation.mli": "12f8b8581b7e421dc454bed7f76ae82fe9a9cea5e6bf93c9e3f0ece4c2934432",
     "lib/discovery.ml": "6e47c8299b41a246167b9db8153adb5cd3bcfc7bd79d5cbf946a982fd1c47d32",
     "lib/discovery.mli": "e6586a0ebc2fbd8529b253677c619bf90b1f0f1c9ca7adab7f1a70807f58450a",
     "lib/discovery_url_path.ml": "68d586e56767a12ccba8624b58da93855c8b0a8f38230b38dd223c6a442b6ceb",
     "lib/dispatcher_messages.ml": "de3216f424fe297f08f80696f2aa490f004c8995568fca13ee3f3bdccd5065d8",
-    "lib/dune": "1d80fccb66d6a14d5971ff2a9bf9b53414ea8480e96e0a3086ca0b5c941d0854",
+    "lib/dune": "f2cc943c51395495bf4c75694e8d88dab7aaf7d4fbddbc84097408101888d8ea",
     "lib/embedding_requests.ml": "cae3ff1469b45d5421de0048d70e2fea9d2f0e5f5a060de176910b70aefec950",
     "lib/encoding_facts.ml": "dc9602d08894d9a3bd5334cb3254218f7a74dad0528d552acb00cec4061bb9bb",
     "lib/enums.ml": "4b1255508aee4b92c10a5c626033063a1fbfac5b952849510e21901a5e471bd0",
@@ -165,7 +165,7 @@
     "lib/gateway_messages.ml": "25f713862810dc3325fd6068e96c752bc0765e6eaa4ca8956cbe012a22764765",
     "lib/gateway_response_headers.ml": "ec26450be954b4758c1ac2d5e0568cc0d89feb3fecde9097a33c254b32ed6275",
     "lib/gather.ml": "79ce316d7cb74f60d07da80acbf3570d57ba949e4a3fbec81e4da34a6ca9ce6f",
-    "lib/gather_state.ml": "8d9d01a526073434cde8ba3d13f93ff30b22abed14f2536c7a714b111a35c032",
+    "lib/gather_state.ml": "f643f7dfe8e92fc25147f0b56d6be8f8935d5a05f261cffbf90dc8eb49510998",
     "lib/gather_state.mli": "f5da939b80588f462f13befe2c6974e46448be17e64bb43bfaabfaf848cfe6ae",
     "lib/graph_schema.ml": "60629639fec1c9666f455a28e28eb511500f519c604d138363bd3b6246837c40",
     "lib/held_job_members.ml": "956498482537e526b9c0a187437d0c7342ac30423088d882eff2600fc46d097f",
@@ -196,7 +196,7 @@
     "lib/log_facts.ml": "1bf6dc1bb379d78ebf88e28eaad640364552b8f2f469926f7f62333313d04d97",
     "lib/mark.ml": "0dcdfdbe1d2aa245233df5de4668c59e0f7079918cb145f9e577e5f4417d8de1",
     "lib/mark.mli": "53f6bcbc307e6adaec1dc7bed890bb2e49087f4a5440aaafcc9d674cd537d251",
-    "lib/mark_state.ml": "81c03ff7a5815b57495b66d6dcd682ab42605770a115ed4603ae39d7255f1168",
+    "lib/mark_state.ml": "41f57f93f47efbc3db5591f1068ea96818ef705264fd339e5daa696108a089e3",
     "lib/mark_state.mli": "f58f22c5da0e978832c2dbfa15f1554472912379a798135f81640b812c25c90d",
     "lib/match.ml": "688566865cf768c0b4bfb6cddeda957366e7dedce57ddd19d8a2588927f821e6",
     "lib/match.mli": "4175709e9d148639acc4f131bc0fc0e1909fe1d9c48809a0972f18c1d6638b87",
@@ -205,8 +205,8 @@
     "lib/media_facts.ml": "462bb526a754d71c947d838d618ffdc3ad255ab8b61307ac3aa05ddc498fcf2a",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "b600cf630a7da508f4a9d4142afbde34c1b03e50ed775834762afa24f48cad8d",
-    "lib/models.mli": "45c734b1b9fee322cdf4a4f0fa7690afbdd9c0334d2ac697d6d415bfd1f14333",
+    "lib/models.ml": "5146fcfea2c246e74701d9ee995636abe79455682f5ae46f560497efe63aaa9e",
+    "lib/models.mli": "dc497b607a67b8b483318a45d6dc041a2ca3ced60e665158e0eb35c294935550",
     "lib/namespace_methods.ml": "37178853cd16d5975132820d07bf0ee703039b946557167dd39560f0b5025147",
     "lib/oauth.ml": "9aff6a446eb3d91342c5fb312db469583cc53f07cec3713c949d20ada898849b",
     "lib/oauth.mli": "d2b7f17dd93087938e24261b68248a48bd734d61a7765ea29ab48867a9d51f64",
@@ -257,7 +257,9 @@
     "lib/session_signals.mli": "75d9e803669a38f99e84aa96938790d283100139f1dc35ae9a28d642fe21db5b",
     "lib/session_state.ml": "c5c22b95971645b5b2871bfd9ccc96eb2ef2ecc4269a68ec7a987faec672e1c5",
     "lib/session_state.mli": "2d80dfb662af09086f4a238c824d85b6b61abb4072d52c84e2f62f8dee63e822",
-    "lib/sign_in_store.ml": "56cec4fa119b6d070906c57ed4314117215c24427c4c5dfa2b398b3dedada5ea",
+    "lib/sign_in.ml": "c64adaae1c29821756e0da9aa05406b393a634bd56e7490e2d0e631777c91eef",
+    "lib/sign_in.mli": "d193877db05525bc7268cacbfb5e0ca45970fc65f35bede2bea70f6d691f3362",
+    "lib/sign_in_store.ml": "575588c8f749509f6c7255d1699441c6968738659fe3d59d0af7978278958a96",
     "lib/sign_in_store.mli": "a9abf44adfb8a248e426795bd1f4a2ed09b36886760ea39e9178be077f6b174b",
     "lib/sign_in_store_names.ml": "3339dba3b41d74a767840d9afeb9e41390c025c28a5e98659e518cd9b25ae514",
     "lib/smelter_messages.ml": "b8e465e5674f6aa99f3689a6a470d6aa1d3f483ae7be948ee970e9c5f9fd8ca0",
@@ -274,7 +276,7 @@
     "lib/store_policy.ml": "7bfd8187be45e4f0c13ed8ccfd0fb3de109e7437ad66d00f4e1de1cd4cbf68a6",
     "lib/strict_json.ml": "19a2f3c4c5a828e0fe55cd36eb25b685e965f0b79c21cd57cc4a17c53d0112d6",
     "lib/strict_json.mli": "818f38488855a5ce525bbf7fa483feb6aad993670115a63065029201999b50a7",
-    "lib/subscription.ml": "acfd3bb8544edcbf3dcd00ea638e62ab1126a8e60c202662538633f71507f617",
+    "lib/subscription.ml": "b0ba2b7ac1c2ce3ee7ad42e075d579c075989064596069b82c99a0a018b8da87",
     "lib/subscription.mli": "e8d48f50068f35a7fbe748b7a83c90a97f1f89a43d7daaeeb02fc51803e095ea",
     "lib/subscription_intf.ml": "4205334716787e481dfa6e040bf63abf987ed5ebfe7faf527baf86b2ff6bfd29",
     "lib/system.ml": "2b48cd685aa8882505bcdb8b75ba376730082ff377aeb67caeaabde6b4070459",
@@ -6585,6 +6587,27 @@
           "unit": false
         }
       ]
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Models.packed",
+      "declaration": "type packed = Descriptor : 'schema descriptor -> packed",
+      "representation": "variant",
+      "constructors": [
+        "Descriptor"
+      ],
+      "variants": [
+        {
+          "name": "Descriptor",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.of_name",
+      "declaration": "val of_name : string -> packed option"
     },
     {
       "kind": "value",

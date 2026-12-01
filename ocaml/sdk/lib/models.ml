@@ -8,6 +8,11 @@ type decode_error = Schema_codec.error =
   | Invalid_json of string
   | Invalid_payload of Fault.t
 
+type packed = Descriptor : 'schema descriptor -> packed
+
+let of_name name =
+  if Hashtbl.mem Schema_codec.shapes name then Some (Descriptor name) else None
+
 let decode name = Schema_codec.decode (Schema_shape.reference name)
 let read name = Schema_codec.read (Schema_shape.reference name)
 let encode value = Yojson.Raw.to_string value
