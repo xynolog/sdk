@@ -27,13 +27,8 @@ import type {
   EventMap,
   TransportError,
 } from '@xynolog/core';
-import {
-  EventBus,
-  Refused,
-  baseUrl,
-  DEFAULT_CLIENT_TIMING,
-  Bus,
-} from '@xynolog/core';
+import { EventBus, Refused, baseUrl, Bus } from '@xynolog/core';
+import { testTiming } from '../../__tests__/test-timing';
 import { type ITransport } from '@xynolog/core';
 import { BrowseNamespace } from '@xynolog/sdk';
 import { useStateUnit } from '../useStateUnit';
@@ -152,10 +147,10 @@ function makeBrowse(answerEntityTypes: string[]) {
   const transport = inMemoryTransport(transportBus, emit);
   return new BrowseNamespace(
     transport,
-    new Bus(transport, DEFAULT_CLIENT_TIMING),
+    new Bus(transport, testTiming.timing),
     new EventBus(),
     inMemoryContent(),
-    { timing: DEFAULT_CLIENT_TIMING },
+    { timing: testTiming.timing },
   );
 }
 
@@ -222,10 +217,10 @@ describe('useStateUnit identity seam — stale client references', () => {
     );
     const browseA = new BrowseNamespace(
       browseATransport,
-      new Bus(browseATransport, DEFAULT_CLIENT_TIMING),
+      new Bus(browseATransport, testTiming.timing),
       new EventBus(),
       inMemoryContent(),
-      { timing: DEFAULT_CLIENT_TIMING },
+      { timing: testTiming.timing },
     );
     const browseB = makeBrowse(['FromBrowseB']);
 
@@ -274,10 +269,10 @@ describe('useStateUnit identity seam — stale client references', () => {
     const browseATransport = inMemoryTransport(transportBus, emit);
     const browseA = new BrowseNamespace(
       browseATransport,
-      new Bus(browseATransport, DEFAULT_CLIENT_TIMING),
+      new Bus(browseATransport, testTiming.timing),
       new EventBus(),
       inMemoryContent(),
-      { timing: DEFAULT_CLIENT_TIMING },
+      { timing: testTiming.timing },
     );
     const browseB = makeBrowse(NINE_TYPES);
 

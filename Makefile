@@ -1,5 +1,9 @@
 .DEFAULT_GOAL := build
 
+ifeq ($(wildcard build-tools/container-runtime.sh),)
+$(error The build-tools submodule is missing. Initialize it with: git submodule update --init --recursive)
+endif
+
 LANGUAGES := typescript python rust go csharp haskell kotlin ocaml swift
 # The registries publish.yml's `registry` input offers, in its order.
 REGISTRIES := $(shell sed -n '/^ *registry:$$/,/^ *options:/s/^ *options: \[\(.*\)\]$$/\1/p' .github/workflows/publish.yml | tr -d ,)
