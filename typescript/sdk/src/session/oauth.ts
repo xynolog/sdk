@@ -205,9 +205,13 @@ export async function beginAuthorization(
     redirectUri: opts.redirectUri,
     target: opts.target,
     issuer,
-    ...(opts.kbId ? { kbId: opts.kbId } : {}),
-    ...(opts.expectedDid ? { expectedDid: opts.expectedDid } : {}),
-    ...(opts.expectedName ? { expectedName: opts.expectedName } : {}),
+    ...(opts.kbId !== undefined ? { kbId: opts.kbId } : {}),
+    ...(opts.expectedDid !== undefined
+      ? { expectedDid: opts.expectedDid }
+      : {}),
+    ...(opts.expectedName !== undefined
+      ? { expectedName: opts.expectedName }
+      : {}),
   };
   pending.set(PENDING_AUTHORIZATION_KEY, JSON.stringify(record));
   const url = new URL(issuer.authorization);
