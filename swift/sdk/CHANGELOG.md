@@ -10,6 +10,8 @@ the coming release's, and gathers its changes as they land.
 
 - `ByteStream`, Protocol's bytes read once as they arrive: `Events<Data>`.
 - `JobEventKind`, Protocol's kinds of a delegation's event.
+- The testing kit's `SharedStorage.settled()` waits until each of a
+  context's subscribers has handled every change it heard from another.
 - `OptionDefaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.
 - A type for ten of Protocol's tables that no service keeps, each typed by
@@ -70,6 +72,18 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `XynologBrowser` follows what another context writes to its
+  storage as protocol#140 states it (`session/registry-cases.json`,
+  `writtenElsewhere`), save which knowledge base is active, which is each
+  registry's own: another context's `activeKey` changes nothing it holds,
+  where it activated the knowledge base written there. It holds the
+  knowledge bases storage holds, and activates the first left, or none, when
+  the active one is removed elsewhere; the active one's sign-in deleted
+  elsewhere ends its session, and it stays active with none; one stored
+  elsewhere while it holds no session opens one. What is open and last
+  viewed it holds as another context last wrote them readably: text that
+  does not read as what its key keeps, and a deletion, leave what it shows
+  as it is, where they emptied it.
 - Protocol is pinned at protocol#137:
   - Produced bytes held whole in memory are made by the free function
     `byteSourceOf(_:)`, the name `client/surface.json`'s `byteSource` module
