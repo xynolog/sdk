@@ -20,13 +20,23 @@ ocaml_dune_cache_dir() {
   printf '%s\n' "$HOME/.cache/xynolog/ocaml-dune/$1"
 }
 
-# ocaml_dune_options WORKSPACE: set OCAML_DUNE_OPTIONS to the options a
-# container that builds the workspace runs with: the workspace's cache, and
-# curl's retries for the fetches dune makes.
+# ocaml_dune_options WORKSPACE: trim the workspace's cache, in a container of
+# the OCaml toolchain's image on RUNTIME, and set OCAML_DUNE_OPTIONS to the
+# options a container that builds the workspace runs with: the workspace's
+# cache, and curl's retries for the fetches dune makes.
+#
+# Each build adds what it built to the cache, the workspace's own rules too,
+# so a cache never trimmed grows without bound. Before each build it is
+# trimmed to 50 GB. Copied in and out rather than hard-linked, its entries
+# are trimmed oldest-stored first (dune's trimmer.ml), however recently a
+# build used them: a trim that reaches the locked packages costs the next
+# build their rebuild.
 ocaml_dune_options() {
   local cache
   cache="$(ocaml_dune_cache_dir "$1")"
   mkdir -p "$cache"
+  "$RUNTIME" run --rm --volume "$cache:/home/opam/.cache/dune" \
+    xynolog-ocaml-toolchain dune cache trim --size=50GB
   OCAML_DUNE_OPTIONS=(
     --volume "$cache:/home/opam/.cache/dune"
     --env DUNE_CACHE=enabled

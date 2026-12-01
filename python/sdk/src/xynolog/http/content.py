@@ -13,6 +13,7 @@ the telemetry table (`content.put`, `content.get`, `content.get_graph`,
 """
 
 import asyncio
+import os
 import uuid
 from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from typing import Final, final, override
@@ -22,6 +23,7 @@ from pydantic import TypeAdapter
 
 from xynolog import telemetry
 from xynolog._bus_log import bus_log
+from xynolog._produced import produced
 from xynolog.errors import TransportError
 from xynolog.http._withheld import why_unanswered
 from xynolog.http.exchange import Exchange
@@ -40,12 +42,12 @@ from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
     Agent,
     AnchoredTextAnswer,
-    ByteSource,
     ByteStream,
     CreateResourceResponse,
     GetAnnotationsResponse,
     GetResourceResponse,
     OneOrMoreAgents,
+    ProducedBytes,
     PutBinaryRequest,
     ResourceRepresentation,
     ResourceRepresentationStream,
@@ -117,7 +119,7 @@ class _Form:
     form knows what the bytes are before it meets them; the others follow.
     """
 
-    def __init__(self, request: PutBinaryRequest) -> None:
+    def __init__(self, request: PutBinaryRequest, source: ProducedBytes) -> None:
         self.boundary: Final = f"xynolog-{uuid.uuid4().hex}"
         texts = form_of(request)
         before: list[str] = []
@@ -125,7 +127,7 @@ class _Form:
         named: str | None = None
         for name, field in ResourceUpload.model_fields.items():
             member = _quoted(field.alias or name)
-            if isinstance(getattr(request, name), ByteSource):
+            if isinstance(getattr(request, name), ProducedBytes | os.PathLike):
                 named = f'name="{member}"; filename="{_quoted(request.name)}"'
                 continue
             value = texts.get(name)
@@ -136,7 +138,7 @@ class _Form:
         if named is None:
             raise TypeError("the upload form has no member that holds its bytes")
         before.append(f"--{self.boundary}\r\nContent-Disposition: form-data; {named}\r\nContent-Type: {request.format}\r\n\r\n")
-        self.source: Final = request.file
+        self.source: Final = source
         self.before: Final = "".join(before).encode()
         self.after: Final = ("\r\n" + "".join(after) + f"--{self.boundary}--\r\n").encode()
         self.size: Final = None if self.source.length is None else len(self.before) + self.source.length + len(self.after)
@@ -290,13 +292,18 @@ class HttpContentTransport(ContentTransport):
         return Upload(start)
 
     async def _put(self, request: PutBinaryRequest, report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
-        form = _Form(request)
-        sendings = _Sendings(form, _Progress(request.file.length, report), self._exchange.failed)
+        try:
+            source = await produced(request.file)
+        except Exception as error:
+            unsent = TransportError("error", f"{_UPLOADING} was not sent: its source could not be opened: {error!r}")
+            raise self._exchange.failed(unsent) from error
+        form = _Form(request, source)
+        sendings = _Sendings(form, _Progress(source.length, report), self._exchange.failed)
         stated = {"name": request.name, "format": request.format, "storageUri": request.storage_uri}
-        bus_log("PUT", "content", stated if request.file.length is None else {**stated, "sizeBytes": request.file.length})
+        bus_log("PUT", "content", stated if source.length is None else {**stated, "sizeBytes": source.length})
         # A body whose length is stated says so; one whose length is not is sent in chunks, as it comes.
         length = {} if form.size is None else {"Content-Length": str(form.size)}
-        with telemetry.putting(request.format, request.file.length):
+        with telemetry.putting(request.format, source.length):
             # No deadline: how long an upload takes is how large the resource is.
             # Its key is made once: every attempt carries it, so the gateway knows each as the same upload,
             # and one that got no answer, or a status that promises recovery, is sent again as a read is.

@@ -54,24 +54,24 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
-        var source = request.File;
+        var stated = Sending.Of(request.File).Length;
         var tags = new ActivityTagsCollection { { TelemetryKeys.ContentFormat, request.Format } };
-        if (source.Length is long size) tags.Add(TelemetryKeys.ContentSizeBytes, size);
+        if (stated is long size) tags.Add(TelemetryKeys.ContentSizeBytes, size);
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentPut, tags);
-        progress?.Report(new UploadProgress.Started(new UploadProgressStarted { TotalBytes = source.Length }));
+        progress?.Report(new UploadProgress.Started(new UploadProgressStarted { TotalBytes = stated }));
         // An upload sent again reports nothing less than it has: its progress is the most any sending of it has sent.
         long? most = null;
-        void Sent(long sent)
+        void Sent(long sent, long? total)
         {
             if (sent <= most) return;
             most = sent;
-            progress?.Report(new UploadProgress.Progress(new UploadProgressProgress { BytesUploaded = sent, TotalBytes = source.Length }));
+            progress?.Report(new UploadProgress.Progress(new UploadProgressProgress { BytesUploaded = sent, TotalBytes = total }));
         }
         using var response = await transport.ExchangeAsync(GatewayRoute.UploadResource.Method, GatewayRoute.UploadResource.Path, () =>
         {
             var form = new MultipartFormDataContent();
             foreach (var (field, value) in Fields(request)) form.Add(new StringContent(value), field);
-            var file = new SourceContent(source, Sent, failure => transport.Report(new TransportError(TransportErrorCode.Error,
+            var file = new SourceContent(Sending.Of(request.File), Sent, failure => transport.Report(new TransportError(TransportErrorCode.Error,
                 GatewayRoute.UploadResource.Path + ": the upload's source could not be released", inner: failure)));
             file.Headers.ContentType = new MediaTypeHeaderValue(request.Format);
             form.Add(file, UploadField.File, request.Name);
@@ -169,11 +169,43 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
 
     private static string PathOf(GatewayRoute route, ResourceId resource) => route.Path.Replace("{id}", Uri.EscapeDataString(resource.Value), StringComparison.Ordinal);
 
+    /// <summary>What one sending of an upload reads: how it opens the bytes, and the length it states of them. A held
+    /// file states its size as the sending begins, and is opened for reading alone, leaving it to others to write: one
+    /// written to as it is sent gives other than that length.</summary>
+    private sealed record Sending(Func<Stream> Open, long? Length)
+    {
+        internal static Sending Of(ByteSource source) => source switch
+        {
+            ByteSource.Produced produced => new(produced.Open, produced.Length),
+            ByteSource.Held held => Held(new FileInfo(held.File.FullName)),
+        };
+
+        private static Sending Held(FileInfo file) => new(
+            () => file.Open(new FileStreamOptions
+            {
+                Mode = FileMode.Open,
+                Access = FileAccess.Read,
+                Share = FileShare.ReadWrite | FileShare.Delete,
+                Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
+            }),
+            Size(file));
+
+        // A link's size is the size of the file it leads to. A file that is not there, that is no file, or that is a link
+        // that cannot be followed or may not be read states no length, and its opening fails for what it is.
+        private static long? Size(FileInfo file)
+        {
+            FileSystemInfo? target;
+            try { target = file.ResolveLinkTarget(returnFinalTarget: true); }
+            catch (Exception unfollowed) when (unfollowed is IOException or UnauthorizedAccessException) { return null; }
+            return (target ?? file) is FileInfo { Exists: true } found ? found.Length : null;
+        }
+    }
+
     /// <summary>An upload's bytes, which each sending opens afresh and releases however the sending ends, stating their
-    /// length only where the source does. A source that cannot be opened or read, or that gives other than the length it
+    /// length only where the sending does. A source that cannot be opened or read, or that gives other than the length it
     /// states, fails the sending as a <see cref="SourceFailure"/>. A release that fails is told to
     /// <paramref name="unreleased"/> and never changes how the sending ends.</summary>
-    private sealed class SourceContent(ByteSource source, Action<long> sent, Action<Exception> unreleased) : HttpContent
+    private sealed class SourceContent(Sending source, Action<long, long?> sent, Action<Exception> unreleased) : HttpContent
     {
         protected override bool TryComputeLength(out long length)
         {
@@ -195,11 +227,11 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
                     count += read;
                     if (count > source.Length) throw new SourceFailure($"gave more than the {source.Length} bytes it states", null);
                     await stream.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(Spawning.Captures);
-                    sent(count);
+                    sent(count, source.Length);
                 }
                 if (count < source.Length) throw new SourceFailure($"gave {count} of the {source.Length} bytes it states", null);
                 // An empty source reports that none of it has gone, so every upload's last report is all of its bytes.
-                sent(count);
+                sent(count, source.Length);
             }
             finally { Release(opened); }
         }
@@ -220,7 +252,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
             }
         }
 
-        private static Stream Open(ByteSource source)
+        private static Stream Open(Sending source)
         {
             try { return source.Open(); }
             catch (Exception error) { throw new SourceFailure("could not be opened", error); }

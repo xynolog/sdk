@@ -7,6 +7,7 @@ package api
 import (
 	"encoding/json"
 	"io"
+	"os"
 )
 
 // AboutParams launcher.about's params.
@@ -2383,19 +2384,23 @@ func (v BusSubscribeRequestScopedItem) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// ByteSource Bytes opened afresh each time they are to be sent. Each opening
-// reads them from the first byte, in order, once, and gives the same bytes as
-// every other; whoever opened them releases what they opened. Their length is
-// stated when it is known and stated by nothing when it is not. An upload
-// takes its bytes so: held whole, a file larger than memory could not be sent
-// at all, and read once, as a ByteStream is, an upload sent again would have
-// nothing left to send.
-type ByteSource struct {
-	// Open opens the bytes afresh, from the first byte. Whoever opens them
-	// closes what it opened.
-	Open func() (io.ReadCloser, error)
-	// Length is how many bytes every opening gives: nil when that is not known.
-	Length *int64
+// ByteSource Bytes an upload sends: the same bytes each time it sends them,
+// from the first, in order. Their length is stated when it is known and
+// stated by nothing when it is not. Every SDK takes them in either of two
+// kinds, told apart by who holds them. Produced bytes the caller gives as a
+// way to open them: the SDK opens them afresh for each sending and reads them
+// once, and whoever opened them releases what they opened, so a file larger
+// than memory can be sent, which bytes kept whole in memory could not be, and
+// an upload sent again has its bytes again, which a ByteStream, read once,
+// would not. Held bytes are a handle the host holds, such as a file, and
+// their length is their size. Where the host's own network stack sends such a
+// handle with the rest of the body, as a browser's does, no code of the SDK
+// reads it; elsewhere the SDK reads it through the host's own means of
+// reading it, as it reads produced bytes.
+//
+// Its kinds are HeldBytes, ProducedBytes.
+type ByteSource interface {
+	memberOfByteSource()
 }
 
 // ByteStream Bytes read once, in order, as they arrive, released by whoever
@@ -7743,6 +7748,17 @@ type HealthResponse struct {
 	Timestamp string `json:"timestamp"`
 }
 
+// HeldBytes are bytes the host holds, in a file its caller opened and closes.
+// The SDK reads them from the first byte each time they are sent, at offsets
+// of its own, so the file's own offset never moves, and never closes it.
+// Their length is the file's size as the upload begins.
+type HeldBytes struct {
+	// File is the file the bytes are held in.
+	File *os.File
+}
+
+func (HeldBytes) memberOfByteSource() {}
+
 // HeldJobRecord The job a worker holds, as its claim hands it: read from the
 // `JobRunning` that `job:claimed` carries, its metadata's id, type, units,
 // cursors and retries, and its params with the resource they name. A unit the
@@ -12151,6 +12167,18 @@ type PrincipalsRolesRolesItem struct {
 	// Docs What it grants, in prose.
 	Docs string `json:"docs"`
 }
+
+// ProducedBytes are bytes the SDK opens and reads, from the first byte, each
+// time they are sent.
+type ProducedBytes struct {
+	// Open opens the bytes afresh, from the first byte. Whoever opens them
+	// closes what it opened.
+	Open func() (io.ReadCloser, error)
+	// Length is how many bytes every opening gives: nil when that is not known.
+	Length *int64
+}
+
+func (ProducedBytes) memberOfByteSource() {}
 
 // Profile What a principal last said it is called, and when: the profile a
 // `principal:profiled` event gives.

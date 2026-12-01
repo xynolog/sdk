@@ -54,11 +54,12 @@ field() {
   printf '%s\n' "$value"
 }
 
+# Run `script` in a fresh container of `image`, given `memory`.
 in_clean_room() {
-  local image=$1 script=$2
-  shift 2
+  local memory=$1 image=$2 script=$3
+  shift 3
   echo "== $LANGUAGE $VERSION on $image"
-  "$RUNTIME" run --rm --memory 4g \
+  "$RUNTIME" run --rm --memory "$memory" \
     --volume "$BUNDLE/$LANGUAGE:/bundle:ro" --volume "$CONSUMER:/consumer:ro" \
     --env "VERSION=$VERSION" "$@" --workdir /tmp "$image" bash -euc "$script"
 }
@@ -70,14 +71,14 @@ case "$LANGUAGE" in
       python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); print(m["engines"]["node"]) if not m.get("private") else None' "$manifest"
     done | sort -u)"
     [[ "$floors" =~ ^\>=([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "clean-room.sh: the packages' engines.node differ or are not one floor: $floors" >&2; exit 1; }
-    in_clean_room "node:${BASH_REMATCH[1]}-bookworm" '
+    in_clean_room 4g "node:${BASH_REMATCH[1]}-bookworm" '
       mkdir app && cd app && cp /consumer/package.json /consumer/consume.mjs .
       npm install --no-audit --no-fund /bundle/*.tgz
       node consume.mjs'
     ;;
   python)
     floor="$(field python/sdk/pyproject.toml '^requires-python = ">=([0-9]+\.[0-9]+)"$')"
-    in_clean_room "python:$floor-bookworm" '
+    in_clean_room 4g "python:$floor-bookworm" '
       python -m venv /tmp/venv
       /tmp/venv/bin/pip install --quiet --find-links /bundle "xynolog==$VERSION"
       /tmp/venv/bin/python /consumer/consume.py'
@@ -88,7 +89,7 @@ case "$LANGUAGE" in
     # MSRV-aware resolver, and a program built on them; the crates name each
     # other, and the program names them, through the patch.
     msrv="$(field rust/Cargo.toml '^rust-version = "([0-9]+\.[0-9]+)"$')"
-    in_clean_room "rust:$msrv-bookworm" '
+    in_clean_room 4g "rust:$msrv-bookworm" '
       mkdir crates && for crate in /bundle/*.crate; do tar -xzf "$crate" -C crates; done
       mkdir -p app/src && cp /consumer/main.rs app/src/
       {
@@ -109,7 +110,7 @@ case "$LANGUAGE" in
     # The module on the lowest Go its go line admits, from the bundle's module
     # proxy, every package of it built and vetted, and a program built on it.
     lowest="$(field go/go.mod '^go ([0-9]+\.[0-9]+\.[0-9]+)$')"
-    in_clean_room "golang:$lowest-bookworm" '
+    in_clean_room 4g "golang:$lowest-bookworm" '
       export GOTOOLCHAIN=local GOFLAGS=-mod=mod GOPROXY=file:///bundle/go-proxy,https://proxy.golang.org GONOSUMDB=github.com/xynolog/sdk/go
       mkdir app && cd app && go mod init consumer && cp /consumer/main.go .
       go get "github.com/xynolog/sdk/go@v$VERSION"
@@ -129,7 +130,7 @@ case "$LANGUAGE" in
       else
         image="mcr.microsoft.com/dotnet/sdk:${framework#net}"
       fi
-      in_clean_room "$image" '
+      in_clean_room 4g "$image" '
         export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
         dotnet new console --framework "$FRAMEWORK" --output app >/dev/null && cd app
         cp /consumer/nuget.config /consumer/Program.cs .
@@ -143,11 +144,11 @@ case "$LANGUAGE" in
     # Gradle (its module metadata) and by Maven (the POM).
     java="$(cat "$ROOT/kotlin/sdk/.java-version")"
     repository='mkdir -p "/tmp/repo/org/xynolog/xynolog/$VERSION" && cp /bundle/* "/tmp/repo/org/xynolog/xynolog/$VERSION/"'
-    in_clean_room "eclipse-temurin:$java-jdk" "$repository"'
+    in_clean_room 4g "eclipse-temurin:$java-jdk" "$repository"'
       mkdir app && cd app && cp -R /consumer/gradle/. . && cp /kotlin/gradlew . && mkdir gradle && cp -R /kotlin/gradle/wrapper gradle/ && mkdir -p src/main/java && cp /consumer/Consumer.java src/main/java/
       ./gradlew --no-daemon --quiet -PxynologVersion="$VERSION" -PjavaRelease="$JAVA" compileJava' \
       --env "JAVA=$java" --volume "$ROOT/kotlin/sdk:/kotlin:ro"
-    in_clean_room "maven:3.9-eclipse-temurin-$java" "$repository"'
+    in_clean_room 4g "maven:3.9-eclipse-temurin-$java" "$repository"'
       mkdir app && cd app && cp /consumer/maven/pom.xml . && mkdir -p src/main/java && cp /consumer/Consumer.java src/main/java/
       mvn --batch-mode --quiet -Dxynolog.version="$VERSION" -Djava.release="$JAVA" compile' --env "JAVA=$java"
     ;;
@@ -164,7 +165,7 @@ case "$LANGUAGE" in
     compiler="$(field haskell/sdk/cabal.project '^with-compiler: ghc-([0-9.]+)$')"
     versions="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<< "$tested" | sort -V)"
     grep -qx "$compiler" <<< "$versions" || { echo "clean-room.sh: tested-with ($tested) does not name cabal.project's GHC $compiler" >&2; exit 1; }
-    in_clean_room "haskell:$(tail -n 1 <<< "$versions")" '
+    in_clean_room 4g "haskell:$(tail -n 1 <<< "$versions")" '
       cabal update >/dev/null
       mkdir app && cd app && cp /consumer/consumer.cabal /consumer/Main.hs .
       printf "packages: . /bundle/xynolog-%s.tar.gz\n" "$VERSION" > cabal.project
@@ -180,7 +181,7 @@ case "$LANGUAGE" in
     # this one package, whose opam file is the archive's own, on the lowest
     # compiler that opam file admits.
     lowest="$(field ocaml/sdk/xynolog.opam '^  "ocaml" \{(= |>= )"([0-9]+\.[0-9]+)(\.[0-9]+)?"\}$' 2)"
-    in_clean_room "ocaml/opam:debian-13-ocaml-$lowest" '
+    in_clean_room 4g "ocaml/opam:debian-13-ocaml-$lowest" '
       sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libgmp-dev pkg-config >/dev/null
       archive="/bundle/xynolog.$VERSION.tar.gz"
       mkdir -p "repo/packages/xynolog/xynolog.$VERSION" && printf "opam-version: \"2.0\"\n" > repo/repo
@@ -198,7 +199,7 @@ case "$LANGUAGE" in
     CONSUMER="$ROOT/swift/distribution/consumer"
     tools="$(unzip -p "$BUNDLE/swift/sdk-swift-$VERSION.zip" sdk-swift/Package.swift | sed -nE '1s|^// swift-tools-version: ([0-9]+\.[0-9]+)$|\1|p')"
     [[ -n "$tools" ]] || { echo "clean-room.sh: the distribution's Package.swift names no tools version" >&2; exit 1; }
-    in_clean_room "swift:$tools-bookworm" '
+    in_clean_room "$(sh "$ROOT/swift/scripts/container-memory.sh")" "swift:$tools-bookworm" '
       apt-get update -qq && apt-get install -y -qq --no-install-recommends unzip >/dev/null
       unzip -q "/bundle/sdk-swift-$VERSION.zip"
       sh /scripts/consume-distribution.sh "$PWD/sdk-swift" "$VERSION" /consumer' \

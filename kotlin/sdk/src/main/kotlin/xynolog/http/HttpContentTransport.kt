@@ -42,6 +42,8 @@ import xynolog.types.UploadProgress
 import xynolog.types.UploadProgressFinished
 import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
+import xynolog.types.opening
+import xynolog.types.stated
 import xynolog.types.wireJson
 import java.io.IOException
 import java.io.InputStream
@@ -104,17 +106,33 @@ private class Form(request: PutBinaryRequest) {
         this.after = "\r\n$after--$boundary--\r\n".toByteArray()
     }
 
-    /** The body's length, where the source states its own; with none, the body is sent chunked. */
-    private val size: Long? = file.length?.let { before.size + it + after.size }
+    /**
+     * How many bytes the source states an opening reads, as it states it now:
+     * a held file's size, measured afresh for each sending. A held file that
+     * cannot be measured has failed, as one that cannot be opened has.
+     */
+    fun stated(): Long? = try {
+        file.stated()
+    } catch (error: Throwable) {
+        throw sourceFailed("could not be opened", error)
+    }
 
     /**
      * The body, a piece at a time, its source opened afresh each time it is
-     * sent and closed once it is sent, refused or given up. `sent` is told
-     * how many of the source's bytes have been taken to be sent: a body sent
+     * sent and closed once it is sent, refused or given up. Its length is
+     * stated where the source states its own, as this sending begins; with
+     * none, the body is sent chunked. `sent` is told how many of the source's
+     * bytes have been taken to be sent, of how many it states: a body sent
      * again counts from its first byte again. `unreleased` is told how
      * closing an opening failed: that never changes how the upload ends.
      */
-    fun publisher(sent: (Long) -> Unit, unreleased: (Throwable) -> Unit): HttpRequest.BodyPublisher {
+    fun publisher(sent: (Long, Long?) -> Unit, unreleased: (Throwable) -> Unit): HttpRequest.BodyPublisher {
+        val stated = try {
+            stated()
+        } catch (_: SourceFailed) {
+            // Kept as the source's failure, which the body fails with as soon as it is subscribed to.
+            null
+        }
         val pieces = Flow.Publisher<ByteBuffer> { subscriber ->
             // A source that failed is not opened again: the upload ends with it.
             failure?.let { failed ->
@@ -123,15 +141,15 @@ private class Form(request: PutBinaryRequest) {
                 return@Publisher
             }
             val opened = try {
-                file.open()
+                file.opening()
             } catch (error: Throwable) {
                 subscriber.onSubscribe(Unopened)
                 subscriber.onError(sourceFailed("could not be opened", error))
                 return@Publisher
             }
-            subscriber.onSubscribe(Sending(opened, subscriber, sent, unreleased))
+            subscriber.onSubscribe(Sending(opened, stated, subscriber, sent, unreleased))
         }
-        return if (size == null) HttpRequest.BodyPublishers.fromPublisher(pieces) else HttpRequest.BodyPublishers.fromPublisher(pieces, size)
+        return if (stated == null) HttpRequest.BodyPublishers.fromPublisher(pieces) else HttpRequest.BodyPublishers.fromPublisher(pieces, before.size + stated + after.size)
     }
 
     /** How the source failed, once it has: the upload ends with it, never sent again. */
@@ -148,11 +166,12 @@ private class Form(request: PutBinaryRequest) {
         override fun cancel() {}
     }
 
-    /** One sending of the body: the part before the bytes, the bytes as `opened` reads them, and the part after. */
+    /** One sending of the body: the part before the bytes, the `stated` bytes as `opened` reads them, and the part after. */
     private inner class Sending(
         private val opened: InputStream,
+        private val stated: Long?,
         private val subscriber: Flow.Subscriber<in ByteBuffer>,
-        private val sent: (Long) -> Unit,
+        private val sent: (Long, Long?) -> Unit,
         private val unreleased: (Throwable) -> Unit,
     ) : Flow.Subscription {
         private var beforeAt = 0
@@ -174,7 +193,7 @@ private class Form(request: PutBinaryRequest) {
                         return
                     }
                     subscriber.onNext(piece)
-                    if (ofTheSource) sent(read)
+                    if (ofTheSource) sent(read, stated)
                     left--
                 }
             } catch (failed: SourceFailed) {
@@ -193,7 +212,6 @@ private class Form(request: PutBinaryRequest) {
                 } catch (error: Throwable) {
                     throw sourceFailed("could not be read", error)
                 }
-                val stated = file.length
                 if (bytes.isNotEmpty()) {
                     read += bytes.size
                     if (stated != null && read > stated) throw sourceFailed("gave more than the $stated bytes it states", null)
@@ -203,7 +221,7 @@ private class Form(request: PutBinaryRequest) {
                 if (stated != null && read != stated) throw sourceFailed("gave $read bytes, not the $stated it states", null)
                 fileRead = true
                 // Said once its bytes are all read, so a source of none says all of it, none, was sent.
-                sent(read)
+                sent(read, stated)
             }
             if (afterAt < after.size) return piece(after, afterAt).also { afterAt += it.remaining() }
             return null
@@ -247,18 +265,16 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
 
     override fun putBinary(request: PutBinaryRequest): Upload {
         val form = Form(request)
-        val length = request.file.length
         // The upload's own name, the same on every attempt at it.
         val key = UUID.randomUUID().toString()
         val progress = Channel<UploadProgress>(Channel.UNLIMITED)
-        progress.trySend(UploadProgressStarted(totalBytes = length))
         var said = -1L
-        val report = { sent: Long ->
+        val report = { sent: Long, of: Long? ->
             // Never less than it last said: a body sent again, after a renewal or a failed attempt, counts from where it was.
             synchronized(progress) {
                 if (sent > said) {
                     said = sent
-                    progress.trySend(UploadProgressProgress(bytesUploaded = sent, totalBytes = length))
+                    progress.trySend(UploadProgressProgress(bytesUploaded = sent, totalBytes = of))
                 }
             }
         }
@@ -269,6 +285,8 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
         }
         val sending = scope.async(callersTrace()) {
             try {
+                val length = form.stated()
+                progress.trySend(UploadProgressStarted(totalBytes = length))
                 val described = buildMap {
                     put("name", JsonPrimitive(request.name))
                     put("format", JsonPrimitive(request.format))

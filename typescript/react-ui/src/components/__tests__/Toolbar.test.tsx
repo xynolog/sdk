@@ -2,12 +2,16 @@ import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithProviders } from '../../test-utils';
+import { testTiming } from '../../__tests__/test-timing';
 import { Toolbar } from '../Toolbar';
 
 describe('Toolbar', () => {
   describe('document context', () => {
     it('renders all document context buttons when not archived', () => {
-      renderWithProviders(<Toolbar context="document" activePanel={null} />);
+      renderWithProviders(
+        <Toolbar context="document" activePanel={null} />,
+        testTiming,
+      );
 
       expect(screen.getByLabelText('Toolbar.annotations')).toBeInTheDocument();
       expect(screen.getByLabelText('Toolbar.resourceInfo')).toBeInTheDocument();
@@ -23,6 +27,7 @@ describe('Toolbar', () => {
     it('hides annotations button when archived', () => {
       renderWithProviders(
         <Toolbar context="document" activePanel={null} isArchived={true} />,
+        testTiming,
       );
 
       expect(
@@ -36,7 +41,10 @@ describe('Toolbar', () => {
 
   describe('simple context', () => {
     it('renders only user and settings in simple context', () => {
-      renderWithProviders(<Toolbar context="simple" activePanel={null} />);
+      renderWithProviders(
+        <Toolbar context="simple" activePanel={null} />,
+        testTiming,
+      );
 
       expect(screen.getByLabelText('Toolbar.userAccount')).toBeInTheDocument();
       expect(screen.getByLabelText('Toolbar.settings')).toBeInTheDocument();
@@ -60,7 +68,10 @@ describe('Toolbar', () => {
 
   describe('active panel', () => {
     it('marks active panel button as pressed', () => {
-      renderWithProviders(<Toolbar context="document" activePanel="info" />);
+      renderWithProviders(
+        <Toolbar context="document" activePanel="info" />,
+        testTiming,
+      );
 
       const infoButton = screen.getByLabelText('Toolbar.resourceInfo');
       expect(infoButton).toHaveAttribute('aria-pressed', 'true');
@@ -76,7 +87,7 @@ describe('Toolbar', () => {
 
       const { browser } = renderWithProviders(
         <Toolbar context="document" activePanel={null} />,
-        { returnShellBus: true },
+        { ...testTiming, returnShellBus: true },
       );
 
       const subscription = browser!.stream('panel:toggle').subscribe(handler);
@@ -96,6 +107,7 @@ describe('Toolbar', () => {
     it('buttons have aria-label and aria-pressed', () => {
       renderWithProviders(
         <Toolbar context="document" activePanel="settings" />,
+        testTiming,
       );
 
       const buttons = screen.getAllByRole('button');

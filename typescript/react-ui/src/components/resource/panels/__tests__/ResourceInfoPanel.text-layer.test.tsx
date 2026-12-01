@@ -17,6 +17,7 @@ import {
   createTestXynologWrapper,
   renderInEnglish,
 } from '../../../../test-utils';
+import { testTiming } from '../../../../__tests__/test-timing';
 import { ResourceInfoPanel } from '../ResourceInfoPanel';
 import type { XynologSession } from '@xynolog/sdk';
 
@@ -35,7 +36,7 @@ const EXTRACTED: AnchoredTextAnswer = {
 
 function mountWithAnswer(answer: AnchoredTextAnswer) {
   const { XynologWrapper, eventBus, client, session } =
-    createTestXynologWrapper();
+    createTestXynologWrapper(testTiming);
   const ask = vi
     .spyOn(client.browse, 'resourceAnchoredText')
     .mockResolvedValue(answer);

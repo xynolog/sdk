@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithProviders } from '../../test-utils';
+import { testTiming } from '../../__tests__/test-timing';
 
 // Mock the hooks and utilities that SessionExpiryBanner imports from @xynolog/react-ui
 vi.mock('@xynolog/react-ui', async () => {
@@ -34,7 +35,10 @@ describe('SessionExpiryBanner', () => {
     });
     mockFormatTime.mockReturnValue('10m');
 
-    const { container } = renderWithProviders(<SessionExpiryBanner />);
+    const { container } = renderWithProviders(
+      <SessionExpiryBanner />,
+      testTiming,
+    );
 
     expect(container.firstChild).toBeNull();
   });
@@ -46,7 +50,10 @@ describe('SessionExpiryBanner', () => {
     });
     mockFormatTime.mockReturnValue(null);
 
-    const { container } = renderWithProviders(<SessionExpiryBanner />);
+    const { container } = renderWithProviders(
+      <SessionExpiryBanner />,
+      testTiming,
+    );
 
     expect(container.firstChild).toBeNull();
   });
@@ -58,7 +65,7 @@ describe('SessionExpiryBanner', () => {
     });
     mockFormatTime.mockReturnValue('3m');
 
-    renderWithProviders(<SessionExpiryBanner />);
+    renderWithProviders(<SessionExpiryBanner />, testTiming);
 
     expect(screen.getByText(/Session expiring soon/)).toBeInTheDocument();
     expect(screen.getByText(/3m remaining/)).toBeInTheDocument();
@@ -71,7 +78,7 @@ describe('SessionExpiryBanner', () => {
     });
     mockFormatTime.mockReturnValue('3m');
 
-    renderWithProviders(<SessionExpiryBanner />);
+    renderWithProviders(<SessionExpiryBanner />, testTiming);
 
     // Banner is visible
     expect(screen.getByText(/Session expiring soon/)).toBeInTheDocument();
@@ -91,7 +98,7 @@ describe('SessionExpiryBanner', () => {
     });
     mockFormatTime.mockReturnValue('3m');
 
-    renderWithProviders(<SessionExpiryBanner />);
+    renderWithProviders(<SessionExpiryBanner />, testTiming);
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
   });
@@ -103,7 +110,7 @@ describe('SessionExpiryBanner', () => {
     });
     mockFormatTime.mockReturnValue('3m');
 
-    renderWithProviders(<SessionExpiryBanner />);
+    renderWithProviders(<SessionExpiryBanner />, testTiming);
 
     const banner = screen.getByRole('alert');
     expect(banner).toHaveAttribute('aria-live', 'polite');
@@ -116,7 +123,7 @@ describe('SessionExpiryBanner', () => {
     });
     mockFormatTime.mockReturnValue('1m');
 
-    renderWithProviders(<SessionExpiryBanner />);
+    renderWithProviders(<SessionExpiryBanner />, testTiming);
 
     const banner = screen.getByRole('alert');
     expect(banner).toHaveAttribute('data-visible', 'true');

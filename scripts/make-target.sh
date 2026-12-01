@@ -30,17 +30,14 @@ ocaml_toolchain_use() {
 }
 
 # --ocaml-toolchain TARGET prints, as a line CI adds to a step's outputs, the
-# dune workspace a run of the target builds: its own containers', else the
-# Protocol bundles' when it reads them and their store lacks them, else none.
-# The tests job restores the toolchain's image and dune cache for it alone.
+# dune workspace the target's own containers build, else none. The tests job
+# restores the toolchain's image and dune cache for it alone; CI's bundles job
+# hands every job the Protocol bundles, so a target that reads them builds no
+# reader there.
 if [[ "${1:-}" == --ocaml-toolchain ]]; then
   (($# == 2)) || usage
   ocaml_toolchain_use "$2"
-  workspace="$OCAML_WORKSPACE"
-  if [[ "$workspace" == none && "$READS_BUNDLES" == true ]]; then
-    workspace="$(bash "$ROOT/scripts/bundle-protocol.sh" --builds)"
-  fi
-  printf 'workspace=%s\n' "$workspace"
+  printf 'workspace=%s\n' "$OCAML_WORKSPACE"
   exit
 fi
 ocaml_toolchain_use "${1:-}"

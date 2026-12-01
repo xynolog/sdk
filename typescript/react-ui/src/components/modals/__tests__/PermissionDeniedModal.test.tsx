@@ -25,6 +25,7 @@ import {
   createTestBrowserWithSignals,
   createMockTranslationManager,
 } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { PermissionDeniedModal } from '../PermissionDeniedModal';
 import en from '../../../../translations/en.json';
 import ja from '../../../../translations/ja.json';
@@ -67,7 +68,7 @@ describe('PermissionDeniedModal', () => {
   describe('initial render', () => {
     it('does not render modal content when nothing is raised', () => {
       renderWithProviders(<PermissionDeniedModal />, {
-        browser: createTestBrowserWithSignals(),
+        browser: createTestBrowserWithSignals(testTiming),
         translationManager: english,
       });
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -78,6 +79,7 @@ describe('PermissionDeniedModal', () => {
     it('shows its own copy: title, the reasons, and every button', () => {
       renderWithProviders(<PermissionDeniedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           permissionDenied: { detail: null },
         }),
         translationManager: english,
@@ -103,6 +105,7 @@ describe('PermissionDeniedModal', () => {
     it("shows the gateway's words beneath, unaltered and marked as the knowledge base's", () => {
       renderWithProviders(<PermissionDeniedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           permissionDenied: { detail: SAID },
         }),
         translationManager: english,
@@ -118,6 +121,7 @@ describe('PermissionDeniedModal', () => {
     it('a gateway that said nothing shows no detail, and no label for one', () => {
       renderWithProviders(<PermissionDeniedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           permissionDenied: { detail: null },
         }),
         translationManager: english,
@@ -131,6 +135,7 @@ describe('PermissionDeniedModal', () => {
     it("a person using the application in Japanese reads its copy in Japanese, and the gateway's words as it wrote them", () => {
       renderWithProviders(<PermissionDeniedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           permissionDenied: { detail: SAID },
         }),
         translationManager: japanese,
@@ -160,6 +165,7 @@ describe('PermissionDeniedModal', () => {
       const ack = vi.fn();
       renderWithProviders(<PermissionDeniedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           permissionDenied: { detail: null },
           acknowledgePermissionDenied: ack,
         }),
@@ -178,6 +184,7 @@ describe('PermissionDeniedModal', () => {
       const ack = vi.fn();
       renderWithProviders(<PermissionDeniedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           permissionDenied: { detail: null },
           acknowledgePermissionDenied: ack,
         }),
@@ -197,6 +204,7 @@ describe('PermissionDeniedModal', () => {
       mockLocation.pathname = '/admin/users';
       renderWithProviders(<PermissionDeniedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           permissionDenied: { detail: null },
           acknowledgePermissionDenied: ack,
         }),

@@ -16,6 +16,7 @@ import {
   createTestBrowserWithSignals,
   createMockTranslationManager,
 } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 import { SessionEndedModal } from '../SessionEndedModal';
 import en from '../../../../translations/en.json';
 import ja from '../../../../translations/ja.json';
@@ -52,7 +53,7 @@ describe('SessionEndedModal', () => {
   describe('initial render', () => {
     it('does not render modal content when nothing is raised', () => {
       renderWithProviders(<SessionEndedModal />, {
-        browser: createTestBrowserWithSignals(),
+        browser: createTestBrowserWithSignals(testTiming),
         translationManager: english,
       });
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -63,6 +64,7 @@ describe('SessionEndedModal', () => {
     it('an expired session is told so, under the one title', () => {
       renderWithProviders(<SessionEndedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           sessionEnded: { reason: 'expired' },
         }),
         translationManager: english,
@@ -86,6 +88,7 @@ describe('SessionEndedModal', () => {
     it('a refused credential is told so, under the same title', () => {
       renderWithProviders(<SessionEndedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           sessionEnded: { reason: 'refused' },
         }),
         translationManager: english,
@@ -103,6 +106,7 @@ describe('SessionEndedModal', () => {
     it('a person using the application in Japanese is told in Japanese: title, reason and buttons', () => {
       renderWithProviders(<SessionEndedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           sessionEnded: { reason: 'refused' },
         }),
         translationManager: japanese,
@@ -134,6 +138,7 @@ describe('SessionEndedModal', () => {
       mockLocation.pathname = '/know/discover';
       renderWithProviders(<SessionEndedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           sessionEnded: { reason: 'expired' },
           acknowledgeSessionEnded: ack,
         }),
@@ -154,6 +159,7 @@ describe('SessionEndedModal', () => {
       const ack = vi.fn();
       renderWithProviders(<SessionEndedModal />, {
         browser: createTestBrowserWithSignals({
+          ...testTiming,
           sessionEnded: { reason: 'expired' },
           acknowledgeSessionEnded: ack,
         }),

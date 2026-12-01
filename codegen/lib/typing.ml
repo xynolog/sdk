@@ -53,9 +53,10 @@ and ty =
   | Stream
       (** Bytes read once, in order, as they arrive: each SDK's own read-once
           stream. *)
-  | Source
+  | Source of { held : bool }
       (** Bytes opened afresh for each sending of them, their length stated when
-          it is known: each SDK's own source of bytes. *)
+          it is known: each SDK's own source of bytes, and, when [held], a
+          handle its host holds as well. *)
   | Inline of inline  (** An object, enumeration, union or [allOf] in place. *)
   | Scalar of scalar
   | Null
@@ -237,6 +238,7 @@ let keywords =
     ("x-xynolog-sdkError", Shape);
     ("x-xynolog-stream", Shape);
     ("x-xynolog-source", Shape);
+    ("x-xynolog-held", Shape);
   ]
 
 (* A keyword that constrains nothing, so a schema of these alone, as
@@ -363,7 +365,7 @@ let rec ty_parameters (ty : ty) =
   | Parameter p -> [ p ]
   | Inline i -> i.parameters
   | List (Some ty) | Nullable ty -> ty_parameters ty
-  | Named _ | Sdk_error | Stream | Source | Scalar _ | Null
+  | Named _ | Sdk_error | Stream | Source _ | Scalar _ | Null
   | List None
   | Any | Nothing ->
       []
@@ -464,7 +466,7 @@ and classify st ~register (place : place) (s : D.t) : ty =
   | D.Node { type_parameter = Some name; bound; _ } -> Parameter { name; bound }
   | D.Node { sdk_error = true; _ } -> Sdk_error
   | D.Node { stream = true; _ } -> Stream
-  | D.Node { source = true; _ } -> Source
+  | D.Node { source = true; held; _ } -> Source { held }
   | D.Null -> Null
   | D.Bool true -> Any
   | D.Bool false -> Nothing
@@ -546,7 +548,7 @@ and merged st ~register ~name ~owners (s : D.t) : form =
           | Some (D.One String) -> Identifier { pattern = n.pattern }
           | _ -> refuse "%s: a kind of id whose schema is not a string" name)
       | None, _ when n.stream -> Alias Stream
-      | None, _ when n.source -> Alias Source
+      | None, _ when n.source -> Alias (Source { held = n.held })
       | None, Some (D.One t) -> (
           match (scalar n t, t) with
           | Some sc, _ -> Alias (Scalar sc)
@@ -722,7 +724,7 @@ and signatures st seen (ty : ty) : signature list =
   | Named name -> form_signatures st (name :: seen) (declaration st name).form
   | Parameter { bound = Some bound; _ } -> signatures st seen (Named bound)
   | Parameter { bound = None; _ } | Sdk_error -> one Any_kind
-  | Stream | Source -> one Text_kind
+  | Stream | Source _ -> one Text_kind
   | Inline i -> form_signatures st seen i.form
   | Scalar (Text { pattern; _ }) -> one ?pattern Text_kind
   | Scalar (Code _) -> one Text_kind
@@ -884,7 +886,7 @@ let apart_by_pattern_only (u : union) =
    holds in place, a map's keys among them. *)
 let rec leaves_of_ty (ty : ty) =
   match ty with
-  | Named _ | Scalar _ | Sdk_error | Stream | Source -> [ ty ]
+  | Named _ | Scalar _ | Sdk_error | Stream | Source _ -> [ ty ]
   | Parameter { bound = Some bound; _ } -> [ Named bound ]
   | Inline i -> leaves_of_inline i
   | List (Some ty) | Nullable ty -> leaves_of_ty ty
@@ -942,13 +944,14 @@ let holds (t : t) is (ty : ty) =
    any SDK reads or writes as JSON. One that is not has no codec, schema or
    round trip in any SDK. *)
 let has_wire_form (t : t) (ty : ty) =
-  not (holds t (function Sdk_error | Stream | Source -> true | _ -> false) ty)
+  not
+    (holds t (function Sdk_error | Stream | Source _ -> true | _ -> false) ty)
 
 (* Whether a value of [ty] holds a stream or a source of bytes, in place or
    through a schema it names: what no SDK can print, being read as it is
    taken. *)
 let holds_bytes_to_read (t : t) (ty : ty) =
-  holds t (function Stream | Source -> true | _ -> false) ty
+  holds t (function Stream | Source _ -> true | _ -> false) ty
 
 (* What the keys of each map a type holds are, through what it holds in
    place. *)
@@ -956,7 +959,7 @@ let rec keys_of_ty (ty : ty) =
   match ty with
   | Inline i -> keys_of_inline i
   | List (Some ty) | Nullable ty -> keys_of_ty ty
-  | Named _ | Parameter _ | Sdk_error | Stream | Source | Scalar _ | Null
+  | Named _ | Parameter _ | Sdk_error | Stream | Source _ | Scalar _ | Null
   | List None
   | Any | Nothing ->
       []

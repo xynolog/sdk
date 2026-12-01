@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import xynolog.Timings
 import xynolog.TransportTiming
 import xynolog.errors.TransportError
@@ -34,6 +35,10 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -51,10 +56,13 @@ private class Answered(val status: Int, val body: String) : UploadReply
 private data object Unanswered : UploadReply
 
 /** It answers nothing, and holds the connection until the gateway closes. */
-private data object Held : UploadReply
+private data object Holding : UploadReply
 
 /** It reads none of the attempt's body, answers nothing, and holds the connection until the gateway closes. */
 private data object Stalled : UploadReply
+
+/** It does `change` as the attempt arrives, before it reads any of its body, reads what it can of it, and answers nothing. */
+private class Changing(val change: () -> Unit) : UploadReply
 
 /** One attempt at `POST /resources` as the gateway read it: the key it carried, the length it stated, and its bytes. */
 private class UploadAttempt(val key: String?, val length: String?, val body: ByteArray) {
@@ -74,13 +82,25 @@ private class UploadGateway(vararg replies: UploadReply) : AutoCloseable {
     init {
         server.createContext("/resources") { exchange ->
             val reply = checkNotNull(script.pollFirst()) { "attempt ${attempts.size + 1} at the upload was not scripted" }
-            val body = if (reply == Stalled) ByteArray(0) else exchange.requestBody.readAllBytes()
+            val body = when (reply) {
+                Stalled -> ByteArray(0)
+                is Changing -> {
+                    reply.change()
+                    try {
+                        exchange.requestBody.readAllBytes()
+                    } catch (_: IOException) {
+                        ByteArray(0)
+                    }
+                }
+                else -> exchange.requestBody.readAllBytes()
+            }
             attempts += UploadAttempt(exchange.requestHeaders.getFirst("Idempotency-Key"), exchange.requestHeaders.getFirst("Content-Length"), body)
             when (reply) {
                 is Answered -> answer(exchange, reply)
                 // Closed before any response was begun, the exchange closes its connection.
                 Unanswered -> exchange.close()
-                Held, Stalled -> closing.await()
+                Holding, Stalled -> closing.await()
+                is Changing -> exchange.close()
             }
         }
         // Each attempt on a thread of its own: one held does not keep the next from being read.
@@ -121,11 +141,29 @@ private const val PIECE = 64 * 1024
 
 private val request = PutBinaryRequest(name = "a.txt", file = ByteSource.of(words), format = "text/plain", storageUri = "file://a.txt")
 
+/** More bytes than the gateway's connection holds unread: a held file this large is still being read while the gateway reads none of it. */
+private const val UNHELD = 24 * 1024 * 1024
+
+/** `size` bytes, no two pieces alike, written to `file`: a held file of them. */
+private fun heldFile(file: Path, size: Int): Pair<ByteSource.Held, ByteArray> {
+    val bytes = ByteArray(size) { (it % 251).toByte() }
+    Files.write(file, bytes)
+    return ByteSource.Held(file) to bytes
+}
+
+/** How many of this process's open files are `file`, as Linux lists them: the tests run in a Linux container. */
+private fun openings(file: Path): Int {
+    val real = file.toRealPath()
+    return Files.list(Path.of("/proc/self/fd")).use { fds ->
+        fds.toList().count { fd -> runCatching { Files.readSymbolicLink(fd) == real }.getOrDefault(false) }
+    }
+}
+
 /** A source of `bytes` that counts how often it was opened, and how often what it opened was closed. */
 private class Counted(private val bytes: ByteArray, stated: Boolean) {
     val opened = AtomicInteger()
     val closed = AtomicInteger()
-    val source = ByteSource(
+    val source = ByteSource.Produced(
         {
             opened.incrementAndGet()
             object : FilterInputStream(ByteArrayInputStream(bytes)) {
@@ -149,7 +187,7 @@ private class Counted(private val bytes: ByteArray, stated: Boolean) {
 private class Failing(private val first: ByteArray, private val thrown: Throwable?, length: Long?) {
     val opened = AtomicInteger()
     val closed = AtomicInteger()
-    val source = ByteSource(
+    val source = ByteSource.Produced(
         {
             opened.incrementAndGet()
             object : InputStream() {
@@ -177,7 +215,7 @@ private class Failing(private val first: ByteArray, private val thrown: Throwabl
 
 /** A source of `bytes` that states their length, each opening of which fails, with `thrown`, to be closed. */
 private class Unclosable(private val bytes: ByteArray, private val thrown: Throwable) {
-    val source = ByteSource(
+    val source = ByteSource.Produced(
         {
             object : FilterInputStream(ByteArrayInputStream(bytes)) {
                 override fun close(): Unit = throw thrown
@@ -192,7 +230,7 @@ private class Endless {
     val opened = AtomicInteger()
     val closed = AtomicInteger()
     val read = AtomicLong()
-    val source = ByteSource(
+    val source = ByteSource.Produced(
         {
             opened.incrementAndGet()
             object : InputStream() {
@@ -215,6 +253,9 @@ private class Endless {
 
 /** An upload sent once more under its key, when its attempt failed in a way a repeat cannot make worse; and never when it was refused or given up. */
 class HttpContentTransportTest {
+    @TempDir
+    lateinit var directory: Path
+
     /** The resource an upload of `sent` through `gateway` created. */
     private suspend fun uploaded(gateway: UploadGateway, sent: PutBinaryRequest = request, refresher: TokenRefresher? = null): CreateResourceResponse =
         HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming(), refresher = refresher).use { transport ->
@@ -358,8 +399,8 @@ class HttpContentTransportTest {
         }
     }
 
-    /** What an upload of `source` through a gateway that would take it failed with, and the failure the transport reported. */
-    private suspend fun sourceFailure(source: ByteSource): Pair<TransportError, XynologError> =
+    /** What an upload of `source` through a gateway that would take it failed with, the failure the transport reported, and how many attempts at it the gateway read. */
+    private suspend fun sourceFailure(source: ByteSource): Triple<TransportError, XynologError, Int> =
         UploadGateway(Answered(202, CREATED), Answered(202, CREATED)).use { gateway ->
             HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
                 val failures = transport.failures()
@@ -368,14 +409,14 @@ class HttpContentTransportTest {
                         content.putBinary(request.copy(file = source)).use { upload -> runCatching { upload.await() }.exceptionOrNull() }
                     }
                     assertTrue(failed is TransportError, "it failed with $failed")
-                    (failed as TransportError) to withTimeout(5_000) { failures.firstOf(1) }.single()
+                    Triple(failed as TransportError, withTimeout(5_000) { failures.firstOf(1) }.single(), gateway.attempts.size)
                 }
             }
         }
 
     /** That an upload of `failing` ended, once, as an error of its source's: code `error`, its cause `cause`, reported, not sent again, and what it opened closed. */
     private fun endsAsTheSources(failing: Failing, cause: Throwable?) = runBlocking {
-        val (failed, reported) = sourceFailure(failing.source)
+        val (failed, reported, _) = sourceFailure(failing.source)
         assertEquals(TransportErrorCode.Error, failed.reason)
         assertTrue(failed.message.startsWith("the upload's source "), failed.message)
         assertEquals(cause, failed.cause)
@@ -388,14 +429,14 @@ class HttpContentTransportTest {
     fun anUploadWhoseSourceCannotBeOpenedFailsAsAnErrorOfItsSourcesAndIsNotSentAgain() = runBlocking {
         val refused = IOException("no such file")
         val opened = AtomicInteger()
-        val unopenable = ByteSource(
+        val unopenable = ByteSource.Produced(
             {
                 opened.incrementAndGet()
                 throw refused
             },
             9,
         )
-        val (failed, reported) = sourceFailure(unopenable)
+        val (failed, reported, _) = sourceFailure(unopenable)
         assertEquals(TransportErrorCode.Error, failed.reason)
         assertEquals(refused, failed.cause)
         assertEquals(failed, reported)
@@ -503,7 +544,7 @@ class HttpContentTransportTest {
     @Test
     fun aCancelledUploadIsNotSentAgainAndClosesWhatItOpened() = runBlocking {
         val counted = Counted(words, stated = false)
-        UploadGateway(Held).use { gateway ->
+        UploadGateway(Holding).use { gateway ->
             HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
                 HttpContentTransport(transport).use { content ->
                     val upload = content.putBinary(request.copy(file = counted.source))
@@ -516,6 +557,94 @@ class HttpContentTransportTest {
                     delay(Timings.REQUEST_RETRY_PAUSE_MS * 3)
                     assertEquals(1, gateway.attempts.size)
                     counted.openedAndClosed(1)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aHeldFileUploadsWithItsSizeAsItsTotalAndIsReadAgainFromItsFirstByteWhenSentAgain() = runBlocking {
+        val (held, bytes) = heldFile(directory.resolve("held.bin"), PIECE * 2 + 5)
+        UploadGateway(Unanswered, Answered(202, CREATED)).use { gateway ->
+            val (reports, created) = reported(gateway, request.copy(file = held))
+            gateway.sentTwiceAsOne()
+            assertTrue(gateway.attempts.all { it.carries(bytes) && it.length == it.body.size.toString() })
+            val size = bytes.size.toLong()
+            assertEquals(UploadProgressStarted(totalBytes = size), reports.first())
+            assertEquals(UploadProgressFinished(resourceId = created.getOrThrow().resourceId), reports.last())
+            val progress = reports.filterIsInstance<UploadProgressProgress>()
+            assertEquals(setOf<Long?>(size), progress.map { it.totalBytes }.toSet())
+            assertEquals(size, progress.last().bytesUploaded)
+            assertEquals(0, openings(held.path), "a held file left open")
+        }
+    }
+
+    @Test
+    fun aHeldFileThatIsMissingFailsAsAnErrorOfItsSourceWithItsCauseAndIsNotSent() = runBlocking {
+        val (failed, reported, attempts) = sourceFailure(ByteSource.Held(directory.resolve("missing.bin")))
+        assertEquals(TransportErrorCode.Error, failed.reason)
+        assertEquals("the upload's source could not be opened", failed.message)
+        assertTrue(failed.cause is NoSuchFileException, "its cause is ${failed.cause}")
+        assertEquals(failed, reported)
+        assertEquals(0, attempts)
+    }
+
+    @Test
+    fun aHeldFileThatCannotBeReadFailsAsAnErrorOfItsSourceWithItsCauseAndIsClosed() = runBlocking {
+        // A directory opens as a file does, and fails to be read.
+        val unreadable = Files.createDirectory(directory.resolve("unreadable"))
+        val (failed, reported, _) = sourceFailure(ByteSource.Held(unreadable))
+        assertEquals(TransportErrorCode.Error, failed.reason)
+        assertEquals("the upload's source could not be read", failed.message)
+        assertTrue(failed.cause is IOException, "its cause is ${failed.cause}")
+        assertEquals(failed, reported)
+        assertEquals(0, openings(unreadable), "a held file left open")
+    }
+
+    @Test
+    fun aHeldFileWhoseSizeChangesWhileItIsSentFailsAsALengthOtherThanItStatedAndIsClosed() = runBlocking {
+        val file = directory.resolve("growing.bin")
+        val (held, bytes) = heldFile(file, UNHELD)
+        val grow = Changing { Files.write(file, words, StandardOpenOption.APPEND) }
+        UploadGateway(grow).use { gateway ->
+            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
+                HttpContentTransport(transport).use { content ->
+                    val failed = withTimeout(30_000) { content.putBinary(request.copy(file = held)).use { upload -> runCatching { upload.await() }.exceptionOrNull() } }
+                    assertTrue(failed is TransportError, "it failed with $failed")
+                    assertEquals(TransportErrorCode.Error, (failed as TransportError).reason)
+                    assertEquals("the upload's source gave more than the ${bytes.size} bytes it states", failed.message)
+                }
+            }
+        }
+        assertEquals(0, openings(file), "a held file left open")
+    }
+
+    @Test
+    fun aHeldFileOfAnUploadRefusedIsClosed() = runBlocking {
+        val (held, _) = heldFile(directory.resolve("refused.bin"), PIECE + 1)
+        UploadGateway(Answered(400, """{"error":"refused"}""")).use { gateway ->
+            val failed = assertThrows(TransportError::class.java) { runBlocking { uploaded(gateway, request.copy(file = held)) } }
+            assertEquals(TransportErrorCode.BadRequest, failed.reason)
+            assertEquals(0, openings(held.path), "a held file left open")
+        }
+    }
+
+    @Test
+    fun aHeldFileOfAnUploadCancelledInTheMiddleOfItsBytesIsClosed() = runBlocking {
+        val (held, _) = heldFile(directory.resolve("cancelled.bin"), UNHELD)
+        UploadGateway(Stalled).use { gateway ->
+            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
+                HttpContentTransport(transport).use { content ->
+                    val upload = content.putBinary(request.copy(file = held))
+                    // Sent until the gateway, reading none of it, holds the rest back.
+                    withTimeout(10_000) {
+                        while (gateway.attempts.isEmpty() || openings(held.path) == 0) delay(5)
+                    }
+                    upload.close()
+                    assertThrows(CancellationException::class.java) { runBlocking { upload.await() } }
+                    withTimeout(10_000) {
+                        while (openings(held.path) > 0) delay(5)
+                    }
                 }
             }
         }

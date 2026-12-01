@@ -242,7 +242,7 @@ perform driver identifier operation args = case operation of
   "request" -> Just $ request driver args
   "put" -> Just $ upload driver identifier False Content.bytesSource args
   "upload" -> Just $ upload driver identifier True Content.bytesSource args
-  "upload-unsized" -> Just $ upload driver identifier True (ByteSource Nothing . byteSourceOpen . Content.bytesSource) args
+  "upload-unsized" -> Just $ upload driver identifier True (Produced Nothing . byteSourceOpen . Content.bytesSource) args
   "get" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"

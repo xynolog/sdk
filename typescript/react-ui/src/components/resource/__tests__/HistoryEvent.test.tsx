@@ -8,6 +8,7 @@ import type {
 } from '../../../contexts/RoutingContext';
 import { HistoryEvent } from '../HistoryEvent';
 import { renderWithProviders } from '../../../test-utils';
+import { testTiming } from '../../../__tests__/test-timing';
 
 // Mock @xynolog/core - must use importOriginal to preserve EventBus etc.
 vi.mock('@xynolog/core', async (importOriginal) => {
@@ -121,6 +122,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     expect(screen.getByText('Test content')).toBeInTheDocument();
@@ -139,6 +141,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     expect(screen.getByText('\u{1F4C4}')).toBeInTheDocument();
@@ -157,6 +160,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     const wrapper = container.querySelector('.xynolog-history-event');
@@ -176,6 +180,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     const wrapper = container.querySelector('.xynolog-history-event');
@@ -199,6 +204,7 @@ describe('HistoryEvent', () => {
         routes={mockRoutes}
         onEventClick={onEventClick}
       />,
+      testTiming,
     );
 
     const button = screen.getByRole('button');
@@ -218,6 +224,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     const wrapper = container.querySelector('.xynolog-history-event');
@@ -236,6 +243,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     const wrapper = container.querySelector('.xynolog-history-event');
@@ -254,6 +262,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     expect(screen.getByText('Adam Pingel')).toBeInTheDocument();
@@ -273,6 +282,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     expect(screen.getByText(PERSON)).toBeInTheDocument();
@@ -299,6 +309,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     expect(
@@ -319,6 +330,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     const tagEl = container.querySelector('.xynolog-history-event__tag');
@@ -339,6 +351,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     const quotedEl = container.querySelector(
@@ -361,6 +374,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     expect(screen.getByText('Resource Created')).toBeInTheDocument();
@@ -379,6 +393,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     expect(screen.getByText('Person')).toBeInTheDocument();
@@ -400,6 +415,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     expect(
@@ -423,6 +439,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     const link = screen.getByText('viewOriginal');
@@ -447,6 +464,7 @@ describe('HistoryEvent', () => {
         routes={mockRoutes}
         onEventRef={onEventRef}
       />,
+      testTiming,
     );
 
     expect(onEventRef).toHaveBeenCalledWith(
@@ -473,6 +491,7 @@ describe('HistoryEvent', () => {
         routes={mockRoutes}
         onEventHover={onEventHover}
       />,
+      testTiming,
     );
 
     const emoji = container.querySelector('.xynolog-history-event__emoji')!;
@@ -508,6 +527,7 @@ describe('HistoryEvent', () => {
         routes={mockRoutes}
         onEventHover={onEventHover}
       />,
+      testTiming,
     );
 
     const emoji = container.querySelector('.xynolog-history-event__emoji')!;
@@ -544,6 +564,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     const wrapper = container.querySelector('.xynolog-history-event');
@@ -563,6 +584,7 @@ describe('HistoryEvent', () => {
         Link={MockLink}
         routes={mockRoutes}
       />,
+      testTiming,
     );
 
     const wrapper = container.querySelector('.xynolog-history-event');

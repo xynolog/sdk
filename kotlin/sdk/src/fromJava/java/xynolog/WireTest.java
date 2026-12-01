@@ -1,21 +1,26 @@
 package xynolog;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStreamReader;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Flow;
 import kotlinx.coroutines.flow.StateFlowKt;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import xynolog.bus.Bus;
@@ -116,6 +121,21 @@ final class WireTest {
                 assertEquals(-1, request.read());
             }
         }
+    }
+
+    @Test
+    void eitherKindOfSourceIsBuiltFromJava(@TempDir Path directory) throws Exception {
+        Path path = Files.write(directory.resolve("notes.txt"), "the bytes".getBytes(UTF_8));
+        ByteSource.Held held = new ByteSource.Held(path);
+        assertEquals(path, held.getPath());
+        assertEquals(new ByteSource.Held(path), held);
+        ByteSource.Produced sized = new ByteSource.Produced(() -> new ByteArrayInputStream("the bytes".getBytes(UTF_8)), 9L);
+        assertEquals(Long.valueOf(9), sized.getLength());
+        assertEquals("the bytes", new String(sized.getOpen().invoke().readAllBytes(), UTF_8));
+        ByteSource.Produced unsized = new ByteSource.Produced(() -> new ByteArrayInputStream(new byte[0]), null);
+        assertNull(unsized.getLength());
+        ByteSource whole = ByteSources.of(ByteSource.Companion, "the bytes".getBytes(UTF_8));
+        assertInstanceOf(ByteSource.Produced.class, whole);
     }
 
     @Test
