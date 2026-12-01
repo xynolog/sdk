@@ -145,8 +145,8 @@ the coming release's, and gathers its changes as they land.
   raised `Eio.Mutex.Poisoned`.
 - The surface test holds each member of Protocol's `refusals` module that
   OCaml has: `Refusals.said` says each fault as the module says every SDK
-  says it, and `Refusals.of_error` takes the fault from what refused a read,
-  where the module's `faultOf` finds it.
+  says it, and `Refusals.fault_of` takes the fault from what refused a
+  read.
 - A key credential's grant states its `grant_type` as the generated
   `Records.Client_secret_form.Grant_type`, as the secret's form does, where
   it took the word from `session/client-assertion-cases.json`.
@@ -661,10 +661,13 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** only a PersistedEventId is a scope's place: an ephemeral id,
   or one with the persisted prefix that its pattern refuses, leaves the place
   before it.
+- **Breaking:** `Refusals.of_error` is `Refusals.fault_of`, the surface's
+  `refusals.faultOf`, as the other SDKs spell it.
 
 ### Removed
 
-- `Refusals.fault_of`, which nothing called.
+- `Refusals.fault_of` of a schema's descriptor and a source, which nothing
+  called. The name is now what `of_error` was.
 - **Breaking:** `Client.connect`'s `?restore` and `?save`, which saw every
   live query's value as raw JSON. A client keeps only through `?persistence`,
   which holds each kept query's value to the Required table, as the other
