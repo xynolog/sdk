@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import xynolog.TransportTiming
 import xynolog.channels.TRACE_FIELD
-import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.frame
 
@@ -39,7 +38,7 @@ class StreamTest {
                     listOf("it is malformed", "it has no `channel`", "its `channel` is malformed").map {
                         Triple(TransportErrorCode.Error, null, "the stream carried what is not a frame: $it")
                     },
-                    failures.map { Triple((it as TransportError).reason, it.status, it.message) },
+                    failures.map { Triple(it.reason, it.status, it.message) },
                 )
                 assertEquals(1, gateway.subscriptions.size, "the stream goes on")
             }

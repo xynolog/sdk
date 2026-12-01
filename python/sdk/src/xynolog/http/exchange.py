@@ -117,7 +117,7 @@ class Exchange:
         http: httpx.AsyncClient,
         token: Watched[str | None],
         refresher: TokenRefresher | None,
-        failures: KeptForFirstReader[XynologError],
+        failures: KeptForFirstReader[TransportError],
         deadline_ms: int,
         closing: asyncio.Event,
     ) -> None:

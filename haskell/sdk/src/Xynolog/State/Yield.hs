@@ -4,7 +4,7 @@
 module Xynolog.State.Yield (YieldStateUnit, newYieldStateUnit, isGenerating, progress, outcome, failure, jobId, generate, dismissProgress, dispose) where
 
 import Control.Concurrent.STM
-import Control.Exception (Handler (..), SomeException, catches, finally, toException)
+import Control.Exception (Handler (..), catches, finally)
 import Control.Monad (unless, void, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.Scientific (Scientific)
@@ -14,7 +14,6 @@ import Streaming.Prelude qualified as Stream
 import Xynolog.Client qualified as Client
 import Xynolog.Delegation qualified as Delegation
 import Xynolog.ErrorCodes qualified as Code
-import Xynolog.Errors (BusRequestError, TransportError)
 import Xynolog.Internal.StateTasks qualified as Tasks
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Running qualified as Running
@@ -29,7 +28,7 @@ data YieldStateUnit
       (State.StateValue Bool)
       (State.StateValue (Maybe JobProgress))
       (State.StateValue (Maybe YieldJobDone))
-      (State.StateValue (Maybe SomeException))
+      (State.StateValue (Maybe Delegation.DelegationFailure))
       (State.StateValue (Maybe JobId))
 
 newYieldStateUnit :: Client.Client -> Text -> IO YieldStateUnit
@@ -53,7 +52,7 @@ progress (YieldStateUnit _ _ _ _ value _ _ _) = value
 outcome :: YieldStateUnit -> State.StateValue (Maybe YieldJobDone)
 outcome (YieldStateUnit _ _ _ _ _ value _ _) = value
 
-failure :: YieldStateUnit -> State.StateValue (Maybe SomeException)
+failure :: YieldStateUnit -> State.StateValue (Maybe Delegation.DelegationFailure)
 failure (YieldStateUnit _ _ _ _ _ _ value _) = value
 
 jobId :: YieldStateUnit -> State.StateValue (Maybe JobId)
@@ -83,9 +82,9 @@ generate unit@(YieldStateUnit tasks client locale _ _ _ _ _) params deadline = d
           State.update (failure unit) (Just problem)
           unless cancelled (State.update (progress unit) Nothing)
     work
-      `catches` [ Handler (\problem -> failed (toException problem) (Delegation.jobErrorCode problem == Code.JobCancelled)),
-                  Handler (\problem -> failed (toException (problem :: BusRequestError)) False),
-                  Handler (\problem -> failed (toException (problem :: TransportError)) False)
+      `catches` [ Handler (\problem -> failed (Delegation.DelegationFailureJob problem) (Delegation.jobErrorCode problem == Code.JobCancelled)),
+                  Handler (\problem -> failed (Delegation.DelegationFailureBusRequest problem) False),
+                  Handler (\problem -> failed (Delegation.DelegationFailureTransport problem) False)
                 ]
     atomically $ do
       State.update (isGenerating unit) False

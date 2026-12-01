@@ -14,7 +14,7 @@ use std::time::Duration;
 use xynolog::bus::{self, operation};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientOptions, ClientTiming};
-use xynolog::errors::{SessionError, SessionErrorCode, TransportError, XynologError};
+use xynolog::errors::{SessionError, SessionErrorCode, SessionSaid, TransportError, XynologError};
 use xynolog::session::{SessionFactory, SessionFactoryOptions, SessionSignals, store_session};
 use xynolog::state_unit::StateUnit;
 use xynolog::storage::InMemorySessionStorage;
@@ -331,14 +331,14 @@ impl Asked {
 
 /// What a session has said of its own on its errors so far, in order. A
 /// stream that missed any of it fails the test.
-fn said_so_far(errors: &mut Events<XynologError>) -> Vec<SessionError> {
+fn said_so_far(errors: &mut Events<SessionSaid>) -> Vec<SessionError> {
     let mut said = Vec::new();
     while let Poll::Ready(Some(item)) =
         Pin::new(&mut *errors).poll_next(&mut Context::from_waker(Waker::noop()))
     {
         match item {
-            Ok(XynologError::Session(error)) => said.push(error),
-            Ok(_) => {}
+            Ok(SessionSaid::Session(error)) => said.push(error),
+            Ok(SessionSaid::Transport(_)) => {}
             Err(missed) => panic!("the session's errors stream missed some: {missed}"),
         }
     }

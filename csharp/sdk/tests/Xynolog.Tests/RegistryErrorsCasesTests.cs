@@ -65,7 +65,7 @@ public sealed partial class TransportTests
         var (signals, kept) = await built.Task.WaitAsync(deadline.Token);
 
         var said = Enumerable.Range(0, most + 3)
-            .Select<int, XynologError>(at => new SessionError(SessionErrorCode.KeepFailed, $"error {at}")).ToArray();
+            .Select(at => new SessionError(SessionErrorCode.KeepFailed, $"error {at}")).ToArray();
         foreach (var error in said) kept.Say(error);
         // The registry reads the session's errors in the order said: once the refusal said after them reaches the signals,
         // it has said every one.
@@ -73,7 +73,7 @@ public sealed partial class TransportTests
         await foreach (var denied in signals.PermissionDenied.WithCancellation(deadline.Token))
             if (denied is not null) break;
 
-        await using IAsyncEnumerator<XynologError> errors = browser.Errors(deadline.Token).GetAsyncEnumerator();
+        await using IAsyncEnumerator<SessionError> errors = browser.Errors(deadline.Token).GetAsyncEnumerator();
         var told = errors.MoveNextAsync().AsTask();
         await browser.DisposeAsync();
         Assert.Equal(said.TakeLast(most), await SaidUntilEndAsync(errors, told, deadline.Token));
@@ -133,7 +133,7 @@ public sealed partial class TransportTests
         await using var browser = new XynologBrowser(new XynologBrowserConfig(store, factory, clock));
         await browser.SetActiveKbAsync(kb.Id, deadline.Token);
         var active = await built.Task.WaitAsync(deadline.Token);
-        await using IAsyncEnumerator<XynologError> errors = browser.Errors(deadline.Token).GetAsyncEnumerator();
+        await using IAsyncEnumerator<SessionError> errors = browser.Errors(deadline.Token).GetAsyncEnumerator();
         var nextError = errors.MoveNextAsync().AsTask();
         if (!opening) told.SetResult(Tell(active.Signals, active.Kept));
         var (notices, nextNotice) = await told.Task.WaitAsync(deadline.Token);
@@ -148,7 +148,7 @@ public sealed partial class TransportTests
                     Assert.True(await nextError.WaitAsync(deadline.Token),
                         why + ": the registry's errors ended after [" + string.Join(", ", codes) + "], before the session's last was said");
                     var error = errors.Current;
-                    codes.Add(Coded.Of(error));
+                    codes.Add(error.Code);
                     nextError = errors.MoveNextAsync().AsTask();
                     if (ReferenceEquals(error, saying[^1])) break;
                 }
@@ -168,7 +168,7 @@ public sealed partial class TransportTests
         }
 
         await browser.DisposeAsync();
-        codes.AddRange((await SaidUntilEndAsync(errors, nextError, deadline.Token)).Select(Coded.Of));
+        codes.AddRange((await SaidUntilEndAsync(errors, nextError, deadline.Token)).Select(error => error.Code));
         while (await nextNotice.WaitAsync(deadline.Token))
         {
             if (notices.Current is { } notice) refusals.Add(notice.Detail);
@@ -225,16 +225,16 @@ public sealed partial class TransportTests
         if (row.GetProperty("owed").GetBoolean())
             Assert.Equal("fresh", (await session.Client.Browse.Resource(ResourceId.Parse("res-1")).FreshAsync(deadline.Token)).Name);
 
-        await using IAsyncEnumerator<XynologError> errors = browser.Errors(deadline.Token).GetAsyncEnumerator();
+        await using IAsyncEnumerator<SessionError> errors = browser.Errors(deadline.Token).GetAsyncEnumerator();
         var told = errors.MoveNextAsync().AsTask();
         await browser.DisposeAsync();
-        var codes = (await SaidUntilEndAsync(errors, told, deadline.Token)).Select(Coded.Of).ToArray();
+        var codes = (await SaidUntilEndAsync(errors, told, deadline.Token)).Select(error => error.Code).ToArray();
         Assert.True(RegistryErrors(row).SequenceEqual(codes), why + ": the registry said [" + string.Join(", ", codes) + "] as it closed");
     }
 
     /// <summary>What a case's `said` entry is: one of the session's own errors, by its code, or a failure of its transport,
     /// by its code, with its message.</summary>
-    private static XynologError SaidError(JsonElement said)
+    private static ISessionSaid SaidError(JsonElement said)
     {
         if (said.TryGetProperty("own", out _)) return new SessionError(Text(said, "own"), "said as its case says");
         return new TransportError(Text(said, "transport"), Text(said, "message"));

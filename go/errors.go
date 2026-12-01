@@ -50,6 +50,14 @@ type DelegationFailure interface {
 	DelegationFailureCode() api.DelegationFailureCode
 }
 
+// SessionSaid is what a session says on its errors (Session.Errors): one of
+// its own, a *SessionError, or a failure of its transport, a *TransportError.
+// No other type is one.
+type SessionSaid interface {
+	CodedError
+	sessionSaid()
+}
+
 // TransportError is a request the gateway refused, or one it never answered.
 type TransportError struct {
 	Code    api.TransportErrorCode
@@ -67,7 +75,10 @@ type TransportError struct {
 var (
 	_ RequestFailure    = (*TransportError)(nil)
 	_ DelegationFailure = (*TransportError)(nil)
+	_ SessionSaid       = (*TransportError)(nil)
 )
+
+func (*TransportError) sessionSaid() {}
 
 func (e *TransportError) Error() string     { return e.Message }
 func (e *TransportError) ErrorCode() string { return string(e.Code) }
@@ -144,7 +155,9 @@ type SessionError struct {
 	KbID string
 }
 
-var _ CodedError = (*SessionError)(nil)
+var _ SessionSaid = (*SessionError)(nil)
+
+func (*SessionError) sessionSaid() {}
 
 func (e *SessionError) Error() string     { return e.Message }
 func (e *SessionError) ErrorCode() string { return string(e.Code) }

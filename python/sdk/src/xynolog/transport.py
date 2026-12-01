@@ -23,7 +23,7 @@ from typing import Protocol, Self, final
 from pydantic import JsonValue
 
 from xynolog._connection_states import CONNECTION_STATE_MAY_BECOME
-from xynolog.errors import BusRequestError, XynologError
+from xynolog.errors import BusRequestError, TransportError
 from xynolog.events import Broadcast, Events
 from xynolog.identifiers import ResourceId
 from xynolog.types import (
@@ -307,7 +307,7 @@ class Transport(Protocol):
         """The connection's state: what it is, and what it becomes."""
         ...
 
-    def failures(self) -> Events[XynologError]:
+    def failures(self) -> Events[TransportError]:
         """The failures the transport meets.
 
         Everything a server refused, every request never answered, and every

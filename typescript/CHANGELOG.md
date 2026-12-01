@@ -94,6 +94,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the mark and yield state units' `failure$` is
+  `Watched<DelegationFailure | null>`. `DelegationFailure`, now exported, is
+  a `JobFailedError`, `JobCancelledError`, `GenerationStallError`,
+  `BusRequestError` or `TransportError`, each carrying a
+  `DelegationFailureCode`. An error a delegation ends with that is none of
+  them is thrown, not wrapped in an `Error`.
+- **Breaking:** `refuseUnscriptedOperation`, the testing kit's answer to a
+  request nothing was scripted for, throws a `TransportError` with the code
+  `error`, as the Python and Go testing kits refuse one.
 - A test of `@xynolog/core` walks Protocol's conformance corpora
   (`sdk/wire`, `sdk/live` and `worker/cases`) with no gateway, as the
   Haskell, Kotlin, C#, Swift and OCaml tests do: every case is a

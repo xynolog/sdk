@@ -125,7 +125,7 @@ class HttpTransport(Transport, GatewayOperations):
         self._client_id: Final = str(uuid.uuid4())
         self._hub: Final = FrameHub()
         self._router: Final = ReplyRouter()
-        self._failures: Final = KeptForFirstReader[XynologError]()
+        self._failures: Final = KeptForFirstReader[TransportError]()
         # Its own reads no environment variable: no proxy and no certificate file it was not given.
         self._http: Final = httpx.AsyncClient(timeout=None, trust_env=False) if http is None else http
         self._owns_http: Final = http is None
@@ -205,7 +205,7 @@ class HttpTransport(Transport, GatewayOperations):
         return self._content
 
     @override
-    def failures(self) -> Events[XynologError]:
+    def failures(self) -> Events[TransportError]:
         return self._failures.listen()
 
     @override

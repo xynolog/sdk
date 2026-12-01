@@ -264,7 +264,7 @@ public sealed partial class TransportTests
         var opened = await new HttpSessionFactory(new ClientTiming(), new TransportTiming(), gateway.Http, clock)
             .OpenAsync(new SessionFactoryOptions(RegistryKb(CaseKb, "kb-a.test"), storage, signals), deadline.Token);
         var session = opened.Session ?? throw new InvalidOperationException("The registry's session holds no sign-in.");
-        await using IAsyncEnumerator<XynologError> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
+        await using IAsyncEnumerator<ISessionSaid> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         var told = errors.MoveNextAsync().AsTask();
         try
         {
@@ -273,9 +273,9 @@ public sealed partial class TransportTests
             await clock.WaitForAsync(SaveDebounce);
             clock.Advance(SaveDebounce);
             Assert.True(await told.WaitAsync(deadline.Token), "the session's errors ended before it was told");
-            Assert.Equal("session.keep-failed", Coded.Of(errors.Current));
+            Assert.Equal("session.keep-failed", errors.Current.Code);
             Assert.Contains(CaseKb, errors.Current.Message, StringComparison.Ordinal);
-            Assert.IsType<IOException>(errors.Current.InnerException);
+            Assert.IsType<IOException>(Assert.IsType<SessionError>(errors.Current).InnerException);
             told = errors.MoveNextAsync().AsTask();
             Assert.Equal("fresh", (await opened.Client.Browse.Resource(ResourceId.Parse("res-2")).FreshAsync(deadline.Token)).Name);
             await clock.WaitForAsync(SaveDebounce);
@@ -284,7 +284,7 @@ public sealed partial class TransportTests
         }
         finally { await EndAsync(opened, told); }
         var later = await SaidUntilEndAsync(errors, told, deadline.Token);
-        Assert.DoesNotContain(later, error => Coded.Of(error) == "session.keep-failed");
+        Assert.DoesNotContain(later, error => error.Code == "session.keep-failed");
         foreach (var key in PersonKeys(joKeys)) Assert.True(storage.Get(key) is null, key + " holds " + storage.Get(key));
     }
 
@@ -445,9 +445,9 @@ public sealed partial class TransportTests
         await clock.WaitForAsync(SaveDebounce);
         clock.Advance(SaveDebounce);
         Assert.True(await told.WaitAsync(deadline.Token), "the session's errors ended before it was told");
-        Assert.Equal("session.keep-failed", Coded.Of(errors.Current));
+        Assert.Equal("session.keep-failed", errors.Current.Code);
         Assert.Contains(CaseKb, errors.Current.Message, StringComparison.Ordinal);
-        Assert.IsType<IOException>(errors.Current.InnerException);
+        Assert.IsType<IOException>(Assert.IsType<SessionError>(errors.Current).InnerException);
         Assert.Equal("fresh", (await session.Client.Browse.Resource(ResourceId.Parse("res-2")).FreshAsync(deadline.Token)).Name);
         await clock.WaitForAsync(SaveDebounce);
         clock.Advance(SaveDebounce);
@@ -458,7 +458,7 @@ public sealed partial class TransportTests
         await opened.DisposeAsync();
         while (await later.WaitAsync(deadline.Token))
         {
-            Assert.True(Coded.Of(errors.Current) != "session.keep-failed", "the session was told twice that it keeps nothing more");
+            Assert.True(errors.Current.Code != "session.keep-failed", "the session was told twice that it keeps nothing more");
             later = errors.MoveNextAsync().AsTask();
         }
         foreach (var key in PersonKeys(joKeys)) Assert.True(storage.Get(key) is null, key + " holds " + storage.Get(key));
@@ -484,7 +484,7 @@ public sealed partial class TransportTests
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")), signIn, new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
             cancellation: deadline.Token);
         var session = Assert.IsType<XynologSession>(opened.Session);
-        await using IAsyncEnumerator<XynologError> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
+        await using IAsyncEnumerator<ISessionSaid> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         var told = errors.MoveNextAsync().AsTask();
         try
         {
@@ -507,9 +507,9 @@ public sealed partial class TransportTests
             await EndAsync(opened, told);
         }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
-        Assert.True(said.Count(error => Coded.Of(error) == "session.keep-failed") == 1,
-            "the session's errors ended without the closing save's keep-failed said once: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
-        Assert.Same(signIn.Failure, said.Single(error => Coded.Of(error) == "session.keep-failed").InnerException);
+        Assert.True(said.Count(error => error.Code == "session.keep-failed") == 1,
+            "the session's errors ended without the closing save's keep-failed said once: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
+        Assert.Same(signIn.Failure, Assert.IsType<SessionError>(said.Single(error => error.Code == "session.keep-failed")).InnerException);
         foreach (var key in PersonKeys(joKeys)) Assert.True(storage.Get(key) is null, key + " holds " + storage.Get(key));
     }
 
@@ -532,7 +532,7 @@ public sealed partial class TransportTests
         var opened = await XynologSession.FromKeptAsync(Target(RegistryKb(CaseKb, "kb-a.test")), signIn, new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
             cancellation: deadline.Token);
         var session = Assert.IsType<XynologSession>(opened.Session);
-        await using IAsyncEnumerator<XynologError> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
+        await using IAsyncEnumerator<ISessionSaid> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         var told = errors.MoveNextAsync().AsTask();
         try
         {
@@ -545,9 +545,9 @@ public sealed partial class TransportTests
         }
         finally { await EndAsync(opened, told); }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
-        Assert.True(said.Count(error => Coded.Of(error) == "session.keep-failed") == 1,
-            "the sign-in that could not record its person was not said once: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
-        Assert.Same(signIn.Failure, said.Single(error => Coded.Of(error) == "session.keep-failed").InnerException);
+        Assert.True(said.Count(error => error.Code == "session.keep-failed") == 1,
+            "the sign-in that could not record its person was not said once: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
+        Assert.Same(signIn.Failure, Assert.IsType<SessionError>(said.Single(error => error.Code == "session.keep-failed")).InnerException);
     }
 
     // A session's errors are its one stream of what went wrong (surface.json, the session unit's `errors`): its transport's
@@ -566,7 +566,7 @@ public sealed partial class TransportTests
             new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }), new ClientTiming(), new TransportTiming(), httpClient: gateway.Http,
             timeProvider: clock, cancellation: deadline.Token);
         var session = Assert.IsType<XynologSession>(opened.Session);
-        await using IAsyncEnumerator<XynologError> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
+        await using IAsyncEnumerator<ISessionSaid> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         var told = errors.MoveNextAsync().AsTask();
         await using var failures = session.Client.Transport.Errors(deadline.Token).GetAsyncEnumerator();
         var failed = failures.MoveNextAsync().AsTask();
@@ -590,7 +590,7 @@ public sealed partial class TransportTests
         }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
         Assert.True(said.Count(error => ReferenceEquals(error, met)) == 1,
-            "the transport's failure was not said once on the session's errors: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
+            "the transport's failure was not said once on the session's errors: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
     }
 
     // At the start, a sign-in that cannot be read reaches whoever makes the session, as its failure, whether or not the
@@ -638,7 +638,7 @@ public sealed partial class TransportTests
             new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }), new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
             cancellation: deadline.Token);
         var session = Assert.IsType<XynologSession>(opened.Session);
-        await using IAsyncEnumerator<XynologError> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
+        await using IAsyncEnumerator<ISessionSaid> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         var told = errors.MoveNextAsync().AsTask();
         try
         {
@@ -651,8 +651,8 @@ public sealed partial class TransportTests
         }
         finally { await EndAsync(opened, told); }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
-        var refused = said.Where(error => Coded.Of(error) == "session.save-refused").ToArray();
-        Assert.True(refused.Length == 1, "the refused write was not said once: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
+        var refused = said.Where(error => error.Code == "session.save-refused").Select(error => Assert.IsType<SessionError>(error)).ToArray();
+        Assert.True(refused.Length == 1, "the refused write was not said once: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
         Assert.Same(storage.Refusal, refused[0].InnerException);
         Assert.Contains(storage.Refusal.Message, refused[0].Message, StringComparison.Ordinal);
         Assert.True(HoldsFresh(storage.Get(joResource), "res-1"), "the closing did not write the save the storage refused: " + storage.Get(joResource));
@@ -676,7 +676,7 @@ public sealed partial class TransportTests
             new MemorySignIn(RegistryTokens() with { Access = new AccessToken(TokenTests.Jwt(new { exp = now + 3600 })) }), new ClientTiming(), new TransportTiming(), storage, gateway.Http, clock,
             cancellation: deadline.Token);
         var session = Assert.IsType<XynologSession>(opened.Session);
-        await using IAsyncEnumerator<XynologError> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
+        await using IAsyncEnumerator<ISessionSaid> errors = session.Errors(deadline.Token).GetAsyncEnumerator();
         var told = errors.MoveNextAsync().AsTask();
         try
         {
@@ -686,8 +686,8 @@ public sealed partial class TransportTests
         }
         finally { await EndAsync(opened, told); }
         var said = await SaidUntilEndAsync(errors, told, deadline.Token);
-        var refused = said.Where(error => Coded.Of(error) == "session.save-refused").ToArray();
-        Assert.True(refused.Length == 1, "the closing's refused write was not said once: [" + string.Join(", ", said.Select(Coded.Of)) + "]");
+        var refused = said.Where(error => error.Code == "session.save-refused").Select(error => Assert.IsType<SessionError>(error)).ToArray();
+        Assert.True(refused.Length == 1, "the closing's refused write was not said once: [" + string.Join(", ", said.Select(error => error.Code)) + "]");
         Assert.Same(storage.Refusal, refused[0].InnerException);
         Assert.Equal(1, storage.Refused);
         Assert.True(storage.Get(joResource) is null, "the storage kept the write it refused: " + storage.Get(joResource));
@@ -764,10 +764,10 @@ public sealed partial class TransportTests
     }
 
     /// <summary>What <paramref name="errors"/> says from <paramref name="next"/>, its read under way, until it ends.</summary>
-    private static async Task<List<XynologError>> SaidUntilEndAsync(IAsyncEnumerator<XynologError> errors, Task<bool> next,
+    private static async Task<List<T>> SaidUntilEndAsync<T>(IAsyncEnumerator<T> errors, Task<bool> next,
         CancellationToken cancellation)
     {
-        var said = new List<XynologError>();
+        var said = new List<T>();
         while (await next.WaitAsync(cancellation))
         {
             said.Add(errors.Current);

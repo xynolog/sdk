@@ -112,6 +112,7 @@ export {
   JobCancelledError,
   JobFailedError,
 } from './namespaces/job-status-poll';
+export type { DelegationFailure } from './namespaces/delegation';
 export { AuthNamespace } from './namespaces/auth';
 export { SystemNamespace } from './namespaces/system';
 export type * from './namespaces/types';

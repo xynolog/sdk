@@ -12,6 +12,10 @@ import xynolog.Timings
 import xynolog.XynologClient
 import xynolog.bus.heard
 import xynolog.channels.Channels
+import xynolog.errors.BusRequestError
+import xynolog.errors.DelegationFailure
+import xynolog.errors.JobError
+import xynolog.errors.TransportError
 import xynolog.errors.XynologError
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
@@ -52,7 +56,7 @@ private fun motivationOf(params: MarkJobParams): Motivation = when (params) {
 private sealed interface Followed {
     class Event(val event: JobEvent<MarkJobCompleteCommand>) : Followed
 
-    class Ended(val failure: XynologError?) : Followed
+    class Ended(val failure: DelegationFailure?) : Followed
 }
 
 /**
@@ -87,7 +91,7 @@ public class MarkStateUnit @JvmExposeBoxed constructor(private val client: Xynol
     private val delegating = Variable<Motivation?>(null)
     private val progressing = Variable<JobProgress?>(null)
     private val progressingFor = Variable<Motivation?>(null)
-    private val failing = Variable<XynologError?>(null)
+    private val failing = Variable<DelegationFailure?>(null)
     private val job = Variable<JobId?>(null)
     private val tasks = Tasks(client.links.scope.coroutineContext)
 
@@ -107,7 +111,7 @@ public class MarkStateUnit @JvmExposeBoxed constructor(private val client: Xynol
     public val progressMotivation: Watched<Motivation?> = progressingFor.reading()
 
     /** Why the last delegated job ended without completing, until it is dismissed or the next job begins. */
-    public val failure: Watched<XynologError?> = failing.reading()
+    public val failure: Watched<DelegationFailure?> = failing.reading()
 
     /** The delegated job's id, from the queue's answer to its creation to its end: what `client.job.cancel` names. */
     public val jobId: Watched<JobId?> = job.reading()
@@ -181,10 +185,14 @@ public class MarkStateUnit @JvmExposeBoxed constructor(private val client: Xynol
         // since a delegation whose reader is cancelled is abandoned, and a quiet job is still followed.
         val heard = Channel<Followed>(Channel.UNLIMITED)
         launch {
-            val ended = try {
+            val ended: DelegationFailure? = try {
                 run.collect { heard.send(Followed.Event(it)) }
                 null
-            } catch (failure: XynologError) {
+            } catch (failure: JobError) {
+                failure
+            } catch (failure: BusRequestError) {
+                failure
+            } catch (failure: TransportError) {
                 failure
             }
             heard.send(Followed.Ended(ended))

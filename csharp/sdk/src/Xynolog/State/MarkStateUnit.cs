@@ -27,7 +27,7 @@ public sealed class MarkStateUnit : IStateUnit
     /// <summary>The motivation of the job whose progress is shown.</summary>
     public StateValue<Motivation?> ProgressMotivation { get; } = new(null);
     /// <summary>Why the annotating job failed, or null when it did not.</summary>
-    public StateValue<XynologError?> Failure { get; } = new(null);
+    public StateValue<IDelegationFailure?> Failure { get; } = new(null);
     /// <summary>The id of the annotating job being followed, once the queue has named it.</summary>
     public StateValue<JobId?> JobId { get; } = new(null);
 
@@ -178,7 +178,7 @@ public sealed class MarkStateUnit : IStateUnit
                 said = false;
             }
         }
-        catch (XynologError failure)
+        catch (XynologError thrown) when (thrown is IDelegationFailure failure)
         {
             lock (work.Gate)
             {

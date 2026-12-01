@@ -20,9 +20,9 @@ import xynolog.TransportTiming
 import xynolog.codeOf
 import xynolog.errors.SessionError
 import xynolog.errors.SessionErrorCode
+import xynolog.errors.SessionSaid
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
-import xynolog.errors.XynologError
 import xynolog.http.tokenFor
 import xynolog.session.OpenedSession
 import xynolog.session.SessionSignals
@@ -42,7 +42,7 @@ private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive
 private fun JsonObject.texts(name: String): List<String> = getValue(name).jsonArray.map { it.jsonPrimitive.content }
 
 /** One thing a case's session says: one of its own errors, by its code, or a failure of its transport, by its code, with its message. */
-private fun saidAs(said: JsonObject): XynologError = when {
+private fun saidAs(said: JsonObject): SessionSaid = when {
     "own" in said -> SessionError(SessionErrorCode.entries.single { it.code == said.text("own") }, "said by the case", KB_A)
     "transport" in said -> TransportError(TransportErrorCode.entries.single { it.code == said.text("transport") }, said.text("message"))
     else -> throw AssertionError("$said is neither the session's own error nor its transport's failure")
@@ -53,12 +53,15 @@ private class Saying(case: JsonObject) {
     private val said = case.getValue("said").jsonArray.map { saidAs(it.jsonObject) }
 
     /** The last of what is said: what the registry does with it is what a runner waits for. */
-    val last: XynologError = said.last()
+    val last: SessionSaid = said.last()
 
     /** Have `session` say each, in order: its own errors on its own, its transport's failures through `transport`, each with its exact code and message. */
     fun by(session: XynologSession, transport: FaultyTransport) {
         for (error in said) {
-            if (error is SessionError) session.say(error) else transport.fail(error)
+            when (error) {
+                is SessionError -> session.say(error)
+                is TransportError -> transport.fail(error)
+            }
         }
     }
 }
@@ -110,16 +113,16 @@ private class Recording(private val saying: Saying, private val opening: Boolean
  * lack of permission is said through the session's signals. Returns what was
  * said on the registry's errors up to then.
  */
-private suspend fun waitedFor(last: XynologError, heard: List<SessionError>, signals: SessionSignals): List<SessionError> = when {
-    last is SessionError -> {
+private suspend fun waitedFor(last: SessionSaid, heard: List<SessionError>, signals: SessionSignals): List<SessionError> = when (last) {
+    is SessionError -> {
         eventually("the last of what the session said is said on the registry's errors") { heard.any { it === last } }
         heard.toList().let { said -> said.take(said.indexOfFirst { it === last } + 1) }
     }
-    last is TransportError && last.reason == TransportErrorCode.Forbidden -> {
+    is TransportError -> {
+        if (last.reason != TransportErrorCode.Forbidden) throw AssertionError("a case's last said is ${last.code}, whose effect no case says")
         eventually("a refusal for lack of permission is said through the signals") { signals.permissionDenied.value != null }
         heard.toList()
     }
-    else -> throw AssertionError("a case's last said is ${codeOf(last)}, whose effect no case says")
 }
 
 /**

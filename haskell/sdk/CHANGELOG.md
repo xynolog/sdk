@@ -72,6 +72,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** the mark and yield state units' `failure` is
+  `StateValue (Maybe DelegationFailure)`, where it was
+  `Maybe SomeException`. `Xynolog.Delegation.DelegationFailure` is a job's
+  `JobError`, a `BusRequestError` or a `TransportError`.
 - **Breaking:** The types Protocol states in `client/types` are written by
   the one models writer, as every other SDK's, and `Xynolog.Types` exports
   each:

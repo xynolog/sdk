@@ -67,6 +67,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a session's `Errors()` is `iter.Seq[SessionSaid]`, a new
+  sealed interface that only `*SessionError` and `*TransportError`
+  implement, where it was `iter.Seq[Error]`.
 - A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
   `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
   OCaml tests do: every payload a frame states is read as every typed read of
