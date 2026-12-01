@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Channels.persistedEventPayloads`: each event of the record, by
+  its type, and the component schema of the payload it carries, generated
+  from the bus registry, as the other SDKs offer a recorded event's payload
+  by its channel.
 - `Xynolog.Registry` exports `personKey`, the key of the person a did names,
   that a person's kept caches are held under: what a client built by hand
   keeps them for, as every other SDK exports it. The live conformance driver

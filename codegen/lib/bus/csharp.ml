@@ -122,6 +122,29 @@ let readings (reg : R.t) =
                    reg.channels));
        })
 
+(* Each event of the record, by its type, and the component schema of the
+   payload it carries. *)
+let persisted_payloads (reg : R.t) =
+  let text = C.T "string" in
+  property ~modifiers:[ Public; Static ]
+    (C.Generic
+       ("global::System.Collections.Generic.IReadOnlyDictionary", [ text; text ]))
+    "PersistedEventPayloads"
+    (C.New
+       {
+         type_ =
+           Some
+             (C.Generic
+                ("global::System.Collections.Generic.Dictionary", [ text; text ]));
+         args = Some [ Arg (Name "global::System.StringComparer.Ordinal") ];
+         init =
+           Some
+             (Keyed
+                (List.map
+                   (fun (event, payload) -> (C.Str event, C.Str payload))
+                   (Registry.persisted_payloads reg)));
+       })
+
 let channels (reg : R.t) =
   List.map
     (fun (c : R.channels_item) ->
@@ -278,6 +301,7 @@ let file (bus : Registry.t) =
                           | Stored_event { channel; _ } -> Some channel
                           | _ -> None)
                         bus.registry.channels)
+                :: persisted_payloads bus.registry
                 :: channels bus.registry);
               static_class "BusOperations" (operations bus);
             ];

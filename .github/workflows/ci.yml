@@ -644,6 +644,25 @@ jobs:
         working-directory: rust
         run: cargo deny --locked check bans sources
 
+  # Every shell script parses under macOS's /bin/bash, which is bash 3.2: a
+  # Mac runs the Makefile's scripts with it, and it misreads quoting that the
+  # Linux runners' bash reads.
+  shells:
+    name: Every shell script parses under macOS's bash 3.2
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Parse every tracked shell script with /bin/bash
+        run: |
+          version="$(/bin/bash -c 'echo "${BASH_VERSINFO[0]}"')"
+          if [ "$version" != 3 ]; then
+            echo "/bin/bash is bash $version, not macOS's bash 3.2: this job no longer checks what it says" >&2
+            exit 1
+          fi
+          git ls-files -z '*.sh' | xargs -0 -n1 /bin/bash -n
+
   # What the ruleset requires. It waits for every other job but codecov's,
   # whose service is no part of what CI holds a change to; a census holds that
   # list to the workflow's jobs, and it fails when any of them failed or was
@@ -651,7 +670,7 @@ jobs:
   gate:
     name: CI Gate
     if: always()
-    needs: [dco, labels, checks, bundles, artifacts, tests, generated, codegen, tooling, advisories, crates]
+    needs: [dco, labels, checks, bundles, artifacts, tests, generated, codegen, tooling, advisories, crates, shells]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1

@@ -176,6 +176,21 @@ let channels_file ~component ~types (bus : Registry.t) =
         "RESOURCE_SCOPED_CHANNELS" reg.audience.scoped;
       names ~visibility:K.Internal
         ~about:"The type of every event of the record." "PERSISTED" persisted;
+      K.property
+        ~about:
+          (K.Doc
+             "Each event of the record, by its type, and the component schema \
+              of the payload it carries.")
+        ~annotations:[ generated ] ~visibility:K.Public
+        ~type_:(K.Generic ("Map", [ K.Type "String"; K.Type "String" ]))
+        ~value:
+          (K.Same_line
+             (K.call ~layout:K.Lines (K.Name "mapOf")
+                (List.map
+                   (fun (event, payload) ->
+                     K.Binary (K.Str event, K.To, K.Str payload))
+                   (Registry.persisted_payloads reg))))
+        "PERSISTED_EVENT_PAYLOADS";
     ]
 
 let operations_file ~types (bus : Registry.t) =

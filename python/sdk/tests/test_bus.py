@@ -8,11 +8,21 @@ from operator import methodcaller
 import pytest
 from aio import run, soon, turns
 from kb import recorded, refusing, silent
-from pydantic import JsonValue, ValidationError
+from pydantic import JsonValue
+from spec import CONFORMANCE, objects, read
 
 from xynolog import telemetry
-from xynolog.bus import Bus, decoded, reply_channels_for
-from xynolog.channels import BECKON_FOCUS, BECKON_HOVER, JOB_CREATE, JOB_QUEUED, MARK_ARCHIVED, MARK_DELETE, PANEL_CLOSE
+from xynolog.bus import Bus, decoded, heard, reply_channels_for
+from xynolog.channels import (
+    BECKON_FOCUS,
+    BECKON_HOVER,
+    BROWSE_RESOURCE_FAILED,
+    JOB_CREATE,
+    JOB_QUEUED,
+    MARK_ARCHIVED,
+    MARK_DELETE,
+    PANEL_CLOSE,
+)
 from xynolog.errors import BusRequestError, TransportError
 from xynolog.identifiers import AnnotationId, JobId, ResourceId
 from xynolog.model import Empty, stated, written
@@ -24,6 +34,7 @@ from xynolog.operations import (
     MATCH_SEARCH_REQUESTED,
     OPERATIONS,
 )
+from xynolog.required import UNDECODED
 from xynolog.testing import FaultyTransport
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
@@ -34,6 +45,7 @@ from xynolog.types import (
     CommandError,
     CreateAnnotationRequest,
     Delivered,
+    Fault,
     FrameAddEntityTypeCommand,
     FrameRefusal,
     GatheredContext,
@@ -120,14 +132,31 @@ def test_a_payload_is_read_without_the_stamps_its_channel_does_not_declare() -> 
         "_trace": {"traceparent": "00-…"},
     }
     command = decoded(MARK_DELETE, stamped)
+    assert isinstance(command, MarkDeleteCommand)
     assert (command.annotation_id, command.user_id) == ("ann-1", "did:web:example.org:users:alice")
     assert decoded(BECKON_FOCUS, stamped) == BeckonFocusEvent(resource_id=RESOURCE, annotation_id=ANNOTATION)
     # A payload that admits nothing it does not declare is still read, once the bus's stamps are off it.
     assert decoded(PANEL_CLOSE, {"_userId": "did:web:example.org:users:alice"}) == Empty()
-    with pytest.raises(ValidationError):
-        decoded(PANEL_CLOSE, {"more": 1})
-    with pytest.raises(ValidationError):
-        decoded(BECKON_HOVER, {"annotationId": 7})
+    assert decoded(PANEL_CLOSE, {"more": 1}) == UNDECODED
+    assert decoded(BECKON_HOVER, {"annotationId": 7}) == Fault(member="annotationId", reason="malformed")
+
+
+def test_a_payload_is_decoded_as_a_typed_read_of_its_channel_reads_it() -> None:
+    # failure-codes.json's `asked6` is answered with a failure under a code no client knows yet.
+    steps = objects(read(CONFORMANCE / "sdk/wire/failure-codes.json")["steps"], "failure-codes.json's steps")
+    asked = next(i for i, step in enumerate(steps) if step.get("as") == "asked6")
+    answer = next(step["with"] for step in steps[asked:] if step.get("backend") == "emit")
+    assert isinstance(answer, dict)
+    assert answer["channel"] == BROWSE_RESOURCE_FAILED.name
+    payload = answer["payload"]
+    assert isinstance(payload, dict)
+    message = payload["message"]
+    assert isinstance(message, str)
+    by_name = decoded(BROWSE_RESOURCE_FAILED, payload)
+    by_type = heard(BROWSE_RESOURCE_FAILED, Frame(channel=BROWSE_RESOURCE_FAILED.name, payload=payload))
+    assert isinstance(by_type, Delivered)
+    # The code is read as absent both ways, and the failure is read in its own words.
+    assert by_name == by_type.payload == CommandError(message=message)
 
 
 def test_a_payload_that_is_one_of_several_shapes_is_read_without_the_stamps_none_of_them_declares() -> None:

@@ -86,6 +86,7 @@ function handle(event: PersistedEvent) {
 ```
 
 `PERSISTED_EVENT_TYPES` is the runtime list of every persisted event type, generated with the catalog from the bus registry's `storedEvent` channels.
+`PERSISTED_EVENT_PAYLOADS` names, for each of them, the component schema of the payload it carries (`PERSISTED_EVENT_PAYLOADS['mark:added']` is `'AnnotationAddedPayload'`).
 
 ## EventBus
 

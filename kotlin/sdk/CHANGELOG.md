@@ -8,6 +8,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.channels.PERSISTED_EVENT_PAYLOADS`: each event of the record, by
+  its type, and the component schema of the payload it carries, generated
+  from the bus registry, as the other SDKs offer a recorded event's payload
+  by its channel.
 - `xynolog.types.ByteStream`, Protocol's bytes read once as they arrive:
   `Events<ByteArray>`.
 - `xynolog.types.JobEventKind`, Protocol's kinds of a delegation's event.
