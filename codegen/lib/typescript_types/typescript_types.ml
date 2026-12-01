@@ -250,19 +250,23 @@ and object_of ~names (members : Typing.member list) (rest : Typing.rest) :
   | [], [ signature ] -> signature
   | members, beside -> intersection (T_object (Rows, members) :: beside)
 
-(* A kind of id: text, and a type of its own. *)
-let branded name =
+(* A type of its own: [held], branded [name]. *)
+let branded name held =
   T.T_intersection
     [
-      T_name "string";
+      operand held;
       T_object
         (Inline, [ T.member ~readonly:true (Ident "__brand") (T_str name) ]);
     ]
 
-(* A declaration's type: a kind of id branded, any other as its form. *)
-let declared ~names (d : Typing.declaration) =
+(* A declaration's type: a kind of id branded text, one that holds a value
+   of another type ([Typing.holds_another]) that value branded, any other
+   as its form. *)
+let declared ~typing ~names (d : Typing.declaration) =
   match d.form with
-  | Identifier _ -> branded d.name
+  | Identifier _ -> branded d.name (T_name "string")
+  | form when Typing.holds_another typing d.name ->
+      branded d.name (form_of ~names form d.composition)
   | form -> form_of ~names form d.composition
 
 (* [records[name]]: the type of a record Protocol states in a table, or of a
@@ -316,12 +320,12 @@ let text (spec : Spec.t) =
     let d = typing.find name in
     T.type_alias name ~about:(about d.description)
       ~params:(type_params ~names d.parameters)
-      (declared ~names d)
+      (declared ~typing ~names d)
   in
   let declarations = List.map declare (generics @ unwritten) in
   let schema name =
     let d = typing.find name in
-    T.member (key name) (declared ~names d) ~about:(about d.description)
+    T.member (key name) (declared ~typing ~names d) ~about:(about d.description)
   in
   (* A generic record is held as a value of any type where its parameters
      stand, each at its bound where it has one, so its name is among the

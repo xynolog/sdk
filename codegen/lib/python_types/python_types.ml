@@ -412,6 +412,17 @@ and declaration st name ~parameters (form : T.form)
     match form with T.Union _ -> true | form -> is_class form
   in
   match (form, composition) with
+  | form, None when T.holds_another st.typing name ->
+      (* A type of its own, as the value it holds. *)
+      let held =
+        match form with
+        | T.Alias (T.List items) -> sub "list" [ item st ~what:name items ]
+        | T.Map { key; value } -> map_of st ~what:name key value
+        | form -> spelled st ~what:name ~owner:name form
+      in
+      P.assign name
+        ~value:(P.call "NewType" [ P.item (Str name); P.item held ])
+        ?doc:(docstring description)
   | _, _ when parameters <> [] && not (generic_form && composition = None) ->
       refuse "%s: a generic schema other than a class of members or a union"
         name
@@ -665,7 +676,7 @@ let module_ (typing : T.t) =
           @ [
               P.From
                 ( "typing",
-                  [ "Annotated"; "Literal" ]
+                  [ "Annotated"; "Literal"; "NewType" ]
                   @ if dataclasses then [ "final" ] else [] );
               P.From ("pydantic", [ "JsonValue"; "Field" ]);
               P.From ("xynolog.model", [ "WireModel" ]);

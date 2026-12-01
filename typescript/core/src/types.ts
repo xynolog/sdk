@@ -642,7 +642,7 @@ export interface components {
       annotationId: components['schemas']['AnnotationId'];
     };
     /** Bytes held whole: all of them at once, read as often as wanted. */
-    Binary: Blob;
+    Binary: Blob & { readonly __brand: 'Binary' };
     /**
      * One edit to a linking annotation's body list: add or remove a body item,
      * or replace an existing one.
@@ -1448,7 +1448,7 @@ export interface components {
      * text/plain, text/plain; charset=iso-8859-1, text/markdown;
      * charset=windows-1252, image/png, application/pdf
      */
-    ContentFormat: string;
+    ContentFormat: string & { readonly __brand: 'ContentFormat' };
     ContextualSummaryResponse: {
       summary: string;
       /**
@@ -1512,7 +1512,7 @@ export interface components {
      * finds none starts each log as it starts one with no cursor, so losing it
      * costs time and never correctness.
      */
-    CursorsPath: string;
+    CursorsPath: string & { readonly __brand: 'CursorsPath' };
     DirEntry: {
       type: 'dir';
       /** Entry name (basename) */
@@ -1781,7 +1781,7 @@ export interface components {
      * replica, so a copy arriving on two connections (a reconnect overlap)
      * dedups. Never a resumption watermark.
      */
-    EphemeralEventId: string;
+    EphemeralEventId: string & { readonly __brand: 'EphemeralEventId' };
     /**
      * The data of a control error: the launcher's code for the failure, one of
      * specs/src/errors/codes.json's control group, and what a client can act
@@ -2505,7 +2505,7 @@ export interface components {
      * An HTTP response's status code, as the tables state one. No API states
      * it, so it is no component.
      */
-    HttpStatus: number;
+    HttpStatus: number & { readonly __brand: 'HttpStatus' };
     /**
      * identifiers/kinds.json: the kinds of id the protocol names, the
      * properties that carry each, and the properties named like an id that
@@ -2588,7 +2588,7 @@ export interface components {
      * The container image a service runs, as a registry names it:
      * `ghcr.io/xynolog/xynolog-gateway:latest`.
      */
-    Image: string;
+    Image: string & { readonly __brand: 'Image' };
     /**
      * The engines a machine uses for a knowledge base: the providers it
      * reaches, and the provider and model each job and each Librarian actor is
@@ -3506,7 +3506,7 @@ export interface components {
      * A knowledge base's DID: `did:web:` and its domain. No API states one as
      * such, so it is no component.
      */
-    KbDid: string;
+    KbDid: string & { readonly __brand: 'KbDid' };
     /**
      * How a knowledge base is reached: a gateway over HTTP, or a knowledge base
      * the host process has loaded. Told apart by `kind`. Only what builds a
@@ -4506,7 +4506,7 @@ export interface components {
      * scoped subscription. Resumable: send it back as that scope's
      * `lastEventId`. Stable across connections, so a client dedups by it.
      */
-    PersistedEventId: string;
+    PersistedEventId: string & { readonly __brand: 'PersistedEventId' };
     /**
      * Bus command saying what a principal is called. The gateway emits it when
      * a principal ACTS, carrying the display name it just verified on its
@@ -4686,7 +4686,7 @@ export interface components {
      * connection, so a copy arriving on two connections (a reconnect overlap,
      * or a replay of a retained reply) dedups. Never a resumption watermark.
      */
-    ReplyEventId: string;
+    ReplyEventId: string & { readonly __brand: 'ReplyEventId' };
     /**
      * A specific, byte-addressable rendition of a resource
      * (file/asset/variant).
@@ -5232,7 +5232,7 @@ export interface components {
      * the first is another instance. The launcher names the instance's
      * container from the target's key and this name.
      */
-    RunInstance: string;
+    RunInstance: string & { readonly __brand: 'RunInstance' };
     /**
      * One of a knowledge base's own services, which service.run runs: the seven
      * Xynolog services, as service-telemetry/telemetry.json names them. The
@@ -7116,7 +7116,7 @@ export interface records {
    * transport sends as a Bearer token. Opaque to a client, which reads nothing
    * in it but its expiry.
    */
-  AccessToken: string;
+  AccessToken: string & { readonly __brand: 'AccessToken' };
   /**
    * How a quoted selection was found in a text. Which word a span is found by
    * is reconcile's rule (specs/src/annotations/reconcile-cases.json).
@@ -7520,7 +7520,9 @@ export interface records {
    * The knowledge base's engines, in the order `browse:engines-result` names
    * them, each with the limits reported for it.
    */
-  EnginesWithLimits: records['EngineWithLimits'][];
+  EnginesWithLimits: records['EngineWithLimits'][] & {
+    readonly __brand: 'EnginesWithLimits';
+  };
   /**
    * What a frame carries beside its channel and its payload, as an emitter
    * gives it: BusFrame's correlation id, and the scope it is published on, each
@@ -7782,7 +7784,7 @@ export interface records {
   LastEventIds: Record<
     components['schemas']['ResourceId'],
     components['schemas']['PersistedEventId']
-  >;
+  > & { readonly __brand: 'LastEventIds' };
   /**
    * Which looser search found a quoted selection, stated of a span whose
    * `anchorMethod` is `fuzzy-match` and only then. Which search finds it is
