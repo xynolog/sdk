@@ -16,11 +16,12 @@ const RID = makeResourceId('res-1');
 function mockClient(resource$?: BehaviorSubject<unknown>): XynologClient {
   const subject =
     resource$ ?? new BehaviorSubject<unknown>({ '@id': 'res-1', name: 'Test' });
-  const invalidate = vi.fn();
   return {
     browse: {
-      resource: () => asStates(subject.asObservable()),
-      invalidateResourceDetail: invalidate,
+      resource: () =>
+        Object.assign(asStates(subject.asObservable()), {
+          invalidate: vi.fn(),
+        }),
     },
   } as unknown as XynologClient;
 }
@@ -39,9 +40,8 @@ function failingClient() {
       resource: () => {
         const s = new Subject<unknown>();
         attempts.push(s);
-        return s.asObservable();
+        return Object.assign(s.asObservable(), { invalidate });
       },
-      invalidateResourceDetail: invalidate,
     },
   } as unknown as XynologClient;
   return {
@@ -88,11 +88,18 @@ describe('createResourceLoaderStateUnit', () => {
     stateUnit.dispose();
   });
 
-  it('invalidate calls browse.invalidateResourceDetail', () => {
-    const client = mockClient();
+  it("invalidate invalidates the resource's live query", () => {
+    const invalidate = vi.fn();
+    const subject = new BehaviorSubject<unknown>({ '@id': 'res-1' });
+    const client = {
+      browse: {
+        resource: () =>
+          Object.assign(asStates(subject.asObservable()), { invalidate }),
+      },
+    } as unknown as XynologClient;
     const stateUnit = createResourceLoaderStateUnit(sessionOf(client), RID);
     stateUnit.invalidate();
-    expect(client.browse.invalidateResourceDetail).toHaveBeenCalledWith(RID);
+    expect(invalidate).toHaveBeenCalledTimes(1);
     stateUnit.dispose();
   });
 });
@@ -139,7 +146,7 @@ describe('createResourceLoaderStateUnit — terminal failure (B15)', () => {
     expect(await firstValueFrom(stateUnit.error$)).not.toBeNull();
 
     stateUnit.invalidate();
-    expect(h.invalidate).toHaveBeenCalledWith(RID);
+    expect(h.invalidate).toHaveBeenCalledTimes(1);
     // B15: a fresh observe() clears the marker and restarts the chain, so the
     // unit must be listening to a NEW attempt, not the errored one.
     expect(h.attemptCount()).toBeGreaterThan(1);

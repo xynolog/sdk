@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 use std::time::Duration;
 use xynolog::bus::{self, Operation, operation};
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::errors::{TransportErrorCode, XynologError};
+use xynolog::errors::{RequestFailure, TransportErrorCode};
 use xynolog::testing::{FaultAction, FaultyTransport};
 use xynolog::transport::{Frame, STREAM_BACKLOG, Transport};
 use xynolog::types::BusFrame;
@@ -29,12 +29,8 @@ fn faulty(schedule: Vec<FaultAction>) -> FaultyTransport {
     FaultyTransport::new(BRIDGED_CHANNELS, schedule)
 }
 
-fn code(outcome: Result<Option<Value>, XynologError>) -> &'static str {
-    outcome
-        .expect_err("the request fails")
-        .request_failure_code()
-        .expect("a failed request has a code")
-        .as_str()
+fn code(outcome: Result<Option<Value>, RequestFailure>) -> &'static str {
+    outcome.expect_err("the request fails").code().as_str()
 }
 
 #[tokio::test(start_paused = true)]
@@ -122,11 +118,8 @@ async fn a_failure_reply_fails_under_the_code_its_own_code_becomes() {
             stream_id: None,
         });
         let error = asked.await.expect("the request ran").expect_err("it fails");
-        assert_eq!(
-            error.request_failure_code().map(|code| code.as_str()),
-            Some(expected)
-        );
-        let XynologError::Bus(error) = error else {
+        assert_eq!(error.code().as_str(), expected);
+        let RequestFailure::Bus(error) = error else {
             panic!("a failure reply is the request's own failure");
         };
         assert_eq!(error.message, "refused");
@@ -170,7 +163,7 @@ async fn a_failure_reply_that_is_not_its_channels_is_refused_naming_its_fault() 
             stream_id: None,
         });
         let error = asked.await.expect("the request ran").expect_err("it fails");
-        let XynologError::Transport(refusal) = error else {
+        let RequestFailure::Transport(refusal) = error else {
             panic!("a failure that is not its channel's is refused, not read: {error:?}");
         };
         assert_eq!(refusal.code, TransportErrorCode::Error);
@@ -191,7 +184,7 @@ async fn a_refused_emit_fails_the_request_as_the_transport_failed_it() {
     let error = bus::request(&transport, read(), asking("r1"), WITHIN)
         .await
         .expect_err("the emit is refused");
-    assert!(matches!(error, XynologError::Transport(_)), "{error:?}");
+    assert!(matches!(error, RequestFailure::Transport(_)), "{error:?}");
     assert!(transport.pending_replies().is_empty());
 }
 

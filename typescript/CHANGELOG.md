@@ -8,6 +8,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- A live query's `invalidate()`: its key is out of date, and the cache asks
+  the service again at once, keeping what it holds visible until the answer
+  comes (`client.browse.annotations(id).invalidate()`).
+- `@xynolog/react-ui/test-utils`' `createTestXynologWrapper` takes the
+  content transport its client reads through (`TestStack`), as
+  `createTestSession` does.
 - `base64url` and `sha256` in `@xynolog/core`: unpadded base64url (RFC 4648
   section 5) and SHA-256 (FIPS 180-4). `@xynolog/sdk`'s session layer makes
   a person's key and a sign-in's PKCE values with them, where it kept a
@@ -94,6 +100,25 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `XynologClient`'s namespaces are typed by the interfaces
+  generated from Protocol's client surface (`client/surface.json`):
+  `FrameNamespace`, `BrowseNamespace`, `MarkNamespace`, `BindNamespace`,
+  `GatherNamespace`, `MatchNamespace`, `YieldNamespace`, `BeckonNamespace`,
+  `JobNamespace`, `AuthNamespace` and `SystemNamespace`, each a member per
+  method the surface states, taking its parameters and giving what its shape
+  gives. The classes behind them are no longer exported. A test that built
+  one takes a client's (`new XynologClient(transport, content, undefined,
+  { timing }).browse`), and one that spied on a prototype
+  (`BindNamespace.prototype.body`) spies on a client's own
+  (`vi.spyOn(client.bind, 'body')`), as `@xynolog/sdk/testing` now says. What
+  the surface states no method for is not on the client's namespaces:
+  `browse`'s `attachPersistence`, `persistenceSettled`, `fetchesSettled`,
+  `dispose`, `removeAnnotationDetail`, `updateAnnotationInPlace` and its
+  `invalidate*` methods, `gather`'s `invalidateReferencedBy` and `dispose`,
+  and `match`'s `invalidateResources` and `dispose`. A live query's
+  `invalidate()` invalidates its key.
+- `bind.body` takes the `BindBodyOperation`s its channel carries, which a
+  `BodyOperation` is one of.
 - `XynologBrowser.completeSignIn` reports an empty name believed as `''`,
   as the other SDKs do: `expected.name` is the label of the entry signed in to
   again, or the `expectedName` given, though it is empty, where an empty one
@@ -495,6 +520,11 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Removed
 
+- **Breaking:** the namespaces' last aliases, for the generated types they
+  named: `GatherAnnotationComplete`, `ReferencedByEntry`
+  (`GetReferencedByResponseReferencedByItem`), `AnnotationHistoryResponse`
+  (`GetAnnotationHistoryResponse`) and `User` (`UserResponse`), each
+  `components['schemas'][…]` of `@xynolog/core`.
 - **Breaking:** `ClientSecretForm` from `gateway-http`: it restated the
   generated `components['schemas']['ClientSecretForm']`, which a service
   account's form is now held to.

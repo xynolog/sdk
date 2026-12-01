@@ -24,7 +24,7 @@ import {
 } from '@xynolog/core';
 import type { ITransport, IContentTransport } from '@xynolog/core';
 import { resourceContextFor } from '../../__tests__/fixtures/gathered-context';
-import { YieldNamespace } from '../yield';
+import { Yield } from '../yield';
 import { createYieldStateUnit } from '../../state/flows/yield-state-unit';
 import type { XynologClient } from '../../client';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
@@ -115,7 +115,7 @@ function harness() {
       response: { cancelled: true },
     }),
   });
-  const y = new YieldNamespace(
+  const y = new Yield(
     new Bus(transport, DEFAULT_CLIENT_TIMING),
     bus,
     makeMockContent(),
@@ -208,7 +208,7 @@ describe('generation stall guard', () => {
     const bus = new EventBus();
     // The knowledge base never answers the job's creation.
     const { transport, emitSpy } = createMockTransport({});
-    const y = new YieldNamespace(
+    const y = new Yield(
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       bus,
       makeMockContent(),
@@ -238,7 +238,7 @@ describe('generation stall guard', () => {
         response: { ...J1_STORED, status: 'cancelled' },
       }),
     });
-    const y = new YieldNamespace(
+    const y = new Yield(
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       bus,
       makeMockContent(),

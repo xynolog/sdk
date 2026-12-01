@@ -198,7 +198,7 @@ describe('the discriminated emission: pending | ready | failed', () => {
     expect(states[states.length - 1]).toBe('ready');
 
     const before = states.length;
-    client.browse.invalidateEntityTypes();
+    client.browse.entityTypes().invalidate();
     await flush();
 
     // Whatever re-emissions the refetch produced, none were 'pending'.

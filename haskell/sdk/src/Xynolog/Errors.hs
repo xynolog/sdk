@@ -1,4 +1,4 @@
-module Xynolog.Errors (BusRequestError (..), TransportError (..), SessionError (..), SignInError (..), UnknownKbError (..), requestFailureOf) where
+module Xynolog.Errors (BusRequestError (..), TransportError (..), RequestFailure (..), SessionError (..), SignInError (..), UnknownKbError (..), requestFailureOf) where
 
 import Control.Exception (Exception, SomeException, fromException)
 import Data.Aeson (Object)
@@ -28,6 +28,13 @@ data TransportError = TransportError
   deriving (Eq, Show)
 
 instance Exception TransportError
+
+-- | Why a request failed: the bus request's failure, or its transport's. Each
+-- carries its code as a 'RequestFailureCode'.
+data RequestFailure
+  = RequestFailureBusRequest BusRequestError
+  | RequestFailureTransport TransportError
+  deriving (Eq, Show)
 
 -- | Session diagnostics contain no credential or raw issuer response.
 data SessionError = SessionError

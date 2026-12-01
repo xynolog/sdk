@@ -11,7 +11,7 @@ use tokio::task::JoinHandle;
 use tokio::time::Instant;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
-use xynolog::errors::{BusRequestErrorCode, XynologError};
+use xynolog::errors::{BusRequestErrorCode, DelegationFailure};
 use xynolog::namespaces::{Delegation, stall_deadline};
 use xynolog::testing::as_id;
 use xynolog::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
@@ -53,7 +53,7 @@ async fn settle() {
 /// Everything a follower gives, on a task of its own.
 fn collected<C: Send + 'static>(
     mut running: Delegation<C>,
-) -> JoinHandle<Vec<Result<JobEvent<C>, XynologError>>> {
+) -> JoinHandle<Vec<Result<JobEvent<C>, DelegationFailure>>> {
     tokio::spawn(async move {
         let mut seen = Vec::new();
         while let Some(item) = running.next().await {
@@ -118,7 +118,7 @@ fn asked(transport: &FaultyTransport, channel: &str) -> usize {
         .count()
 }
 
-fn kinds<C>(seen: &[Result<JobEvent<C>, XynologError>]) -> Vec<String> {
+fn kinds<C>(seen: &[Result<JobEvent<C>, DelegationFailure>]) -> Vec<String> {
     seen.iter()
         .map(|item| match item {
             Ok(JobEvent::Created { data: created }) => format!("created {}", created.job_id),
@@ -135,13 +135,7 @@ fn kinds<C>(seen: &[Result<JobEvent<C>, XynologError>]) -> Vec<String> {
                     },
             }) => format!("refused {channel} {member} {}", reason.as_str()),
             Ok(JobEvent::Complete { .. }) => "complete".to_owned(),
-            Err(error) => format!(
-                "error {}",
-                error
-                    .delegation_failure_code()
-                    .expect("a follower ends with a code")
-                    .as_str()
-            ),
+            Err(failure) => format!("error {}", failure.code().as_str()),
         })
         .collect()
 }
@@ -247,7 +241,7 @@ async fn a_completion_frame_of_another_verb_ends_the_follower_and_not_as_a_faile
             kinds(&seen),
             ["created job-1", "progress 25", "error error"]
         );
-        let Some(Err(XynologError::Transport(error))) = seen.last() else {
+        let Some(Err(DelegationFailure::Transport(error))) = seen.last() else {
             panic!(
                 "a transport error was expected, not {:?}",
                 seen.last().map(|item| item.is_ok())
@@ -319,7 +313,7 @@ async fn a_completion_learned_from_the_status_is_read_as_the_verbs_or_ends_the_f
     ] {
         let seen = learned(answer).await;
         assert_eq!(kinds(&seen), ["created job-1", "error error"], "{why}");
-        let Some(Err(XynologError::Transport(error))) = seen.last() else {
+        let Some(Err(DelegationFailure::Transport(error))) = seen.last() else {
             panic!("{why}: a transport error was expected");
         };
         assert_eq!(
@@ -654,10 +648,8 @@ async fn an_ask_that_fails_with_any_other_code_ends_the_follower_with_it_and_not
         .as_ref()
         .expect_err("the follower ends with a failure");
     assert_eq!(
-        failure.delegation_failure_code(),
-        Some(DelegationFailureCode::BusRequest(
-            BusRequestErrorCode::Rejected
-        ))
+        failure.code(),
+        DelegationFailureCode::BusRequest(BusRequestErrorCode::Rejected)
     );
     assert_eq!(asked(&transport, "job:status-requested"), 1);
     settle().await;
@@ -689,7 +681,7 @@ async fn a_status_of_failed_ends_the_follower_as_a_failed_job() {
 
     assert_eq!(kinds(&seen), ["created job-1", "error job.failed"]);
     match &seen[1] {
-        Err(XynologError::Job(failure)) => {
+        Err(DelegationFailure::Job(failure)) => {
             assert_eq!(failure.message, "the worker gave up");
             assert_eq!(failure.job_id.as_deref(), Some("job-1"));
         }
@@ -813,7 +805,9 @@ async fn a_generation_that_says_nothing_is_cancelled_and_given_up_on() {
         "five seconds after the last frame, not {took:?}"
     );
     match &seen[2] {
-        Err(XynologError::Job(stalled)) => assert_eq!(stalled.job_id.as_deref(), Some("job-1")),
+        Err(DelegationFailure::Job(stalled)) => {
+            assert_eq!(stalled.job_id.as_deref(), Some("job-1"))
+        }
         other => panic!("a stalled job was expected, not {other:?}"),
     }
 
@@ -859,7 +853,7 @@ async fn a_status_of_cancelled_ends_the_follower_as_a_cancelled_job() {
 
     assert_eq!(kinds(&seen), ["created job-1", "error job.cancelled"]);
     match &seen[1] {
-        Err(XynologError::Job(cancelled)) => {
+        Err(DelegationFailure::Job(cancelled)) => {
             assert_eq!(cancelled.message, "The job was cancelled");
             assert_eq!(cancelled.job_id.as_deref(), Some("job-1"));
         }

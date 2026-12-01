@@ -30,6 +30,7 @@ from typing import Final, Self, final, override
 
 from xynolog.bus import Bus
 from xynolog.event_bus import EventBus
+from xynolog.namespaces import _surface
 from xynolog.namespaces.auth import AuthNamespace
 from xynolog.namespaces.beckon import BeckonNamespace
 from xynolog.namespaces.bind import BindNamespace
@@ -113,27 +114,27 @@ class XynologClient[T: Transport]:
         self._unwritten: Callable[[], bool] | None = None
         """Whether a write of what the client keeps, which the storage refused, is still owed: given by `attach_persistence`."""
 
-        self.frame: Final = FrameNamespace(self._links)
+        self.frame: Final[_surface.FrameNamespace] = FrameNamespace(self._links)
         """The vocabulary: what kinds of things exist."""
-        self.browse: Final = BrowseNamespace(self._links, content, self._live)
+        self.browse: Final[_surface.BrowseNamespace] = BrowseNamespace(self._links, content, self._live)
         """Reads, and this viewer's own signals."""
-        self.mark: Final = MarkNamespace(self._links)
+        self.mark: Final[_surface.MarkNamespace] = MarkNamespace(self._links)
         """Annotations, a resource's own metadata, and the annotating of a resource delegated as a job."""
-        self.bind: Final = BindNamespace(self._links)
+        self.bind: Final[_surface.BindNamespace] = BindNamespace(self._links)
         """Linking a reference to what it refers to."""
-        self.gather: Final = GatherNamespace(self._links, self._live)
+        self.gather: Final[_surface.GatherNamespace] = GatherNamespace(self._links, self._live)
         """Assembling the context a model is given, and what refers to a resource."""
-        self.match: Final = MatchNamespace(self._links, self._live)
+        self.match: Final[_surface.MatchNamespace] = MatchNamespace(self._links, self._live)
         """Searching: for what a reference could refer to, and for resources by text."""
-        self.yield_: Final = YieldNamespace(self._links, content)
+        self.yield_: Final[_surface.YieldNamespace] = YieldNamespace(self._links, content)
         """Creating resources."""
-        self.beckon: Final = BeckonNamespace(self._links)
+        self.beckon: Final[_surface.BeckonNamespace] = BeckonNamespace(self._links)
         """Attention: driving the other participants' viewers."""
-        self.job: Final = JobNamespace(self._links)
+        self.job: Final[_surface.JobNamespace] = JobNamespace(self._links)
         """Jobs: their lifecycle, their status and their cancellation."""
-        self.auth: Final = AuthNamespace(gateway)
+        self.auth: Final[_surface.AuthNamespace] = AuthNamespace(gateway)
         """The gateway's view of who is signed in."""
-        self.system: Final = SystemNamespace(gateway)
+        self.system: Final[_surface.SystemNamespace] = SystemNamespace(gateway)
         """What the knowledge base says about itself."""
 
     async def __aenter__(self) -> Self:

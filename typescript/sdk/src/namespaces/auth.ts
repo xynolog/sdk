@@ -5,15 +5,15 @@
 
 import type { ResourceId, components } from '@xynolog/core';
 import type { IGatewayOperations } from '@xynolog/core';
-import type { AuthNamespace as IAuthNamespace, User } from './types';
+import type { AuthNamespace } from './surface';
 
 type ProtectedResourceMetadata =
   components['schemas']['ProtectedResourceMetadata'];
 
-export class AuthNamespace implements IAuthNamespace {
+export class Auth implements AuthNamespace {
   constructor(private readonly gateway: IGatewayOperations) {}
 
-  async me(): Promise<User> {
+  async me(): Promise<components['schemas']['UserResponse']> {
     return this.gateway.getCurrentUser();
   }
 

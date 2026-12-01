@@ -10,7 +10,8 @@ package xynolog
 // until the job says something or its status is an end. An ask that fails is
 // asked again at the next poll when its code is one RetryRuleFollow names;
 // any other failure ends the follower with that failure, a DelegationFailure,
-// and the job is not cancelled.
+// and the job is not cancelled. A follower whose context is done is
+// abandoned: it ends with neither a completion nor a failure.
 //
 // The follower listens before it creates the job: a frame of the job can be
 // read from the stream beside the reply that names it. Frames that arrive
@@ -39,10 +40,10 @@ package xynolog
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"iter"
 	"reflect"
+	"sync/atomic"
 	"time"
 
 	"github.com/xynolog/sdk/go/api"
@@ -65,30 +66,74 @@ import (
 // a request of its follower that failed. Nothing is sent until it is first
 // waited for or ranged over; its caller abandons it by cancelling the context
 // it gave Wait or Events, or by stopping the loop: the job goes on, and is
-// followed no more.
+// followed no more. A follower the client's closing ends, while its caller
+// still waits, fails as closed.
 type Delegation[C api.JobCompleteCommandMember] struct {
-	following *Running[api.JobEvent[C]]
+	links *links
+	// follow follows the job: it reports each event before its end through
+	// report, from the goroutine that runs it, and ends with the job's
+	// completion or the failure in its place; abandoned, with neither, once
+	// ctx is done.
+	follow func(ctx context.Context, report func(api.JobEvent[C])) (completion C, failure DelegationFailure, abandoned bool)
+	taken  atomic.Bool
 }
 
-// Wait follows the job and gives its completion.
+// Wait follows the job and gives its completion, or its DelegationFailure;
+// ctx's error when ctx is done first.
 func (d *Delegation[C]) Wait(ctx context.Context) (C, error) {
 	var none C
-	last, err := d.following.Wait(ctx)
-	if err != nil {
-		return none, err
+	if !d.taken.CompareAndSwap(false, true) {
+		return none, errTakenTwice
 	}
-	completed, ok := last.(api.JobEventComplete[C])
-	if !ok {
-		return none, fmt.Errorf("a delegated job ended on a %T, not on its completion", last)
+	inner, stop := d.links.within(ctx)
+	defer stop()
+	completion, failure, abandoned := d.follow(inner, func(api.JobEvent[C]) {})
+	switch {
+	case abandoned:
+		if closed := d.links.closedBefore(ctx); closed != nil {
+			return none, closed
+		}
+		return none, ctx.Err()
+	case failure != nil:
+		return none, failure
 	}
-	return completed.Data, nil
+	return completion, nil
 }
 
-// Events follows the job as it is ranged over, until ctx is done: every
-// event, the completion the last, or the failure where the completion would
-// have been.
-func (d *Delegation[C]) Events(ctx context.Context) iter.Seq2[api.JobEvent[C], error] {
-	return d.following.Events(ctx)
+// Events follows the job as it is ranged over: every event, the completion
+// the last, or the job's DelegationFailure where the completion would have
+// been. It ends with neither when ctx is done first. Ranging over a
+// delegation already waited for or ranged over panics.
+func (d *Delegation[C]) Events(ctx context.Context) iter.Seq2[api.JobEvent[C], DelegationFailure] {
+	return func(yield func(api.JobEvent[C], DelegationFailure) bool) {
+		if !d.taken.CompareAndSwap(false, true) {
+			panic(errTakenTwice)
+		}
+		inner, stop := d.links.within(ctx)
+		defer stop()
+		reading := true
+		completion, failure, abandoned := d.follow(inner, func(event api.JobEvent[C]) {
+			if reading {
+				reading = yield(event, nil)
+				if !reading {
+					stop()
+				}
+			}
+		})
+		if !reading {
+			return
+		}
+		switch {
+		case abandoned:
+			if closed := d.links.closedBefore(ctx); closed != nil {
+				yield(nil, closed)
+			}
+		case failure != nil:
+			yield(nil, failure)
+		default:
+			yield(api.JobEventComplete[C]{Data: completion}, nil)
+		}
+	}
 }
 
 // follow creates a job and follows it to the completion its verb's jobs give,
@@ -97,9 +142,9 @@ func (d *Delegation[C]) Events(ctx context.Context) iter.Seq2[api.JobEvent[C], e
 // may say nothing before its follower gives up on it; nil when it never
 // does.
 func follow[C api.JobCompleteCommandMember](l *links, create api.JobCreateCommand, delegated api.JobType, resourceID api.ResourceId, stall *time.Duration) *Delegation[C] {
-	return &Delegation[C]{following: &Running[api.JobEvent[C]]{links: l, work: func(ctx context.Context, report func(api.JobEvent[C])) (api.JobEvent[C], error) {
+	return &Delegation[C]{links: l, follow: func(ctx context.Context, report func(api.JobEvent[C])) (C, DelegationFailure, bool) {
 		return followed[C](ctx, l, create, delegated, resourceID, stall, report)
-	}}}
+	}}
 }
 
 // lifecycle is what a job says of itself, by channel.
@@ -183,9 +228,9 @@ func isVerbsResult(verb api.JobType, result []byte) bool {
 // learned is the completion a complete status stands for, read as the
 // delegated verb's, C. A status states its job's type and a result of any
 // verb's, and does not state the resource the job is about.
-func learned[C any](delegated api.JobType, status api.JobStatusResponse, resourceID api.ResourceId) (C, error) {
+func learned[C any](delegated api.JobType, status api.JobStatusResponse, resourceID api.ResourceId) (C, *TransportError) {
 	var completion C
-	unread := func(why string) (C, error) {
+	unread := func(why string) (C, *TransportError) {
 		return completion, transportErrorWithoutResponse(fmt.Sprintf("The status of job %s is not a completed %s job's: %s", status.JobId, delegated, why), api.TransportErrorCodeError)
 	}
 	if status.Type != delegated {
@@ -216,13 +261,24 @@ func learned[C any](delegated api.JobType, status api.JobStatusResponse, resourc
 	return completion, nil
 }
 
+// requestFailed is how a request of the follower that failed with err ends
+// it: with its failure, which is a request's (result); abandoned, with none,
+// when ctx is done.
+func requestFailed(ctx context.Context, err error) (failure RequestFailure, abandoned bool) {
+	if ctx.Err() != nil {
+		return nil, true
+	}
+	return err.(RequestFailure), false
+}
+
 // outcome is what a request the follower made in the background came to.
 type outcome[R any] struct {
 	value R
 	err   error
 }
 
-func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, create api.JobCreateCommand, delegated api.JobType, resourceID api.ResourceId, stall *time.Duration, report func(api.JobEvent[C])) (api.JobEvent[C], error) {
+func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, create api.JobCreateCommand, delegated api.JobType, resourceID api.ResourceId, stall *time.Duration, report func(api.JobEvent[C])) (C, DelegationFailure, bool) {
+	var none C
 	silence, poll := l.timing.JobSilence, l.timing.JobStatusPoll
 	// One reader of the three channels, so the job's frames are heard in the order they were published.
 	frames, leave := l.own.listenAmong(lifecycle...)
@@ -259,7 +315,7 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 					_, _ = Request(ctx, l.wire, bus.JobCancelRequested, api.JobCancelRequest{JobId: stalled})
 				})
 			}
-			return nil, &JobError{Code: api.JobErrorCodeStalled, Message: fmt.Sprintf("The job stalled: nothing was heard of it within %dms", stall.Milliseconds()), JobID: jobID}
+			return none, &JobError{Code: api.JobErrorCodeStalled, Message: fmt.Sprintf("The job stalled: nothing was heard of it within %dms", stall.Milliseconds()), JobID: jobID}, false
 		}
 		var due time.Time
 		for _, at := range []time.Time{askAt, stallAt} {
@@ -276,10 +332,11 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 		var said []heard
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
+			return none, nil, true
 		case created := <-creating:
 			if created.err != nil {
-				return nil, created.err
+				failure, abandoned := requestFailed(ctx, created.err)
+				return none, failure, abandoned
 			}
 			creating = nil
 			jobID = created.value.Response.JobId
@@ -299,7 +356,7 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 				}
 			}
 			if closed && len(items) == 0 {
-				return nil, &BusRequestError{Code: api.BusRequestErrorCodeClosed, Message: "The client closed while it was following a job"}
+				return none, &BusRequestError{Code: api.BusRequestErrorCodeClosed, Message: "The client closed while it was following a job"}, false
 			}
 			if closed {
 				// What came before the close is handled; the next turn ends the follower.
@@ -308,34 +365,34 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 		case status := <-asking:
 			asking = nil
 			if status.err != nil {
-				var failed RequestFailure
-				if !errors.As(status.err, &failed) {
-					return nil, status.err
+				failed, abandoned := requestFailed(ctx, status.err)
+				if abandoned {
+					return none, nil, true
 				}
 				code := failed.RequestFailureCode()
 				if !RetryRuleFollow.Retryable(RetryFacts{Code: &code}) {
 					// Asking again cannot mend it: the follower ends with its code, and the job goes on.
-					return nil, status.err
+					return none, failed, false
 				}
 				// One that may pass is asked again at the next poll.
 				break
 			}
 			switch answer := status.value.Response; answer.Status {
 			case api.JobStatusResponseStatusComplete:
-				completion, err := learned[C](delegated, answer, resourceID)
-				if err != nil {
-					return nil, err
+				completion, unread := learned[C](delegated, answer, resourceID)
+				if unread != nil {
+					return none, unread, false
 				}
-				return api.JobEventComplete[C]{Data: completion}, nil
+				return completion, nil, false
 			case api.JobStatusResponseStatusFailed:
 				message := "Job failed"
 				if answer.Error != nil && *answer.Error != "" {
 					message = *answer.Error
 				}
-				return nil, &JobError{Code: api.JobErrorCodeFailed, Message: message, JobID: answer.JobId, FailureClass: answer.FailureClass}
+				return none, &JobError{Code: api.JobErrorCodeFailed, Message: message, JobID: answer.JobId, FailureClass: answer.FailureClass}, false
 			case api.JobStatusResponseStatusCancelled:
 				// Nothing announces a cancellation: this is where its follower learns of one.
-				return nil, &JobError{Code: api.JobErrorCodeCancelled, Message: "The job was cancelled", JobID: answer.JobId}
+				return none, &JobError{Code: api.JobErrorCodeCancelled, Message: "The job was cancelled", JobID: answer.JobId}, false
 			}
 		case <-wake:
 		}
@@ -372,7 +429,7 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 			case bus.JobFail.Channel():
 				// Absent reads as final: a follower that ends early is seen, one that never ends is not.
 				if one.fail.WillRetry == nil || !*one.fail.WillRetry {
-					return nil, &JobError{Code: api.JobErrorCodeFailed, Message: one.fail.Error, JobID: one.fail.JobId, FailureClass: one.fail.FailureClass}
+					return none, &JobError{Code: api.JobErrorCodeFailed, Message: one.fail.Error, JobID: one.fail.JobId, FailureClass: one.fail.FailureClass}, false
 				}
 				// The queue re-queues the job and another attempt continues
 				// it. The dead attempt's status is not asked for: the next
@@ -387,22 +444,23 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 			default:
 				// The third thing a job says: that it completed, read as the delegated verb's completion.
 				if one.jobType != delegated {
-					return nil, transportErrorWithoutResponse(fmt.Sprintf("The job:complete of job %s is a %s job's, and the job delegated is a %s job", one.jobID, one.jobType, delegated), api.TransportErrorCodeError)
+					return none, transportErrorWithoutResponse(fmt.Sprintf("The job:complete of job %s is a %s job's, and the job delegated is a %s job", one.jobID, one.jobType, delegated), api.TransportErrorCodeError), false
 				}
 				var completion C
 				if err := json.Unmarshal(one.complete, &completion); err != nil {
-					return nil, transportErrorWithoutResponse(fmt.Sprintf("The job:complete of job %s is not a completed %s job's: %v", one.jobID, delegated, err), api.TransportErrorCodeError)
+					return none, transportErrorWithoutResponse(fmt.Sprintf("The job:complete of job %s is not a completed %s job's: %v", one.jobID, delegated, err), api.TransportErrorCodeError), false
 				}
-				return api.JobEventComplete[C]{Data: completion}, nil
+				return completion, nil, false
 			}
 		}
 	}
 }
 
 // refused is a delegation whose job could not be written: consumed, it fails
-// with err, and nothing is sent.
-func refused[C api.JobCompleteCommandMember](l *links, err error) *Delegation[C] {
-	return &Delegation[C]{following: &Running[api.JobEvent[C]]{links: l, work: func(context.Context, func(api.JobEvent[C])) (api.JobEvent[C], error) {
-		return nil, err
-	}}}
+// with failure, and nothing is sent.
+func refused[C api.JobCompleteCommandMember](l *links, failure *TransportError) *Delegation[C] {
+	return &Delegation[C]{links: l, follow: func(context.Context, func(api.JobEvent[C])) (C, DelegationFailure, bool) {
+		var none C
+		return none, failure, false
+	}}
 }

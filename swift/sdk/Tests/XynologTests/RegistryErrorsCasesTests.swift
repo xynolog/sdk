@@ -58,13 +58,6 @@ private enum Said: Sendable {
   }
 }
 
-/// What the registry said, by its code: one of a session's own errors by its code, and anything
-/// else as it describes itself, which no case's `registryErrors` holds.
-private func registryCode(_ error: any Error) -> String {
-  guard let own = error as? SessionError else { return String(describing: error) }
-  return own.code
-}
-
 /// A registry's sessions, each over a scripted transport that answers a read of the knowledge base
 /// as its entry and refuses all else, and over the sign-in the registry keeps for it. Each says
 /// `opening` as it is built, before it is handed back; each renewal records the token it is
@@ -115,7 +108,7 @@ private final class SayingSessions: SessionFactory {
 /// `signals`, for a refusal for lack of permission. Gives the codes the registry said on `errors`
 /// up to then.
 private func saidUntilTheLastIsRead(
-  _ said: [Said], errors: Events<any Error>, signals: SessionSignals
+  _ said: [Said], errors: Events<SessionError>, signals: SessionSignals
 ) async throws -> [String] {
   guard let last = said.last else { throw SpecFailure.shape("the session says nothing") }
   switch last {
@@ -124,8 +117,8 @@ private func saidUntilTheLastIsRead(
     var codes: [String] = []
     var heard = 0
     for try await error in errors {
-      codes.append(registryCode(error))
-      if (error as? SessionError)?.reason == code { heard += 1 }
+      codes.append(error.code)
+      if error.reason == code { heard += 1 }
       if heard == count { return codes }
     }
     throw SpecFailure.shape("the registry's errors ended before \(code.rawValue) was said")
@@ -139,7 +132,7 @@ private func saidUntilTheLastIsRead(
   // What the registry said before then is what it has given `errors`: ended, they give it all.
   errors.dispose()
   var codes: [String] = []
-  for try await error in errors { codes.append(registryCode(error)) }
+  for try await error in errors { codes.append(error.code) }
   return codes
 }
 
@@ -212,7 +205,7 @@ private func saidUntilTheLastIsRead(
     let registryErrors = try required(row, "registryErrors").array.map { try $0.text }
     // What its close raises is no case's to say.
     try await closeARegistry(owingASave: owed) { _, said in
-      #expect(said.map(registryCode) == registryErrors, "\(why): \(said)")
+      #expect(said.map(\.code) == registryErrors, "\(why): \(said)")
     }
   }
 }
@@ -297,4 +290,198 @@ private func sayThroughTheRegistry(
     }
     #expect(heard == [])
   }
+}
+
+// ── A storage the registry cannot read or write ─────────────────────────
+
+/// What a storage that refuses a key says.
+private struct RefusedKey: Error, CustomStringConvertible {
+  let key: String
+  var description: String { "the storage refuses \(key)" }
+}
+
+/// A storage in this process that refuses each read, or each write, of the keys it is made to;
+/// what another context writes in `held` its listeners hear all the same. Each key it refuses it
+/// says on `refusals`.
+private final class RefusingKeys: SessionStorage {
+  let held = MemorySessionStorage()
+  let refusals: AsyncStream<String>
+  private let refusal: AsyncStream<String>.Continuation
+  private let unread = Mutex<Set<String>>([])
+  private let unwritten = Mutex<Set<String>>([])
+
+  init() { (refusals, refusal) = AsyncStream.makeStream() }
+
+  func refuseReading(_ key: String) { unread.withLock { _ = $0.insert(key) } }
+  func refuseWriting(_ key: String) { unwritten.withLock { _ = $0.insert(key) } }
+
+  func get(_ key: String) throws -> String? {
+    try refuse(key, in: unread)
+    return held.get(key)
+  }
+  func set(_ key: String, _ value: String) throws {
+    try refuse(key, in: unwritten)
+    held.set(key, value)
+  }
+  func delete(_ key: String) throws {
+    try refuse(key, in: unwritten)
+    held.delete(key)
+  }
+  func update(_ key: String, _ change: @Sendable (String?) throws -> String?) throws {
+    try refuse(key, in: unwritten)
+    try held.update(key, change)
+  }
+  func subscribe(_ key: String) -> AsyncStream<String?>? { held.subscribe(key) }
+
+  private func refuse(_ key: String, in refused: borrowing Mutex<Set<String>>) throws {
+    guard refused.withLock({ $0.contains(key) }) else { return }
+    refusal.yield(key)
+    throw RefusedKey(key: key)
+  }
+}
+
+/// A registry over `storage` whose sessions are a script's, which say nothing of their own.
+private func registry(over storage: RefusingKeys) async throws -> XynologBrowser {
+  let hour = Date().timeIntervalSince1970 + 3600
+  let held = try jwt(.object(["exp": .number(hour), "name": .string("held")]))
+  return try await newXynologBrowser(
+    XynologBrowserConfig(
+      storage: storage, sessionFactory: SayingSessions(opening: [], renewal: held)))
+}
+
+/// Signs `browser` in to a knowledge base, which it activates, and waits until the registry has
+/// read it: what a session's arrival reads and writes is done. Gives its id.
+private func signedInAndRead(_ browser: XynologBrowser) async throws -> String {
+  let hour = Date().timeIntervalSince1970 + 3600
+  let held = try jwt(.object(["exp": .number(hour), "name": .string("held")]))
+  let kbId = try await browser.signedIn(
+    SignedIn(
+      endpoint: .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)),
+      description: KbDescription(name: "KB", domain: "example.org"),
+      session: StoredSession(
+        access: AccessToken(held), refresh: "refresh", clientId: "browser",
+        tokenEndpoint: "issuer"))
+  ).kb.id
+  try await withinTestDeadline {
+    for await bases in browser.knowledgeBases where bases.first?.lastRead != nil { return }
+    throw SpecFailure.shape("the knowledge base was never read")
+  }
+  return kbId
+}
+
+/// A storage a registry, closed since, signed in to one knowledge base, whose id it gives.
+private func signedInOnce() async throws -> (RefusingKeys, String) {
+  let storage = RefusingKeys()
+  let before = try await registry(over: storage)
+  let kbId = try await signedInAndRead(before)
+  try await before.close()
+  return (storage, kbId)
+}
+
+/// The first thing `errors` says.
+private func firstSaid(_ errors: Events<SessionError>) async throws -> SessionError {
+  try await withinTestDeadline {
+    for try await error in errors { return error }
+    throw SpecFailure.shape("the registry's errors ended with nothing said")
+  }
+}
+
+// A change of the active knowledge base's sign-in that the registry cannot read is said as
+// C#'s registry says it: the sign-in could not be read, for that knowledge base.
+@Test func aSignInChangeTheRegistryCannotReadIsSaidAsAuthFailed() async throws {
+  let storage = RefusingKeys()
+  let browser = try await registry(over: storage)
+  let errors = browser.errors()
+  do {
+    let kbId = try await signedInAndRead(browser)
+    let key = sessionKey(kbId)
+    let signIn = try #require(storage.held.get(key))
+    storage.refuseReading(key)
+    storage.held.set(key, signIn)
+    let said = try await firstSaid(errors)
+    #expect(said.reason == .sessionAuthFailed)
+    #expect(said.kbId == kbId)
+    #expect(said.description.contains(RefusedKey(key: key).description), "\(said)")
+  } catch {
+    try? await browser.close()
+    throw error
+  }
+  // What its close raises is the error it said, which this test has read.
+  try? await browser.close()
+}
+
+// A change of a key the registry keeps for every knowledge base that it cannot read is said as
+// C#'s registry says it, for no knowledge base.
+@Test func aRegistryKeyChangeTheRegistryCannotReadIsSaidAsAuthFailedForNoKnowledgeBase()
+  async throws
+{
+  let storage = RefusingKeys()
+  let browser = try await registry(over: storage)
+  let errors = browser.errors()
+  do {
+    _ = try await signedInAndRead(browser)
+    storage.refuseReading(lastViewedResourceByKbKey)
+    storage.held.set(lastViewedResourceByKbKey, "{}")
+    let said = try await firstSaid(errors)
+    #expect(said.reason == .sessionAuthFailed)
+    #expect(said.kbId == nil)
+    #expect(
+      said.description.contains(RefusedKey(key: lastViewedResourceByKbKey).description),
+      "\(said)")
+  } catch {
+    try? await browser.close()
+    throw error
+  }
+  // What its close raises is the error it said, which this test has read.
+  try? await browser.close()
+}
+
+// A sign-in the registry cannot read as it activates its knowledge base is a session it could not
+// build, as a factory's refusal is.
+@Test func aSignInTheRegistryCannotReadAsItActivatesIsSaidAsConstructFailed() async throws {
+  let (storage, kbId) = try await signedInOnce()
+  storage.refuseReading(sessionKey(kbId))
+  let browser = try await registry(over: storage)
+  let errors = browser.errors()
+  do {
+    let said = try await firstSaid(errors)
+    #expect(said.reason == .sessionConstructFailed)
+    #expect(said.kbId == kbId)
+    #expect(
+      said.description.contains(RefusedKey(key: sessionKey(kbId)).description), "\(said)")
+  } catch {
+    try? await browser.close()
+    throw error
+  }
+  // What its close raises is the error it said, which this test has read.
+  try? await browser.close()
+}
+
+// What a session's arrival cannot write is the registry's own work failing, as in every other
+// SDK: it is said on no errors, and its close raises it.
+@Test func aSessionsArrivalTheRegistryCannotWriteIsSaidNowhereAndItsCloseRaisesIt() async throws {
+  let (storage, _) = try await signedInOnce()
+  storage.refuseWriting(knowledgeBasesKey)
+  let browser = try await registry(over: storage)
+  let errors = browser.errors()
+  let said = Task { () async throws -> [String] in
+    var said: [String] = []
+    for try await error in errors { said.append("\(error)") }
+    return said
+  }
+  let refused = try await withinTestDeadline { () async throws -> String in
+    for await key in storage.refusals { return key }
+    throw SpecFailure.shape("the storage refused nothing")
+  }
+  #expect(refused == knowledgeBasesKey)
+  let raised: (any Error)?
+  do {
+    try await browser.close()
+    raised = nil
+  } catch {
+    raised = error
+  }
+  #expect((raised as? RefusedKey)?.key == knowledgeBasesKey, "\(String(describing: raised))")
+  let heard = try await withinTestDeadline { try await said.value }
+  #expect(heard == [])
 }

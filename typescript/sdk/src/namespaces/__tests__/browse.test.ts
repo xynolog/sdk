@@ -8,7 +8,7 @@ import {
   DEFAULT_CLIENT_TIMING,
   Bus,
 } from '@xynolog/core';
-import { BrowseNamespace } from '../browse';
+import { Browse } from '../browse';
 import { isReady } from '../../cache';
 import type {
   AnchoredTextAnswer,
@@ -194,10 +194,10 @@ function firstDefined<T>(
   );
 }
 
-describe('BrowseNamespace', () => {
+describe('Browse', () => {
   let eventBus: EventBus;
   let content: IContentTransport;
-  let browse: BrowseNamespace;
+  let browse: Browse;
   let emitSpy: ReturnType<typeof vi.fn>;
   let state$: BehaviorSubject<ConnectionState>;
   const RID = resourceId('res-1');
@@ -209,7 +209,7 @@ describe('BrowseNamespace', () => {
     const mock = createMockTransport(defaultResponses());
     emitSpy = mock.emitSpy;
     state$ = mock.state$;
-    browse = new BrowseNamespace(
+    browse = new Browse(
       mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
@@ -319,7 +319,7 @@ describe('BrowseNamespace', () => {
     const getAnchoredText = vi
       .fn<IContentTransport['getAnchoredText']>()
       .mockResolvedValue(ANSWER);
-    const b = new BrowseNamespace(
+    const b = new Browse(
       mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
@@ -344,7 +344,7 @@ describe('BrowseNamespace', () => {
       response: { name: 'KB', domain: 'example.github.io:kb', gitBranch },
     });
     const mock = createMockTransport(responses);
-    const b = new BrowseNamespace(
+    const b = new Browse(
       mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),

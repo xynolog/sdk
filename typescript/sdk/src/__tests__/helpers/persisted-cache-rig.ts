@@ -114,8 +114,8 @@ export function buildRig(
       });
     },
     renderedA: () => rendered,
-    invalidateA: () => client.browse.invalidateAnnotationList(A_KEY),
-    changeB: () => client.browse.invalidateEntityTypes(),
+    invalidateA: () => client.browse.annotations(A_KEY).invalidate(),
+    changeB: () => client.browse.entityTypes().invalidate(),
     saveLastEventId: places.saveLastEventId,
     resolvers,
     dispose: () => client.dispose(),

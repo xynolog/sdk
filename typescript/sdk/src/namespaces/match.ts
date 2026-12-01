@@ -19,7 +19,7 @@ import { CacheObservable, StreamObservable } from '../awaitable';
 import { createCache, type Cache } from '../cache';
 import { CacheRefresher } from '../cache-refresh';
 import { MATCH_SEARCH_LIMIT } from '../option-defaults';
-import type { MatchNamespace as IMatchNamespace } from './types';
+import type { MatchNamespace } from './surface';
 
 type MatchSearchResult = components['schemas']['MatchSearchResult'];
 type MatchResourcesResponse = components['schemas']['MatchResourcesResponse'];
@@ -33,7 +33,7 @@ export const MATCH_QUERIES = [
 ] as const satisfies readonly CacheQuery[];
 type MatchQuery = (typeof MATCH_QUERIES)[number];
 
-export class MatchNamespace implements IMatchNamespace {
+export class Match implements MatchNamespace {
   /** One per search and set of filters asked for. In memory only. */
   private readonly resourcesCache: Cache<
     string,
@@ -108,8 +108,10 @@ export class MatchNamespace implements IMatchNamespace {
   ): CacheObservable<MatchResourcesResponse> {
     const key = JSON.stringify({ search, ...filters });
     this.resourcesAsked.set(key, { search, filters: filters ?? {} });
-    return CacheObservable.from(this.resourcesCache.observe(key), () =>
-      this.resourcesCache.fetch(key),
+    return CacheObservable.from(
+      this.resourcesCache.observe(key),
+      () => this.resourcesCache.fetch(key),
+      () => this.resourcesCache.invalidate(key),
     );
   }
 

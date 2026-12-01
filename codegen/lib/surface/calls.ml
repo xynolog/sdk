@@ -1,6 +1,6 @@
-(* Each SDK's surface test's calls, from protocol/specs/src/client/surface.json
-   ([Methods]): every method called with a case's arguments, as the SDK takes
-   its parameters. *)
+(* What each SDK writes from protocol/specs/src/client/surface.json
+   ([Methods]): its namespaces' types, and its surface test's calls, every
+   method called with a case's arguments, as the SDK takes its parameters. *)
 
 let files ~root:_ (spec : Spec.t) =
   match
@@ -11,7 +11,11 @@ let files ~root:_ (spec : Spec.t) =
         (fun (k : Tables.Identifiers_kinds.kinds_item) -> k.schema)
         spec.tables.identifiers_kinds.kinds
     in
-    [ Python.file ~kinds typing methods ]
+    [
+      Typescript.file spec methods;
+      Python_namespaces.file ~kinds typing spec methods;
+      Python.file ~kinds typing methods;
+    ]
   with
   | files -> Ok files
   | exception Definitions.Refused message ->

@@ -25,7 +25,7 @@ use tokio::sync::{mpsc, watch};
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
-use xynolog::errors::XynologError;
+use xynolog::errors::{DelegationFailure, XynologError};
 use xynolog::session::SessionSignals;
 use xynolog::state::{
     BeckonStateUnit, GatherStateUnit, HoverDwell, MarkStateUnit, MatchStateUnit, SearchPipeline,
@@ -728,6 +728,22 @@ fn failure(held: &Option<XynologError>) -> Result<Reading, String> {
     })
 }
 
+/// A delegated job's failure a unit holds, by its code and its message.
+fn delegation_failure(held: &Option<DelegationFailure>) -> Result<Reading, String> {
+    let Some(failure) = held else {
+        return Ok(Reading::Value(Value::Null));
+    };
+    let message = match failure {
+        DelegationFailure::Job(error) => &error.message,
+        DelegationFailure::Bus(error) => &error.message,
+        DelegationFailure::Transport(error) => &error.message,
+    };
+    Ok(Reading::Error {
+        code: failure.code().as_str().to_owned(),
+        message: message.clone(),
+    })
+}
+
 type Read = fn(&Unit) -> Result<Member, String>;
 
 /// A unit's member, as a case reads it: by its name.
@@ -807,7 +823,7 @@ fn readers() -> Vec<Reader> {
         Reader {
             unit: "yield",
             member: "failure",
-            read: |unit| member(unit.as_yield()?.failure(), failure),
+            read: |unit| member(unit.as_yield()?.failure(), delegation_failure),
         },
         Reader {
             unit: "yield",
@@ -837,7 +853,7 @@ fn readers() -> Vec<Reader> {
         Reader {
             unit: "mark",
             member: "failure",
-            read: |unit| member(unit.as_mark()?.failure(), failure),
+            read: |unit| member(unit.as_mark()?.failure(), delegation_failure),
         },
         Reader {
             unit: "mark",
