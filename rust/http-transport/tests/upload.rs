@@ -979,8 +979,9 @@ async fn a_held_file_resized_after_an_unanswered_sending_fails_the_upload_and_is
 }
 
 /// A held file that cannot be opened fails the upload before anything is
-/// sent: `error`, its cause the file's own `std::io::Error`, reported on
-/// the error stream, and not sent again.
+/// sent: it begins stating no length, then fails as `error`, its cause the
+/// file's own `std::io::Error`, reported on the error stream, and is not
+/// sent again.
 #[tokio::test]
 async fn a_held_file_that_cannot_be_opened_fails_as_error_with_its_cause_and_nothing_is_sent() {
     let gateway = Scripted::start(Vec::new()).await;
@@ -1013,7 +1014,11 @@ async fn a_held_file_that_cannot_be_opened_fails_as_error_with_its_cause_and_not
     assert_eq!(cause.kind(), std::io::ErrorKind::NotFound);
     assert!(std::error::Error::source(&failed).is_some_and(|source| source.is::<std::io::Error>()));
     told_its_failure(&mut failures, &failed).await;
-    assert!(reports.is_empty(), "an upload never sent reports nothing");
+    assert_eq!(
+        reports,
+        vec![UploadProgress::Started(UploadProgressStarted::new())],
+        "it begins stating no length"
+    );
     tokio::time::sleep(REQUEST_RETRY_PAUSE * 3).await;
     assert_eq!(gateway.began(), 0, "nothing is sent");
 }

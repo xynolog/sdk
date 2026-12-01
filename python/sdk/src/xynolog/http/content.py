@@ -268,7 +268,10 @@ class HttpContentTransport(ContentTransport):
         try:
             source = await produced(request.file)
         except SourceFailed as failed:
-            raise self._exchange.failed(unsent(_UPLOADING, failed)) from failed.error
+            # A held file that cannot be opened has no size: the upload begins stating none, and ends with its failure.
+            with telemetry.putting(request.format, None):
+                report(UploadProgressStarted(phase="started"))
+                raise self._exchange.failed(unsent(_UPLOADING, failed)) from failed.error
         form = _Form(request, source)
         sendings = _Sendings(form, _Progress(source.length, report), self._exchange.failed)
         stated = {"name": request.name, "format": request.format, "storageUri": request.storage_uri}

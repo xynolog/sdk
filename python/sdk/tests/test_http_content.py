@@ -641,7 +641,7 @@ def test_an_upload_whose_source_failed_fails_as_that_though_its_opening_fails_to
 
 @final
 class Opened:
-    """Stands in for `open` where the SDK reads a held file: it counts how often it is asked, and keeps each file it opens."""
+    """Stands in for `open` where the SDK measures or reads a held file: it counts how often it is asked, and keeps each file it opens."""
 
     def __init__(self) -> None:
         self.asked = 0
@@ -693,7 +693,8 @@ def test_a_held_file_is_sent_whole_its_size_the_total_and_read_again_from_its_fi
     progress = [report for report in sending if isinstance(report, UploadProgressProgress)]
     assert {report.total_bytes for report in progress} == {len(EVERY_BYTE)}
     assert progress[-1].bytes_uploaded == len(EVERY_BYTE)
-    assert len(opened.files) == 2
+    # One opening measures it as the upload begins; each sending makes one of its own.
+    assert len(opened.files) == 3
     assert opened.all_closed()
 
 
@@ -703,21 +704,26 @@ def test_a_held_file_that_cannot_be_opened_fails_as_an_error_caused_by_it_is_rep
 ) -> None:
     path = tmp_path / "missing.png" if held == "missing" else tmp_path
 
-    async def scenario() -> tuple[TransportError, list[XynologError]]:
+    async def scenario() -> tuple[TransportError, list[UploadProgress], list[XynologError]]:
         async with GatewayServer() as gateway:
             async with transport_to(gateway) as transport:
                 failures = transport.failures()
+                upload = transport.content.put_binary(held_upload(path))
+                reports = [progress async for progress in upload]
                 with pytest.raises(TransportError) as failed:
-                    await soon(transport.content.put_binary(held_upload(path)))
-            return failed.value, [error async for error in failures]
+                    await soon(upload)
+            return failed.value, reports, [error async for error in failures]
 
-    failed, reported = run(scenario())
+    failed, reports, reported = run(scenario())
+    # A file that cannot be opened has no size: its upload begins stating none.
+    assert reports == [UploadProgressStarted(phase="started")]
     assert failed.code == "error"
     assert failed.message.startswith("POST /resources was not sent: its source ")
     assert isinstance(failed.__cause__, FileNotFoundError if held == "missing" else IsADirectoryError)
     assert reported == [failed]
-    # A file that is missing is not sent at all; a directory is opened once, by the one sending, which is not made again.
-    assert opened.asked == (0 if held == "missing" else 1)
+    # It is asked for once, to measure it as the upload begins, and is not sent at all.
+    assert opened.asked == 1
+    assert opened.files == []
 
 
 @final
@@ -782,7 +788,8 @@ def test_a_held_file_whose_size_changes_as_it_is_sent_fails_as_a_length_it_does_
     failed = run(scenario())
     assert (failed.code, failed.message, failed.__cause__) == ("error", f"POST /resources was not sent: its source {said}", None)
     assert changes.sent == 1
-    assert len(opened.files) == 1
+    # One opening measures it as the upload begins; each sending makes one of its own.
+    assert len(opened.files) == 2
     assert opened.all_closed()
 
 
@@ -845,7 +852,8 @@ def test_a_held_file_that_grew_after_a_sending_that_got_no_answer_fails_as_an_er
     assert {report.total_bytes for report in progress} == {len(EVERY_BYTE)}
     # The first sending arrived whole; the second failed as it opened the file, gave none of it, and never arrived. None is made after it.
     assert (grows.sendings, arrived) == (2, 1)
-    assert len(opened.files) == 2
+    # One opening measures it as the upload begins; each sending makes one of its own.
+    assert len(opened.files) == 3
     assert opened.all_closed()
 
 
@@ -870,7 +878,8 @@ def test_a_held_file_its_caller_cancels_while_it_is_being_sent_is_closed(tmp_pat
                     await soon(uploading)
 
     run(scenario())
-    assert len(opened.files) == 1
+    # One opening measures it as the upload begins; each sending makes one of its own.
+    assert len(opened.files) == 2
     assert opened.all_closed()
 
 

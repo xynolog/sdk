@@ -125,18 +125,20 @@ func read[T any](c *InMemoryContent, held map[api.ResourceId]T, what string, res
 func (c *InMemoryContent) PutBinary(_ context.Context, request api.PutBinaryRequest) *xynolog.Upload {
 	return xynolog.NewUpload(func(report func(api.UploadProgress)) (api.CreateResourceResponse, error) {
 		source, failed := opening.Of(request.File)
-		if failed != nil {
-			return api.CreateResourceResponse{}, xynolog.UploadSourceFailed(failed)
-		}
 		var total *int
 		if source.Length != nil {
 			total = new(int(*source.Length))
 		}
+		// A held file whose size cannot be read has none: the upload begins
+		// stating none, and ends with its source's failure.
 		var started api.UploadProgress
 		if err := started.From(api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted, TotalBytes: total}); err != nil {
 			return api.CreateResourceResponse{}, err
 		}
 		report(started)
+		if failed != nil {
+			return api.CreateResourceResponse{}, xynolog.UploadSourceFailed(failed)
+		}
 		content, failed := readSource(source)
 		if failed != nil {
 			return api.CreateResourceResponse{}, xynolog.UploadSourceFailed(failed)
