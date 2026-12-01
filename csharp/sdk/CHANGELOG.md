@@ -490,6 +490,15 @@ the coming release's, and gathers its changes as they land.
   and nullable, so a model's optional member is a nullable type, absent when
   null.
 
+### Fixed
+
+- `MarkStateUnit` and `YieldStateUnit` end a delegated job's display however
+  its follower ends. A follower that threw an error that is no
+  `IDelegationFailure` cleared the job's id and its busy state but left its
+  progress, and the mark unit its progress motivation, shown as a cancelled
+  job's is. They are now cleared as a failed job's are, and `Failure` stays
+  null.
+
 ## 0.8.1
 
 ### Added

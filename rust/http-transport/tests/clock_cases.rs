@@ -55,7 +55,7 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::JOB_CLAIM_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::discovery::{DiscoveryTransport, subscribe_discovery};
-use xynolog::errors::{BusRequestErrorCode, XynologError};
+use xynolog::errors::{BusRequestErrorCode, RequestFailure, XynologError};
 use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_HEALTH, GET_PROTECTED_RESOURCE_METADATA, SUBSCRIBE_TO_BUS,
 };
@@ -684,7 +684,7 @@ fn unanswered_emit(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
 }
 
 /// How a bus request ended, once it has.
-type Ended = Arc<Mutex<Option<Result<Option<Value>, XynologError>>>>;
+type Ended = Arc<Mutex<Option<Result<Option<Value>, RequestFailure>>>>;
 
 /// A bus request of a resource's events, made as the case begins, over a
 /// gateway that holds its stream open and refuses every emit; and how it
@@ -740,7 +740,7 @@ fn timed_out_bus_request(given: Map<String, Value>) -> LocalBoxFuture<'static, S
         Subject {
             counted: Box::new(move || match &*ended.lock().expect("the outcome") {
                 None => 0,
-                Some(Err(XynologError::Bus(failed)))
+                Some(Err(RequestFailure::Bus(failed)))
                     if failed.code == BusRequestErrorCode::Timeout =>
                 {
                     1

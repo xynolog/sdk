@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"iter"
+	"math"
 	"reflect"
 	"slices"
 	"sort"
@@ -208,13 +209,13 @@ type followedJob[C api.JobCompleteCommandMember] struct {
 }
 
 // following ranges over events on a goroutine of its own.
-func following[C api.JobCompleteCommandMember](events iter.Seq2[api.JobEvent[C], error]) <-chan followedJob[C] {
+func following[C api.JobCompleteCommandMember](events iter.Seq2[api.JobEvent[C], xynolog.DelegationFailure]) <-chan followedJob[C] {
 	out := make(chan followedJob[C], 1)
 	go func() {
 		var got followedJob[C]
-		for event, err := range events {
-			if err != nil {
-				got.kinds = append(got.kinds, "error "+codeOf(err))
+		for event, failure := range events {
+			if failure != nil {
+				got.kinds = append(got.kinds, "error "+failure.ErrorCode())
 				continue
 			}
 			got.seen = append(got.seen, event)
@@ -398,20 +399,16 @@ func TestADelegationIsWaitedForOrRangedOverAndOnce(t *testing.T) {
 	if _, err := read.Wait(context.Background()); err == nil {
 		t.Fatal("a delegation ranged over is waited for too")
 	}
-	for _, err := range read.Events(context.Background()) {
-		if err == nil {
-			t.Fatal("a delegation ranged over is ranged over again")
-		}
+	if !rangingPanics(read) {
+		t.Fatal("a delegation ranged over is ranged over again")
 	}
 
 	fake.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`))
 	awaited := highlighting(t, c)
 	waited := waiting(awaited)
 	created(t, fake, 2)
-	for _, err := range awaited.Events(context.Background()) {
-		if err == nil {
-			t.Fatal("a delegation waited for is ranged over too")
-		}
+	if !rangingPanics(awaited) {
+		t.Fatal("a delegation waited for is ranged over too")
 	}
 	say(t, c, jobComplete, "job-1", "mark", nil)
 	if got := waitedWithin(t, waited, time.Second); got.err != nil {
@@ -421,6 +418,15 @@ func TestADelegationIsWaitedForOrRangedOverAndOnce(t *testing.T) {
 	if n := len(requestsOn(fake, jobCreate)); n != 2 {
 		t.Fatalf("two delegations created %d jobs", n)
 	}
+}
+
+// rangingPanics reports whether ranging over d panics, as ranging over a
+// delegation already consumed does.
+func rangingPanics[C api.JobCompleteCommandMember](d *xynolog.Delegation[C]) (panicked bool) {
+	defer func() { panicked = recover() != nil }()
+	for range d.Events(context.Background()) {
+	}
+	return false
 }
 
 func TestNothingIsSentUntilADelegationIsWaitedForOrRangedOver(t *testing.T) {
@@ -819,6 +825,32 @@ func TestAJobWhoseCreationIsRefusedIsItsFollowersFailure(t *testing.T) {
 	var refused *xynolog.BusRequestError
 	if !errors.As(got.err, &refused) || refused.Code != api.BusRequestErrorCodeRejected {
 		t.Fatalf("the follower ended with %v", got.err)
+	}
+}
+
+// A job whose parameters do not encode is never created: its follower ends
+// with a transport error coded error, as a payload that does not encode is
+// refused anywhere, and nothing is sent.
+func TestAJobWhoseParametersDoNotEncodeIsItsFollowersFailureAndNothingIsSent(t *testing.T) {
+	t.Parallel()
+	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
+	var params api.GenerationJobParams
+	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+followContext+`}`), &params); err != nil {
+		t.Fatal(err)
+	}
+	unencodable := math.NaN()
+	params.Temperature = &unencodable
+	for name, ended := range map[string]error{
+		"mark":  waitedWithin(t, waiting(c.Mark.Delegate(resourceOf(t, "res-1"), api.MarkJobParams{})), time.Second).err,
+		"yield": waitedWithin(t, waiting(c.Yield.Delegate(params, 0)), time.Second).err,
+	} {
+		var refused *xynolog.TransportError
+		if !errors.As(ended, &refused) || refused.Code != api.TransportErrorCodeError {
+			t.Errorf("%s: the follower ended with %v", name, ended)
+		}
+	}
+	if sent := fake.Emitted(); len(sent) != 0 {
+		t.Fatalf("a job whose parameters do not encode sent %d frames", len(sent))
 	}
 }
 

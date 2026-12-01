@@ -598,7 +598,7 @@ async fn a_reply_that_names_what_it_answers_for_names_what_its_request_named() {
     .await
     .expect_err("the request states no resourceId");
     assert!(
-        message(unanswerable)
+        message(unanswerable.into())
             .contains("the reply to gather:resource-requested names \"resourceId\""),
     );
 }

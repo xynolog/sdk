@@ -31,8 +31,10 @@ type CodedError interface {
 // cache's load, or a read asked afresh. A request over the bus fails with a
 // *BusRequestError; one its transport could not carry, or one over HTTP, with
 // a *TransportError. Each carries its code as an api.RequestFailureCode too.
+// A request of a delegated job's follower that failed ends the follower with
+// it, so each is a DelegationFailure.
 type RequestFailure interface {
-	CodedError
+	DelegationFailure
 	// RequestFailureCode is the failure's code, among the codes a request
 	// fails with.
 	RequestFailureCode() api.RequestFailureCode
@@ -42,12 +44,13 @@ type RequestFailure interface {
 // result: a *JobError, of how the job ended, or the *BusRequestError or
 // *TransportError of a request of the follower that failed
 // (protocol/contract/JOBS.md § Following a job). Each carries its code as an
-// api.DelegationFailureCode too.
+// api.DelegationFailureCode too. No other type is one.
 type DelegationFailure interface {
 	CodedError
 	// DelegationFailureCode is the failure's code, among the codes a
 	// follower ends with.
 	DelegationFailureCode() api.DelegationFailureCode
+	delegationFailure()
 }
 
 // SessionSaid is what a session says on its errors (Session.Errors): one of
@@ -78,7 +81,8 @@ var (
 	_ SessionSaid       = (*TransportError)(nil)
 )
 
-func (*TransportError) sessionSaid() {}
+func (*TransportError) sessionSaid()       {}
+func (*TransportError) delegationFailure() {}
 
 func (e *TransportError) Error() string     { return e.Message }
 func (e *TransportError) ErrorCode() string { return string(e.Code) }
@@ -130,6 +134,8 @@ var (
 	_ RequestFailure    = (*BusRequestError)(nil)
 	_ DelegationFailure = (*BusRequestError)(nil)
 )
+
+func (*BusRequestError) delegationFailure() {}
 
 func (e *BusRequestError) Error() string     { return e.Message }
 func (e *BusRequestError) ErrorCode() string { return string(e.Code) }
@@ -230,6 +236,8 @@ type JobError struct {
 }
 
 var _ DelegationFailure = (*JobError)(nil)
+
+func (*JobError) delegationFailure() {}
 
 func (e *JobError) Error() string     { return e.Message }
 func (e *JobError) ErrorCode() string { return string(e.Code) }

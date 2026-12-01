@@ -670,7 +670,7 @@
     "src/Xynolog/Delegation.hs": "d08fea0af534892d4747fba614f1fb6164d0f79bc455b5bd450a5d761e7b75f7",
     "src/Xynolog/Discovery.hs": "501dff705848dba36e48eae042f0572935ce73861bd2873d306ae7760399c8d3",
     "src/Xynolog/ErrorCodes.hs": "7b4afc948a3ce0ad2d043a9f3a4e78cd57cff46fe46bf063808bd5bda18372ba",
-    "src/Xynolog/Errors.hs": "13086d745b33ea261a5ddf765b2814dee72572ed373a7b78a3ee367bc650969d",
+    "src/Xynolog/Errors.hs": "6ae257b12d83e9325fa6f4d22dc48a3c3fe9bca544377019015dd7d763cc977d",
     "src/Xynolog/EventBus.hs": "3bcaf7c024c351ddf744a3bc193052176ce9357437c5775e327ddcec35acd742",
     "src/Xynolog/Frame.hs": "8f08bdbf8acaac421771a1ceaf406aae11506b2aff7a613ec67b33c0ac53edfa",
     "src/Xynolog/Gateway.hs": "5c5069e251d605efbe15de3bd7388717bd9e310a0b45661257cc9770052b40bf",
@@ -702,7 +702,7 @@
     "src/Xynolog/SignIn.hs": "00e99fbbf689da48a389108e82934bdb178633df0a4bb24d376e30a999e8b7e6",
     "src/Xynolog/SignInStore.hs": "1e83a8d1f5f289627323df0e3878f29b6cbb46727826ebb84c9842c3d44fd42f",
     "src/Xynolog/State/Beckon.hs": "49c0ec6c7093b4c91feb0d5f69c8d370a2fa9db7841bcb3588c871e3d2353b83",
-    "src/Xynolog/State/Gather.hs": "29f2463ca3ea03d0b1e5a00b2d23a3a1034c7546baeb3a1f56aa3d0b74f379b5",
+    "src/Xynolog/State/Gather.hs": "36e77ee919645e91ec219f44e0a22ae3fc902a25d79a3367dac82c5b9b159286",
     "src/Xynolog/State/HoverDwell.hs": "96277d28b161eda056da1b542493ef662f6afca2ccb2057177981fd148c8c298",
     "src/Xynolog/State/Mark.hs": "bdf1b6582a160d480978303d217b6a978136a3a6bc79af077f641e8a9008e278",
     "src/Xynolog/State/Match.hs": "2f6054c86feb317c2f56e3595cb774df3db3b8b0a59bc7a01c07577139994e87",
@@ -1648,6 +1648,10 @@
           "definition": "data Xynolog.Errors.BusRequestError = ...",
           "kind": "*"
         },
+        "RequestFailure": {
+          "definition": "data Xynolog.Errors.RequestFailure = ...",
+          "kind": "*"
+        },
         "SessionError": {
           "definition": "data Xynolog.Errors.SessionError = ...",
           "kind": "*"
@@ -1667,6 +1671,8 @@
       },
       "values": {
         "BusRequestError": "Xynolog.ErrorCodes.BusRequestCode -> Data.Text.Internal.Text -> Maybe Data.Aeson.Types.Internal.Object -> Xynolog.Errors.BusRequestError",
+        "RequestFailureBusRequest": "Xynolog.Errors.BusRequestError -> Xynolog.Errors.RequestFailure",
+        "RequestFailureTransport": "Xynolog.Errors.TransportError -> Xynolog.Errors.RequestFailure",
         "SessionError": "Xynolog.ErrorCodes.SessionCode -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Errors.SessionError",
         "SignInError": "Xynolog.ErrorCodes.SignInCode -> Data.Text.Internal.Text -> Maybe Int -> Xynolog.Errors.SignInError",
         "TransportError": "Xynolog.ErrorCodes.TransportCode -> Data.Text.Internal.Text -> Maybe Int -> Maybe Integer -> Xynolog.Errors.TransportError",
@@ -2497,13 +2503,13 @@
         "annotationId": "Xynolog.State.Gather.GatherStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId)",
         "context": "Xynolog.State.Gather.GatherStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Internal.Generated.Models.GatheredContext.GatheredContext)",
         "dispose": "Xynolog.State.Gather.GatherStateUnit -> IO ()",
-        "error": "Xynolog.State.Gather.GatherStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe GHC.Internal.Exception.Type.SomeException)",
+        "error": "Xynolog.State.Gather.GatherStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Errors.RequestFailure)",
         "gatherAnnotation": "Xynolog.State.Gather.GatherStateUnit -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Maybe Xynolog.Internal.Generated.Models.GatherAnnotationOptions.GatherAnnotationOptions -> IO ()",
         "gatherResource": "Xynolog.State.Gather.GatherStateUnit -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.GatherResourceOptions.GatherResourceOptions -> IO ()",
         "loading": "Xynolog.State.Gather.GatherStateUnit -> Xynolog.Internal.StateValue.StateValue Bool",
         "newGatherStateUnit": "Xynolog.Client.Client -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.State.Gather.GatherStateUnit",
         "resourceContext": "Xynolog.State.Gather.GatherStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Internal.Generated.Models.GatheredContext.GatheredContext)",
-        "resourceError": "Xynolog.State.Gather.GatherStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe GHC.Internal.Exception.Type.SomeException)",
+        "resourceError": "Xynolog.State.Gather.GatherStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Errors.RequestFailure)",
         "resourceLoading": "Xynolog.State.Gather.GatherStateUnit -> Xynolog.Internal.StateValue.StateValue Bool"
       }
     },

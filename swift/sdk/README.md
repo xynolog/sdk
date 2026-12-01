@@ -262,7 +262,13 @@ its own `errors()`. A refusal for lack of permission is said through the
 session's `SessionSignals.permissionDenied`, with the refusal's message. A
 refusal for want of a valid token is renewed by the transport that met it, and
 the registry does nothing with it. A `SessionFactory` reads none of them, so a
-session from a factory you write is read the same way.
+session from a factory you write is read the same way. Its `errors()` are
+`SessionError`s: besides each session's own, a session it could not build or
+whose sign-in it could not read as it activated (`session.construct-failed`),
+and a change of its storage it could not read (`session.auth-failed`, with the
+knowledge base whose sign-in changed, or none). What its own work otherwise
+fails with, a write a session's arrival could not make among it, it says
+nowhere; `close()` raises the first of what it said or its work failed with.
 
 State units expose read-only `Watched` values for a viewer or application.
 Use `MarkStateUnit` to compose annotations and follow delegated work,

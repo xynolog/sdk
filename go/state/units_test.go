@@ -10,6 +10,7 @@ package state_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"iter"
 	"reflect"
 	"slices"
@@ -294,8 +295,9 @@ func TestMarkParamsThatStateNoMotivationTheUnionMapsAreNoJobs(t *testing.T) {
 				if sent := made.Transport.RequestLog(); len(sent) != 0 {
 					t.Fatalf("requests were sent: %v", sent)
 				}
-				if unit.Failure().Value() == nil {
-					t.Error("the unit holds no failure")
+				var refused *xynolog.TransportError
+				if failure := unit.Failure().Value(); !errors.As(failure, &refused) || refused.Code != api.TransportErrorCodeError {
+					t.Errorf("the unit holds %v, not a transport error coded error", failure)
 				}
 				if delegating := unit.DelegatingMotivation().Value(); delegating != "" {
 					t.Errorf("the unit is delegating %q", delegating)

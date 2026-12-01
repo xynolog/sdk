@@ -442,7 +442,7 @@ Every method returns one of nine shapes, and the table says which:
 |---|---|---|
 | asked once, answered once | `(T, error)`, given a context | the failure is the error |
 | a long-running operation | `*Running[T]` | `Wait(ctx)` for its final value, or `Events(ctx)` for every report and then the final value; one or the other, once |
-| a job another party does | `*Delegation[C]` | `Wait(ctx)` for the job's completion, or `Events(ctx)` for every event of the job, its completion the last; one or the other, once |
+| a job another party does | `*Delegation[C]` | `Wait(ctx)` for the job's completion, or `Events(ctx)` for every event of the job, its completion the last; one or the other, once. A job that does not complete is a `DelegationFailure` where its completion would be |
 | an upload | `*Upload` | `Progress()` for what it reports (`api.UploadProgress`: its size, how much has been sent, the resource made), `Wait(ctx)` for the resource it created |
 | a query | `*Cached[T]` | building it sends nothing; `Fresh(ctx)` reads it once, and `States(ctx)` watches it |
 | a worker's claims | `*Claims` | `All()`: each job the worker comes to hold, or a claim it was refused; a held job says its own lifecycle and commits its own annotations, and `Complete`, `Fail` and `Cancel` each settle it once |

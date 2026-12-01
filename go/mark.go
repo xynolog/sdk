@@ -7,6 +7,7 @@ package xynolog
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
@@ -56,7 +57,7 @@ func (n *markNamespace) UpdateEntityTypes(ctx context.Context, resourceID api.Re
 func (n *markNamespace) Delegate(resourceID api.ResourceId, params api.MarkJobParams) *Delegation[api.MarkJobCompleteCommand] {
 	var create api.JobCreateCommand
 	if err := create.From(api.MarkJobCreateCommand{JobType: api.MarkJobCreateCommandJobTypeMark, ResourceId: resourceID, Params: params}); err != nil {
-		return refused[api.MarkJobCompleteCommand](n.links, err)
+		return refused[api.MarkJobCompleteCommand](n.links, transportErrorWithoutResponse(fmt.Sprintf("a mark job whose parameters do not encode: %v", err), api.TransportErrorCodeError))
 	}
 	return follow[api.MarkJobCompleteCommand](n.links, create, api.JobTypeMark, resourceID, nil)
 }

@@ -5,6 +5,7 @@ package xynolog
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"time"
 
@@ -48,21 +49,21 @@ func (n *yieldNamespace) Resource(ctx context.Context, data api.PutBinaryRequest
 // with params.MaxTokens, by the generationStall timings of
 // protocol/specs/src/client/timing.json.
 func (n *yieldNamespace) Delegate(params api.GenerationJobParams, stallDeadlineMs *int) *Delegation[api.YieldJobCompleteCommand] {
-	about, err := focusOf(params.Context)
-	if err != nil {
-		return refused[api.YieldJobCompleteCommand](n.links, err)
+	about, unfocused := focusOf(params.Context)
+	if unfocused != nil {
+		return refused[api.YieldJobCompleteCommand](n.links, unfocused)
 	}
 	within := waitStated(stallDeadlineMs, generationStallDeadline(params.MaxTokens))
 	var create api.JobCreateCommand
 	if err := create.From(api.YieldJobCreateCommand{JobType: api.YieldJobCreateCommandJobTypeYield, Params: params}); err != nil {
-		return refused[api.YieldJobCompleteCommand](n.links, err)
+		return refused[api.YieldJobCompleteCommand](n.links, transportErrorWithoutResponse(fmt.Sprintf("a yield job whose parameters do not encode: %v", err), api.TransportErrorCodeError))
 	}
 	return follow[api.YieldJobCompleteCommand](n.links, create, api.JobTypeYield, about, &within)
 }
 
 // focusOf is the resource a gathered context is about: the resource it was
 // gathered for, or the one holding the annotation it was gathered for.
-func focusOf(gathered api.GatheredContext) (api.ResourceId, error) {
+func focusOf(gathered api.GatheredContext) (api.ResourceId, *TransportError) {
 	var resource api.GatheredContextFocusResource
 	if gathered.Focus.As(&resource) == nil && resource.Kind == api.GatheredContextFocusResourceKindResource && !resource.Resource.Id.IsZero() {
 		return resource.Resource.Id, nil

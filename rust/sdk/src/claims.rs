@@ -58,7 +58,9 @@ use crate::channels::{
     BrowseAnnotationRequested, Channel, JobCancel, JobCancelRequested, JobCheckpoint, JobClaim,
     JobComplete, JobFail, JobQueued, JobReportProgress, JobStart, MarkCommit, Request,
 };
-use crate::errors::{BusRequestErrorCode, TransportError, TransportErrorCode, XynologError};
+use crate::errors::{
+    BusRequestErrorCode, RequestFailure, TransportError, TransportErrorCode, XynologError,
+};
 use crate::job_filter::job_matches_filter;
 use crate::kept_for_first_reader::KeptForFirstReader;
 use crate::locked;
@@ -1020,16 +1022,16 @@ async fn claim_next(inner: Arc<Inner>) -> ClaimOutcome {
                 }
             }
         }
-        Err(XynologError::Bus(refused)) if refused.code == BusRequestErrorCode::NonePending => {
+        Err(RequestFailure::Bus(refused)) if refused.code == BusRequestErrorCode::NonePending => {
             ClaimOutcome::Declined
         }
-        Err(XynologError::Bus(refused)) => ClaimOutcome::Refused(ClaimRefusal {
+        Err(RequestFailure::Bus(refused)) => ClaimOutcome::Refused(ClaimRefusal {
             code: Some(refused.code),
             message: refused.message,
         }),
-        Err(other) => ClaimOutcome::Refused(ClaimRefusal {
+        Err(RequestFailure::Transport(failure)) => ClaimOutcome::Refused(ClaimRefusal {
             code: None,
-            message: other.to_string(),
+            message: failure.to_string(),
         }),
     }
 }
