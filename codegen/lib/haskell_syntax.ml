@@ -125,7 +125,12 @@ type decl =
     }  (** A type whose constructors each state their own type. *)
   | Reexport of string
       (** Every name the module exports, which this one imports. *)
-  | Alias of { about : string list; name : string; type_ : type_ }
+  | Alias of {
+      about : string list;
+      name : string;
+      params : string list;
+      type_ : type_;
+    }
   | Value of {
       about : string list;
       name : string;
@@ -180,7 +185,9 @@ let instance ?(context = []) class_ instance methods =
 
 (* A method of one clause that takes no arguments. *)
 let method_ name body = (name, { patterns = []; body })
-let alias ?(about = []) name type_ = Alias { about; name; type_ }
+
+let alias ?(about = []) ?(params = []) name type_ =
+  Alias { about; name; params; type_ }
 
 (* A record's field for its member [key]: the record's name begun lower case
    and the member's in Pascal case. *)
@@ -563,8 +570,8 @@ let rec decl = function
                indentation 1 ^ checked constructor ^ " :: " ^ type_ t)
              constructors
   | Reexport _ -> []
-  | Alias { about; name; type_ = t } ->
-      doc about @ [ "type " ^ checked name ^ " = " ^ type_ t ]
+  | Alias { about; name; params; type_ = t } ->
+      doc about @ [ "type " ^ head name params ^ " = " ^ type_ t ]
   | Value { about; name; type_ = t; clauses } ->
       doc about
       @ (checked name ^ " :: " ^ type_ t)

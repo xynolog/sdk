@@ -1,6 +1,26 @@
 -- | Live knowledge-base queries, resource content, and viewer signals.
 module Xynolog.Browse
   ( BrowseNamespace,
+    BrowseNamespaceResource,
+    BrowseNamespaceResources,
+    BrowseNamespaceAnnotations,
+    BrowseNamespaceAnnotation,
+    BrowseNamespaceEntityTypes,
+    BrowseNamespaceTagSchemas,
+    BrowseNamespaceEngines,
+    BrowseNamespaceEvents,
+    BrowseNamespaceResourceContent,
+    BrowseNamespaceResourceGraph,
+    BrowseNamespaceResourceAnchoredText,
+    BrowseNamespaceResourceRepresentation,
+    BrowseNamespaceResourceRepresentationStream,
+    BrowseNamespaceResourceEvents,
+    BrowseNamespaceAnnotationHistory,
+    BrowseNamespaceFiles,
+    BrowseNamespaceKb,
+    BrowseNamespaceClick,
+    BrowseNamespaceOpenResource,
+    BrowseNamespaceResourceViewed,
     resource,
     resources,
     annotations,
@@ -25,3 +45,4 @@ module Xynolog.Browse
 where
 
 import Xynolog.Internal.Browse
+import Xynolog.Internal.Generated.Namespaces (BrowseNamespaceAnnotation, BrowseNamespaceAnnotationHistory, BrowseNamespaceAnnotations, BrowseNamespaceClick, BrowseNamespaceEngines, BrowseNamespaceEntityTypes, BrowseNamespaceEvents, BrowseNamespaceFiles, BrowseNamespaceKb, BrowseNamespaceOpenResource, BrowseNamespaceResource, BrowseNamespaceResourceAnchoredText, BrowseNamespaceResourceContent, BrowseNamespaceResourceEvents, BrowseNamespaceResourceGraph, BrowseNamespaceResourceRepresentation, BrowseNamespaceResourceRepresentationStream, BrowseNamespaceResourceViewed, BrowseNamespaceResources, BrowseNamespaceTagSchemas)

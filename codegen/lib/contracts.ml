@@ -1124,13 +1124,9 @@ let surface_method t sdk namespace method_ =
         [ pascal method_; pascal method_ ^ "Async" ]
   | Haskell ->
       declares
-        (t.checkout ("haskell/sdk/src/Xynolog/" ^ pascal namespace ^ ".hs")
-        ^ present t
-            [
-              "haskell/sdk/internal/Xynolog/Internal/" ^ pascal namespace
-              ^ ".hs";
-            ])
-        ("\n", " ::") method_
+        (t.generated Haskell_sdk.Namespaces.path)
+        ("\ntype ", "")
+        (Haskell_sdk.Namespaces.type_name namespace method_)
   | Ocaml ->
       (* A module with an interface exports what its .mli states; one
          without, every top-level value. *)

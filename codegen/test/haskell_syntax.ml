@@ -379,6 +379,13 @@ let cases =
                            Name "B",
                            Name "C" ) );
                  ] ))));
+    case "a type synonym states the type variables it holds"
+      (writes "type Continued result = (Text -> IO result) -> IO result"
+         (decl
+            (H.alias ~params:[ "result" ] "Continued"
+               (T_fun
+                  ( T_fun (T_name "Text", T_apply ("IO", [ T_name "result" ])),
+                    T_apply ("IO", [ T_name "result" ]) )))));
     case "a GADT states each constructor's type, under its variables' kinds"
       (writes "data R (s :: Scope) a where\n  A :: R 'Global Text"
          (decl

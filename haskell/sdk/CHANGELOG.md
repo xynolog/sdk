@@ -66,12 +66,35 @@ the coming release's, and gathers its changes as they land.
 - `Xynolog.Discovery.discoveryUrlPath`, where a launcher's discovery document
   is, generated from `client/surface.json`.
 - `PutBinaryRequest`, the type of Protocol's
-  `client/types/PutBinaryRequest.json`. Uploads take a
-  `ResourceUploadMetadata` and a `ByteSource`, so a body of unknown length,
-  or one larger than memory, is read from its source as it is sent.
+  `client/types/PutBinaryRequest.json`, which `Yield.resource` takes.
+  `Content.putBinary` takes a `ResourceUploadMetadata` and a `ByteSource`, so
+  a body of unknown length, or one larger than memory, is read from its source
+  as it is sent.
 
 ### Changed
 
+- **Breaking:** Every method of every namespace is declared at its type,
+  generated from Protocol's `client/surface.json`, and the namespace's module
+  exports each type beside its method, named `<Namespace>Namespace<Method>`:
+  `Browse.resource :: BrowseNamespace -> BrowseNamespaceResource`. A test
+  module names each method at its type, so a method the surface states and the
+  SDK lacks fails to compile. A method that took or gave other than what the
+  surface states takes and gives what it states:
+  - `Frame.addEntityType`, `Frame.addEntityTypes`, `Frame.addTagSchema`,
+    `Mark.delete`, `Mark.archive`, `Mark.unarchive`, `Mark.updateEntityTypes`
+    and `Bind.body` give `()`, where they gave the reply's payload.
+  - `Mark.annotation` gives the `MarkCreateOkResponse`, where it gave the new
+    annotation's id.
+  - `Match.resources` takes `Maybe ResourceSearchFilters`, where it took
+    `Maybe BrowseResourcesRequest`.
+  - `Yield.delegate`'s stall deadline, and `Xynolog.State.Yield.generate`'s,
+    is `Maybe Integer` milliseconds, where it was `Maybe Scientific`.
+  - `Auth.me` takes no token: it asks who the client's own token is. A
+    session still validates the token it is given in one attempt, renewing
+    and quarantining nothing.
+  - `Browse.resourceViewed` is an `STM ()` signal, as every signal is, where
+    it was an `IO ()`: each view is reported on the wire once its transaction
+    commits, in the order viewed.
 - `Xynolog.Registry`'s registry follows what another context writes to its
   storage, as protocol#140 states it (`session/registry-cases.json`,
   `writtenElsewhere`): it holds the knowledge bases storage holds; when the
@@ -312,8 +335,9 @@ the coming release's, and gathers its changes as they land.
   protocol's. A filter list that is empty, a stall check that is not positive,
   or a claim, stall or commit timeout that is negative, is
   `InvalidClaimOptions`, in place of `InvalidWorkerTiming`.
-- `Job.pollUntilComplete` takes `JobPollOptions`, the type Protocol states, in
-  place of `PollOptions`, and the callback that is told each status.
+- `Job.pollUntilComplete` takes `Maybe JobPollOptions`, the type Protocol
+  states, in place of `PollOptions`, and `Maybe` the callback that is told
+  each status: either may be left out.
 - `Content.putBinary`, `Yield.resource` and `Yield.createFromToken` answer
   `CreateResourceResponse`, the type Protocol states, in place of the new
   resource's id; `Yield.createFromToken` takes `CreateFromTokenOptions`.
@@ -465,8 +489,9 @@ the coming release's, and gathers its changes as they land.
     `browsePanelOpenEventAnchorRect`, so a record built of it states one.
   - **Breaking:** `ReplayableBody` and `bytesBody` are gone.
     `Xynolog.Types.ByteSource`, generated from Protocol's
-    `client/types/ByteSource.json`, is what `Content.putBinary` and
-    `Yield.resource` take: `byteSourceLength`, when it is known, and
+    `client/types/ByteSource.json`, is what `Content.putBinary` takes, and
+    `Yield.resource` takes it as the `putBinaryRequestFile` of a
+    `PutBinaryRequest`: `byteSourceLength`, when it is known, and
     `byteSourceOpen`, which opens the bytes afresh. `Content.byteSourceOf`
     makes one of whole bytes. A source that states no length is sent chunked,
     with no `Content-Length`; its progress states no total and reaches every
