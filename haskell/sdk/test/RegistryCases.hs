@@ -4,7 +4,7 @@ module RegistryCases (registryCases) where
 
 import Control.Concurrent.STM (atomically)
 import Control.Exception (bracket, throwIO, try)
-import Control.Monad (forM_, unless)
+import Control.Monad (filterM, forM_, unless)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), eitherDecodeStrict', encode, fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -13,6 +13,7 @@ import Data.ByteString qualified as Bytes
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
+import Data.Maybe (isJust)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text.Encoding (decodeUtf8)
@@ -64,6 +65,9 @@ registryCases root fixtures = do
   case member "activations" table of
     Array rows -> forM_ (toList rows) (activationCase fixtures)
     _ -> ioError (userError "Registry authority has no activations")
+  case member "forgets" table of
+    Array rows -> forM_ (toList rows) (forgetCase fixtures)
+    _ -> ioError (userError "Registry authority has no forgets")
   storage <- Storage.newMemoryStorage
   kb <- fixture fixtures "KnowledgeBase"
   let value = case toJSON kb of
@@ -89,7 +93,7 @@ registryCases root fixtures = do
   require
     "resource checks lost unknown/unseen tabs, or failed to refresh an affirmed one"
     (Resources.applyTabChecks [one, two, three] checks == [one {openResourceName = "new"}, two])
-  putStrLn "PASS every registry whole-origin case, open-resource order and activation, projected stored entries and open-resource verdicts"
+  putStrLn "PASS every registry whole-origin case, open-resource order, activation and forgetting, projected stored entries and open-resource verdicts"
 
 -- | A registry holding the entries a row registers, with the one it holds
 -- active, asked to activate the row's id: refused, with the id named, or
@@ -133,3 +137,51 @@ activationCase fixtures row = do
     require (says "an activation changed the entries the registry holds") . (== entries) =<< atomically (State.current (Browser.kbs browser))
     require (says "an activation changed the entries the registry keeps") . (== entries) =<< Stored.loadKnowledgeBases storage
     require (says "a refused sign-in kept a session") . (== Nothing) =<< Browser.storedSession storage activates
+
+-- | A registry over storage that holds an entry of each id a row registers, a
+-- sign-in stored for each id it stores, and the id it holds active, asked to
+-- sign out of or remove the row's id: refused, with the id named, or not, and
+-- what it holds and keeps after. Its sessions are never built, and a sign-in
+-- it forgets is revoked by nothing, which no row asks about.
+forgetCase :: Map.Map Text Value -> Value -> IO ()
+forgetCase fixtures row = do
+  why <- decode (member "why" row) :: IO Text
+  let says label = label ++ ": " ++ show why
+  by <- decode (member "by" row) :: IO Text
+  registered <- decode (member "registered" row) :: IO [Text]
+  stored <- decode (member "stored" row) :: IO [Text]
+  active <- decode (member "active" row) :: IO (Maybe Text)
+  forgets <- decode (member "forgets" row)
+  refused <- decode (member "refused" row)
+  registeredAfter <- decode (member "registeredAfter" row) :: IO [Text]
+  storedAfter <- decode (member "storedAfter" row) :: IO [Text]
+  activeAfter <- decode (member "activeAfter" row) :: IO (Maybe Text)
+  kb <- fixture fixtures "KnowledgeBase"
+  grant <- fixture fixtures "StoredSession"
+  time <- Time.newTime
+  storage <- Storage.newMemoryStorage
+  pool <- Http.newHttpClient noProxy defaultManagerSettings
+  let entries ids = [kb {knowledgeBaseId = identity} | identity <- ids]
+      retrying = Retry.RetryOptions (Time.now time) (Time.waitUntil time) (pure 0)
+      http = Http.HttpOptions "http://unused.test:1" pool (pure Nothing) (const (pure Nothing)) retrying Settings.protocolTransportTiming (ioError (userError "no id is minted")) Set.empty (pure Map.empty) (\_ _ -> pure ())
+      unbuilt options = throwIO (SessionError Code.SessionConstructFailed "no session is built" (knowledgeBaseId (Factory.sessionFactoryOptionsKb options)))
+      config = Browser.XynologBrowserConfig storage (Factory.SessionFactory unbuilt (const (pure ()))) http Settings.protocolClientTiming (pure 1800000000)
+      storedIds = filterM (fmap isJust . Stored.storedSession storage) (Set.toAscList (Set.fromList (forgets : registered <> stored)))
+  Stored.saveKnowledgeBases storage (entries registered)
+  forM_ stored (\identity -> Stored.storeSession storage identity grant)
+  forM_ active (Storage.set storage Stored.activeKey)
+  bracket (Browser.newXynologBrowser config) Browser.dispose $ \browser -> do
+    Time.settle
+    forgetting <- case by of
+      "signOut" -> try (Browser.signOut browser forgets)
+      "removal" -> try (Browser.removeKb browser forgets)
+      _ -> ioError (userError (says ("a knowledge base is forgotten by " ++ show by ++ ", which the registry does not do")))
+    Time.settle
+    require
+      (says "a forgetting was not refused as the table says, naming the id")
+      (either ((== forgets) . unknownKbErrorKbId) (const False) forgetting == refused)
+    require (says "the registry holds other entries") . (== entries registeredAfter) =<< atomically (State.current (Browser.kbs browser))
+    require (says "the registry keeps other entries") . (== entries registeredAfter) =<< Stored.loadKnowledgeBases storage
+    require (says "the registry keeps sign-ins stored for other ids") . (== storedAfter) =<< storedIds
+    require (says "the registry holds another active knowledge base") . (== activeAfter) =<< atomically (State.current (Browser.activeKbId browser))
+    require (says "the registry keeps another active knowledge base") . (== activeAfter) =<< Storage.get storage Stored.activeKey

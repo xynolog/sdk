@@ -108,31 +108,36 @@ private class Form(request: PutBinaryRequest) {
 
     /**
      * How many bytes the source states an opening reads, as it states it now:
-     * a held file's size, measured afresh for each sending. A held file that
+     * a held file's size, measured each time it is asked. A held file that
      * cannot be measured has failed, as one that cannot be opened has.
      */
-    fun stated(): Long? = try {
+    private fun stated(): Long? = try {
         file.stated()
     } catch (error: Throwable) {
         throw sourceFailed("could not be opened", error)
     }
 
+    /** The one length of the whole upload, null where its source states none: a held file's size as the upload begins. */
+    private var length: Long? = null
+
+    /** Begin the upload: measure the one length it has, and give it. */
+    fun begin(): Long? = stated().also { length = it }
+
     /**
      * The body, a piece at a time, its source opened afresh each time it is
-     * sent and closed once it is sent, refused or given up. Its length is
-     * stated where the source states its own, as this sending begins; with
-     * none, the body is sent chunked. `sent` is told how many of the source's
-     * bytes have been taken to be sent, of how many it states: a body sent
-     * again counts from its first byte again. `unreleased` is told how
+     * sent and closed once it is sent, refused or given up. Its length is the
+     * upload's; with none, the body is sent chunked. A source that failed, or
+     * a held file of another size than the upload's as this sending begins,
+     * throws its failure, and nothing is sent. `sent` is told how many of the
+     * source's bytes have been taken to be sent, of how many it states: a body
+     * sent again counts from its first byte again. `unreleased` is told how
      * closing an opening failed: that never changes how the upload ends.
      */
     fun publisher(sent: (Long, Long?) -> Unit, unreleased: (Throwable) -> Unit): HttpRequest.BodyPublisher {
-        val stated = try {
-            stated()
-        } catch (_: SourceFailed) {
-            // Kept as the source's failure, which the body fails with as soon as it is subscribed to.
-            null
-        }
+        failure?.let { throw it }
+        val now = stated()
+        if (now != length) throw sourceFailed("is $now bytes, not the $length it states", null)
+        val stated = length
         val pieces = Flow.Publisher<ByteBuffer> { subscriber ->
             // A source that failed is not opened again: the upload ends with it.
             failure?.let { failed ->
@@ -285,7 +290,7 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
         }
         val sending = scope.async(callersTrace()) {
             try {
-                val length = form.stated()
+                val length = form.begin()
                 progress.trySend(UploadProgressStarted(totalBytes = length))
                 val described = buildMap {
                     put("name", JsonPrimitive(request.name))

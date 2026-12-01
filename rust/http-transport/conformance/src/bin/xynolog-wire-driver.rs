@@ -13,6 +13,7 @@ use bytes::Bytes;
 use futures::StreamExt;
 use serde_json::{Value, json};
 use std::collections::{HashMap, VecDeque};
+use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::watch;
@@ -24,7 +25,7 @@ use xynolog::types::{
     ByteSource, ConformanceDriverLine, ConformanceDriverLineErrorStream,
     ConformanceDriverLineFrame, ConformanceDriverLineFrameFrame, ConformanceDriverLineProgress,
     ConformanceDriverLineProgressProgress, ConformanceDriverLineState, PutBinaryRequest,
-    ResourceId, UploadProgress,
+    ResourceId, UploadProgress, byte_source_of,
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog_conformance_drivers::{
@@ -237,9 +238,11 @@ impl Wire {
                     Err(Ended::Misuse("no such request is unsettled".to_owned()))
                 }
             }),
-            "put" => self.put(&args, None, Length::Stated).await,
-            "upload" => self.put(&args, Some(id), Length::Stated).await,
-            "upload-unsized" => self.put(&args, Some(id), Length::Unstated).await,
+            "put" => self.put(&args, None, Given::Stated).await,
+            "upload" => self.put(&args, Some(id), Given::Stated).await,
+            "upload-unsized" => self.put(&args, Some(id), Given::Unstated).await,
+            "upload-held" => self.put(&args, Some(id), Given::Held).await,
+            "resize-held" => resize_held(&args),
             "get" => self.get(&args, false).await,
             "get-stream" => self.get(&args, true).await,
             "graph" => self.graph(&args).await,
@@ -302,24 +305,26 @@ impl Wire {
         })
     }
 
-    /// An upload, its bytes a source whose length is stated or not. With
-    /// `reporting`, the id of its operation, its progress is reported as it
-    /// is sent.
+    /// An upload, its bytes given as `given` says. With `reporting`, the id
+    /// of its operation, its progress is reported as it is sent.
     async fn put(
         &self,
         args: &Arguments,
         reporting: Option<u64>,
-        length: Length,
+        given: Given,
     ) -> Result<Value, Ended> {
         let client = self.client()?;
-        let bytes = STANDARD
-            .decode(text(args, "bytes")?)
-            .map_err(|e| Ended::Misuse(format!("bytes is not base64: {e}")))?;
+        let bytes = decoded(args)?;
         let request = PutBinaryRequest {
             name: text(args, "name")?.to_owned(),
-            file: match length {
-                Length::Stated => ByteSource::from_bytes(bytes),
-                Length::Unstated => ByteSource::Produced {
+            file: match given {
+                Given::Stated => byte_source_of(bytes),
+                Given::Held => {
+                    let file = held_file(args)?;
+                    write_held(&file, &bytes);
+                    ByteSource::Held(file)
+                }
+                Given::Unstated => ByteSource::Produced {
                     open: Arc::new(move || {
                         Box::pin(futures::stream::once(std::future::ready(Ok(Bytes::from(
                             bytes.clone(),
@@ -430,10 +435,60 @@ impl Wire {
     }
 }
 
-/// Whether an upload's source states its length.
-enum Length {
+/// How an upload's bytes are given: produced, their length stated or not,
+/// or held, in a file the driver keeps.
+enum Given {
     Stated,
     Unstated,
+    Held,
+}
+
+/// The operation's `bytes`.
+fn decoded(args: &Arguments) -> Result<Vec<u8>, Ended> {
+    STANDARD
+        .decode(text(args, "bytes")?)
+        .map_err(|e| Ended::Misuse(format!("bytes is not base64: {e}")))
+}
+
+/// The directory the driver keeps its held files in, its own by its
+/// process's id.
+fn held_directory() -> PathBuf {
+    std::env::temp_dir().join(format!("xynolog-wire-driver-{}", std::process::id()))
+}
+
+/// The held file the operation's `file` names, in the driver's directory.
+fn held_file(args: &Arguments) -> Result<PathBuf, Ended> {
+    let name = text(args, "file")?;
+    let mut components = Path::new(name).components();
+    match (components.next(), components.next()) {
+        (Some(Component::Normal(_)), None) => Ok(held_directory().join(name)),
+        _ => Err(Ended::Misuse(format!("file {name:?} is not a file's name"))),
+    }
+}
+
+/// Writes `bytes` in place of what the held file `file` holds. The driver
+/// cannot go on without its own files: a write that fails ends it.
+fn write_held(file: &Path, bytes: &[u8]) {
+    if let Err(failed) =
+        std::fs::create_dir_all(held_directory()).and_then(|()| std::fs::write(file, bytes))
+    {
+        eprintln!("the driver could not write {}: {failed}", file.display());
+        std::process::exit(1);
+    }
+}
+
+/// `resize-held`: the bytes of a file an `upload-held` wrote, in place of
+/// what it holds.
+fn resize_held(args: &Arguments) -> Result<Value, Ended> {
+    let file = held_file(args)?;
+    if !file.is_file() {
+        return Err(Ended::Misuse(format!(
+            "no upload-held wrote {}",
+            text(args, "file")?
+        )));
+    }
+    write_held(&file, &decoded(args)?);
+    Ok(Value::Null)
 }
 
 impl Driver for Wire {
@@ -450,6 +505,8 @@ impl Driver for Wire {
         "put",
         "upload",
         "upload-unsized",
+        "upload-held",
+        "resize-held",
         "get",
         "get-stream",
         "graph",
@@ -480,6 +537,9 @@ impl Driver for Wire {
         }
         let mut reporters = std::mem::take(&mut *locked(&self.reporters));
         while reporters.join_next().await.is_some() {}
+        // Its held files are its own, and go with it; a directory never
+        // made has nothing to remove.
+        let _ = std::fs::remove_dir_all(held_directory());
     }
 }
 

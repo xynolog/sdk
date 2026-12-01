@@ -191,6 +191,61 @@ public sealed partial class TransportTests
         }
     }
 
+    /// <summary>A registry made over storage holding the row's entries, sign-ins and active id, asked to sign out of or
+    /// remove the row's id: it forgets an id it holds an entry of or a sign-in is stored for, revoking what a sign-out
+    /// forgets, and refuses any other by name, changing nothing.</summary>
+    [Fact]
+    public async Task ForgettingIsAsItsTableStates()
+    {
+        using var table = ReadSpec("session/registry-cases.json");
+        var rows = table.RootElement.GetProperty("forgets").EnumerateArray().ToArray();
+        Assert.NotEmpty(rows);
+        foreach (var row in rows)
+        {
+            var why = Text(row, "why");
+            var by = Text(row, "by");
+            var forgets = Text(row, "forgets");
+            var registered = Ids(row.GetProperty("registered")).ToArray();
+            var stored = Ids(row.GetProperty("stored")).ToArray();
+            var store = new MemoryStorage();
+            RegistryStorage.SaveKnowledgeBases(store, registered.Select(id => RegistryKb(id, id + ".test")).ToArray());
+            foreach (var id in stored) RegistryStorage.StoreSession(store, id, RegistryTokens() with { Refresh = id });
+            if (row.GetProperty("active").GetString() is { } active) store.Set(RegistryStorage.ActiveKey, active);
+            var revoked = new ConcurrentQueue<string>();
+            var factory = new RevokingFactory((options, _) => Task.FromResult(OpenRegistrySession(options.Kb)), stored => revoked.Enqueue(stored.Refresh));
+            await using var browser = new XynologBrowser(new XynologBrowserConfig(store, factory));
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            Func<Task> forget = by switch
+            {
+                "signOut" => () => browser.SignOutAsync(forgets, deadline.Token),
+                "removal" => () => browser.RemoveKbAsync(forgets, deadline.Token),
+                _ => throw new InvalidOperationException(why + ": no way to forget by " + by),
+            };
+            var refused = row.GetProperty("refused").GetBoolean();
+            if (refused)
+            {
+                var refusal = await Assert.ThrowsAsync<UnknownKbError>(forget);
+                Assert.True(refusal.KbId == forgets, why + ": the refusal names " + refusal.KbId);
+            }
+            else await forget();
+            var registeredAfter = Ids(row.GetProperty("registeredAfter")).ToArray();
+            Assert.True(registeredAfter.SequenceEqual(browser.State.Kbs.Select(kb => kb.Id)), why + ": the registry holds " + string.Join(", ", browser.State.Kbs.Select(kb => kb.Id)));
+            Assert.True(registeredAfter.SequenceEqual(RegistryStorage.LoadKnowledgeBases(store).Select(kb => kb.Id)), why + ": the entries kept changed");
+            var storedAfter = registered.Concat(stored).Append(forgets).Distinct()
+                .Where(id => store.Get(RegistryStorage.SessionKey(id)) is not null).Order(StringComparer.Ordinal).ToArray();
+            Assert.True(Ids(row.GetProperty("storedAfter")).SequenceEqual(storedAfter), why + ": sign-ins are stored for " + string.Join(", ", storedAfter));
+            var activeAfter = row.GetProperty("activeAfter").GetString();
+            Assert.True(browser.State.ActiveKbId == activeAfter, why + ": " + browser.State.ActiveKbId + " is active after");
+            Assert.True(store.Get(RegistryStorage.ActiveKey) == activeAfter, why + ": " + store.Get(RegistryStorage.ActiveKey) + " is kept active");
+            await browser.DisposeAsync();
+            if (refused) Assert.True(revoked.IsEmpty, why + ": a refusal revoked " + string.Join(", ", revoked));
+            else if (by == "signOut" && stored.Contains(forgets))
+                Assert.True(revoked.SequenceEqual([forgets]), why + ": revoked " + string.Join(", ", revoked));
+        }
+
+        static IEnumerable<string> Ids(JsonElement ids) => ids.EnumerateArray().Select(id => Assert.IsType<string>(id.GetString()));
+    }
+
     public static IEnumerable<object[]> OpenResourceCases()
     {
         using var table = ReadSpec("session/open-resource-cases.json");
@@ -656,5 +711,15 @@ public sealed partial class TransportTests
     {
         public Task<OpenedSession> OpenAsync(SessionFactoryOptions options, CancellationToken cancellation = default) => open(options, cancellation);
         public Task RevokeAsync(StoredSession stored, CancellationToken cancellation = default) => Task.CompletedTask;
+    }
+
+    private sealed class RevokingFactory(Func<SessionFactoryOptions, CancellationToken, Task<OpenedSession>> open, Action<StoredSession> revoked) : SessionFactory
+    {
+        public Task<OpenedSession> OpenAsync(SessionFactoryOptions options, CancellationToken cancellation = default) => open(options, cancellation);
+        public Task RevokeAsync(StoredSession stored, CancellationToken cancellation = default)
+        {
+            revoked(stored);
+            return Task.CompletedTask;
+        }
     }
 }

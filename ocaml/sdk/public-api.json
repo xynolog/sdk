@@ -130,8 +130,8 @@
     "lib/bus_registry.ml": "774b546fe1a08bd92e870d4ec63452c7c287ea8ce54d0db46aec0f838a4c481a",
     "lib/bus_registry.mli": "cc1a1822db770fca84ba3263e7513ea6318bc998652d03ae9ace8b3b13aebfdf",
     "lib/bus_reply_bounds.ml": "f2b227aadf8284d8a8060f036e4d159f057d26f7ee21dc97af938c699b53d66c",
-    "lib/byte_source.ml": "3c5fb8e2315294689dfd7b8ddcf2f7c098b0f421fd62698a8e5186b452f1dcf4",
-    "lib/byte_source.mli": "0f878957435e74c5a685507cf53e130758382c0a8460608293153b75dd011361",
+    "lib/byte_source.ml": "1a792f21eac43c9c05c48eaf95fdbf5dd06ea3721e92b397ac9bb74a9b868b37",
+    "lib/byte_source.mli": "171b890130b6002954d8a743c2d8bf288b4c06fe8d4d3a932e58dff8413fdd48",
     "lib/cache_state.ml": "0b00f0d4561973a8c898c7bf6c70240c7bf10ba3f0015c21aace8733d727492c",
     "lib/cache_state.mli": "07aafa7a6247d0c24a108688084df840197bd7a18d7ec94734a61a729a407d60",
     "lib/claims.ml": "55560424dc62a1431970ff2ef1383ae75ae31916f596126c32eaaf73abfc6920",
@@ -174,8 +174,8 @@
     "lib/hover_dwell.ml": "2a8e9fef90c75ce18569793c04f553523e3dc523d53d869ceef4dab6a7702122",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "22bb288902aa4a0b628b9d02e7b694480c375b2b9e7ae856c3e27965055271d8",
-    "lib/http_wire.ml": "23e7a209492f68a6ab445275aa5913dff818bd72e4084bc9b369d290d1a7f2a3",
-    "lib/http_wire.mli": "4db334ff3e121445cdac8990421d1ee2b7b6b888be02ca92f852a1b70de37c03",
+    "lib/http_wire.ml": "310c3ae0e7dbb56249d7496ef97749197aecfb96ce2b5f3cf6d9f62b3b52ab51",
+    "lib/http_wire.mli": "27db0652e32554e37a551aba4ef0c83760ad0cde449f841210915e95c0e64d2e",
     "lib/identifiers.ml": "1ee61e8298715512590d2e8045869efb0687ace6df642970da0d54baffe26448",
     "lib/identifiers.mli": "d344831d9323c9ab0934e9027f4e8269b5d3554ef347c1d71b04cedc65d6a92b",
     "lib/identity.ml": "926a5ae2b89b08a294af2bbee6975347194bdaea78109f82a777b9fcff388e58",
@@ -302,7 +302,7 @@
     "lib/worker_messages.ml": "f1afd7b85f6a93528e39a878d15d51c8047c00320f07417fd85ccef28554cfc7",
     "lib/xynolog.ml": "c2900dc4295398da5a5ff49cea1ead7e0f663784257131cde130494adee46161",
     "lib/xynolog.mli": "c96e9fee42d19f0343653fd4ac2730e3b19be842a29ec79219bf69f3cbdbefc1",
-    "lib/yield.ml": "b227286e024aba804c3eecbe740fa7a60a5ea616ab9f17c1c4d69bc1a3000f5f",
+    "lib/yield.ml": "66f5b687516b109f041a87ea05c28494903cbf2d033dc402a5178714a08bd4e6",
     "lib/yield.mli": "872769572557ae86f031293b323408badd06d4c1d3713e4119d7d5aa2d851fee",
     "lib/yield_state.ml": "f99cdc0029a75ae13b058ee486f85073f467486b9048896f2eb343d68cddfbf6",
     "lib/yield_state.mli": "7685f122def18109b730df1533a028cdf00ef128179801a6ae41c920656ea091",
@@ -35094,8 +35094,8 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Byte_source.of_string",
-      "declaration": "val of_string : string -> Xynolog__.Records.Byte_source.t"
+      "path": "Xynolog.Byte_source.byte_source_of",
+      "declaration": "val byte_source_of : string -> Xynolog__.Records.Byte_source.t"
     },
     {
       "kind": "module",

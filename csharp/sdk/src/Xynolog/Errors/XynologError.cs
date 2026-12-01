@@ -120,8 +120,9 @@ public sealed class JobError : XynologError, IDelegationFailure
 }
 
 /// <summary>Thrown when a registry is asked to activate a knowledge base it holds no entry of: an id is all it is
-/// given, and an entry, an address and a session, is what only a sign-in brings. It is a caller's mistake, and carries
-/// no code.</summary>
+/// given, and an entry, an address and a session, is what only a sign-in brings. Signing out of or removing an id it
+/// holds no entry of and no sign-in is stored for throws it too. It is a caller's mistake, and carries no
+/// code.</summary>
 public sealed class UnknownKbError(string kbId) : XynologError("No knowledge base is registered under " + kbId)
 {
     /// <summary>The id the registry holds no entry of.</summary>

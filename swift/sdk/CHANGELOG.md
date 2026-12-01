@@ -70,13 +70,29 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Protocol is pinned at protocol#137:
+  - Produced bytes held whole in memory are made by the free function
+    `byteSourceOf(_:)`, the name `client/surface.json`'s `byteSource` module
+    gives every SDK. No release had another name for it.
+  - A held file states one length for its whole upload: the size it has
+    when the upload begins, which `started` and every `progress` report
+    state. A later sending, a resend or the one after a renewed
+    credential, that opens it and finds another size fails the upload unsent
+    again, as `TransportError` `.error` told to the transport's failure
+    listeners ("is N bytes, not the M it states"). No release sent a held
+    file otherwise.
+  - **Breaking:** `XynologBrowser.signOut` and `removeKb` refuse an id the
+    registry holds no entry of and no sign-in is stored for with
+    `UnknownKbError`, which names it, and change nothing it holds or keeps.
+    A sign-in stored for an id it holds no entry of is forgotten, and a
+    sign-out revokes it, as any other is. Both accepted every id.
 - **Breaking:** Protocol is pinned at protocol#136, and `ByteSource` is an
   enum of two kinds: `.held(URL)`, a file the host holds, at a file URL, and
   `.produced(open:length:)`, the source of 0.8.2's protocol#134 entry below.
-  `ByteSource.bytes(_:)` makes a produced one. Each sending of a held file
+  `byteSourceOf(_:)` makes a produced one. Each sending of a held file
   opens it afresh with `FileHandle`, reads it from the first byte, and closes
-  it however the sending ends. Its stated length is its size when the sending
-  opens it, so a file that grows or shrinks mid-send fails as a length that
+  it however the sending ends. Its stated length is its size when the upload
+  begins, so a file that grows or shrinks mid-send fails as a length that
   is not its stated one. A held URL that is not a file URL, or a file that
   cannot be opened or read, ends the upload unsent again: `TransportError`
   `.error`, with the file's own error as its `cause` where there is one. A
@@ -121,7 +137,7 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** an upload's bytes are a `ByteSource`, generated from
     Protocol's `client/types/ByteSource.json`: `open`, which opens them afresh
     as a `ByteStream`, and `length`, an `Int64?` stated when it is known.
-    `ByteSource.bytes(_:)` makes one of bytes held whole. `PutBinaryRequest`'s
+    `byteSourceOf(_:)` makes one of bytes held whole. `PutBinaryRequest`'s
     `file` is one, where it was `Data`, so `PutBinaryRequest` is `Sendable`
     alone, no longer `Codable`, `Equatable` or `Hashable`, and `putBinary` and
     `yield.resource` take no bytes but a source. Each sending of an upload

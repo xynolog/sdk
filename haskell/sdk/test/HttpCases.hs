@@ -300,7 +300,7 @@ httpCases root fixtures = do
                     resourceUploadMetadataCloneToken = Just "credential-not-for-bus-log"
                   }
               bytes = encodeUtf8 "complete upload λ"
-              source = Produced (Just (fromIntegral (Bytes.length bytes))) (\consume -> modifyIORef' opens (+ 1) >> byteSourceOpen (Content.bytesSource bytes) consume)
+              source = Produced (Just (fromIntegral (Bytes.length bytes))) (\consume -> modifyIORef' opens (+ 1) >> byteSourceOpen (Content.byteSourceOf bytes) consume)
           uploaded <- Content.putBinary contents Nothing metadata source (\value -> modifyIORef' progress (++ [value]))
           require "upload response changed" (uploaded == fromFixture "CreateResourceResponse")
           readIORef opens >>= require "renewal did not reopen the complete upload" . (== 2)
@@ -346,14 +346,14 @@ httpCases root fixtures = do
           let explicitUploads = drop 4 (values "uploads" afterExplicitUpload)
           require "explicit upload inherited or retried a credential" (map (field "token") explicitUploads == [Just (String "Bearer content-override"), Just (String "Bearer refused-content-override")])
           Content.getBinary contents Nothing resource >>= require "explicit refusal quarantined the held credential" . (\value -> binaryValue (resourceRepresentationData value) == encodeUtf8 "hello λ")
-          let invalidSource = Produced (Just (-1)) (byteSourceOpen (Content.bytesSource bytes))
+          let invalidSource = Produced (Just (-1)) (byteSourceOpen (Content.byteSourceOf bytes))
           invalidUpload <- try (Content.putBinary contents Nothing metadata invalidSource (const (pure ()))) :: IO (Either TransportError CreateResourceResponse)
           require "negative upload size was accepted" (either ((== Code.TransportBadRequest) . transportErrorCode) (const False) invalidUpload)
           -- protocol's wire cases upload-unsized-progress and upload-unsized-unanswered, held here.
           unsizedOpens <- newIORef (0 :: Int)
           unsizedProgress <- newIORef []
           let unsizedBytes = encodeUtf8 "no length stated, every byte sent"
-              unsized = Produced Nothing (\consume -> modifyIORef' unsizedOpens (+ 1) >> byteSourceOpen (Content.bytesSource unsizedBytes) consume)
+              unsized = Produced Nothing (\consume -> modifyIORef' unsizedOpens (+ 1) >> byteSourceOpen (Content.byteSourceOf unsizedBytes) consume)
               unsizedUploads = filter ((== Just (Bool False)) . field "sized") . values "uploads"
               whole value = case field "parts" value of Just (Object fields) -> KM.lookup "file" fields == Just (String "no length stated, every byte sent"); _ -> False
           Content.putBinary contents Nothing metadata unsized (\value -> modifyIORef' unsizedProgress (++ [value])) >>= require "unsized upload returned another resource" . (== uploaded)
@@ -402,8 +402,8 @@ httpCases root fixtures = do
           ambient <- Trace.getGlobalTracerProvider
           recorder <- Trace.createTracerProvider [recording] Trace.emptyTracerProviderOptions
           bracket_ (Trace.setGlobalTracerProvider recorder) (Trace.setGlobalTracerProvider ambient) $ do
-            emptyUpload "an empty sized upload" (Content.bytesSource Bytes.empty) [uploadStarted (Just 0), uploadSent 0 (Just 0), uploadFinished (createResourceResponseResourceId uploaded)]
-            emptyUpload "an empty unsized upload" (Produced Nothing (byteSourceOpen (Content.bytesSource Bytes.empty))) [uploadStarted Nothing, uploadSent 0 Nothing, uploadFinished (createResourceResponseResourceId uploaded)]
+            emptyUpload "an empty sized upload" (Content.byteSourceOf Bytes.empty) [uploadStarted (Just 0), uploadSent 0 (Just 0), uploadFinished (createResourceResponseResourceId uploaded)]
+            emptyUpload "an empty unsized upload" (Produced Nothing (byteSourceOpen (Content.byteSourceOf Bytes.empty))) [uploadStarted Nothing, uploadSent 0 Nothing, uploadFinished (createResourceResponseResourceId uploaded)]
           puts <- filter ((== spanContentPut) . hotName) <$> readIORef spans
           require "an upload's span stated a size its source does not state" (map (\hot -> lookupAttribute (hotAttributes hot) attributeContentSizeBytes) puts == [Just (toAttribute (0 :: Int64)), Nothing])
           -- A source that fails ends its upload as error, in its own words, and is not retried.
@@ -426,11 +426,11 @@ httpCases root fixtures = do
             noticed <- Stream.toList_ (Stream.take 1 failures)
             require "a source's failure was not reported as a transport failure" (noticed == [problem])
           void (sourceFails "a source that cannot be opened" (Produced (Just stated) (\_ -> ioError (userError "the file is gone"))) "the file is gone")
-          void (sourceFails "a source shorter than its stated length" (Produced (Just (stated + 5)) (byteSourceOpen (Content.bytesSource bytes))) "fewer bytes")
-          void (sourceFails "a source longer than its stated length" (Produced (Just (stated - 5)) (byteSourceOpen (Content.bytesSource bytes))) "more bytes")
+          void (sourceFails "a source shorter than its stated length" (Produced (Just (stated + 5)) (byteSourceOpen (Content.byteSourceOf bytes))) "fewer bytes")
+          void (sourceFails "a source longer than its stated length" (Produced (Just (stated - 5)) (byteSourceOpen (Content.byteSourceOf bytes))) "more bytes")
           -- A release that fails never changes the upload's outcome: it is reported as the source's error.
           Transport.errors (Client.transport client) $ \failures -> do
-            let releaseFails = Produced (Just stated) (\consume -> byteSourceOpen (Content.bytesSource bytes) consume >> ioError (userError "the handle would not close"))
+            let releaseFails = Produced (Just stated) (\consume -> byteSourceOpen (Content.byteSourceOf bytes) consume >> ioError (userError "the handle would not close"))
             Content.putBinary contents Nothing metadata releaseFails (const (pure ())) >>= require "an upload whose source's release failed did not resolve with its resource" . (== uploaded)
             noticed <- Stream.toList_ (Stream.take 1 failures)
             require
@@ -544,6 +544,39 @@ httpCases root fixtures = do
           writable >>= require "a held file mid-send could be opened for writing, so whether it is closed goes unseen" . either (const True) (const False)
           cancel stalledHeld
           closedFile "a held file whose upload was cancelled mid-body"
+          -- One upload has one length: a held file found another size when it is to be sent again fails the upload
+          -- as its source's error, is not sent again, and every report states the size it had when the upload began.
+          Bytes.writeFile heldPath (encodeUtf8 heldText)
+          Transport.errors (Client.transport client) $ \failures -> do
+            resizedBefore <- length . sizedUploads <$> readState peer
+            resizedProgress <- newIORef []
+            postControl peer "/test/config" (object ["uploadsUnanswered" .= (1 :: Int)])
+            resizedBegan <- readTVarIO clock
+            resizedUpload <- async (try (Content.putBinary contents Nothing metadata (Held heldPath) (\value -> modifyIORef' resizedProgress (++ [value]))) :: IO (Either TransportError CreateResourceResponse))
+            let resizedResendAt = resizedBegan + Timing.requestRetryPauseMs * 1000000
+            race (waitForDeadline waits resizedResendAt) (wait resizedUpload) >>= either pure (\outcome -> ioError (userError ("an unanswered held file was not to be sent again: " ++ show outcome)))
+            callProcess "sh" ["-c", "printf resized >> \"$1\"", "sh", heldPath]
+            atomically (writeTVar clock resizedResendAt)
+            problem <-
+              timeout 10000000 (wait resizedUpload) >>= \outcome -> case outcome of
+                Just (Left problem) -> pure problem
+                _ -> ioError (userError "a held file found resized was uploaded or retried")
+            require
+              ("a held file found resized did not end as the source's error, naming both sizes: " ++ show problem)
+              ( transportErrorCode problem == Code.TransportError
+                  && httpStatus problem == Nothing
+                  && Text.isPrefixOf "Upload source failed: " (transportErrorMessage problem)
+                  && Text.isInfixOf ("not the " <> Text.pack (show heldSize) <> " it states") (transportErrorMessage problem)
+              )
+            noticed <- Stream.toList_ (Stream.take 1 failures)
+            require "a held file found resized was not reported" (noticed == [problem])
+            sentResized <- drop resizedBefore . sizedUploads <$> readState peer
+            require "a held file found resized was sent again" (length sentResized == 1)
+            resizedNotices <- readIORef resizedProgress
+            require
+              ("a held file found resized reported another total than its size when the upload began: " ++ show resizedNotices)
+              (take 1 resizedNotices == [uploadStarted (Just heldSize)] && and [reported == Just heldSize | UploadProgressProgress (MkUploadProgressProgress _ _ reported) <- resizedNotices])
+          closedFile "a held file found resized"
           removeFile heldPath
           malformed <- either (ioError . userError) pure (mkResourceId "malformed")
           malformedAnswer <- try (Content.getResourceGraph contents Nothing malformed) :: IO (Either TransportError GetResourceResponse)

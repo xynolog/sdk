@@ -456,6 +456,23 @@ the coming release's, and gathers its changes as they land.
   - `ProducedBytes` is the class that was `ByteSource`, unchanged;
     `byte_source_of` makes one. The testing double reads a held file as the
     transport does.
+- The SDK takes protocol#137.
+  - One upload of a held file has one length, the size the file has when
+    the upload begins. A sending that opens the file and finds another size
+    fails the upload with a `TransportError` of code `error` before it gives
+    a byte, its cause a `ValueError` that says so, reported on the failures
+    stream; it is not sent again. No release sent a held file otherwise.
+  - **Breaking:** `XynologBrowser.sign_out` and `remove_kb` raise
+    `xynolog.errors.UnknownKbError`, which names the id, for an id the
+    registry holds no entry of and no sign-in is stored for, and change
+    nothing it holds or keeps and publish nothing. They used to accept any
+    id. A sign-in stored for an id the registry holds no entry of is
+    forgotten as any is, and `sign_out` revokes it.
+  - `byte_source_of` is Protocol's `byteSource.byteSourceOf`, its name
+    unchanged.
+  - The conformance driver takes `upload-held`, `upload` of a file the
+    driver writes and keeps, given as its path, and `resize-held`, which
+    rewrites that file.
 
 ## 0.8.1
 

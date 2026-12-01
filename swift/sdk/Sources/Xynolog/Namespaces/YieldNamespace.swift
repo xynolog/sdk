@@ -21,7 +21,7 @@ public struct YieldNamespace: Sendable {
     let format = cloneFormat(primaryMediaType(source))
     let upload = content.putBinary(
       PutBinaryRequest(
-        name: options.name, file: .bytes(Data(options.content.utf8)), format: format,
+        name: options.name, file: byteSourceOf(Data(options.content.utf8)), format: format,
         storageUri: storageURI(options.name, format: format),
         cloneToken: options.token, archiveOriginal: options.archiveOriginal))
     return try await upload.completed()

@@ -30,6 +30,8 @@ private final class Endpoint: ChannelInboundHandler {
 private enum UploadReply: Sendable {
   case answer(Int, String)
   case unanswered
+  /// Unanswered, once the gateway has done this, the whole of the sending having arrived.
+  case unansweredOnceDone(@Sendable () -> Void)
 }
 private struct UploadArrival: Sendable, Equatable {
   let key: String?
@@ -68,6 +70,9 @@ private final class UploadEndpoint: ChannelInboundHandler {
       switch script.reply(to: UploadArrival(key: key, length: length, body: body)) {
       case nil: break
       case .unanswered: context.close(promise: nil)
+      case .unansweredOnceDone(let act):
+        act()
+        context.close(promise: nil)
       case .answer(let status, let text):
         let bytes = ByteBuffer(string: text)
         var headers = HTTPHeaders()
@@ -276,7 +281,7 @@ private func bodyDeadlineAsked(_ clock: AskedClock, at deadline: TestClock.Insta
 
 private let sampleBytes = Data("sent twice, kept once".utf8)
 private let sampleUpload = PutBinaryRequest(
-  name: "Sample", file: .bytes(sampleBytes), format: "text/plain",
+  name: "Sample", file: byteSourceOf(sampleBytes), format: "text/plain",
   storageUri: "file://uploads/sample.txt")
 private let sampleLength = Int64(sampleBytes.count)
 private struct SourceBroke: Error, Equatable {}
@@ -417,7 +422,7 @@ private func uploadSentOnceMore(after first: UploadReply, statingLength: Bool) a
 }
 @Test(arguments: [true, false])
 func anEmptySourceReportsItsStartThenNoBytesSent(statingLength: Bool) async throws {
-  let empty = ByteSource.bytes(Data())
+  let empty = byteSourceOf(Data())
   guard case .produced(let open, _) = empty else {
     throw SpecFailure.shape("Bytes held whole are a produced source")
   }
@@ -548,6 +553,59 @@ private func openings(of url: URL) throws -> Int {
     #expect(arrival.length == String(arrival.body.count))
     try expectReported(reported, size: sampleBytes.count, total: sampleBytes.count)
     // What each sending opened, it closed.
+    #expect(try openings(of: url) == 0)
+  }
+}
+@Test func aHeldFileResizedBeforeItIsSentAgainFailsItsUploadUnsentAgain() async throws {
+  let resized = sampleBytes + Data(", and longer for it".utf8)
+  try await heldFile(sampleBytes) { url in
+    let script = UploadScript([
+      .unansweredOnceDone { try? resized.write(to: url) },
+      .answer(202, #"{"resourceId":"uploaded"}"#),
+    ])
+    let (reported, outcome, told) = try await server(.uploads(script)) { base, http in
+      let transport = HttpTransport(
+        baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+      defer { transport.dispose() }
+      let heard = Heard(listeningTo: transport)
+      return try await withinTestDeadline {
+        let upload = transport.putBinary(
+          PutBinaryRequest(
+            name: sampleUpload.name, file: .held(url), format: sampleUpload.format,
+            storageUri: sampleUpload.storageUri))
+        var reported: [UploadProgress] = []
+        for try await report in upload { reported.append(report) }
+        let outcome: Result<CreateResourceResponse, any Error>
+        do {
+          outcome = .success(try await upload.completed())
+        } catch {
+          outcome = .failure(error)
+        }
+        return (reported, outcome, heard.all)
+      }
+    }
+    #expect(try Data(contentsOf: url) == resized)
+    guard case .failure(let failure as TransportError) = outcome else {
+      throw SpecFailure.shape("A held file resized before it was sent again was sent")
+    }
+    #expect(failure.reason == .error)
+    let stating = "is \(resized.count) bytes, not the \(sampleBytes.count) it states"
+    #expect(failure.description.contains(stating))
+    #expect(failure.cause == nil)
+    #expect(told == ["\(failure)"])
+    // The first sending alone arrived: the resized file was not sent.
+    #expect(script.arrivals.value.count == 1)
+    // One upload has one length: the size the file had when it began, which every report states.
+    guard case .started(let started)? = reported.first else {
+      throw SpecFailure.shape("An upload reports its start first")
+    }
+    #expect(started.totalBytes == sampleBytes.count)
+    for report in reported.dropFirst() {
+      guard case .progress(let progress) = report else {
+        throw SpecFailure.shape("A failed upload reports only progress after its start")
+      }
+      #expect(progress.totalBytes == sampleBytes.count)
+    }
     #expect(try openings(of: url) == 0)
   }
 }

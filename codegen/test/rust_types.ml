@@ -561,7 +561,7 @@ let cases =
            pub enum Source {\n\
           \    /// Bytes the host holds: the file at this path, which the SDK \
            opens and reads, from the first byte, each time they are sent. \
-           Their length is its size when a sending opens it.\n\
+           Their length is its size as the upload begins.\n\
           \    Held(std::path::PathBuf),\n\
           \    /// Bytes the SDK opens and reads, from the first byte, each \
            time they are sent.\n\

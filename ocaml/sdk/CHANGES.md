@@ -110,21 +110,30 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- Protocol is pinned at protocol#137:
+  - The bytes constructor is `Byte_source.byte_source_of`, Protocol's
+    `byteSource.byteSourceOf` (`client/surface.json`'s `modules`) as OCaml
+    spells a function. No release had another name for it.
+  - An upload of a held file has one length, the size it has when the
+    upload begins: `Started`, every `Progress` and every sending's
+    Content-Length state it. A sending that opens the file at another size
+    fails the upload as `Error`, saying both sizes, reported on the error
+    stream and not sent again. No release sent a held file otherwise.
+  - The conformance driver runs `upload-held`, an upload of a file it writes
+    and holds, and `resize-held`, which rewrites that file.
 - Protocol is pinned at protocol#136:
   - **Breaking:** `Records.Byte_source.t` is two kinds of an upload's bytes.
     `Held of Eio.Fs.dir_ty Eio.Path.t` is a file the host holds: each sending
     opens it with `Eio.Path.open_in` on a switch of the sending's own, which
-    closes it however the sending ends, and states its size as it opens it as
-    the bytes' length. `Produced of { open_; length }` is the record
-    `Byte_source.t` was, and `Byte_source.of_string` is one. Either reaches
-    `call` as the same stream of bytes. A held file that cannot be opened or
-    read, or reads more or fewer bytes than its size when it was opened,
+    closes it however the sending ends. `Produced of { open_; length }` is
+    the record `Byte_source.t` was, and `Byte_source.byte_source_of` makes
+    one. Either reaches `call` as the same stream of bytes. A held file that
+    cannot be opened or read, or reads more or fewer bytes than its length,
     fails the upload as a source does: `Error`, its cause kept, not sent
     again.
   - An upload of a held file states its size as it starts, in `Started`
-    and the span's `content.size_bytes`, and each sending its size as that
-    sending opens it. One whose size cannot be read fails as a file that
-    cannot be opened, before it starts.
+    and the span's `content.size_bytes`. One whose size cannot be read fails
+    as a file that cannot be opened, before it starts.
 - A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
   `worker/cases`) with no gateway, as the Haskell, Kotlin, C# and Swift
   tests do: every case is a `ConformanceCase`, and every payload a frame
@@ -189,7 +198,7 @@ the coming release's, and gathers its changes as they land.
     stream, and `length`, their length when it is stated.
     `Records.Put_binary_request.t`'s `file` is one, so `Yield.resource` and
     `Http_wire.put` take no string, and `Put_binary_request` has no
-    `of_json` or `to_json`. `Byte_source.of_string` is a source of whole
+    `of_json` or `to_json`. `Byte_source.byte_source_of` is a source of whole
     bytes. Each sending of an upload, its resend and the one after a renewed
     credential among them, opens its source afresh and releases that opening
     (closing it, where it can be closed) when the sending ends, answered,

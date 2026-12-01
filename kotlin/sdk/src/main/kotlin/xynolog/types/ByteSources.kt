@@ -7,7 +7,7 @@ import java.io.InputStream
 import java.nio.file.Files
 
 /** A source of `bytes`, held whole: each opening reads them all, and states their length. */
-public fun ByteSource.Companion.of(bytes: ByteArray): ByteSource.Produced = ByteSource.Produced({ ByteArrayInputStream(bytes) }, bytes.size.toLong())
+public fun byteSourceOf(bytes: ByteArray): ByteSource.Produced = ByteSource.Produced({ ByteArrayInputStream(bytes) }, bytes.size.toLong())
 
 /** Opens the bytes afresh, at the first byte, whichever kind they are: whoever calls it closes what it returns. */
 internal fun ByteSource.opening(): InputStream = when (this) {

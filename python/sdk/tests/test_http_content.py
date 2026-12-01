@@ -659,6 +659,69 @@ def test_a_held_file_whose_size_changes_as_it_is_sent_fails_as_a_length_it_does_
     assert opened.all_closed()
 
 
+@final
+class GrowsHeldAfterFirstSending(httpx.AsyncBaseTransport):
+    """Sends each request on, and grows the held file once the upload's first sending is over, however it ended."""
+
+    def __init__(self, held: Path) -> None:
+        self._held = held
+        self.sendings = 0
+        self._sending = httpx.AsyncHTTPTransport()
+
+    @override
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if (request.method, request.url.path) != ("POST", "/resources"):
+            return await self._sending.handle_async_request(request)
+        self.sendings += 1
+        try:
+            return await self._sending.handle_async_request(request)
+        finally:
+            if self.sendings == 1:
+                grown(self._held)
+
+    @override
+    async def aclose(self) -> None:
+        await self._sending.aclose()
+
+
+def test_a_held_file_that_grew_after_a_sending_that_got_no_answer_fails_as_an_error_is_reported_and_is_not_sent_again(
+    tmp_path: Path, opened: Opened
+) -> None:
+    held = tmp_path / "every-byte.png"
+    held.write_bytes(EVERY_BYTE)
+    grows = GrowsHeldAfterFirstSending(held)
+
+    async def scenario() -> tuple[TransportError, list[XynologError], list[UploadProgress], int]:
+        async with GatewayServer() as gateway, httpx.AsyncClient(transport=grows) as http:
+            gateway.scripted[("POST", "/resources")] = [Answer(hang_up=True)]
+            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=QUICK, http=http)
+            async with transport:
+                failures = transport.failures()
+                upload = transport.content.put_binary(held_upload(held))
+                reports = [progress async for progress in upload]
+                with pytest.raises(TransportError) as failed:
+                    await soon(upload)
+            return failed.value, [error async for error in failures], reports, len(gateway.of("POST", "/resources"))
+
+    failed, reported, reports, arrived = run(scenario())
+    # One upload, one length: the size the file had when it began, which the opening of the grown file finds it is not.
+    said = f"the file is {len(EVERY_BYTE) + len(b'more')} bytes, not the {len(EVERY_BYTE)} it states"
+    assert failed.code == "error"
+    assert failed.message == f"POST /resources was not sent: its source failed after 0 bytes: {ValueError(said)!r}"
+    assert isinstance(failed.__cause__, ValueError)
+    assert str(failed.__cause__) == said
+    assert reported == [failed]
+    started, *sending = reports
+    assert started == UploadProgressStarted(phase="started", total_bytes=len(EVERY_BYTE))
+    progress = [report for report in sending if isinstance(report, UploadProgressProgress)]
+    assert progress == sending
+    assert {report.total_bytes for report in progress} == {len(EVERY_BYTE)}
+    # The first sending arrived whole; the second failed as it opened the file, gave none of it, and never arrived. None is made after it.
+    assert (grows.sendings, arrived) == (2, 1)
+    assert len(opened.files) == 2
+    assert opened.all_closed()
+
+
 def test_a_held_file_its_caller_cancels_while_it_is_being_sent_is_closed(tmp_path: Path, opened: Opened) -> None:
     held = tmp_path / "every-byte.png"
     held.write_bytes(EVERY_BYTE)

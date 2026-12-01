@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- The conformance driver runs `upload-held`, an upload of a file it writes
+  and keeps, given as a `ByteSource.Held`, and `resize-held`, which rewrites
+  that file, for the wire case `upload-held-resized`.
 - `RetryRules` and its rules' types (`RetryRulesBoot`, `RetryRulesJob`,
   `RetryRulesTransport`, `RetryRulesRefresh`, `RetryRulesFollow`), Protocol's
   `retry/rules.json` typed by its own schema, as the other SDKs carry it.
@@ -61,6 +64,21 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The SDK takes protocol#137.
+  - The bytes constructor is `ByteSources.ByteSourceOf(bytes)`, the one name
+    `client/surface.json`'s `byteSource` module gives it in every SDK. No
+    release had another name for it.
+  - A held file states one length for its whole upload, the size it has
+    when the upload begins: `started` and every `progress` report it, and a
+    sending that finds the file another size fails the upload with a
+    `TransportError` of code `error`, on the error stream, before any of it
+    is sent again. No release sent a held file otherwise.
+  - **Breaking:** `XynologBrowser.SignOutAsync` and `RemoveKbAsync` refuse
+    an id the registry holds no entry of and no sign-in is stored for, with
+    the `UnknownKbError` naming it that `SetActiveKbAsync` throws, changing
+    nothing. A sign-in stored for an id whose entry is gone is forgotten,
+    and a sign-out revokes it, as `session/registry-cases.json`'s `forgets`
+    states.
 - **Breaking:** `Xynolog.Testing` builds no timing record of its own: a
   caller states it, as a real client and session take it.
   `TestSessionOptions(ClientTiming, TransportTiming, …)` takes both first and
@@ -409,9 +427,9 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** `BrowseFilesResponse`, which stated what
     `BrowseDirectoryResultResponse` states, is gone from Protocol and from
     `Xynolog.Types`. `Browse.FilesAsync` gives the latter, as it did.
-  - **Breaking:** an upload's bytes are a `Xynolog.Types.ByteSource`, which
-    is generated: `Open`, a function that opens them afresh as a `Stream`, and
-    `Length`, stated when it is known. `ByteSource.FromBytes` makes one of
+  - **Breaking:** an upload's bytes are a `Xynolog.Types.ByteSource`, which is
+    generated: `Open`, a function that opens them afresh as a `Stream`, and
+    `Length`, stated when it is known. `ByteSources.ByteSourceOf` makes one of
     bytes held whole. `PutBinaryRequest.File` is one, where it was a `byte[]`,
     so `Yield.Resource` and `HttpContentTransport.PutBinaryAsync` take no
     bytes. Each sending of an upload, the one sent again after no answer or a
@@ -419,25 +437,25 @@ the coming release's, and gathers its changes as they land.
     opened, however the sending ends. A source that states no length is sent
     with no `Content-Length`, its `UploadProgress` states no `TotalBytes`, and
     `content.put` records no `content.size_bytes`. An upload sent again
-    reports no less than it last did, and an empty one reports 0 bytes sent.
-    A source that cannot be opened or read, or that gives other than the
-    length it states, ends the upload with a `TransportError` of code `error`
-    holding the source's own exception as its `InnerException`, reported on
-    `Errors()` and not sent again; a failure of the network is still sent once
-    more and then `unavailable`. A source whose release fails changes nothing
-    of how the upload ends; the failure is reported on `Errors()` as a
+    reports no less than it last did, and an empty one reports 0 bytes sent. A
+    source that cannot be opened or read, or that gives other than the length
+    it states, ends the upload with a `TransportError` of code `error` holding
+    the source's own exception as its `InnerException`, reported on `Errors()`
+    and not sent again; a failure of the network is still sent once more and
+    then `unavailable`. A source whose release fails changes nothing of how
+    the upload ends; the failure is reported on `Errors()` as a
     `TransportError` of code `error`. `PutBinaryRequest` is no longer read or
     written as JSON.
 - **Breaking:** the SDK takes protocol#136: a `ByteSource` is of either of
   two kinds, a closed record of `ByteSource.Held(FileInfo File)`, a file the
   host holds, and `ByteSource.Produced(Func<Stream> Open, long? Length)`,
   which is what a `ByteSource` was. `new ByteSource(open, length)` is now
-  `new ByteSource.Produced(open, length)`, and `ByteSource.FromBytes` makes a
-  `Produced`. The SDK opens a held file for reading at each sending, and
-  disposes what it opened however the sending ends; it states the file's size
-  as the sending begins, a link's being the size of the file it leads to, so
-  a file that then reads more or fewer bytes fails
-  as a source that gives other than the length it states. A held file that is
+  `new ByteSource.Produced(open, length)`, and `ByteSources.ByteSourceOf`
+  makes a `Produced`. The SDK opens a held file for reading at each sending,
+  and disposes what it opened however the sending ends; it states the size
+  the file has when the upload begins, a link's being the size of the file
+  it leads to, so a file that then reads more or fewer bytes fails as a
+  source that gives other than the length it states. A held file that is
   not there, or is no file, states no length, and cannot be opened: the
   upload ends with a `TransportError` of code `error`, the file's own
   exception its `InnerException`, and is not sent again.

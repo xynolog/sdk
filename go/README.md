@@ -75,7 +75,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	// Ingest: the paper's bytes become a resource.
 	created, err := client.Yield.Resource(ctx, api.PutBinaryRequest{
 		Name:       "Attention Is All You Need",
-		File:       api.BytesSource(paper),
+		File:       api.ByteSourceOf(paper),
 		Format:     "application/pdf",
 		StorageUri: "file://papers/attention-is-all-you-need.pdf",
 	}).Wait(ctx)
@@ -793,7 +793,10 @@ made again over the same storage picks up where the last one was.
   session and brings up the next: its readers see no session, then the new
   one. `SessionActivating` says a session is on its way. It activates only a
   knowledge base it holds an entry of, and refuses any other id with an
-  `*UnknownKbError` naming it, changing nothing. A session is built by
+  `*UnknownKbError` naming it, changing nothing. `SignOut` and `RemoveKb`
+  act on an id it holds an entry of, or one a sign-in is stored for though it
+  holds no entry of it, which they forget as any; they refuse any other id
+  in the same way. A session is built by
   the `SessionFactory` the registry is given; `HttpSessionFactory` builds one
   over a knowledge base's gateway, renewing its token at the issuer its stored
   sign-in names, and keeping its caches in the registry's storage.
@@ -1040,7 +1043,7 @@ import (
 func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolog.GatewayOperations, page []byte) (api.ResourceId, error) {
 	entityTypes := []string{"Note"}
 	upload := content.PutBinary(ctx, api.PutBinaryRequest{
-		Name: "A page", File: api.BytesSource(page), Format: "text/markdown", StorageUri: "file://pages/a.md", EntityTypes: &entityTypes,
+		Name: "A page", File: api.ByteSourceOf(page), Format: "text/markdown", StorageUri: "file://pages/a.md", EntityTypes: &entityTypes,
 	})
 	for progress := range upload.Progress() {
 		member, err := progress.Member()
@@ -1090,7 +1093,7 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   never closes it; its length is its size, and a file whose size changes
   while it is sent fails the upload. Produced bytes are `api.ProducedBytes`:
   an `Open` that gives them afresh, from the first byte, each time they are
-  sent, and their `Length` when it is known. `api.BytesSource(b)` is bytes
+  sent, and their `Length` when it is known. `api.ByteSourceOf(b)` is bytes
   in memory, as produced bytes. Each opening is closed once it is sent, and one with no length
   is sent chunked.
 - **An upload** is ranged over for what it reports and waited for the

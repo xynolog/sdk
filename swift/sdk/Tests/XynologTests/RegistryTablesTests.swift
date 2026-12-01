@@ -335,6 +335,94 @@ private func hold(_ query: CacheQuery, in live: LiveQueries) async throws {
   }
 }
 
+@Test func aForgettingIsAsTheSharedTableStates() async throws {
+  let rows = try required(Spec.read("session/registry-cases.json").object, "forgets").array
+  #expect(!rows.isEmpty, "session/registry-cases.json holds forgets")
+  func id(_ value: JSONValue) throws -> String? { value == .null ? nil : try value.text }
+  let token = try jwt(.object(["exp": .number(Date().timeIntervalSince1970 + 3600)]))
+  for value in rows {
+    let row = try value.object
+    let why = try required(row, "why").text
+    let by = try required(row, "by").text
+    let registered = try required(row, "registered").array.map { try $0.text }
+    let stored = try required(row, "stored").array.map { try $0.text }
+    let active = try id(required(row, "active"))
+    let forgets = try required(row, "forgets").text
+    let refused = try required(row, "refused") == .bool(true)
+    let registeredAfter = try required(row, "registeredAfter").array.map { try $0.text }
+    let storedAfter = Set(try required(row, "storedAfter").array.map { try $0.text })
+    let activeAfter = try id(required(row, "activeAfter"))
+    let storage = MemorySessionStorage()
+    try saveKnowledgeBases(
+      storage,
+      knowledgeBases: registered.map { id in
+        KnowledgeBase(
+          id: id, label: id,
+          endpoint: .httpEndpoint(HttpEndpoint(host: "localhost", port: 4000, protocol: .http)),
+          did: "did:web:example.org")
+      })
+    // Each stored sign-in's refresh token is its id, so a revocation names whose it was.
+    for id in stored {
+      try storeSession(
+        storage, kbId: id,
+        session: StoredSession(
+          access: AccessToken(token), refresh: id, clientId: "browser", tokenEndpoint: "issuer"))
+    }
+    if let active { storage.set(activeKey, active) }
+    let factory = ScriptedSessions(
+      clientTiming: ClientTiming(), transportTiming: TransportTiming()
+    ) { _, channel, _ in
+      guard channel == Channels.browseKbRequested.name else {
+        throw BusRequestError(.busRejected, "Unread")
+      }
+      return try wirePayload(
+        BrowseKbResult(response: KbDescription(name: "KB", domain: "example.org")))
+    }
+    let browser = try await newXynologBrowser(
+      XynologBrowserConfig(storage: storage, sessionFactory: factory))
+    let revokes = by == "signOut" && !refused && stored.contains(forgets)
+    do {
+      if let active, stored.contains(active) {
+        try await withinTestDeadline {
+          for await opened in browser.activeSession where opened?.session.kb.id == active { break }
+        }
+      }
+      let kept = storage.get(knowledgeBasesKey)
+      do {
+        switch by {
+        case "signOut": try await browser.signOut(forgets)
+        case "removal": try await browser.removeKb(forgets)
+        case let other: throw SpecFailure.shape("by \(other)")
+        }
+        #expect(!refused, "\(why): forgotten")
+      } catch let error as UnknownKbError {
+        #expect(refused, "\(why): refused")
+        #expect(error.kbId == forgets, "\(why): the refusal names the id")
+      }
+      if refused { #expect(storage.get(knowledgeBasesKey) == kept, "\(why): the entries kept") }
+      #expect(browser.knowledgeBases.value.map(\.id) == registeredAfter, "\(why): entries held")
+      #expect(
+        try loadKnowledgeBases(storage).map(\.id) == registeredAfter, "\(why): entries kept")
+      let ids = Set(registered + stored + [forgets])
+      #expect(
+        ids.filter { storage.get(sessionKey($0)) != nil } == storedAfter, "\(why): sign-ins kept")
+      #expect(browser.activeKbId.value == activeAfter, "\(why): held active after")
+      #expect(storage.get(activeKey) == activeAfter, "\(why): kept active after")
+      if revokes {
+        try await withinTestDeadline {
+          while await factory.revoked.isEmpty { try await Task.sleep(for: .milliseconds(2)) }
+        }
+      }
+    } catch {
+      try? await browser.close()
+      throw error
+    }
+    try await browser.close()
+    #expect(
+      await factory.revoked.map(\.refresh) == (revokes ? [forgets] : []), "\(why): revoked")
+  }
+}
+
 @Test func openResourcesAreShownInTheSharedOrder() throws {
   let rows = try required(Spec.read("session/registry-cases.json").object, "openResourceOrder")
     .array

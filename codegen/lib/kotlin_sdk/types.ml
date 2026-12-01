@@ -497,8 +497,8 @@ and source_declaration name ~held about : written =
                   ~about:
                     (K.Doc
                        "Bytes the host holds: a file, which the SDK reads each \
-                        time they are sent. Their length is the file's size \
-                        when a sending opens it.")
+                        time they are sent. Their length is the file's size as \
+                        the upload begins.")
                   ~visibility:K.Public
                   ~constructor:
                     (K.constructor

@@ -13,7 +13,11 @@
 // tells "a session is coming" from "there is none". It activates only a
 // knowledge base it holds an entry of: any other id is refused with an
 // *UnknownKbError naming it, and nothing it holds or keeps changes, since
-// only a sign-in adds an entry.
+// only a sign-in adds an entry. It signs out of and removes a knowledge base
+// it holds an entry of, or one a sign-in is stored for though it holds no
+// entry of it, as another context's removal or a write cut short can leave
+// one, so no credential stays stored for want of an entry; any other id is
+// refused in the same way.
 //
 // Look up by address, verify by did. A sign-in lands on the entry, among those
 // at the address, whose did is the one the knowledge base reported, or on a
@@ -258,8 +262,13 @@ func (b *XynologBrowser) AddKb(input api.NewKnowledgeBase, session api.StoredSes
 // closed and the first of the others becomes active. Then what its sessions
 // kept of the person its sign-in named is deleted (forgetKept): forgetting a
 // saved sign-in deletes its person's entries, once the client has closed, so
-// nothing its closing writes is left.
+// nothing its closing writes is left. An id the registry holds no entry of
+// and no sign-in is stored for is refused with an *UnknownKbError, and
+// nothing changes.
 func (b *XynologBrowser) RemoveKb(id string) error {
+	if err := b.forgettable(id); err != nil {
+		return err
+	}
 	stored, _, err := swapStoredSession(b.storage, id, nil)
 	if err != nil {
 		return err
@@ -330,9 +339,10 @@ func (b *XynologBrowser) SetActiveKb(id string) error {
 	return b.setActiveKb(id)
 }
 
-// UnknownKbError is an id a registry was asked of that it holds no entry of.
-// An id is all it was given, and an entry is an address and a session, which
-// only a sign-in brings. It is a caller's mistake, under no code.
+// UnknownKbError is an id a registry was asked of that it holds no entry of,
+// or, asked to sign out of it or remove it, no entry of and no stored sign-in
+// for. An id is all it was given, and an entry is an address and a session,
+// which only a sign-in brings. It is a caller's mistake, under no code.
 type UnknownKbError struct {
 	// KbID is the id asked of.
 	KbID string
@@ -353,6 +363,15 @@ func (b *XynologBrowser) held(id string) error {
 		return &UnknownKbError{KbID: id}
 	}
 	return nil
+}
+
+// forgettable refuses an id the registry holds no entry of and no sign-in is
+// stored for: one it can neither sign out of nor remove.
+func (b *XynologBrowser) forgettable(id string) error {
+	if _, stored := b.storage.Get(SessionKey(id)); stored {
+		return nil
+	}
+	return b.held(id)
 }
 
 // SignIn keeps a new sign-in for a registered knowledge base in place of the
@@ -440,10 +459,16 @@ func (b *XynologBrowser) SignedIn(signedIn api.SignedIn) (api.SignInOutcome, err
 // its session is closed. Then what its sessions kept of the person its
 // sign-in named is deleted (forgetKept): forgetting a saved sign-in deletes
 // its person's entries, once the client has closed, so nothing its closing
-// writes is left.
+// writes is left. A sign-in stored for an id the registry holds no entry of
+// is forgotten as any is. An id the registry holds no entry of and no
+// sign-in is stored for is refused with an *UnknownKbError, and nothing
+// changes.
 func (b *XynologBrowser) SignOut(id string) error {
 	if b.closed.Load() {
 		return nil
+	}
+	if err := b.forgettable(id); err != nil {
+		return err
 	}
 	stored, ok, err := swapStoredSession(b.storage, id, nil)
 	if err != nil {

@@ -28,9 +28,9 @@ use xynolog::transport::{ContentTransport, Events, Failures, Transport};
 use xynolog::types::ConnectionState;
 use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession};
 use xynolog::types::{
-    AnchoredTextAnswer, ByteSource, GatherResourceOptions, HttpEndpoint, HttpEndpointProtocol,
-    KbEndpoint, KbTarget, KnowledgeBase, PutBinaryRequest, ResourceId, UploadProgress,
-    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, UserResponse,
+    AnchoredTextAnswer, GatherResourceOptions, HttpEndpoint, HttpEndpointProtocol, KbEndpoint,
+    KbTarget, KnowledgeBase, PutBinaryRequest, ResourceId, UploadProgress, UploadProgressFinished,
+    UploadProgressProgress, UploadProgressStarted, UserResponse, byte_source_of,
 };
 
 fn message(error: XynologError) -> String {
@@ -613,7 +613,7 @@ async fn an_upload_to_the_content_double_reports_its_size_its_bytes_and_the_reso
     let content = InMemoryContent::new();
     let mut upload = content.put_binary(PutBinaryRequest::new(
         "Notes",
-        ByteSource::from_bytes(bytes::Bytes::from_static(b"some notes")),
+        byte_source_of(bytes::Bytes::from_static(b"some notes")),
         "text/plain",
         "file://notes.txt",
     ));

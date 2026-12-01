@@ -201,6 +201,7 @@ public actor XynologBrowser {
 
   public func removeKb(_ id: String) async throws {
     try requireOpen()
+    try requireForgettable(id)
     let old = try swapStoredSession(storage, kbId: id, with: nil)
     try forgetResources(id)
     try changeKnowledgeBases { $0.removeAll { $0.id == id } }
@@ -248,6 +249,14 @@ public actor XynologBrowser {
     }
   }
 
+  /// Refuses an id that names nothing to forget: one it holds no entry of, and no sign-in is stored
+  /// for. A sign-in stored for an id it holds no entry of, as another context's removal or a write
+  /// cut short can leave one, is forgotten all the same.
+  private func requireForgettable(_ id: String) throws {
+    if knowledgeBases.value.contains(where: { $0.id == id }) { return }
+    guard try storage.get(sessionKey(id)) != nil else { throw UnknownKbError(kbId: id) }
+  }
+
   public func signIn(_ id: String, session: StoredSession) async throws {
     try requireOpen()
     try requireRegistered(id)
@@ -282,6 +291,7 @@ public actor XynologBrowser {
 
   public func signOut(_ id: String) async throws {
     try requireOpen()
+    try requireForgettable(id)
     let old = try swapStoredSession(storage, kbId: id, with: nil)
     knowledgeBases.set(knowledgeBases.value)
     if let old {

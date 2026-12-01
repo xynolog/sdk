@@ -234,7 +234,7 @@ func uploaderTo(t *testing.T, url string) *xynolog.HTTPContentTransport {
 }
 
 func anUpload() api.PutBinaryRequest {
-	return api.PutBinaryRequest{Name: "notes.txt", File: api.BytesSource([]byte("hello")), Format: "text/plain", StorageUri: "file://notes.txt"}
+	return api.PutBinaryRequest{Name: "notes.txt", File: api.ByteSourceOf([]byte("hello")), Format: "text/plain", StorageUri: "file://notes.txt"}
 }
 
 // waitFor is what upload is answered, within ten seconds.
@@ -266,7 +266,7 @@ func TestAnUploadReportsItsSizeWhatIsSentAndTheResourceMade(t *testing.T) {
 	gateway := newUploadGateway(t, create)
 	content := bytes.Repeat([]byte("every byte "), 20000)
 	request := anUpload()
-	request.File = api.BytesSource(content)
+	request.File = api.ByteSourceOf(content)
 	upload := uploader(t, gateway).PutBinary(context.Background(), request)
 	reports := reported(t, upload)
 	created, err := waitFor(t, upload)
@@ -948,9 +948,12 @@ func TestAHeldFileWhoseSizeChangesWhileItIsSentFailsAsALengthMismatch(t *testing
 
 // A held file whose size differs, as a sending opens it, from its size as
 // the upload began gives other than the length the upload states: the upload
-// ends under the code error, and is not sent with the new size.
+// ends under the code error, reported on the failure stream, and is not sent
+// with the new size. One upload has one length: every total it reports is
+// the file's size as it began.
 func TestAHeldFileThatChangesSizeBeforeItIsSentOnceMoreEndsTheUpload(t *testing.T) {
-	file, path := heldFile(t, []byte("sent once"), 2)
+	content := []byte("sent once")
+	file, path := heldFile(t, content, 2)
 	grow := func(w http.ResponseWriter, r *http.Request) {
 		appended, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0)
 		if err != nil {
@@ -962,12 +965,43 @@ func TestAHeldFileThatChangesSizeBeforeItIsSentOnceMoreEndsTheUpload(t *testing.
 		hangUp(t)(w, r)
 	}
 	gateway := newUploadGateway(t, grow)
+	transport := xynolog.NewHTTPTransport(xynolog.HTTPTransportConfig{BaseURL: gateway.URL, Token: xynolog.NewVariable("a-token"), HTTP: &http.Client{Transport: &http.Transport{}}, Timing: xynolog.DefaultTransportTiming()})
+	t.Cleanup(transport.Close)
+	streamed := make(chan *xynolog.TransportError, 4)
+	stop := transport.Failures(func(failure *xynolog.TransportError) { streamed <- failure })
+	defer stop()
 	request := anUpload()
 	request.File = api.HeldBytes{File: file}
-	_, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), request))
+	upload := xynolog.NewHTTPContentTransport(transport).PutBinary(context.Background(), request)
+	reports := reported(t, upload)
+	_, err := waitFor(t, upload)
 	failed := failedOnce(t, gateway, nil, err)
 	if !strings.Contains(failed.Message, "bytes, not the") {
 		t.Errorf("the upload failed with %q, want its source's size other than it states", failed.Message)
+	}
+	if arrived, _ := gateway.sent(); len(arrived) != 1 {
+		t.Errorf("the upload arrived whole %d times, want once: the resized file is not sent again", len(arrived))
+	}
+	select {
+	case failure := <-streamed:
+		if failure.Code != failed.Code || failure.Message != failed.Message {
+			t.Errorf("the failure stream said %v, want the upload's own failure, %v", failure, failed)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the upload's failure was never reported on the failure stream")
+	}
+	total := len(content)
+	if len(reports) == 0 {
+		t.Fatal("the upload reported nothing, want its size first")
+	}
+	if started, ok := reports[0].(api.UploadProgressStarted); !ok || started.TotalBytes == nil || *started.TotalBytes != total {
+		t.Errorf("the upload began by reporting %+v, want the file's size as it began, %d", reports[0], total)
+	}
+	for _, report := range reports[1:] {
+		sent, ok := report.(api.UploadProgressProgress)
+		if !ok || sent.TotalBytes == nil || *sent.TotalBytes != total {
+			t.Errorf("the upload reported %+v, want only how much of the file's first size, %d, is sent", report, total)
+		}
 	}
 	leftAsItWas(t, file, 2)
 }

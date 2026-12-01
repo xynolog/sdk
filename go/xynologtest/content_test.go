@@ -18,7 +18,7 @@ import (
 func TestAnUploadInMemoryReportsItsSizeThatAllOfItWasSentAndTheResourceMade(t *testing.T) {
 	content := xynologtest.NewInMemoryContent()
 	upload := content.PutBinary(context.Background(), api.PutBinaryRequest{
-		Name: "Notes", File: api.BytesSource([]byte("some notes")), Format: "text/plain", StorageUri: "file://notes.txt",
+		Name: "Notes", File: api.ByteSourceOf([]byte("some notes")), Format: "text/plain", StorageUri: "file://notes.txt",
 	})
 	var reports []any
 	for progress := range upload.Progress() {

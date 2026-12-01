@@ -623,7 +623,7 @@
     "internal/Xynolog/Internal/Held.hs": "833b7427e455f7ae49a0b9487f5ee417e709eb855469da7bc305275f182b190b",
     "internal/Xynolog/Internal/Http.hs": "cf1cb4b9cf249db83aaf74c3029f51fe0eed53bf9dad407817658688e3b320a5",
     "internal/Xynolog/Internal/HttpActor.hs": "c5832b25b5bb62074daff7df5480f27c7072eea9198f5fb8e13a1b04391571b5",
-    "internal/Xynolog/Internal/HttpContent.hs": "81587247de2a9b802d1c935649b319570d8170b044d48309c7fde7f1e08c49a2",
+    "internal/Xynolog/Internal/HttpContent.hs": "ded72ffe3795684e03eba876587ef7637b07493b3cffedb1bceace706719f56a",
     "internal/Xynolog/Internal/Issuer.hs": "0284cfe81d703f6027a2792d450d04864f25e833e854b18aa702d6c9d70d82fc",
     "internal/Xynolog/Internal/Kept.hs": "339bd720c2bcc56a0b9b520a64e45e9d6cf689b875b503090fec59dc2e55e274",
     "internal/Xynolog/Internal/Lifetime.hs": "7683169b7799ad3119f1c2ea849238dddc0dd832dffeacc87b9be86049eba585",
@@ -650,7 +650,7 @@
     "internal/Xynolog/Internal/Transport.hs": "068f0f6516de8613dac63f2dd1c99516b60b15f29e1694f6b74d634bc7575b59",
     "internal/Xynolog/Internal/UnicodeCase.hs": "db22ac7faa38045f0ee0331885d93caae5c7fc41df56d1d825da16e096ef450e",
     "internal/Xynolog/Internal/Utf8.hs": "109a7cb49bc473d5e423a8a63a4e311063c862dc966a98fa5b35bc5943ab79d4",
-    "internal/Xynolog/Internal/Yield.hs": "e0c3439c9ed7c747fef89392b0fd06549e40bcfe9c71de09c80edfe71ebd437c",
+    "internal/Xynolog/Internal/Yield.hs": "2b3844c3d5787f256a3f86343cb2f4ae862449f3adbfee9ae5a1065c7dce0635",
     "public-api.inputs.json": "e88f293799bdd5010b5faeda50a0c66fd97922d3c88c20af310d5e58cfb1fd83",
     "src/Xynolog/Annotations.hs": "6b50360e2bc32db8935897b219a56ead1ab62078c70f59ab41105b48bacef421",
     "src/Xynolog/Archivist/Routes.hs": "03fa200e9b592b0afb2f799caad25404b8e77d893d873f76a961f0ed514fcd1f",
@@ -664,7 +664,7 @@
     "src/Xynolog/Claims.hs": "890ec782704b0b52cec69c66b224ef8146f738759d5c757c654d6a5c7ecd0204",
     "src/Xynolog/Client.hs": "3304ad38bcdd908a6209b98ea3b59caa22340180f2b6bd9c2e0f6c90c669e9e1",
     "src/Xynolog/ClientAssertion.hs": "005c48b41c7a88d97d4ca368e705575c165bc184f10e75e2a180d42f608865dc",
-    "src/Xynolog/Content.hs": "bc754cf94de4a4c0ddb61fa2c244086fc561524e771d20f05716f841e5230eb3",
+    "src/Xynolog/Content.hs": "3120c50e1b4e33b8933ce2636a77bc07c10210239a2caf15f28718b9f32d3fb9",
     "src/Xynolog/Control.hs": "a680ac5131d705babb5e52ec41d26285755f881fb4598043c3141cf5f59cb875",
     "src/Xynolog/Delegation.hs": "98394b2a0c5a7c047042761dcce6a893263e1353f309cb7e97486603bdfc4a42",
     "src/Xynolog/Discovery.hs": "501dff705848dba36e48eae042f0572935ce73861bd2873d306ae7760399c8d3",
@@ -685,7 +685,7 @@
     "src/Xynolog/Mark.hs": "f2cd4de450254a26941f02f53a240125b9af150b6272220dd3bc89f8f861270a",
     "src/Xynolog/Match.hs": "2948b5d3a433a1f529758a6f6937ced30c64ddc5aa48ee567091df69bf017bab",
     "src/Xynolog/MediaTypes.hs": "5c8d2ee7fba09ff13a885846879d12d765e10a55dee585698dab06b1da7e539a",
-    "src/Xynolog/Registry.hs": "beceb77b4f69b5daddfd818f17b91edebfa705cd0610e740c2422eb93c0fc795",
+    "src/Xynolog/Registry.hs": "fca47be9b26be964335e8dd88bab839eec5086bf2690b7e3535809e627fa5706",
     "src/Xynolog/Registry/Factory.hs": "8bf3fd9f5bd774c9d4005f3ed9a0c6c3556b92cd4a2d06ea9fca7bba604103e9",
     "src/Xynolog/Registry/Identity.hs": "31416f329ceccccf4788b0346f0948a0dbe0ba1cbe0cda571e2ec663ef7c206c",
     "src/Xynolog/Registry/Resources.hs": "a41e917cfde7f72f5f5fb58b287df75d3a294338013bd7647df374a4926849ff",
@@ -726,7 +726,7 @@
     "src/Xynolog/Types.hs": "6bb1f9376c01b223d050343b5ed47d2f33c2d27f651012dadca494df78a9613e",
     "src/Xynolog/Worker.hs": "e7b67f20cc412d2d9bbaf5414177220ef68231a6c2de8409dbc598290fd9539d",
     "src/Xynolog/Yield.hs": "591b83ed53bf6af381c539738b2d4993d196912f4131bd26d4d7b0624354a562",
-    "xynolog.cabal.in": "73f8968ee4c7b26955ff9910730a5d14fb40674f8207eac11ed41018afed577b"
+    "xynolog.cabal.in": "3f7c82a7cba3e827b01726f4a30c6b3249f3e30850a1ecf6a7b7b9cda37202af"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -1396,7 +1396,7 @@
       },
       "values": {
         "ContentTransport": "(Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceUploadMetadata.ResourceUploadMetadata -> Xynolog.Internal.Generated.Models.ByteSource.ByteSource -> (Xynolog.Internal.Generated.Models.UploadProgress.UploadProgress -> IO ()) -> IO Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse) -> (Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.ResourceRepresentation.ResourceRepresentation) -> (forall result. Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> (Xynolog.Internal.Generated.Models.ResourceRepresentationStream.ResourceRepresentationStream -> IO result) -> IO result) -> (Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetResourceResponse.GetResourceResponse) -> (Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetAnnotationsResponse.GetAnnotationsResponse) -> (Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.AnchoredTextAnswer.AnchoredTextAnswer) -> IO () -> Xynolog.Content.ContentTransport",
-        "bytesSource": "Data.ByteString.Internal.Type.ByteString -> Xynolog.Internal.Generated.Models.ByteSource.ByteSource",
+        "byteSourceOf": "Data.ByteString.Internal.Type.ByteString -> Xynolog.Internal.Generated.Models.ByteSource.ByteSource",
         "dispose": "Xynolog.Content.ContentTransport -> IO ()",
         "getAnchoredText": "Xynolog.Content.ContentTransport -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.AnchoredTextAnswer.AnchoredTextAnswer",
         "getAnnotations": "Xynolog.Content.ContentTransport -> Maybe Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetAnnotationsResponse.GetAnnotationsResponse",

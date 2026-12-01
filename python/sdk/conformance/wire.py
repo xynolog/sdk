@@ -13,9 +13,11 @@ import asyncio
 import base64
 import binascii
 import sys
+import tempfile
 from collections.abc import Callable
 from contextlib import AsyncExitStack, aclosing
 from dataclasses import replace
+from pathlib import Path
 from typing import final
 
 from protocol import (
@@ -46,6 +48,7 @@ from xynolog.model import WireModel, stated
 from xynolog.operations import OPERATIONS
 from xynolog.transport import ConnectionState, Frame, ResourceHold, byte_source_of
 from xynolog.types import (
+    ByteSource,
     ConformanceDriverLineErrorStream,
     ConformanceDriverLineFrame,
     ConformanceDriverLineFrameFrame,
@@ -72,12 +75,20 @@ def _unsized(data: bytes) -> ProducedBytes:
     return replace(byte_source_of(data), length=None)
 
 
-def _upload_of(args: Arguments, source: Callable[[bytes], ProducedBytes]) -> PutBinaryRequest:
-    """The upload `put`, `upload` and `upload-unsized` are asked for, its bytes given as `source` makes them."""
+def _bytes(args: Arguments) -> bytes:
+    """The argument `bytes`, which is base64."""
+    try:
+        return base64.b64decode(text(args, "bytes"), validate=True)
+    except binascii.Error as error:
+        raise Misuse(f"bytes is not base64: {error}") from error
+
+
+def _upload_of(args: Arguments, source: Callable[[bytes], ByteSource]) -> PutBinaryRequest:
+    """The upload `put`, `upload`, `upload-unsized` and `upload-held` are asked for, its bytes given as `source` makes them."""
     try:
         return PutBinaryRequest(
             name=text(args, "name"),
-            file=source(base64.b64decode(text(args, "bytes"), validate=True)),
+            file=source(_bytes(args)),
             format=text(args, "format"),
             storage_uri=text(args, "storageUri"),
             entity_types=texts(args, "entityTypes") if "entityTypes" in args else None,
@@ -88,8 +99,6 @@ def _upload_of(args: Arguments, source: Callable[[bytes], ProducedBytes]) -> Put
             job_id=None if args.get("jobId") is None else JobId(text(args, "jobId")),
             is_draft=args.get("isDraft") is True if "isDraft" in args else None,
         )
-    except binascii.Error as error:
-        raise Misuse(f"bytes is not base64: {error}") from error
     except InvalidIdentifier as error:
         raise Misuse(f"an id the upload names is not one: {error}") from error
 
@@ -110,6 +119,9 @@ class Wire:
         self._transport: HttpTransport | None = None
         self._holds: dict[ResourceId, list[ResourceHold]] = {}
         self._reported: ConnectionState | None = None
+        self._files: Path | None = None
+        """The directory the files of `upload-held` are written to, made when the first is."""
+        self._written: set[str] = set()
 
     def _opened(self) -> HttpTransport:
         if self._transport is None:
@@ -223,6 +235,25 @@ class Wire:
     async def upload_unsized(self, asked: int, args: Arguments) -> JsonValue:
         return await self._uploaded(asked, _upload_of(args, _unsized))
 
+    async def upload_held(self, asked: int, args: Arguments) -> JsonValue:
+        name = text(args, "file")
+        if not name or Path(name).name != name or name in {".", ".."}:
+            raise Misuse(f"file is not a name: {name!r}")
+        if self._files is None:
+            self._files = Path(self._held.enter_context(tempfile.TemporaryDirectory()))
+        held = self._files / name
+        request = _upload_of(args, lambda _: held)
+        await asyncio.to_thread(held.write_bytes, _bytes(args))
+        self._written.add(name)
+        return await self._uploaded(asked, request)
+
+    async def resize_held(self, _: int, args: Arguments) -> JsonValue:
+        name = text(args, "file")
+        if self._files is None or name not in self._written:
+            raise Misuse(f"no upload-held wrote a file {name!r}")
+        await asyncio.to_thread((self._files / name).write_bytes, _bytes(args))
+        return None
+
     async def _uploaded(self, asked: int, request: PutBinaryRequest) -> JsonValue:
         upload = self._opened().content.put_binary(request)
         async for progress in upload:
@@ -297,6 +328,8 @@ class Wire:
             "put": Operation(self.put),
             "upload": Operation(self.upload, abandonable=True),
             "upload-unsized": Operation(self.upload_unsized, abandonable=True),
+            "upload-held": Operation(self.upload_held, abandonable=True),
+            "resize-held": Operation(self.resize_held, in_turn=True),
             "get": Operation(self.get),
             "get-stream": Operation(self.get_stream),
             "graph": Operation(self.graph),

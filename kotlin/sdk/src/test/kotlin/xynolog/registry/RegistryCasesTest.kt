@@ -22,7 +22,7 @@ import xynolog.types.wireJson
 
 private val table = Spec.read("session/registry-cases.json").jsonObject
 
-/** When a registry takes two endpoints for one place, the order it shows what is open in, and what activating a knowledge base does (protocol/specs/src/session/registry-cases.json). */
+/** When a registry takes two endpoints for one place, the order it shows what is open in, and what activating, signing out of and removing a knowledge base do (protocol/specs/src/session/registry-cases.json). */
 class RegistryCasesTest {
     @TestFactory
     fun onePlaceIsTheTables(): List<DynamicTest> = table.getValue("cases").jsonArray.map { it.jsonObject }.map { case ->
@@ -70,6 +70,53 @@ class RegistryCasesTest {
                     assertEquals(after, storage.get(ACTIVE_KEY), "what it keeps under activeKey")
                     assertEquals(kbs, browser.kbs.value)
                     assertEquals(kbs, loadKnowledgeBases(storage))
+                }
+            }
+        }
+    }
+
+    @TestFactory
+    fun forgettingIsTheTables(): List<DynamicTest> = table.getValue("forgets").jsonArray.map { it.jsonObject }.map { case ->
+        DynamicTest.dynamicTest(case.getValue("why").jsonPrimitive.content) {
+            fun ids(name: String) = case.getValue(name).jsonArray.map { it.jsonPrimitive.content }
+            val registered = ids("registered")
+            val stored = ids("stored")
+            val by = case.getValue("by").jsonPrimitive.content
+            val forgets = case.getValue("forgets").jsonPrimitive.content
+            val storage = MemoryStorage()
+            saveKnowledgeBases(storage, registered.map { kb(it, it, "did:web:example.org:$it", endpoint("localhost", 4000)) })
+            stored.forEach { storeSession(storage, it, tokens("r-$it")) }
+            case.getValue("active").jsonPrimitive.contentOrNull?.let { storage.set(ACTIVE_KEY, it) }
+            val sessions = ScriptedSessions(ClientTiming(), TransportTiming())
+            runBlocking {
+                XynologBrowser(XynologBrowserConfig(storage, sessions)).use { browser ->
+                    if (registered.isNotEmpty()) live(browser)
+                    suspend fun forget() = when (by) {
+                        "signOut" -> browser.signOut(forgets)
+                        "removal" -> browser.removeKb(forgets)
+                        else -> throw AssertionError("a forgets row's by is $by")
+                    }
+                    if (case.getValue("refused").jsonPrimitive.boolean) {
+                        val refused = assertThrows(UnknownKbError::class.java) { runBlocking { forget() } }
+                        assertEquals(forgets, refused.kbId)
+                    } else {
+                        forget()
+                    }
+                    val known = (registered + stored + forgets).distinct()
+                    assertEquals(ids("registeredAfter"), browser.kbs.value.map { it.id })
+                    assertEquals(ids("registeredAfter"), loadKnowledgeBases(storage).map { it.id }, "what it keeps under knowledgeBasesKey")
+                    assertEquals(ids("storedAfter").toSet(), known.filter { storage.get(sessionKey(it)) != null }.toSet(), "the sign-ins stored")
+                    val after = case.getValue("activeAfter").jsonPrimitive.contentOrNull
+                    assertEquals(after, browser.activeKbId.value)
+                    assertEquals(after, storage.get(ACTIVE_KEY), "what it keeps under activeKey")
+                    // A sign-out tells the issuer of the sign-in it forgot, an entry's or not.
+                    if (by == "signOut" && forgets in stored) {
+                        eventually("the issuer was told") { sessions.revoked.isNotEmpty() }
+                        assertEquals(listOf("r-$forgets"), sessions.revoked.map { it.refresh })
+                    } else {
+                        settle()
+                        assertEquals(emptyList<Any>(), sessions.revoked)
+                    }
                 }
             }
         }

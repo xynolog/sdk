@@ -25,7 +25,7 @@ let upload_of data : Records.Put_binary_request.t =
   let identifier of_string value = get (of_string (J.to_string value)) in
   {
     name = string "name" data;
-    file = Byte_source.of_string (string "file" data);
+    file = Byte_source.byte_source_of (string "file" data);
     format = string "format" data;
     storage_uri = string "storageUri" data;
     language = optional J.to_string "language";
