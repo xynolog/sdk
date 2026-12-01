@@ -6,7 +6,7 @@ public final class YieldStateUnit: StateUnit {
   public let failure = Watched<(any Error)?>(nil)
   public let jobId = Watched<JobId?>(nil)
 
-  private let yield: YieldNamespace
+  private let yield: any YieldNamespaceProtocol
   private let locale: String
   private let life = Lifetime()
   private let turns = DelegationTurns()
@@ -32,7 +32,7 @@ public final class YieldStateUnit: StateUnit {
       var created: JobId?
       do {
         try await turn.wait()
-        let run = try yield.delegate(params: request, stallDeadlineMs: stallDeadlineMs)
+        let run = try yield.delegate(request, stallDeadlineMs: stallDeadlineMs)
         for try await event in run {
           turn.releaseNext()
           if case .created(let answer) = event { created = answer.jobId }

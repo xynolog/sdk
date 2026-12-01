@@ -11,21 +11,21 @@ import (
 	"github.com/xynolog/sdk/go/bus"
 )
 
-// FrameNamespace is the vocabulary: what kinds of things exist.
-type FrameNamespace struct {
+// frameNamespace is the vocabulary: what kinds of things exist.
+type frameNamespace struct {
 	links *links
 }
 
 // AddEntityType adds one entity type. Adding one that is there already
 // changes nothing.
-func (n *FrameNamespace) AddEntityType(ctx context.Context, entityType string) error {
+func (n *frameNamespace) AddEntityType(ctx context.Context, entityType string) error {
 	_, err := Request(ctx, n.links.wire, bus.FrameAddEntityType, api.FrameAddEntityTypeCommand{Tag: entityType})
 	return err
 }
 
 // AddEntityTypes adds several, one request each, in order. The first that
 // fails ends it.
-func (n *FrameNamespace) AddEntityTypes(ctx context.Context, entityTypes []string) error {
+func (n *frameNamespace) AddEntityTypes(ctx context.Context, entityTypes []string) error {
 	for _, entityType := range entityTypes {
 		if err := n.AddEntityType(ctx, entityType); err != nil {
 			return err
@@ -36,7 +36,7 @@ func (n *FrameNamespace) AddEntityTypes(ctx context.Context, entityTypes []strin
 
 // AddTagSchema registers a tag schema. The last registration under an id is
 // the one that stands.
-func (n *FrameNamespace) AddTagSchema(ctx context.Context, schema api.TagSchema) error {
+func (n *frameNamespace) AddTagSchema(ctx context.Context, schema api.TagSchema) error {
 	_, err := Request(ctx, n.links.wire, bus.FrameAddTagSchema, api.FrameAddTagSchemaCommand{Schema: schema})
 	return err
 }

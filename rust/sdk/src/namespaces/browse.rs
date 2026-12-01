@@ -26,6 +26,7 @@ use crate::client::{CachePersistence, Links, Owner};
 use crate::errors::{BusRequestError, BusRequestErrorCode, SessionErrorCode, XynologError};
 use crate::locked;
 use crate::option_defaults::{BROWSE_FILES_DIR_PATH, BROWSE_FILES_SORT};
+use crate::prelude::BrowseNamespace;
 use crate::refresh::CacheQuery;
 use crate::required::Held;
 use crate::resources::decode_representation;
@@ -712,19 +713,19 @@ impl Source<EnginesWithLimits> for Engines {
     }
 }
 
-pub struct BrowseNamespace {
+pub struct Browse {
     links: Links,
     content: Arc<dyn ContentTransport>,
     pub(super) live: Arc<Live>,
 }
 
-impl BrowseNamespace {
+impl Browse {
     pub(crate) fn new(
         links: Links,
         content: Arc<dyn ContentTransport>,
         persistence: Option<&CachePersistence>,
-    ) -> BrowseNamespace {
-        BrowseNamespace {
+    ) -> Browse {
+        Browse {
             live: Live::new(&links, &content, persistence),
             links,
             content,
@@ -822,10 +823,12 @@ impl BrowseNamespace {
             scope: None,
         })
     }
+}
 
+impl BrowseNamespace for Browse {
     // ── Queries ─────────────────────────────────────────────────────────
 
-    pub fn resource(&self, resource_id: &ResourceId) -> Cached<ResourceDescriptor> {
+    fn resource(&self, resource_id: &ResourceId) -> Cached<ResourceDescriptor> {
         self.of_resource(&self.live.resource, resource_id, resource_id, |value| value)
     }
 
@@ -835,23 +838,23 @@ impl BrowseNamespace {
     /// moved, and when a dropped stream reopens, and not by a change to a
     /// resource whose scope the client does not hold. Finding resources by
     /// text is `match_.resources`.
-    pub fn resources(&self, filters: BrowseResourcesRequest) -> Cached<ListResourcesResponse> {
+    fn resources(&self, filters: Option<BrowseResourcesRequest>) -> Cached<ListResourcesResponse> {
         Cached::of(Keyed {
             cache: self.live.resources.clone(),
-            key: filters,
+            key: filters.unwrap_or_default(),
             view: |value| value,
             scope: None,
         })
     }
 
     /// A resource's annotations. Read as content is, and not over the bus.
-    pub fn annotations(&self, resource_id: &ResourceId) -> Cached<Vec<Annotation>> {
+    fn annotations(&self, resource_id: &ResourceId) -> Cached<Vec<Annotation>> {
         self.of_resource(&self.live.annotations, resource_id, resource_id, |list| {
             list.annotations
         })
     }
 
-    pub fn annotation(
+    fn annotation(
         &self,
         resource_id: &ResourceId,
         annotation_id: &AnnotationId,
@@ -862,24 +865,24 @@ impl BrowseNamespace {
         })
     }
 
-    pub fn entity_types(&self) -> Cached<Vec<String>> {
+    fn entity_types(&self) -> Cached<Vec<String>> {
         self.of_the_whole(&self.live.entity_types)
     }
 
-    pub fn tag_schemas(&self) -> Cached<Vec<TagSchema>> {
+    fn tag_schemas(&self) -> Cached<Vec<TagSchema>> {
         self.of_the_whole(&self.live.tag_schemas)
     }
 
     /// The knowledge base's engines, asked for first, each with its limits
     /// as the service holding its credentials reports them.
-    pub fn engines(&self) -> Cached<EnginesWithLimits> {
+    fn engines(&self) -> Cached<EnginesWithLimits> {
         Cached::of(Engines {
             engines: self.live.engines.clone(),
             limits: self.live.limits.clone(),
         })
     }
 
-    pub fn events(&self, resource_id: &ResourceId) -> Cached<Vec<AttributedEvent>> {
+    fn events(&self, resource_id: &ResourceId) -> Cached<Vec<AttributedEvent>> {
         self.of_resource(&self.live.events, resource_id, resource_id, |value| value)
     }
 
@@ -892,7 +895,7 @@ impl BrowseNamespace {
     /// feature, only when that is UTF-8. A resource whose text is not its
     /// bytes is refused: a PDF, whose text is `resource_anchored_text`'s, and
     /// an image, which has none.
-    pub async fn resource_content(&self, resource_id: &ResourceId) -> Result<String, XynologError> {
+    async fn resource_content(&self, resource_id: &ResourceId) -> Result<String, XynologError> {
         let content = self.content.get_binary(resource_id).await?;
         Ok(decode_representation(
             &content.data.0,
@@ -901,7 +904,7 @@ impl BrowseNamespace {
     }
 
     /// A resource's description as linked data: itself and its annotations.
-    pub async fn resource_graph(
+    async fn resource_graph(
         &self,
         resource_id: &ResourceId,
     ) -> Result<GetResourceResponse, XynologError> {
@@ -911,7 +914,7 @@ impl BrowseNamespace {
     /// A resource's recovered text and the runs that index it, or the named
     /// reason there is none. Read as content is, and not over the bus: it is
     /// as large as the resource.
-    pub async fn resource_anchored_text(
+    async fn resource_anchored_text(
         &self,
         resource_id: &ResourceId,
     ) -> Result<AnchoredTextAnswer, XynologError> {
@@ -919,7 +922,7 @@ impl BrowseNamespace {
     }
 
     /// A resource's bytes, unchanged, with their media type.
-    pub async fn resource_representation(
+    async fn resource_representation(
         &self,
         resource_id: &ResourceId,
     ) -> Result<ResourceRepresentation, XynologError> {
@@ -927,14 +930,14 @@ impl BrowseNamespace {
     }
 
     /// The same, as a stream.
-    pub async fn resource_representation_stream(
+    async fn resource_representation_stream(
         &self,
         resource_id: &ResourceId,
     ) -> Result<ResourceRepresentationStream, XynologError> {
         Ok(self.content.get_binary_stream(resource_id).await?)
     }
 
-    pub async fn resource_events(
+    async fn resource_events(
         &self,
         resource_id: &ResourceId,
     ) -> Result<Vec<AttributedEvent>, XynologError> {
@@ -945,7 +948,7 @@ impl BrowseNamespace {
         Ok(answer.response.events)
     }
 
-    pub async fn annotation_history(
+    async fn annotation_history(
         &self,
         resource_id: &ResourceId,
         annotation_id: &AnnotationId,
@@ -962,15 +965,15 @@ impl BrowseNamespace {
 
     /// The entries of a directory of the knowledge base's tree. A path or
     /// an order left out is its default of `option_defaults`.
-    pub async fn files(
+    async fn files(
         &self,
-        path: Option<&str>,
+        dir_path: Option<&str>,
         sort: Option<BrowseDirectoryRequestSort>,
     ) -> Result<BrowseDirectoryResultResponse, XynologError> {
         let answer = self
             .links
             .request::<BrowseDirectoryRequested>(&BrowseDirectoryRequest {
-                path: path.unwrap_or(BROWSE_FILES_DIR_PATH).to_owned(),
+                path: dir_path.unwrap_or(BROWSE_FILES_DIR_PATH).to_owned(),
                 sort: Some(sort.unwrap_or(BROWSE_FILES_SORT)),
             })
             .await?;
@@ -980,7 +983,7 @@ impl BrowseNamespace {
     /// What the knowledge base says of itself: its name and domain, and its
     /// working tree's branch. Asked every time: a branch changes with no
     /// event to say so.
-    pub async fn kb(&self) -> Result<KbDescription, XynologError> {
+    async fn kb(&self) -> Result<KbDescription, XynologError> {
         let answer = self
             .links
             .request::<BrowseKbRequested>(&BrowseKbRequest {})
@@ -992,10 +995,10 @@ impl BrowseNamespace {
 
     /// Signal: open an annotation for this viewer, and where it is on this
     /// viewer's screen when that is known.
-    pub fn click(&self, annotation_id: &AnnotationId, anchor_rect: Option<&AnchorRect>) {
+    fn click(&self, annotation_id: &AnnotationId, anchor_rect: Option<AnchorRect>) {
         self.links.signal::<BrowseClick>(
             &BrowseClickEvent {
-                anchor_rect: anchor_rect.cloned(),
+                anchor_rect,
                 annotation_id: annotation_id.clone(),
             },
             Envelope::default(),
@@ -1003,7 +1006,7 @@ impl BrowseNamespace {
     }
 
     /// Signal: open a resource for this viewer.
-    pub fn open_resource(&self, resource_id: &ResourceId) {
+    fn open_resource(&self, resource_id: &ResourceId) {
         self.links.signal::<BrowseResourceOpen>(
             &BrowseResourceOpenEvent {
                 resource_id: resource_id.clone(),
@@ -1013,7 +1016,7 @@ impl BrowseNamespace {
     }
 
     /// Report, over the wire, that this viewer arrived at a resource.
-    pub fn resource_viewed(&self, resource_id: &ResourceId) {
+    fn resource_viewed(&self, resource_id: &ResourceId) {
         self.links
             .report::<BrowseResourceViewed>(&BrowseResourceViewedEvent {
                 resource_id: resource_id.clone(),

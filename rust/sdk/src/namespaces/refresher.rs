@@ -20,9 +20,9 @@
 //! the frame's event in, so a place is never noted while the refetch its
 //! event asks for is neither owed nor in flight (B17).
 
-use super::browse::{self, BrowseNamespace, WholeKey, invalidate_engines};
-use super::gather::{GatherNamespace, ReferencedBy};
-use super::match_::{MatchNamespace, ResourceSearch};
+use super::browse::{self, Browse, WholeKey, invalidate_engines};
+use super::gather::{Gather, ReferencedBy};
+use super::match_::{Match, ResourceSearch};
 use crate::bus::held_to;
 use crate::cache::{Cache, CacheKey, CacheValue};
 use crate::channels::RESOURCE_SCOPED_CHANNELS;
@@ -272,9 +272,9 @@ impl Refresher {
     /// now on.
     pub(crate) fn new(
         links: &Links,
-        browse: &BrowseNamespace,
-        gather: &GatherNamespace,
-        match_: &MatchNamespace,
+        browse: &Browse,
+        gather: &Gather,
+        match_: &Match,
     ) -> Arc<Refresher> {
         let refresher = Arc::new(Refresher {
             browse: browse.live.clone(),

@@ -12,6 +12,7 @@
 use super::{Held, Tasks};
 use crate::client::XynologClient;
 use crate::errors::XynologError;
+use crate::prelude::GatherNamespace;
 use crate::state_unit::StateUnit;
 use crate::types::AnnotationId;
 use crate::types::{GatherAnnotationOptions, GatherResourceOptions, GatheredContext, ResourceId};
@@ -131,7 +132,7 @@ impl GatherStateUnit {
             let gathered = shared
                 .client
                 .gather
-                .annotation(&shared.resource_id, &annotation_id, options)
+                .annotation(&shared.resource_id, &annotation_id, Some(options))
                 .await;
             shared
                 .annotation
@@ -144,7 +145,11 @@ impl GatherStateUnit {
         self.shared.resource.begin();
         let (shared, resource_id) = (self.shared.clone(), resource_id.clone());
         self.shared.tasks.spawn(async move {
-            let gathered = shared.client.gather.resource(&resource_id, options).await;
+            let gathered = shared
+                .client
+                .gather
+                .resource(&resource_id, Some(options))
+                .await;
             shared.resource.land(gathered);
         });
     }

@@ -1,7 +1,7 @@
-public struct BindNamespace: Sendable {
+struct BindNamespace: BindNamespaceProtocol {
   let wire: Bus
   let bus: EventBus
-  public func body(
+  func body(
     resourceId: ResourceId, annotationId: AnnotationId, operations: [BindBodyOperation]
   ) async throws {
     _ = try await wire.request(
@@ -9,10 +9,10 @@ public struct BindNamespace: Sendable {
       BindUpdateBodyCommand(
         annotationId: annotationId, resourceId: resourceId, operations: operations))
   }
-  public func initiate(_ input: BindInitiateCommand) throws {
+  func initiate(_ input: BindInitiateCommand) throws {
     try bus.emit(Channels.bindInitiate, input)
   }
-  public func reportBodyError(_ input: ResourceErrorEvent) throws {
+  func reportBodyError(_ input: ResourceErrorEvent) throws {
     try bus.emit(Channels.bindBodyError, input)
   }
 }
