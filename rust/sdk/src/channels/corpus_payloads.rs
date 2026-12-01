@@ -1,7 +1,7 @@
 //! A client hands on what it was sent: every payload Protocol's conformance
 //! corpora state (protocol/conformance/sdk/wire, sdk/live and worker/cases),
-//! read as its channel reads it and written back, is the JSON it was. A
-//! frame's payload is read as its channel's type, by the reader every typed
+//! read as its channel reads it and written back, is the JSON it was, and
+//! every case is a `ConformanceCase`. A frame's payload is read as its channel's type, by the reader every typed
 //! read of the channel uses (`crate::bus::decoded`); a recorded event's
 //! payload, which a `record` step hands the backend to record, as its
 //! event's own payload, as `Recorded::event` reads it. Which channel reads
@@ -349,6 +349,43 @@ fn failure(
     }
 }
 
+/// Every case file of the corpora: each JSON file under one of
+/// protocol/conformance's corpus directories.
+fn corpus_files() -> Vec<PathBuf> {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let conformance = manifest.join("../../protocol/conformance");
+    let mut paths = Vec::new();
+    for part in ["sdk/wire", "sdk/live", "worker/cases"] {
+        files(&conformance.join(part), &mut paths);
+    }
+    paths
+}
+
+#[test]
+fn every_case_the_corpora_state_is_a_conformance_case() {
+    let paths = corpus_files();
+    assert!(
+        !paths.is_empty(),
+        "the corpora hold no case: the walk reads the wrong place"
+    );
+    let mut failed = Vec::new();
+    for path in paths {
+        let shown = path.display();
+        let text = std::fs::read_to_string(&path);
+        let text = text.unwrap_or_else(|error| panic!("{shown}: {error}"));
+        let case = serde_json::from_str::<Value>(&text);
+        let case = case.unwrap_or_else(|error| panic!("{shown}: {error}"));
+        if let Err(said) = crate::required::read_as::<crate::types::ConformanceCase>(case) {
+            failed.push(format!("{shown} is no ConformanceCase: {said}"));
+        }
+    }
+    assert_eq!(
+        failed,
+        Vec::<String>::new(),
+        "every case is a ConformanceCase"
+    );
+}
+
 #[test]
 fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
     let mut said = Vec::new();
@@ -360,13 +397,7 @@ fn every_payload_the_corpora_state_is_written_back_as_it_was_read() {
     let mut failed = Vec::new();
     let mut held = 0;
     let mut recorded = 0;
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let conformance = manifest.join("../../protocol/conformance");
-    let mut paths = Vec::new();
-    for part in ["sdk/wire", "sdk/live", "worker/cases"] {
-        files(&conformance.join(part), &mut paths);
-    }
-    for path in paths {
+    for path in corpus_files() {
         let shown = path.display();
         let text = std::fs::read_to_string(&path);
         let text = text.unwrap_or_else(|error| panic!("{shown}: {error}"));
