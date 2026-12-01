@@ -91,14 +91,14 @@ func highlighting(t *testing.T, c *xynolog.Client) *xynolog.Delegation[api.MarkJ
 	return c.Mark.Delegate(resourceOf(t, "res-1"), params)
 }
 
-func generation(t *testing.T, c *xynolog.Client, stall time.Duration, maxTokens *float64) *xynolog.Delegation[api.YieldJobCompleteCommand] {
+func generation(t *testing.T, c *xynolog.Client, stallMs *int, maxTokens *float64) *xynolog.Delegation[api.YieldJobCompleteCommand] {
 	t.Helper()
 	var params api.GenerationJobParams
 	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+followContext+`}`), &params); err != nil {
 		t.Fatal(err)
 	}
 	params.MaxTokens = maxTokens
-	return c.Yield.Delegate(params, stall)
+	return c.Yield.Delegate(params, stallMs)
 }
 
 func resourceOf(t *testing.T, text string) api.ResourceId {
@@ -369,7 +369,7 @@ func TestWhatAMarkJobReportsIsItsCountsOrADecline(t *testing.T) {
 func TestWaitedForAGenerationGivesTheResourceItMade(t *testing.T) {
 	t.Parallel()
 	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	waited := waiting(generation(t, c, 0, nil))
+	waited := waiting(generation(t, c, nil, nil))
 	created(t, fake, 1)
 	var made map[string]any
 	if err := json.Unmarshal([]byte(generated), &made); err != nil {
@@ -574,7 +574,7 @@ func TestAStatusWhoseCompletionIsNotTheVerbsEndsTheFollowerAndIsNoFailureOfTheJo
 			if c.delegated == api.JobTypeMark {
 				kinds = followedWithin(t, following(highlighting(t, client).Events(context.Background())), 2*time.Second).kinds
 			} else {
-				kinds = followedWithin(t, following(generation(t, client, 0, nil).Events(context.Background())), 2*time.Second).kinds
+				kinds = followedWithin(t, following(generation(t, client, nil, nil).Events(context.Background())), 2*time.Second).kinds
 			}
 			// What the knowledge base answered is not the protocol's: no completion is made of it, and the job is not said to have failed.
 			if !slices.Equal(kinds, []string{"created job-1", "error error"}) {
@@ -785,7 +785,7 @@ func TestAnOptionOfAJobGivenAsNothingIsNotSent(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+came+`}`), &asked); err != nil {
 		t.Fatal(err)
 	}
-	generating := waiting(c.Yield.Delegate(asked, 0))
+	generating := waiting(c.Yield.Delegate(asked, nil))
 	created(t, fake, 2)
 	var cameAs map[string]any
 	if err := json.Unmarshal([]byte(came), &cameAs); err != nil {
@@ -842,7 +842,7 @@ func TestAJobWhoseParametersDoNotEncodeIsItsFollowersFailureAndNothingIsSent(t *
 	params.Temperature = &unencodable
 	for name, ended := range map[string]error{
 		"mark":  waitedWithin(t, waiting(c.Mark.Delegate(resourceOf(t, "res-1"), api.MarkJobParams{})), time.Second).err,
-		"yield": waitedWithin(t, waiting(c.Yield.Delegate(params, 0)), time.Second).err,
+		"yield": waitedWithin(t, waiting(c.Yield.Delegate(params, nil)), time.Second).err,
 	} {
 		var refused *xynolog.TransportError
 		if !errors.As(ended, &refused) || refused.Code != api.TransportErrorCodeError {
@@ -957,7 +957,7 @@ func TestARefusedFrameDoesNotStartTheStallDeadlineAgain(t *testing.T) {
 	t.Parallel()
 	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
 	stall := 600 * time.Millisecond
-	followed := following(generation(t, c, stall, nil).Events(context.Background()))
+	followed := following(generation(t, c, new(int(stall.Milliseconds())), nil).Events(context.Background()))
 	created(t, fake, 1)
 	start := time.Now()
 	time.Sleep(400 * time.Millisecond)
@@ -980,7 +980,7 @@ func TestAGenerationThatSaysNothingIsCancelledAndGivenUpOn(t *testing.T) {
 	// Its status says it is running for as long as it is asked: only the deadline ends it.
 	fake.QueueReply(jobStatus, statuses(statusOf(t, "running", nil), 100)...)
 	stall := 600 * time.Millisecond
-	waited := waiting(generation(t, c, stall, nil))
+	waited := waiting(generation(t, c, new(int(stall.Milliseconds())), nil))
 	sent := created(t, fake, 1)
 	var payload map[string]json.RawMessage
 	if err := json.Unmarshal(sent.Payload, &payload); err != nil {
@@ -1020,7 +1020,7 @@ func TestAGenerationThatSaysNothingIsCancelledAndGivenUpOn(t *testing.T) {
 func TestAGenerationThatStallsBeforeItsJobIsKnownHasNothingToCancel(t *testing.T) {
 	t.Parallel()
 	c, fake := jobWorld(t, false, xynolog.DefaultClientTiming())
-	got := waitedWithin(t, waiting(generation(t, c, 200*time.Millisecond, nil)), 2*time.Second)
+	got := waitedWithin(t, waiting(generation(t, c, new(200), nil)), 2*time.Second)
 	var ended *xynolog.JobError
 	if !errors.As(got.err, &ended) || ended.Code != api.JobErrorCodeStalled || !ended.JobID.IsZero() {
 		t.Fatalf("the follower ended with %v", got.err)
@@ -1035,7 +1035,7 @@ func TestWhatAGenerationSaysStartsItsStallDeadlineAgainAndASetbackIsFollowedPast
 	t.Parallel()
 	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
 	stall, step := 600*time.Millisecond, 350*time.Millisecond
-	followed := following(generation(t, c, stall, nil).Events(context.Background()))
+	followed := following(generation(t, c, new(int(stall.Milliseconds())), nil).Events(context.Background()))
 	created(t, fake, 1)
 	time.Sleep(step)
 	say(t, c, jobProgress, "job-1", "yield", progressOf(10))
@@ -1069,7 +1069,7 @@ func TestAGenerationWaitsAsLongAsItsLengthAllowsWhenNoDeadlineIsStated(t *testin
 		fake.QueueReply(jobStatus, statuses(statusOf(t, "running", nil), 100)...)
 		// Four thousand tokens allow five minutes, past the floor of two.
 		tokens := 4000.0
-		waited := waiting(generation(t, c, 0, &tokens))
+		waited := waiting(generation(t, c, nil, &tokens))
 		created(t, fake, 1)
 		time.Sleep(4 * time.Minute)
 		select {

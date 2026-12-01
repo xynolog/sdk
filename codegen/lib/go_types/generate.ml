@@ -999,22 +999,27 @@ type generated = {
           required table must hold a value of to its schema. *)
 }
 
+let state typing =
+  {
+    typing;
+    written = Hashtbl.create 1024;
+    markers = Hashtbl.create 256;
+    told = Hashtbl.create 64;
+    marshal = Hashtbl.create 64;
+    holders = Hashtbl.create 16;
+    json = false;
+    io = false;
+    os = false;
+  }
+
+(* The Go type of a value of [ty], [what] holding it, without the pointer
+   its place may make it, as package api's types name it. *)
+let held (typing : T.t) what ty = type_of (state typing) what ty
+
 (* Every type of [typing]'s generation, with every type written in place
    within them, in the order of their names. *)
 let generate (typing : T.t) =
-  let st =
-    {
-      typing;
-      written = Hashtbl.create 1024;
-      markers = Hashtbl.create 256;
-      told = Hashtbl.create 64;
-      marshal = Hashtbl.create 64;
-      holders = Hashtbl.create 16;
-      json = false;
-      io = false;
-      os = false;
-    }
-  in
+  let st = state typing in
   List.iter (declare_named st) typing.names;
   let names =
     List.sort_uniq String.compare

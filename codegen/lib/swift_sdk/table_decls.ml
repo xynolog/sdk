@@ -459,6 +459,7 @@ let error_codes models ~shapes (codes : Error_codes.Table.t) =
                  default = None;
                };
              ];
+           async = false;
            throws = false;
            result = Some (S.Named codes.transport.name);
            body =
@@ -515,6 +516,7 @@ let error_codes models ~shapes (codes : Error_codes.Table.t) =
                  default = None;
                };
              ];
+           async = false;
            throws = false;
            result = Some (S.Named codes.bus.name);
            body =
@@ -1351,6 +1353,7 @@ let kept models ~shapes (refresh : Tables.Client_refresh.t)
                               default = None;
                             };
                           ];
+                        async = false;
                         throws = false;
                         result = Some (S.Named "KeptDocument");
                         body =

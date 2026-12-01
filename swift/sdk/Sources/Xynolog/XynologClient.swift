@@ -6,24 +6,24 @@ public final class XynologClient: Sendable {
   public let transport: any Transport
   public let bus: EventBus
   public let wire: Bus
-  public let browse: BrowseNamespace
-  public let gather: GatherNamespace
-  public let match: MatchNamespace
-  public let yield: YieldNamespace
-  public let mark: MarkNamespace
-  public let job: JobNamespace
-  public let frame: FrameNamespace
-  public let bind: BindNamespace
-  public let beckon: BeckonNamespace
-  public let auth: AuthNamespace?
-  public let system: SystemNamespace?
+  public let browse: any BrowseNamespaceProtocol
+  public let gather: any GatherNamespaceProtocol
+  public let match: any MatchNamespaceProtocol
+  public let yield: any YieldNamespaceProtocol
+  public let mark: any MarkNamespaceProtocol
+  public let job: any JobNamespaceProtocol
+  public let frame: any FrameNamespaceProtocol
+  public let bind: any BindNamespaceProtocol
+  public let beckon: any BeckonNamespaceProtocol
+  public let auth: (any AuthNamespaceProtocol)?
+  public let system: (any SystemNamespaceProtocol)?
   public var state: Watched<ConnectionState> { transport.state }
   public var baseUrl: String { transport.baseUrl }
   let clock: any Clock<Duration>
   private let lifetime = Lifetime()
   private let disposed = Mutex(false)
   let keeping: KeptQueries?
-  private let live: LiveQueries
+  let live: LiveQueries
   public init(
     transport: any Transport, gateway: (any GatewayOperations)? = nil,
     content: (any ContentTransport)? = nil, timing: ClientTiming,

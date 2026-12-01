@@ -1075,8 +1075,11 @@ let surface_method t sdk namespace method_ =
   match sdk with
   | Sdk.Go ->
       declares
-        (t.checkout ("go/" ^ namespace ^ ".go"))
-        ("Namespace) ", "(") (pascal method_)
+        (block
+           ~opening:("\ntype " ^ pascal namespace ^ "Namespace interface {")
+           ~closing:"\n}"
+           (t.generated Surface.Go.path))
+        ("\n\t", "(") (pascal method_)
   | Typescript ->
       any
         (block
@@ -1104,11 +1107,13 @@ let surface_method t sdk namespace method_ =
         ("\n    fn ", "(")
         (Rust_syntax.snake method_)
   | Swift ->
-      members ~keyword:"public " ~stops:[ '('; '<'; ':'; '=' ]
-        (t.checkout
-           ("swift/sdk/Sources/Xynolog/Namespaces/" ^ pascal namespace
-          ^ "Namespace.swift"))
-        [ method_ ]
+      declares
+        (block
+           ~opening:
+             ("\npublic protocol " ^ Surface.Swift.protocol_name namespace ^ ":")
+           ~closing:"\n}"
+           (t.generated Surface.Swift.path))
+        ("\n  func ", "(") method_
   | Kotlin ->
       members ~keyword:"public " ~stops:[ '('; '<'; ':'; '=' ]
         (t.checkout
@@ -1117,9 +1122,10 @@ let surface_method t sdk namespace method_ =
         [ method_ ]
   | Csharp ->
       members ~keyword:"public " ~stops:[ '('; '{'; '=' ]
-        (t.checkout
-           ("csharp/sdk/src/Xynolog/Namespaces/" ^ pascal namespace
-          ^ "Namespace.cs"))
+        (block
+           ~opening:("public interface I" ^ pascal namespace ^ "Namespace\n")
+           ~closing:"\n}"
+           (t.generated Surface.Csharp.path))
         [ pascal method_; pascal method_ ^ "Async" ]
   | Haskell ->
       declares

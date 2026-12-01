@@ -23,8 +23,11 @@ let path = "go/api/types_gen.go"
    value of that type in package servicetables ([Service_tables]). *)
 let table_model table = Definitions.stem (Places.schema_of table)
 
+(* How package api's types read Protocol's schemas. *)
+let typing spec = Typing.of_spec spec ~tables:(Roots.carried_tables spec)
+
 let generated (spec : Spec.t) =
-  ( Generate.generate (Typing.of_spec spec ~tables:(Roots.carried_tables spec)),
+  ( Generate.generate (typing spec),
     List.map
       (fun (k : Tables.Identifiers_kinds.kinds_item) -> (k.schema, None))
       spec.tables.identifiers_kinds.kinds )

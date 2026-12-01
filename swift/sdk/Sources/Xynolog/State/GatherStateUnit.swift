@@ -28,7 +28,7 @@ public final class GatherStateUnit: StateUnit {
   public var resourceLoading: Watched<Bool> { resource.loading }
   public var resourceError: Watched<(any Error)?> { resource.error }
 
-  private let gather: GatherNamespace
+  private let gather: any GatherNamespaceProtocol
   private let resourceId: ResourceId
   private let life = Lifetime()
 
