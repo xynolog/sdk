@@ -67,6 +67,7 @@ import {
   REQUEST_RETRY_PAUSE_MS,
   RETRY_RULES,
   TransportError,
+  Binary,
   busLog,
   gatewayHeaders,
   gatewayRoutes,
@@ -229,7 +230,7 @@ export class HttpContentTransport implements IContentTransport {
         );
         const contentType =
           response.headers.get('content-type') || 'application/octet-stream';
-        const data = await response.blob();
+        const data = Binary(await response.blob());
         return { data, contentType };
       },
       {

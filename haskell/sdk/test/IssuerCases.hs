@@ -32,13 +32,13 @@ import Network.HTTP.Client.Internal (Connection, makeConnection)
 import Network.HTTP.Types (parseQuery)
 import Streaming.Prelude qualified as Stream
 import System.FilePath ((</>))
-import Xynolog.Auth qualified as Auth
 import Xynolog.Client qualified as Client
 import Xynolog.ClientAssertion qualified as Assertion
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError, SignInError (..), TransportError (..))
 import Xynolog.Http qualified as Http
 import Xynolog.Http.Routes (HttpRoute (GetCurrentUser, GetProtectedResourceMetadata, SubscribeToBus), routePath)
+import Xynolog.Internal.Auth qualified as Auth
 import Xynolog.Issuer qualified as Issuer
 import Xynolog.Registry.Stored qualified as Stored
 import Xynolog.Retry qualified as Retry
@@ -288,7 +288,7 @@ issuerCases fixtures = do
     require "an issued session left to validate did not name the gateway's person" . (== Just expected)
       =<< atomically (State.current (Session.user session))
     auth <- maybe (ioError (userError "HTTP session has no auth namespace")) pure (Client.auth (Session.client session))
-    person <- Auth.me auth Nothing
+    person <- Auth.me auth
     require "opened session client did not use its typed gateway" (person == expected)
     requests <- readTVarIO seen
     require
@@ -317,13 +317,13 @@ issuerCases fixtures = do
       require "agent manufactured a stored refresh grant" . (== Nothing) =<< Stored.storedSession storage (kbTargetId agentKb)
       auth <- maybe (ioError (userError "agent has no identity operation")) pure (Client.auth (Session.client session))
       before <- filter ((== "/token") . route) <$> readTVarIO seen
-      refusedIdentity <- try (Auth.me auth (Just "refused-override")) :: IO (Either TransportError UserResponse)
+      refusedIdentity <- try (Auth.meHolding auth "refused-override") :: IO (Either TransportError UserResponse)
       require "explicit credential refusal was not final" (case refusedIdentity of Left failure -> transportErrorCode failure == Code.TransportUnauthorized; _ -> False)
       after <- filter ((== "/token") . route) <$> readTVarIO seen
       require "explicit credential refusal renewed the inherited credential" (length before == length after)
       require "explicit credential refusal quarantined the held token" . (== Just "fresh")
         =<< atomically (State.current (Session.token session))
-      void (Auth.me auth Nothing)
+      void (Auth.me auth)
     require "agent disposal disposed its borrowed service account" . (== "fresh") =<< Service.token service
   -- The agent closes while its token is renewed: the refusal waiting on the
   -- renewal is given no token, the answer that comes later is not taken, and a

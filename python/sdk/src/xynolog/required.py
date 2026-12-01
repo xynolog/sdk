@@ -21,7 +21,7 @@ sizes and bounds the table states of a member rather than restating them.
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Final, Literal, TypeAliasType, final, get_args, get_origin
+from typing import Final, Literal, NewType, TypeAliasType, final, get_args, get_origin
 
 from pydantic import BaseModel, Field, JsonValue, TypeAdapter, ValidationError
 
@@ -123,8 +123,9 @@ _PRIMITIVE_KINDS: Final[Mapping[object, _Kind]] = MappingProxyType({str: "string
 def _shape_of(declared: object) -> _Shape:
     """What a value of `declared` must be.
 
-    A shape of the protocol, a union of them or a kind of id is its component
-    schema; an alias that names none is what it stands for. `Response` of one,
+    A shape of the protocol, a union of them, a kind of id or a type that
+    holds a value of another is its component schema; an alias that names
+    none is what it stands for. `Response` of one,
     `Empty`, a list of one, and a text, a number or a boolean, which is only
     that, are each what they say. Anything else is no shape of the protocol.
     """
@@ -140,7 +141,7 @@ def _shape_of(declared: object) -> _Shape:
         return _Shape(kinds=(_PRIMITIVE_KINDS[declared],))
     if isinstance(declared, TypeAliasType) and declared.__name__ not in _SCHEMAS:
         return _shape_of(declared.__value__)
-    if not ((isinstance(declared, type) and issubclass(declared, WireModel | Identifier)) or isinstance(declared, TypeAliasType)):
+    if not ((isinstance(declared, type) and issubclass(declared, WireModel | Identifier)) or isinstance(declared, TypeAliasType | NewType)):
         raise TypeError(f"{declared!r} is no shape of the protocol")
     if declared.__name__ not in _SCHEMAS:
         raise TypeError(f"{declared.__name__} is no component schema of the spec")

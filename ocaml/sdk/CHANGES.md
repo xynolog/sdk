@@ -12,6 +12,12 @@ the coming release's, and gathers its changes as they land.
   `client/refresh.json` marks them `persisted`: each with what its entries
   are keyed by and the type of its value, generated with
   `session/stored.json`.
+- `Models.of_name`: the descriptor of the schema Protocol names, found by
+  that name as a `Models.packed`, or none for a name no schema has. A
+  recorded channel's payload, whose schema the registry names
+  (`Bus_registry.Recorded`), is read by it, as Python's
+  `RecordedChannel.event_payload` and TypeScript's `PERSISTED_EVENT_PAYLOADS`
+  read one.
 - `Models.read`: a parsed value held to its schema's shape and read as the
   table reads it, a member whose code the table does not recognize left out.
 - `Storage_persister.person_key`, `cache_key` and `last_event_id_key`: the
@@ -111,6 +117,28 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- The sign-in store reads and writes each entry as the record Protocol's
+  `sign-in-store/SignIn.json` states, generated: an entry is written with its
+  members in the schema's order, and a renewal keeps the members the schema
+  names and no other, as the Python SDK writes an entry. An entry is read as
+  it was.
+- `Mark_state`, `Gather_state`, the bus subscription and a delegation's
+  completion build what they send as the generated records of its schema.
+  So an annotation submitted with no body is requested with none: it was
+  requested with a `null` body its channel refused, and the submission
+  failed.
+- **Breaking:** each schema that holds a text, a number, a list or a map is
+  a type of its own in `Records`, as the Go, Rust, Kotlin, Swift, Haskell and
+  C# SDKs declare it: a module whose `t` is one constructor of the value it
+  holds, read and written by its `of_json` and `to_json`. They are
+  `Access_token`, `Binary`, `Content_format`, `Cursors_path`,
+  `Engines_with_limits`, `Ephemeral_event_id`, `Http_status`, `Image`,
+  `Kb_did`, `Last_event_ids`, `Persisted_event_id`, `Reply_event_id` and
+  `Run_instance`. A record's member of one is that type, where it was its
+  text or raw JSON: `Stored_session.access` is an `Access_token.t` and
+  `Resource_upload.file` a `Binary.t`, where each was a `string`;
+  `Last_event_ids.t` and `Engines_with_limits.t` are each a constructor of
+  the list they were.
 - **Breaking:** a registry follows what another context writes to its
   storage, through the storage's `subscribe`, save which knowledge base is
   active, as protocol#140 states it (`session/registry-cases.json`,

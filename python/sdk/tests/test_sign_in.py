@@ -68,6 +68,7 @@ from xynolog.stored import KEPT_QUERIES
 from xynolog.testing import create_test_client
 from xynolog.timing import DEVICE_POLL_MS, DEVICE_SLOW_DOWN_MS, MAX_RECONNECT_MS, MIN_REFRESH_DELAY_MS, ClientTiming, TransportTiming
 from xynolog.types import (
+    AccessToken,
     CacheStatePending,
     CacheStateReady,
     HttpEndpoint,
@@ -100,7 +101,7 @@ def access(n: int, lifetime: int = 3600) -> str:
 
 def held(gateway: GatewayServer, access_token: str, refresh: str = "refresh-1") -> StoredSession:
     return StoredSession(
-        access=access_token,
+        access=AccessToken(access_token),
         refresh=refresh,
         client_id="xynolog-cli",
         token_endpoint=f"{gateway.origin}{TOKEN}",
@@ -353,7 +354,7 @@ def test_what_is_kept_of_a_sign_in_is_its_tokens_its_client_and_where_its_issuer
         revocation="https://id.example/revoke",
     )
     assert stored_session_of("xynolog-browser", revoking, tokens) == StoredSession(
-        access="a1",
+        access=AccessToken("a1"),
         refresh="r1",
         client_id="xynolog-browser",
         token_endpoint="https://id.example/token",
@@ -1487,7 +1488,9 @@ def test_signing_out_revokes_the_refresh_token_and_forgets_the_sign_in_whatever_
 
             # An issuer that named no revocation endpoint is told nothing, and the sign-in is forgotten all the same.
             asked = len(gateway.of("POST", REVOKE))
-            unrevocable = StoredSession(access=access(3), refresh="r", client_id="xynolog-cli", token_endpoint=f"{gateway.origin}{TOKEN}")
+            unrevocable = StoredSession(
+                access=AccessToken(access(3)), refresh="r", client_id="xynolog-cli", token_endpoint=f"{gateway.origin}{TOKEN}"
+            )
             await kept.keep(unrevocable)
             await soon(sign_out(kept, timing=TransportTiming()))
             assert await kept.held() is None

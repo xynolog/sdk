@@ -133,13 +133,14 @@ let constructors = [ ("= ", ""); ("| ", "") ]
 
 (* What declares a type for a schema in each SDK's written files. C# makes a
    schema of one plain value a type of its own language (a string, a long),
-   and so names every schema it validates against in WireSchemas; OCaml
+   and so names every schema it validates against in WireSchemas; Python
+   names a type that holds a value of another as a NewType; OCaml
    names each in Models, its value on the line after the name where the two
    are long. *)
 let schema_forms = function
   | Sdk.Go -> plain [ "\ntype " ] @ [ ("\n\t", " =") ]
   | Typescript -> [ ("\n    ", ":") ]
-  | Python -> plain [ "\nclass "; "\ntype " ]
+  | Python -> plain [ "\nclass "; "\ntype " ] @ [ ("\n", " = NewType(") ]
   | Rust -> plain [ "pub struct "; "pub enum "; "pub type " ]
   | Swift ->
       plain
@@ -1131,13 +1132,9 @@ let surface_method t sdk namespace method_ =
         [ pascal method_; pascal method_ ^ "Async" ]
   | Haskell ->
       declares
-        (t.checkout ("haskell/sdk/src/Xynolog/" ^ pascal namespace ^ ".hs")
-        ^ present t
-            [
-              "haskell/sdk/internal/Xynolog/Internal/" ^ pascal namespace
-              ^ ".hs";
-            ])
-        ("\n", " ::") method_
+        (t.generated Haskell_sdk.Namespaces.path)
+        ("\ntype ", "")
+        (Haskell_sdk.Namespaces.type_name namespace method_)
   | Ocaml ->
       (* A module with an interface exports what its .mli states; one
          without, every top-level value. *)

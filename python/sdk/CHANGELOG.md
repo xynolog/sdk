@@ -86,6 +86,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** each schema that holds a text, a number, a list or a map is
+  a type of its own in `xynolog.types`, a `NewType` of what it holds, as the
+  Go, Rust, Kotlin, Swift, Haskell and C# SDKs declare it: `AccessToken`,
+  `Binary`, `ContentFormat`, `CursorsPath`, `EnginesWithLimits`,
+  `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`, `LastEventIds`,
+  `PersistedEventId`, `ReplyEventId` and `RunInstance`, where
+  `ContentFormat`, `CursorsPath`, `EphemeralEventId`, `PersistedEventId` and
+  `ReplyEventId` were each an alias of `str`. A type checker holds a value
+  of one to it: `StoredSession(access=AccessToken(token), ...)`, where
+  `access` was a `str`, and `ResourceUpload`'s `file` is a `Binary`, where it
+  was `bytes`.
 - `yield_.delegate` and the yield state unit's `generate` take
   `stall_deadline_ms` by position as well as by keyword, as the surface
   orders it.

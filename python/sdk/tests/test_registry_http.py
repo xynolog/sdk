@@ -40,7 +40,7 @@ from xynolog.storage_keys import last_event_id_key, person_key
 from xynolog.stored import PENDING_AUTHORIZATION_KEY
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Transport
-from xynolog.types import CacheStateReady, HttpEndpoint, KnowledgeBase, LocalEndpoint, PendingAuthorization, StoredSession
+from xynolog.types import AccessToken, CacheStateReady, HttpEndpoint, KnowledgeBase, LocalEndpoint, PendingAuthorization, StoredSession
 from xynolog.watched import reached
 
 _JSON = TypeAdapter[JsonValue](JsonValue)
@@ -101,7 +101,7 @@ def registered(gateway: GatewayServer, kb_id: str) -> KnowledgeBase:
 def stored(gateway: GatewayServer, access: str, refresh: str, person: str | None = None) -> StoredSession:
     """A session kept for the browser client, renewed and revoked at the gateway's issuer, naming `person`, or nobody."""
     return StoredSession(
-        access=access,
+        access=AccessToken(access),
         refresh=refresh,
         client_id="xynolog-browser",
         token_endpoint=f"{gateway.origin}{TOKEN}",

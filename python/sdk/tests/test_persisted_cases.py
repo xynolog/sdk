@@ -55,6 +55,7 @@ from xynolog.stored import ACTIVE_KEY, KEPT_QUERIES
 from xynolog.testing import FaultyTransport, ScriptedSessions, SharedStorage
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
+    AccessToken,
     CacheState,
     CacheStatePending,
     CacheStateReady,
@@ -111,7 +112,7 @@ def kept_of(kb_id: str, person: str) -> set[str]:
 def signed_in(person: str | None, n: int = 1) -> StoredSession:
     """A stored sign-in whose token is good for an hour, told from another by `n`, naming `person`, or nobody."""
     return StoredSession(
-        access=token(3600, n),
+        access=AccessToken(token(3600, n)),
         refresh=f"refresh-{n}",
         client_id="xynolog-browser",
         token_endpoint="https://issuer.test/token",
@@ -274,7 +275,7 @@ async def forgotten_by_the_session(row: JsonObject) -> SessionStorage:
         stored = sign_in_of(
             row,
             lambda person: StoredSession(
-                access=access,
+                access=AccessToken(access),
                 refresh="r1",
                 client_id="xynolog-browser",
                 token_endpoint=f"{gateway.origin}{TOKEN}",
@@ -550,7 +551,7 @@ def test_a_session_whose_stored_sign_in_another_context_changes_writes_what_the_
 def held_by(gateway: GatewayServer, person: str | None, n: int) -> StoredSession:
     """A sign-in whose token is good for an hour, told from another by `n`, naming `person`, or nobody."""
     return StoredSession(
-        access=token(3600, n),
+        access=AccessToken(token(3600, n)),
         refresh=f"refresh-{n}",
         client_id="xynolog-browser",
         token_endpoint=f"{gateway.origin}{TOKEN}",

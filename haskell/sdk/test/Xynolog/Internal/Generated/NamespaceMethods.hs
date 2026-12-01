@@ -1,0 +1,213 @@
+-- Generated from protocol/specs/src/client/surface.json; do not edit.
+-- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
+module Xynolog.Internal.Generated.NamespaceMethods (frameAddEntityType, frameAddEntityTypes, frameAddTagSchema, browseResource, browseResources, browseAnnotations, browseAnnotation, browseEntityTypes, browseTagSchemas, browseEngines, browseEvents, browseResourceContent, browseResourceGraph, browseResourceAnchoredText, browseResourceRepresentation, browseResourceRepresentationStream, browseResourceEvents, browseAnnotationHistory, browseFiles, browseKb, browseClick, browseOpenResource, browseResourceViewed, markAnnotation, markDelete, markArchive, markUnarchive, markUpdateEntityTypes, markDelegate, markRequest, markSubmit, markReportDeleteError, bindBody, bindInitiate, bindReportBodyError, gatherAnnotation, gatherResource, gatherReferencedBy, matchSearch, matchRequestSearch, matchResources, yieldResource, yieldDelegate, yieldCloneToken, yieldFromToken, yieldCreateFromToken, yieldClone, beckonAttention, beckonClick, beckonOpenResource, beckonSparkleAll, beckonHover, beckonSparkle, jobQueued, jobProgress, jobComplete, jobFail, jobStatus, jobPollUntilComplete, jobCancel, jobClaim, authMe, authMediaToken, authProtectedResourceMetadata, systemHealthCheck, systemStatus) where
+
+import Xynolog.Auth qualified as Auth
+import Xynolog.Beckon qualified as Beckon
+import Xynolog.Bind qualified as Bind
+import Xynolog.Browse qualified as Browse
+import Xynolog.Frame qualified as Frame
+import Xynolog.Gather qualified as Gather
+import Xynolog.Job qualified as Job
+import Xynolog.Mark qualified as Mark
+import Xynolog.Match qualified as Match
+import Xynolog.System qualified as System
+import Xynolog.Yield qualified as Yield
+
+frameAddEntityType :: Frame.FrameNamespace -> Frame.FrameNamespaceAddEntityType
+frameAddEntityType = Frame.addEntityType
+
+frameAddEntityTypes :: Frame.FrameNamespace -> Frame.FrameNamespaceAddEntityTypes
+frameAddEntityTypes = Frame.addEntityTypes
+
+frameAddTagSchema :: Frame.FrameNamespace -> Frame.FrameNamespaceAddTagSchema
+frameAddTagSchema = Frame.addTagSchema
+
+browseResource :: Browse.BrowseNamespace -> Browse.BrowseNamespaceResource
+browseResource = Browse.resource
+
+browseResources :: Browse.BrowseNamespace -> Browse.BrowseNamespaceResources
+browseResources = Browse.resources
+
+browseAnnotations :: Browse.BrowseNamespace -> Browse.BrowseNamespaceAnnotations
+browseAnnotations = Browse.annotations
+
+browseAnnotation :: Browse.BrowseNamespace -> Browse.BrowseNamespaceAnnotation
+browseAnnotation = Browse.annotation
+
+browseEntityTypes :: Browse.BrowseNamespace -> Browse.BrowseNamespaceEntityTypes
+browseEntityTypes = Browse.entityTypes
+
+browseTagSchemas :: Browse.BrowseNamespace -> Browse.BrowseNamespaceTagSchemas
+browseTagSchemas = Browse.tagSchemas
+
+browseEngines :: Browse.BrowseNamespace -> Browse.BrowseNamespaceEngines
+browseEngines = Browse.engines
+
+browseEvents :: Browse.BrowseNamespace -> Browse.BrowseNamespaceEvents
+browseEvents = Browse.events
+
+browseResourceContent :: Browse.BrowseNamespace -> Browse.BrowseNamespaceResourceContent
+browseResourceContent = Browse.resourceContent
+
+browseResourceGraph :: Browse.BrowseNamespace -> Browse.BrowseNamespaceResourceGraph
+browseResourceGraph = Browse.resourceGraph
+
+browseResourceAnchoredText :: Browse.BrowseNamespace -> Browse.BrowseNamespaceResourceAnchoredText
+browseResourceAnchoredText = Browse.resourceAnchoredText
+
+browseResourceRepresentation :: Browse.BrowseNamespace -> Browse.BrowseNamespaceResourceRepresentation
+browseResourceRepresentation = Browse.resourceRepresentation
+
+browseResourceRepresentationStream :: Browse.BrowseNamespace -> Browse.BrowseNamespaceResourceRepresentationStream result
+browseResourceRepresentationStream = Browse.resourceRepresentationStream
+
+browseResourceEvents :: Browse.BrowseNamespace -> Browse.BrowseNamespaceResourceEvents
+browseResourceEvents = Browse.resourceEvents
+
+browseAnnotationHistory :: Browse.BrowseNamespace -> Browse.BrowseNamespaceAnnotationHistory
+browseAnnotationHistory = Browse.annotationHistory
+
+browseFiles :: Browse.BrowseNamespace -> Browse.BrowseNamespaceFiles
+browseFiles = Browse.files
+
+browseKb :: Browse.BrowseNamespace -> Browse.BrowseNamespaceKb
+browseKb = Browse.kb
+
+browseClick :: Browse.BrowseNamespace -> Browse.BrowseNamespaceClick
+browseClick = Browse.click
+
+browseOpenResource :: Browse.BrowseNamespace -> Browse.BrowseNamespaceOpenResource
+browseOpenResource = Browse.openResource
+
+browseResourceViewed :: Browse.BrowseNamespace -> Browse.BrowseNamespaceResourceViewed
+browseResourceViewed = Browse.resourceViewed
+
+markAnnotation :: Mark.MarkNamespace -> Mark.MarkNamespaceAnnotation
+markAnnotation = Mark.annotation
+
+markDelete :: Mark.MarkNamespace -> Mark.MarkNamespaceDelete
+markDelete = Mark.delete
+
+markArchive :: Mark.MarkNamespace -> Mark.MarkNamespaceArchive
+markArchive = Mark.archive
+
+markUnarchive :: Mark.MarkNamespace -> Mark.MarkNamespaceUnarchive
+markUnarchive = Mark.unarchive
+
+markUpdateEntityTypes :: Mark.MarkNamespace -> Mark.MarkNamespaceUpdateEntityTypes
+markUpdateEntityTypes = Mark.updateEntityTypes
+
+markDelegate :: Mark.MarkNamespace -> Mark.MarkNamespaceDelegate
+markDelegate = Mark.delegate
+
+markRequest :: Mark.MarkNamespace -> Mark.MarkNamespaceRequest
+markRequest = Mark.request
+
+markSubmit :: Mark.MarkNamespace -> Mark.MarkNamespaceSubmit
+markSubmit = Mark.submit
+
+markReportDeleteError :: Mark.MarkNamespace -> Mark.MarkNamespaceReportDeleteError
+markReportDeleteError = Mark.reportDeleteError
+
+bindBody :: Bind.BindNamespace -> Bind.BindNamespaceBody
+bindBody = Bind.body
+
+bindInitiate :: Bind.BindNamespace -> Bind.BindNamespaceInitiate
+bindInitiate = Bind.initiate
+
+bindReportBodyError :: Bind.BindNamespace -> Bind.BindNamespaceReportBodyError
+bindReportBodyError = Bind.reportBodyError
+
+gatherAnnotation :: Gather.GatherNamespace -> Gather.GatherNamespaceAnnotation
+gatherAnnotation = Gather.annotation
+
+gatherResource :: Gather.GatherNamespace -> Gather.GatherNamespaceResource
+gatherResource = Gather.resource
+
+gatherReferencedBy :: Gather.GatherNamespace -> Gather.GatherNamespaceReferencedBy
+gatherReferencedBy = Gather.referencedBy
+
+matchSearch :: Match.MatchNamespace -> Match.MatchNamespaceSearch
+matchSearch = Match.search
+
+matchRequestSearch :: Match.MatchNamespace -> Match.MatchNamespaceRequestSearch
+matchRequestSearch = Match.requestSearch
+
+matchResources :: Match.MatchNamespace -> Match.MatchNamespaceResources
+matchResources = Match.resources
+
+yieldResource :: Yield.YieldNamespace -> Yield.YieldNamespaceResource
+yieldResource = Yield.resource
+
+yieldDelegate :: Yield.YieldNamespace -> Yield.YieldNamespaceDelegate
+yieldDelegate = Yield.delegate
+
+yieldCloneToken :: Yield.YieldNamespace -> Yield.YieldNamespaceCloneToken
+yieldCloneToken = Yield.cloneToken
+
+yieldFromToken :: Yield.YieldNamespace -> Yield.YieldNamespaceFromToken
+yieldFromToken = Yield.fromToken
+
+yieldCreateFromToken :: Yield.YieldNamespace -> Yield.YieldNamespaceCreateFromToken
+yieldCreateFromToken = Yield.createFromToken
+
+yieldClone :: Yield.YieldNamespace -> Yield.YieldNamespaceClone
+yieldClone = Yield.clone
+
+beckonAttention :: Beckon.BeckonNamespace -> Beckon.BeckonNamespaceAttention
+beckonAttention = Beckon.attention
+
+beckonClick :: Beckon.BeckonNamespace -> Beckon.BeckonNamespaceClick
+beckonClick = Beckon.click
+
+beckonOpenResource :: Beckon.BeckonNamespace -> Beckon.BeckonNamespaceOpenResource
+beckonOpenResource = Beckon.openResource
+
+beckonSparkleAll :: Beckon.BeckonNamespace -> Beckon.BeckonNamespaceSparkleAll
+beckonSparkleAll = Beckon.sparkleAll
+
+beckonHover :: Beckon.BeckonNamespace -> Beckon.BeckonNamespaceHover
+beckonHover = Beckon.hover
+
+beckonSparkle :: Beckon.BeckonNamespace -> Beckon.BeckonNamespaceSparkle
+beckonSparkle = Beckon.sparkle
+
+jobQueued :: Job.JobNamespace -> Job.JobNamespaceQueued result
+jobQueued = Job.queued
+
+jobProgress :: Job.JobNamespace -> Job.JobNamespaceProgress result
+jobProgress = Job.progress
+
+jobComplete :: Job.JobNamespace -> Job.JobNamespaceComplete result
+jobComplete = Job.complete
+
+jobFail :: Job.JobNamespace -> Job.JobNamespaceFail result
+jobFail = Job.fail
+
+jobStatus :: Job.JobNamespace -> Job.JobNamespaceStatus
+jobStatus = Job.status
+
+jobPollUntilComplete :: Job.JobNamespace -> Job.JobNamespacePollUntilComplete
+jobPollUntilComplete = Job.pollUntilComplete
+
+jobCancel :: Job.JobNamespace -> Job.JobNamespaceCancel
+jobCancel = Job.cancel
+
+jobClaim :: Job.JobNamespace -> Job.JobNamespaceClaim
+jobClaim = Job.claim
+
+authMe :: Auth.AuthNamespace -> Auth.AuthNamespaceMe
+authMe = Auth.me
+
+authMediaToken :: Auth.AuthNamespace -> Auth.AuthNamespaceMediaToken
+authMediaToken = Auth.mediaToken
+
+authProtectedResourceMetadata :: Auth.AuthNamespace -> Auth.AuthNamespaceProtectedResourceMetadata
+authProtectedResourceMetadata = Auth.protectedResourceMetadata
+
+systemHealthCheck :: System.SystemNamespace -> System.SystemNamespaceHealthCheck
+systemHealthCheck = System.healthCheck
+
+systemStatus :: System.SystemNamespace -> System.SystemNamespaceStatus
+systemStatus = System.status

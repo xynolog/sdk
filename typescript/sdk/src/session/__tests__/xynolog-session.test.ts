@@ -44,13 +44,12 @@ import {
 } from '../xynolog-session';
 import { XynologSessionError } from '../errors';
 import {
-  accessToken,
+  AccessToken,
   userId,
   ERRORS_KEPT_FOR_FIRST_READER_COUNT,
   MAX_RECONNECT_MS,
   REFRESH_RETRY,
   SignInError,
-  type AccessToken,
   type TransportError,
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
@@ -143,7 +142,7 @@ describe('XynologSession — construction & initial token', () => {
     expect('next' in session.token$).toBe(false);
     expect('next' in session.user$).toBe(false);
 
-    token$.next(accessToken('tok-1'));
+    token$.next(AccessToken('tok-1'));
     expect(session.token$.getValue()).toBe('tok-1');
 
     await session.ready;
@@ -842,7 +841,7 @@ describe('XynologSession — a refusal of a running session', () => {
     const refreshing = session.refresh(session.token$.getValue());
     await vi.waitFor(() => expect(validate).toHaveBeenCalledTimes(2));
     // The session holds another token by the time the gateway answers.
-    token$.next(accessToken(elsewhere));
+    token$.next(AccessToken(elsewhere));
     release();
 
     expect(await refreshing).toBe(elsewhere);
