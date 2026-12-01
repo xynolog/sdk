@@ -24,7 +24,7 @@ instance Held ArchivistHealth where heldAs _ = Component "ArchivistHealth"
 
 data ArchivistHealthActorsItem = ArchivistHealthActorsItemStower | ArchivistHealthActorsItemBrowser | ArchivistHealthActorsItemCloneTokenManager deriving (Eq, Show)
 
-instance FromJSON ArchivistHealthActorsItem where parseJSON = checked "ArchivistHealthActorsItem" $ \value -> if value == String "stower" then pure ArchivistHealthActorsItemStower else if value == String "browser" then pure ArchivistHealthActorsItemBrowser else if value == String "cloneTokenManager" then pure ArchivistHealthActorsItemCloneTokenManager else fail "unknown enumeration member"
+instance FromJSON ArchivistHealthActorsItem where parseJSON = \value -> if value == String "stower" then pure ArchivistHealthActorsItemStower else if value == String "browser" then pure ArchivistHealthActorsItemBrowser else if value == String "cloneTokenManager" then pure ArchivistHealthActorsItemCloneTokenManager else fail "unknown enumeration member"
 
 instance ToJSON ArchivistHealthActorsItem where
   toJSON ArchivistHealthActorsItemStower = String "stower"
@@ -38,7 +38,7 @@ archivistHealthActorsItemText ArchivistHealthActorsItemCloneTokenManager = "clon
 
 data ArchivistHealthStatus = ArchivistHealthStatusOk deriving (Eq, Show)
 
-instance FromJSON ArchivistHealthStatus where parseJSON = checked "ArchivistHealthStatus" $ \value -> if value == String "ok" then pure ArchivistHealthStatusOk else fail "unknown enumeration member"
+instance FromJSON ArchivistHealthStatus where parseJSON = \value -> if value == String "ok" then pure ArchivistHealthStatusOk else fail "unknown enumeration member"
 
 instance ToJSON ArchivistHealthStatus where toJSON ArchivistHealthStatusOk = String "ok"
 

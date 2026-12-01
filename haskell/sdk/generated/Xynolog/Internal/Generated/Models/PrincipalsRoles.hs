@@ -31,6 +31,6 @@ data PrincipalsRolesRolesItem = PrincipalsRolesRolesItem
   }
   deriving (Eq, Show)
 
-instance FromJSON PrincipalsRolesRolesItem where parseJSON = checked "PrincipalsRolesRolesItem" $ withObject "PrincipalsRolesRolesItem" (\fields -> PrincipalsRolesRolesItem <$> (fields .: "role") <*> (fields .: "docs"))
+instance FromJSON PrincipalsRolesRolesItem where parseJSON = withObject "PrincipalsRolesRolesItem" (\fields -> PrincipalsRolesRolesItem <$> (fields .: "role") <*> (fields .: "docs"))
 
 instance ToJSON PrincipalsRolesRolesItem where toJSON value = Object (KM.fromList (concat [[("role", toJSON (principalsRolesRolesItemRole value))], [("docs", toJSON (principalsRolesRolesItemDocs value))]]))

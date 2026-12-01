@@ -55,7 +55,7 @@ instance Held ResourceDescriptor where heldAs _ = Component "ResourceDescriptor"
 
 data ResourceDescriptorContext = ResourceDescriptorContextText Text | ResourceDescriptorContextObject ResourceDescriptorContextObject | ResourceDescriptorContextList [ResourceDescriptorContextItem] deriving (Eq, Show)
 
-instance FromJSON ResourceDescriptorContext where parseJSON = checked "ResourceDescriptorContext" $ \value -> readMember "ResourceDescriptorContext" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ResourceDescriptorContextText <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ResourceDescriptorContextObject <$> parseJSON value), ([Signature {signatureKind = ListKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ResourceDescriptorContextList <$> parseJSON value)] value
+instance FromJSON ResourceDescriptorContext where parseJSON = \value -> readMember "ResourceDescriptorContext" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ResourceDescriptorContextText <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ResourceDescriptorContextObject <$> parseJSON value), ([Signature {signatureKind = ListKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ResourceDescriptorContextList <$> parseJSON value)] value
 
 instance ToJSON ResourceDescriptorContext where
   toJSON (ResourceDescriptorContextText value) = toJSON value
@@ -64,7 +64,7 @@ instance ToJSON ResourceDescriptorContext where
 
 data ResourceDescriptorContextItem = ResourceDescriptorContextItemText Text | ResourceDescriptorContextItemObject ResourceDescriptorContextItemObject deriving (Eq, Show)
 
-instance FromJSON ResourceDescriptorContextItem where parseJSON = checked "ResourceDescriptorContextItem" $ \value -> readMember "ResourceDescriptorContextItem" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ResourceDescriptorContextItemText <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ResourceDescriptorContextItemObject <$> parseJSON value)] value
+instance FromJSON ResourceDescriptorContextItem where parseJSON = \value -> readMember "ResourceDescriptorContextItem" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ResourceDescriptorContextItemText <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ResourceDescriptorContextItemObject <$> parseJSON value)] value
 
 instance ToJSON ResourceDescriptorContextItem where
   toJSON (ResourceDescriptorContextItemText value) = toJSON value
@@ -75,7 +75,7 @@ data ResourceDescriptorContextItemObject = MkResourceDescriptorContextItemObject
   }
   deriving (Eq, Show)
 
-instance FromJSON ResourceDescriptorContextItemObject where parseJSON = checked "ResourceDescriptorContextItemObject" $ withObject "ResourceDescriptorContextItemObject" (\fields -> MkResourceDescriptorContextItemObject <$> traverse parseJSON (withoutFields [] fields))
+instance FromJSON ResourceDescriptorContextItemObject where parseJSON = withObject "ResourceDescriptorContextItemObject" (\fields -> MkResourceDescriptorContextItemObject <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON ResourceDescriptorContextItemObject where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (resourceDescriptorContextItemObjectAdditionalProperties value)))
 
@@ -84,13 +84,13 @@ data ResourceDescriptorContextObject = MkResourceDescriptorContextObject
   }
   deriving (Eq, Show)
 
-instance FromJSON ResourceDescriptorContextObject where parseJSON = checked "ResourceDescriptorContextObject" $ withObject "ResourceDescriptorContextObject" (\fields -> MkResourceDescriptorContextObject <$> traverse parseJSON (withoutFields [] fields))
+instance FromJSON ResourceDescriptorContextObject where parseJSON = withObject "ResourceDescriptorContextObject" (\fields -> MkResourceDescriptorContextObject <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON ResourceDescriptorContextObject where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (resourceDescriptorContextObjectAdditionalProperties value)))
 
 data ResourceDescriptorIdentifier = ResourceDescriptorIdentifierText Text | ResourceDescriptorIdentifierList [Text] | ResourceDescriptorIdentifierObject ResourceDescriptorIdentifierObject deriving (Eq, Show)
 
-instance FromJSON ResourceDescriptorIdentifier where parseJSON = checked "ResourceDescriptorIdentifier" $ \value -> readMember "ResourceDescriptorIdentifier" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ResourceDescriptorIdentifierText <$> parseJSON value), ([Signature {signatureKind = ListKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ResourceDescriptorIdentifierList <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ResourceDescriptorIdentifierObject <$> parseJSON value)] value
+instance FromJSON ResourceDescriptorIdentifier where parseJSON = \value -> readMember "ResourceDescriptorIdentifier" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ResourceDescriptorIdentifierText <$> parseJSON value), ([Signature {signatureKind = ListKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ResourceDescriptorIdentifierList <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ResourceDescriptorIdentifierObject <$> parseJSON value)] value
 
 instance ToJSON ResourceDescriptorIdentifier where
   toJSON (ResourceDescriptorIdentifierText value) = toJSON value
@@ -105,13 +105,13 @@ data ResourceDescriptorIdentifierObject = MkResourceDescriptorIdentifierObject
   }
   deriving (Eq, Show)
 
-instance FromJSON ResourceDescriptorIdentifierObject where parseJSON = checked "ResourceDescriptorIdentifierObject" $ withObject "ResourceDescriptorIdentifierObject" (\fields -> MkResourceDescriptorIdentifierObject <$> optional fields "@id" <*> optional fields "value" <*> optional fields "scheme" <*> traverse parseJSON (withoutFields ["@id", "value", "scheme"] fields))
+instance FromJSON ResourceDescriptorIdentifierObject where parseJSON = withObject "ResourceDescriptorIdentifierObject" (\fields -> MkResourceDescriptorIdentifierObject <$> optional fields "@id" <*> optional fields "value" <*> optional fields "scheme" <*> traverse parseJSON (withoutFields ["@id", "value", "scheme"] fields))
 
 instance ToJSON ResourceDescriptorIdentifierObject where toJSON value = Object (KM.fromList (concat [optionalPair "@id" (resourceDescriptorIdentifierObjectId value), optionalPair "value" (resourceDescriptorIdentifierObjectValue value), optionalPair "scheme" (resourceDescriptorIdentifierObjectScheme value)]) <> fmap toJSON (withoutFields ["@id", "value", "scheme"] (resourceDescriptorIdentifierObjectAdditionalProperties value)))
 
 data ResourceDescriptorRepresentations = ResourceDescriptorRepresentationsRepresentation Representation | ResourceDescriptorRepresentationsList [Representation] deriving (Eq, Show)
 
-instance FromJSON ResourceDescriptorRepresentations where parseJSON = checked "ResourceDescriptorRepresentations" $ \value -> readMember "ResourceDescriptorRepresentations" [([Signature {signatureKind = ObjectKind, signatureRequired = ["mediaType"], signatureAllowed = Nothing, signatureFixed = [("rel", [String "original", String "thumbnail", String "preview", String "optimized", String "derived", String "other"])], signaturePattern = Nothing, signatureValues = Nothing}], ResourceDescriptorRepresentationsRepresentation <$> parseJSON value), ([Signature {signatureKind = ListKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ResourceDescriptorRepresentationsList <$> parseJSON value)] value
+instance FromJSON ResourceDescriptorRepresentations where parseJSON = \value -> readMember "ResourceDescriptorRepresentations" [([Signature {signatureKind = ObjectKind, signatureRequired = ["mediaType"], signatureAllowed = Nothing, signatureFixed = [("rel", [String "original", String "thumbnail", String "preview", String "optimized", String "derived", String "other"])], signatureShape = Nothing, signatureValues = Nothing}], ResourceDescriptorRepresentationsRepresentation <$> parseJSON value), ([Signature {signatureKind = ListKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ResourceDescriptorRepresentationsList <$> parseJSON value)] value
 
 instance ToJSON ResourceDescriptorRepresentations where
   toJSON (ResourceDescriptorRepresentationsRepresentation value) = toJSON value
@@ -119,7 +119,7 @@ instance ToJSON ResourceDescriptorRepresentations where
 
 data ResourceDescriptorWasDerivedFrom = ResourceDescriptorWasDerivedFromResourceId ResourceId | ResourceDescriptorWasDerivedFromList [ResourceId] deriving (Eq, Show)
 
-instance FromJSON ResourceDescriptorWasDerivedFrom where parseJSON = checked "ResourceDescriptorWasDerivedFrom" $ \value -> readMember "ResourceDescriptorWasDerivedFrom" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Just "^[A-Za-z0-9_-]{1,128}$", signatureValues = Nothing}], ResourceDescriptorWasDerivedFromResourceId <$> parseJSON value), ([Signature {signatureKind = ListKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], ResourceDescriptorWasDerivedFromList <$> parseJSON value)] value
+instance FromJSON ResourceDescriptorWasDerivedFrom where parseJSON = \value -> readMember "ResourceDescriptorWasDerivedFrom" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Just "ResourceId", signatureValues = Nothing}], ResourceDescriptorWasDerivedFromResourceId <$> parseJSON value), ([Signature {signatureKind = ListKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], ResourceDescriptorWasDerivedFromList <$> parseJSON value)] value
 
 instance ToJSON ResourceDescriptorWasDerivedFrom where
   toJSON (ResourceDescriptorWasDerivedFromResourceId value) = toJSON value

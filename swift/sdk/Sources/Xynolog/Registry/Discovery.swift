@@ -127,7 +127,11 @@ private actor HTTPDiscovery: DiscoveryTransport {
       return found
     } catch {
       return .discoveryAbsent(
-        DiscoveryAbsent(reason: .unreadable, diagnostic: String(describing: error)))
+        DiscoveryAbsent(
+          reason: .unreadable,
+          diagnostic: error is RequestDeadline
+            ? "the document was not served within \(timing.httpRequestTimeoutMs)ms"
+            : String(describing: error)))
     }
   }
 }

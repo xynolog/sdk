@@ -69,9 +69,7 @@ import Xynolog.ErrorCodes qualified as Codes
 import Xynolog.Errors
 import Xynolog.Internal.Broadcast qualified as Broadcast
 import Xynolog.Internal.Delivery qualified as Delivery
-import Xynolog.Internal.Generated.Schemas (schemas)
-import Xynolog.Internal.Required (faultSaid)
-import Xynolog.Internal.Schema (validateProperty)
+import Xynolog.Internal.Required (faultOfMember, faultSaid)
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Telemetry (traceCarrier)
 import Xynolog.Transport.Facts
@@ -299,9 +297,9 @@ subscribeToResource (Transport runtime) = hold runtime (scopes runtime)
 
 trackReply :: Transport -> Text -> IO (IO ())
 trackReply transport@(Transport runtime) correlation = do
-  case validateProperty schemas "BusFrame" "correlationId" (String correlation) of
-    Left _ -> raiseTransportError transport (TransportError Codes.TransportError "invalid correlation id" Nothing Nothing)
-    Right () -> hold runtime (tracked runtime) correlation
+  case faultOfMember "BusFrame" "correlationId" (String correlation) of
+    Just _ -> raiseTransportError transport (TransportError Codes.TransportError "invalid correlation id" Nothing Nothing)
+    Nothing -> hold runtime (tracked runtime) correlation
 
 withPendingReply :: Transport -> Text -> Set.Set Text -> (STM (Maybe Carried) -> IO result) -> IO result
 withPendingReply transport@(Transport runtime) correlation channels action =

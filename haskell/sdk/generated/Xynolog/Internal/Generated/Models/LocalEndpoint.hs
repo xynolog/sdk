@@ -24,7 +24,7 @@ instance Held LocalEndpoint where heldAs _ = Component "LocalEndpoint"
 
 data LocalEndpointKind = LocalEndpointKindLocal deriving (Eq, Show)
 
-instance FromJSON LocalEndpointKind where parseJSON = checked "LocalEndpointKind" $ \value -> if value == String "local" then pure LocalEndpointKindLocal else fail "unknown enumeration member"
+instance FromJSON LocalEndpointKind where parseJSON = \value -> if value == String "local" then pure LocalEndpointKindLocal else fail "unknown enumeration member"
 
 instance ToJSON LocalEndpointKind where toJSON LocalEndpointKindLocal = String "local"
 

@@ -27,7 +27,7 @@ data WorkloadStatusLedger = WorkloadStatusLedger
   }
   deriving (Eq, Show)
 
-instance FromJSON WorkloadStatusLedger where parseJSON = checked "WorkloadStatusLedger" $ withObject "WorkloadStatusLedger" (\fields -> WorkloadStatusLedger <$> (fields .: "claims") <*> (fields .: "capacity"))
+instance FromJSON WorkloadStatusLedger where parseJSON = withObject "WorkloadStatusLedger" (\fields -> WorkloadStatusLedger <$> (fields .: "claims") <*> (fields .: "capacity"))
 
 instance ToJSON WorkloadStatusLedger where toJSON value = Object (KM.fromList (concat [[("claims", toJSON (workloadStatusLedgerClaims value))], [("capacity", toJSON (workloadStatusLedgerCapacity value))]]))
 
@@ -39,6 +39,6 @@ data WorkloadStatusQueue = WorkloadStatusQueue
   }
   deriving (Eq, Show)
 
-instance FromJSON WorkloadStatusQueue where parseJSON = checked "WorkloadStatusQueue" $ withObject "WorkloadStatusQueue" (\fields -> WorkloadStatusQueue <$> (fields .: "pending") <*> (fields .: "running") <*> optional fields "completed" <*> optional fields "failed")
+instance FromJSON WorkloadStatusQueue where parseJSON = withObject "WorkloadStatusQueue" (\fields -> WorkloadStatusQueue <$> (fields .: "pending") <*> (fields .: "running") <*> optional fields "completed" <*> optional fields "failed")
 
 instance ToJSON WorkloadStatusQueue where toJSON value = Object (KM.fromList (concat [[("pending", toJSON (workloadStatusQueuePending value))], [("running", toJSON (workloadStatusQueueRunning value))], optionalPair "completed" (workloadStatusQueueCompleted value), optionalPair "failed" (workloadStatusQueueFailed value)]))

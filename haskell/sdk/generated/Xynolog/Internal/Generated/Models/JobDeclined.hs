@@ -24,13 +24,13 @@ instance Held JobDeclined where heldAs _ = Component "JobDeclined"
 
 data JobDeclinedDeclined = JobDeclinedDeclinedTrue deriving (Eq, Show)
 
-instance FromJSON JobDeclinedDeclined where parseJSON = checked "JobDeclinedDeclined" $ \value -> if value == Bool True then pure JobDeclinedDeclinedTrue else fail "unknown enumeration member"
+instance FromJSON JobDeclinedDeclined where parseJSON = \value -> if value == Bool True then pure JobDeclinedDeclinedTrue else fail "unknown enumeration member"
 
 instance ToJSON JobDeclinedDeclined where toJSON JobDeclinedDeclinedTrue = Bool True
 
 data JobDeclinedReason = JobDeclinedReasonNoTextLayer | JobDeclinedReasonEncrypted | JobDeclinedReasonCorrupt | JobDeclinedReasonTooLarge | JobDeclinedReasonEmpty deriving (Eq, Show)
 
-instance FromJSON JobDeclinedReason where parseJSON = checked "JobDeclinedReason" $ \value -> if value == String "no-text-layer" then pure JobDeclinedReasonNoTextLayer else if value == String "encrypted" then pure JobDeclinedReasonEncrypted else if value == String "corrupt" then pure JobDeclinedReasonCorrupt else if value == String "too-large" then pure JobDeclinedReasonTooLarge else if value == String "empty" then pure JobDeclinedReasonEmpty else fail "unknown enumeration member"
+instance FromJSON JobDeclinedReason where parseJSON = \value -> if value == String "no-text-layer" then pure JobDeclinedReasonNoTextLayer else if value == String "encrypted" then pure JobDeclinedReasonEncrypted else if value == String "corrupt" then pure JobDeclinedReasonCorrupt else if value == String "too-large" then pure JobDeclinedReasonTooLarge else if value == String "empty" then pure JobDeclinedReasonEmpty else fail "unknown enumeration member"
 
 instance ToJSON JobDeclinedReason where
   toJSON JobDeclinedReasonNoTextLayer = String "no-text-layer"

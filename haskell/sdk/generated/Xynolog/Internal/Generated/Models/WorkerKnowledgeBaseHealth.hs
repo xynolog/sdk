@@ -27,7 +27,7 @@ instance Held WorkerKnowledgeBaseHealth where heldAs _ = Component "WorkerKnowle
 
 data WorkerKnowledgeBaseHealthState = WorkerKnowledgeBaseHealthStateStarting | WorkerKnowledgeBaseHealthStateWorking | WorkerKnowledgeBaseHealthStateRefused deriving (Eq, Show)
 
-instance FromJSON WorkerKnowledgeBaseHealthState where parseJSON = checked "WorkerKnowledgeBaseHealthState" $ \value -> if value == String "starting" then pure WorkerKnowledgeBaseHealthStateStarting else if value == String "working" then pure WorkerKnowledgeBaseHealthStateWorking else if value == String "refused" then pure WorkerKnowledgeBaseHealthStateRefused else fail "unknown enumeration member"
+instance FromJSON WorkerKnowledgeBaseHealthState where parseJSON = \value -> if value == String "starting" then pure WorkerKnowledgeBaseHealthStateStarting else if value == String "working" then pure WorkerKnowledgeBaseHealthStateWorking else if value == String "refused" then pure WorkerKnowledgeBaseHealthStateRefused else fail "unknown enumeration member"
 
 instance ToJSON WorkerKnowledgeBaseHealthState where
   toJSON WorkerKnowledgeBaseHealthStateStarting = String "starting"

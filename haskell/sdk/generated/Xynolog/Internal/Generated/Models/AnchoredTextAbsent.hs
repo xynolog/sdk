@@ -23,7 +23,7 @@ instance Held AnchoredTextAbsent where heldAs _ = Component "AnchoredTextAbsent"
 
 data AnchoredTextAbsentKind = AnchoredTextAbsentKindNotYet | AnchoredTextAbsentKindNoMap | AnchoredTextAbsentKindUnknown deriving (Eq, Show)
 
-instance FromJSON AnchoredTextAbsentKind where parseJSON = checked "AnchoredTextAbsentKind" $ \value -> if value == String "not-yet" then pure AnchoredTextAbsentKindNotYet else if value == String "no-map" then pure AnchoredTextAbsentKindNoMap else if value == String "unknown" then pure AnchoredTextAbsentKindUnknown else fail "unknown enumeration member"
+instance FromJSON AnchoredTextAbsentKind where parseJSON = \value -> if value == String "not-yet" then pure AnchoredTextAbsentKindNotYet else if value == String "no-map" then pure AnchoredTextAbsentKindNoMap else if value == String "unknown" then pure AnchoredTextAbsentKindUnknown else fail "unknown enumeration member"
 
 instance ToJSON AnchoredTextAbsentKind where
   toJSON AnchoredTextAbsentKindNotYet = String "not-yet"

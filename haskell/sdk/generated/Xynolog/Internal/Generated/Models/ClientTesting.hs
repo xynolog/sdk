@@ -34,7 +34,7 @@ data ClientTestingDelayMs = ClientTestingDelayMs
   }
   deriving (Eq, Show)
 
-instance FromJSON ClientTestingDelayMs where parseJSON = checked "ClientTestingDelayMs" $ withObject "ClientTestingDelayMs" (\fields -> ClientTestingDelayMs <$> (fields .: "docs") <*> (fields .: "minimum") <*> (fields .: "maximum"))
+instance FromJSON ClientTestingDelayMs where parseJSON = withObject "ClientTestingDelayMs" (\fields -> ClientTestingDelayMs <$> (fields .: "docs") <*> (fields .: "minimum") <*> (fields .: "maximum"))
 
 instance ToJSON ClientTestingDelayMs where toJSON value = Object (KM.fromList (concat [[("docs", toJSON (clientTestingDelayMsDocs value))], [("minimum", toJSON (clientTestingDelayMsMinimum value))], [("maximum", toJSON (clientTestingDelayMsMaximum value))]]))
 
@@ -44,7 +44,7 @@ data ClientTestingDeliveryOps = ClientTestingDeliveryOps
   }
   deriving (Eq, Show)
 
-instance FromJSON ClientTestingDeliveryOps where parseJSON = checked "ClientTestingDeliveryOps" $ withObject "ClientTestingDeliveryOps" (\fields -> ClientTestingDeliveryOps <$> (fields .: "docs") <*> (fields .: "ops"))
+instance FromJSON ClientTestingDeliveryOps where parseJSON = withObject "ClientTestingDeliveryOps" (\fields -> ClientTestingDeliveryOps <$> (fields .: "docs") <*> (fields .: "ops"))
 
 instance ToJSON ClientTestingDeliveryOps where toJSON value = Object (KM.fromList (concat [[("docs", toJSON (clientTestingDeliveryOpsDocs value))], [("ops", toJSON (clientTestingDeliveryOpsOps value))]]))
 
@@ -56,7 +56,7 @@ data ClientTestingFaultActionsItem = ClientTestingFaultActionsItem
   }
   deriving (Eq, Show)
 
-instance FromJSON ClientTestingFaultActionsItem where parseJSON = checked "ClientTestingFaultActionsItem" $ withObject "ClientTestingFaultActionsItem" (\fields -> ClientTestingFaultActionsItem <$> (fields .: "name") <*> (fields .: "kind") <*> (fields .: "docs") <*> (fields .: "holds"))
+instance FromJSON ClientTestingFaultActionsItem where parseJSON = withObject "ClientTestingFaultActionsItem" (\fields -> ClientTestingFaultActionsItem <$> (fields .: "name") <*> (fields .: "kind") <*> (fields .: "docs") <*> (fields .: "holds"))
 
 instance ToJSON ClientTestingFaultActionsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (clientTestingFaultActionsItemName value))], [("kind", toJSON (clientTestingFaultActionsItemKind value))], [("docs", toJSON (clientTestingFaultActionsItemDocs value))], [("holds", toJSON (clientTestingFaultActionsItemHolds value))]]))
 
@@ -67,7 +67,7 @@ data ClientTestingRecordsItem = ClientTestingRecordsItem
   }
   deriving (Eq, Show)
 
-instance FromJSON ClientTestingRecordsItem where parseJSON = checked "ClientTestingRecordsItem" $ withObject "ClientTestingRecordsItem" (\fields -> ClientTestingRecordsItem <$> (fields .: "name") <*> (fields .: "docs") <*> (fields .: "members"))
+instance FromJSON ClientTestingRecordsItem where parseJSON = withObject "ClientTestingRecordsItem" (\fields -> ClientTestingRecordsItem <$> (fields .: "name") <*> (fields .: "docs") <*> (fields .: "members"))
 
 instance ToJSON ClientTestingRecordsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (clientTestingRecordsItemName value))], [("docs", toJSON (clientTestingRecordsItemDocs value))], [("members", toJSON (clientTestingRecordsItemMembers value))]]))
 
@@ -78,7 +78,7 @@ data ClientTestingScheduleLength = ClientTestingScheduleLength
   }
   deriving (Eq, Show)
 
-instance FromJSON ClientTestingScheduleLength where parseJSON = checked "ClientTestingScheduleLength" $ withObject "ClientTestingScheduleLength" (\fields -> ClientTestingScheduleLength <$> (fields .: "docs") <*> (fields .: "minimum") <*> (fields .: "maximum"))
+instance FromJSON ClientTestingScheduleLength where parseJSON = withObject "ClientTestingScheduleLength" (\fields -> ClientTestingScheduleLength <$> (fields .: "docs") <*> (fields .: "minimum") <*> (fields .: "maximum"))
 
 instance ToJSON ClientTestingScheduleLength where toJSON value = Object (KM.fromList (concat [[("docs", toJSON (clientTestingScheduleLengthDocs value))], [("minimum", toJSON (clientTestingScheduleLengthMinimum value))], [("maximum", toJSON (clientTestingScheduleLengthMaximum value))]]))
 
@@ -88,6 +88,6 @@ data ClientTestingSlack = ClientTestingSlack
   }
   deriving (Eq, Show)
 
-instance FromJSON ClientTestingSlack where parseJSON = checked "ClientTestingSlack" $ withObject "ClientTestingSlack" (\fields -> ClientTestingSlack <$> (fields .: "docs") <*> (fields .: "times"))
+instance FromJSON ClientTestingSlack where parseJSON = withObject "ClientTestingSlack" (\fields -> ClientTestingSlack <$> (fields .: "docs") <*> (fields .: "times"))
 
 instance ToJSON ClientTestingSlack where toJSON value = Object (KM.fromList (concat [[("docs", toJSON (clientTestingSlackDocs value))], [("times", toJSON (clientTestingSlackTimes value))]]))

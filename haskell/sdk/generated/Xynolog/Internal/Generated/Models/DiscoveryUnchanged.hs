@@ -23,7 +23,7 @@ instance Held DiscoveryUnchanged where heldAs _ = Component "DiscoveryUnchanged"
 
 data DiscoveryUnchangedKind = DiscoveryUnchangedKindUnchanged deriving (Eq, Show)
 
-instance FromJSON DiscoveryUnchangedKind where parseJSON = checked "DiscoveryUnchangedKind" $ \value -> if value == String "unchanged" then pure DiscoveryUnchangedKindUnchanged else fail "unknown enumeration member"
+instance FromJSON DiscoveryUnchangedKind where parseJSON = \value -> if value == String "unchanged" then pure DiscoveryUnchangedKindUnchanged else fail "unknown enumeration member"
 
 instance ToJSON DiscoveryUnchangedKind where toJSON DiscoveryUnchangedKindUnchanged = String "unchanged"
 
