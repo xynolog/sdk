@@ -228,6 +228,7 @@ mod tests {
     use super::*;
     use crate::channels::BRIDGED_CHANNELS;
     use crate::client::ClientTiming;
+    use crate::prelude::BrowseNamespace;
     use crate::storage::InMemorySessionStorage;
     use crate::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
     use std::time::Duration;

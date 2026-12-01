@@ -24,6 +24,7 @@ use tokio::sync::watch;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming};
 use xynolog::errors::{SessionError, SessionErrorCode, TransportError, TransportErrorCode};
+use xynolog::prelude::*;
 use xynolog::session::{
     ACTIVE_KEY, KNOWLEDGE_BASES_KEY, LAST_VIEWED_RESOURCE_BY_KB_KEY, MemorySignIn,
     OPEN_RESOURCES_BY_KB_KEY, SessionFactory, SessionFactoryOptions, SignInKept, XynologBrowser,

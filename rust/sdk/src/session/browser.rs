@@ -61,6 +61,7 @@ use crate::errors::{
 use crate::event_bus::EventBus;
 use crate::kept_for_first_reader::KeptForFirstReader;
 use crate::locked;
+use crate::prelude::BrowseNamespace;
 use crate::required::read_as;
 use crate::resources::primary_media_type;
 use crate::state::{Held, Tasks};

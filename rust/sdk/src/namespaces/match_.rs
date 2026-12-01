@@ -7,6 +7,7 @@ use crate::cached::{Cached, Keyed};
 use crate::channels::{MatchResourcesRequested, MatchSearchRequested};
 use crate::client::Links;
 use crate::option_defaults::MATCH_SEARCH_LIMIT;
+use crate::prelude::MatchNamespace;
 use crate::running::Running;
 use crate::state_unit::StateUnit;
 use crate::types::Envelope;
@@ -18,14 +19,14 @@ use crate::types::{
 /// A search for resources: the text, and which resources it is among.
 pub(super) type ResourceSearch = (String, ResourceSearchFilters);
 
-pub struct MatchNamespace {
+pub struct Match {
     links: Links,
     /// What each search asked for found. Kept as long as the client is.
     pub(super) matched_resources: Cache<ResourceSearch, MatchResourcesResponse>,
 }
 
-impl MatchNamespace {
-    pub(crate) fn new(links: Links) -> MatchNamespace {
+impl Match {
+    pub(crate) fn new(links: Links) -> Match {
         let matched_resources = Cache::new({
             let links = links.clone();
             move |(search, filters): ResourceSearch| {
@@ -43,7 +44,7 @@ impl MatchNamespace {
                 }
             }
         });
-        MatchNamespace {
+        Match {
             links,
             matched_resources,
         }
@@ -53,7 +54,9 @@ impl MatchNamespace {
     pub(crate) fn dispose(&self) {
         self.matched_resources.dispose();
     }
+}
 
+impl MatchNamespace for Match {
     /// A page of the resources among those `filters` admits that a search
     /// for `search` finds, kept per search and set of filters: the page they
     /// state, and the service's own when they state none. The text is
@@ -62,14 +65,14 @@ impl MatchNamespace {
     /// answer: it is asked for again when a resource is created, updated,
     /// cloned or moved, and when a dropped stream reopens, and not by a
     /// change to a resource whose scope the client does not hold.
-    pub fn resources(
+    fn resources(
         &self,
         search: &str,
-        filters: ResourceSearchFilters,
+        filters: Option<ResourceSearchFilters>,
     ) -> Cached<MatchResourcesResponse> {
         Cached::of(Keyed {
             cache: self.matched_resources.clone(),
-            key: (search.to_owned(), filters),
+            key: (search.to_owned(), filters.unwrap_or_default()),
             view: |value| value,
             scope: None,
         })
@@ -78,14 +81,15 @@ impl MatchNamespace {
     /// Candidates for a reference, given its gathered context. A search
     /// that states no limit asks for `MATCH_SEARCH_LIMIT`, and one that does not say how it
     /// is scored is scored as the service decides.
-    pub fn search(
+    fn search(
         &self,
         resource_id: &ResourceId,
         reference_id: &AnnotationId,
         context: GatheredContext,
-        options: MatchSearchOptions,
+        options: Option<MatchSearchOptions>,
     ) -> Running<MatchSearchResult> {
         let links = self.links.clone();
+        let options = options.unwrap_or_default();
         let request = MatchSearchRequest {
             resource_id: resource_id.clone(),
             reference_id: reference_id.clone(),
@@ -98,7 +102,7 @@ impl MatchNamespace {
 
     /// Signal: a search is wanted. The client's own state runs it, and
     /// answers under `correlation_id`.
-    pub fn request_search(&self, input: MatchSearchRequest, correlation_id: &str) {
+    fn request_search(&self, input: MatchSearchRequest, correlation_id: &str) {
         self.links.signal::<MatchSearchRequested>(
             &input,
             Envelope {
@@ -109,7 +113,7 @@ impl MatchNamespace {
     }
 }
 
-impl Drop for MatchNamespace {
+impl Drop for Match {
     fn drop(&mut self) {
         self.dispose();
     }

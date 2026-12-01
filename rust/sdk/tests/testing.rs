@@ -15,6 +15,7 @@ use xynolog::bus::{self, operation};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientOptions, ClientTiming};
 use xynolog::errors::{SessionError, SessionErrorCode, SessionSaid, TransportError, XynologError};
+use xynolog::prelude::*;
 use xynolog::session::{SessionFactory, SessionFactoryOptions, SessionSignals, store_session};
 use xynolog::state_unit::StateUnit;
 use xynolog::storage::InMemorySessionStorage;
@@ -28,9 +29,9 @@ use xynolog::transport::{ContentTransport, Events, Failures, Transport};
 use xynolog::types::ConnectionState;
 use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession};
 use xynolog::types::{
-    AnchoredTextAnswer, ByteSource, GatherResourceOptions, HttpEndpoint, HttpEndpointProtocol,
-    KbEndpoint, KbTarget, KnowledgeBase, PutBinaryRequest, ResourceId, UploadProgress,
-    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, UserResponse,
+    AnchoredTextAnswer, ByteSource, HttpEndpoint, HttpEndpointProtocol, KbEndpoint, KbTarget,
+    KnowledgeBase, PutBinaryRequest, ResourceId, UploadProgress, UploadProgressFinished,
+    UploadProgressProgress, UploadProgressStarted, UserResponse,
 };
 
 fn message(error: XynologError) -> String {
@@ -513,7 +514,7 @@ async fn a_reply_that_names_what_it_answers_for_names_what_its_request_named() {
     let context = test
         .client
         .gather
-        .resource(&as_id("res-1"), GatherResourceOptions::default())
+        .resource(&as_id("res-1"), None)
         .await
         .expect("the queued reply answers it");
     assert_eq!(

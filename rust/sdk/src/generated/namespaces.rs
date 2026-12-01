@@ -1,0 +1,304 @@
+// Generated from protocol/specs/src/client/surface.json; do not edit.
+// Regenerate: make generate (codegen/lib/surface/rust.ml)
+use crate::bus::Typed;
+use crate::cached::Cached;
+use crate::channels::JobComplete;
+use crate::channels::JobFail;
+use crate::channels::JobQueued;
+use crate::channels::JobReportProgress;
+use crate::claims::Claims;
+use crate::errors::XynologError;
+use crate::event_bus::BusFrames;
+use crate::namespaces::Delegation;
+use crate::running::Running;
+use crate::transport::Upload;
+use crate::types::AnchorRect;
+use crate::types::AnchoredTextAnswer;
+use crate::types::Annotation;
+use crate::types::AnnotationId;
+use crate::types::AnnotationSelector;
+use crate::types::AttributedEvent;
+use crate::types::BindBodyOperation;
+use crate::types::BindInitiateCommand;
+use crate::types::BrowseDirectoryRequestSort;
+use crate::types::BrowseDirectoryResultResponse;
+use crate::types::BrowseResourcesRequest;
+use crate::types::ClaimOptions;
+use crate::types::CloneResourceWithTokenResponse;
+use crate::types::CreateAnnotationRequest;
+use crate::types::CreateFromTokenOptions;
+use crate::types::CreateResourceResponse;
+use crate::types::EnginesWithLimits;
+use crate::types::GatherAnnotationComplete;
+use crate::types::GatherAnnotationOptions;
+use crate::types::GatherResourceOptions;
+use crate::types::GatheredContext;
+use crate::types::GenerationJobParams;
+use crate::types::GetAnnotationHistoryResponse;
+use crate::types::GetReferencedByResponseReferencedByItem;
+use crate::types::GetResourceResponse;
+use crate::types::HealthResponse;
+use crate::types::JobId;
+use crate::types::JobPollOptions;
+use crate::types::JobStatusResponse;
+use crate::types::KbDescription;
+use crate::types::ListResourcesResponse;
+use crate::types::MarkCreateOkResponse;
+use crate::types::MarkJobCompleteCommand;
+use crate::types::MarkJobParams;
+use crate::types::MarkSubmitEvent;
+use crate::types::MatchResourcesResponse;
+use crate::types::MatchSearchOptions;
+use crate::types::MatchSearchRequest;
+use crate::types::MatchSearchResult;
+use crate::types::MediaTokenResponse;
+use crate::types::Motivation;
+use crate::types::ProtectedResourceMetadata;
+use crate::types::PutBinaryRequest;
+use crate::types::ResourceDescriptor;
+use crate::types::ResourceErrorEvent;
+use crate::types::ResourceId;
+use crate::types::ResourceRepresentation;
+use crate::types::ResourceRepresentationStream;
+use crate::types::ResourceSearchFilters;
+use crate::types::StatusResponse;
+use crate::types::TagSchema;
+use crate::types::UserResponse;
+use crate::types::YieldJobCompleteCommand;
+
+/// The knowledge base's vocabulary: what kinds of things exist.
+pub trait FrameNamespace {
+    fn add_entity_type(
+        &self,
+        r#type: &str,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn add_entity_types(
+        &self,
+        types: Vec<String>,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn add_tag_schema(
+        &self,
+        schema: TagSchema,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+}
+
+/// Reads: live queries, one-shot reads, and this viewer's own signals.
+pub trait BrowseNamespace {
+    fn resource(&self, resource_id: &ResourceId) -> Cached<ResourceDescriptor>;
+    fn resources(&self, filters: Option<BrowseResourcesRequest>) -> Cached<ListResourcesResponse>;
+    fn annotations(&self, resource_id: &ResourceId) -> Cached<Vec<Annotation>>;
+    fn annotation(
+        &self,
+        resource_id: &ResourceId,
+        annotation_id: &AnnotationId,
+    ) -> Cached<Annotation>;
+    fn entity_types(&self) -> Cached<Vec<String>>;
+    fn tag_schemas(&self) -> Cached<Vec<TagSchema>>;
+    fn engines(&self) -> Cached<EnginesWithLimits>;
+    fn events(&self, resource_id: &ResourceId) -> Cached<Vec<AttributedEvent>>;
+    fn resource_content(
+        &self,
+        resource_id: &ResourceId,
+    ) -> impl Future<Output = Result<String, XynologError>> + Send;
+    fn resource_graph(
+        &self,
+        resource_id: &ResourceId,
+    ) -> impl Future<Output = Result<GetResourceResponse, XynologError>> + Send;
+    fn resource_anchored_text(
+        &self,
+        resource_id: &ResourceId,
+    ) -> impl Future<Output = Result<AnchoredTextAnswer, XynologError>> + Send;
+    fn resource_representation(
+        &self,
+        resource_id: &ResourceId,
+    ) -> impl Future<Output = Result<ResourceRepresentation, XynologError>> + Send;
+    fn resource_representation_stream(
+        &self,
+        resource_id: &ResourceId,
+    ) -> impl Future<Output = Result<ResourceRepresentationStream, XynologError>> + Send;
+    fn resource_events(
+        &self,
+        resource_id: &ResourceId,
+    ) -> impl Future<Output = Result<Vec<AttributedEvent>, XynologError>> + Send;
+    fn annotation_history(
+        &self,
+        resource_id: &ResourceId,
+        annotation_id: &AnnotationId,
+    ) -> impl Future<Output = Result<GetAnnotationHistoryResponse, XynologError>> + Send;
+    fn files(
+        &self,
+        dir_path: Option<&str>,
+        sort: Option<BrowseDirectoryRequestSort>,
+    ) -> impl Future<Output = Result<BrowseDirectoryResultResponse, XynologError>> + Send;
+    fn kb(&self) -> impl Future<Output = Result<KbDescription, XynologError>> + Send;
+    fn click(&self, annotation_id: &AnnotationId, anchor_rect: Option<AnchorRect>);
+    fn open_resource(&self, resource_id: &ResourceId);
+    fn resource_viewed(&self, resource_id: &ResourceId);
+}
+
+/// Annotations: their creation and removal, a resource's own metadata, and the annotating of a resource delegated as a job.
+pub trait MarkNamespace {
+    fn annotation(
+        &self,
+        input: CreateAnnotationRequest,
+    ) -> impl Future<Output = Result<MarkCreateOkResponse, XynologError>> + Send;
+    fn delete(
+        &self,
+        resource_id: &ResourceId,
+        annotation_id: &AnnotationId,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn archive(
+        &self,
+        resource_id: &ResourceId,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn unarchive(
+        &self,
+        resource_id: &ResourceId,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn update_entity_types(
+        &self,
+        resource_id: &ResourceId,
+        current: Vec<String>,
+        updated: Vec<String>,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn delegate(
+        &self,
+        resource_id: &ResourceId,
+        params: MarkJobParams,
+    ) -> Delegation<MarkJobCompleteCommand>;
+    fn request(&self, source: &ResourceId, selector: AnnotationSelector, motivation: Motivation);
+    fn submit(&self, input: MarkSubmitEvent);
+    fn report_delete_error(&self, input: ResourceErrorEvent);
+}
+
+/// Linking a reference to what it refers to.
+pub trait BindNamespace {
+    fn body(
+        &self,
+        resource_id: &ResourceId,
+        annotation_id: &AnnotationId,
+        operations: Vec<BindBodyOperation>,
+    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    fn initiate(&self, input: BindInitiateCommand);
+    fn report_body_error(&self, input: ResourceErrorEvent);
+}
+
+/// Assembling the context a model is given, and what refers to a resource.
+pub trait GatherNamespace {
+    fn annotation(
+        &self,
+        resource_id: &ResourceId,
+        annotation_id: &AnnotationId,
+        options: Option<GatherAnnotationOptions>,
+    ) -> Running<GatherAnnotationComplete>;
+    fn resource(
+        &self,
+        resource_id: &ResourceId,
+        options: Option<GatherResourceOptions>,
+    ) -> impl Future<Output = Result<GatheredContext, XynologError>> + Send;
+    fn referenced_by(
+        &self,
+        resource_id: &ResourceId,
+    ) -> Cached<Vec<GetReferencedByResponseReferencedByItem>>;
+}
+
+/// Searching: for what a reference could refer to, and for resources by text.
+pub trait MatchNamespace {
+    fn search(
+        &self,
+        resource_id: &ResourceId,
+        reference_id: &AnnotationId,
+        context: GatheredContext,
+        options: Option<MatchSearchOptions>,
+    ) -> Running<MatchSearchResult>;
+    fn request_search(&self, input: MatchSearchRequest, correlation_id: &str);
+    fn resources(
+        &self,
+        search: &str,
+        filters: Option<ResourceSearchFilters>,
+    ) -> Cached<MatchResourcesResponse>;
+}
+
+/// Creating resources: by upload, by a generation delegated as a job, by cloning.
+pub trait YieldNamespace {
+    fn resource(&self, data: PutBinaryRequest) -> Upload;
+    fn delegate(
+        &self,
+        params: GenerationJobParams,
+        stall_deadline_ms: Option<u64>,
+    ) -> Delegation<YieldJobCompleteCommand>;
+    fn clone_token(
+        &self,
+        resource_id: &ResourceId,
+    ) -> impl Future<Output = Result<CloneResourceWithTokenResponse, XynologError>> + Send;
+    fn from_token(
+        &self,
+        token: &str,
+    ) -> impl Future<Output = Result<ResourceDescriptor, XynologError>> + Send;
+    fn create_from_token(
+        &self,
+        options: CreateFromTokenOptions,
+    ) -> impl Future<Output = Result<CreateResourceResponse, XynologError>> + Send;
+    fn clone(&self);
+}
+
+/// Attention: driving the other participants' viewers, and this viewer's own signals.
+pub trait BeckonNamespace {
+    fn attention(
+        &self,
+        resource_id: &ResourceId,
+        annotation_id: Option<&AnnotationId>,
+    ) -> impl Future<Output = Result<Option<u64>, XynologError>> + Send;
+    fn click(
+        &self,
+        annotation_id: &AnnotationId,
+    ) -> impl Future<Output = Result<Option<u64>, XynologError>> + Send;
+    fn open_resource(
+        &self,
+        resource_id: &ResourceId,
+    ) -> impl Future<Output = Result<Option<u64>, XynologError>> + Send;
+    fn sparkle_all(
+        &self,
+        annotation_id: &AnnotationId,
+    ) -> impl Future<Output = Result<Option<u64>, XynologError>> + Send;
+    fn hover(&self, annotation_id: Option<&AnnotationId>);
+    fn sparkle(&self, annotation_id: &AnnotationId);
+}
+
+/// Jobs: their lifecycle as it is announced, their status, their cancellation, and, for a worker, the claiming of them.
+pub trait JobNamespace {
+    fn queued(&self) -> Typed<JobQueued, BusFrames>;
+    fn progress(&self) -> Typed<JobReportProgress, BusFrames>;
+    fn complete(&self) -> Typed<JobComplete, BusFrames>;
+    fn fail(&self) -> Typed<JobFail, BusFrames>;
+    fn status(
+        &self,
+        job_id: &JobId,
+    ) -> impl Future<Output = Result<JobStatusResponse, XynologError>> + Send;
+    fn poll_until_complete(
+        &self,
+        job_id: &JobId,
+        options: Option<JobPollOptions>,
+        on_status: Option<&mut (dyn FnMut(&JobStatusResponse) + Send)>,
+    ) -> impl Future<Output = Result<JobStatusResponse, XynologError>> + Send;
+    fn cancel(&self, job_id: &JobId) -> impl Future<Output = Result<bool, XynologError>> + Send;
+    fn claim(&self, options: ClaimOptions) -> Claims;
+}
+
+/// The gateway's view of who is signed in. Present when the client was given a gateway.
+pub trait AuthNamespace {
+    fn me(&self) -> impl Future<Output = Result<UserResponse, XynologError>> + Send;
+    fn media_token(
+        &self,
+        resource_id: &ResourceId,
+    ) -> impl Future<Output = Result<MediaTokenResponse, XynologError>> + Send;
+    fn protected_resource_metadata(
+        &self,
+    ) -> impl Future<Output = Result<ProtectedResourceMetadata, XynologError>> + Send;
+}
+
+/// What the knowledge base says about itself. Present when the client was given a gateway.
+pub trait SystemNamespace {
+    fn health_check(&self) -> impl Future<Output = Result<HealthResponse, XynologError>> + Send;
+    fn status(&self) -> impl Future<Output = Result<StatusResponse, XynologError>> + Send;
+}

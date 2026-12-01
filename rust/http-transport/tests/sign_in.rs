@@ -46,6 +46,7 @@ use xynolog::gateway_http::{
     SUBSCRIBE_TO_BUS, UPLOAD_RESOURCE,
 };
 use xynolog::identity::agent_did;
+use xynolog::prelude::*;
 use xynolog::refresh::CacheQuery;
 use xynolog::roles::{AGENT_KIND, KIND_CLAIM, is_agent};
 use xynolog::session::{

@@ -1,5 +1,6 @@
 //! Xynolog's Rust SDK: a client of a knowledge base (`client`), with a
-//! namespace per flow of the protocol (`namespaces`), over any transport.
+//! namespace per flow of the protocol (`namespaces`), each called through its
+//! trait (`prelude`), over any transport.
 //! Under it: the protocol's types, channels, error codes and timing, as
 //! protocol/specs/ states them; the transport contract and the bus client over it; a
 //! client's own bus; the shapes a namespace's methods return (`running`,
@@ -56,6 +57,7 @@ mod kept_for_first_reader;
 pub mod media_types;
 pub mod namespaces;
 pub mod option_defaults;
+pub mod prelude;
 pub mod refresh;
 mod required;
 pub mod resources;

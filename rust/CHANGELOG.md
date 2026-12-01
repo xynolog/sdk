@@ -361,15 +361,40 @@ the coming release's, and gathers its changes as they land.
   (`HttpStatus`).
 - `OpenResource` is `xynolog::types::OpenResource`, the type Protocol states,
   in place of `xynolog::session::OpenResource`.
-- `browse.resources` takes the generated `BrowseResourcesRequest`, and
-  `match.resources` takes `ResourceSearchFilters`. `ResourceFilters` is gone.
-- `gather.resource` takes the generated `GatherResourceOptions`, each member of
-  which a caller may leave out, in place of `GatherResourceRequestOptions`,
-  which no longer has a `Default`. `match.search` takes the resource, the
-  reference, its context and the generated `MatchSearchOptions`, in place of a
-  whole `MatchSearchRequest`. Both follow surface.json.
-- `job.poll_until_complete` takes the generated `JobPollOptions` in place of
-  two durations.
+- **Breaking:** `browse.resources` takes an `Option` of the generated
+  `BrowseResourcesRequest`, and `match.resources` an `Option` of
+  `ResourceSearchFilters`, `None` for every resource. `ResourceFilters` is
+  gone.
+- **Breaking:** `gather.resource` takes an `Option` of the generated
+  `GatherResourceOptions`, each member of which a caller may leave out, in
+  place of `GatherResourceRequestOptions`, which no longer has a `Default`.
+  `match.search` takes the resource, the reference, its context and an
+  `Option` of the generated `MatchSearchOptions`, in place of a whole
+  `MatchSearchRequest`. Both follow surface.json, and so does
+  `gather.annotation`, which takes an `Option` of its
+  `GatherAnnotationOptions`.
+- **Breaking:** `job.poll_until_complete` takes an `Option` of the generated
+  `JobPollOptions` in place of two durations, and its `on_status` is optional,
+  an `Option<&mut (dyn FnMut(&JobStatusResponse) + Send)>`, where it was an
+  `impl FnMut(&JobStatusResponse)` a caller always gave.
+- **Breaking:** A client's namespaces are called through their traits, which
+  the generator writes from Protocol's `client/surface.json` into
+  `xynolog::prelude` (`BrowseNamespace`, `MarkNamespace`, …): a caller
+  imports them (`use xynolog::prelude::*;`). A namespace's own type is the
+  crate's, and has no public method beside its trait's: the names
+  `namespaces::BrowseNamespace`, `namespaces::MarkNamespace`, … are gone, and
+  so is `namespaces::stall_deadline`. Each method
+  takes the parameters its row states, text and an id borrowed and any other
+  value owned, so:
+  - `frame.add_entity_types` takes a `Vec<String>`, where it took a
+    `&[String]`;
+  - `browse.click` takes its `anchor_rect` as an `Option<AnchorRect>`, where
+    it was an `Option<&AnchorRect>`;
+  - `mark.delegate` takes a `MarkJobParams`, where it took any
+    `impl Into<MarkJobParams>`: a job's own parameters are given `.into()`;
+  - `yield_.delegate` takes its `stall_deadline_ms` as an `Option<u64>` of
+    milliseconds, where it was an `Option<Duration>`, and so does the yield
+    state unit's `generate`.
 - A delivered `Frame` holds the generated `BusFrame` as `bus_frame`, beside its
   `trace` and `stream_id`, in place of restating its members.
 - A held yield job is anchored by its `GenerationJobParams`' focus.

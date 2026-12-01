@@ -3,24 +3,27 @@
 use crate::channels::{BindBodyError, BindInitiate, BindUpdateBody};
 use crate::client::Links;
 use crate::errors::XynologError;
+use crate::prelude::BindNamespace;
 use crate::types::Envelope;
 use crate::types::{AnnotationId, ResourceId};
 use crate::types::{
     BindBodyOperation, BindInitiateCommand, BindUpdateBodyCommand, ResourceErrorEvent,
 };
 
-pub struct BindNamespace {
+pub struct Bind {
     links: Links,
 }
 
-impl BindNamespace {
-    pub(crate) fn new(links: Links) -> BindNamespace {
-        BindNamespace { links }
+impl Bind {
+    pub(crate) fn new(links: Links) -> Bind {
+        Bind { links }
     }
+}
 
+impl BindNamespace for Bind {
     /// Change an annotation's body. Confirmed: it resolves when the change is
     /// recorded, and fails with the failure the knowledge base answered.
-    pub async fn body(
+    async fn body(
         &self,
         resource_id: &ResourceId,
         annotation_id: &AnnotationId,
@@ -38,13 +41,13 @@ impl BindNamespace {
     }
 
     /// Signal: a binding is wanted for an annotation.
-    pub fn initiate(&self, input: BindInitiateCommand) {
+    fn initiate(&self, input: BindInitiateCommand) {
         self.links
             .signal::<BindInitiate>(&input, Envelope::default());
     }
 
     /// Signal: a body update failed where nothing could show it.
-    pub fn report_body_error(&self, input: ResourceErrorEvent) {
+    fn report_body_error(&self, input: ResourceErrorEvent) {
         self.links
             .signal::<BindBodyError>(&input, Envelope::default());
     }
