@@ -14,12 +14,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { createTestSession } from '@xynolog/sdk/testing';
 import type { XynologSession } from '@xynolog/sdk';
-import {
-  ANCHORED_TEXT_REASK_MS,
-  resourceId,
-  DEFAULT_CLIENT_TIMING,
-  DEFAULT_TRANSPORT_TIMING,
-} from '@xynolog/core';
+import { ANCHORED_TEXT_REASK_MS, resourceId } from '@xynolog/core';
+import { testTiming } from '../../__tests__/test-timing';
 import type { AnchoredTextAnswer } from '@xynolog/core';
 import { useAnchoredText } from '../useAnchoredText';
 
@@ -37,8 +33,7 @@ const HELLO: AnchoredTextAnswer = {
  *  them again for every ask after it. An `Error` is an ask that fails. */
 function sessionAnswering(replies: Array<AnchoredTextAnswer | Error>) {
   const { session, client } = createTestSession({
-    timing: DEFAULT_CLIENT_TIMING,
-    transportTiming: DEFAULT_TRANSPORT_TIMING,
+    ...testTiming,
   });
   let asked = 0;
   const ask = vi
@@ -61,8 +56,7 @@ describe('useAnchoredText', () => {
 
   it('asks when it mounts, and holds nothing before the first answer arrives', () => {
     const { session, client } = createTestSession({
-      timing: DEFAULT_CLIENT_TIMING,
-      transportTiming: DEFAULT_TRANSPORT_TIMING,
+      ...testTiming,
     });
     const ask = vi
       .spyOn(client.browse, 'resourceAnchoredText')
@@ -188,8 +182,7 @@ describe('useAnchoredText', () => {
     const first = resourceId('res-first');
     const second = resourceId('res-second');
     const { session, client } = createTestSession({
-      timing: DEFAULT_CLIENT_TIMING,
-      transportTiming: DEFAULT_TRANSPORT_TIMING,
+      ...testTiming,
     });
     const ask = vi
       .spyOn(client.browse, 'resourceAnchoredText')

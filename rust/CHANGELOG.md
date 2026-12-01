@@ -83,6 +83,14 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** a session's `errors()` is `Events<SessionSaid>`, a new enum
   of `Session(SessionError)` and `Transport(TransportError)`, where it was
   `Events<XynologError>`.
+- A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
+  `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
+  OCaml tests do: every payload a frame states is read as every typed read of
+  its channel reads it and written back as it was, and a recorded event's
+  payload as its event's own. Which type each channel is read as is the
+  generated `src/generated/channel_readers.rs`'s, from the registry. A
+  failure whose code no client knows (`failure-codes.json`, `asked6`) is read
+  with its code left out, as TypeScript and OCaml read it.
 - **Breaking:** The testing kit builds no timing record of its own: a caller
   states it, as a real client and session take it. `TestClientOptions` and
   `TestSessionOptions` no longer implement `Default`:

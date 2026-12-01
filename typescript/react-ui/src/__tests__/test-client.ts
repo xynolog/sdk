@@ -28,7 +28,8 @@
  */
 
 import { BehaviorSubject, Subject, type Observable, map as rxMap } from 'rxjs';
-import { EventBus, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
+import { EventBus } from '@xynolog/core';
+import { testTiming } from './test-timing';
 import type { ConnectionState, XynologError } from '@xynolog/core';
 import type { CacheState } from '@xynolog/sdk';
 import type { XynologClient, XynologSession } from '@xynolog/sdk';
@@ -84,7 +85,7 @@ export function makeTestSession(
     kept: new MemorySignIn(),
     client,
     token$: new BehaviorSubject<AccessToken | null>(null),
-    transportTiming: DEFAULT_TRANSPORT_TIMING,
+    transportTiming: testTiming.transportTiming,
   });
   return { bus, client, session };
 }
@@ -114,7 +115,7 @@ export function sessionOf(client: XynologClient): XynologSession {
     kept: new MemorySignIn(),
     client: complete,
     token$: new BehaviorSubject<AccessToken | null>(null),
-    transportTiming: DEFAULT_TRANSPORT_TIMING,
+    transportTiming: testTiming.transportTiming,
   });
 }
 
