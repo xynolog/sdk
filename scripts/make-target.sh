@@ -5,22 +5,30 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/require-protocol-pin.sh"
 source "$ROOT/scripts/ocaml-dune-cache.sh"
+source "$ROOT/scripts/generator-workspace.sh"
 
 usage() {
-  echo 'Usage: make-target.sh test-<language>|haskell-dependencies|test-codegen|test-tooling|generate|check-generated|codegen-binary DIRECTORY' >&2
+  echo 'Usage: make-target.sh test-<language>|haskell-dependencies|test-codegen|test-tooling' >&2
+  echo '       make-target.sh generate|check-generated [DIRECTORY]' >&2
+  echo '       make-target.sh codegen-binary DIRECTORY' >&2
   echo '       make-target.sh --ocaml-toolchain TARGET' >&2
+  echo '       make-target.sh --generator-fingerprint' >&2
   exit 2
 }
 
-# What a target builds on of the OCaml toolchain. OCAML_WORKSPACE: the dune
-# workspace whose locked packages its own toolchain containers build, so whose
-# cache they mount; none when it runs none. READS_BUNDLES: whether it reads the
-# Protocol bundles, which bundle-protocol.sh writes, or copies from its store.
+# What a run of a target, with its arguments, builds on of the OCaml
+# toolchain. OCAML_WORKSPACE: the dune workspace whose locked packages its own
+# toolchain containers build, so whose cache they mount; none when it runs
+# none. READS_BUNDLES: whether it reads the Protocol bundles, which
+# bundle-protocol.sh writes, or copies from its store.
 ocaml_toolchain_use() {
   case "$1" in
     test-typescript|test-python|test-rust|test-csharp|test-kotlin)
       OCAML_WORKSPACE=none READS_BUNDLES=true ;;
-    generate|check-generated) OCAML_WORKSPACE=codegen READS_BUNDLES=true ;;
+    # Handed a directory that holds the generator's binary, it builds none.
+    generate|check-generated)
+      if (($# == 2)); then OCAML_WORKSPACE=none; else OCAML_WORKSPACE=codegen; fi
+      READS_BUNDLES=true ;;
     test-codegen|codegen-binary) OCAML_WORKSPACE=codegen READS_BUNDLES=false ;;
     test-ocaml) OCAML_WORKSPACE=ocaml/sdk READS_BUNDLES=false ;;
     test-go|test-swift|test-haskell|haskell-dependencies|test-tooling)
@@ -40,10 +48,21 @@ if [[ "${1:-}" == --ocaml-toolchain ]]; then
   printf 'workspace=%s\n' "$OCAML_WORKSPACE"
   exit
 fi
-ocaml_toolchain_use "${1:-}"
-if [[ "$1" == codegen-binary ]]; then
-  (($# == 2)) || usage
+# --generator-fingerprint prints, as a line CI adds to a step's outputs, the
+# fingerprint of the workspace codegen-binary builds the generator from
+# (generator-workspace.sh). CI's codegen job hands the binary to the generated
+# job under it (.github/actions/fetch-generator).
+if [[ "${1:-}" == --generator-fingerprint ]]; then
+  (($# == 1)) || usage
+  fingerprint="$(generator_fingerprint "$ROOT")"
+  printf 'fingerprint=%s\n' "$fingerprint"
+  exit
 fi
+ocaml_toolchain_use "$@"
+case "$1" in
+  codegen-binary) (($# == 2)) || usage ;;
+  generate|check-generated) (($# <= 2)) || usage ;;
+esac
 
 RUNTIME="$(detect_container_runtime)"
 require_protocol_pin "$ROOT" >/dev/null
@@ -342,7 +361,13 @@ case "${1:-}" in
     # writes into the checkout and builds xynolog-codegen in a copy of
     # codegen/, never in the checkout; check-generated runs the same into a
     # copy of the checkout, and fails when a file the generator names differs
-    # from the committed one.
+    # from the committed one. Handed a directory, either runs the
+    # xynolog-codegen in it (codegen-binary's), building none: CI's generated
+    # job runs the one its codegen job built.
+    if (($# == 2)); then
+      generator="$(cd "$2" && pwd -P)"
+      [[ -x "$generator/xynolog-codegen" ]] || { echo "make-target.sh: $2 holds no executable xynolog-codegen" >&2; exit 1; }
+    fi
     work=$(mktemp -d)
     # The containers write into it as their own users, root among them, so a
     # container empties it.
@@ -357,14 +382,22 @@ case "${1:-}" in
         --exclude=target --exclude=.gradle --exclude=build --exclude=obj --exclude=.build \
         --exclude=_build --exclude=.venv -cf - . | tar -C "$target" -xf -
     fi
-    "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --workdir /tmp --memory 4g \
-      "${OCAML_DUNE_OPTIONS[@]}" xynolog-ocaml-toolchain bash -euc '
-        set -o pipefail
-        mkdir /tmp/sdk
-        cp -a /sdk/codegen /sdk/protocol /tmp/sdk/
-        cd /tmp/sdk/codegen
-        dune build ./bin/main.exe
-        dune exec -- xynolog-codegen generate sdk /sdk | tee /work/written'
+    if (($# == 2)); then
+      # Linked statically, it runs in the Node step's image.
+      "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --volume "$generator:/generator:ro" \
+        --workdir /tmp --memory 4g node:26-bookworm bash -euc '
+          set -o pipefail
+          /generator/xynolog-codegen generate sdk /sdk | tee /work/written'
+    else
+      "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --workdir /tmp --memory 4g \
+        "${OCAML_DUNE_OPTIONS[@]}" xynolog-ocaml-toolchain bash -euc '
+          set -o pipefail
+          mkdir /tmp/sdk
+          cp -a /sdk/codegen /sdk/protocol /tmp/sdk/
+          cd /tmp/sdk/codegen
+          dune build ./bin/main.exe
+          dune exec -- xynolog-codegen generate sdk /sdk | tee /work/written'
+    fi
     "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --workdir /sdk node:26-bookworm bash -euc '
       cd typescript
       npm install --no-package-lock --ignore-scripts
