@@ -38,6 +38,7 @@ use xynolog::errors::{BusRequestError, SessionError, TransportError};
 use xynolog::event_bus::EventBus;
 use xynolog::gateway_http::{EMIT_ON_BUS, GET_CURRENT_USER, SUBSCRIBE_TO_BUS};
 use xynolog::identity::kb_did;
+use xynolog::prelude::*;
 use xynolog::refresh::CacheQuery;
 use xynolog::session::{
     SessionFactory, SessionFactoryOptions, SessionSignals, XynologBrowser, XynologBrowserConfig,
