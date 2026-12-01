@@ -10,7 +10,7 @@
 
 import { APIError, HttpTransport } from '@xynolog/http-transport';
 import {
-  accessToken,
+  AccessToken,
   BROWSER_CLIENT_ID,
   DEVICE_POLL_FLOOR_MS,
   DEVICE_POLL_MS,
@@ -177,7 +177,7 @@ export function storedSessionOf(
   tokens: IssuedTokens,
 ): StoredSession {
   return {
-    access: accessToken(tokens.access),
+    access: AccessToken(tokens.access),
     refresh: tokens.refresh,
     clientId,
     tokenEndpoint: issuer.token,

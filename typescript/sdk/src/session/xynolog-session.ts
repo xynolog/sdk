@@ -46,7 +46,7 @@
 import { BehaviorSubject, type Observable, type Subscription } from 'rxjs';
 import { currentUserOf } from '@xynolog/http-transport';
 import {
-  accessToken,
+  AccessToken,
   baseUrl,
   BRIDGED_CHANNELS,
   equalJitter,
@@ -54,7 +54,6 @@ import {
   MAX_RECONNECT_MS,
   RETRY_RULES,
   SignInError,
-  type AccessToken,
   type BaseUrl,
 } from '@xynolog/core';
 import type {
@@ -494,7 +493,7 @@ export class XynologSession implements StateUnit {
         this.#heldToken$.getValue() ?? this.#heldLast,
       );
       return {
-        token: token === null ? null : accessToken(token),
+        token: token === null ? null : AccessToken(token),
         refused: false,
       };
     } catch (err) {
@@ -736,7 +735,7 @@ export class XynologSession implements StateUnit {
    * session with the client it built, for the caller to end together.
    *
    * Strings are accepted for `baseUrl` and `token`; they are branded
-   * via `baseUrl()` / `accessToken()` from `@xynolog/core` automatically.
+   * via `baseUrl()` / `AccessToken()` from `@xynolog/core` automatically.
    *
    * The remaining options (`refresh`, `validate`, `onAuthFailed`) match
    * `XynologSessionConfig` exactly. `fetch` is what every
@@ -783,7 +782,7 @@ export class XynologSession implements StateUnit {
       opts.token == null
         ? null
         : typeof opts.token === 'string'
-          ? accessToken(opts.token)
+          ? AccessToken(opts.token)
           : opts.token;
     const token$ = new BehaviorSubject<AccessToken | null>(tok);
     // A session may be handed a token that the gateway no longer accepts

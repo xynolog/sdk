@@ -13,7 +13,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Observable } from 'rxjs';
 import {
-  binary,
+  Binary,
   annotationId,
   BRIDGED_CHANNELS,
   byteSourceOf,
@@ -308,7 +308,7 @@ function recordingContent(calls: Recorded[]): IContentTransport {
     },
     async getBinary(id) {
       read('getBinary', id);
-      return { data: binary(new Blob([])), contentType: 'text/plain' };
+      return { data: Binary(new Blob([])), contentType: 'text/plain' };
     },
     async getBinaryStream(id) {
       read('getBinaryStream', id);

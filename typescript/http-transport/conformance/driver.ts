@@ -16,13 +16,12 @@ import {
   DEFAULT_TRANSPORT_TIMING,
   Refused,
   errorCodeOf,
-  accessToken,
+  AccessToken,
   annotationId,
   baseUrl,
   byteSourceOf,
   jobId,
   resourceId,
-  type AccessToken,
   type BusOperationKey,
   type ByteSource,
   type ContentFormat,
@@ -216,7 +215,7 @@ const operations: Record<
       else transportTiming[name] = count(timing, name);
     }
     const source = new BehaviorSubject<AccessToken | null>(
-      accessToken(text(args, 'token')),
+      AccessToken(text(args, 'token')),
     );
     token$ = source;
     // The tokens the client's refresher gives, one each time it is asked, and
@@ -230,7 +229,7 @@ const operations: Record<
         : async (): Promise<string | null> => {
             const renewed = renewals.shift();
             if (renewed === undefined) return null;
-            source.next(accessToken(renewed));
+            source.next(AccessToken(renewed));
             return renewed;
           };
     transport = new HttpTransport({
@@ -250,7 +249,7 @@ const operations: Record<
 
   'set-token'(args) {
     opened();
-    token$!.next(accessToken(text(args, 'token')));
+    token$!.next(AccessToken(text(args, 'token')));
   },
 
   listen(args) {

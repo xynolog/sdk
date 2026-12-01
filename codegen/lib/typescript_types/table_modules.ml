@@ -35,9 +35,6 @@ let parsed specs file =
   | Ok json -> Ok json
   | Error e -> Error [ e ]
 
-(* The constructor of the type [name] that holds a value of another
-   (typescript/core/src/held-kinds.ts). *)
-let held_constructor = Identifiers.Go.lower
 let key name = if T.identifier name then T.Ident name else T.Quoted name
 
 (* [json], a value of [ty]: one of a type that holds a value of another
@@ -53,7 +50,7 @@ let rec typed (typing : Typing.t) made file (ty : Typing.ty) json : T.expr =
     match (ty, json) with
     | Typing.Named name, _ when Typing.holds_another typing name ->
         if not (List.mem name !made) then made := name :: !made;
-        T.Call (Name (held_constructor name), [ T.Json json ])
+        T.Call (Name name, [ T.Json json ])
     | Typing.Named name, _ ->
         typed_form typing made file (typing.find name).form json
     | Typing.Inline i, _ -> typed_form typing made file i.form json
@@ -111,7 +108,7 @@ let value typing made specs table =
 let import_made made =
   match List.sort String.compare !made with
   | [] -> []
-  | names -> [ T.import (List.map held_constructor names) "./held-kinds" ]
+  | names -> [ T.import names "./held-kinds" ]
 
 let all results =
   let found, refused =

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { map, firstValueFrom, filter, BehaviorSubject } from 'rxjs';
 import {
-  contentFormat,
+  ContentFormat,
   EventBus,
   resourceId,
   annotationId,
@@ -653,7 +653,7 @@ describe('BrowseNamespace', () => {
         resourceId: RID,
         payload: {
           name: 'Created',
-          format: contentFormat('text/plain'),
+          format: ContentFormat('text/plain'),
           contentChecksum: 'sha256-test',
         },
       });
@@ -683,7 +683,7 @@ describe('BrowseNamespace', () => {
         resourceId: RID,
         payload: {
           name: 'Cloned',
-          format: contentFormat('text/plain'),
+          format: ContentFormat('text/plain'),
           contentChecksum: 'sha256-test',
           parentResourceId: resourceId('res-parent'),
         },

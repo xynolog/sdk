@@ -279,9 +279,9 @@ let table name = T.T_index (T_name "tables", T_str name)
 let held_kinds_path = "typescript/core/src/held-kinds.ts"
 
 (* The types that hold a value of another ([Typing.holds_another]), each as
-   types.ts names it ([named]) and the one constructor that makes it of the
-   value it holds, unchecked, as every SDK makes one: a value is held to its
-   schema where it is read. What they share is the SDK's own
+   types.ts names it ([named]) and the one constructor, of the type's own
+   name, that makes it of the value it holds, unchecked, as every SDK makes
+   one: a value is held to its schema where it is read. What they share is the SDK's own
    (typescript/core/src/held-kind.ts). *)
 let held_kinds_text ~typing named =
   let names = names ~typing named in
@@ -290,8 +290,7 @@ let held_kinds_text ~typing named =
     let held = form_of ~names d.form d.composition in
     [
       T.type_alias name ~about:(about d.description) (named name);
-      T.const
-        (Table_modules.held_constructor name)
+      T.const name
         ~about:
           [
             Doc

@@ -20,11 +20,10 @@ import {
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
   errorCodeOf,
-  accessToken,
+  AccessToken,
   baseUrl,
   faultOf,
   resourceId,
-  type AccessToken,
   type ClaimOptions,
   type ClientTiming,
   type JobFilter,
@@ -220,7 +219,7 @@ const operations: Record<
     if (typeof commits !== 'boolean')
       throw new Misuse('commits must be a boolean');
     const token$ = new BehaviorSubject<AccessToken | null>(
-      accessToken(text(args, 'token')),
+      AccessToken(text(args, 'token')),
     );
     transport = new HttpTransport({
       baseUrl: baseUrl(text(args, 'baseUrl')),

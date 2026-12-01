@@ -9,7 +9,7 @@ import {
 } from '../session-storage';
 import { MemorySignIn } from '../sign-in-kept';
 import {
-  accessToken,
+  AccessToken,
   SESSION_KEY_PREFIX,
   type StoredSession,
 } from '@xynolog/core';
@@ -51,7 +51,7 @@ export function freshJwt(expSecondsFromNow = 3600): string {
 /** A stored session as the Browser's sign-in would persist it. */
 export function testSession(access: string, refresh: string): StoredSession {
   return {
-    access: accessToken(access),
+    access: AccessToken(access),
     refresh,
     clientId: 'xynolog-browser',
     tokenEndpoint: TEST_TOKEN_ENDPOINT,

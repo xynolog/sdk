@@ -96,15 +96,16 @@ the coming release's, and gathers its changes as they land.
 
 - **Breaking:** each schema that holds a text, a number, a list or a map is
   a type of its own, as the Go, Rust, Kotlin, Swift, Haskell and C# SDKs
-  declare it, made by its one constructor in `@xynolog/core`, unchecked:
-  `AccessToken` (`accessToken`), `Binary` (`binary`), `ContentFormat`
-  (`contentFormat`), `CursorsPath` (`cursorsPath`), `EnginesWithLimits`
-  (`enginesWithLimits`), `EphemeralEventId` (`ephemeralEventId`),
-  `HttpStatus` (`httpStatus`), `Image` (`image`), `KbDid` (`kbDid`),
-  `LastEventIds` (`lastEventIds`), `PersistedEventId` (`persistedEventId`),
-  `ReplyEventId` (`replyEventId`) and `RunInstance` (`runInstance`), where
+  declare it, made by its one constructor in `@xynolog/core`, which bears
+  the type's name, as theirs does, and checks nothing: `AccessToken`,
+  `Binary`, `ContentFormat`, `CursorsPath`, `EnginesWithLimits`,
+  `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`, `LastEventIds`,
+  `PersistedEventId`, `ReplyEventId` and `RunInstance`, where
   `ContentFormat`, `CursorsPath`, `EphemeralEventId`, `PersistedEventId` and
-  `ReplyEventId` were each its text. `StoredSession`'s `access` is an
+  `ReplyEventId` were each its text. An access token is made by
+  `AccessToken(value)`, which `@xynolog/sdk` exports too, where it was made
+  by `accessToken(value)`. `kbDid(domain)` is the knowledge base's did, as
+  it was. `StoredSession`'s `access` is an
   `AccessToken`, and `ResourceUpload`'s `file` a `Binary`, where each was a
   `string`. The service tables and `RETRY_RULES` hold each status as an
   `HttpStatus`.

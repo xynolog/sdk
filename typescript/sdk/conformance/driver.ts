@@ -15,11 +15,10 @@ import {
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
   errorCodeOf,
-  accessToken,
+  AccessToken,
   annotationId,
   baseUrl,
   resourceId,
-  type AccessToken,
   type ClientTiming,
   type GenerationJobParams,
   type MarkJobParams,
@@ -207,7 +206,7 @@ const operations: Record<
     const transport = new HttpTransport({
       baseUrl: baseUrl(text(args, 'baseUrl')),
       token$: new BehaviorSubject<AccessToken | null>(
-        accessToken(text(args, 'token')),
+        AccessToken(text(args, 'token')),
       ),
       channels: BRIDGED_CHANNELS,
       timing: transportTiming,

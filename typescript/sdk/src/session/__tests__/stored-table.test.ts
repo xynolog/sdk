@@ -17,7 +17,7 @@
 import { describe, it, expect } from 'vitest';
 import { filter, firstValueFrom } from 'rxjs';
 import {
-  accessToken,
+  AccessToken,
   ACTIVE_KEY,
   CACHE_PER,
   OPEN_RESOURCES_BY_KB_KEY,
@@ -212,7 +212,7 @@ describe('what a registry keeps, as protocol/specs/src/session/stored.json state
   });
 
   const whole: StoredSession = {
-    access: accessToken('a'),
+    access: AccessToken('a'),
     refresh: 'r',
     clientId: 'xynolog-browser',
     tokenEndpoint: 'https://issuer.test/token',

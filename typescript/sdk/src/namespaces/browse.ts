@@ -14,7 +14,6 @@ import type {
   AttributedEvent,
   TagSchema,
   EngineEntry,
-  EnginesWithLimits,
   KbDescription,
   LimitsOperation,
   ClientTiming,
@@ -29,7 +28,7 @@ import type {
 import {
   BusRequestError,
   LIMITS_OPERATIONS,
-  enginesWithLimits,
+  EnginesWithLimits,
 } from '@xynolog/core';
 import {
   PERSISTED_QUERIES,
@@ -90,7 +89,7 @@ function joinLimits(
   engines: EngineEntry[],
   reported: EngineLimits[],
 ): EnginesWithLimits {
-  return enginesWithLimits(
+  return EnginesWithLimits(
     engines.map((entry) => {
       const report = reported.find(
         (r) =>

@@ -25,7 +25,7 @@ import {
   BRIDGED_CHANNELS,
   REQUEST_RETRY_PAUSE_MS,
   TransportError,
-  accessToken,
+  AccessToken,
   baseUrl,
   byteSourceOf,
   type ByteSource,
@@ -152,7 +152,7 @@ afterEach(async () => {
   listener = undefined;
 });
 
-const TOKEN = accessToken('first');
+const TOKEN = AccessToken('first');
 
 /** A transport with no token of its own, so it opens no stream: each upload names its token. */
 function contentOf(

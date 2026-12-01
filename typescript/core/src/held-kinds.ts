@@ -14,13 +14,13 @@ import { heldKind } from './held-kind';
 export type AccessToken = records['AccessToken'];
 
 /** `value` held as the type `AccessToken`, unchecked: a value is held to its schema where it is read. */
-export const accessToken = heldKind<AccessToken, string>();
+export const AccessToken = heldKind<AccessToken, string>();
 
 /** Bytes held whole: all of them at once, read as often as wanted. */
 export type Binary = components['schemas']['Binary'];
 
 /** `value` held as the type `Binary`, unchecked: a value is held to its schema where it is read. */
-export const binary = heldKind<Binary, Blob>();
+export const Binary = heldKind<Binary, Blob>();
 
 /**
  * Content format as a MIME type, optionally with parameters. The base type
@@ -34,7 +34,7 @@ export const binary = heldKind<Binary, Blob>();
 export type ContentFormat = components['schemas']['ContentFormat'];
 
 /** `value` held as the type `ContentFormat`, unchecked: a value is held to its schema where it is read. */
-export const contentFormat = heldKind<ContentFormat, string>();
+export const ContentFormat = heldKind<ContentFormat, string>();
 
 /**
  * The file a follower of the record keeps its cursors in: for each log of the
@@ -47,7 +47,7 @@ export const contentFormat = heldKind<ContentFormat, string>();
 export type CursorsPath = components['schemas']['CursorsPath'];
 
 /** `value` held as the type `CursorsPath`, unchecked: a value is held to its schema where it is read. */
-export const cursorsPath = heldKind<CursorsPath, string>();
+export const CursorsPath = heldKind<CursorsPath, string>();
 
 /**
  * The knowledge base's engines, in the order `browse:engines-result` names
@@ -56,7 +56,7 @@ export const cursorsPath = heldKind<CursorsPath, string>();
 export type EnginesWithLimits = records['EnginesWithLimits'];
 
 /** `value` held as the type `EnginesWithLimits`, unchecked: a value is held to its schema where it is read. */
-export const enginesWithLimits = heldKind<
+export const EnginesWithLimits = heldKind<
   EnginesWithLimits,
   records['EngineWithLimits'][]
 >();
@@ -70,7 +70,7 @@ export const enginesWithLimits = heldKind<
 export type EphemeralEventId = components['schemas']['EphemeralEventId'];
 
 /** `value` held as the type `EphemeralEventId`, unchecked: a value is held to its schema where it is read. */
-export const ephemeralEventId = heldKind<EphemeralEventId, string>();
+export const EphemeralEventId = heldKind<EphemeralEventId, string>();
 
 /**
  * An HTTP response's status code, as the tables state one. No API states it, so
@@ -79,7 +79,7 @@ export const ephemeralEventId = heldKind<EphemeralEventId, string>();
 export type HttpStatus = components['schemas']['HttpStatus'];
 
 /** `value` held as the type `HttpStatus`, unchecked: a value is held to its schema where it is read. */
-export const httpStatus = heldKind<HttpStatus, number>();
+export const HttpStatus = heldKind<HttpStatus, number>();
 
 /**
  * The container image a service runs, as a registry names it:
@@ -88,7 +88,7 @@ export const httpStatus = heldKind<HttpStatus, number>();
 export type Image = components['schemas']['Image'];
 
 /** `value` held as the type `Image`, unchecked: a value is held to its schema where it is read. */
-export const image = heldKind<Image, string>();
+export const Image = heldKind<Image, string>();
 
 /**
  * A knowledge base's DID: `did:web:` and its domain. No API states one as such,
@@ -97,7 +97,7 @@ export const image = heldKind<Image, string>();
 export type KbDid = components['schemas']['KbDid'];
 
 /** `value` held as the type `KbDid`, unchecked: a value is held to its schema where it is read. */
-export const kbDid = heldKind<KbDid, string>();
+export const KbDid = heldKind<KbDid, string>();
 
 /**
  * Where a knowledge base's stream was: for each scope, a resource's id, the id
@@ -106,7 +106,7 @@ export const kbDid = heldKind<KbDid, string>();
 export type LastEventIds = records['LastEventIds'];
 
 /** `value` held as the type `LastEventIds`, unchecked: a value is held to its schema where it is read. */
-export const lastEventIds = heldKind<
+export const LastEventIds = heldKind<
   LastEventIds,
   Record<
     components['schemas']['ResourceId'],
@@ -122,7 +122,7 @@ export const lastEventIds = heldKind<
 export type PersistedEventId = components['schemas']['PersistedEventId'];
 
 /** `value` held as the type `PersistedEventId`, unchecked: a value is held to its schema where it is read. */
-export const persistedEventId = heldKind<PersistedEventId, string>();
+export const PersistedEventId = heldKind<PersistedEventId, string>();
 
 /**
  * `e-<channel>:<correlationId>` — the id of a frame that carries a
@@ -133,7 +133,7 @@ export const persistedEventId = heldKind<PersistedEventId, string>();
 export type ReplyEventId = components['schemas']['ReplyEventId'];
 
 /** `value` held as the type `ReplyEventId`, unchecked: a value is held to its schema where it is read. */
-export const replyEventId = heldKind<ReplyEventId, string>();
+export const ReplyEventId = heldKind<ReplyEventId, string>();
 
 /**
  * A run's instance, by the name its caller gave it: unique among the target's
@@ -144,4 +144,4 @@ export const replyEventId = heldKind<ReplyEventId, string>();
 export type RunInstance = components['schemas']['RunInstance'];
 
 /** `value` held as the type `RunInstance`, unchecked: a value is held to its schema where it is read. */
-export const runInstance = heldKind<RunInstance, string>();
+export const RunInstance = heldKind<RunInstance, string>();

@@ -32,11 +32,13 @@ itemLimits['BusSubscribeRequest.pendingReplies'];         // a property's maxIte
 Compile-time type safety for tokens and identifiers:
 
 ```typescript
-import { accessToken, entityType } from '@xynolog/core';
+import { AccessToken, entityType } from '@xynolog/core';
 
-const token = accessToken('eyJhbGc...');
+const token = AccessToken('eyJhbGc...');
 const eType = entityType('Person');
 ```
+
+Each schema that holds a text, a number, a list or a map is a type of its own, generated from the spec (`AccessToken`, `Binary`, `ContentFormat`, `CursorsPath`, `EnginesWithLimits`, `EphemeralEventId`, `HttpStatus`, `Image`, `KbDid`, `LastEventIds`, `PersistedEventId`, `ReplyEventId`, `RunInstance`), made by its one constructor of the type's own name, as every SDK makes one. The constructor checks nothing: a value is held to its schema where it is read.
 
 The four kinds of id are types of their own, generated from the spec ([`protocol/specs/src/identifiers/kinds.json`](https://github.com/xynolog/protocol/blob/main/specs/src/identifiers/kinds.json) and each kind's schema): `ResourceId`, `AnnotationId`, `JobId`, `UserId`. The spec's types carry them, so a property that holds an id is of its kind and one kind is not assignable to another. Each is made by its constructor (`resourceId`, `annotationId`, `jobId`, `userId`), which holds text to the kind's rule and throws a `TypeError` for text the rule refuses:
 

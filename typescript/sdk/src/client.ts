@@ -15,7 +15,6 @@
 
 import type {
   BaseUrl,
-  AccessToken,
   CacheQuery,
   ClientTiming,
   TransportTiming,
@@ -24,7 +23,7 @@ import {
   BRIDGED_CHANNELS,
   Bus,
   EventBus,
-  accessToken,
+  AccessToken,
   baseUrl,
 } from '@xynolog/core';
 import { sealPlaces, type CachePersistence } from './cache-persister';
@@ -263,7 +262,7 @@ export class XynologClient {
    * refresh and the kept sign-in.
    *
    * Strings are accepted for `baseUrl` and `token`; they are branded
-   * via `baseUrl()` / `accessToken()` from `@xynolog/core` automatically.
+   * via `baseUrl()` / `AccessToken()` from `@xynolog/core` automatically.
    * Pass the already-branded values if you have them.
    *
    * Omit `token` for unauthenticated usage (public endpoints only). Every
@@ -283,7 +282,7 @@ export class XynologClient {
       opts.token == null
         ? null
         : typeof opts.token === 'string'
-          ? accessToken(opts.token)
+          ? AccessToken(opts.token)
           : opts.token;
     const token$ = new BehaviorSubject<AccessToken | null>(tok);
     const transport = new HttpTransport({

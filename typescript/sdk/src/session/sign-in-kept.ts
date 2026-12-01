@@ -12,7 +12,7 @@
  * step, so a check of what is kept and the write it guards are never apart.
  */
 
-import { SignInError, accessToken } from '@xynolog/core';
+import { SignInError, AccessToken } from '@xynolog/core';
 import { revokeAtIssuer } from './oauth';
 import type { StoredSession, TransportTiming } from '@xynolog/core';
 
@@ -64,7 +64,7 @@ export class MemorySignIn implements SignInKept {
     if (kept === null) return null;
     if (kept.access !== read.access || kept.refresh !== read.refresh)
       return kept.access;
-    this.signIn = { ...kept, access: accessToken(access), refresh };
+    this.signIn = { ...kept, access: AccessToken(access), refresh };
     return access;
   }
 
