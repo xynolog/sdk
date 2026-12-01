@@ -6,6 +6,7 @@ source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/require-protocol-pin.sh"
 source "$ROOT/scripts/ocaml-dune-cache.sh"
 source "$ROOT/scripts/generator-workspace.sh"
+source "$ROOT/scripts/checkout-archive.sh"
 
 usage() {
   echo 'Usage: make-target.sh test-<language>|haskell-dependencies|test-tooling' >&2
@@ -69,16 +70,27 @@ require_protocol_pin "$ROOT" >/dev/null
 PYTHON_IMAGE=python:3.12-bookworm
 
 # Run a language's checks in its toolchain's container, on a copy of the
-# checkout laid out as the checkout is, with the Protocol bundles built. The
-# repository's git directory is mounted where the host has it: a git
-# worktree's .git is a file naming its own git directory, which lies there.
+# checkout laid out as the checkout is, with the Protocol bundles built,
+# handed it on its standard input (checkout-archive.sh). The repository's git
+# directory is mounted at /git, and the copy's .git names the checkout's own
+# git directory there: a git worktree's lies under the repository's. Apple
+# container 0.11 mounts nothing at a destination named .git (it mounts at
+# .../o instead), so the host's path of it would not do.
 COPY=/tmp/sdk
 GIT_DIRECTORY="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)"
+CHECKOUT_GIT_DIRECTORY="$(git -C "$ROOT" rev-parse --absolute-git-dir)"
+[[ "$CHECKOUT_GIT_DIRECTORY" == "$GIT_DIRECTORY" || "$CHECKOUT_GIT_DIRECTORY" == "$GIT_DIRECTORY"/* ]] || {
+  echo "make-target.sh: $CHECKOUT_GIT_DIRECTORY does not lie in $GIT_DIRECTORY" >&2
+  exit 1
+}
 in_container() {
   local image="$1" script="$2"
   shift 2
-  "$RUNTIME" run --rm --volume "$ROOT:/source:ro" --volume "$GIT_DIRECTORY:$GIT_DIRECTORY:ro" --workdir /tmp "$@" "$image" \
-    bash -euc "cp -a /source $COPY
+  checkout_archive "$ROOT" . |
+    "$RUNTIME" run --rm --interactive --volume "$GIT_DIRECTORY:/git:ro" --workdir /tmp "$@" "$image" \
+      bash -euc "mkdir $COPY
+tar -C $COPY -xf -
+echo $(printf %q "gitdir: /git${CHECKOUT_GIT_DIRECTORY#"$GIT_DIRECTORY"}") > $COPY/.git
 $script"
 }
 
@@ -402,9 +414,7 @@ case "${1:-}" in
     else
       target=$work/sdk
       mkdir "$target"
-      tar -C "$ROOT" --exclude=.git --exclude=node_modules --exclude=dist --exclude=dist-newstyle \
-        --exclude=target --exclude=.gradle --exclude=build --exclude=obj --exclude=.build \
-        --exclude=_build --exclude=.venv -cf - . | tar -C "$target" -xf -
+      checkout_archive "$ROOT" . | tar -C "$target" -xf -
     fi
     if (($# == 2)); then
       # Linked statically, it runs in the Node step's image.
@@ -413,21 +423,25 @@ case "${1:-}" in
           set -o pipefail
           /generator/xynolog-codegen generate sdk /sdk | tee /work/written'
     else
-      "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --workdir /tmp --memory 4g \
-        "${OCAML_DUNE_OPTIONS[@]}" xynolog-ocaml-toolchain bash -euc '
-          set -o pipefail
-          mkdir /tmp/sdk
-          cp -a /sdk/codegen /sdk/protocol /tmp/sdk/
-          cd /tmp/sdk/codegen
-          dune build ./bin/main.exe
-          dune exec -- xynolog-codegen generate sdk /sdk | tee /work/written'
+      checkout_archive "$target" codegen protocol |
+        "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$work:/work" --workdir /tmp --memory 4g \
+          "${OCAML_DUNE_OPTIONS[@]}" xynolog-ocaml-toolchain bash -euc '
+            set -o pipefail
+            mkdir /tmp/sdk
+            tar -C /tmp/sdk -xf -
+            cd /tmp/sdk/codegen
+            dune build ./bin/main.exe
+            dune exec -- xynolog-codegen generate sdk /sdk | tee /work/written'
     fi
-    "$RUNTIME" run --rm --volume "$target:/sdk" --volume "$work:/work" --workdir /sdk node:26-bookworm bash -euc '
-      cd typescript
-      npm install --no-package-lock --ignore-scripts
-      cd ..
-      sed -n "s/^format //p" /work/written > /work/laid-out
-      xargs -r -a /work/laid-out typescript/node_modules/.bin/prettier --write --log-level warn'
+    # Prettier is installed in the container's copy of typescript/, not into
+    # the checkout it lays out.
+    checkout_archive "$target" typescript |
+      "$RUNTIME" run --rm --interactive --volume "$target:/sdk" --volume "$work:/work" --workdir /sdk node:26-bookworm bash -euc '
+        mkdir /tmp/sdk
+        tar -C /tmp/sdk -xf -
+        (cd /tmp/sdk/typescript && npm install --no-package-lock --ignore-scripts)
+        sed -n "s/^format //p" /work/written > /work/laid-out
+        xargs -r -a /work/laid-out /tmp/sdk/typescript/node_modules/.bin/prettier --write --log-level warn'
     if [[ "$1" == check-generated ]]; then
       [[ -s "$work/written" ]]
       drifted=0
