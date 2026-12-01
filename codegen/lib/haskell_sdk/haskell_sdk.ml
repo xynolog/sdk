@@ -191,6 +191,9 @@ let files ~root (spec : Spec.t) =
       | Error e -> Error e)
   in
   let* constants = within "client/surface.json" (Constants.modules spec) in
+  let* bus_log_line =
+    Bus.Log_lines.vocabulary spec.tables.service_telemetry_log_lines
+  in
   let* held_job =
     within "client/surface.json"
       (Held_job_members.module_
@@ -338,6 +341,7 @@ let files ~root (spec : Spec.t) =
     @ List.map (H.file ~under:"src") (control :: tables)
     @ List.map (H.file ~under:"generated") constants
     @ [
+        H.file ~under:"generated" (Bus.Log_lines.haskell bus_log_line);
         H.file ~under:"generated" (Worker.file spec);
         H.file ~under:"generated" held_job;
         H.file ~under:"generated" namespaces;
