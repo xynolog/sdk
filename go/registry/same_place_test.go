@@ -227,7 +227,7 @@ func TestSigningOutOfAndRemovingAKnowledgeBaseIsTheTables(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		factory := revoking{revoked: make(chan api.StoredSession, 1)}
+		factory := revoking{revoked: make(chan api.StoredSession, len(row.Stored)+1)}
 		b, err := NewXynologBrowser(XynologBrowserConfig{Storage: storage, SessionFactory: factory})
 		if err != nil {
 			t.Fatal(err)
@@ -292,15 +292,23 @@ func TestSigningOutOfAndRemovingAKnowledgeBaseIsTheTables(t *testing.T) {
 		if has != (row.ActiveAfter != nil) || active != activeOf(row.ActiveAfter) {
 			t.Errorf("%s: %q (%v) is kept as active, want %q", row.Why, active, has, activeOf(row.ActiveAfter))
 		}
-		// A sign-out revokes the sign-in it forgets, though no entry is held of it.
-		if row.By == "signOut" && !row.Refused && slices.Contains(row.Stored, row.Forgets) {
+		// Each sign-in the row forgets, one stored before and not after, is
+		// revoked at its issuer, by a removal as by a sign-out, though no entry
+		// is held of it.
+		var forgotten []string
+		for _, id := range row.Stored {
+			if !slices.Contains(row.StoredAfter, id) {
+				forgotten = append(forgotten, signInOf(id).Refresh)
+			}
+		}
+		for range forgotten {
 			select {
 			case revoked := <-factory.revoked:
-				if revoked.Refresh != signInOf(row.Forgets).Refresh {
-					t.Errorf("%s: the sign-in revoked is %q's, want %q's", row.Why, revoked.Refresh, row.Forgets)
+				if !slices.Contains(forgotten, revoked.Refresh) {
+					t.Errorf("%s: the sign-in revoked is %q, which the row keeps", row.Why, revoked.Refresh)
 				}
 			case <-time.After(5 * time.Second):
-				t.Errorf("%s: the sign-in stored for %q was never revoked", row.Why, row.Forgets)
+				t.Errorf("%s: of the sign-ins it forgot, %v, one was never revoked", row.Why, forgotten)
 			}
 		}
 		if err := b.Close(); err != nil {
@@ -308,9 +316,7 @@ func TestSigningOutOfAndRemovingAKnowledgeBaseIsTheTables(t *testing.T) {
 		}
 		select {
 		case revoked := <-factory.revoked:
-			if row.Refused {
-				t.Errorf("%s: a refusal revoked %q", row.Why, revoked.Refresh)
-			}
+			t.Errorf("%s: %q was revoked, and the row forgets no more than %v", row.Why, revoked.Refresh, forgotten)
 		default:
 		}
 	}

@@ -15,7 +15,10 @@ package xynolog
 // compare, and is passed over. So is a frame a `carry` step writes: the
 // gateway never sends it, it is written for a client to refuse, and its case
 // holds the refusal. A member that a gateway stamps (its name begins with
-// `_`) and the type does not name is left out as it is read.
+// `_`) and the type does not name is left out as it is read. A payload an
+// `emit` step marks `turnedAway` is one a client turns away, as the mark
+// says, read off the step as its generated type reads it: refused, or read
+// without the members it names; every other is read whole.
 
 import (
 	"bytes"
@@ -31,6 +34,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
 )
 
@@ -108,36 +112,56 @@ func corpusBound() map[string]any {
 	return bound
 }
 
-// turnedAway is a payload the corpus states to see a client turn it away, in
-// the file it is in, with why: refused, or read and written back without the
-// members at readWithout, a code it does not recognize, which a reader
-// leaves out (required.Read).
+// turnedAway is how a client turns a payload away, as an `emit` step's
+// `turnedAway` says: refused, or read and written back without the members
+// at readWithout, each named by the names of the members it is within and its
+// own joined by dots, which hold what a reader does not recognize and leaves
+// out (required.Read).
 type turnedAway struct {
-	file        string
-	payload     string
+	refused     bool
 	readWithout []string
-	why         string
 }
 
-// turnedAways is each payload the corpus states to see a client turn it
-// away: each must be found, and be read as it says.
-var turnedAways = []turnedAway{
-	{
-		file:        "failure-codes.json",
-		payload:     `{"message":"a code from the future","code":"not-invented-yet"}`,
-		readWithout: []string{"$.code"},
-		why:         "a failure's code no client knows: the request is rejected (errors/codes.json, busRequest's unrecognizedFailure), and the failure is its channel's",
-	},
-	{
-		file:    "failure-codes.json",
-		payload: `{"code":"not-found"}`,
-		why:     "a failure with no words, which the case expects every client to refuse",
-	},
-	{
-		file:    "malformed-reply.json",
-		payload: `{"response":{"status":"running","params":{"resourceId":"r1"}}}`,
-		why:     "a reply missing what its schema requires, which the case expects a client to refuse",
-	},
+// turnedAwayOf is how step says a client turns away the payload it emits;
+// nil for a step that says none.
+func turnedAwayOf(t *testing.T, step api.ConformanceStep) *turnedAway {
+	t.Helper()
+	member, err := step.Member()
+	if err != nil {
+		t.Fatal(err)
+	}
+	backend, isBackend := member.(api.ConformanceStepBackend)
+	if !isBackend || backend.TurnedAway == nil {
+		return nil
+	}
+	if backend.Backend != api.ConformanceStepBackendBackendEmit {
+		t.Fatalf("a %s step says how its payload is turned away, and only an emit's can be", backend.Backend)
+	}
+	how, err := backend.TurnedAway.Member()
+	if err != nil {
+		t.Fatal(err)
+	}
+	switch how := how.(type) {
+	case api.ConformanceStepBackendTurnedAwayText:
+		return &turnedAway{refused: true}
+	case api.ConformanceStepBackendTurnedAwayObject:
+		return &turnedAway{readWithout: how.ReadWithout}
+	default:
+		t.Fatalf("a turnedAway this walk cannot read: %T", how)
+		return nil
+	}
+}
+
+// boundBy binds the names a `let` step binds, in the order of their names,
+// each value it states with what is bound so far resolved. One that states
+// what only a run tells binds nothing.
+func boundBy(t *testing.T, names map[string]any, bindings map[string]any) {
+	t.Helper()
+	for _, name := range slices.Sorted(maps.Keys(bindings)) {
+		if bound, ok := stated(t, names, bindings[name]); ok {
+			names[name] = bound
+		}
+	}
 }
 
 // stated is value with what it states resolved by names; false when part of
@@ -203,18 +227,37 @@ func stated(t *testing.T, names map[string]any, value any) (any, bool) {
 }
 
 // corpusFrame is a channel a case names and the payload it states; known is
-// false when part of the payload is known only to a run.
+// false when part of the payload is known only to a run. away is how the step
+// that states it says a client turns it away; nil, it is read whole.
 type corpusFrame struct {
 	channel bus.Channel
 	payload any
 	known   bool
+	away    *turnedAway
 }
 
-// corpusFrames is every frame value states, each with the names bound by its
-// `let` steps so far, in the case's order. An object's members are walked in
-// the order of their names: only a list orders steps.
-func corpusFrames(t *testing.T, value any) []corpusFrame {
+// corpusFrames is every frame the case text states, each with the names bound
+// by its `let` steps so far, in the case's order. An object's members are
+// walked in the order of their names: only a list orders steps. Each step is
+// read twice: as JSON, every number as written, for what it states; and as
+// its generated type, for how it says a payload is turned away.
+func corpusFrames(t *testing.T, text []byte) []corpusFrame {
 	t.Helper()
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.UseNumber()
+	var stating struct {
+		Steps []any `json:"steps"`
+	}
+	if err := decoder.Decode(&stating); err != nil {
+		t.Fatal(err)
+	}
+	var typed api.ConformanceCase
+	if err := json.Unmarshal(text, &typed); err != nil {
+		t.Fatal(err)
+	}
+	if len(typed.Steps) != len(stating.Steps) || len(typed.Steps) == 0 {
+		t.Fatalf("the case was read as %d steps and as %d", len(typed.Steps), len(stating.Steps))
+	}
 	names := corpusBound()
 	var found []corpusFrame
 	var walk func(value any)
@@ -225,16 +268,12 @@ func corpusFrames(t *testing.T, value any) []corpusFrame {
 				return
 			}
 			if bindings, ok := value["let"].(map[string]any); ok {
-				for _, name := range slices.Sorted(maps.Keys(bindings)) {
-					if bound, ok := stated(t, names, bindings[name]); ok {
-						names[name] = bound
-					}
-				}
+				boundBy(t, names, bindings)
 			}
 			if channel, ok := value["channel"].(string); ok {
 				if payload, ok := value["payload"]; ok {
 					resolved, known := stated(t, names, payload)
-					found = append(found, corpusFrame{bus.Channel(channel), resolved, known})
+					found = append(found, corpusFrame{channel: bus.Channel(channel), payload: resolved, known: known})
 				}
 			}
 			for _, key := range slices.Sorted(maps.Keys(value)) {
@@ -246,7 +285,18 @@ func corpusFrames(t *testing.T, value any) []corpusFrame {
 			}
 		}
 	}
-	walk(value)
+	for i, step := range stating.Steps {
+		before := len(found)
+		walk(step)
+		away := turnedAwayOf(t, typed.Steps[i])
+		if away == nil {
+			continue
+		}
+		if len(found) != before+1 {
+			t.Fatalf("step %d says how its payload is turned away, and states %d frames", i+1, len(found)-before)
+		}
+		found[before].away = away
+	}
 	return found
 }
 
@@ -266,7 +316,9 @@ func plain(t *testing.T, value any) any {
 }
 
 // leftOutOf is each member of read that written leaves out, by its way from
-// the payload, with its name.
+// the payload, with its name. A way is the names of the members it is within
+// and its own, joined by dots, as a frame's refusal names a member: an item of
+// a list adds no name.
 func leftOutOf(path string, read, written any) [][2]string {
 	switch read := read.(type) {
 	case map[string]any:
@@ -277,9 +329,9 @@ func leftOutOf(path string, read, written any) [][2]string {
 		var left [][2]string
 		for _, key := range slices.Sorted(maps.Keys(read)) {
 			if member, ok := back[key]; ok {
-				left = append(left, leftOutOf(path+"."+key, read[key], member)...)
+				left = append(left, leftOutOf(within(path, key), read[key], member)...)
 			} else {
-				left = append(left, [2]string{path + "." + key, key})
+				left = append(left, [2]string{within(path, key), key})
 			}
 		}
 		return left
@@ -290,12 +342,21 @@ func leftOutOf(path string, read, written any) [][2]string {
 		}
 		var left [][2]string
 		for i := range read {
-			left = append(left, leftOutOf(fmt.Sprintf("%s[%d]", path, i), read[i], back[i])...)
+			left = append(left, leftOutOf(path, read[i], back[i])...)
 		}
 		return left
 	default:
 		return nil
 	}
+}
+
+// within is the way to the member name of the member at path, the payload
+// itself at "".
+func within(path, name string) string {
+	if path == "" {
+		return name
+	}
+	return path + "." + name
 }
 
 // withoutLeftOut is value without the members written leaves out.
@@ -333,15 +394,8 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 	for _, reader := range channelReaders {
 		readers[reader.channel] = reader
 	}
-	saidAway := make([]any, len(turnedAways))
-	for i, away := range turnedAways {
-		if err := json.Unmarshal([]byte(away.payload), &saidAway[i]); err != nil {
-			t.Fatal(err)
-		}
-	}
 	var failed []string
-	found := make([]bool, len(turnedAways))
-	held, recorded := 0, 0
+	held, recorded, refusedAsSaid, readWithoutAsSaid := 0, 0, 0, 0
 	for _, part := range []string{"sdk/wire", "sdk/live", "worker/cases"} {
 		root := filepath.Join("..", "protocol", "conformance", filepath.FromSlash(part))
 		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
@@ -352,20 +406,16 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			decoder := json.NewDecoder(bytes.NewReader(text))
-			decoder.UseNumber()
-			var value any
-			if err := decoder.Decode(&value); err != nil {
-				return fmt.Errorf("%s: %w", path, err)
-			}
-			file := filepath.Base(path)
-			for _, frame := range corpusFrames(t, value) {
+			for _, frame := range corpusFrames(t, text) {
 				reader, ok := readers[frame.channel]
 				if !ok {
 					failed = append(failed, fmt.Sprintf("%s: %s is no channel of the registry", path, frame.channel))
 					continue
 				}
 				if !frame.known {
+					if frame.away != nil {
+						failed = append(failed, fmt.Sprintf("%s %s: a payload said to be turned away states what only a run tells", path, frame.channel))
+					}
 					continue
 				}
 				payload, err := json.Marshal(frame.payload)
@@ -373,34 +423,31 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 					return err
 				}
 				read := plain(t, frame.payload)
-				said := -1
-				for i, away := range turnedAways {
-					if away.file == file && reflect.DeepEqual(read, saidAway[i]) {
-						said = i
-						found[i] = true
-					}
-				}
 				back, refused := reader.read(payload)
 				var written any
 				if refused == nil {
 					written = plain(t, json.RawMessage(back))
 				}
 				switch {
-				case said >= 0 && turnedAways[said].readWithout == nil:
-					if refused == nil {
+				case frame.away != nil && frame.away.refused:
+					if refused != nil {
+						refusedAsSaid++
+					} else {
 						failed = append(failed, fmt.Sprintf("%s %s: %s is said to be refused, and was read as %s", path, frame.channel, payload, back))
 					}
-				case said >= 0:
+				case frame.away != nil:
 					if refused != nil {
 						failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read, and was not: %v", path, frame.channel, payload, refused))
 						continue
 					}
 					var ways []string
-					for _, left := range leftOutOf("$", read, written) {
+					for _, left := range leftOutOf("", read, written) {
 						ways = append(ways, left[0])
 					}
-					if !slices.Equal(ways, turnedAways[said].readWithout) || !reflect.DeepEqual(withoutLeftOut(read, written), written) {
-						failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read without %v, and was written back as %s", path, frame.channel, payload, turnedAways[said].readWithout, back))
+					if !slices.Equal(ways, frame.away.readWithout) || !reflect.DeepEqual(withoutLeftOut(read, written), written) {
+						failed = append(failed, fmt.Sprintf("%s %s: %s is said to be read without %v, and was written back as %s", path, frame.channel, payload, frame.away.readWithout, back))
+					} else {
+						readWithoutAsSaid++
 					}
 				case refused != nil:
 					failed = append(failed, fmt.Sprintf("%s %s: %s was not read: %v", path, frame.channel, payload, refused))
@@ -410,7 +457,7 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 						recorded++
 					}
 					var unstamped []string
-					for _, left := range leftOutOf("$", read, written) {
+					for _, left := range leftOutOf("", read, written) {
 						if !strings.HasPrefix(left[1], "_") {
 							unstamped = append(unstamped, left[0])
 						}
@@ -431,13 +478,8 @@ func TestEveryPayloadTheCorporaStateIsWrittenBackAsItWasRead(t *testing.T) {
 	for _, line := range failed {
 		t.Error(line)
 	}
-	for i, away := range turnedAways {
-		if !found[i] {
-			t.Errorf("a payload said to be turned away is not in the corpus: %s in %s (%s)", away.payload, away.file, away.why)
-		}
+	if held < 150 || recorded == 0 || refusedAsSaid == 0 || readWithoutAsSaid == 0 {
+		t.Fatalf("the corpus gave %d payloads read whole, %d of them recorded, %d refused as said and %d read without what was said: the walk is reading the wrong thing", held, recorded, refusedAsSaid, readWithoutAsSaid)
 	}
-	if held < 150 || recorded == 0 {
-		t.Fatalf("the corpus gave %d payloads, %d of them recorded: the walk is reading the wrong thing", held, recorded)
-	}
-	t.Logf("%d payloads written back as they were read, %d of them recorded", held, recorded)
+	t.Logf("%d payloads written back as they were read, %d of them recorded; %d refused and %d read without members, as their steps say", held, recorded, refusedAsSaid, readWithoutAsSaid)
 }

@@ -249,6 +249,30 @@ the coming release's, and gathers its changes as they land.
     keeps, where each returned as if it had forgotten it. A sign-in stored
     for an id the registry holds no entry of is forgotten as any is, and a
     sign-out revokes it.
+- The SDK takes protocol#138, pinned at protocol#142's merge.
+  `registry.XynologBrowser.RemoveKb` revokes the sign-in it forgets at its
+  issuer, as `SignOut` does, where it revoked none: in the background, at
+  the stored sign-in's `revocationEndpoint` when it states one, and an
+  issuer that refuses or never answers changes nothing forgotten and holds
+  up neither. A held job whose reply arrived in no trace states a trace
+  begun for it where its reply is read (`HeldJob.Trace`), where it stated
+  none, and every message it sends under a context in no trace is sent in
+  it, the `job:fail` the SDK says for params that are not its job type's
+  among them. An event that adds an annotation to a resource's annotation
+  list the client holds adds one to the list's `total`; one that replaces
+  an annotation keeps it. The bus log's `LINGER` line says
+  `log-lines.json`'s `lingerNote`, read from `servicetables`, where it
+  restated it, and a test holds the ops the lines say, with the gateway's
+  `SSE`, to be the table's `ops`. A session's ask of who its token is that
+  is answered, a 503 among the answers, is not asked again, as
+  `session/cases.json`'s `startup` says; it was asked again on a status the
+  `transport` retry rule tries again. One that got no answer is still sent
+  once more, and `HTTPTransport.GetCurrentUser` still follows the rule. The
+  session table's runners count its asks as the requests a gateway is sent.
+  The corpus walk reads how a client turns a payload away off the `emit`
+  step that states it (`api.ConformanceStepBackend`'s `TurnedAway`), where
+  it kept a table of its own, and names a member it reads without by its
+  dot-joined way (`code`, not `$.code`).
 - **Breaking:** A claimed job whose params are not its job type's is
   never run: `MarkJobParams` for `mark`, `GenerationJobParams` for `yield`,
   with the dispatcher's `resourceId` and `schema` left out. `Claims` fails
