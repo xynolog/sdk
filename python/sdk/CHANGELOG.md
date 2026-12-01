@@ -86,6 +86,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `xynolog.bus.decoded(channel, payload)` reads a payload as a
+  typed read of its channel reads it: held to the channel's shape first, so
+  a member that holds a text the shape does not recognize (a failure's code
+  from a later release) is read as absent, where it was refused. It gives
+  the payload's first `Fault` in place of raising `ValidationError`.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType` names, where it spelled `client_credentials`
   by hand.

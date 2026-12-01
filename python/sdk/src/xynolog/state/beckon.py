@@ -9,8 +9,6 @@ Every focus it says names its resource.
 from types import TracebackType
 from typing import Final, Self, final, override
 
-from pydantic import ValidationError
-
 from xynolog._reading import Reading
 from xynolog.bus import decoded
 from xynolog.channels import BECKON_FOCUS, BECKON_HOVER, BECKON_SPARKLE, BROWSE_CLICK
@@ -20,7 +18,7 @@ from xynolog.identifiers import AnnotationId, ResourceId
 from xynolog.state._tasks import Tasks
 from xynolog.state_unit import StateUnit
 from xynolog.transport import Frame, Transport
-from xynolog.types import BeckonFocusEvent, BeckonSparkleEvent, FrameRefusal
+from xynolog.types import BeckonFocusEvent, BeckonSparkleEvent, Fault, FrameRefusal
 from xynolog.watched import Variable, Watched
 
 __all__ = ["BeckonStateUnit"]
@@ -55,20 +53,21 @@ class BeckonStateUnit(StateUnit):
                 if isinstance(frame, FrameRefusal):
                     # A frame refused is nobody's to act on.
                     continue
-                try:
-                    self._heard(frame)
-                except ValidationError:
-                    # A frame that is not its channel's is nobody's to act on.
-                    continue
+                self._heard(frame)
 
     def _heard(self, frame: Frame) -> None:
+        """Acts on `frame`. A frame that is not its channel's is nobody's to act on."""
         if frame.channel == BECKON_HOVER.name:
-            hovered = decoded(BECKON_HOVER, frame.payload).annotation_id
-            self._hovered.set(hovered)
-            if hovered is not None:
-                self._client.bus.publish(BECKON_SPARKLE, BeckonSparkleEvent(annotation_id=hovered))
+            hover = decoded(BECKON_HOVER, frame.payload)
+            if isinstance(hover, Fault):
+                return
+            self._hovered.set(hover.annotation_id)
+            if hover.annotation_id is not None:
+                self._client.bus.publish(BECKON_SPARKLE, BeckonSparkleEvent(annotation_id=hover.annotation_id))
         else:
-            self.focus(decoded(BROWSE_CLICK, frame.payload).annotation_id)
+            click = decoded(BROWSE_CLICK, frame.payload)
+            if not isinstance(click, Fault):
+                self.focus(click.annotation_id)
 
     @override
     def dispose(self) -> None:

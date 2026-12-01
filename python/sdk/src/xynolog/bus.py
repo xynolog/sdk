@@ -187,42 +187,41 @@ def _unstamped(channel: AnyChannel, payload: Mapping[str, JsonValue]) -> dict[st
 
 
 @overload
-def decoded[P: WireModel](channel: Channel[P] | ScopedChannel[P, WireModel], payload: Mapping[str, JsonValue]) -> P: ...
+def decoded[P: WireModel](channel: Channel[P] | ScopedChannel[P, WireModel], payload: Mapping[str, JsonValue]) -> P | Fault: ...
 
 
 @overload
-def decoded(channel: AnyChannel, payload: Mapping[str, JsonValue]) -> WireModel: ...
+def decoded(channel: AnyChannel, payload: Mapping[str, JsonValue]) -> WireModel | Fault: ...
 
 
-def decoded(channel: AnyChannel, payload: Mapping[str, JsonValue]) -> WireModel:
-    """A payload as `channel` types it, without the stamps it does not declare.
+def decoded(channel: AnyChannel, payload: Mapping[str, JsonValue]) -> WireModel | Fault:
+    """A payload as `channel` types it, without the stamps it does not declare, as a typed read of `channel` reads it.
 
-    A channel by name (`xynolog.channels.CHANNELS`) types it as one of the
-    protocol's shapes. Raises `ValidationError` for one that is not that
-    channel's.
+    The payload is held to its channel's shape first, so a member that holds
+    a text the shape does not recognize is read as absent. A channel by name
+    (`xynolog.channels.CHANNELS`) types it as one of the protocol's shapes.
+    One that is not that channel's is its first fault.
     """
-    return channel.decode(_unstamped(channel, payload))
+    return decoded_as(channel.payload, _unstamped(channel, payload), channel.decode)
 
 
 type Heard[P: WireModel] = Delivered[P] | FrameRefusal
 """What a typed read gives for each frame. A `match` over one names both."""
 
 
-def _delivered[P: WireModel](channel: Channel[P] | ScopedChannel[P, WireModel], frame: Frame, read: JsonValue) -> Delivered[P]:
-    """`frame`, its payload `read` as `channel` types it. Raises `ValidationError` for a payload that is not that channel's."""
+def _read[P: WireModel](channel: Channel[P] | ScopedChannel[P, WireModel], frame: Frame) -> Delivered[P] | Fault:
+    """`frame`, its payload as `decoded` reads it; or the first fault of a payload that is not that channel's."""
+    payload = decoded(channel, frame.payload)
+    if isinstance(payload, Fault):
+        return payload
     stamped = frame.payload.get(USER_FIELD)
     return Delivered(
-        payload=channel.decode(read),
+        payload=payload,
         correlation_id=frame.correlation_id,
         scope=frame.scope,
         user_id=UserId.parse(stamped) if isinstance(stamped, str) else None,
         trace=frame.trace,
     )
-
-
-def _read[P: WireModel](channel: Channel[P] | ScopedChannel[P, WireModel], frame: Frame) -> Delivered[P] | Fault:
-    """`frame`, its payload as it is read and as `channel` types it; or the first fault of a payload that is not that channel's."""
-    return decoded_as(channel.payload, _unstamped(channel, frame.payload), lambda read: _delivered(channel, frame, read))
 
 
 def heard[P: WireModel](channel: Channel[P] | ScopedChannel[P, WireModel], carried: Frame | FrameRefusal) -> Heard[P]:

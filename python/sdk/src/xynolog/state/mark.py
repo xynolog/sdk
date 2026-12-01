@@ -32,8 +32,6 @@ import asyncio
 from types import TracebackType
 from typing import Final, Self, final, override
 
-from pydantic import ValidationError
-
 from xynolog._reading import Reading
 from xynolog.bus import decoded
 from xynolog.channels import MARK_CREATE_ERROR, MARK_DELEGATE_TIMEOUT, MARK_REQUESTED, MARK_SUBMIT
@@ -50,6 +48,7 @@ from xynolog.transport import Frame, Transport
 from xynolog.types import (
     AnnotationTarget,
     CreateAnnotationRequest,
+    Fault,
     FrameRefusal,
     JobEventComplete,
     JobEventCreated,
@@ -152,21 +151,18 @@ class MarkStateUnit(StateUnit):
                 if isinstance(frame, FrameRefusal):
                     # A frame refused is nobody's to act on.
                     continue
-                try:
-                    self._heard(frame)
-                except ValidationError:
-                    # A frame that is not its channel's is nobody's to act on.
-                    continue
+                self._heard(frame)
 
     def _heard(self, frame: Frame) -> None:
+        """Acts on `frame`. A frame that is not its channel's is nobody's to act on."""
         match frame.channel:
             case MARK_REQUESTED.name:
                 request = decoded(MARK_REQUESTED, frame.payload)
-                if request.source == self._resource_id:
+                if not isinstance(request, Fault) and request.source == self._resource_id:
                     self._pending.set(PendingAnnotation(selector=request.selector, motivation=request.motivation))
             case MARK_SUBMIT.name:
                 submission = decoded(MARK_SUBMIT, frame.payload)
-                if submission.source == self._resource_id:
+                if not isinstance(submission, Fault) and submission.source == self._resource_id:
                     self._tasks.run(self._create(submission))
             case _:
                 pass
