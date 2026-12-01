@@ -23,7 +23,7 @@ use xynolog::testing::{
     create_test_client,
 };
 use xynolog::transport::Frame;
-use xynolog::types::{ByteSource, Envelope, GatherAnnotationOptions, PutBinaryRequest};
+use xynolog::types::{Envelope, GatherAnnotationOptions, PutBinaryRequest, byte_source_of};
 
 fn table() -> Value {
     serde_json::from_str(include_str!("../specs/client/surface.json"))
@@ -365,7 +365,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             };
             let upload = client.yield_.resource(PutBinaryRequest {
                 name: stated("name"),
-                file: ByteSource::from_bytes(stated("file")),
+                file: byte_source_of(stated("file")),
                 format: stated("format"),
                 storage_uri: stated("storageUri"),
                 entity_types: None,

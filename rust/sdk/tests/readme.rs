@@ -36,7 +36,7 @@ use xynolog::types::{
     QuotedText, ResourceId, TextSpan, YieldJobResult,
 };
 use xynolog::types::{BusFrame, Envelope};
-use xynolog::types::{ByteSource, PutBinaryRequest};
+use xynolog::types::{ByteSource, PutBinaryRequest, byte_source_of};
 
 // ── The examples ────────────────────────────────────────────────────────
 
@@ -357,7 +357,7 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
     });
     let (client, program) = (test.client.clone(), test.client.clone());
     let paper = Bytes::from_static(b"%PDF-1.7 the paper");
-    let sent = ByteSource::from_bytes(paper.clone());
+    let sent = byte_source_of(paper.clone());
     let running = tokio::spawn(async move { a_first_program(&program, sent).await });
     settle().await;
 

@@ -12778,6 +12778,16 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "LibrarianPromptSuggestion",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["suggestion"],
+            members: &[("suggestion", of(&[Kind::String]))],
+            closed: Some(&["suggestion"]),
+            ..NONE
+        },
+    ),
+    (
         "LimitRefusal",
         Shape {
             kinds: Some(&[Kind::Object]),

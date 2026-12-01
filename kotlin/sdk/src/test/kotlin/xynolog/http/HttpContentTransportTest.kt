@@ -29,7 +29,7 @@ import xynolog.types.UploadProgress
 import xynolog.types.UploadProgressFinished
 import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
-import xynolog.types.of
+import xynolog.types.byteSourceOf
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.FilterInputStream
@@ -69,6 +69,9 @@ private data object Stalled : UploadReply
 /** It does `change` as the attempt arrives, before it reads any of its body, reads what it can of it, and answers nothing. */
 private class Changing(val change: () -> Unit) : UploadReply
 
+/** It reads the attempt whole, does `change`, then closes the connection and answers nothing. */
+private class ChangedUnanswered(val change: () -> Unit) : UploadReply
+
 /** One attempt at `POST /resources` as the gateway read it: the key it carried, the length it stated, and its bytes. */
 private class UploadAttempt(val key: String?, val length: String?, val body: ByteArray) {
     /** Whether `bytes` came in it whole. */
@@ -104,6 +107,10 @@ private class UploadGateway(vararg replies: UploadReply) : AutoCloseable {
                 is Answered -> answer(exchange, reply)
                 // Closed before any response was begun, the exchange closes its connection.
                 Unanswered -> exchange.close()
+                is ChangedUnanswered -> {
+                    reply.change()
+                    exchange.close()
+                }
                 Holding, Stalled -> closing.await()
                 is Changing -> exchange.close()
             }
@@ -195,7 +202,7 @@ private val words = "the words".toByteArray()
 /** As many bytes as an upload sends in one piece. */
 private const val PIECE = 64 * 1024
 
-private val request = PutBinaryRequest(name = "a.txt", file = ByteSource.of(words), format = "text/plain", storageUri = "file://a.txt")
+private val request = PutBinaryRequest(name = "a.txt", file = byteSourceOf(words), format = "text/plain", storageUri = "file://a.txt")
 
 /** More bytes than the gateway's connection holds unread: a held file this large is still being read while the gateway reads none of it. */
 private const val UNHELD = 24 * 1024 * 1024
@@ -679,6 +686,34 @@ class HttpContentTransportTest {
                     assertTrue(failed is TransportError, "it failed with $failed")
                     assertEquals(TransportErrorCode.Error, (failed as TransportError).reason)
                     assertEquals("the upload's source gave more than the ${bytes.size} bytes it states", failed.message)
+                }
+            }
+        }
+        assertEquals(0, openings(file), "a held file left open")
+    }
+
+    @Test
+    fun aHeldFileWhoseSizeChangesBeforeItIsSentAgainFailsAsALengthOtherThanItStatedAndIsNotSentAgain() = runBlocking {
+        val file = directory.resolve("resized.bin")
+        val (held, bytes) = heldFile(file, PIECE + 5)
+        val grow = ChangedUnanswered { Files.write(file, words, StandardOpenOption.APPEND) }
+        UploadGateway(grow, Answered(202, CREATED)).use { gateway ->
+            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
+                val failures = transport.failures()
+                HttpContentTransport(transport).use { content ->
+                    val (reports, created) = withTimeout(10_000) {
+                        content.putBinary(request.copy(file = held)).use { upload -> upload.progress.toList() to runCatching { upload.await() } }
+                    }
+                    val failed = created.exceptionOrNull()
+                    assertTrue(failed is TransportError, "it failed with $failed")
+                    assertEquals(TransportErrorCode.Error, (failed as TransportError).reason)
+                    assertEquals("the upload's source is ${bytes.size + words.size} bytes, not the ${bytes.size} it states", failed.message)
+                    assertEquals(failed, withTimeout(5_000) { failures.firstOf(1) }.single())
+                    assertEquals(1, gateway.attempts.size, "how often it was sent")
+                    // One upload, one length: every total is the size the file had as the upload began.
+                    val size = bytes.size.toLong()
+                    assertEquals(UploadProgressStarted(totalBytes = size), reports.first())
+                    assertEquals(setOf<Long?>(size), reports.filterIsInstance<UploadProgressProgress>().map { it.totalBytes }.toSet())
                 }
             }
         }

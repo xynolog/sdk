@@ -7438,6 +7438,12 @@ export const REQUIRED_SCHEMAS: {
     members: { candidate: { kinds: ['number'] }, score: { kinds: ['number'] } },
     closed: ['candidate', 'score'],
   },
+  LibrarianPromptSuggestion: {
+    kinds: ['object'],
+    required: ['suggestion'],
+    members: { suggestion: { kinds: ['string'] } },
+    closed: ['suggestion'],
+  },
   LimitRefusal: {
     kinds: ['object'],
     allOf: [

@@ -65,11 +65,11 @@ use xynolog::transport::{BoxFuture, Events, Lagged};
 use xynolog::types::CacheState;
 use xynolog::types::{AccessToken, ClaimOptions, SessionEndReason, StoredSession};
 use xynolog::types::{
-    AgentSoftware, Annotation, BeginAuthorizationOptions, ByteSource, DeviceCode, Envelope,
-    FailureClass, HttpEndpoint, HttpEndpointProtocol, JobCompleteCommand, JobProgress, KbEndpoint,
-    KbTarget, KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter, MarkJobFilterParams,
-    Motivation, PendingAuthorization, PrincipalProfileCommand, PutBinaryRequest, QuotedText,
-    TextSpan,
+    AgentSoftware, Annotation, BeginAuthorizationOptions, DeviceCode, Envelope, FailureClass,
+    HttpEndpoint, HttpEndpointProtocol, JobCompleteCommand, JobProgress, KbEndpoint, KbTarget,
+    KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter, MarkJobFilterParams, Motivation,
+    PendingAuthorization, PrincipalProfileCommand, PutBinaryRequest, QuotedText, TextSpan,
+    byte_source_of,
 };
 use xynolog::types::{DiscoveryAbsentReason, JobFailure};
 use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
@@ -3730,7 +3730,7 @@ async fn a_resources_bytes_that_never_begin_fail_at_the_deadline_and_an_upload_t
             .yield_
             .resource(PutBinaryRequest::new(
                 "A note",
-                ByteSource::from_bytes(Bytes::from_static(b"hello")),
+                byte_source_of(Bytes::from_static(b"hello")),
                 "text/plain",
                 "file://a-note.txt",
             ))

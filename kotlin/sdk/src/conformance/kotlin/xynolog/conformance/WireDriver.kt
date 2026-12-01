@@ -36,8 +36,10 @@ import xynolog.types.ConformanceDriverLineState
 import xynolog.types.ConnectionState
 import xynolog.types.PutBinaryRequest
 import xynolog.types.UploadProgressProgress
-import xynolog.types.of
+import xynolog.types.byteSourceOf
 import java.io.ByteArrayInputStream
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.Base64
 import kotlin.system.exitProcess
 
@@ -67,7 +69,7 @@ private class Client(val token: MutableStateFlow<String?>, val transport: HttpTr
 private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
     override val operations = setOf(
         "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit", "request", "abandon",
-        "put", "upload", "upload-unsized", "get", "get-stream", "graph", "annotations", "anchored-text",
+        "put", "upload", "upload-unsized", "upload-held", "resize-held", "get", "get-stream", "graph", "annotations", "anchored-text",
         "health", "status", "current-user", "media-token", "protected-resource-metadata", "sync",
     )
     override val inTurn = emptySet<String>()
@@ -77,6 +79,12 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
     private var reported: ConnectionState? = null
     private val reporting = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val reporters = mutableListOf<Job>()
+
+    /** Where the files an `upload-held` writes are kept, made when the first is written. */
+    private val holding by lazy { Files.createTempDirectory("xynolog-wire-driver") }
+
+    /** Each file an `upload-held` wrote, by the name it gave it. */
+    private val files = mutableMapOf<String, Path>()
 
     private fun current(): Client = synchronized(this) { client } ?: throw Misuse("no transport is open")
 
@@ -107,9 +115,15 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         "emit" -> emit(args)
         "request" -> request(args)
         "abandon" -> JsonNull.also { if (!abandon(args.count("request"))) throw Misuse("no such request is unsettled") }
-        "put" -> put(id, args, reporting = false, sized = true)
-        "upload" -> put(id, args, reporting = true, sized = true)
-        "upload-unsized" -> put(id, args, reporting = true, sized = false)
+        "put" -> put(id, args, reporting = false, ::byteSourceOf)
+        "upload" -> put(id, args, reporting = true, ::byteSourceOf)
+        "upload-unsized" -> put(id, args, reporting = true) { bytes -> ByteSource.Produced({ ByteArrayInputStream(bytes) }, null) }
+        "upload-held" -> put(id, args, reporting = true) { bytes -> ByteSource.Held(kept(args.text("file"), bytes)) }
+        "resize-held" -> JsonNull.also {
+            val name = args.text("file")
+            val file = synchronized(files) { files[name] } ?: throw Misuse("no upload-held wrote $name")
+            Files.write(file, decoded(args))
+        }
         "get", "get-stream" -> get(args, op == "get-stream")
         "graph" -> answered(current().content.getResourceGraph(resource(args.text("resource"), "resource")))
         "annotations" -> answered(current().content.getAnnotations(resource(args.text("resource"), "resource")))
@@ -176,16 +190,27 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         return if (response == null) JsonObject(emptyMap()) else JsonObject(mapOf("response" to response))
     }
 
-    /** An upload of `args`' bytes, as a source that states their length when `sized`, and otherwise one opened afresh that states none. */
-    private suspend fun put(id: Long, args: JsonObject, reporting: Boolean, sized: Boolean): JsonElement {
-        val bytes = try {
-            Base64.getDecoder().decode(args.text("bytes"))
-        } catch (_: IllegalArgumentException) {
-            throw Misuse("bytes is not base64")
-        }
+    /** The bytes `args` gives, in base64. */
+    private fun decoded(args: JsonObject): ByteArray = try {
+        Base64.getDecoder().decode(args.text("bytes"))
+    } catch (_: IllegalArgumentException) {
+        throw Misuse("bytes is not base64")
+    }
+
+    /** A file of `bytes` the driver keeps under `name`, in place of one it kept under it before. */
+    private fun kept(name: String, bytes: ByteArray): Path {
+        val file = holding.resolve(name).normalize()
+        if (file.parent != holding) throw Misuse("file: $name names no file of the driver's own")
+        Files.write(file, bytes)
+        synchronized(files) { files[name] = file }
+        return file
+    }
+
+    /** An upload of `args`' bytes, as the source `source` makes of them. */
+    private suspend fun put(id: Long, args: JsonObject, reporting: Boolean, source: (ByteArray) -> ByteSource): JsonElement {
         val request = PutBinaryRequest(
             name = args.text("name"),
-            file = if (sized) ByteSource.of(bytes) else ByteSource.Produced({ ByteArrayInputStream(bytes) }, null),
+            file = source(decoded(args)),
             format = args.text("format"),
             storageUri = args.text("storageUri"),
             entityTypes = if ("entityTypes" in args) args.texts("entityTypes") else null,
@@ -234,6 +259,10 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         }
         runBlocking { reporters.toList().joinAll() }
         reporting.cancel()
+        synchronized(files) {
+            files.values.forEach { Files.deleteIfExists(it) }
+            if (files.isNotEmpty()) Files.deleteIfExists(holding)
+        }
     }
 }
 
