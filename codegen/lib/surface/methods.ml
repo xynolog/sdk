@@ -5,7 +5,8 @@
    members is required is [Spread]: a writer may take its members one by one
    (S1), and a case may leave any of them out. A callback is no argument a
    case gives, so the test passes none, and one a caller must give is
-   refused. *)
+   refused. What a method returns is [returns], the value its shape wraps,
+   none where the row states null. *)
 
 module S = Tables.Client_surface
 module D = Definitions
@@ -20,7 +21,7 @@ type value = { view : D.t; at : (string * string) option }
 type taken =
   | Value of value
   | Spread of { owner : string; members : (string * value) list }
-  | Callback
+  | Callback of { calls : value; returns : value option }
 
 type parameter = { name : string; required : bool; taken : taken }
 
@@ -29,6 +30,7 @@ type method_ = {
   name : string;
   shape : S.shape;
   parameters : parameter list;
+  returns : value option;
 }
 
 (* [schema] as [view] views a schema. A reference into a file is to a member
@@ -133,13 +135,30 @@ let methods ~ids ~view ~schema (namespaces : S.namespaces_item list) =
                            | Some (owner, members) -> Spread { owner; members }
                            | None -> Value v);
                        }
-                   | Callback { parameter; required; _ } ->
+                   | Callback { parameter; required; calls; returns } ->
                        if required then
                          D.refuse
                            "%s /namespaces/%d/methods/%d/parameters/%d: %s is \
                             a callback a caller must give, which a case cannot"
                            file n i k parameter;
-                       { name = parameter; required; taken = Callback })
+                       let at =
+                         Printf.sprintf
+                           "/namespaces/%d/methods/%d/parameters/%d" n i k
+                       in
+                       {
+                         name = parameter;
+                         required;
+                         taken =
+                           Callback
+                             {
+                               calls =
+                                 value ~ids ~view ~at:(at ^ "/calls") calls;
+                               returns =
+                                 Option.map
+                                   (value ~ids ~view ~at:(at ^ "/returns"))
+                                   returns;
+                             };
+                       })
                  m.parameters
              in
              {
@@ -147,6 +166,12 @@ let methods ~ids ~view ~schema (namespaces : S.namespaces_item list) =
                name = m.method_;
                shape = m.shape;
                parameters;
+               returns =
+                 Option.map
+                   (value ~ids ~view
+                      ~at:
+                        (Printf.sprintf "/namespaces/%d/methods/%d/returns" n i))
+                   m.returns;
              })
            ns.methods)
        namespaces)

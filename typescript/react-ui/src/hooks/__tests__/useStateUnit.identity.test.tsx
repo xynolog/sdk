@@ -27,10 +27,10 @@ import type {
   EventMap,
   TransportError,
 } from '@xynolog/core';
-import { EventBus, Refused, baseUrl, Bus } from '@xynolog/core';
+import { EventBus, Refused, baseUrl } from '@xynolog/core';
 import { testTiming } from '../../__tests__/test-timing';
 import { type ITransport } from '@xynolog/core';
-import { BrowseNamespace } from '@xynolog/sdk';
+import { XynologClient, type BrowseNamespace } from '@xynolog/sdk';
 import { useStateUnit } from '../useStateUnit';
 import { useObservable } from '../useObservable';
 
@@ -117,6 +117,13 @@ function inMemoryTransport(
   };
 }
 
+/** The browse namespace of a client over `transport`, and no gateway. */
+function browseOver(transport: ITransport): BrowseNamespace {
+  return new XynologClient(transport, inMemoryContent(), undefined, {
+    timing: testTiming.timing,
+  }).browse;
+}
+
 /**
  * Build a minimal BrowseNamespace with a controllable mock transport. The
  * `answerEntityTypes` argument decides what the transport emits in response
@@ -145,13 +152,7 @@ function makeBrowse(answerEntityTypes: string[]) {
       },
     );
   const transport = inMemoryTransport(transportBus, emit);
-  return new BrowseNamespace(
-    transport,
-    new Bus(transport, testTiming.timing),
-    new EventBus(),
-    inMemoryContent(),
-    { timing: testTiming.timing },
-  );
+  return browseOver(transport);
 }
 
 /**
@@ -215,13 +216,7 @@ describe('useStateUnit identity seam — stale client references', () => {
       deferredTransportBus,
       deferredEmit,
     );
-    const browseA = new BrowseNamespace(
-      browseATransport,
-      new Bus(browseATransport, testTiming.timing),
-      new EventBus(),
-      inMemoryContent(),
-      { timing: testTiming.timing },
-    );
+    const browseA = browseOver(browseATransport);
     const browseB = makeBrowse(['FromBrowseB']);
 
     let observedTypes: string[] = [];
@@ -267,13 +262,7 @@ describe('useStateUnit identity seam — stale client references', () => {
         },
       );
     const browseATransport = inMemoryTransport(transportBus, emit);
-    const browseA = new BrowseNamespace(
-      browseATransport,
-      new Bus(browseATransport, testTiming.timing),
-      new EventBus(),
-      inMemoryContent(),
-      { timing: testTiming.timing },
-    );
+    const browseA = browseOver(browseATransport);
     const browseB = makeBrowse(NINE_TYPES);
 
     let observedTypes: string[] = [];

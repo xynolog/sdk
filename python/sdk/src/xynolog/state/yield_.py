@@ -77,7 +77,7 @@ class YieldStateUnit(StateUnit):
         """The generation job's id, from the queue's answer to its creation to its end: what `client.job.cancel` names."""
         return Reading(self._job_id)
 
-    def generate(self, params: GenerationJobParams, *, stall_deadline_ms: int | None = None) -> None:
+    def generate(self, params: GenerationJobParams, stall_deadline_ms: int | None = None) -> None:
         """Generate a resource from a gathered context, as `client.yield_.delegate` does.
 
         It is written in this unit's locale when `params` states no language.

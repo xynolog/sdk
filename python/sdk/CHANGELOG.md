@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.namespaces._surface`: a protocol per namespace, generated from
+  Protocol's `client/surface.json` (`FrameNamespace`, `BrowseNamespace`, …),
+  a method per row taking the row's parameters and giving what its shape
+  gives. `XynologClient`'s namespaces are annotated with them, so pyright and
+  mypy hold a call to what the surface states, and each class conforms.
 - A type of its own for each closed set of one word that is no union's tag,
   as the other SDKs have one: `ClientSecretFormGrantType`,
   `AnnotationContext`, `BodyOperationAddOp`, `WorkerHealthStatus` and the
@@ -81,6 +86,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `yield_.delegate` and the yield state unit's `generate` take
+  `stall_deadline_ms` by position as well as by keyword, as the surface
+  orders it.
 - A kind of id's rule reads `\S` as the spec's ECMAScript does, every code
   point but ECMA-262's white space, as the table reads it and the other SDKs
   do: a `UserId` holds U+001C to U+001F and U+0085, which Python's `re` reads

@@ -1,7 +1,7 @@
 /**
  * Liveness axioms L1/L2 over the REAL sdk composition.
  *
- * `BrowseNamespace` + `createCache` + `Bus.request` run unmodified on
+ * `Browse` + `createCache` + `Bus.request` run unmodified on
  * `FaultyTransport` while fast-check draws fault schedules (drop / delay /
  * duplicate / reject-emit). Scopes COMPOSE — one connection holds any
  * number of resource scopes. This generalizes
@@ -53,7 +53,7 @@ import {
   refuseUnscriptedOperation,
 } from '@xynolog/core/testing';
 import { assertLivenessAxioms } from '@xynolog/core/testing/axioms';
-import { BrowseNamespace } from '../namespaces/browse';
+import { Browse } from '../namespaces/browse';
 import { contentTransportSpies } from './helpers/in-memory-transport';
 import { mockResource } from './fixtures/resource';
 
@@ -86,10 +86,7 @@ function makeResponse(
  * (whose L1 counts value-or-error notifications) a failed state is re-thrown,
  * which keeps the axiom's meaning: `pending` forever is the forbidden state.
  */
-function loaderOutputs(
-  browse: BrowseNamespace,
-  rid: string,
-): Observable<unknown>[] {
+function loaderOutputs(browse: Browse, rid: string): Observable<unknown>[] {
   const id = makeResourceId(rid);
   const settle = <T>(
     obs: Observable<import('@xynolog/core').CacheState<T>>,
@@ -104,7 +101,7 @@ function loaderOutputs(
   return [settle(browse.resource(id)), settle(browse.events(id))];
 }
 
-describe('liveness axioms over the real BrowseNamespace composition', () => {
+describe('liveness axioms over the real Browse composition', () => {
   // The breadcrumbs ([cache RETRY]/[cache IDLE]) are always-on by design
   // (L4). The spy keeps property runs quiet AND is the L4 assertion
   // surface: both L1/L2 properties check degradation ⇒ ≥1 breadcrumb per
@@ -170,7 +167,7 @@ describe('liveness axioms over the real BrowseNamespace composition', () => {
         const rids = RID_CONFIGS[run++ % RID_CONFIGS.length]!;
         warnSpy.mockClear(); // per-run L4 window
         const bus = new EventBus();
-        const browse = new BrowseNamespace(
+        const browse = new Browse(
           transport,
           new Bus(transport, {
             ...DEFAULT_CLIENT_TIMING,
@@ -242,7 +239,7 @@ describe('liveness axioms over the real BrowseNamespace composition', () => {
       setup: async (transport: FaultyTransport) => {
         warnSpy.mockClear(); // per-run L4 window
         const bus = new EventBus();
-        const browse = new BrowseNamespace(
+        const browse = new Browse(
           transport,
           new Bus(transport, {
             ...DEFAULT_CLIENT_TIMING,
@@ -294,7 +291,7 @@ describe('liveness axioms over the real BrowseNamespace composition', () => {
       makeResponse,
     });
     const bus = new EventBus();
-    const browse = new BrowseNamespace(
+    const browse = new Browse(
       transport,
       new Bus(transport, {
         ...DEFAULT_CLIENT_TIMING,

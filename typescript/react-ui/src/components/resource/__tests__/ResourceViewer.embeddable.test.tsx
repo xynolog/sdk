@@ -36,7 +36,7 @@ function fakeSession(): XynologSession {
   const client = {
     bus: new EventBus(),
     baseUrl: 'http://localhost:4000',
-    browse: { invalidateAnnotationList: vi.fn(), click: vi.fn() },
+    browse: { click: vi.fn() },
     mark: { delete: vi.fn() },
   };
   return {

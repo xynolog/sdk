@@ -81,8 +81,11 @@ type stmt =
       body : stmt list;
     }
   | Def of {
+      is_async : bool;
       name : string;
-      params : (string * expr) list;
+      self : bool;  (** A method's: [self] first, unannotated. *)
+      params : param list;
+      keyword_only : param list;  (** Taken after a [*]. *)
       returns : expr;
       doc : docstring option;
       body : stmt list;
@@ -100,6 +103,10 @@ type stmt =
           of types only. *)
 
 and import = Import of string | From of string * string list
+
+and param = { param : string; type_ : expr; default : expr option }
+(** A parameter of a [def]: its name, its type, and the value it takes when a
+    caller gives none. *)
 
 type module_ = {
   header : string list;  (** Comment lines, each written after a [#]. *)
@@ -454,23 +461,36 @@ let rec stmt ~indent s =
                (if i > 0 && spacing = Spaced then [ "" ] else [])
                @ stmt ~indent:inner s)
              body)
-  | Def { name; params; returns; doc = d; body } ->
-      let param (p, t) = checked p ^ ": " ^ flat t in
-      let close = ") -> " ^ flat returns ^ ":" in
-      let line =
-        at ^ "def " ^ checked name ^ "("
-        ^ String.concat ", " (List.map param params)
-        ^ close
+  | Def { is_async; name; self; params; keyword_only; returns; doc = d; body }
+    ->
+      let param { param; type_; default } =
+        checked param ^ ": " ^ flat type_
+        ^ Option.fold ~none:"" ~some:(fun v -> " = " ^ flat v) default
       in
+      let written =
+        (if self then [ "self" ] else [])
+        @ List.map param params
+        @ (match keyword_only with [] -> [] | _ -> [ "*" ])
+        @ List.map param keyword_only
+      in
+      let opening =
+        at ^ (if is_async then "async def " else "def ") ^ checked name ^ "("
+      in
+      (* A body of [...] alone is written after the colon, as the formatter
+         writes it. *)
+      let elided = d = None && body = [ Do Ellipsis ] in
+      let close =
+        ") -> " ^ flat returns ^ ":" ^ if elided then " ..." else ""
+      in
+      let line = opening ^ String.concat ", " written ^ close in
       (* The Python SDK's formatter allows 140 columns, and puts each
          parameter of a longer signature on a line of its own. *)
       (if Text.length line <= 140 then [ line ]
        else
-         (at ^ "def " ^ checked name ^ "(")
-         :: List.map (fun p -> spaces inner ^ param p ^ ",") params
+         (opening :: List.map (fun p -> spaces inner ^ p ^ ",") written)
          @ [ at ^ close ])
       @ Option.fold ~none:[] ~some:(docstring ~indent:inner) d
-      @ List.concat_map (stmt ~indent:inner) body
+      @ if elided then [] else List.concat_map (stmt ~indent:inner) body
   | Property { name; returns; doc = d; body } ->
       (at ^ "@property")
       :: (at ^ "def " ^ checked name ^ "(self) -> " ^ flat returns ^ ":")
