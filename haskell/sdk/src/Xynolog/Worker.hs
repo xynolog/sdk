@@ -422,7 +422,7 @@ hold claims restore delivered running anchor = do
         writeTVar (runtime claims) current {held = Just job, heldAt = Just now, lastActive = Just now, lastClaim = Just (snd now), stallReported = False}
         writeTQueue (jobs claims) job
         pure True
-  unless kept (void (restore (trySync (withSome job (\value -> fail value stoppedMessage Nothing)))))
+  unless kept (void (restore (trySync (withSome job (\value -> inTrace (trace value) (fail value stoppedMessage Nothing))))))
 
 checkStalls :: Claims -> IO () -> IO ()
 checkStalls claims ready = do
@@ -486,9 +486,11 @@ stopNow claims = mask $ \restore -> do
   ( do
       mapM_ Async.cancel active
       mapM_ waitCatch active
+      -- A job held when the worker stops is failed in its own trace (T1), not
+      -- in that of whoever stopped it.
       forM_ previous $ \job -> withSome job $ \value -> do
         over <- atomically (settled value)
-        unless over (void (restore (trySync (fail value stoppedMessage Nothing))))
+        unless over (void (restore (trySync (inTrace (trace value) (fail value stoppedMessage Nothing)))))
     )
     `finally` finish
 

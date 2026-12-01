@@ -2225,7 +2225,7 @@ describe('job.claim — each job has a trace of its own', () => {
       held.push(job);
       handedIn.push(getActiveTraceparent()?.traceparent);
     });
-    return { held, handedIn, subscription };
+    return { claims, held, handedIn, subscription };
   }
 
   it('makes its first claim in no trace, whatever span its claims are first read in', () => {
@@ -2306,6 +2306,19 @@ describe('job.claim — each job has a trace of its own', () => {
     expect(h.claims()).toHaveLength(2);
     expect(h.claimTraceAt(1)).toBeUndefined();
 
+    r.subscription.unsubscribe();
+  });
+
+  it("fails a job it holds when it stops in the job's trace, not in that of whoever stopped it", async () => {
+    const r = readingTraces();
+    inTrace(trace(1), () => h.grant(0, 'j1'));
+    await tick();
+
+    await inTrace(trace(7), () => r.claims.stop());
+
+    expect(
+      h.said().map((said) => ({ channel: said.channel, trace: said.trace })),
+    ).toEqual([{ channel: 'job:fail', trace: trace(1) }]);
     r.subscription.unsubscribe();
   });
 

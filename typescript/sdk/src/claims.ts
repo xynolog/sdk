@@ -821,8 +821,13 @@ class ClaimLoop implements Holder {
           if (this.phase !== 'claiming') {
             // Answered after the worker stopped: the job is this worker's at the
             // dispatcher, and nobody here will run it.
-            if ('job' in outcome)
-              void outcome.job.fail(STOPPED_WHILE_HELD).catch(() => {});
+            // In the trace its reply arrived in, as every message a job sends (T1).
+            if ('job' in outcome) {
+              const { job } = outcome;
+              void withTraceparent(job.trace, () =>
+                job.fail(STOPPED_WHILE_HELD),
+              ).catch(() => {});
+            }
             return;
           }
           if ('job' in outcome) {
@@ -943,9 +948,12 @@ class ClaimLoop implements Holder {
     if (this.stallCheck !== undefined) clearInterval(this.stallCheck);
     // A job held and not settled is failed, on a best-effort basis, and not
     // left for the dispatcher's sweep of running jobs. The failure states no
-    // class, so the record's retry budget decides what becomes of the job.
+    // class, so the record's retry budget decides what becomes of the job. It
+    // is said in the job's trace (T1), not in that of whoever stopped.
     if (held !== null && !held.settled)
-      await held.fail(STOPPED_WHILE_HELD).catch(() => {});
+      await withTraceparent(held.trace, () =>
+        held.fail(STOPPED_WHILE_HELD),
+      ).catch(() => {});
     this.refused.end();
     this.stalled.end();
     this.reader?.complete();
