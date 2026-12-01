@@ -113,8 +113,9 @@ the coming release's, and gathers its changes as they land.
   it. The wire driver takes `upload-held` and `resize-held`. `byteSourceOf`
   is the name Protocol's surface gives the bytes constructor, unchanged.
   `@xynolog/core` exports `System`, the system `stateDir` finds a state home
-  on, which it took as `components['schemas']['System']`. One change is
-  breaking:
+  on, which it took as `components['schemas']['System']`, and
+  `@xynolog/sdk` exports `renewalDelayMs` beside `refreshDelayMs`, the names
+  Protocol's surface gives TypeScript for both. One change is breaking:
   - **Breaking:** `XynologBrowser.signOut` and `removeKb` refuse an id the
     registry holds no knowledge base of and no sign-in is stored for, with
     `UnknownKbError` naming it, and change nothing it holds or keeps nor
