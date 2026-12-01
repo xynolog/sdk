@@ -397,6 +397,30 @@ def test_a_sessions_ask_of_who_its_token_is_that_got_no_answer_twice_is_not_sent
     run(scenario())
 
 
+@pytest.mark.parametrize("status", [503, 500, 502, 504, 429, 408])
+def test_a_sessions_ask_of_who_its_token_is_answered_with_a_status_the_transport_rule_retries_is_asked_once(status: int) -> None:
+    async def scenario() -> None:
+        async with GatewayServer() as gateway:
+            trusting(gateway)
+            Describing(gateway)
+            # An answer, though no user: the gateway's word, not asked again (session/cases.json `startup`).
+            gateway.scripted[("GET", ME)] = [Answer(status=status), Answer(status=500)]
+            storage = MemoryStorage()
+            save_knowledge_bases(storage, [registered(gateway, "kb-a")])
+            store_session(storage, "kb-a", stored(gateway, token(3600, 1), "r1"))
+
+            async with browser_over(storage) as browser:
+                session = await live(browser)
+                await soon(gateway.arrived("GET", ME, 1))
+                # Past the pause a second would follow.
+                await asyncio.sleep(3 * REQUEST_RETRY_PAUSE_MS / 1000)
+                assert len(gateway.of("GET", ME)) == 1
+                assert session.user.value is None
+                assert stored_session(storage, "kb-a") is not None
+
+    run(scenario())
+
+
 def test_a_registrys_session_resumes_its_stream_from_the_place_its_storage_kept() -> None:
     async def scenario() -> None:
         async with GatewayServer() as gateway:

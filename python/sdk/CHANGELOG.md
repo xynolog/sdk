@@ -547,8 +547,7 @@ the coming release's, and gathers its changes as they land.
   gateway's word, and is not asked again. Only an ask that got no answer is
   sent once more (`HttpTransport.ask_who_its_token_is`; Protocol's
   `session/cases.json` `startup`). It was sent again on such a status, so a
-  gateway that could not answer was asked twice. `xynolog.http.session.validate_at`
-  is that ask, which `session_from_kept` makes, and `Exchange.begin` and
+  gateway that could not answer was asked twice. `Exchange.begin` and
   `Exchange.answer` take the `Resend` that says when a request is sent again.
 - Removing a knowledge base revokes the sign-in it forgets at its issuer, as
   signing out does (RFC 7009, at the sign-in's `revocation_endpoint`, where

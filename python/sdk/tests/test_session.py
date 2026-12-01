@@ -23,11 +23,11 @@ from tokens import expired, jwt, token
 from xynolog.errors import BusRequestError, SessionError, SignInError, TransportError, XynologError
 from xynolog.events import Broadcast, Events
 from xynolog.http.gateway_http import GET_CURRENT_USER
-from xynolog.http.session import validate_at
+from xynolog.http.transport import HttpTransport
 from xynolog.session import MemorySignIn, Refresh, Validate, XynologSession
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
-from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MAX_RECONNECT_MS, REQUEST_RETRY_PAUSE_MS, ClientTiming, TransportTiming
+from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, MAX_RECONNECT_MS, ClientTiming, TransportTiming
 from xynolog.types import AccessToken, ErrorResponse, HttpEndpoint, KbTarget, SessionEndReason, StoredSession, UserResponse
 from xynolog.watched import Variable
 
@@ -114,9 +114,23 @@ class World:
 
     @asynccontextmanager
     async def at_the_gateway(self) -> AsyncGenerator[Validate]:
-        """A session's own ask of who its token is, of a gateway that answers as `answer` does: each counted as the gateway receives it."""
+        """A session's ask of who its token is, `HttpTransport.ask_who_its_token_is`, of a gateway that answers as `answer` does.
+
+        Each ask is counted as the gateway receives it.
+        """
         async with httpx.AsyncClient(transport=httpx.MockTransport(self.answer), trust_env=False) as http:
-            yield validate_at("http://gateway.test", TransportTiming(), http)
+
+            async def ask(token: str) -> UserResponse:
+                # Unopened, as a session's own ask is: no stream, only the one request.
+                asking = HttpTransport(
+                    "http://gateway.test", token=Variable[str | None](token), channels=(), timing=TransportTiming(), http=http
+                )
+                try:
+                    return await asking.ask_who_its_token_is()
+                finally:
+                    await asking.close()
+
+            yield ask
 
     def session(
         self, *, refresh: Refresh | None, validate: Validate | None, said: Events[SessionError] | None = None
@@ -311,21 +325,6 @@ def test_a_refused_session_renews_and_asks_as_the_table_states(row: JsonObject) 
                 assert given == session.token.value
             # The token its session started on, whether the gateway refused it or one it held before.
             await is_as_stated(row, world, session, 1, started_on)
-
-    run(scenario())
-
-
-@pytest.mark.parametrize("status", [503, 500, 502, 504, 429, 408])
-def test_a_gateway_that_answers_a_status_the_transport_rule_retries_is_asked_once_and_its_answer_stands(status: int) -> None:
-    access = token(3600, 0)
-    world = World(kept=access, validations=[TransportError.of_status(f"HTTP {status}", status, None), one_too_many()])
-
-    async def scenario() -> None:
-        async with world.at_the_gateway() as validate, world.session(refresh=world.refresh, validate=validate) as session:
-            await soon(session.ready())
-            await pass_time(10 * REQUEST_RETRY_PAUSE_MS / 1000, step=0.05)
-            assert world.validated == [access]
-            assert ends(session) == "unconfirmed"
 
     run(scenario())
 
