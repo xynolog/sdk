@@ -32,6 +32,7 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors
 import Xynolog.Http.Routes
 import Xynolog.Internal.BusLog qualified as BusLog
+import Xynolog.Internal.Generated.BusLogLine (BusOp (..))
 import Xynolog.Internal.Generated.TelemetryKeys (attributeContentStream, attributeResourceId)
 import Xynolog.Internal.Generated.TelemetryNames (spanContentGet, spanContentGetAnchoredText, spanContentGetAnnotations, spanContentGetGraph)
 import Xynolog.Internal.Http
@@ -54,7 +55,7 @@ newContent http = do
           spanContentGet
           ((attributeResourceId, toAttribute (resourceIdValue resource)) : [(attributeContentStream, toAttribute True) | streaming])
         $ do
-          BusLog.content (logger http) "GET" (object ["resourceId" .= resource])
+          BusLog.content (logger http) BusOpGet (object ["resourceId" .= resource])
           exchange http GetResourceRepresentation (Just resource) (pure (RequestBodyBS Bytes.empty)) Nothing override [] $ \response -> do
             media <-
               maybe
@@ -70,7 +71,7 @@ newContent http = do
                   unless (Bytes.null bytes) (Stream.yield bytes >> chunks)
             bracket_ (pure ()) (atomically (writeTVar active False)) (consume (decodeUtf8With lenientDecode media) chunks)
       upload override metadata source progress = owned $ report http $ do
-        BusLog.content (logger http) "PUT" (toJSON metadata)
+        BusLog.content (logger http) BusOpPut (toJSON metadata)
         Telemetry.withUpload (resourceUploadMetadataFormat metadata) (statedLength source) $ \stated -> do
           _ <- checked metadata
           when
@@ -163,7 +164,7 @@ newContent http = do
             progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished (createResourceResponseResourceId created)))
             pure created
   let readNote :: ResourceId -> IO result -> IO result
-      readNote resource action = BusLog.content (logger http) "GET" (object ["resourceId" .= resource]) >> action
+      readNote resource action = BusLog.content (logger http) BusOpGet (object ["resourceId" .= resource]) >> action
   pure
     Content.ContentTransport
       { Content.putBinary = upload,
