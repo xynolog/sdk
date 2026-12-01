@@ -100,7 +100,7 @@ let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
   | Parameter p -> T_name p.name
   | Sdk_error -> T_name "Error"
   | Stream -> T_generic ("ReadableStream", [ T_name "Uint8Array" ])
-  | Source -> source ~names
+  | Source { held } -> source ~names ~held
   | Null -> T_name "null"
   | Any -> unknown
   | Nothing -> T_name "never"
@@ -124,49 +124,55 @@ let rec type_of ~(names : names) (ty : Typing.ty) : T.type_ =
       generic i.name i.parameters
   | Inline i -> form_of ~names i.form i.composition
 
-(* A source of bytes, of one of two kinds, told apart by who reads them. A
-   [Blob] (a [File] among them) is held by the host, and the host's own
-   network stack sends it: the one body [XMLHttpRequest] sends with its
-   progress, uncopied. Any other is produced: the SDK opens it, as a stream
-   of the bytes, and reads it. *)
-and source ~names : T.type_ =
-  T_cases
-    [
-      T.case
-        ~about:
-          [
-            Doc
-              "Bytes the host holds, which its own network stack reads as it \
-               sends them. Their length is their size.";
-          ]
-        (T_name "Blob");
-      T.case
-        ~about:
-          [
-            Doc
-              "Bytes the SDK opens and reads, from the first byte, each time \
-               they are sent.";
-          ]
-        (T_object
-           ( Rows,
-             [
-               T.member (Ident "open")
-                 (T_function ([], type_of ~names Stream))
-                 ~about:
-                   [
-                     Doc
-                       "Opens the bytes afresh, at the first byte: whoever \
-                        calls it releases what it returns.";
-                   ];
-               T.member (Ident "length") (T_name "number") ~optional:true
-                 ~about:
-                   [
-                     Doc
-                       "How many bytes an opening reads: absent where that is \
-                        not known.";
-                   ];
-             ] ));
-    ]
+(* A source of bytes: produced, which the SDK opens, as a stream of the
+   bytes, and reads; and, where its schema says the host may hold it, a
+   [Blob] (a [File] among them) the host holds, which a browser's network
+   stack sends itself, the one body [XMLHttpRequest] sends with its progress,
+   uncopied. *)
+and source ~names ~held : T.type_ =
+  let produced : T.type_ =
+    T_object
+      ( Rows,
+        [
+          T.member (Ident "open")
+            (T_function ([], type_of ~names Stream))
+            ~about:
+              [
+                Doc
+                  "Opens the bytes afresh, at the first byte: whoever calls it \
+                   releases what it returns.";
+              ];
+          T.member (Ident "length") (T_name "number") ~optional:true
+            ~about:
+              [
+                Doc
+                  "How many bytes an opening reads: absent where that is not \
+                   known.";
+              ];
+        ] )
+  in
+  if held then
+    T_cases
+      [
+        T.case
+          ~about:
+            [
+              Doc
+                "Bytes the host holds. A browser's network stack reads them as \
+                 it sends them; elsewhere the SDK reads them. Their length is \
+                 their size.";
+            ]
+          (T_name "Blob");
+        T.case
+          ~about:
+            [
+              Doc
+                "Bytes the SDK opens and reads, from the first byte, each time \
+                 they are sent.";
+            ]
+          produced;
+      ]
+  else produced
 
 (* Type parameters, each bounded by the type its schema says a value of it
    always is. *)

@@ -226,6 +226,38 @@ let cases =
         has code "class S:\n    b: Bytes\n";
         lacks code "class S(WireModel";
         lacks code "type Bytes =");
+    case
+      "a source of bytes the host may hold is a path or the dataclass of its \
+       produced kind, each kind said under the alias" (fun () ->
+        let code =
+          written
+            [
+              ( "Bytes",
+                {|{"type": "string", "format": "binary", "x-xynolog-source": true, "x-xynolog-held": true, "description": "Some bytes."}|}
+              );
+              ( "S",
+                {|{"type": "object", "required": ["b"], "properties": {"b": {"$ref": "./Bytes.json"}}}|}
+              );
+            ]
+        in
+        has code "from os import PathLike\n";
+        has code
+          "class ProducedBytes:\n    \"\"\"\n    Bytes the SDK opens and reads";
+        has code "    open: Callable[[], AsyncGenerator[bytes]]\n";
+        has code "type Bytes = PathLike[str] | ProducedBytes\n";
+        has code "Some bytes.\n\n`PathLike[str]`: A file the host holds";
+        has code "class S:\n    b: Bytes\n";
+        before code "class ProducedBytes:" "type Bytes =";
+        lacks code "class Bytes:");
+    case "a schema named as a held source's produced kind is refused"
+      (refused "the name of its produced kind" (fun () ->
+           written
+             [
+               ( "Bytes",
+                 {|{"type": "string", "format": "binary", "x-xynolog-source": true, "x-xynolog-held": true}|}
+               );
+               ("ProducedBytes", {|{"type": "string"}|});
+             ]));
     case "a source of bytes written in place is refused" (fun () ->
         refused "a source of bytes in place"
           (fun () ->

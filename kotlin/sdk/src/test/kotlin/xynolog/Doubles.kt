@@ -46,6 +46,7 @@ import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
 import xynolog.types.StatusResponse
 import xynolog.types.UserResponse
+import xynolog.types.opening
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -151,7 +152,7 @@ internal class Recording :
             "putBinary",
             obj(
                 "name" to JsonPrimitive(request.name),
-                "content" to JsonPrimitive(request.file.open().use { it.readAllBytes() }.toString(Charsets.UTF_8)),
+                "content" to JsonPrimitive(request.file.opening().use { it.readAllBytes() }.toString(Charsets.UTF_8)),
                 "format" to JsonPrimitive(request.format),
                 "storageUri" to JsonPrimitive(request.storageUri),
                 *listOfNotNull(request.cloneToken?.let { "cloneToken" to JsonPrimitive(it) }, request.archiveOriginal?.let { "archiveOriginal" to JsonPrimitive(it) }).toTypedArray(),

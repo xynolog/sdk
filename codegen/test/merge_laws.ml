@@ -94,6 +94,7 @@ let part : Schema.schema Gen.t =
   let* sdk_error = stated [ () ] in
   let* stream = stated [ () ] in
   let* source = stated [ () ] in
+  let* held = stated [ () ] in
   let+ discriminator =
     stated
       [
@@ -142,6 +143,7 @@ let part : Schema.schema Gen.t =
     sdk_error;
     stream;
     source;
+    held;
   }
 
 (* [later] without each keyword the merge takes from the later part where
@@ -190,6 +192,7 @@ let undisputed (earlier : Schema.schema)
        sdk_error;
        stream;
        source;
+       held;
      } :
       Schema.schema) : Schema.schema =
   let disputed theirs ours =
@@ -247,6 +250,7 @@ let undisputed (earlier : Schema.schema)
     sdk_error = disputed earlier.sdk_error sdk_error;
     stream = disputed earlier.stream stream;
     source = disputed earlier.source source;
+    held = disputed earlier.held held;
   }
 
 (* What a schema requires of a value: an allOf that states nothing else is

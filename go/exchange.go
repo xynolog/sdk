@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/internal/opening"
 	"github.com/xynolog/sdk/go/internal/required"
 	"github.com/xynolog/sdk/go/internal/timing"
 )
@@ -31,7 +32,7 @@ type request struct {
 	// body opens the request's body afresh for each attempt, with its length,
 	// or -1 where that is not known; nil for none. The attempt closes it. A
 	// body whose source fails ends the request, unretried.
-	body        func() (io.ReadCloser, int64, *sourceFailure)
+	body        func() (io.ReadCloser, int64, *opening.Failure)
 	contentType string
 	// idempotencyKey is the Idempotency-Key every attempt carries, made once
 	// for a request that changes something; empty for one that changes
@@ -86,7 +87,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 		var body io.ReadCloser
 		var length int64
 		if spec.body != nil {
-			var failed *sourceFailure
+			var failed *opening.Failure
 			if body, length, failed = spec.body(); failed != nil {
 				cancel()
 				return answered{}, s.failures.Report(sourceFailed(spec, failed))
@@ -124,7 +125,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 		}
 		if err != nil {
 			cancel()
-			var failed *sourceFailure
+			var failed *opening.Failure
 			switch {
 			case ctx.Err() != nil:
 				return answered{}, ctx.Err()
@@ -183,8 +184,8 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 
 // sourceFailed is the failure of a request whose body's source failed, with
 // the source's own error as its cause.
-func sourceFailed(spec request, failed *sourceFailure) *TransportError {
-	return &TransportError{Code: api.TransportErrorCodeError, Message: fmt.Sprintf("%s %s: its source failed: %s", spec.method, spec.path, failed.why), cause: failed.cause}
+func sourceFailed(spec request, failed *opening.Failure) *TransportError {
+	return &TransportError{Code: api.TransportErrorCodeError, Message: fmt.Sprintf("%s %s: its source failed: %s", spec.method, spec.path, failed.Why), cause: failed.Cause}
 }
 
 // refusalMessage is what a refusal says: the gateway's words, or its status
@@ -269,12 +270,12 @@ func (c *contextReader) Read(p []byte) (int, error) {
 }
 
 // jsonBody is a body that is v, written as JSON.
-func jsonBody(v any) (func() (io.ReadCloser, int64, *sourceFailure), error) {
+func jsonBody(v any) (func() (io.ReadCloser, int64, *opening.Failure), error) {
 	encoded, err := json.Marshal(v)
 	if err != nil {
 		return nil, err
 	}
-	return func() (io.ReadCloser, int64, *sourceFailure) {
+	return func() (io.ReadCloser, int64, *opening.Failure) {
 		return io.NopCloser(bytes.NewReader(encoded)), int64(len(encoded)), nil
 	}, nil
 }

@@ -7,7 +7,8 @@
    the SDK's own error an [Exception], whatever a fetch raised, and a
    read-once stream an [AsyncGenerator] of bytes, which its holder closes,
    and a source of bytes a frozen dataclass of what opens it afresh and the
-   length it states. They are types, and state no rule beside
+   length it states, or, where the host may hold it, a path to a file the
+   host holds or that dataclass, [ProducedBytes]. They are types, and state no rule beside
    what a type says: what a value must be is the required table's
    ([_required_table.py]), which the SDK holds what it reads to.
 
@@ -74,6 +75,16 @@ let source_class declared ~doc =
         (union [ name "int"; none ])
         ~doc:"How many bytes each opening gives: None where it is not stated.";
     ]
+
+(* The produced kind of a source the host may hold, and what each kind is. *)
+let produced = "ProducedBytes"
+
+let produced_doc =
+  "Bytes the SDK opens and reads, from the first byte, each time they are sent."
+
+let held_doc =
+  "A file the host holds, by its path: the SDK opens and reads it, from the \
+   first byte, each time it is sent, and its length is its size."
 
 let keywords =
   [
@@ -200,7 +211,7 @@ let rec placed st ~what ?(tag = false) (ty : T.ty) : P.expr =
   | T.Parameter p -> name p.name
   | T.Sdk_error -> name "Exception"
   | T.Stream -> stream
-  | T.Source ->
+  | T.Source _ ->
       refuse
         "%s: a source of bytes in place, which types.py declares only by name"
         what
@@ -431,7 +442,24 @@ and declaration st name ~parameters (form : T.form)
              docs)
         (literals values)
   | T.Map { key; value }, None -> alias (map_of st ~what:name key value)
-  | T.Alias T.Source, None -> source_class name ~doc
+  | T.Alias (T.Source { held = false }), None -> source_class name ~doc
+  | T.Alias (T.Source { held = true }), None ->
+      if List.mem produced st.typing.names then
+        refuse "%s: a schema is named %s, the name of its produced kind" name
+          produced;
+      declare_in_place st produced
+        (source_class produced ~doc:(docstring (Some produced_doc)));
+      let kinds =
+        [
+          Printf.sprintf "`PathLike[str]`: %s" held_doc;
+          Printf.sprintf "`%s`: %s" produced produced_doc;
+        ]
+      in
+      P.alias name
+        ?doc:
+          (docstring
+             (Some (String.concat "\n\n" (Option.to_list description @ kinds))))
+        (union [ sub "PathLike" [ P.Name "str" ]; P.Name produced ])
   | (T.Empty _ | T.Alias _ | T.Identifier _ | T.Json), None ->
       alias (spelled st ~what:name ~owner:name form)
 
@@ -533,8 +561,8 @@ let tagged (typing : T.t) =
     match ty with
     | T.Inline i -> of_form i.form @ of_composition i.composition
     | T.Nullable ty | T.List (Some ty) -> of_ty ty
-    | T.Named _ | T.Parameter _ | T.Sdk_error | T.Stream | T.Source | T.Scalar _
-    | T.Null
+    | T.Named _ | T.Parameter _ | T.Sdk_error | T.Stream | T.Source _
+    | T.Scalar _ | T.Null
     | T.List None
     | T.Any | T.Nothing ->
         []
@@ -631,6 +659,8 @@ let module_ (typing : T.t) =
              | [] -> []
              | abc -> [ P.From ("collections.abc", abc) ])
           @ (if dataclasses then [ P.From ("dataclasses", [ "dataclass" ]) ]
+             else [])
+          @ (if List.mem "PathLike" read then [ P.From ("os", [ "PathLike" ]) ]
              else [])
           @ [
               P.From

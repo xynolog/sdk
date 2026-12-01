@@ -428,6 +428,19 @@ the coming release's, and gathers its changes as they land.
     of how the upload ends; the failure is reported on `Errors()` as a
     `TransportError` of code `error`. `PutBinaryRequest` is no longer read or
     written as JSON.
+- **Breaking:** the SDK takes protocol#136: a `ByteSource` is of either of
+  two kinds, a closed record of `ByteSource.Held(FileInfo File)`, a file the
+  host holds, and `ByteSource.Produced(Func<Stream> Open, long? Length)`,
+  which is what a `ByteSource` was. `new ByteSource(open, length)` is now
+  `new ByteSource.Produced(open, length)`, and `ByteSource.FromBytes` makes a
+  `Produced`. The SDK opens a held file for reading at each sending, and
+  disposes what it opened however the sending ends; it states the file's size
+  as the sending begins, a link's being the size of the file it leads to, so
+  a file that then reads more or fewer bytes fails
+  as a source that gives other than the length it states. A held file that is
+  not there, or is no file, states no length, and cannot be opened: the
+  upload ends with a `TransportError` of code `error`, the file's own
+  exception its `InnerException`, and is not sent again.
 
 ### Removed
 

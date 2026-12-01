@@ -170,4 +170,4 @@
 (test
  (name upload_behavior)
  (modules upload_behavior)
- (libraries xynolog served_body eio.mock alcotest))
+ (libraries xynolog served_body eio.mock eio_main unix alcotest))

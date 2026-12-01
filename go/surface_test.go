@@ -663,7 +663,11 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 		})
 		given := map[string]any{"resourceId": made.Resource.String()}
 		if made.Put != nil {
-			opened, err := made.Put.File.Open()
+			produced, ok := made.Put.File.(api.ProducedBytes)
+			if !ok {
+				t.Fatalf("%s: the upload's source is a %T, not the produced bytes it was given", why, made.Put.File)
+			}
+			opened, err := produced.Open()
 			if err != nil {
 				t.Fatalf("%s: the upload's source does not open: %v", why, err)
 			}

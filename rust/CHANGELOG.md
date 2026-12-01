@@ -463,12 +463,11 @@ the coming release's, and gathers its changes as they land.
     stated when it is known. An opening is a `ByteStream`, the stream type a
     resource read as a stream is, so a caller's source reports a failed read
     as a `TransportError`. `ByteSource::from_bytes` makes one of bytes held
-    whole, and `ByteSource::read` opens one held to the length it states.
-    `PutBinaryRequest.file` is one, with no form that still takes `Bytes`, so
-    `PutBinaryRequest` no longer derives `PartialEq`, `Eq`, `Hash` or serde's
-    traits. The HTTP content transport opens the source afresh for each
-    sending, a retry and the resend after a renewed credential included, and
-    releases each opening on success, on failure and on cancel. With no
+    whole. `PutBinaryRequest.file` is one, with no form that still takes
+    `Bytes`, so `PutBinaryRequest` no longer derives `PartialEq`, `Eq`, `Hash`
+    or serde's traits. The HTTP content transport opens the source afresh for
+    each sending, a retry and the resend after a renewed credential included,
+    and releases each opening on success, on failure and on cancel. With no
     length it sends no `Content-Length`, the body goes chunked, and progress
     states no `total_bytes`. `testing::ContentCall`'s `PutBinary` is
     `{ request, bytes }`, the bytes the double read from the source, and it
@@ -489,6 +488,31 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** `xynolog_telemetry::content_put` takes the size as an
     `Option<u64>`, and `content.size_bytes` is recorded only when the source
     states a length. The bus log's `sizeBytes` is likewise left out then.
+- Protocol is pinned at protocol#136:
+  - **Breaking:** `types::ByteSource` is an enum of two kinds.
+    `ByteSource::Held(std::path::PathBuf)` is a file the host holds, and
+    `ByteSource::Produced { open, length }` is what the struct was. A struct
+    literal of a source is `ByteSource::Produced { .. }`, and
+    `ByteSource::from_bytes` still makes a produced one. A `wasm32` build
+    will add a variant of its own, for a browser's `Blob`.
+  - **Breaking:** the SDK opens a held file with tokio for each sending,
+    reads its size then, and states that size as its length. A file that
+    gives other than that size, because it grew or shrank while it was sent,
+    fails as any source that gives other than its length does. A file that
+    cannot be opened, measured or read fails the upload as `error`, with its
+    `std::io::Error` as the cause, and it is not sent again. A file that
+    cannot be opened fails before anything is sent or reported. What the SDK
+    opened is closed when the sending ends, whether it succeeded, failed or
+    was cancelled.
+  - **Breaking:** `ByteSource::read` is gone. `ByteSource::open` is async, and
+    gives an `Opened`: its `length` and its `bytes`, held to that length. The
+    first sending's opening gives the upload's size, so `Started`, the bus
+    log and `content.size_bytes` state a held file's size.
+  - **Breaking:** `TransportError.cause` is an
+    `Option<Arc<dyn std::error::Error + Send + Sync>>`. A produced source's
+    failure downcasts to `TransportError`, and a held file's to
+    `std::io::Error`. Two `TransportError`s are equal when every member is,
+    with their causes the same failure (`Arc::ptr_eq`) or both absent.
 
 ## 0.8.1
 

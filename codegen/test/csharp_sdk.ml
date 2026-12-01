@@ -295,11 +295,15 @@ let writings =
               (List.map Decode.error_to_string errors));
   ]
 
-(* A source of bytes, and a record that holds one. *)
-let source_and_holder () =
+(* A source of bytes, held by the host as well where [held], and a record
+   that holds one. *)
+let source_and_holder ?(held = false) () =
   models
     [
-      ("Source", {|{"type":"string","format":"binary","x-xynolog-source":true}|});
+      ( "Source",
+        Printf.sprintf
+          {|{"type":"string","format":"binary","x-xynolog-source":true%s}|}
+          (if held then {|,"x-xynolog-held":true|} else "") );
       ("X", object_ {|"f":{"$ref":"./Source.json"}|});
     ]
 
@@ -331,11 +335,30 @@ let readings =
           | Csharp_syntax.Nullable (T name) -> name
           | _ -> "another type"));
     case
+      "a source of bytes the host may hold is a closed partial record of a \
+       held file and produced bytes" (fun () ->
+        let text = model_text (source_and_holder ~held:true ()) "Source" in
+        List.iter (Fixture.has text)
+          [
+            "public closed partial record Source";
+            "public sealed record Held(global::System.IO.FileInfo File) : \
+             Source;";
+            "public sealed record \
+             Produced(global::System.Func<global::System.IO.Stream> Open, \
+             long? Length) : Source;";
+            "/// <summary>Bytes the host holds, a file,";
+            "/// <summary>Bytes the SDK opens and reads,";
+          ];
+        Fixture.lacks text "Serialization.");
+    case
       "a record that holds a source of bytes has no wire form: no converter, \
        and no schema the SDK validates against" (fun () ->
-        let t = source_and_holder () in
-        Fixture.lacks (model_text t "X") "Serialization.";
-        Alcotest.(check (list string)) "schemas" [] (List.map fst t.schemas));
+        List.iter
+          (fun held ->
+            let t = source_and_holder ~held () in
+            Fixture.lacks (model_text t "X") "Serialization.";
+            Alcotest.(check (list string)) "schemas" [] (List.map fst t.schemas))
+          [ false; true ]);
     case
       "a code of several vocabularies is the error codes' type, no model of \
        its own" (fun () ->

@@ -64,8 +64,11 @@ and statement = Bind of string * expr  (** [x <- e] *) | Run of expr
 type constructor = {
   about : string list;  (** Its doc comment's lines. *)
   constructor : string;
-  fields : type_ list;
+  fields : fields;
 }
+
+(* A constructor's fields: in order, or by name, as a record's. *)
+and fields = Positional of type_ list | Named of (string * type_) list
 
 type clause = { patterns : pattern list; body : expr }
 
@@ -159,7 +162,11 @@ type module_ = {
 }
 
 let constructor ?(about = []) ?(fields = []) constructor =
-  { about; constructor; fields }
+  { about; constructor; fields = Positional fields }
+
+(* A constructor among others whose fields are named, as a record's. *)
+let named_constructor ?(about = []) constructor fields =
+  { about; constructor; fields = Named fields }
 
 let data ?(about = []) ?(params = []) ?(deriving = []) name constructors =
   Data { about; name; params; constructors; deriving }
@@ -449,21 +456,22 @@ let exports = function
 let deriving_ classes = "deriving " ^ tuple (List.map checked classes)
 let deriving_clause = function [] -> "" | classes -> " " ^ deriving_ classes
 
-(* A record's fields a line each, ended by a comma but the last, and its
-   deriving clause on a line of its own after the brace. *)
-let record_lines fields deriving =
+(* A record's fields a line each, [indent] in, ended by a comma but the
+   last. *)
+let record_lines ~indent fields =
   let last = List.length fields - 1 in
   List.mapi
     (fun i (field, t) ->
-      (if i = 0 then "  { " else "    ")
+      indent
+      ^ (if i = 0 then "{ " else "  ")
       ^ variable field ^ " :: " ^ type_ t
       ^ if i = last then "" else ",")
     fields
-  @ "  }"
-    ::
-    (match deriving with
-    | [] -> []
-    | classes -> [ "  " ^ deriving_ classes ])
+  @ [ indent ^ "}" ]
+
+let deriving_lines = function
+  | [] -> []
+  | classes -> [ "  " ^ deriving_ classes ]
 
 let head name params =
   String.concat " " (checked name :: List.map variable params)
@@ -474,43 +482,58 @@ let clause_line name { patterns; body } =
 
 let rec decl = function
   | Private d -> decl d
-  | Data { about; name; params; constructors; deriving } -> (
-      let written { constructor; fields; _ } =
+  | Data { about; name; params; constructors; deriving } ->
+      let positional constructor fields =
         String.concat " " (checked constructor :: List.map type_argument fields)
+      in
+      let written { constructor; fields; _ } =
+        match fields with
+        | Positional fields -> [ positional constructor fields ]
+        | Named [] ->
+            invalid_arg
+              (Printf.sprintf "Haskell_syntax: the constructor %S has no fields"
+                 constructor)
+        | Named fields ->
+            checked constructor :: record_lines ~indent:"  " fields
+      in
+      let one_line = function
+        | { about = []; fields = Positional _; _ } -> true
+        | _ -> false
       in
       doc about
       @
-      if List.for_all (fun c -> c.about = []) constructors then
+      if List.for_all one_line constructors then
         [
           "data " ^ head name params ^ " = "
-          ^ String.concat " | " (List.map written constructors)
+          ^ String.concat " | " (List.concat_map written constructors)
           ^ deriving_clause deriving;
         ]
       else
-        (* As Ormolu lays out a type whose constructors have doc comments:
-           each constructor on a line of its own, below its comment. *)
+        (* As Ormolu lays out a type whose constructors have doc comments or
+           named fields: each constructor on a line of its own, below its
+           comment, and its named fields a line each below it. *)
         ("data " ^ head name params)
         :: List.concat
              (List.mapi
                 (fun i c ->
                   let lead = if i = 0 then "  = " else "  | " in
-                  match doc c.about with
-                  | [] -> [ lead ^ written c ]
-                  | first :: rest ->
+                  match (doc c.about, written c) with
+                  | [], first :: rest ->
+                      (lead ^ first) :: List.map (fun l -> "    " ^ l) rest
+                  | first :: rest, lines ->
                       ((lead ^ first) :: List.map (fun l -> "    " ^ l) rest)
-                      @ [ "    " ^ written c ])
+                      @ List.map (fun l -> "    " ^ l) lines
+                  | [], [] -> [])
                 constructors)
-        @
-        match deriving with
-        | [] -> []
-        | classes -> [ "  " ^ deriving_ classes ])
+        @ deriving_lines deriving
   | Record { name; fields = []; _ } ->
       invalid_arg
         (Printf.sprintf "Haskell_syntax: the record %S has no fields" name)
   | Record { about; name; params; constructor; fields; deriving } ->
       doc about
       @ ("data " ^ head name params ^ " = " ^ checked constructor)
-        :: record_lines fields deriving
+        :: record_lines ~indent:"  " fields
+      @ deriving_lines deriving
   | Newtype { about; name; constructor; field; type_ = t; deriving; _ } ->
       doc about
       @ [
@@ -666,7 +689,12 @@ let uses body =
   let rec declaration = function
     | Private d -> declaration d
     | Data { constructors; deriving; _ } ->
-        List.iter (fun c -> List.iter type_ c.fields) constructors;
+        List.iter
+          (fun c ->
+            match c.fields with
+            | Positional fields -> List.iter type_ fields
+            | Named fields -> List.iter (fun (_, t) -> type_ t) fields)
+          constructors;
         List.iter type_use deriving
     | Record { fields; deriving; _ } ->
         List.iter (fun (_, t) -> type_ t) fields;

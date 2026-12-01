@@ -52,15 +52,16 @@ let counted =
 let source ?(behaviour = Gives) bytes ~length =
   let opened = ref 0 and released = ref 0 in
   let source : Records.Byte_source.t =
-    {
-      open_ =
-        (fun () ->
-          incr opened;
-          if behaviour = Cannot_open then raise unopenable;
-          Eio.Resource.T
-            ({ Counted.bytes; at = 0; behaviour; released }, counted));
-      length;
-    }
+    Produced
+      {
+        open_ =
+          (fun () ->
+            incr opened;
+            if behaviour = Cannot_open then raise unopenable;
+            Eio.Resource.T
+              ({ Counted.bytes; at = 0; behaviour; released }, counted));
+        length;
+      }
   in
   (source, opened, released)
 
@@ -90,9 +91,8 @@ type sending = {
   length : int option;
 }
 
-let run f =
-  Eio_mock.Backend.run_full @@ fun env ->
-  Switch.run @@ fun sw ->
+(* A clock and a session on [env]'s clocks, the session's on [sw]. *)
+let started ~sw env f =
   let clock =
     Clock.make
       ~monotonic:(Eio.Stdenv.mono_clock env)
@@ -107,11 +107,19 @@ let run f =
   in
   f ~clock ~session
 
+let run f =
+  Eio_mock.Backend.run_full @@ fun env ->
+  Switch.run @@ fun sw -> started ~sw env f
+
+(* As [run], on the host's own clocks and file system. *)
+let on_disk f =
+  Eio_main.run @@ fun env ->
+  Switch.run @@ fun sw -> started ~sw env (f ~fs:(Eio.Stdenv.fs env))
+
 (* Uploads [file] to a gateway whose answer to the [n]th sending is
    [answer n]: what the upload ends with, each sending, each progress report
    and each failure on the error stream. *)
-let uploading ~answer file =
-  run @@ fun ~clock ~session ->
+let uploading_with ?(read = Served_body.text) ~answer file ~clock ~session =
   let sendings = ref [] and progress = ref [] and failures = ref [] in
   let call ~sw:_ ~meth:_ ~path:_ ~headers ~body =
     let length =
@@ -119,7 +127,7 @@ let uploading ~answer file =
     in
     let sending = { headers; body = ""; length } in
     sendings := !sendings @ [ sending ];
-    sending.body <- Served_body.text body;
+    sending.body <- read body;
     answer (List.length !sendings)
   in
   let keys = ref 0 in
@@ -141,6 +149,7 @@ let uploading ~answer file =
   in
   (ended, !sendings, !progress, !failures)
 
+let uploading ~answer file = run (uploading_with ~answer file)
 let created () = (202, [], Eio.Flow.string_source {|{"resourceId":"uploaded"}|})
 
 let contains text part =
@@ -449,6 +458,145 @@ let cancelled ~mid_body () =
   Alcotest.(check int) "the source is opened" 1 !opened;
   Alcotest.(check int) "a cancelled sending releases its opening" 1 !released
 
+(* A file of [bytes] the host holds, at a fresh path. *)
+let held_file ~fs bytes =
+  let name = Filename.temp_file "held" ".bin" in
+  let path = Eio.Path.(fs / name) in
+  Eio.Path.save ~create:(`Or_truncate 0o600) path bytes;
+  (name, path)
+
+(* How many of this process's open files are [name]. *)
+let open_files name =
+  Array.fold_left
+    (fun count fd ->
+      match Unix.readlink ("/proc/self/fd/" ^ fd) with
+      | target when target = name -> count + 1
+      | _ -> count
+      | exception Unix.Unix_error _ -> count)
+    0
+    (Sys.readdir "/proc/self/fd")
+
+let held_sent_again () =
+  on_disk @@ fun ~fs ~clock ~session ->
+  let bytes = String.init 10_000 (fun i -> Char.chr (97 + (i mod 26))) in
+  let name, path = held_file ~fs bytes in
+  let open_while_sent = ref [] in
+  let ended, sendings, progress, failures =
+    uploading_with ~clock ~session (Held path) ~answer:(fun n ->
+        open_while_sent := !open_while_sent @ [ open_files name ];
+        if n = 1 then raise End_of_file else created ())
+  in
+  resolved ended;
+  check_progress ~bytes ~total:(Some (String.length bytes)) progress;
+  Alcotest.(check int) "it is sent again" 2 (List.length sendings);
+  List.iter
+    (fun sending ->
+      Alcotest.(check bool)
+        "each sending reads the file from its first byte" true
+        (contains sending.body ("\r\n\r\n" ^ bytes ^ "\r\n"));
+      Alcotest.(check (option int))
+        "its Content-Length is the body's"
+        (Some (String.length sending.body))
+        sending.length)
+    sendings;
+  Alcotest.(check (list int))
+    "each sending opens the file" [ 1; 1 ] !open_while_sent;
+  Alcotest.(check int) "each opening is closed" 0 (open_files name);
+  Alcotest.(check int) "nothing is reported" 0 (List.length failures)
+
+(* A held file the upload cannot open or read: [Error], its cause what the
+   file system raised, reported once, not sent again, and nothing of it left
+   open. *)
+let held_failed ~sends name (ended, sendings, _, failures) =
+  (match ended with
+  | Ok _ -> Alcotest.fail "an upload whose file failed resolves"
+  | Error (failure : Http_wire.failure) ->
+      Alcotest.(check bool)
+        "it fails as error" true
+        (failure.code = Error_codes.Transport.Error);
+      Alcotest.(check bool)
+        "it carries the file system's cause" true
+        (match failure.cause with Some (Eio.Io _) -> true | _ -> false));
+  Alcotest.(check int)
+    "it is reported on the error stream" 1 (List.length failures);
+  Alcotest.(check int) "it is not sent again" sends (List.length sendings);
+  Alcotest.(check int) "nothing of it is left open" 0 (open_files name)
+
+let held_missing () =
+  on_disk @@ fun ~fs ~clock ~session ->
+  let name = Filename.concat (Filename.get_temp_dir_name ()) "no-such-file" in
+  held_failed ~sends:0 name
+    (uploading_with ~clock ~session
+       (Held Eio.Path.(fs / name))
+       ~answer:(fun _ -> created ()))
+
+let held_unreadable () =
+  on_disk @@ fun ~fs ~clock ~session ->
+  let name = Filename.get_temp_dir_name () in
+  held_failed ~sends:1 name
+    (uploading_with ~clock ~session
+       (Held Eio.Path.(fs / name))
+       ~answer:(fun _ -> created ()))
+
+let held_grows () =
+  on_disk @@ fun ~fs ~clock ~session ->
+  let bytes = String.make 10_000 'g' in
+  let name, path = held_file ~fs bytes in
+  let read body =
+    let buffer = Cstruct.create 4096 in
+    let before = Eio.Flow.single_read body buffer in
+    let first = Cstruct.to_string ~len:before buffer in
+    let some = Eio.Flow.single_read body buffer in
+    let next = Cstruct.to_string ~len:some buffer in
+    Eio.Path.with_open_out ~append:true ~create:`Never path (fun file ->
+        Eio.Flow.copy_string "grown" file);
+    first ^ next ^ Served_body.text body
+  in
+  let ended, sendings, _, failures =
+    uploading_with ~read ~clock ~session (Held path) ~answer:(fun _ ->
+        created ())
+  in
+  (match ended with
+  | Ok _ -> Alcotest.fail "an upload whose file grew resolves"
+  | Error (failure : Http_wire.failure) ->
+      Alcotest.(check bool)
+        "it fails as error" true
+        (failure.code = Error_codes.Transport.Error);
+      Alcotest.(check bool)
+        "it says the file gave more than its size" true
+        (contains failure.message "more than the 10000 bytes");
+      Alcotest.(check bool) "a mismatch has no cause" true (failure.cause = None));
+  Alcotest.(check int)
+    "it is reported on the error stream" 1 (List.length failures);
+  Alcotest.(check int) "it is not sent again" 1 (List.length sendings);
+  Alcotest.(check int) "its opening is closed" 0 (open_files name)
+
+let held_cancelled () =
+  on_disk @@ fun ~fs ~clock ~session ->
+  let name, path = held_file ~fs (String.make 10_000 'c') in
+  let open_mid_body = ref 0 in
+  let entered, enter = Promise.create () in
+  let never, _ = Promise.create () in
+  let call ~sw:_ ~meth:_ ~path:_ ~headers:_ ~body =
+    ignore (Eio.Flow.single_read body (Cstruct.create 65536));
+    ignore (Eio.Flow.single_read body (Cstruct.create 4));
+    open_mid_body := open_files name;
+    Promise.resolve enter ();
+    Promise.await never
+  in
+  let http =
+    Http_wire.make ~timing:Client_timing.transport_defaults ~clock ~session
+      ~key:(fun () -> "key")
+      ~on_error:(fun _ -> Alcotest.fail "a cancelled upload reports a failure")
+      ~call ()
+  in
+  Fiber.first
+    (fun () ->
+      ignore (Http_wire.put http (upload (Held path)) ~on_progress:ignore))
+    (fun () -> Promise.await entered);
+  Alcotest.(check int) "the file is open mid-body" 1 !open_mid_body;
+  Alcotest.(check int) "a cancelled sending closes it" 0 (open_files name)
+
 let () =
   Alcotest.run "OCaml uploads"
     [
@@ -469,6 +617,15 @@ let () =
           Alcotest.test_case "fewer bytes than it states" `Quick short;
           Alcotest.test_case "more bytes than it states" `Quick long;
           Alcotest.test_case "the network, not the source" `Quick network;
+        ] );
+      ( "a held file",
+        [
+          Alcotest.test_case "its size, sent again from its first byte" `Quick
+            held_sent_again;
+          Alcotest.test_case "missing" `Quick held_missing;
+          Alcotest.test_case "unreadable" `Quick held_unreadable;
+          Alcotest.test_case "grows as it is sent" `Quick held_grows;
+          Alcotest.test_case "cancelled mid-body" `Quick held_cancelled;
         ] );
       ( "releasing",
         [
