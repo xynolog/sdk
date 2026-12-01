@@ -67,6 +67,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `registry.NewXynologBrowser` takes its activation of the stored active
+  knowledge base's turn before it returns, as the other SDKs' registries do.
+  A `SetActiveKb` asked for right after it waits behind that activation and
+  overtakes it, where the constructor's activation could run late and put the
+  old id back as the active one.
 - **Breaking:** a session's `Errors()` is `iter.Seq[SessionSaid]`, a new
   sealed interface that only `*SessionError` and `*TransportError`
   implement, where it was `iter.Seq[Error]`.
