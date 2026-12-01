@@ -116,6 +116,11 @@ the coming release's, and gathers its changes as they land.
   never acted on. With no `expected_did`, `expected` is the did and label of
   the entry `kb_id` names, or, with no `kb_id`, of the one entry at the
   address, where it was absent.
+- `Registry.record_sign_in` keeps the address of the entry it lands on, and
+  writes the entry's last read (`at` and `gitBranch`), as the other SDKs do,
+  where it put the sign-in's address in its place and wrote none.
+- `Registry.sign_out` leaves the knowledge base it signs out of the active
+  one, with no session, as the other SDKs do, where it made none active.
 - Protocol is pinned at protocol#136:
   - **Breaking:** `Records.Byte_source.t` is two kinds of an upload's bytes.
     `Held of Eio.Fs.dir_ty Eio.Path.t` is a file the host holds: each sending

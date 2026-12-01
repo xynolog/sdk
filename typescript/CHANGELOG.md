@@ -88,6 +88,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `XynologBrowser.completeSignIn` reports an empty name believed as `''`,
+  as the other SDKs do: `expected.name` is the label of the entry signed in to
+  again, or the `expectedName` given, though it is empty, where an empty one
+  was left out. `beginSignIn` keeps a `kbId`, `expectedDid` or
+  `expectedName` that is `''`, where it dropped it.
 - The SDK takes protocol#136. `ByteSource`'s `Blob` is now generated from
   Protocol, which says every SDK takes an upload's bytes held by its host as
   well as produced, rather than written into the generator by hand. The type

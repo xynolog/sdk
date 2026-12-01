@@ -266,18 +266,15 @@ let describe_connection client =
               Ok { Records.Connection_identity.did; description }
           | Ok _ | Error _ -> Error Error_codes.Kb_identity.Not_reported))
 
-let with_identity ~id ~endpoint (identity : Records.Connection_identity.t) =
-  let info = Records.Kb_description.of_model identity.description in
-  let source =
-    `Assoc
-      [
-        ("id", text id);
-        ("label", text info.name);
-        ("did", text (Identifiers.User_id.to_string identity.did));
-        ("endpoint", Yojson.Safe.from_string (Models.encode endpoint));
-      ]
-  in
-  Result.get_ok (Models.decode Models.knowledge_base (json source))
+(* What a knowledge base said of itself at [time], beyond its name: the time
+   in UTC, to the millisecond. *)
+let kb_read (info : Records.Kb_description.t) time =
+  {
+    Records.Kb_read.at =
+      Ptime.to_rfc3339 ~frac_s:3 ~tz_offset_s:0
+        (Option.get (Ptime.of_float_s time));
+    git_branch = info.git_branch;
+  }
 
 let record_sign_in browser (signed : Records.Signed_in.t) =
   let info = Records.Kb_description.of_model signed.description in
@@ -323,7 +320,30 @@ let record_sign_in browser (signed : Records.Signed_in.t) =
               | Some kb -> id kb
               | None -> browser.config.fresh_id ()
             in
-            let kb = with_identity ~id:key ~endpoint:signed.endpoint identity in
+            (* An entry the sign-in lands on keeps its own address: it is the
+               address the knowledge base answered at. *)
+            let kb =
+              let read =
+                Some (kb_read info (Clock.wall_now browser.config.clock))
+              in
+              Result.get_ok
+                (Records.Knowledge_base.to_model
+                   (match prior with
+                   | Some prior ->
+                       {
+                         (Records.Knowledge_base.of_model prior) with
+                         label = info.name;
+                         last_read = read;
+                       }
+                   | None ->
+                       {
+                         id = key;
+                         label = info.name;
+                         endpoint = Records.Kb_endpoint.of_model signed.endpoint;
+                         did = Identifiers.User_id.to_string identity.did;
+                         last_read = read;
+                       }))
+            in
             let values =
               match prior with
               | None -> values @ [ kb ]
@@ -429,9 +449,9 @@ let sign_out browser key =
     locked browser (fun () ->
         browser.generation <- ref ();
         let forgotten = swap_stored_session storage key None in
-        if active_id browser = Some key then (
-          Storage.delete storage active_key;
-          disconnect browser);
+        (* It stays the active one, with no session, until another is made
+           active or a sign-in brings one up. *)
+        if active_id browser = Some key then disconnect browser;
         forgotten)
   in
   forget_kept storage key forgotten

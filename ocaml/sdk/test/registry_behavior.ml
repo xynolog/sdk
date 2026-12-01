@@ -733,7 +733,8 @@ let sign_in () =
   assert (id (sign 4010 "other.example" "different-identity") = "kb-3");
   assert ((Option.get (R.stored_session storage "kb-1")).access = "new");
   R.sign_out browser "kb-3";
-  assert (R.active_id browser = None && R.stored_session storage "kb-3" = None);
+  assert (
+    R.active_id browser = Some "kb-3" && R.stored_session storage "kb-3" = None);
   assert (
     record 4012 "" "no-domain"
     = Error (R.Identity Error_codes.Kb_identity.Not_reported))
@@ -815,9 +816,23 @@ let sign_in_belief () =
       entry "second" "Second" "LOCALHOST" "did:web:one.example";
       entry "elsewhere" "Elsewhere" "remote.example" "did:web:two.example";
     ];
-  let again = record ~kb_id:"second" "localhost" in
+  let again = record ~kb_id:"second" "LOCALHOST" in
   assert (landed again = "first");
   assert (expected again = Some ("did:web:one.example", Some "Second"));
+  let first = Records.Knowledge_base.of_model again.kb in
+  (match first.endpoint with
+  | HttpEndpoint at -> assert (at.host = "localhost")
+  | LocalEndpoint _ -> assert false);
+  assert (first.label = "Answered");
+  assert (
+    match first.last_read with
+    | Some read ->
+        String.ends_with ~suffix:"Z" read.at && read.git_branch = None
+    | None -> false);
+  assert (
+    List.exists
+      (fun kb -> Records.Knowledge_base.of_model kb = first)
+      (R.load_knowledge_bases storage));
   assert (
     expected (record ~kb_id:"elsewhere" "localhost")
     = Some ("did:web:two.example", Some "Elsewhere"));

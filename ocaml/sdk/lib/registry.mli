@@ -60,7 +60,8 @@ val record_sign_in :
   (Records.Sign_in_outcome.t, sign_in_error) result
 (** Keeps the sign-in in place of the one stored, and makes its knowledge base
     the active one, closing the active session. It lands on the first entry at
-    the address whose did the knowledge base reported, or on a new one. What the
+    the address whose did the knowledge base reported, keeping that entry's
+    address, or on a new one, and writes its label and last read. What the
     person believed is reported as [expected], never acted on: [expected_did],
     else the entry [kb_id] names, else the one entry at the address. A new
     sign-in names nobody until its gateway names them, so then every key of the
@@ -103,8 +104,9 @@ val close : xynolog_browser -> unit
 
 val sign_out : xynolog_browser -> string -> unit
 (** Forgets a knowledge base's stored sign-in and, when it is active, closes its
-    session. Then every key of the person the sign-in named is deleted, once the
-    client has closed, so nothing its closing writes is left. *)
+    session: it stays the active one, with none. Then every key of the person
+    the sign-in named is deleted, once the client has closed, so nothing its
+    closing writes is left. *)
 
 val remove : xynolog_browser -> string -> unit
 (** Forgets a knowledge base: its entry, its stored sign-in, what was open in it
