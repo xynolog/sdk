@@ -131,10 +131,13 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The artifacts are built and installed in the merge queue and on main
+  # alone: the queue holds every merge to them, and a pull request's run
+  # stays short.
   artifacts:
     name: ${{ matrix.language }} SDK artifacts from pinned Protocol
     needs: [checks, bundles]
-    if: needs.checks.outputs.languages != '[]'
+    if: github.event_name != 'pull_request' && needs.checks.outputs.languages != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -218,43 +221,11 @@ jobs:
           path: ~/.cache/xynolog-sdk/opam-switch
           key: ${{ steps.opam-switch.outputs.cache-primary-key }}
 
-      # A pull request's Haskell clean room starts from the store of the last
-      # one a push to main ran, which started empty. A push to main and the
-      # merge queue start empty, so a release's commit and every merge are
-      # proven with every dependency built.
-      - name: Restore the Haskell clean room's store
-        if: matrix.language == 'haskell' && github.event_name == 'pull_request'
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: ~/.cache/xynolog-sdk/clean-room/haskell-store
-          key: ${{ runner.os }}-${{ runner.arch }}-haskell-clean-room-store-${{ github.run_id }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-haskell-clean-room-store-
-
       # The bundle's packages install as a consumer installs them from the
       # registry, on each runtime they admit at their edges, and a program
-      # builds on them.
+      # builds on them, every dependency built afresh.
       - name: The language's packages install in a clean room
-        id: clean-room
-        run: |
-          bundle="$(python3 scripts/create-artifact-bundle.py --path "$LANGUAGE")"
-          if [ "$LANGUAGE" = haskell ]; then
-            store=~/.cache/xynolog-sdk/clean-room/haskell-store
-            mkdir -p "$store"
-            bash scripts/clean-room.sh "$LANGUAGE" "$bundle" "$store"
-            echo "units=$(ls "$store"/ghc-*/ | sort | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-          else
-            bash scripts/clean-room.sh "$LANGUAGE" "$bundle"
-          fi
-
-      # Keyed by the units it holds, so a push whose dependencies an earlier
-      # push saved saves nothing.
-      - name: Save the Haskell clean room's store
-        if: github.event_name == 'push' && matrix.language == 'haskell' && steps.clean-room.outcome == 'success'
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: ~/.cache/xynolog-sdk/clean-room/haskell-store
-          key: ${{ runner.os }}-${{ runner.arch }}-haskell-clean-room-store-${{ steps.clean-room.outputs.units }}
+        run: bash scripts/clean-room.sh "$LANGUAGE" "$(python3 scripts/create-artifact-bundle.py --path "$LANGUAGE")"
 
   tests:
     name: ${{ matrix.language }} SDK tests and checks
