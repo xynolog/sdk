@@ -22,7 +22,7 @@ type ResourceId struct{ text string }
 
 const resourceIdPattern = "^[A-Za-z0-9_-]{1,128}$"
 
-var resourceIdRule = regexp.MustCompile(resourceIdPattern)
+var resourceIdRule = regexp.MustCompile("^[A-Za-z0-9_-]{1,128}$")
 
 // ParseResourceId is text as a ResourceId, or an *InvalidIdentifierError when the
 // kind's rule refuses it.
@@ -71,7 +71,7 @@ type AnnotationId struct{ text string }
 
 const annotationIdPattern = "^[A-Za-z0-9_-]{1,128}$"
 
-var annotationIdRule = regexp.MustCompile(annotationIdPattern)
+var annotationIdRule = regexp.MustCompile("^[A-Za-z0-9_-]{1,128}$")
 
 // ParseAnnotationId is text as a AnnotationId, or an *InvalidIdentifierError when the
 // kind's rule refuses it.
@@ -119,7 +119,7 @@ type JobId struct{ text string }
 
 const jobIdPattern = "^[A-Za-z0-9_-]{1,128}$"
 
-var jobIdRule = regexp.MustCompile(jobIdPattern)
+var jobIdRule = regexp.MustCompile("^[A-Za-z0-9_-]{1,128}$")
 
 // ParseJobId is text as a JobId, or an *InvalidIdentifierError when the
 // kind's rule refuses it.
@@ -169,7 +169,7 @@ type UserId struct{ text string }
 
 const userIdPattern = "^did:\\S+$"
 
-var userIdRule = regexp.MustCompile(userIdPattern)
+var userIdRule = regexp.MustCompile("^did:[^\\x{9}-\\x{d}\\x{20}\\x{a0}\\x{1680}\\x{2000}-\\x{200a}\\x{2028}-\\x{2029}\\x{202f}\\x{205f}\\x{3000}\\x{feff}]+$")
 
 // ParseUserId is text as a UserId, or an *InvalidIdentifierError when the
 // kind's rule refuses it.
