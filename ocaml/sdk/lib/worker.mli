@@ -33,9 +33,11 @@ val claim :
     claim that fails is refused with the bus code it failed with, or with none
     when its failure has none (ClaimRefusal). *)
 
-val trace : held -> Records.Trace_carrier.t option
-(** The trace the job's [job:claimed] reply arrived in, which every message the
-    job sends carries (WORKER-CONTRACT T1). *)
+val trace : held -> Records.Trace_carrier.t
+(** The trace the job's [job:claimed] reply arrived in, or, when the reply
+    carried none, a fresh one begun for the job where its reply was read: every
+    message the job sends carries it, the [job:fail] the SDK sends for params
+    that are not its job type's among them (WORKER-CONTRACT T1). *)
 
 val id : held -> string
 val start : held -> unit

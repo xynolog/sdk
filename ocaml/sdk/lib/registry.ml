@@ -19,6 +19,8 @@ type xynolog_browser_config = {
   storage : Storage.t;
   clock : Clock.t;
   transport_timing : Client_timing.transport;
+  http : Oauth.http;
+  sw : Eio.Switch.t;
   fresh_id : unit -> string;
   factory : session_factory;
 }
@@ -128,6 +130,28 @@ let forget_kept storage id (forgotten : Records.Stored_session.t option) =
         Kept_queries.all)
     (Option.bind forgotten (fun (session : Records.Stored_session.t) ->
          session.person_key))
+
+(* Revokes a forgotten sign-in at the issuer that issued it, where it states
+   where, in a fiber of the registry's own: forgetting waits on no issuer, and
+   what the issuer answers, or whether it answers, changes nothing. *)
+let revoke_forgotten (config : xynolog_browser_config)
+    (forgotten : Records.Stored_session.t option) =
+  Option.iter
+    (fun (session : Records.Stored_session.t) ->
+      Option.iter
+        (fun revocation_endpoint ->
+          Eio.Fiber.fork ~sw:config.sw (fun () ->
+              try
+                ignore
+                  (Oauth.revoke ~clock:config.clock
+                     ~timing:config.transport_timing config.http
+                     ~revocation_endpoint ~client_id:session.client_id
+                     ~refresh_token:session.refresh)
+              with
+              | Eio.Cancel.Cancelled _ as cancelled -> raise cancelled
+              | _ -> ()))
+        session.revocation_endpoint)
+    forgotten
 
 let store_session storage id session =
   forget_kept storage id (swap_stored_session storage id (Some session))
@@ -533,7 +557,11 @@ let sign_out browser key =
             forgotten)
           (forgettable browser key))
   in
-  Result.map (forget_kept storage key) forgotten
+  Result.map
+    (fun forgotten ->
+      forget_kept storage key forgotten;
+      revoke_forgotten browser.config forgotten)
+    forgotten
 
 let by_kb_in text =
   match parse text with Some (`Assoc fields) -> Some fields | _ -> None
@@ -623,7 +651,11 @@ let remove browser key =
             forgotten)
           (forgettable browser key))
   in
-  Result.map (forget_kept storage key) forgotten
+  Result.map
+    (fun forgotten ->
+      forget_kept storage key forgotten;
+      revoke_forgotten browser.config forgotten)
+    forgotten
 
 (* Another context wrote what is kept under [kept]'s key: the registry holds
    it, as it reads it when it is made. Text that does not read as kept by
@@ -910,7 +942,7 @@ let http_session_factory ~sw ~clock ~client_timing ~transport_timing ~http ~call
                 (fun () -> Client.close client);
               refused (Error_codes.Kb_identity.code unverifiable)))
 
-let begin_sign_in browser ~http ~issuer ~random ~redirect_uri ~target ?kb_id
+let begin_sign_in browser ~issuer ~random ~redirect_uri ~target ?kb_id
     ?expected_did ?expected_name () =
   Result.map
     (fun issuer ->
@@ -929,9 +961,9 @@ let begin_sign_in browser ~http ~issuer ~random ~redirect_uri ~target ?kb_id
             (json (Records.Pending_authorization.to_json pending)));
       Oauth.url pending)
     (Oauth.discover ~clock:browser.config.clock
-       ~timing:browser.config.transport_timing http ~issuer)
+       ~timing:browser.config.transport_timing browser.config.http ~issuer)
 
-let complete_sign_in browser ~http ~callback ~describe =
+let complete_sign_in browser ~callback ~describe =
   let pending =
     locked browser (fun () ->
         let value = ref None in
@@ -956,7 +988,8 @@ let complete_sign_in browser ~http ~callback ~describe =
   in
   let* tokens =
     Oauth.finish_redirect ~clock:browser.config.clock
-      ~timing:browser.config.transport_timing http pending ~callback
+      ~timing:browser.config.transport_timing browser.config.http pending
+      ~callback
     |> Result.map_error (fun (error : Oauth.error) -> Sign_in error.code)
   in
   let* refresh =

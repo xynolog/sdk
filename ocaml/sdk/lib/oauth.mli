@@ -140,10 +140,13 @@ val service_key :
     [Invalid_argument] when [key] cannot sign an RS256 assertion, which is no
     failure of the issuer's. *)
 
-val revoke_script :
+val revoke :
   clock:Clock.t ->
   timing:Client_timing.transport ->
   http ->
   revocation_endpoint:string ->
+  client_id:string ->
   refresh_token:string ->
   (unit, error) result
+(** Revokes [refresh_token] at the issuer (RFC 7009), as the client [client_id]
+    it was issued to. *)
