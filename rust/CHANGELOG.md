@@ -80,6 +80,10 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `XynologBrowser::signed_in` reports an empty name believed as `""`, as the
+  other SDKs do: `expected.name` is the label of the entry signed in to
+  again, or the `expected_name` given, though it is empty, where an empty one
+  was `None`.
 - **Breaking:** a session's `errors()` is `Events<SessionSaid>`, a new enum
   of `Session(SessionError)` and `Transport(TransportError)`, where it was
   `Events<XynologError>`.
