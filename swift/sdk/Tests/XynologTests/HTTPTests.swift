@@ -759,6 +759,40 @@ func aHeldFileThatCannotBeReadEndsItsUploadUnsentAgain(_ file: UnreadableFile) a
   #expect(told == ["\(failure)"])
   #expect(arrivals.isEmpty)
 }
+@Test func aHeldFileThatIsMissingBeginsStatingNoSizeAndFailsUnsent() async throws {
+  let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+    "xynolog-missing-" + UUID().uuidString)
+  let script = UploadScript([.answer(202, #"{"resourceId":"uploaded"}"#)])
+  let (reported, outcome) = try await server(.uploads(script)) { base, http in
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+    defer { transport.dispose() }
+    return try await withinTestDeadline {
+      let upload = transport.putBinary(
+        PutBinaryRequest(
+          name: sampleUpload.name, file: .held(url), format: sampleUpload.format,
+          storageUri: sampleUpload.storageUri))
+      var reported: [UploadProgress] = []
+      for try await report in upload { reported.append(report) }
+      let outcome: Result<CreateResourceResponse, any Error>
+      do {
+        outcome = .success(try await upload.completed())
+      } catch {
+        outcome = .failure(error)
+      }
+      return (reported, outcome)
+    }
+  }
+  guard case .failure(let failure as TransportError) = outcome else {
+    throw SpecFailure.shape("A missing held file was sent")
+  }
+  #expect(failure.reason == .error)
+  guard reported.count == 1, case .started(let started) = reported[0] else {
+    throw SpecFailure.shape("A missing held file's upload reports only its start")
+  }
+  #expect(started.totalBytes == nil)
+  #expect(script.arrivals.value.isEmpty)
+}
 /// Larger than what lies between a sender and a gateway that reads nothing of it.
 private let heldBackBytes = Data(repeating: 7, count: 32 * 1024 * 1024)
 /// An upload of a held file of `heldBackBytes` to a gateway that reads none of it until `act` has

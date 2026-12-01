@@ -622,7 +622,7 @@
     "internal/Xynolog/Internal/Held.hs": "833b7427e455f7ae49a0b9487f5ee417e709eb855469da7bc305275f182b190b",
     "internal/Xynolog/Internal/Http.hs": "df4cf700bebe81ad32d5fd5f0ab84be9d1060960dbda7b5b91fe67ac58a9ba72",
     "internal/Xynolog/Internal/HttpActor.hs": "c5832b25b5bb62074daff7df5480f27c7072eea9198f5fb8e13a1b04391571b5",
-    "internal/Xynolog/Internal/HttpContent.hs": "ded72ffe3795684e03eba876587ef7637b07493b3cffedb1bceace706719f56a",
+    "internal/Xynolog/Internal/HttpContent.hs": "b55896889e0c252d3b2102f603eafcd93c863803508ded95804f28d2c5d3734d",
     "internal/Xynolog/Internal/Issuer.hs": "0284cfe81d703f6027a2792d450d04864f25e833e854b18aa702d6c9d70d82fc",
     "internal/Xynolog/Internal/Kept.hs": "339bd720c2bcc56a0b9b520a64e45e9d6cf689b875b503090fec59dc2e55e274",
     "internal/Xynolog/Internal/Lifetime.hs": "8aa05d5f71298716125c02c54846fcbc9dfc34f50f85fc43d6ffafdabca804d9",

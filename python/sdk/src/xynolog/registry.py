@@ -941,19 +941,29 @@ class XynologBrowser:
                     left = self._take_session()
                     if left is not None:
                         await left.close()
-                    if kb_id is not None:
-                        await self._activate(kb_id)
+                    # Read after the last wait: what landed in it, a removal among them, may have overtaken this activation.
+                    kb = None if kb_id is None else self._meant(kb_id)
+                    if kb is not None:
+                        await self._activate(kb)
         finally:
             self._activating(-1)
+
+    def _meant(self, kb_id: str) -> KnowledgeBase | None:
+        """The entry of `kb_id`, while it is still the one to activate: None once the registry is closing or another is meant.
+
+        An entry is removed only as another is made the one meant, so the one
+        meant has an entry.
+        """
+        if self._closing.is_set() or self._active_kb_id.value != kb_id:
+            return None
+        (kb,) = (kb for kb in self._kbs.value if kb.id == kb_id)
+        return kb
 
     def _activating(self, change: int) -> None:
         self._activations += change
         self._session_activating.set(self._activations > 0)
 
-    async def _activate(self, kb_id: str) -> None:
-        kb = next((kb for kb in self._kbs.value if kb.id == kb_id), None)
-        if kb is None:
-            return
+    async def _activate(self, kb: KnowledgeBase) -> None:
         # The signals exist before the session does: the session says it is
         # over through them, and may be over before it is ready.
         signals = SessionSignals()
@@ -966,7 +976,7 @@ class XynologBrowser:
         session = await came_up
         if session is not None:
             await session.ready()
-        if session is None or self._closing.is_set() or self._active_kb_id.value != kb_id:
+        if session is None or self._closing.is_set() or self._active_kb_id.value != kb.id:
             await live.close()
             return
         self._put_session(session, live)

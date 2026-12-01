@@ -579,17 +579,18 @@ the coming release's, and gathers its changes as they land.
     `ByteSource::Held(std::path::PathBuf)` is a file the host holds, and
     `ByteSource::Produced { open, length }` is what the struct was. A struct
     literal of a source is `ByteSource::Produced { .. }`, and
-    `types::byte_source_of` makes a produced one. A `wasm32` build will add
-    a variant of its own, for a browser's `Blob`.
+    `types::byte_source_of` makes a produced one.
   - **Breaking:** the SDK opens a held file with tokio for each sending, and
     states the size it has when the upload begins as its length. A file
     that gives other than that size, because it grew or shrank while it was
     sent, fails as any source that gives other than its length does. A file that
     cannot be opened, measured or read fails the upload as `error`, with its
     `std::io::Error` as the cause, and it is not sent again. A file that
-    cannot be opened fails before anything is sent or reported. What the SDK
-    opened is closed when the sending ends, whether it succeeded, failed or
-    was cancelled.
+    cannot be opened fails before anything is sent: the upload reports
+    `Started` with no `total_bytes`, in a `content.put` span with no
+    `content.size_bytes`, then its failure, as the content double does too.
+    What the SDK opened is closed when the sending ends, whether it
+    succeeded, failed or was cancelled.
   - **Breaking:** `ByteSource::read` is gone. `ByteSource::open` is async, and
     gives an `Opened`: its `length` and its `bytes`, held to that length. The
     opening as the upload begins gives the upload's size, so `Started`, the

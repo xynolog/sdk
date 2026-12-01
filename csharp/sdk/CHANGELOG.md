@@ -474,37 +474,34 @@ the coming release's, and gathers its changes as they land.
     `BrowseDirectoryResultResponse` states, is gone from Protocol and from
     `Xynolog.Types`. `Browse.FilesAsync` gives the latter, as it did.
   - **Breaking:** an upload's bytes are a `Xynolog.Types.ByteSource`, which is
-    generated: `Open`, a function that opens them afresh as a `Stream`, and
-    `Length`, stated when it is known. `ByteSources.ByteSourceOf` makes one of
-    bytes held whole. `PutBinaryRequest.File` is one, where it was a `byte[]`,
-    so `Yield.Resource` and `HttpContentTransport.PutBinaryAsync` take no
+    generated, and of either of two kinds (protocol#136): a closed record of
+    `ByteSource.Held(FileInfo File)`, a file the host holds, and
+    `ByteSource.Produced(Func<Stream> Open, long? Length)`, a function that
+    opens them afresh as a `Stream` and their length, stated when it is
+    known. `ByteSources.ByteSourceOf` makes a `Produced` of bytes held whole.
+    `PutBinaryRequest.File` is one, where it was a `byte[]`, so
+    `Yield.Resource` and `HttpContentTransport.PutBinaryAsync` take no
     bytes. Each sending of an upload, the one sent again after no answer or a
-    renewed credential included, opens its source once and disposes what it
-    opened, however the sending ends. A source that states no length is sent
-    with no `Content-Length`, its `UploadProgress` states no `TotalBytes`, and
-    `content.put` records no `content.size_bytes`. An upload sent again
-    reports no less than it last did, and an empty one reports 0 bytes sent. A
-    source that cannot be opened or read, or that gives other than the length
-    it states, ends the upload with a `TransportError` of code `error` holding
-    the source's own exception as its `InnerException`, reported on `Errors()`
-    and not sent again; a failure of the network is still sent once more and
-    then `unavailable`. A source whose release fails changes nothing of how
-    the upload ends; the failure is reported on `Errors()` as a
-    `TransportError` of code `error`. `PutBinaryRequest` is no longer read or
-    written as JSON.
-- **Breaking:** the SDK takes protocol#136: a `ByteSource` is of either of
-  two kinds, a closed record of `ByteSource.Held(FileInfo File)`, a file the
-  host holds, and `ByteSource.Produced(Func<Stream> Open, long? Length)`,
-  which is what a `ByteSource` was. `new ByteSource(open, length)` is now
-  `new ByteSource.Produced(open, length)`, and `ByteSources.ByteSourceOf`
-  makes a `Produced`. The SDK opens a held file for reading at each sending,
-  and disposes what it opened however the sending ends; it states the size
-  the file has when the upload begins, a link's being the size of the file
-  it leads to, so a file that then reads more or fewer bytes fails as a
-  source that gives other than the length it states. A held file that is
-  not there, or is no file, states no length, and cannot be opened: the
-  upload ends with a `TransportError` of code `error`, the file's own
-  exception its `InnerException`, and is not sent again.
+    renewed credential included, opens its source once, before the sending
+    is made, and disposes what it opened, however the sending ends. A held
+    file is opened for reading as the upload begins, and states the size of
+    that opening, a link's being the size of the file it leads to: the first
+    sending reads that opening, and a later sending that opens the file at
+    another size fails the upload before it is sent again. A held file that
+    cannot be opened ends the upload before it is sent, its `Started` stating
+    no `TotalBytes` and its `content.put` no `content.size_bytes`. A source
+    that states no length is sent with no `Content-Length`, its
+    `UploadProgress` states no
+    `TotalBytes`, and `content.put` records no `content.size_bytes`. An
+    upload sent again reports no less than it last did, and an empty one
+    reports 0 bytes sent. A source that cannot be opened or read, or that
+    gives other than the length it states, ends the upload with a
+    `TransportError` of code `error` holding the source's own exception as
+    its `InnerException`, reported on `Errors()` and not sent again; a
+    failure of the network is still sent once more and then `unavailable`. A
+    source whose release fails changes nothing of how the upload ends; the
+    failure is reported on `Errors()` as a `TransportError` of code `error`.
+    `PutBinaryRequest` is no longer read or written as JSON.
 - A test cancels an upload while its connection is stalled, a gateway on a
   socket having read the request's head and 64 KiB of a 32 MiB body and
   nothing more, and holds that the upload releases its source's opening
