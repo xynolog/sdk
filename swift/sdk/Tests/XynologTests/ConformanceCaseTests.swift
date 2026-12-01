@@ -63,9 +63,9 @@ private func nonePending() -> BusRequestError {
   BusRequestError(.busNonePending, "No pending job matches")
 }
 
-/// The trace id a message was sent in.
-private func traceId(_ trace: TraceCarrier?) -> Substring? {
-  trace.map { $0.traceparent.split(separator: "-")[1] }
+/// The trace id of `trace`.
+private func traceId(_ trace: TraceCarrier) -> Substring {
+  trace.traceparent.split(separator: "-")[1]
 }
 
 // worker/anchored-job, WORKER-CONTRACT L1 and L2: a yield job whose context is focused on an
@@ -156,7 +156,7 @@ private func traceId(_ trace: TraceCarrier?) -> Substring? {
   var traces: [String: Set<Substring>] = [:]
   for (call, emitted) in sent {
     let job = try required(call.payload, "jobId").text
-    let trace = traceId(emitted.trace)
+    let trace = emitted.trace.map(traceId)
     #expect(trace != nil, "\(call.name) of \(job) was sent in no trace")
     if let trace { traces[job, default: []].insert(trace) }
   }
@@ -166,7 +166,7 @@ private func traceId(_ trace: TraceCarrier?) -> Substring? {
   let ambientTrace = Substring(ambient.context.traceId.hexString)
   #expect(
     traces.values.allSatisfy { !$0.contains(ambientTrace) }, "a job ran in the worker's trace")
-  #expect(traceId(job.trace).map { Set([$0]) } == traces["job-2"], "the held job states its trace")
+  #expect(traces["job-2"] == [traceId(job.trace)], "the held job states its trace")
 }
 
 // sdk/wire/job-cancel-outcomes, JOBS.md § job:cancel-requested: a cancellation the dispatcher did

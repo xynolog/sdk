@@ -12,7 +12,7 @@ public protocol HeldJob: Sendable {
   var annotationId: AnnotationId? { get }
   /// The trace its claim's reply arrived in, or, when that reply carried none, the fresh one the
   /// SDK began for the job as it read the reply (WORKER-CONTRACT T1).
-  var trace: TraceCarrier? { get }
+  var trace: TraceCarrier { get }
   var cancelled: Watched<Bool> { get }
   var settled: Bool { get async }
   func start() async throws
@@ -58,7 +58,7 @@ func jobSpan(jobId: JobId, jobType: JobType, trace: TraceCarrier?) -> any Span {
 /// Say `payload` on `channel`, a job's message, over `transport` in the job's trace `trace`.
 func sayAsJob<Payload>(
   _ channel: Channel<Payload>, _ payload: Payload, over transport: any Transport,
-  in trace: TraceCarrier?
+  in trace: TraceCarrier
 ) async throws {
   _ = try await transport.emit(
     channel: channel.name, payload: wirePayload(payload), scope: nil, correlationId: nil,
@@ -73,7 +73,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
   nonisolated let record: HeldJobRecord
   nonisolated var attempt: Int { attemptAfter(retryCount: record.retryCount) }
   nonisolated let annotationId: AnnotationId?
-  nonisolated let trace: TraceCarrier?
+  nonisolated let trace: TraceCarrier
   nonisolated let cancelled = Watched(false)
   private(set) var settled = false
 
@@ -82,7 +82,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
   private let options: ClaimOptions
   private let clock: any Clock<Duration>
   private let span: Mutex<(any Span)?>
-  private let workingTrace: TraceCarrier?
+  private let workingTrace: TraceCarrier
   private var begun = false
   private var operating = false
   private var waiters: [CheckedContinuation<Void, Never>] = []
@@ -104,7 +104,7 @@ actor HeldWork<Result: Sendable>: WorkerLease {
     self.options = options
     self.clock = clock
     let span = jobSpan(jobId: metadata.id, jobType: metadata.type, trace: trace)
-    workingTrace = carried(traceCarrier(span))
+    workingTrace = jobTrace(span)
     // A job whose reply carried no trace states the fresh one its span began.
     self.trace = trace ?? workingTrace
     self.span = Mutex(span)

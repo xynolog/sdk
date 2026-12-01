@@ -72,6 +72,12 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `HeldJob.trace` is a `TraceCarrier`, where it was a
+  `TraceCarrier?`: a held job always has a trace (WORKER-CONTRACT T1). It is
+  the trace its claim's reply arrived in, or, when that reply carried none,
+  the fresh one the SDK begins for the job as it reads the reply. The trace
+  a job sends in is written as W3C's `traceparent` whatever propagator the
+  process installed.
 - A service account's client secret form posts the grant the generated
   `ClientSecretFormGrantType.clientCredentials` names, where it spelled
   `client_credentials` by hand.
