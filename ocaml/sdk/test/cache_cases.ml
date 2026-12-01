@@ -245,7 +245,8 @@ let refused_write row () =
     (fun (entry, _) ->
       check
         (Result.is_ok
-           (Client.fresh (Client.query client (live_key name query.key entry))))
+           (Client.fresh
+              (Client.query client (live_key name query.key entry) Result.ok)))
         (why ^ ": the query answers"))
     held;
   advance mono Client_timing.save_debounce_ms;

@@ -1136,24 +1136,16 @@ let surface_method t sdk namespace method_ =
         ("\ntype ", "")
         (Haskell_sdk.Namespaces.type_name namespace method_)
   | Ocaml ->
-      (* A module with an interface exports what its .mli states; one
-         without, every top-level value. *)
-      let base = "ocaml/sdk/lib/" ^ Text.snake namespace in
-      let interface = base ^ ".mli" in
-      let hand =
-        if Sys.file_exists (Filename.concat t.root interface) then
-          ([ ("\nval ", " :") ], present t [ interface ])
-        else
-          ([ ("\nlet ", " "); ("\nlet rec ", " ") ], present t [ base ^ ".ml" ])
-      in
-      let forms, text = hand in
-      any text forms (Text.snake method_)
-      || declares
-           (block
-              ~opening:("module " ^ pascal namespace ^ " = struct")
-              ~closing:"\nend"
-              (t.generated "ocaml/sdk/lib/namespace_methods.ml"))
-           ("\n  let ", " ") (Text.snake method_)
+      declares
+        (block
+           ~opening:
+             ("module type "
+             ^ Ocaml_sdk.Namespace_types.module_type namespace
+             ^ " = sig")
+           ~closing:"\nend"
+           (t.generated Ocaml_sdk.Namespace_types.path))
+        ("\n  val ", " :")
+        (Ocaml_sdk.Namespace_types.value_name method_)
 
 let surface_methods t (spec : Spec.t) =
   let module S = Tables.Client_surface in

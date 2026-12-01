@@ -26,6 +26,7 @@ type t = {
   client : Client_core.t;
   accepts : Yojson.Safe.t;
   timeout_ms : int option;
+  commit_timeout_ms : int option;
   stall_ms : int;
   stall_check_ms : int;
   trace : unit -> Records.Trace_carrier.t option;
@@ -43,7 +44,8 @@ type t = {
   stop_now : unit Promise.u;
 }
 
-let make client ?timeout_ms ?(stall_ms = Worker.default_stall_ms)
+let make client ?timeout_ms ?commit_timeout_ms
+    ?(stall_ms = Worker.default_stall_ms)
     ?(stall_check_ms = Worker.default_stall_check_ms) ?(trace = fun () -> None)
     ?(on_cancel = ignore) filters =
   let accepts =
@@ -57,6 +59,7 @@ let make client ?timeout_ms ?(stall_ms = Worker.default_stall_ms)
     client;
     accepts;
     timeout_ms;
+    commit_timeout_ms;
     stall_ms;
     stall_check_ms;
     trace;
@@ -242,7 +245,8 @@ let next t =
 
         match
           Worker.claim ~on_activity:activity ~on_settled
-            ?timeout_ms:t.timeout_ms ?trace:(t.trace ()) bus
+            ?timeout_ms:t.timeout_ms ?commit_timeout_ms:t.commit_timeout_ms
+            ?trace:(t.trace ()) bus
             (Client_core.http t.client)
             ~client_id:(Client_core.client_id t.client)
             ~correlation_id:(Client_core.next_key t.client)

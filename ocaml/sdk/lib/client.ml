@@ -2,11 +2,11 @@ include Client_core
 module Frame = Frame
 module Browse = Browse
 module Mark = Mark
-module Bind = Namespace_methods.Bind
+module Bind = Bind
 module Gather = Gather
 module Match = Match
 module Yield = Yield
-module Beckon = Namespace_methods.Beckon
+module Beckon = Beckon
 module Job = Job
 module Auth = Auth
 module System = System

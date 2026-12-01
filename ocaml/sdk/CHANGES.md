@@ -117,6 +117,48 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** each namespace of `Client` is the module type Protocol's
+  `client/surface.json` states, generated in `Namespace_types`: every method
+  takes the client and then the table's parameters, typed (an id as its
+  `Identifiers` type, a record as its `Records` type, an option as an optional
+  argument), and gives the table's `returns` in
+  `(_, Request_failure.t) result`, as the other SDKs' namespaces are. Each
+  took a payload decoded to its channel and gave the raw reply, where a
+  method was one channel or operation. Among them:
+  - `Job.cancel` gives whether the job was cancelled,
+    `(bool, Request_failure.t) result`, and takes its `Identifiers.Job_id.t`.
+  - `Job.claim` takes `Records.Claim_options.t`; its `markCommitTimeoutMs`
+    is how long each held job's commit waits, as in Go and Python. `Claims.make`
+    and `Worker.claim` take it as `?commit_timeout_ms`.
+  - `Job.queued`, `progress`, `complete` and `fail` hand each event to their
+    listener as its record; `Job.status` and `poll_until_complete` give the
+    `Records.Job_status_response.t`, and `poll_until_complete` takes its
+    timing as `?options:Records.Job_poll_options.t`.
+  - `Mark.delegate` and `Yield.delegate` take the client, not its
+    `Delegation.t`, and the job's parameters as their records; a report's
+    completion is its record. `Mark.delegate` takes the resource first;
+    `Yield.delegate` finds it in its context's focus and takes its stall
+    deadline as `?stall_deadline_ms`. `Yield_state.generate` sends the
+    parameters as their record writes them, so a whole `maxTokens` or
+    `temperature` is written as a float (`900.0`), the same JSON number.
+  - `Browse.resource_content` gives the content decoded as text, where it gave
+    its media type and bytes; a media type or charset it cannot decode is a
+    failure of the transport. `Resources.resource_text`, which decoded it, is
+    removed.
+  - `Browse.resource_graph`, `resource_anchored_text`, `Auth` and `System` give
+    the gateway's reply as its record, where each gave its text.
+  - `Yield.resource` gives an `Upload.t` of the `Create_resource_response.t`;
+    `Upload.t` is `'a Upload.t`. `Yield.create_from_token` takes
+    `Records.Create_from_token_options.t` and gives the resource it created.
+  - `Beckon.hover` takes `Identifiers.Annotation_id.t option`, and Beckon's
+    methods take no `?scope`.
+- **Breaking:** a live query is typed by what it holds: `'v Client.query`,
+  each namespace's query giving its value as the record or list its row
+  returns, and a resource's annotations as their list. `Client.query` takes
+  the reader of its value; one that does not read is a failure of the
+  transport. `Client_core.read`, `read_json`, `read_text`, `read_list`,
+  `read_member`, `answer`, `send`, `held` and `gateway` are how a namespace
+  asks and reads.
 - A service account's client secret form posts the grant the generated
   `Records.Client_secret_form.Grant_type.Grant_type` names, where it spelled
   `client_credentials` by hand.

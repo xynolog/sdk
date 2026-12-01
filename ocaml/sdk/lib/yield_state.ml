@@ -57,24 +57,14 @@ let generate t ?stall_ms params =
     dismiss_progress t;
     set t.is_generating false;
     set t.job_id None;
+    let params = Records.Generation_job_params.of_model params in
     let params =
-      match Yojson.Safe.from_string (Models.encode params) with
-      | `Assoc fields
-        when List.mem
-               (List.assoc_opt "language" fields)
-               [ None; Some (`String ""); Some `Null ] ->
-          Models.decode Models.generation_job_params
-            (Yojson.Safe.to_string
-               (`Assoc
-                  (("language", `String t.locale)
-                  :: List.remove_assoc "language" fields)))
-          |> Result.fold ~ok:Fun.id ~error:(fun _ -> params)
-      | _ -> params
+      match params.language with
+      | None | Some "" -> { params with language = Some t.locale }
+      | Some _ -> params
     in
     run.release <-
-      Client.Yield.delegate
-        (Client.delegation t.client)
-        ?stall_ms ~params
+      Client.Yield.delegate t.client ?stall_deadline_ms:stall_ms params
         ~on_report:(function
           | Records.Job_event.Created { data } ->
               run.accepted <- true;
@@ -88,13 +78,15 @@ let generate t ?stall_ms params =
               set t.progress
                 (Some (Yojson.Safe.from_string (Models.encode data)));
               set t.is_generating true
-          | Complete { data } -> (
-              match
-                Yojson.Safe.Util.member "result"
-                  (Yojson.Safe.from_string (Models.encode data))
-              with
-              | `Assoc _ as result -> set t.outcome (Some result)
-              | _ -> ())
+          | Complete { data } ->
+              Option.iter
+                (fun result ->
+                  set t.outcome
+                    (Some
+                       (Yojson.Safe.from_string
+                          (Yojson.Raw.to_string
+                             (Records.Yield_job_result.to_json result)))))
+                data.result
           | Failed _ | Refused _ -> ())
         ~on_failure:(fun failure ->
           if current () then (

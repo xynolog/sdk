@@ -12,8 +12,3 @@ let primary_media_type model =
 let entity_types model =
   let fields = Records.Resource_descriptor.of_model model in
   Option.value fields.entity_types ~default:[]
-
-let resource_text client id =
-  Result.map
-    (fun (content_type, bytes) -> Text_encoding.decode ~content_type bytes)
-    (Browse.resource_content client id)

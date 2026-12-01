@@ -76,7 +76,7 @@
 
 (test
  (name surface_behavior)
- (modules surface_behavior surface_dispatch)
+ (modules surface_behavior)
  (libraries protocol_cases xynolog served_body upload_request eio.mock yojson alcotest))
 
 (test

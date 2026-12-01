@@ -673,7 +673,7 @@ let real_delivery () =
     let restored = ref None in
     let release =
       Client.observe
-        (Client.query client query_key)
+        (Client.query client query_key Result.ok)
         ~on_state:(fun state -> if !restored = None then restored := Some state)
         ~on_close:ignore
     in
@@ -686,7 +686,7 @@ let real_delivery () =
     List.iter
       (fun key ->
         check
-          (match Client.query client key with
+          (match Client.query client key Result.ok with
           | exception Invalid_argument _ -> true
           | _ -> false)
           "a key no live query asks is refused where the query is made")
@@ -727,6 +727,12 @@ let real_delivery () =
 let test_annotation =
   Yojson.Safe.from_string
     {|{"@context":"http://www.w3.org/ns/anno.jsonld","type":"Annotation","id":"ann-1","motivation":"highlighting","target":"res-1","created":"2026-01-01T00:00:00Z"}|}
+
+(* The annotation a live query gives for [value]. *)
+let read_annotation value =
+  Records.Annotation.of_model
+    (Result.get_ok
+       (Models.decode Models.annotation (Yojson.Safe.to_string value)))
 
 (* A positioned event on res-1 that carries [annotation], checked against its
    channel's schema. *)
@@ -867,7 +873,7 @@ let replay_persistence () =
         payload;
       settle ();
       check
-        (Client.fresh (Client.Browse.annotations client other) = Ok (`List []))
+        (Client.fresh (Client.Browse.annotations client other) = Ok [])
         "another kept query is read while the refetch is in flight";
       advance mono 50;
       settle ();
@@ -880,7 +886,7 @@ let replay_persistence () =
       let refetched = Fiber.fork_promise ~sw (fun () -> Client.fresh query) in
       Promise.resolve answer ();
       check
-        (Promise.await_exn refetched = Ok (`List [ annotation ]))
+        (Promise.await_exn refetched = Ok [ read_annotation annotation ])
         "the refetch's value is seen through fresh";
       advance mono 50;
       settle ();
@@ -920,8 +926,8 @@ let place_after_handlers () =
     Client.observe
       (Client.Browse.annotations client id)
       ~on_state:(function
-        | Records.Cache_state.Ready { value = `List [ value ] }
-          when value = updated ->
+        | Records.Cache_state.Ready { value = [ value ] }
+          when value = read_annotation updated ->
             Promise.resolve suspend ();
             Promise.await resumed
         | _ -> ())

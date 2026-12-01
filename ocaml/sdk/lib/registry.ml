@@ -78,15 +78,11 @@ let kb_of_session_key key =
 
 let text value = `String value
 let json = Yojson.Safe.to_string
-let object_ = function `Assoc fields -> fields | _ -> []
 
 let optional name fields =
   match List.assoc_opt name fields with
   | Some (`String value) -> Some value
   | _ -> None
-
-let member name value =
-  List.assoc_opt name (object_ value) |> Option.value ~default:`Null
 
 let parse text =
   match Strict_json.parse text with
@@ -236,22 +232,11 @@ let endpoint kb =
   Result.get_ok
     (Records.Kb_endpoint.to_model (Records.Knowledge_base.of_model kb).endpoint)
 
-(* The empty [browse:kb-requested] payload is the SDK's own literal, so one
-   that does not read is a defect of the build, and so is a reply whose
-   response is no KbDescription: the reply was read as [browse:kb-result],
-   whose response is one, and one that was not is refused where it is read, as
-   not having reached the knowledge base. A refusal is the knowledge base
-   answering that it cannot say what it is; any other failure is not having
-   reached it. *)
+(* A refusal is the knowledge base answering that it cannot say what it is;
+   any other failure, a reply that does not read among them, is not having
+   reached it. A description read from its model writes back to one. *)
 let describe_connection client =
-  let request =
-    match
-      Bus_registry.decode Bus_registry.Channels.browse_kb_requested "{}"
-    with
-    | Ok payload -> payload
-    | Error _ -> failwith "{} does not read as a browse:kb-requested payload"
-  in
-  match Client.Browse.kb client request with
+  match Client.Browse.kb client with
   | Error
       {
         Request_failure.code = `Bus_request Error_codes.Bus_request.Rejected;
@@ -259,21 +244,15 @@ let describe_connection client =
       } ->
       Error Error_codes.Kb_identity.Not_reported
   | Error _ -> Error Error_codes.Kb_identity.Unreachable
-  | Ok reply -> (
-      let response =
-        Bus_registry.encode reply |> Yojson.Safe.from_string
-        |> member "response"
-      in
-      match Models.decode Models.kb_description (json response) with
-      | Error _ ->
-          invalid_arg
-            "a browse:kb-result its channel's schema read holds a KbDescription"
+  | Ok (read : Records.Kb_description.t) -> (
+      match Records.Kb_description.to_model read with
+      | Error _ -> invalid_arg "a KbDescription read from its model writes back"
       | Ok description -> (
-          let domain = (Records.Kb_description.of_model description).domain in
           match
-            Identifiers.User_id.of_string (Identity.knowledge_base_did domain)
+            Identifiers.User_id.of_string
+              (Identity.knowledge_base_did read.domain)
           with
-          | Ok did when domain <> "" ->
+          | Ok did when read.domain <> "" ->
               Ok { Records.Connection_identity.did; description }
           | Ok _ | Error _ -> Error Error_codes.Kb_identity.Not_reported))
 

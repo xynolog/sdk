@@ -371,3 +371,16 @@ let close t =
   Hashtbl.to_seq_values t.listeners
   |> List.of_seq
   |> List.iter (fun listener -> listener.finish ())
+
+let reports read on_report : _ Records.Job_event.t -> unit = function
+  | Complete { data } ->
+      on_report (Records.Job_event.Complete { data = read data })
+  | Created { data } -> on_report (Created { data })
+  | Progress { data } -> on_report (Progress { data })
+  | Failed { data } -> on_report (Failed { data })
+  | Refused { data } -> on_report (Refused { data })
+
+let command command =
+  match Records.Job_create_command.to_model command with
+  | Ok model -> model
+  | Error _ -> invalid_arg "a job's create command out of its range"
