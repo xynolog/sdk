@@ -49,7 +49,9 @@ def unsent(uploading: str, failed: SourceFailed) -> TransportError:
 async def produced(source: ByteSource) -> ProducedBytes:
     """`source` as bytes the SDK opens. A held file's length is its size now, and each opening reads it afresh, from its first byte.
 
-    A file that cannot be found fails here. One that then reads other than
+    One upload has one length: the size the file has as it begins. A file
+    that cannot be found fails here. An opening that finds the file another
+    size fails before it gives a byte, and one that then reads other than
     that size gives other than the length it states, as any source can.
     """
     if isinstance(source, ProducedBytes):
@@ -58,7 +60,7 @@ async def produced(source: ByteSource) -> ProducedBytes:
         size = (await asyncio.to_thread(os.stat, source)).st_size
     except Exception as error:
         raise SourceFailed(f"could not be opened: {error!r}", error) from error
-    return ProducedBytes(open=lambda: _held(source), length=size)
+    return ProducedBytes(open=lambda: _held(source, size), length=size)
 
 
 def opening(source: ProducedBytes) -> ByteStream:
@@ -91,10 +93,13 @@ async def read(source: ProducedBytes, opened: ByteStream) -> AsyncGenerator[byte
         raise SourceFailed(f"gave {given} bytes of the {source.length} it states", None)
 
 
-async def _held(path: os.PathLike[str]) -> AsyncGenerator[bytes]:
-    """The bytes of the file at `path`: opened when they are first asked for, and closed however the reading ends."""
+async def _held(path: os.PathLike[str], size: int) -> AsyncGenerator[bytes]:
+    """The bytes of the file at `path`, which is `size` bytes: opened when they are first asked for, and closed however the reading ends."""
     file = await asyncio.to_thread(open, path, "rb")
     try:
+        found = (await asyncio.to_thread(os.fstat, file.fileno())).st_size
+        if found != size:
+            raise ValueError(f"the file is {found} bytes, not the {size} it states")
         while data := await asyncio.to_thread(file.read, _READ_BYTES):
             yield data
     finally:

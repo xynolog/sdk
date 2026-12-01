@@ -14,7 +14,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	// Ingest: the paper's bytes become a resource.
 	created, err := client.Yield.Resource(ctx, api.PutBinaryRequest{
 		Name:       "Attention Is All You Need",
-		File:       api.BytesSource(paper),
+		File:       api.ByteSourceOf(paper),
 		Format:     "application/pdf",
 		StorageUri: "file://papers/attention-is-all-you-need.pdf",
 	}).Wait(ctx)

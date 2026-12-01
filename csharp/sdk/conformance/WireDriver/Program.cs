@@ -35,6 +35,8 @@ internal sealed class WireDriver : IDisposable
     private readonly object gate = new();
     private readonly Dictionary<long, CancellationTokenSource> callers = [];
     private readonly Dictionary<string, Stack<IDisposable>> holds = [];
+    // The files a held upload is given, each under the name the suite gives it.
+    private readonly DirectoryInfo heldFiles = Directory.CreateTempSubdirectory("xynolog-wire-held-");
     private HttpTransport? transport;
     private ConnectionState? reportedState;
 
@@ -102,9 +104,19 @@ internal sealed class WireDriver : IDisposable
                 case "upload-unsized":
                     var uploaded = args.GetProperty("bytes").GetBytesFromBase64();
                     // An unsized upload's bytes are a source opened afresh, from the first byte, each time the SDK asks.
-                    var source = op == "upload-unsized" ? new ByteSource.Produced(() => new MemoryStream(uploaded, writable: false), null) : ByteSource.FromBytes(uploaded);
-                    var resourceId = await new HttpContentTransport(Current).PutBinaryAsync(Upload(args, source), op == "put" ? null : new UploadReporter(id), cancellation.Token);
+                    var source = op == "upload-unsized" ? new ByteSource.Produced(() => new MemoryStream(uploaded, writable: false), null) : ByteSources.ByteSourceOf(uploaded);
+                    var resourceId = await new HttpContentTransport(Current).PutBinaryAsync(Upload(args, source, UploadArguments), op == "put" ? null : new UploadReporter(id), cancellation.Token);
                     answer = new { resourceId = resourceId.Value };
+                    break;
+                case "upload-held":
+                    // Written before the first await, so a resize the suite sends next finds the file there.
+                    var heldFile = HeldFile(args);
+                    File.WriteAllBytes(heldFile.FullName, args.GetProperty("bytes").GetBytesFromBase64());
+                    var heldResourceId = await new HttpContentTransport(Current).PutBinaryAsync(Upload(args, new ByteSource.Held(heldFile), HeldUploadArguments), new UploadReporter(id), cancellation.Token);
+                    answer = new { resourceId = heldResourceId.Value };
+                    break;
+                case "resize-held":
+                    File.WriteAllBytes(HeldFile(args).FullName, args.GetProperty("bytes").GetBytesFromBase64());
                     break;
                 case "get-stream":
                     var read = await new HttpContentTransport(Current).GetBinaryStreamAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token);
@@ -181,11 +193,20 @@ internal sealed class WireDriver : IDisposable
 
     private static readonly string[] UploadArguments =
         ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "jobId", "isDraft"];
+    private static readonly string[] HeldUploadArguments = [.. UploadArguments, "file"];
+
+    // The file the suite names, in the driver's own directory: a name that is not a bare file name is the suite's bug.
+    private FileInfo HeldFile(JsonElement args)
+    {
+        var name = Text(args, "file");
+        if (name.Length == 0 || Path.GetFileName(name) != name) throw new InvalidOperationException("A held file's name is no bare file name: " + name);
+        return new FileInfo(Path.Combine(heldFiles.FullName, name));
+    }
 
     // An upload of the arguments the driver protocol states for one; an argument it does not state is the suite's bug.
-    private static PutBinaryRequest Upload(JsonElement args, ByteSource file)
+    private static PutBinaryRequest Upload(JsonElement args, ByteSource file, string[] stated)
     {
-        var unstated = args.EnumerateObject().Select(member => member.Name).Except(UploadArguments, StringComparer.Ordinal).ToArray();
+        var unstated = args.EnumerateObject().Select(member => member.Name).Except(stated, StringComparer.Ordinal).ToArray();
         if (unstated.Length > 0) throw new InvalidOperationException("An upload states what no upload argument is: " + string.Join(", ", unstated));
         string? Stated(string name) => args.TryGetProperty(name, out var value) ? value.GetString() ?? throw new InvalidOperationException(name + " is null") : null;
         return new PutBinaryRequest
@@ -214,5 +235,9 @@ internal sealed class WireDriver : IDisposable
         }
     }
 
-    public void Dispose() => transport?.Dispose();
+    public void Dispose()
+    {
+        transport?.Dispose();
+        heldFiles.Delete(recursive: true);
+    }
 }

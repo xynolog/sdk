@@ -4,9 +4,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/run-container-quietly.sh"
+source "$ROOT/scripts/checkout-archive.sh"
 RUNTIME="$(detect_container_runtime)"
 STATE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/xynolog-sdk/local"
-PROTOCOL="$ROOT/protocol"
 
 mkdir -p "$STATE_ROOT/npm/packages" "$STATE_ROOT/python/packages" \
   "$STATE_ROOT/rust/packages" "$STATE_ROOT/uv-cache" \
@@ -44,6 +44,14 @@ has_language() {
 ALL_LANGUAGES=false
 [[ "$LANGUAGE" == all ]] && ALL_LANGUAGES=true
 
+# Each container is handed what it reads of the checkout on its standard input
+# (checkout-archive.sh). The Python and Rust ones unpack it where their
+# helpers, which publish.yml runs on mounts, read the checkout and Protocol.
+UNPACK_SOURCE='mkdir /source
+tar -C /source -xf -
+mv /source/protocol /protocol
+'
+
 reads_bundles="$(bash "$ROOT/scripts/reads-protocol-bundles.sh" "${LANGUAGES[@]}")"
 if [[ "$reads_bundles" == true ]]; then
   bash "$ROOT/scripts/bundle-protocol.sh"
@@ -52,17 +60,14 @@ fi
 if has_language typescript; then
   echo 'Building TypeScript packages and packing npm artifacts in a Node container…'
   typescript_version="$(python3 "$ROOT/scripts/sdk_version.py" typescript)"
-  run_container_quietly "$RUNTIME" run --rm \
-    --volume "$ROOT:/source:ro" \
-    --volume "$PROTOCOL:/protocol:ro" \
+  checkout_archive "$ROOT" version.json LICENSE typescript protocol |
+    run_container_quietly "$RUNTIME" run --rm --interactive \
     --volume "$STATE_ROOT/npm/packages:/artifacts" \
     --env "XYNOLOG_SDK_VERSION=$typescript_version" \
-    --workdir /source \
+    --workdir /tmp \
     node:26-bookworm bash -euc '
-      mkdir -p /tmp/sdk/typescript
-      cp -a /source/version.json /source/LICENSE /tmp/sdk/
-      cp -a /source/typescript/. /tmp/sdk/typescript/
-      cp -a /protocol /tmp/sdk/protocol
+      mkdir /tmp/sdk
+      tar -C /tmp/sdk -xf -
       cd /tmp/sdk/typescript
       npm install --no-package-lock
       node --test scripts/test-local-publish.mjs
@@ -78,14 +83,13 @@ fi
 if has_language python; then
   echo 'Building Python source and wheel archives in a Python container…'
   python_version="$(python3 "$ROOT/scripts/sdk_version.py" python)"
-  run_container_quietly "$RUNTIME" run --rm \
-    --volume "$ROOT:/source:ro" \
-    --volume "$PROTOCOL:/protocol:ro" \
+  checkout_archive "$ROOT" . |
+    run_container_quietly "$RUNTIME" run --rm --interactive \
     --volume "$STATE_ROOT/uv-cache:/root/.cache/uv" \
     --volume "$STATE_ROOT/python/packages:/artifacts" \
     --env "XYNOLOG_SDK_VERSION=$python_version" \
-    --workdir /source \
-    python:3.12-bookworm bash -euc '
+    --workdir /tmp \
+    python:3.12-bookworm bash -euc "$UNPACK_SOURCE"'
       python -m pip install --disable-pip-version-check --no-cache-dir --root-user-action=ignore uv
       bash /source/scripts/publish-python-local.sh "$XYNOLOG_SDK_VERSION"
     '
@@ -95,16 +99,16 @@ if has_language rust; then
   rust_toolchain="$(sh "$ROOT/rust/scripts/rust-toolchain.sh")"
   rust_version="$(python3 "$ROOT/scripts/sdk_version.py" rust)"
   echo 'Building and packaging Rust crates in a Rust container…'
-  run_container_quietly "$RUNTIME" run --rm --memory 4g \
-    --volume "$ROOT:/source:ro" \
-    --volume "$PROTOCOL:/protocol:ro" \
+  checkout_archive "$ROOT" . |
+    run_container_quietly "$RUNTIME" run --rm --interactive --memory 4g \
     --volume "$STATE_ROOT/rust/packages:/artifacts" \
     --volume "$STATE_ROOT/rust/cargo-home:/cargo-home" \
     --volume "$STATE_ROOT/rust/target:/cargo-target" \
     --env CARGO_HOME=/cargo-home \
     --env CARGO_TARGET_DIR=/cargo-target \
-    --workdir /source \
-    "rust:$rust_toolchain-bookworm" bash /source/scripts/rust-crates.sh package "$rust_version"
+    --workdir /tmp \
+    "rust:$rust_toolchain-bookworm" bash -euc "$UNPACK_SOURCE"'
+      bash /source/scripts/rust-crates.sh package "$0"' "$rust_version"
 fi
 
 for language in go csharp haskell kotlin ocaml swift; do

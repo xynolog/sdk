@@ -71,7 +71,7 @@ createFromToken namespace@(YieldNamespace _ _ content follower) (CreateFromToken
             resourceUploadMetadataSourceResourceId = Nothing,
             resourceUploadMetadataStorageUri = "file://" <> file
           }
-  Content.putBinary content Nothing metadata (Content.bytesSource (encodeUtf8 text)) (const (pure ()))
+  Content.putBinary content Nothing metadata (Content.byteSourceOf (encodeUtf8 text)) (const (pure ()))
 
 clone :: YieldNamespace -> STM ()
 clone (YieldNamespace _ local _ _) = Local.signal local YieldClone EmptyBusPayload NoScope

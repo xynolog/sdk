@@ -1,6 +1,6 @@
 {-# LANGUAGE RankNTypes #-}
 
-module Xynolog.Content (ContentTransport (..), bytesSource) where
+module Xynolog.Content (ContentTransport (..), byteSourceOf) where
 
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as Bytes
@@ -9,8 +9,8 @@ import Data.Text (Text)
 import Xynolog.Types
 
 -- Each opening reads the bytes afresh, from the first.
-bytesSource :: ByteString -> ByteSource
-bytesSource bytes = Produced (Just (fromIntegral (Bytes.length bytes))) $ \consume -> do
+byteSourceOf :: ByteString -> ByteSource
+byteSourceOf bytes = Produced (Just (fromIntegral (Bytes.length bytes))) $ \consume -> do
   remaining <- newIORef bytes
   consume (atomicModifyIORef' remaining (\value -> (Bytes.empty, value)))
 

@@ -8,8 +8,9 @@
    case table is a table of the model whose file name ends in cases.json
    (specs/README.md, "Case tables"). Surface_coverage names only items the pinned Protocol's
    client surface has, each once, with each SDK that lacks it once and a
-   reason; that an SDK has an item it names nowhere is its own surface test's
-   to hold. The readers annotations/reader-cases.json names are the readers of
+   reason; and every SDK declares each member of the surface's modules that
+   Surface_coverage does not say it lacks (Module_declarations). That an SDK
+   has another item it names nowhere is its own surface test's to hold. The readers annotations/reader-cases.json names are the readers of
    the surface's annotations module that no SDK lacks. SDK is the checkout's
    root. *)
 
@@ -342,12 +343,35 @@ let reader_refusals =
         (String.concat " " every_sdk);
     ]
 
+(* Each member of the surface's modules an SDK neither declares nor is
+   recorded as lacking. *)
+let module_refusals =
+  let lacks sdk module_ member =
+    let item =
+      match member with
+      | None -> Surface_coverage.Module module_
+      | Some member -> Surface_coverage.Module_member (module_, member)
+    in
+    match List.assoc_opt item Surface_coverage.lacking with
+    | Some lacks -> List.mem_assoc sdk lacks
+    | None -> false
+  in
+  List.map
+    (fun (sdk, module_, member, looked) ->
+      Printf.sprintf
+        "%s declares no module %s's %s (%s), and Surface_coverage does not say \
+         it lacks it"
+        (Coverage_sdk.label sdk) module_ member
+        (String.concat " or " looked))
+    (Module_declarations.absences ~root ~lacks spec.tables.client_surface)
+
 let refusals =
   sdk_refusals @ table_refusals
   @ List.concat_map
       (fun table -> List.concat_map (coverage_refusals table) Coverage_sdk.all)
       (List.sort_uniq compare named)
   @ test_reads_refusals @ stale_refusals @ surface_refusals @ reader_refusals
+  @ module_refusals
 
 let () =
   List.iter prerr_endline refusals;
@@ -356,7 +380,8 @@ let () =
     "PASS every case table is run by a named test or absent with a reason, in \
      each SDK, every other file of Protocol a test reads is named with its \
      tests, the case data is what case-data writes, and every surface item an \
-     SDK lacks is one Protocol has, with a reason: %d case tables, %d SDKs, %d \
+     SDK lacks is one Protocol has, with a reason, and every SDK declares \
+     every other member of the surface's modules: %d case tables, %d SDKs, %d \
      surface items lacked\n"
     (List.length case_tables)
     (List.length Coverage_sdk.all)

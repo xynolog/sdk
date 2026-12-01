@@ -654,6 +654,7 @@ roundTrip name value = case name of
   "LibrarianHealthActorsItem" -> toJSON <$> (parseEither parseJSON value :: Either String LibrarianHealthActorsItem)
   "LibrarianHealthStatus" -> toJSON <$> (parseEither parseJSON value :: Either String LibrarianHealthStatus)
   "LibrarianPromptScore" -> toJSON <$> (parseEither parseJSON value :: Either String LibrarianPromptScore)
+  "LibrarianPromptSuggestion" -> toJSON <$> (parseEither parseJSON value :: Either String LibrarianPromptSuggestion)
   "LimitRefusal" -> toJSON <$> (parseEither parseJSON value :: Either String LimitRefusal)
   "LimitRefusalCode" -> toJSON <$> (parseEither parseJSON value :: Either String LimitRefusalCode)
   "LimitRefusalValueCode" -> toJSON <$> (parseEither parseJSON value :: Either String LimitRefusalValueCode)

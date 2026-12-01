@@ -422,8 +422,7 @@ and source name ~held =
                   C.Documented
                     ( "Bytes the host holds, a file, which the SDK opens and \
                        reads, from the first byte, each time they are sent. \
-                       Their length is the file's size when a sending opens \
-                       it.",
+                       Their length is the file's size as the upload begins.",
                       C.Nested
                         (Type
                            {
