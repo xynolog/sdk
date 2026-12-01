@@ -24,7 +24,9 @@ namespace Xynolog.Tests;
 /// SDK's timings, which are the table's, and with <see cref="ZeroRandom"/>, the lowest draw a source can give. A pass
 /// stops the clock at each instant a timer falls due, in turn, and lets what falls due run there, so a wait ends at
 /// the instant it was set to end, or the case fails. The clock is not FakeTimeProvider: it tells no one when its next
-/// timer falls due, so a pass could stop at each such instant only by moving a millisecond at a time.
+/// timer falls due, so a pass could stop at each such instant only by moving a millisecond at a time. A case plays on
+/// a <see cref="CaseContext"/>, so a settle ends once the case's queue is empty, when nothing the case made ready is
+/// left to run, and the wall clock plays no part in it.
 /// </summary>
 public sealed class ClockCasesTests
 {
@@ -36,18 +38,6 @@ public sealed class ClockCasesTests
     private const string Health = "/api/health";
     private static readonly DateTimeOffset Began = DateTimeOffset.FromUnixTimeSeconds(2000000000);
     private static readonly ResourceId Resource = ResourceId.Parse("res-1");
-
-    /// <summary>How long, on the machine's own time, a piece of work that is to end without the clock moving is given to end in.</summary>
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
-
-    /// <summary>How long, on the machine's own time, one case may run.</summary>
-    private static readonly TimeSpan CaseLimit = TimeSpan.FromSeconds(60);
-
-    /// <summary>How long, on the machine's own time, a settle waits between its looks at what has changed.</summary>
-    private static readonly TimeSpan Look = TimeSpan.FromMilliseconds(5);
-
-    /// <summary>How many looks in a row a settle sees nothing change in before it is settled.</summary>
-    private const int QuietLooks = 4;
 
     private static readonly IReadOnlyDictionary<string, Build> Subjects = new Dictionary<string, Build>(StringComparer.Ordinal)
     {
@@ -113,12 +103,11 @@ public sealed class ClockCasesTests
         Assert.StartsWith("steps[2] ", failure.Message, StringComparison.Ordinal);
     }
 
-    private static async Task PlayAsync(JsonElement row)
+    private static Task PlayAsync(JsonElement row) => CaseContext.PlayAsync(async context =>
     {
         var given = row.TryGetProperty("given", out var stated) ? stated : JsonSerializer.SerializeToElement(new { });
-        await using var play = new Case();
-        var subject = await Case.AtOnceAsync(Subjects[Text(row, "subject")](given, play));
-        play.Counts(subject.Counted);
+        await using var play = new Case(context);
+        var subject = await play.AtOnceAsync(Subjects[Text(row, "subject")](given, play));
         var at = 0;
         foreach (var step in row.GetProperty("steps").EnumerateArray())
         {
@@ -126,7 +115,7 @@ public sealed class ClockCasesTests
             catch (CaseFailed broken) { throw new CaseFailed($"steps[{at}] {step.GetRawText()}, at {play.AtMs} ms: {broken.Message}"); }
             at++;
         }
-    }
+    });
 
     private static JsonDocument ReadTable() =>
         JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "specs", Table)));
@@ -523,21 +512,17 @@ public sealed class ClockCasesTests
         public IDisposable? Subscribe(Action<string, string?> onChange) => null;
     }
 
-    /// <summary>A case's clock, random source and what is to be closed once it is over.</summary>
-    private sealed class Case : IAsyncDisposable
+    /// <summary>A case's clock, random source and what is to be closed once it is over, on the context it plays on.</summary>
+    private sealed class Case(CaseContext context) : IAsyncDisposable
     {
         private readonly Stack<Func<Task>> undo = new();
         private readonly CancellationTokenSource stopping = new();
-        private readonly CancellationTokenSource limit = new(CaseLimit);
-        private Func<int> counted = () => 0;
 
         internal StateCaseClock Clock { get; } = new(Began);
         internal ZeroRandom Random { get; } = new();
 
         /// <summary>Where the case's clock stands, in whole milliseconds since the case began.</summary>
         internal long AtMs { get; private set; }
-
-        internal void Counts(Func<int> counting) => counted = counting;
 
         internal T Keep<T>(T owned) where T : IDisposable
         {
@@ -557,43 +542,36 @@ public sealed class ClockCasesTests
             var task = work(stopping.Token);
             undo.Push(async () =>
             {
-                await stopping.CancelAsync();
-                await task.WaitAsync(Patience).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                stopping.Cancel();
+                await context.DrainAsync();
                 if (!task.IsCompleted) throw new CaseFailed("what it set going did not stop once the case was over");
             });
             return task;
         }
 
         /// <summary><paramref name="work"/>, which is to end with what is ready, the clock not moving.</summary>
-        internal static async Task<T> AtOnceAsync<T>(Task<T> work)
+        internal async Task<T> AtOnceAsync<T>(Task<T> work)
         {
-            try { return await work.WaitAsync(Patience); }
-            catch (TimeoutException) { throw new CaseFailed("it did not end without the clock moving"); }
+            await context.DrainAsync();
+            if (!work.IsCompleted) throw new CaseFailed("it did not end without the clock moving");
+            return await work;
         }
 
-        internal static async Task AtOnceAsync(Task work)
+        internal async Task AtOnceAsync(Task work)
         {
-            try { await work.WaitAsync(Patience); }
-            catch (TimeoutException) { throw new CaseFailed("it did not end without the clock moving"); }
+            await context.DrainAsync();
+            if (!work.IsCompleted) throw new CaseFailed("it did not end without the clock moving");
+            await work;
         }
 
-        /// <summary>Let what is ready run, and what that makes ready, until nothing more is, without moving the clock.</summary>
+        /// <summary>Let what is ready run, and what that makes ready, until nothing more is, without moving the clock: what
+        /// falls due at this instant runs too.</summary>
         internal async Task SettleAsync()
         {
-            do
-            {
-                var seen = Activity();
-                for (var quiet = 0; quiet < QuietLooks;)
-                {
-                    await Task.Delay(Look, limit.Token);
-                    var now = Activity();
-                    if (now == seen) quiet++;
-                    else { seen = now; quiet = 0; }
-                }
-            } while (Clock.FireNext(Clock.GetTimestamp()));
+            do await context.DrainAsync();
+            while (Clock.FireNext(Clock.GetTimestamp()));
+            context.ThrowIfEscaped();
         }
-
-        private long Activity() => Clock.Changes + counted();
 
         /// <summary>Settle, then move the clock <paramref name="ms"/> ahead: to each instant a timer falls due on the way, in turn, and what falls due runs there.</summary>
         private async Task PassAsync(long ms)
@@ -635,10 +613,9 @@ public sealed class ClockCasesTests
 
         public async ValueTask DisposeAsync()
         {
-            await stopping.CancelAsync();
+            stopping.Cancel();
             while (undo.TryPop(out var next)) await next();
             stopping.Dispose();
-            limit.Dispose();
         }
     }
 
@@ -665,21 +642,23 @@ public sealed class ClockCasesTests
         /// <summary>How many of the streams it held open their readers have closed.</summary>
         internal int Closed => Volatile.Read(ref closed);
 
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var path = request.RequestUri?.AbsolutePath ?? throw new CaseFailed("a request named no address");
+            var path = request.RequestUri?.AbsolutePath;
+            if (path is null) return Task.FromException<HttpResponseMessage>(new CaseFailed("a request named no address"));
             lock (gate) asked[path] = asked.GetValueOrDefault(path) + 1;
             if (unanswered.Contains(path, StringComparer.Ordinal) || path == Subscribe && stream == StreamAnswer.Never)
-                return await NeverAnsweredAsync(cancellationToken);
-            if (Refused.Contains(path, StringComparer.Ordinal)) return Refusal();
-            if (path != Subscribe) throw new CaseFailed($"the gateway was asked {request.Method} {path}, which this subject does not have it answer");
+                return NeverAnswered(cancellationToken);
+            if (Refused.Contains(path, StringComparer.Ordinal)) return Task.FromResult(Refusal());
+            if (path != Subscribe)
+                return Task.FromException<HttpResponseMessage>(new CaseFailed($"the gateway was asked {request.Method} {path}, which this subject does not have it answer"));
             if (stream == StreamAnswer.Holds)
             {
                 var content = new StreamContent(new HeldOpen(() => Interlocked.Increment(ref closed)));
                 content.Headers.ContentType = new("text/event-stream");
-                return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
             }
-            return Refusal();
+            return Task.FromResult(Refusal());
         }
 
         private HttpResponseMessage Refusal()
@@ -689,18 +668,32 @@ public sealed class ClockCasesTests
             return refused;
         }
 
-        /// <summary>Wait for an answer that never comes: until whoever waits gives up.</summary>
-        private static async Task<HttpResponseMessage> NeverAnsweredAsync(CancellationToken cancellation)
+        /// <summary>
+        /// An answer that never comes, ended as canceled once whoever waits gives up. HttpClient awaits its handler with
+        /// ConfigureAwait(false), and the BCL runs such a continuation where the handler's task ends only when no
+        /// SynchronizationContext is current there; on a case's turn it would run on the thread pool. So the cancellation
+        /// is completed with the turn's context lifted for that call, and HttpClient ends the request on the case's thread,
+        /// as a connection the caller gave up on ends. This is also why the handler hands back the task itself, never an
+        /// await of it: an await would end it on a turn.
+        /// </summary>
+        private static Task<HttpResponseMessage> NeverAnswered(CancellationToken cancellation)
         {
-            await new TaskCompletionSource().Task.WaitAsync(cancellation);
-            throw new CaseFailed("an answer nobody gives was given");
+            var answer = new TaskCompletionSource<HttpResponseMessage>();
+            cancellation.Register(() =>
+            {
+                var turn = SynchronizationContext.Current;
+                SynchronizationContext.SetSynchronizationContext(null);
+                try { answer.TrySetCanceled(cancellation); }
+                finally { SynchronizationContext.SetSynchronizationContext(turn); }
+            });
+            return answer.Task;
         }
     }
 
     /// <summary>The body of a stream a gateway holds open and says nothing on. Its reader waits on it until it closes it.</summary>
     private sealed class HeldOpen(Action closed) : Stream
     {
-        private readonly TaskCompletionSource closing = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource closing = new();
         private int disposed;
 
         public override bool CanRead => true;
@@ -716,7 +709,7 @@ public sealed class ClockCasesTests
 
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
-            await closing.Task.WaitAsync(cancellationToken);
+            await Spawning.WaitAsync(closing.Task, cancellationToken);
             return 0;
         }
 

@@ -451,6 +451,12 @@ the coming release's, and gathers its changes as they land.
   socket having read the request's head and 64 KiB of a 32 MiB body and
   nothing more, and holds that the upload releases its source's opening
   within 5 s while the gateway still holds the connection.
+- The clock cases play on one thread, as the state cases do, and a settle
+  ends once nothing the case made ready is left to run. It ended after 20 ms
+  of wall-clock time in which no timer changed, so on a loaded machine a pass
+  could move the clock before the SDK set its next timer, and a case failed
+  with a count one short (`invalidationWindow`, `jobPollTimeout`, an agent's
+  sign-in). Their gateway ends a request nobody answers on the case's thread.
 
 ### Removed
 
