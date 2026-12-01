@@ -941,7 +941,7 @@ class XynologBrowser:
                     left = self._take_session()
                     if left is not None:
                         await left.close()
-                    # Read after the last wait: what landed in it may have overtaken this activation, or removed its entry.
+                    # Read after the last wait: what landed in it, a removal among them, may have overtaken this activation.
                     kb = None if kb_id is None else self._meant(kb_id)
                     if kb is not None:
                         await self._activate(kb)
@@ -949,14 +949,15 @@ class XynologBrowser:
             self._activating(-1)
 
     def _meant(self, kb_id: str) -> KnowledgeBase | None:
-        """The entry of `kb_id`, while it is still the one to activate.
+        """The entry of `kb_id`, while it is still the one to activate: None once the registry is closing or another is meant.
 
-        None once the registry is closing, another is meant, or its entry is
-        gone: each overtakes its activation, whose overtaker is under way.
+        An entry is removed only as another is made the one meant, so the one
+        meant has an entry.
         """
         if self._closing.is_set() or self._active_kb_id.value != kb_id:
             return None
-        return next((kb for kb in self._kbs.value if kb.id == kb_id), None)
+        (kb,) = (kb for kb in self._kbs.value if kb.id == kb_id)
+        return kb
 
     def _activating(self, change: int) -> None:
         self._activations += change

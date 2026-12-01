@@ -545,10 +545,12 @@ the coming release's, and gathers its changes as they land.
   held. It now ends as a failed job does, its progress cleared, with no
   `failure`, and the error is raised on from the unit's task.
 - `XynologBrowser` asks whether an activation was overtaken after its last
-  wait, the close of a session left live, and takes a knowledge base whose
-  entry is gone by then as overtaken: one removed during that close builds
-  no session, and the activation the removal began takes over. A test
-  removes one there.
+  wait, the close of a session left live, where it asked before that close
+  and passed over a knowledge base whose entry was gone by then. A removal
+  makes another the one meant as it removes the entry, so the one meant
+  always has an entry: one removed during that close builds no session, as
+  before, and the activation the removal began takes over. A test removes
+  one there.
 
 ## 0.8.1
 
