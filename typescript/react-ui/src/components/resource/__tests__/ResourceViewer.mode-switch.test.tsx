@@ -28,7 +28,7 @@ import type {
 // its event hooks read.
 const stubClient = {
   bus: new EventBus(),
-  browse: { invalidateAnnotationList: vi.fn() },
+  browse: {},
   markAnnotation: vi.fn(),
 };
 const stubSession = {

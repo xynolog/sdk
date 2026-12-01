@@ -24,7 +24,7 @@ instance Held LocalTarget where heldAs _ = Component "LocalTarget"
 
 data LocalTargetKind = LocalTargetKindLocal deriving (Eq, Show)
 
-instance FromJSON LocalTargetKind where parseJSON = checked "LocalTargetKind" $ \value -> if value == String "local" then pure LocalTargetKindLocal else fail "unknown enumeration member"
+instance FromJSON LocalTargetKind where parseJSON = \value -> if value == String "local" then pure LocalTargetKindLocal else fail "unknown enumeration member"
 
 instance ToJSON LocalTargetKind where toJSON LocalTargetKindLocal = String "local"
 

@@ -19,9 +19,9 @@
  */
 
 import type { Bus, TagSchema } from '@xynolog/core';
-import type { FrameNamespace as IFrameNamespace } from './types';
+import type { FrameNamespace } from './surface';
 
-export class FrameNamespace implements IFrameNamespace {
+export class Frame implements FrameNamespace {
   constructor(private readonly wire: Bus) {}
 
   // Writes are confirmed: each awaits the gateway's correlation-keyed

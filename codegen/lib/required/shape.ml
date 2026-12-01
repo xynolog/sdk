@@ -151,49 +151,6 @@ let empty =
 
 (* ── Patterns ─────────────────────────────────────────────────────────── *)
 
-let last = 0x10FFFF
-
-(* ECMA-262's white space and line terminators: [\s]. *)
-let white_space =
-  [
-    (0x09, 0x0D);
-    (0x20, 0x20);
-    (0xA0, 0xA0);
-    (0x1680, 0x1680);
-    (0x2000, 0x200A);
-    (0x2028, 0x2029);
-    (0x202F, 0x202F);
-    (0x205F, 0x205F);
-    (0x3000, 0x3000);
-    (0xFEFF, 0xFEFF);
-  ]
-
-(* ECMA-262's line terminators, which [.] is none of. *)
-let line_terminators = [ (0x0A, 0x0A); (0x0D, 0x0D); (0x2028, 0x2029) ]
-let digits = [ (0x30, 0x39) ]
-let word = [ (0x30, 0x39); (0x41, 0x5A); (0x5F, 0x5F); (0x61, 0x7A) ]
-
-(* [ranges] sorted, with those that touch or overlap made one. *)
-let merged ranges =
-  List.fold_left
-    (fun out (from, to_) ->
-      match out with
-      | (first, upto) :: rest when from <= upto + 1 ->
-          (first, max upto to_) :: rest
-      | _ -> (from, to_) :: out)
-    [] (List.sort compare ranges)
-  |> List.rev
-
-(* Every code point [ranges] leave out. *)
-let complement ranges =
-  let out, next =
-    List.fold_left
-      (fun (out, next) (from, to_) ->
-        ((if from > next then (next, from - 1) :: out else out), to_ + 1))
-      ([], 0) (merged ranges)
-  in
-  List.rev (if next <= last then (next, last) :: out else out)
-
 let code_points text =
   let rec go acc i =
     if i >= String.length text then Array.of_list (List.rev acc)
@@ -238,12 +195,14 @@ let terms_of pattern =
   let single c = [ (c, c) ] in
   let escaped i =
     match at i with
-    | Some c when c = Char.code 's' -> white_space
-    | Some c when c = Char.code 'S' -> complement white_space
-    | Some c when c = Char.code 'd' -> digits
-    | Some c when c = Char.code 'D' -> complement digits
-    | Some c when c = Char.code 'w' -> word
-    | Some c when c = Char.code 'W' -> complement word
+    | Some c when c = Char.code 's' -> Ecma_classes.white_space
+    | Some c when c = Char.code 'S' ->
+        Ecma_classes.complement Ecma_classes.white_space
+    | Some c when c = Char.code 'd' -> Ecma_classes.digits
+    | Some c when c = Char.code 'D' ->
+        Ecma_classes.complement Ecma_classes.digits
+    | Some c when c = Char.code 'w' -> Ecma_classes.word
+    | Some c when c = Char.code 'W' -> Ecma_classes.complement Ecma_classes.word
     | Some c when among "\\^$.|?*+()[]{}/:-" i -> single c
     | _ -> raise Unspellable
   in
@@ -325,8 +284,11 @@ let terms_of pattern =
               | c when c = Char.code '[' ->
                   let negated = is '^' (i + 1) in
                   let i, ranges = set (if negated then i + 2 else i + 1) [] in
-                  (i, if negated then complement ranges else merged ranges)
-              | c when c = Char.code '.' -> (i + 1, complement line_terminators)
+                  ( i,
+                    if negated then Ecma_classes.complement ranges
+                    else Ecma_classes.merged ranges )
+              | c when c = Char.code '.' ->
+                  (i + 1, Ecma_classes.complement Ecma_classes.line_terminators)
               | c when c = Char.code '\\' -> (i + 2, escaped (i + 1))
               | _ when among "^$?*+{}]" i -> raise Unspellable
               | c -> (i + 1, single c)
@@ -345,7 +307,9 @@ let terms_of pattern =
   if i < length then raise Unspellable;
   (* A pattern is searched for anywhere in a text: an end it does not anchor
      is a step of any code points, as many as there are. *)
-  let anywhere = Step { of_ = [ (0, last) ]; min = 0; max = None } in
+  let anywhere =
+    Step { of_ = [ (0, Ecma_classes.last) ]; min = 0; max = None }
+  in
   let terms =
     match either with
     | [ one ] -> one

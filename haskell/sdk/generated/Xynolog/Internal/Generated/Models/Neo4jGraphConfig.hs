@@ -27,7 +27,7 @@ instance Held Neo4jGraphConfig where heldAs _ = Component "Neo4jGraphConfig"
 
 data Neo4jGraphConfigType = Neo4jGraphConfigTypeNeo4j deriving (Eq, Show)
 
-instance FromJSON Neo4jGraphConfigType where parseJSON = checked "Neo4jGraphConfigType" $ \value -> if value == String "neo4j" then pure Neo4jGraphConfigTypeNeo4j else fail "unknown enumeration member"
+instance FromJSON Neo4jGraphConfigType where parseJSON = \value -> if value == String "neo4j" then pure Neo4jGraphConfigTypeNeo4j else fail "unknown enumeration member"
 
 instance ToJSON Neo4jGraphConfigType where toJSON Neo4jGraphConfigTypeNeo4j = String "neo4j"
 

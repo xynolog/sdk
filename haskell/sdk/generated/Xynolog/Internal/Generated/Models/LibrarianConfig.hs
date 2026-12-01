@@ -50,7 +50,7 @@ data LibrarianConfigGather = LibrarianConfigGather
   }
   deriving (Eq, Show)
 
-instance FromJSON LibrarianConfigGather where parseJSON = checked "LibrarianConfigGather" $ withObject "LibrarianConfigGather" (\fields -> LibrarianConfigGather <$> (fields .: "settleTimeoutMs"))
+instance FromJSON LibrarianConfigGather where parseJSON = withObject "LibrarianConfigGather" (\fields -> LibrarianConfigGather <$> (fields .: "settleTimeoutMs"))
 
 instance ToJSON LibrarianConfigGather where toJSON value = Object (KM.fromList (concat [[("settleTimeoutMs", toJSON (librarianConfigGatherSettleTimeoutMs value))]]))
 
@@ -59,6 +59,6 @@ data LibrarianConfigSearch = LibrarianConfigSearch
   }
   deriving (Eq, Show)
 
-instance FromJSON LibrarianConfigSearch where parseJSON = checked "LibrarianConfigSearch" $ withObject "LibrarianConfigSearch" (\fields -> LibrarianConfigSearch <$> (fields .: "semanticFloor"))
+instance FromJSON LibrarianConfigSearch where parseJSON = withObject "LibrarianConfigSearch" (\fields -> LibrarianConfigSearch <$> (fields .: "semanticFloor"))
 
 instance ToJSON LibrarianConfigSearch where toJSON value = Object (KM.fromList (concat [[("semanticFloor", toJSON (librarianConfigSearchSemanticFloor value))]]))

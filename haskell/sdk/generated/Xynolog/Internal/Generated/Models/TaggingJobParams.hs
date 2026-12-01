@@ -27,7 +27,7 @@ instance Held TaggingJobParams where heldAs _ = Component "TaggingJobParams"
 
 data TaggingJobParamsMotivation = TaggingJobParamsMotivationTagging deriving (Eq, Show)
 
-instance FromJSON TaggingJobParamsMotivation where parseJSON = checked "TaggingJobParamsMotivation" $ \value -> if value == String "tagging" then pure TaggingJobParamsMotivationTagging else fail "unknown enumeration member"
+instance FromJSON TaggingJobParamsMotivation where parseJSON = \value -> if value == String "tagging" then pure TaggingJobParamsMotivationTagging else fail "unknown enumeration member"
 
 instance ToJSON TaggingJobParamsMotivation where toJSON TaggingJobParamsMotivationTagging = String "tagging"
 

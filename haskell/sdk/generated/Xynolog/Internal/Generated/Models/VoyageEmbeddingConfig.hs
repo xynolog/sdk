@@ -26,7 +26,7 @@ instance Held VoyageEmbeddingConfig where heldAs _ = Component "VoyageEmbeddingC
 
 data VoyageEmbeddingConfigType = VoyageEmbeddingConfigTypeVoyage deriving (Eq, Show)
 
-instance FromJSON VoyageEmbeddingConfigType where parseJSON = checked "VoyageEmbeddingConfigType" $ \value -> if value == String "voyage" then pure VoyageEmbeddingConfigTypeVoyage else fail "unknown enumeration member"
+instance FromJSON VoyageEmbeddingConfigType where parseJSON = \value -> if value == String "voyage" then pure VoyageEmbeddingConfigTypeVoyage else fail "unknown enumeration member"
 
 instance ToJSON VoyageEmbeddingConfigType where toJSON VoyageEmbeddingConfigTypeVoyage = String "voyage"
 

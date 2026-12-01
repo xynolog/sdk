@@ -24,7 +24,7 @@ instance Held DispatcherHealth where heldAs _ = Component "DispatcherHealth"
 
 data DispatcherHealthQueue = DispatcherHealthQueueJetstream deriving (Eq, Show)
 
-instance FromJSON DispatcherHealthQueue where parseJSON = checked "DispatcherHealthQueue" $ \value -> if value == String "jetstream" then pure DispatcherHealthQueueJetstream else fail "unknown enumeration member"
+instance FromJSON DispatcherHealthQueue where parseJSON = \value -> if value == String "jetstream" then pure DispatcherHealthQueueJetstream else fail "unknown enumeration member"
 
 instance ToJSON DispatcherHealthQueue where toJSON DispatcherHealthQueueJetstream = String "jetstream"
 
@@ -33,7 +33,7 @@ dispatcherHealthQueueText DispatcherHealthQueueJetstream = "jetstream"
 
 data DispatcherHealthStatus = DispatcherHealthStatusOk deriving (Eq, Show)
 
-instance FromJSON DispatcherHealthStatus where parseJSON = checked "DispatcherHealthStatus" $ \value -> if value == String "ok" then pure DispatcherHealthStatusOk else fail "unknown enumeration member"
+instance FromJSON DispatcherHealthStatus where parseJSON = \value -> if value == String "ok" then pure DispatcherHealthStatusOk else fail "unknown enumeration member"
 
 instance ToJSON DispatcherHealthStatus where toJSON DispatcherHealthStatusOk = String "ok"
 

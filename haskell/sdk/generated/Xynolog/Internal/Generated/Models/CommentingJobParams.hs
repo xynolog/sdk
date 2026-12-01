@@ -29,7 +29,7 @@ instance Held CommentingJobParams where heldAs _ = Component "CommentingJobParam
 
 data CommentingJobParamsMotivation = CommentingJobParamsMotivationCommenting deriving (Eq, Show)
 
-instance FromJSON CommentingJobParamsMotivation where parseJSON = checked "CommentingJobParamsMotivation" $ \value -> if value == String "commenting" then pure CommentingJobParamsMotivationCommenting else fail "unknown enumeration member"
+instance FromJSON CommentingJobParamsMotivation where parseJSON = \value -> if value == String "commenting" then pure CommentingJobParamsMotivationCommenting else fail "unknown enumeration member"
 
 instance ToJSON CommentingJobParamsMotivation where toJSON CommentingJobParamsMotivationCommenting = String "commenting"
 
@@ -38,7 +38,7 @@ commentingJobParamsMotivationText CommentingJobParamsMotivationCommenting = "com
 
 data CommentingJobParamsTone = CommentingJobParamsToneScholarly | CommentingJobParamsToneExplanatory | CommentingJobParamsToneConversational | CommentingJobParamsToneTechnical deriving (Eq, Show)
 
-instance FromJSON CommentingJobParamsTone where parseJSON = checked "CommentingJobParamsTone" $ \value -> if value == String "scholarly" then pure CommentingJobParamsToneScholarly else if value == String "explanatory" then pure CommentingJobParamsToneExplanatory else if value == String "conversational" then pure CommentingJobParamsToneConversational else if value == String "technical" then pure CommentingJobParamsToneTechnical else fail "unknown enumeration member"
+instance FromJSON CommentingJobParamsTone where parseJSON = \value -> if value == String "scholarly" then pure CommentingJobParamsToneScholarly else if value == String "explanatory" then pure CommentingJobParamsToneExplanatory else if value == String "conversational" then pure CommentingJobParamsToneConversational else if value == String "technical" then pure CommentingJobParamsToneTechnical else fail "unknown enumeration member"
 
 instance ToJSON CommentingJobParamsTone where
   toJSON CommentingJobParamsToneScholarly = String "scholarly"

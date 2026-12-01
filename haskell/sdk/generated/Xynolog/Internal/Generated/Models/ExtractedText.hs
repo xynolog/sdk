@@ -33,7 +33,7 @@ instance Held ExtractedText where heldAs _ = Component "ExtractedText"
 
 data ExtractedTextKind = ExtractedTextKindExtracted deriving (Eq, Show)
 
-instance FromJSON ExtractedTextKind where parseJSON = checked "ExtractedTextKind" $ \value -> if value == String "extracted" then pure ExtractedTextKindExtracted else fail "unknown enumeration member"
+instance FromJSON ExtractedTextKind where parseJSON = \value -> if value == String "extracted" then pure ExtractedTextKindExtracted else fail "unknown enumeration member"
 
 instance ToJSON ExtractedTextKind where toJSON ExtractedTextKindExtracted = String "extracted"
 

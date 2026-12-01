@@ -18,7 +18,7 @@ data GatewayMessages = GatewayMessages
   }
   deriving (Eq, Show)
 
-instance FromJSON GatewayMessages where parseJSON = checked "GatewayMessages" $ withObject "GatewayMessages" (\fields -> GatewayMessages <$> (fields .: "$comment") <*> (fields .: "messages") <*> (fields .: "failures") <*> (fields .: "challenges"))
+instance FromJSON GatewayMessages where parseJSON = withObject "GatewayMessages" (\fields -> GatewayMessages <$> (fields .: "$comment") <*> (fields .: "messages") <*> (fields .: "failures") <*> (fields .: "challenges"))
 
 instance ToJSON GatewayMessages where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (gatewayMessagesComment value))], [("messages", toJSON (gatewayMessagesMessages value))], [("failures", toJSON (gatewayMessagesFailures value))], [("challenges", toJSON (gatewayMessagesChallenges value))]]))
 
@@ -28,7 +28,7 @@ data GatewayMessagesChallenges = GatewayMessagesChallenges
   }
   deriving (Eq, Show)
 
-instance FromJSON GatewayMessagesChallenges where parseJSON = checked "GatewayMessagesChallenges" $ withObject "GatewayMessagesChallenges" (\fields -> GatewayMessagesChallenges <$> (fields .: "noCredential") <*> (fields .: "refused"))
+instance FromJSON GatewayMessagesChallenges where parseJSON = withObject "GatewayMessagesChallenges" (\fields -> GatewayMessagesChallenges <$> (fields .: "noCredential") <*> (fields .: "refused"))
 
 instance ToJSON GatewayMessagesChallenges where toJSON value = Object (KM.fromList (concat [[("noCredential", toJSON (gatewayMessagesChallengesNoCredential value))], [("refused", toJSON (gatewayMessagesChallengesRefused value))]]))
 
@@ -40,7 +40,7 @@ data GatewayMessagesFailuresItem = GatewayMessagesFailuresItem
   }
   deriving (Eq, Show)
 
-instance FromJSON GatewayMessagesFailuresItem where parseJSON = checked "GatewayMessagesFailuresItem" $ withObject "GatewayMessagesFailuresItem" (\fields -> GatewayMessagesFailuresItem <$> (fields .: "name") <*> (fields .: "code") <*> (fields .: "situation") <*> (fields .: "message"))
+instance FromJSON GatewayMessagesFailuresItem where parseJSON = withObject "GatewayMessagesFailuresItem" (\fields -> GatewayMessagesFailuresItem <$> (fields .: "name") <*> (fields .: "code") <*> (fields .: "situation") <*> (fields .: "message"))
 
 instance ToJSON GatewayMessagesFailuresItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (gatewayMessagesFailuresItemName value))], [("code", toJSON (gatewayMessagesFailuresItemCode value))], [("situation", toJSON (gatewayMessagesFailuresItemSituation value))], [("message", toJSON (gatewayMessagesFailuresItemMessage value))]]))
 
@@ -54,6 +54,6 @@ data GatewayMessagesMessagesItem = GatewayMessagesMessagesItem
   }
   deriving (Eq, Show)
 
-instance FromJSON GatewayMessagesMessagesItem where parseJSON = checked "GatewayMessagesMessagesItem" $ withObject "GatewayMessagesMessagesItem" (\fields -> GatewayMessagesMessagesItem <$> (fields .: "name") <*> (fields .: "status") <*> optional fields "code" <*> (fields .: "situation") <*> (fields .: "error") <*> optional fields "hint")
+instance FromJSON GatewayMessagesMessagesItem where parseJSON = withObject "GatewayMessagesMessagesItem" (\fields -> GatewayMessagesMessagesItem <$> (fields .: "name") <*> (fields .: "status") <*> optional fields "code" <*> (fields .: "situation") <*> (fields .: "error") <*> optional fields "hint")
 
 instance ToJSON GatewayMessagesMessagesItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (gatewayMessagesMessagesItemName value))], [("status", toJSON (gatewayMessagesMessagesItemStatus value))], optionalPair "code" (gatewayMessagesMessagesItemCode value), [("situation", toJSON (gatewayMessagesMessagesItemSituation value))], [("error", toJSON (gatewayMessagesMessagesItemError value))], optionalPair "hint" (gatewayMessagesMessagesItemHint value)]))

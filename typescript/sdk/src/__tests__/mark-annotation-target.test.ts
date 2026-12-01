@@ -20,7 +20,7 @@ import {
   Bus,
 } from '@xynolog/core';
 import type { EventMap, components } from '@xynolog/core';
-import { MarkNamespace } from '../namespaces/mark';
+import { Mark } from '../namespaces/mark';
 import { inMemoryTransport } from './helpers/in-memory-transport';
 
 type CreateAnnotationRequest = components['schemas']['CreateAnnotationRequest'];
@@ -64,7 +64,7 @@ describe('mark.annotation — selector-less (whole-resource) target', () => {
     bus = new EventBus();
     const t = makeTransport();
     return {
-      mark: new MarkNamespace(
+      mark: new Mark(
         new Bus(t.transport, DEFAULT_CLIENT_TIMING),
         bus,
         DEFAULT_CLIENT_TIMING,

@@ -12,7 +12,7 @@ import type {
 import { isMarkJobResult, isReportedJobResult } from '@xynolog/core';
 import type { DelegationObservable, MarkJobCompletion } from '../awaitable';
 import { delegated, type DelegatedVerb } from './delegation';
-import type { MarkNamespace as IMarkNamespace } from './types';
+import type { MarkNamespace } from './surface';
 
 /** A `mark` job's completion, as its follower hears or learns it. */
 const MARK: DelegatedVerb<MarkJobCompletion> = {
@@ -34,7 +34,7 @@ const MARK: DelegatedVerb<MarkJobCompletion> = {
   },
 };
 
-export class MarkNamespace implements IMarkNamespace {
+export class Mark implements MarkNamespace {
   constructor(
     private readonly wire: Bus,
     private readonly bus: EventBus,

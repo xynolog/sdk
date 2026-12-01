@@ -28,7 +28,7 @@ instance Held MatchResourcesResponse where heldAs _ = Component "MatchResourcesR
 
 data MatchResourcesResponseMatchKind = MatchResourcesResponseMatchKindLexical | MatchResourcesResponseMatchKindSemantic deriving (Eq, Show)
 
-instance FromJSON MatchResourcesResponseMatchKind where parseJSON = checked "MatchResourcesResponseMatchKind" $ \value -> if value == String "lexical" then pure MatchResourcesResponseMatchKindLexical else if value == String "semantic" then pure MatchResourcesResponseMatchKindSemantic else fail "unknown enumeration member"
+instance FromJSON MatchResourcesResponseMatchKind where parseJSON = \value -> if value == String "lexical" then pure MatchResourcesResponseMatchKindLexical else if value == String "semantic" then pure MatchResourcesResponseMatchKindSemantic else fail "unknown enumeration member"
 
 instance ToJSON MatchResourcesResponseMatchKind where
   toJSON MatchResourcesResponseMatchKindLexical = String "lexical"

@@ -93,29 +93,18 @@ export type { CachePersistence } from './cache-persister';
 // its `BusRequestErrorCode`) are re-exported below for catch-convenience, so
 // consumers catch every SDK error from one package.
 
-// Verb-oriented namespace API. Frame is the schema-layer flow's surface;
-// the others are content-layer flows + job/auth/system.
-export { FrameNamespace } from './namespaces/frame';
-export { BrowseNamespace } from './namespaces/browse';
-export { MarkNamespace } from './namespaces/mark';
-export { BindNamespace } from './namespaces/bind';
-export { GatherNamespace } from './namespaces/gather';
-export { MatchNamespace } from './namespaces/match';
-export { YieldNamespace } from './namespaces/yield';
+// The namespaces: each the interface the generator writes from Protocol's
+// client/surface.json, which the client's namespaces are.
+export type * from './namespaces/surface';
 export {
   GenerationStallError,
   deriveStallDeadlineMs,
 } from './namespaces/generation-stall';
-export { BeckonNamespace } from './namespaces/beckon';
-export { JobNamespace } from './namespaces/job';
 export {
   JobCancelledError,
   JobFailedError,
 } from './namespaces/job-status-poll';
 export type { DelegationFailure } from './namespaces/delegation';
-export { AuthNamespace } from './namespaces/auth';
-export { SystemNamespace } from './namespaces/system';
-export type * from './namespaces/types';
 
 // Re-exports from @xynolog/core for one-import convenience. The principled
 // boundary still holds — sdk depends on core, never the reverse — but most

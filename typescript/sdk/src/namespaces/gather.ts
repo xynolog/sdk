@@ -19,11 +19,7 @@ import {
   GATHER_RESOURCE_INCLUDE_SUMMARY,
   GATHER_RESOURCE_MAX_RESOURCES,
 } from '../option-defaults';
-import type {
-  GatherNamespace as IGatherNamespace,
-  GatherAnnotationComplete,
-  ReferencedByEntry,
-} from './types';
+import type { GatherNamespace } from './surface';
 
 /**
  * The live queries of protocol/specs/src/client/refresh.json this namespace answers.
@@ -34,7 +30,7 @@ export const GATHER_QUERIES = [
 ] as const satisfies readonly CacheQuery[];
 type GatherQuery = (typeof GATHER_QUERIES)[number];
 
-export class GatherNamespace implements IGatherNamespace {
+export class Gather implements GatherNamespace {
   /** In memory only: an answer of the graph, asked again on each session. */
   private readonly referencedByCache: Cache<
     ResourceId,
@@ -95,10 +91,15 @@ export class GatherNamespace implements IGatherNamespace {
    * The annotations elsewhere that refer to a resource — a live query, kept
    * per resource. Subscribing acquires the resource's scope.
    */
-  referencedBy(resourceId: ResourceId): CacheObservable<ReferencedByEntry[]> {
+  referencedBy(
+    resourceId: ResourceId,
+  ): CacheObservable<
+    components['schemas']['GetReferencedByResponseReferencedByItem'][]
+  > {
     return CacheObservable.from(
       this.scoped.of(resourceId, this.referencedByCache.observe(resourceId)),
       () => this.referencedByCache.fetch(resourceId),
+      () => this.referencedByCache.invalidate(resourceId),
     );
   }
 
@@ -117,12 +118,14 @@ export class GatherNamespace implements IGatherNamespace {
     resourceId: ResourceId,
     annotationId: AnnotationId,
     options?: components['schemas']['GatherAnnotationOptions'],
-  ): StreamObservable<GatherAnnotationComplete> {
+  ): StreamObservable<components['schemas']['GatherAnnotationComplete']> {
     // Options none of which is stated are not sent: each is the gatherer's.
     const stated =
       options !== undefined &&
       Object.values(options).some((option) => option !== undefined);
-    return new StreamObservable<GatherAnnotationComplete>((subscriber) => {
+    return new StreamObservable<
+      components['schemas']['GatherAnnotationComplete']
+    >((subscriber) => {
       const abandoned = new AbortController();
       this.wire
         .request(

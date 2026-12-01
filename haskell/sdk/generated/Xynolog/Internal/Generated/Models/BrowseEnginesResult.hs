@@ -26,6 +26,6 @@ data BrowseEnginesResultResponse = BrowseEnginesResultResponse
   }
   deriving (Eq, Show)
 
-instance FromJSON BrowseEnginesResultResponse where parseJSON = checked "BrowseEnginesResultResponse" $ withObject "BrowseEnginesResultResponse" (\fields -> BrowseEnginesResultResponse <$> (fields .: "engines"))
+instance FromJSON BrowseEnginesResultResponse where parseJSON = withObject "BrowseEnginesResultResponse" (\fields -> BrowseEnginesResultResponse <$> (fields .: "engines"))
 
 instance ToJSON BrowseEnginesResultResponse where toJSON value = Object (KM.fromList (concat [[("engines", toJSON (browseEnginesResultResponseEngines value))]]))

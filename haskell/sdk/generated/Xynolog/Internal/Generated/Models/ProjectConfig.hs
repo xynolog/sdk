@@ -28,7 +28,7 @@ data ProjectConfigGit = ProjectConfigGit
   }
   deriving (Eq, Show)
 
-instance FromJSON ProjectConfigGit where parseJSON = checked "ProjectConfigGit" $ withObject "ProjectConfigGit" (\fields -> ProjectConfigGit <$> (fields .: "sync"))
+instance FromJSON ProjectConfigGit where parseJSON = withObject "ProjectConfigGit" (\fields -> ProjectConfigGit <$> (fields .: "sync"))
 
 instance ToJSON ProjectConfigGit where toJSON value = Object (KM.fromList (concat [[("sync", toJSON (projectConfigGitSync value))]]))
 
@@ -38,7 +38,7 @@ data ProjectConfigProject = ProjectConfigProject
   }
   deriving (Eq, Show)
 
-instance FromJSON ProjectConfigProject where parseJSON = checked "ProjectConfigProject" $ withObject "ProjectConfigProject" (\fields -> ProjectConfigProject <$> (fields .: "name") <*> optional fields "version")
+instance FromJSON ProjectConfigProject where parseJSON = withObject "ProjectConfigProject" (\fields -> ProjectConfigProject <$> (fields .: "name") <*> optional fields "version")
 
 instance ToJSON ProjectConfigProject where toJSON value = Object (KM.fromList (concat [[("name", toJSON (projectConfigProjectName value))], optionalPair "version" (projectConfigProjectVersion value)]))
 
@@ -48,6 +48,6 @@ data ProjectConfigSite = ProjectConfigSite
   }
   deriving (Eq, Show)
 
-instance FromJSON ProjectConfigSite where parseJSON = checked "ProjectConfigSite" $ withObject "ProjectConfigSite" (\fields -> ProjectConfigSite <$> (fields .: "domain") <*> (fields .: "siteName"))
+instance FromJSON ProjectConfigSite where parseJSON = withObject "ProjectConfigSite" (\fields -> ProjectConfigSite <$> (fields .: "domain") <*> (fields .: "siteName"))
 
 instance ToJSON ProjectConfigSite where toJSON value = Object (KM.fromList (concat [[("domain", toJSON (projectConfigSiteDomain value))], [("siteName", toJSON (projectConfigSiteSiteName value))]]))

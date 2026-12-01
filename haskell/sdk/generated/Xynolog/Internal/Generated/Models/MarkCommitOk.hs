@@ -27,6 +27,6 @@ data MarkCommitOkResponse = MarkCommitOkResponse
   }
   deriving (Eq, Show)
 
-instance FromJSON MarkCommitOkResponse where parseJSON = checked "MarkCommitOkResponse" $ withObject "MarkCommitOkResponse" (\fields -> MarkCommitOkResponse <$> (fields .: "persisted") <*> (fields .: "annotationIds"))
+instance FromJSON MarkCommitOkResponse where parseJSON = withObject "MarkCommitOkResponse" (\fields -> MarkCommitOkResponse <$> (fields .: "persisted") <*> (fields .: "annotationIds"))
 
 instance ToJSON MarkCommitOkResponse where toJSON value = Object (KM.fromList (concat [[("persisted", toJSON (markCommitOkResponsePersisted value))], [("annotationIds", toJSON (markCommitOkResponseAnnotationIds value))]]))

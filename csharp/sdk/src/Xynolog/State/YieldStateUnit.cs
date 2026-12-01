@@ -64,6 +64,8 @@ public sealed class YieldStateUnit : IStateUnit
 
     private async Task FollowAsync(Delegation<YieldJobCompleteCommand> run, long selected, CancellationToken cancellation)
     {
+        // Whether the run's progress stays once it has ended: a completed run's does, and a cancelled one's.
+        var kept = false;
         try
         {
             await foreach (var update in run.WithCancellation(cancellation).ConfigureAwait(Spawning.Captures))
@@ -84,6 +86,7 @@ public sealed class YieldStateUnit : IStateUnit
                     }
                 }
             }
+            kept = true;
         }
         catch (XynologError thrown) when (thrown is IDelegationFailure failure)
         {
@@ -91,7 +94,7 @@ public sealed class YieldStateUnit : IStateUnit
             {
                 if (!work.Active || revision != selected) return;
                 Failure.Set(failure);
-                if (!DisplayFailure.WasCancelled(failure)) Progress.Set(null);
+                kept = DisplayFailure.WasCancelled(failure);
             }
         }
         finally
@@ -100,6 +103,8 @@ public sealed class YieldStateUnit : IStateUnit
             {
                 if (work.Active && revision == selected)
                 {
+                    // An error that is no follower's is thrown on, and the run is ended all the same, as one that failed is.
+                    if (!kept) Progress.Set(null);
                     JobId.Set(null);
                     IsGenerating.Set(false);
                 }

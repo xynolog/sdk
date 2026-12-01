@@ -29,7 +29,7 @@ instance Held AssessingJobParams where heldAs _ = Component "AssessingJobParams"
 
 data AssessingJobParamsMotivation = AssessingJobParamsMotivationAssessing deriving (Eq, Show)
 
-instance FromJSON AssessingJobParamsMotivation where parseJSON = checked "AssessingJobParamsMotivation" $ \value -> if value == String "assessing" then pure AssessingJobParamsMotivationAssessing else fail "unknown enumeration member"
+instance FromJSON AssessingJobParamsMotivation where parseJSON = \value -> if value == String "assessing" then pure AssessingJobParamsMotivationAssessing else fail "unknown enumeration member"
 
 instance ToJSON AssessingJobParamsMotivation where toJSON AssessingJobParamsMotivationAssessing = String "assessing"
 
@@ -38,7 +38,7 @@ assessingJobParamsMotivationText AssessingJobParamsMotivationAssessing = "assess
 
 data AssessingJobParamsTone = AssessingJobParamsToneAnalytical | AssessingJobParamsToneCritical | AssessingJobParamsToneBalanced | AssessingJobParamsToneConstructive deriving (Eq, Show)
 
-instance FromJSON AssessingJobParamsTone where parseJSON = checked "AssessingJobParamsTone" $ \value -> if value == String "analytical" then pure AssessingJobParamsToneAnalytical else if value == String "critical" then pure AssessingJobParamsToneCritical else if value == String "balanced" then pure AssessingJobParamsToneBalanced else if value == String "constructive" then pure AssessingJobParamsToneConstructive else fail "unknown enumeration member"
+instance FromJSON AssessingJobParamsTone where parseJSON = \value -> if value == String "analytical" then pure AssessingJobParamsToneAnalytical else if value == String "critical" then pure AssessingJobParamsToneCritical else if value == String "balanced" then pure AssessingJobParamsToneBalanced else if value == String "constructive" then pure AssessingJobParamsToneConstructive else fail "unknown enumeration member"
 
 instance ToJSON AssessingJobParamsTone where
   toJSON AssessingJobParamsToneAnalytical = String "analytical"

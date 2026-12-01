@@ -417,7 +417,7 @@ func (h *heldJob) Commit(ctx context.Context, resourceID api.ResourceId, annotat
 		return nil
 	}
 	jobID := h.record.JobId
-	unanswered := h.answered(ctx, bus.MarkCommit.Request().Channel(), api.MarkCommitCommand{ResourceId: resourceID, Annotations: annotations, JobId: &jobID})
+	unanswered := h.answered(ctx, bus.MarkCommit.Request().Channel(), bus.MarkCommit.Replies(), api.MarkCommitCommand{ResourceId: resourceID, Annotations: annotations, JobId: &jobID})
 	if unanswered == nil {
 		h.observe(api.DurabilityEvidenceAcknowledged)
 		return nil
@@ -449,7 +449,7 @@ func (h *heldJob) Commit(ctx context.Context, resourceID api.ResourceId, annotat
 // A question nobody answered is neither yes nor no: it is said as its own
 // observation, and it does not establish the commit.
 func (h *heldJob) askWhetherRecorded(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId) api.DurabilityEvidence {
-	err := h.answered(ctx, bus.BrowseAnnotationRequested.Request().Channel(), api.BrowseAnnotationRequest{ResourceId: resourceID, AnnotationId: annotationID})
+	err := h.answered(ctx, bus.BrowseAnnotationRequested.Request().Channel(), bus.BrowseAnnotationRequested.Replies(), api.BrowseAnnotationRequest{ResourceId: resourceID, AnnotationId: annotationID})
 	if err == nil {
 		return api.DurabilityEvidenceProbeConfirmed
 	}
@@ -469,12 +469,12 @@ func (h *heldJob) askWhetherRecorded(ctx context.Context, resourceID api.Resourc
 // once it is answered, or the failure a bus request has. What it is answered
 // with is not read: that the record answered is what establishes a commit,
 // so an answer this SDK cannot type is the answer it is all the same.
-func (h *heldJob) answered(ctx context.Context, request bus.Channel, payload any) error {
-	object, err := payloadOf(payload)
-	if err != nil {
-		return err
+func (h *heldJob) answered(ctx context.Context, request bus.Channel, operation bus.Replies, payload any) error {
+	object, refused := payloadOf(payload)
+	if refused != nil {
+		return refused
 	}
-	_, err = result(h.inTrace(ctx), h.claims.links.transport, request, object, h.claims.markCommitTimeout, nil)
+	_, err := result(h.inTrace(ctx), h.claims.links.transport, request, operation, object, h.claims.markCommitTimeout, nil)
 	return err
 }
 
@@ -1195,11 +1195,11 @@ func (c *Claims) claimNext() (HeldJob, *api.ClaimRefusal, bool) {
 // claimed is a claim of what accepts describes, as far as the frame that
 // answers it on its result channel: its payload, and the trace it arrived in.
 func claimed(ctx context.Context, l *links, accepts []api.JobFilter, timeout time.Duration) (api.Delivered[api.JobClaimedResult], error) {
-	object, err := payloadOf(api.JobClaimCommand{Accepts: accepts})
-	if err != nil {
-		return api.Delivered[api.JobClaimedResult]{}, err
+	object, refused := payloadOf(api.JobClaimCommand{Accepts: accepts})
+	if refused != nil {
+		return api.Delivered[api.JobClaimedResult]{}, refused
 	}
-	reply, err := result(ctx, l.transport, bus.JobClaim.Request().Channel(), object, timeout, nil)
+	reply, err := result(ctx, l.transport, bus.JobClaim.Request().Channel(), bus.JobClaim.Replies(), object, timeout, nil)
 	if err != nil {
 		return api.Delivered[api.JobClaimedResult]{}, err
 	}

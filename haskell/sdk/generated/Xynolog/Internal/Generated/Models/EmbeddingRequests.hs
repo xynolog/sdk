@@ -7,7 +7,6 @@ module Xynolog.Internal.Generated.Models.EmbeddingRequests (EmbeddingRequests (.
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
-import Xynolog.Internal.Codec
 
 data EmbeddingRequests = EmbeddingRequests
   { embeddingRequestsComment :: Text,
@@ -18,7 +17,7 @@ data EmbeddingRequests = EmbeddingRequests
   }
   deriving (Eq, Show)
 
-instance FromJSON EmbeddingRequests where parseJSON = checked "EmbeddingRequests" $ withObject "EmbeddingRequests" (\fields -> EmbeddingRequests <$> (fields .: "$comment") <*> (fields .: "providers") <*> (fields .: "requestSeconds") <*> (fields .: "busy") <*> (fields .: "startAgain"))
+instance FromJSON EmbeddingRequests where parseJSON = withObject "EmbeddingRequests" (\fields -> EmbeddingRequests <$> (fields .: "$comment") <*> (fields .: "providers") <*> (fields .: "requestSeconds") <*> (fields .: "busy") <*> (fields .: "startAgain"))
 
 instance ToJSON EmbeddingRequests where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (embeddingRequestsComment value))], [("providers", toJSON (embeddingRequestsProviders value))], [("requestSeconds", toJSON (embeddingRequestsRequestSeconds value))], [("busy", toJSON (embeddingRequestsBusy value))], [("startAgain", toJSON (embeddingRequestsStartAgain value))]]))
 
@@ -28,7 +27,7 @@ data EmbeddingRequestsBusy = EmbeddingRequestsBusy
   }
   deriving (Eq, Show)
 
-instance FromJSON EmbeddingRequestsBusy where parseJSON = checked "EmbeddingRequestsBusy" $ withObject "EmbeddingRequestsBusy" (\fields -> EmbeddingRequestsBusy <$> (fields .: "statuses") <*> (fields .: "againAfterSeconds"))
+instance FromJSON EmbeddingRequestsBusy where parseJSON = withObject "EmbeddingRequestsBusy" (\fields -> EmbeddingRequestsBusy <$> (fields .: "statuses") <*> (fields .: "againAfterSeconds"))
 
 instance ToJSON EmbeddingRequestsBusy where toJSON value = Object (KM.fromList (concat [[("statuses", toJSON (embeddingRequestsBusyStatuses value))], [("againAfterSeconds", toJSON (embeddingRequestsBusyAgainAfterSeconds value))]]))
 
@@ -38,6 +37,6 @@ data EmbeddingRequestsProvidersValue = EmbeddingRequestsProvidersValue
   }
   deriving (Eq, Show)
 
-instance FromJSON EmbeddingRequestsProvidersValue where parseJSON = checked "EmbeddingRequestsProvidersValue" $ withObject "EmbeddingRequestsProvidersValue" (\fields -> EmbeddingRequestsProvidersValue <$> (fields .: "textsPerRequest") <*> (fields .: "atOnce"))
+instance FromJSON EmbeddingRequestsProvidersValue where parseJSON = withObject "EmbeddingRequestsProvidersValue" (\fields -> EmbeddingRequestsProvidersValue <$> (fields .: "textsPerRequest") <*> (fields .: "atOnce"))
 
 instance ToJSON EmbeddingRequestsProvidersValue where toJSON value = Object (KM.fromList (concat [[("textsPerRequest", toJSON (embeddingRequestsProvidersValueTextsPerRequest value))], [("atOnce", toJSON (embeddingRequestsProvidersValueAtOnce value))]]))

@@ -61,6 +61,13 @@ vi.mock('../../client', async () => {
   };
 });
 
+// The sdk's persistence reaches the class behind a client's browse through
+// `browseOf`; a mocked client's browse is the one it holds.
+vi.mock('../../namespaces/owned', () => ({
+  ownBrowse: () => {},
+  browseOf: (client: { browse: unknown }) => client.browse,
+}));
+
 import { HttpTransport } from '@xynolog/http-transport';
 import { XynologBrowser } from '../xynolog-browser';
 import { createHttpSessionFactory } from '../http-session-factory';

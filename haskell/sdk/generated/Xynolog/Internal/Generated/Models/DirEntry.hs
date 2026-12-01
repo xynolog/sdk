@@ -26,7 +26,7 @@ instance Held DirEntry where heldAs _ = Component "DirEntry"
 
 data DirEntryType = DirEntryTypeDir deriving (Eq, Show)
 
-instance FromJSON DirEntryType where parseJSON = checked "DirEntryType" $ \value -> if value == String "dir" then pure DirEntryTypeDir else fail "unknown enumeration member"
+instance FromJSON DirEntryType where parseJSON = \value -> if value == String "dir" then pure DirEntryTypeDir else fail "unknown enumeration member"
 
 instance ToJSON DirEntryType where toJSON DirEntryTypeDir = String "dir"
 

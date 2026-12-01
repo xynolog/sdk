@@ -26,7 +26,7 @@ instance Held QdrantVectorsConfig where heldAs _ = Component "QdrantVectorsConfi
 
 data QdrantVectorsConfigType = QdrantVectorsConfigTypeQdrant deriving (Eq, Show)
 
-instance FromJSON QdrantVectorsConfigType where parseJSON = checked "QdrantVectorsConfigType" $ \value -> if value == String "qdrant" then pure QdrantVectorsConfigTypeQdrant else fail "unknown enumeration member"
+instance FromJSON QdrantVectorsConfigType where parseJSON = \value -> if value == String "qdrant" then pure QdrantVectorsConfigTypeQdrant else fail "unknown enumeration member"
 
 instance ToJSON QdrantVectorsConfigType where toJSON QdrantVectorsConfigTypeQdrant = String "qdrant"
 

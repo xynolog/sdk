@@ -23,7 +23,7 @@ instance Held SettingsThemeChangedEvent where heldAs _ = Component "SettingsThem
 
 data SettingsThemeChangedEventTheme = SettingsThemeChangedEventThemeLight | SettingsThemeChangedEventThemeDark | SettingsThemeChangedEventThemeSystem deriving (Eq, Show)
 
-instance FromJSON SettingsThemeChangedEventTheme where parseJSON = checked "SettingsThemeChangedEventTheme" $ \value -> if value == String "light" then pure SettingsThemeChangedEventThemeLight else if value == String "dark" then pure SettingsThemeChangedEventThemeDark else if value == String "system" then pure SettingsThemeChangedEventThemeSystem else fail "unknown enumeration member"
+instance FromJSON SettingsThemeChangedEventTheme where parseJSON = \value -> if value == String "light" then pure SettingsThemeChangedEventThemeLight else if value == String "dark" then pure SettingsThemeChangedEventThemeDark else if value == String "system" then pure SettingsThemeChangedEventThemeSystem else fail "unknown enumeration member"
 
 instance ToJSON SettingsThemeChangedEventTheme where
   toJSON SettingsThemeChangedEventThemeLight = String "light"
