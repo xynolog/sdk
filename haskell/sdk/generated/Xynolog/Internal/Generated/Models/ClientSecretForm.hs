@@ -25,7 +25,7 @@ instance Held ClientSecretForm where heldAs _ = Component "ClientSecretForm"
 
 data ClientSecretFormGrantType = ClientSecretFormGrantTypeClientCredentials deriving (Eq, Show)
 
-instance FromJSON ClientSecretFormGrantType where parseJSON = checked "ClientSecretFormGrantType" $ \value -> if value == String "client_credentials" then pure ClientSecretFormGrantTypeClientCredentials else fail "unknown enumeration member"
+instance FromJSON ClientSecretFormGrantType where parseJSON = \value -> if value == String "client_credentials" then pure ClientSecretFormGrantTypeClientCredentials else fail "unknown enumeration member"
 
 instance ToJSON ClientSecretFormGrantType where toJSON ClientSecretFormGrantTypeClientCredentials = String "client_credentials"
 

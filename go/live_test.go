@@ -141,8 +141,8 @@ func (c *annotatedContent) GetAnnotations(ctx context.Context, _ api.ResourceId)
 // liveSetup is how a live world's knowledge base answers, and the waits its
 // client keeps.
 type liveSetup struct {
-	// window is the B19 window. Left out, it is the shortest Protocol's
-	// timing table allows, a millisecond: a refetch it owes runs at once.
+	// window is the B19 window. Every test states it; a millisecond, the
+	// shortest Protocol's timing table allows, runs a refetch it owes at once.
 	window time.Duration
 	// persistence is where the client keeps its queries; nil for a client
 	// that keeps nothing.
@@ -183,7 +183,7 @@ func newLiveWorld(t *testing.T, setup liveSetup) *liveWorld {
 	}
 	content := &annotatedContent{InMemoryContent: xynologtest.NewInMemoryContent(), silent: setup.silent}
 	timing := xynolog.DefaultClientTiming()
-	timing.InvalidationWindow = max(setup.window, time.Millisecond)
+	timing.InvalidationWindow = setup.window
 	client := xynolog.NewClient(xynolog.ClientConfig{Transport: transport, Content: content, Gateway: &xynologtest.StubGateway{}, Timing: timing, Persistence: setup.persistence})
 	w := &liveWorld{transport: transport, content: content, client: client, refused: map[bus.Channel]bool{}}
 	transport.RefuseWhen(func(operation bus.Channel, _ json.RawMessage) json.RawMessage {
@@ -538,7 +538,7 @@ func payloadsOn(fake *xynologtest.FaultyTransport, channel bus.Channel) []string
 }
 
 func TestWatchingAQueryOfAResourceHoldsItsScopeUntilTheWatcherLeaves(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{silent: true})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
 	c := w.client
 	res1, res2 := resourceOf(t, "res-1"), resourceOf(t, "res-2")
 	query := c.Browse.Events(res1)
@@ -618,7 +618,7 @@ func TestWatchingAQueryOfAResourceHoldsItsScopeUntilTheWatcherLeaves(t *testing.
 }
 
 func TestAWatcherThatLeavesEarlyIsNotLeftHoldingAnything(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
 	res1 := resourceOf(t, "res-1")
 	query := w.client.Browse.Resource(res1)
 	outer := watch(t, query)
@@ -639,7 +639,7 @@ func TestAWatcherThatLeavesEarlyIsNotLeftHoldingAnything(t *testing.T) {
 }
 
 func TestAReadGivesWhatTheServiceAnswersNowAndEveryWatcherIsGivenItToo(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
 	channel := bus.BrowseResourceRequested.Request().Channel()
 	w.transport.QueueReply(channel, resourceAnswer("first"), resourceAnswer("second"))
 	res1 := resourceOf(t, "res-1")
@@ -668,7 +668,7 @@ func TestAReadGivesWhatTheServiceAnswersNowAndEveryWatcherIsGivenItToo(t *testin
 }
 
 func TestInvalidatingAQueryAsksAgainAndShowsItsValueMeanwhile(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
 	live := watch(t, w.client.Browse.EntityTypes())
 	if types := valueIn[[]string](t, untilReady(t, live)); !slices.Equal(types, []string{"Person"}) {
 		t.Fatalf("the watcher was shown %v", types)
@@ -685,7 +685,7 @@ func TestInvalidatingAQueryAsksAgainAndShowsItsValueMeanwhile(t *testing.T) {
 }
 
 func TestAResourcesAnnotationsAreTheListAndAListOrASearchIsOneQueryPerSetOfFilters(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
 	c := w.client
 	listed, err := c.Browse.Annotations(resourceOf(t, "res-1")).Fresh(context.Background())
 	if err != nil || len(listed) != 1 || listed[0].Id.String() != "ann-1" {
@@ -749,7 +749,7 @@ func limitsOf(engines api.EnginesWithLimits) []string {
 func TestTheEnginesAreShownAsTheirRequestIsAnsweredAndEachHoldersLimitsAsItReportsThem(t *testing.T) {
 	gemma := `{"provider":"ollama","model":"gemma2:27b"}`
 	claude := `{"provider":"anthropic","model":"claude-opus-5-5"}`
-	w := newLiveWorld(t, liveSetup{silent: true})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
 	live := watch(t, w.client.Browse.Engines())
 	isPending(t, live.now(t))
 	// The engines are asked for, and each key holder. The holders are asked as the engines' request is sent, so which reaches the transport first is not stated.
@@ -810,7 +810,7 @@ func TestTheEnginesAreShownAsTheirRequestIsAnsweredAndEachHoldersLimitsAsItRepor
 }
 
 func TestEnginesThatFailAreAFailedStateWhateverTheirHoldersReportAndAReadOfThemFails(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
 	engines := bus.BrowseEnginesRequested.Request().Channel()
 	w.refuse(engines)
 	if _, err := w.client.Browse.Engines().Fresh(context.Background()); err == nil || codeOf(err) != string(api.BusRequestErrorCodeRejected) {
@@ -879,7 +879,7 @@ func TestAClientKeepsItsSmallQueriesAndTheNextClientShowsThemAtOnceAndAsksForThe
 	synctest.Test(t, func(t *testing.T) {
 		storage := xynolog.NewMemoryStorage()
 		persistence := &xynolog.CachePersistence{Storage: storage, KbID: "kb", PersonKey: keptForAlice}
-		first := newLiveWorld(t, liveSetup{persistence: persistence})
+		first := newLiveWorld(t, liveSetup{window: time.Millisecond, persistence: persistence})
 		c := first.client
 		if !c.PersistenceSettled() {
 			t.Fatal("a client that has done nothing is not settled")
@@ -930,7 +930,7 @@ func TestAClientKeepsItsSmallQueriesAndTheNextClientShowsThemAtOnceAndAsksForThe
 		}
 
 		// The next client of the same knowledge base, over the same storage.
-		again := newLiveWorld(t, liveSetup{persistence: persistence})
+		again := newLiveWorld(t, liveSetup{window: time.Millisecond, persistence: persistence})
 		res1 := resourceOf(t, "res-1")
 		// Shown at once: no pending before it. And asked for anew, once.
 		live := watch(t, again.client.Browse.Resource(res1))
@@ -953,15 +953,15 @@ func TestAClientKeepsItsSmallQueriesAndTheNextClientShowsThemAtOnceAndAsksForThe
 		}
 
 		// A client of another knowledge base, or for another person, over the same storage, begins with nothing of this one's.
-		other := newLiveWorld(t, liveSetup{persistence: &xynolog.CachePersistence{Storage: storage, KbID: "another", PersonKey: keptForAlice}, silent: true})
+		other := newLiveWorld(t, liveSetup{window: time.Millisecond, persistence: &xynolog.CachePersistence{Storage: storage, KbID: "another", PersonKey: keptForAlice}, silent: true})
 		isPending(t, watch(t, other.client.Browse.Resource(res1)).now(t))
-		someoneElse := newLiveWorld(t, liveSetup{persistence: &xynolog.CachePersistence{Storage: storage, KbID: "kb", PersonKey: xynolog.PersonKey("did:web:example.org:users:bob")}, silent: true})
+		someoneElse := newLiveWorld(t, liveSetup{window: time.Millisecond, persistence: &xynolog.CachePersistence{Storage: storage, KbID: "kb", PersonKey: xynolog.PersonKey("did:web:example.org:users:bob")}, silent: true})
 		isPending(t, watch(t, someoneElse.client.Browse.Resource(res1)).now(t))
 	})
 }
 
 func TestAClientThatKeepsNothingIsAlwaysSettled(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{})
+	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
 	read := make(chan error, 1)
 	go func() {
 		_, err := w.client.Browse.Resource(resourceOf(t, "res-1")).Fresh(context.Background())
@@ -984,13 +984,13 @@ func TestAClientThatKeepsNothingIsAlwaysSettled(t *testing.T) {
 }
 
 func TestAClientIsSettledUnlessAQueryItKeepsIsBeingFetchedOrIsOwedToStorage(t *testing.T) {
-	census := newLiveWorld(t, liveSetup{silent: true})
+	census := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
 	if named := slices.Sorted(maps.Keys(eachQuery(t, census.client))); !slices.Equal(named, slices.Sorted(slices.Values(xynolog.CacheQueries))) {
 		t.Fatalf("this test names %v, the table %v", named, xynolog.CacheQueries)
 	}
 	for _, query := range xynolog.CacheQueries {
 		t.Run(string(query), func(t *testing.T) {
-			w := newLiveWorld(t, liveSetup{persistence: &xynolog.CachePersistence{Storage: xynolog.NewMemoryStorage(), KbID: "kb", PersonKey: keptForAlice}, silent: true})
+			w := newLiveWorld(t, liveSetup{window: time.Millisecond, persistence: &xynolog.CachePersistence{Storage: xynolog.NewMemoryStorage(), KbID: "kb", PersonKey: keptForAlice}, silent: true})
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			reading := eachQuery(t, w.client)[query]

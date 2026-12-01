@@ -25,7 +25,7 @@ instance Held FragmentSelector where heldAs _ = Component "FragmentSelector"
 
 data FragmentSelectorType = FragmentSelectorTypeFragmentSelector deriving (Eq, Show)
 
-instance FromJSON FragmentSelectorType where parseJSON = checked "FragmentSelectorType" $ \value -> if value == String "FragmentSelector" then pure FragmentSelectorTypeFragmentSelector else fail "unknown enumeration member"
+instance FromJSON FragmentSelectorType where parseJSON = \value -> if value == String "FragmentSelector" then pure FragmentSelectorTypeFragmentSelector else fail "unknown enumeration member"
 
 instance ToJSON FragmentSelectorType where toJSON FragmentSelectorTypeFragmentSelector = String "FragmentSelector"
 

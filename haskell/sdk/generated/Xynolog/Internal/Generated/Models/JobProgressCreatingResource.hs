@@ -23,7 +23,7 @@ instance Held JobProgressCreatingResource where heldAs _ = Component "JobProgres
 
 data JobProgressCreatingResourceCode = JobProgressCreatingResourceCodeCreatingResource deriving (Eq, Show)
 
-instance FromJSON JobProgressCreatingResourceCode where parseJSON = checked "JobProgressCreatingResourceCode" $ \value -> if value == String "creating-resource" then pure JobProgressCreatingResourceCodeCreatingResource else fail "unknown enumeration member"
+instance FromJSON JobProgressCreatingResourceCode where parseJSON = \value -> if value == String "creating-resource" then pure JobProgressCreatingResourceCodeCreatingResource else fail "unknown enumeration member"
 
 instance ToJSON JobProgressCreatingResourceCode where toJSON JobProgressCreatingResourceCodeCreatingResource = String "creating-resource"
 

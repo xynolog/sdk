@@ -32,13 +32,13 @@ data AgentSoftwareParameters = AgentSoftwareParameters
   }
   deriving (Eq, Show)
 
-instance FromJSON AgentSoftwareParameters where parseJSON = checked "AgentSoftwareParameters" $ withObject "AgentSoftwareParameters" (\fields -> AgentSoftwareParameters <$> traverse parseJSON (withoutFields [] fields))
+instance FromJSON AgentSoftwareParameters where parseJSON = withObject "AgentSoftwareParameters" (\fields -> AgentSoftwareParameters <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON AgentSoftwareParameters where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (agentSoftwareParametersAdditionalProperties value)))
 
 data AgentSoftwareType = AgentSoftwareTypeSoftware deriving (Eq, Show)
 
-instance FromJSON AgentSoftwareType where parseJSON = checked "AgentSoftwareType" $ \value -> if value == String "Software" then pure AgentSoftwareTypeSoftware else fail "unknown enumeration member"
+instance FromJSON AgentSoftwareType where parseJSON = \value -> if value == String "Software" then pure AgentSoftwareTypeSoftware else fail "unknown enumeration member"
 
 instance ToJSON AgentSoftwareType where toJSON AgentSoftwareTypeSoftware = String "Software"
 

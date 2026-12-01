@@ -16,7 +16,7 @@ data GetOpenApiDocumentResponse = GetOpenApiDocumentResponse
   }
   deriving (Eq, Show)
 
-instance FromJSON GetOpenApiDocumentResponse where parseJSON = checked "GetOpenApiDocumentResponse" $ withObject "GetOpenApiDocumentResponse" (\fields -> GetOpenApiDocumentResponse <$> (fields .: "openapi") <*> (fields .: "info") <*> (fields .: "paths"))
+instance FromJSON GetOpenApiDocumentResponse where parseJSON = withObject "GetOpenApiDocumentResponse" (\fields -> GetOpenApiDocumentResponse <$> (fields .: "openapi") <*> (fields .: "info") <*> (fields .: "paths"))
 
 instance ToJSON GetOpenApiDocumentResponse where toJSON value = Object (KM.fromList (concat [[("openapi", toJSON (getOpenApiDocumentResponseOpenapi value))], [("info", toJSON (getOpenApiDocumentResponseInfo value))], [("paths", toJSON (getOpenApiDocumentResponsePaths value))]]))
 
@@ -25,7 +25,7 @@ data GetOpenApiDocumentResponseInfo = GetOpenApiDocumentResponseInfo
   }
   deriving (Eq, Show)
 
-instance FromJSON GetOpenApiDocumentResponseInfo where parseJSON = checked "GetOpenApiDocumentResponseInfo" $ withObject "GetOpenApiDocumentResponseInfo" (\fields -> GetOpenApiDocumentResponseInfo <$> traverse parseJSON (withoutFields [] fields))
+instance FromJSON GetOpenApiDocumentResponseInfo where parseJSON = withObject "GetOpenApiDocumentResponseInfo" (\fields -> GetOpenApiDocumentResponseInfo <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON GetOpenApiDocumentResponseInfo where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (getOpenApiDocumentResponseInfoAdditionalProperties value)))
 
@@ -34,6 +34,6 @@ data GetOpenApiDocumentResponsePaths = GetOpenApiDocumentResponsePaths
   }
   deriving (Eq, Show)
 
-instance FromJSON GetOpenApiDocumentResponsePaths where parseJSON = checked "GetOpenApiDocumentResponsePaths" $ withObject "GetOpenApiDocumentResponsePaths" (\fields -> GetOpenApiDocumentResponsePaths <$> traverse parseJSON (withoutFields [] fields))
+instance FromJSON GetOpenApiDocumentResponsePaths where parseJSON = withObject "GetOpenApiDocumentResponsePaths" (\fields -> GetOpenApiDocumentResponsePaths <$> traverse parseJSON (withoutFields [] fields))
 
 instance ToJSON GetOpenApiDocumentResponsePaths where toJSON value = Object (KM.fromList (concat []) <> fmap toJSON (withoutFields [] (getOpenApiDocumentResponsePathsAdditionalProperties value)))

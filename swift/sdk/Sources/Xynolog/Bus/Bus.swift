@@ -21,7 +21,7 @@ public struct Bus: Sendable {
   ) async throws -> Int? {
     try await transport.emit(
       channel: channel.name, payload: wirePayload(payload), scope: scope,
-      correlationId: correlationId)
+      correlationId: correlationId, trace: activeTrace())
   }
   public func frames<Payload>(_ channel: Channel<Payload>) async throws -> Typed<Payload> {
     let source = try await transport.frames([channel.name])
@@ -56,7 +56,8 @@ public struct Bus: Sendable {
   ) async throws -> Result {
     let answer = try await resultOf(
       operation.request.name, wirePayload(payload), over: transport,
-      timeoutMs: timeoutMs ?? busRequestTimeoutMs, clock: clock, enqueued: enqueued)
+      timeoutMs: timeoutMs ?? busRequestTimeoutMs, clock: clock, trace: activeTrace(),
+      enqueued: enqueued)
     do throws(Fault) {
       return try held(
         Result.self, answer.payload, on: operation.result.name, stamps: operation.result.stamps)
@@ -70,27 +71,20 @@ public struct Bus: Sendable {
 /// the frame that answers it on the operation's result channel. It fails as timed out once
 /// `timeoutMs` has passed on `clock` since it was asked, whatever the transport, which keeps no
 /// deadline of its own. Every request the SDK makes is made here: a bus's, a worker's claim and a
-/// held job's commit. `parent` is the trace the HTTP transport sends it in. `enqueued` is told when
-/// the HTTP transport hands it to the wire, and over any other transport once its reply has come.
+/// held job's commit. It is sent in the trace `trace` names, or in none, and `enqueued` is told once
+/// the transport hands it to the wire.
 package func resultOf(
   _ operation: String, _ payload: [String: JSONValue], over transport: any Transport,
-  timeoutMs: Int, clock: any Clock<Duration>, parent: [String: String]? = nil,
-  enqueued: (@Sendable () -> Void)? = nil
+  timeoutMs: Int, clock: any Clock<Duration>, trace: TraceCarrier?,
+  enqueued: (@Sendable () -> Void)?
 ) async throws -> ReceivedFrame {
   guard let result = wireOperations[operation]?.result else {
     throw BusRequestError(.busRejected, "Unknown operation \(operation)")
   }
   do {
     return try await within(.milliseconds(timeoutMs), on: clock) {
-      // The trace a request is sent in, the moment it is handed to the wire and the frame of its
-      // reply are what `Transport.request` does not carry; the HTTP transport gives them.
-      if let http = transport as? HttpTransport {
-        return try await http.requestFrame(
-          operation: operation, payload: payload, parent: parent, enqueued: enqueued)
-      }
-      let answer = try await transport.request(operation: operation, payload: payload)
-      enqueued?()
-      return ReceivedFrame(channel: result, payload: answer)
+      try await transport.request(
+        operation: operation, payload: payload, trace: trace, enqueued: enqueued)
     }
   } catch is RequestDeadline {
     throw BusRequestError(.busTimeout, "Bus request timed out after \(timeoutMs)ms on \(result)")

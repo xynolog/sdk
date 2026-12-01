@@ -24,7 +24,7 @@ instance Held JobProgressCompleteGenerated where heldAs _ = Component "JobProgre
 
 data JobProgressCompleteGeneratedCode = JobProgressCompleteGeneratedCodeCompleteGenerated deriving (Eq, Show)
 
-instance FromJSON JobProgressCompleteGeneratedCode where parseJSON = checked "JobProgressCompleteGeneratedCode" $ \value -> if value == String "complete-generated" then pure JobProgressCompleteGeneratedCodeCompleteGenerated else fail "unknown enumeration member"
+instance FromJSON JobProgressCompleteGeneratedCode where parseJSON = \value -> if value == String "complete-generated" then pure JobProgressCompleteGeneratedCodeCompleteGenerated else fail "unknown enumeration member"
 
 instance ToJSON JobProgressCompleteGeneratedCode where toJSON JobProgressCompleteGeneratedCodeCompleteGenerated = String "complete-generated"
 

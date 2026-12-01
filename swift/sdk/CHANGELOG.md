@@ -70,6 +70,39 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A request to the issuer, or to the gateway for its resource metadata or
+  whom a token names, that gets no answer says why: `The issuer did not answer
+  within 30000ms`, `OIDC discovery did not answer: …`, as the other SDKs say
+  it, where it said only that it did not answer.
+- A kind of id's rule reads `\S` from the table's white space, ECMA-262's,
+  generated where the generator held its own list of it.
+- A request the SDK's own deadline ends says the deadline, as the other SDKs
+  do: `GET /api/users/me got no answer within 30000ms`, where it said
+  `got no answer: RequestDeadline()`. An answer's body not read by then says
+  `got no answer within …ms` (it said `answered invalid …: RequestDeadline()`),
+  a resource's bytes `could not finish within …ms`, an emit
+  `/bus/emit got no answer within …ms`, and an HTTP discovery read
+  `the document was not served within …ms`.
+- The corpus walk reads each payload as the bus reads what it receives:
+  through the table, a stamp the schema does not name left out. The failure
+  whose code no client knows (`failure-codes.json`, `not-invented-yet`) is
+  read without its code, as every SDK's typed reader reads it and OCaml's
+  walk holds, where the walk listed it as a payload the type refuses.
+- **Breaking:** `Transport` carries a request's and an emit's trace. A custom
+  transport implements `emit(channel:payload:scope:correlationId:trace:)`
+  and `request(operation:payload:trace:enqueued:)`:
+  - `trace` is the trace the frame is sent in, or `nil` for none;
+  - `request` gives the reply's `ReceivedFrame`, with the trace it arrived
+    in, where it gave the payload alone;
+  - `enqueued` is told once the request is handed to the wire.
+  The bus sends in the trace of the caller's active span, as its
+  `traceparent` and `tracestate`: a propagator that writes no `traceparent`
+  sends in none, where `HttpTransport` parented on the active span. A
+  worker sends a claim in none, and a held job's messages and commits, and
+  the failure of a job whose params are not its job type's, in the job's
+  trace, over any transport: only `HttpTransport` carried a trace before.
+  `HttpTransport.emit` states each argument, where `scope` and
+  `correlationId` defaulted to `nil`.
 - **Breaking:** Protocol is pinned at protocol#136, and `ByteSource` is an
   enum of two kinds: `.held(URL)`, a file the host holds, at a file URL, and
   `.produced(open:length:)`, the source of 0.8.2's protocol#134 entry below.

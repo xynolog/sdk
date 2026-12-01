@@ -513,6 +513,10 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
     where it took what differed from the table; left out, it is
     `DEFAULT_CLIENT_TIMING`. `createTestSession` builds its session over
     `DEFAULT_TRANSPORT_TIMING`.
+- The tests of a held job's stall read the stall check's clock as the test
+  moves it, not the machine's. On a loaded machine 15 ms between a job's
+  progress reports could outlast the 40 ms threshold, and a job that kept
+  reporting was reported stalled.
 
 ### Removed
 
@@ -544,6 +548,10 @@ cachePersistence? })`, `GatherNamespace`, `MatchNamespace` and
 
 ### Fixed
 
+- A job a worker holds when its claims stop is failed in the job's own trace,
+  the one its claim's reply arrived in (WORKER-CONTRACT T1), and so is one a
+  claim is answered with after they stopped. The first was failed in the
+  trace of whoever called `stop()`, and the second in none.
 - `@xynolog/sdk/testing`'s `inMemoryContent` reads a source it opens as the
   HTTP transport reads one into a `Blob`, by `heldOf`: a source that cannot
   be opened, fails as it is read, or gives other than the length it states

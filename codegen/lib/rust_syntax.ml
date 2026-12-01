@@ -129,11 +129,11 @@ let quote text =
   Buffer.contents b
 
 let char_literal c =
-  match c with
-  | '\'' -> "'\\''"
-  | '\\' -> "'\\\\'"
-  | c when Char.code c >= 0x20 && Char.code c < 0x7f -> Printf.sprintf "'%c'" c
-  | c -> invalid_arg (Printf.sprintf "Rust_syntax: a char %d" (Char.code c))
+  match Uchar.to_int c with
+  | 0x27 -> "'\\''"
+  | 0x5C -> "'\\\\'"
+  | c when c >= 0x20 && c < 0x7f -> Printf.sprintf "'%c'" (Char.chr c)
+  | c -> Printf.sprintf "'\\u{%x}'" c
 
 (* A float as Rust's Debug writes it; only an integral one, which the
    tables state. *)
@@ -167,7 +167,7 @@ type expr =
   | Float of float
   | Bool of bool
   | Str of string
-  | Char of char
+  | Char of Uchar.t
   | Path of string list
   | Qualified of ty * ty * string list  (** [<T as U>::name] *)
   | Instance of string list * ty list

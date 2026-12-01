@@ -72,6 +72,23 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- A decoded value is held to the Required table, as every SDK holds it,
+  where the SDK held it to a JSON-Schema validator of its own besides: a
+  generated model's `FromJSON` reads its value as the table reads it, so a
+  failure whose code no client knows is read without its code, and a type
+  stated in place is held by its parent's schema. A union tells its members
+  apart by the table's shapes, a gateway URL is held to `HttpEndpoint`'s, and
+  a reply's correlation id to `BusFrame`'s. `format` and `uniqueItems`, which
+  the table states nothing of, are no longer refused. A refusal says the
+  table's fault (`its \`x\` is malformed`).
+- The corpus walk reads each payload as the bus reads what it receives:
+  through the table (`Xynolog.Internal.Required`), a stamp the channel does
+  not declare left out, where it held each to the JSON Schema validator. The
+  failure whose code no client knows (`failure-codes.json`,
+  `not-invented-yet`) is read without its code, as every SDK's typed reader
+  reads it and OCaml's walk holds, where the walk counted it as a
+  schema-invalid refusal. Each payload the corpus turns away is listed, and
+  must be found.
 - **Breaking:** the mark and yield state units' `failure` is
   `StateValue (Maybe DelegationFailure)`, where it was
   `Maybe SomeException`. `Xynolog.Delegation.DelegationFailure` is a job's
@@ -495,6 +512,13 @@ the coming release's, and gathers its changes as they land.
   `discoveryAbsentReasonText`, in place of `DiscoveryAbsentCode`,
   `DiscoveryAbsentNotFound`, …, `discoveryAbsentCode` and
   `parseDiscoveryAbsentCode`.
+
+### Fixed
+
+- A job a worker holds when `Xynolog.Worker.stop` stops it is failed in the
+  job's own trace, the one its claim's reply arrived in (WORKER-CONTRACT
+  T1), where it was failed in none. A job a claim is answered with as the
+  worker stops is failed in its own trace too.
 
 ## 0.8.1
 

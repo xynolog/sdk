@@ -289,7 +289,49 @@ private func bodyDeadlineAsked(_ clock: AskedClock, at deadline: TestClock.Insta
     do {
       _ = try await withinTestDeadline { try await reading.value }
       Issue.record("An unfinished read succeeded")
-    } catch let failure as TransportError { #expect(failure.reason == .unavailable) }
+    } catch let failure as TransportError {
+      #expect(failure.reason == .unavailable)
+      #expect(failure.description.hasSuffix(" could not finish within 20ms"))
+    }
+  }
+}
+@Test func aRequestUnansweredByItsDeadlineSaysTheDeadline() async throws {
+  try await server(.answering(.noHeaders)) { base, http in
+    let clock = TestClock()
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [],
+      timing: TransportTiming(httpRequestTimeoutMs: 40), clock: clock)
+    defer { transport.dispose() }
+    let asking = Task { try await transport.getCurrentUser() }
+    try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(40)))
+    clock.advance(by: .milliseconds(40))
+    do {
+      _ = try await withinTestDeadline { try await asking.value }
+      Issue.record("An unanswered request succeeded")
+    } catch let failure as TransportError {
+      #expect(failure.reason == .unavailable)
+      let route = GatewayRoute.getCurrentUser
+      #expect(failure.description == "\(route.method) \(route.path) got no answer within 40ms")
+    }
+  }
+}
+@Test func anIssuerRequestUnansweredByItsDeadlineSaysTheDeadline() async throws {
+  try await server(.answering(.noHeaders)) { base, http in
+    let clock = TestClock()
+    let asking = Task {
+      try await whoAmI(
+        baseUrl: base, token: "token", httpClient: http,
+        timing: TransportTiming(httpRequestTimeoutMs: 40), clock: clock)
+    }
+    try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(40)))
+    clock.advance(by: .milliseconds(40))
+    do {
+      _ = try await withinTestDeadline { try await asking.value }
+      Issue.record("An unanswered request succeeded")
+    } catch let failure as TransportError {
+      #expect(failure.reason == .unavailable)
+      #expect(failure.description == "The gateway did not answer who the token is within 40ms")
+    }
   }
 }
 @Test func disposalCancelsInFlightGatewayOperations() async throws {
@@ -1007,10 +1049,21 @@ extension HttpTransport {
   }
   fileprivate func pendingIDForTest() -> String? { pending.keys.first }
 }
+// A trace is carried as each SDK carries one: the `traceparent` and `tracestate` a propagator
+// writes, and none when it writes no `traceparent`, as a propagator other than W3C's does.
+@Test func aTraceIsCarriedAsItsTraceparentAndTracestateOrNotAtAll() {
+  let traceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+  #expect(carried([:]) == nil)
+  #expect(carried(["X-B3-TraceId": "4bf92f3577b34da6a3ce929d0e0e4736"]) == nil)
+  #expect(
+    carried(["traceparent": traceparent, "tracestate": "vendor=1", "baggage": "user=1"])
+      == TraceCarrier(traceparent: traceparent, tracestate: "vendor=1"))
+  #expect(carried(["traceparent": traceparent]) == TraceCarrier(traceparent: traceparent))
+}
+
 // WORKER-CONTRACT R3 and T1: a claimed job whose params are not its job type's is failed at once,
-// and its job:fail goes out in the trace its claim's reply arrived in. Only the HTTP transport
-// carries a trace on what it sends, so the trace is read where the gateway reads it: the emit's
-// `traceparent`.
+// and its job:fail goes out in the trace its claim's reply arrived in. Over the HTTP transport the
+// trace is read where the gateway reads it: the emit's `traceparent`.
 @Test func aJobFailedForItsParamsIsFailedInTheTraceItsClaimsReplyArrivedIn() async throws {
   let log = EmitLog()
   try await server(.emits(log)) { base, http in
@@ -1150,7 +1203,8 @@ func nativeRequestsReadFailuresByTheirChannelsSchema(failure: String) async thro
     let request = Task {
       try await transport.request(
         operation: operation.request.name,
-        payload: wirePayload(FrameAddEntityTypeCommand(tag: "Person")))
+        payload: wirePayload(FrameAddEntityTypeCommand(tag: "Person")), trace: nil,
+        enqueued: nil)
     }
     let correlation = try await withinTestDeadline {
       while true {

@@ -7,7 +7,6 @@ module Xynolog.Internal.Generated.Models.RetryRules (RetryRules (..), RetryRules
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
-import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.HttpStatus
 import Xynolog.Internal.Generated.Models.RequestFailureCode
 
@@ -21,7 +20,7 @@ data RetryRules = RetryRules
   }
   deriving (Eq, Show)
 
-instance FromJSON RetryRules where parseJSON = checked "RetryRules" $ withObject "RetryRules" (\fields -> RetryRules <$> (fields .: "$comment") <*> (fields .: "boot") <*> (fields .: "job") <*> (fields .: "transport") <*> (fields .: "refresh") <*> (fields .: "follow"))
+instance FromJSON RetryRules where parseJSON = withObject "RetryRules" (\fields -> RetryRules <$> (fields .: "$comment") <*> (fields .: "boot") <*> (fields .: "job") <*> (fields .: "transport") <*> (fields .: "refresh") <*> (fields .: "follow"))
 
 instance ToJSON RetryRules where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (retryRulesComment value))], [("boot", toJSON (retryRulesBoot value))], [("job", toJSON (retryRulesJob value))], [("transport", toJSON (retryRulesTransport value))], [("refresh", toJSON (retryRulesRefresh value))], [("follow", toJSON (retryRulesFollow value))]]))
 
@@ -30,7 +29,7 @@ data RetryRulesBoot = RetryRulesBoot
   }
   deriving (Eq, Show)
 
-instance FromJSON RetryRulesBoot where parseJSON = checked "RetryRulesBoot" $ withObject "RetryRulesBoot" (\fields -> RetryRulesBoot <$> (fields .: "statuses"))
+instance FromJSON RetryRulesBoot where parseJSON = withObject "RetryRulesBoot" (\fields -> RetryRulesBoot <$> (fields .: "statuses"))
 
 instance ToJSON RetryRulesBoot where toJSON value = Object (KM.fromList (concat [[("statuses", toJSON (retryRulesBootStatuses value))]]))
 
@@ -39,7 +38,7 @@ data RetryRulesFollow = RetryRulesFollow
   }
   deriving (Eq, Show)
 
-instance FromJSON RetryRulesFollow where parseJSON = checked "RetryRulesFollow" $ withObject "RetryRulesFollow" (\fields -> RetryRulesFollow <$> (fields .: "codes"))
+instance FromJSON RetryRulesFollow where parseJSON = withObject "RetryRulesFollow" (\fields -> RetryRulesFollow <$> (fields .: "codes"))
 
 instance ToJSON RetryRulesFollow where toJSON value = Object (KM.fromList (concat [[("codes", toJSON (retryRulesFollowCodes value))]]))
 
@@ -49,7 +48,7 @@ data RetryRulesJob = RetryRulesJob
   }
   deriving (Eq, Show)
 
-instance FromJSON RetryRulesJob where parseJSON = checked "RetryRulesJob" $ withObject "RetryRulesJob" (\fields -> RetryRulesJob <$> (fields .: "statuses") <*> (fields .: "statusFrom"))
+instance FromJSON RetryRulesJob where parseJSON = withObject "RetryRulesJob" (\fields -> RetryRulesJob <$> (fields .: "statuses") <*> (fields .: "statusFrom"))
 
 instance ToJSON RetryRulesJob where toJSON value = Object (KM.fromList (concat [[("statuses", toJSON (retryRulesJobStatuses value))], [("statusFrom", toJSON (retryRulesJobStatusFrom value))]]))
 
@@ -60,7 +59,7 @@ data RetryRulesRefresh = RetryRulesRefresh
   }
   deriving (Eq, Show)
 
-instance FromJSON RetryRulesRefresh where parseJSON = checked "RetryRulesRefresh" $ withObject "RetryRulesRefresh" (\fields -> RetryRulesRefresh <$> (fields .: "statuses") <*> (fields .: "statusFrom") <*> (fields .: "noResponse"))
+instance FromJSON RetryRulesRefresh where parseJSON = withObject "RetryRulesRefresh" (\fields -> RetryRulesRefresh <$> (fields .: "statuses") <*> (fields .: "statusFrom") <*> (fields .: "noResponse"))
 
 instance ToJSON RetryRulesRefresh where toJSON value = Object (KM.fromList (concat [[("statuses", toJSON (retryRulesRefreshStatuses value))], [("statusFrom", toJSON (retryRulesRefreshStatusFrom value))], [("noResponse", toJSON (retryRulesRefreshNoResponse value))]]))
 
@@ -70,6 +69,6 @@ data RetryRulesTransport = RetryRulesTransport
   }
   deriving (Eq, Show)
 
-instance FromJSON RetryRulesTransport where parseJSON = checked "RetryRulesTransport" $ withObject "RetryRulesTransport" (\fields -> RetryRulesTransport <$> (fields .: "statuses") <*> (fields .: "idempotentMethods"))
+instance FromJSON RetryRulesTransport where parseJSON = withObject "RetryRulesTransport" (\fields -> RetryRulesTransport <$> (fields .: "statuses") <*> (fields .: "idempotentMethods"))
 
 instance ToJSON RetryRulesTransport where toJSON value = Object (KM.fromList (concat [[("statuses", toJSON (retryRulesTransportStatuses value))], [("idempotentMethods", toJSON (retryRulesTransportIdempotentMethods value))]]))

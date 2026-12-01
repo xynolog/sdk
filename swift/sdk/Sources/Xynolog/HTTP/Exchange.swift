@@ -119,7 +119,10 @@ extension HttpTransport {
       } catch {
         if Task.isCancelled || lifetime.ended { throw CancellationError() }
         if !(error is RequestDeadline), try await resend.afterNoAnswer() { continue }
-        let failure = TransportError(.unavailable, "\(method) \(path) got no answer: \(error)")
+        let failure = TransportError(
+          .unavailable,
+          "\(method) \(path) got no answer"
+            + unanswered(error, within: timing.httpRequestTimeoutMs))
         failureEvents.yield(failure)
         throw failure
       }
@@ -154,9 +157,11 @@ extension HttpTransport {
       return try JSONDecoder().decode(type, from: data)
     } catch {
       if Task.isCancelled || lifetime.ended { throw CancellationError() }
-      let failure = TransportError(
-        error is RequestDeadline ? .unavailable : .error,
-        "\(method) \(path) answered invalid \(type): \(error)")
+      let failure =
+        error is RequestDeadline
+        ? TransportError(
+          .unavailable, "\(method) \(path) got no answer within \(timing.httpRequestTimeoutMs)ms")
+        : TransportError(.error, "\(method) \(path) answered invalid \(type): \(error)")
       failureEvents.yield(failure)
       throw failure
     }
@@ -188,16 +193,17 @@ extension HttpTransport {
   }
 
   public func emit(
-    channel: String, payload: [String: JSONValue], scope: ResourceId? = nil,
-    correlationId: String? = nil
+    channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,
+    trace: TraceCarrier?
   ) async throws -> Int? {
     try await awaitEmission(
       enqueueEmission(
-        channel: channel, payload: payload, scope: scope, correlationId: correlationId))
+        channel: channel, payload: payload, scope: scope, correlationId: correlationId,
+        parent: trace.map(propagated) ?? [:]))
   }
   func enqueueEmission(
     channel: String, payload: [String: JSONValue], scope: ResourceId? = nil,
-    correlationId: String?, afterOpen: Bool = false, parent: [String: String]? = nil
+    correlationId: String?, afterOpen: Bool = false, parent: [String: String]
   ) -> Task<Int?, any Error> {
     let previous = emitTail
     let id = UUID()
@@ -224,7 +230,7 @@ extension HttpTransport {
   }
   func send(
     channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,
-    parent: [String: String]?
+    parent: [String: String]
   ) async throws -> Int? {
     let emission = transportSpan(.busEmitChannel, channel: channel, scope: scope, parent: parent)
     defer { emission.end() }
@@ -275,7 +281,9 @@ extension HttpTransport {
       } catch let error as TransportError { failure = error } catch {
         if Task.isCancelled || lifetime.ended { throw CancellationError() }
         failure = TransportError(
-          .unavailable, "\(GatewayRoute.emitOnBus.path) got no answer: \(error)")
+          .unavailable,
+          "\(GatewayRoute.emitOnBus.path) got no answer"
+            + unanswered(error, within: Timings.emitTimeoutMs))
       }
       if failure.reason == .unauthorized {
         if !renewed {

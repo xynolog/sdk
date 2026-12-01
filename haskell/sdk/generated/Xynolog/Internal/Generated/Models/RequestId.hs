@@ -11,7 +11,7 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data RequestId = RequestIdText Text | RequestIdInteger Integer deriving (Eq, Show)
 
-instance FromJSON RequestId where parseJSON = checked "RequestId" $ \value -> readMember "RequestId" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], RequestIdText <$> parseJSON value), ([Signature {signatureKind = IntegerKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signaturePattern = Nothing, signatureValues = Nothing}], RequestIdInteger <$> parseJSON value)] value
+instance FromJSON RequestId where parseJSON = checked "RequestId" $ \value -> readMember "RequestId" [([Signature {signatureKind = TextKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], RequestIdText <$> parseJSON value), ([Signature {signatureKind = IntegerKind, signatureRequired = [], signatureAllowed = Nothing, signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], RequestIdInteger <$> parseJSON value)] value
 
 instance ToJSON RequestId where
   toJSON (RequestIdText value) = toJSON value

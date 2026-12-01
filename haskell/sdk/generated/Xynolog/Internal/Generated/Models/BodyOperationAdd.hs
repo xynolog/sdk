@@ -25,7 +25,7 @@ instance Held BodyOperationAdd where heldAs _ = Component "BodyOperationAdd"
 
 data BodyOperationAddOp = BodyOperationAddOpAdd deriving (Eq, Show)
 
-instance FromJSON BodyOperationAddOp where parseJSON = checked "BodyOperationAddOp" $ \value -> if value == String "add" then pure BodyOperationAddOpAdd else fail "unknown enumeration member"
+instance FromJSON BodyOperationAddOp where parseJSON = \value -> if value == String "add" then pure BodyOperationAddOpAdd else fail "unknown enumeration member"
 
 instance ToJSON BodyOperationAddOp where toJSON BodyOperationAddOpAdd = String "add"
 

@@ -6,7 +6,6 @@ module Xynolog.Internal.Generated.Models.GetResourceByTokenResponseBusEnvelope (
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
-import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.GetResourceByTokenResponse
 
 data GetResourceByTokenResponseBusEnvelope = GetResourceByTokenResponseBusEnvelope
@@ -14,6 +13,6 @@ data GetResourceByTokenResponseBusEnvelope = GetResourceByTokenResponseBusEnvelo
   }
   deriving (Eq, Show)
 
-instance FromJSON GetResourceByTokenResponseBusEnvelope where parseJSON = checked "GetResourceByTokenResponseBusEnvelope" $ withObject "GetResourceByTokenResponseBusEnvelope" (\fields -> GetResourceByTokenResponseBusEnvelope <$> (fields .: "response"))
+instance FromJSON GetResourceByTokenResponseBusEnvelope where parseJSON = withObject "GetResourceByTokenResponseBusEnvelope" (\fields -> GetResourceByTokenResponseBusEnvelope <$> (fields .: "response"))
 
 instance ToJSON GetResourceByTokenResponseBusEnvelope where toJSON value = Object (KM.fromList (concat [[("response", toJSON (getResourceByTokenResponseBusEnvelopeResponse value))]]))

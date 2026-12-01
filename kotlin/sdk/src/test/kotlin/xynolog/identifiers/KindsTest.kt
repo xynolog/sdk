@@ -78,4 +78,16 @@ class KindsTest {
         assertEquals(ResourceId.PATTERN, refused.pattern)
         assertEquals(Spec.read("components/schemas/ResourceId.json").jsonObject.getValue("pattern").jsonPrimitive.content, ResourceId.PATTERN)
     }
+
+    /** Every code point the spec's `\s` names: ECMA-262's white space and line terminators. */
+    private val ecmaWhiteSpace =
+        (0x09..0x0D) + listOf(0x20, 0xA0, 0x1680) + (0x2000..0x200A) + listOf(0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF)
+
+    private fun around(point: Int) = "did:web:a" + String(Character.toChars(point)) + "b"
+
+    @Test
+    fun aUserIdHoldsWhiteSpaceAsEcma262ReadsIt() {
+        for (point in ecmaWhiteSpace) assertNull(UserId.parse(around(point)), "U+%04X".format(point))
+        for (point in listOf(0x1C, 0x1F, 0x85, 0x180E, 0x200B)) assertEquals(around(point), UserId.parse(around(point))?.value, "U+%04X".format(point))
+    }
 }

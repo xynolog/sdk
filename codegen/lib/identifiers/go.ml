@@ -1,6 +1,7 @@
 (* The kinds of id as the Go SDK's package api declares them
    (go/api/ids_gen.go): a type of its own for each, made only through the
-   kind's rule.
+   kind's rule, which spells [\S] as the spec's ECMAScript reads it, which
+   RE2 does not.
 
    The Go types group writes the rest of package api (go/api/types_gen.go)
    but the kinds, which it names and leaves to this. *)
@@ -48,7 +49,15 @@ let kind (k : Table.kind) =
         def = G.Is (G.Struct_type ([ "text" ], G.Named "string"));
       };
     G.Const (G.spec pattern (G.Quoted k.pattern));
-    G.Var (G.spec rule (G.call "regexp.MustCompile" [ G.Name pattern ]));
+    G.Var
+      (G.spec rule
+         (G.call "regexp.MustCompile"
+            [
+              G.Quoted
+                ("^"
+                ^ Table.spelled ~point:(Printf.sprintf "\\x{%x}") k.whole
+                ^ "$");
+            ]));
     G.func
       ~doc:
         (G.verbatim

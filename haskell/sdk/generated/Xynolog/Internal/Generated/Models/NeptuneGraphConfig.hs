@@ -25,7 +25,7 @@ instance Held NeptuneGraphConfig where heldAs _ = Component "NeptuneGraphConfig"
 
 data NeptuneGraphConfigType = NeptuneGraphConfigTypeNeptune deriving (Eq, Show)
 
-instance FromJSON NeptuneGraphConfigType where parseJSON = checked "NeptuneGraphConfigType" $ \value -> if value == String "neptune" then pure NeptuneGraphConfigTypeNeptune else fail "unknown enumeration member"
+instance FromJSON NeptuneGraphConfigType where parseJSON = \value -> if value == String "neptune" then pure NeptuneGraphConfigTypeNeptune else fail "unknown enumeration member"
 
 instance ToJSON NeptuneGraphConfigType where toJSON NeptuneGraphConfigTypeNeptune = String "neptune"
 

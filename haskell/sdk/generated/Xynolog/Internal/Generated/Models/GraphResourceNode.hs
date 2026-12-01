@@ -28,7 +28,7 @@ instance Held GraphResourceNode where heldAs _ = Component "GraphResourceNode"
 
 data GraphResourceNodeType = GraphResourceNodeTypeResource deriving (Eq, Show)
 
-instance FromJSON GraphResourceNodeType where parseJSON = checked "GraphResourceNodeType" $ \value -> if value == String "resource" then pure GraphResourceNodeTypeResource else fail "unknown enumeration member"
+instance FromJSON GraphResourceNodeType where parseJSON = \value -> if value == String "resource" then pure GraphResourceNodeTypeResource else fail "unknown enumeration member"
 
 instance ToJSON GraphResourceNodeType where toJSON GraphResourceNodeTypeResource = String "resource"
 

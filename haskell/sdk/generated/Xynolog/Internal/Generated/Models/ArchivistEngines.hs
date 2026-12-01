@@ -28,7 +28,7 @@ data ArchivistEnginesActors = ArchivistEnginesActors
   }
   deriving (Eq, Show)
 
-instance FromJSON ArchivistEnginesActors where parseJSON = checked "ArchivistEnginesActors" $ withObject "ArchivistEnginesActors" (\fields -> ArchivistEnginesActors <$> optional fields "gatherer" <*> optional fields "matcher")
+instance FromJSON ArchivistEnginesActors where parseJSON = withObject "ArchivistEnginesActors" (\fields -> ArchivistEnginesActors <$> optional fields "gatherer" <*> optional fields "matcher")
 
 instance ToJSON ArchivistEnginesActors where toJSON value = Object (KM.fromList (concat [optionalPair "gatherer" (archivistEnginesActorsGatherer value), optionalPair "matcher" (archivistEnginesActorsMatcher value)]))
 
@@ -38,7 +38,7 @@ data ArchivistEnginesJobs = ArchivistEnginesJobs
   }
   deriving (Eq, Show)
 
-instance FromJSON ArchivistEnginesJobs where parseJSON = checked "ArchivistEnginesJobs" $ withObject "ArchivistEnginesJobs" (\fields -> ArchivistEnginesJobs <$> optional fields "mark" <*> optional fields "yield")
+instance FromJSON ArchivistEnginesJobs where parseJSON = withObject "ArchivistEnginesJobs" (\fields -> ArchivistEnginesJobs <$> optional fields "mark" <*> optional fields "yield")
 
 instance ToJSON ArchivistEnginesJobs where toJSON value = Object (KM.fromList (concat [optionalPair "mark" (archivistEnginesJobsMark value), optionalPair "yield" (archivistEnginesJobsYield value)]))
 
@@ -51,6 +51,6 @@ data ArchivistEnginesJobsMark = ArchivistEnginesJobsMark
   }
   deriving (Eq, Show)
 
-instance FromJSON ArchivistEnginesJobsMark where parseJSON = checked "ArchivistEnginesJobsMark" $ withObject "ArchivistEnginesJobsMark" (\fields -> ArchivistEnginesJobsMark <$> optional fields "highlighting" <*> optional fields "commenting" <*> optional fields "assessing" <*> optional fields "linking" <*> optional fields "tagging")
+instance FromJSON ArchivistEnginesJobsMark where parseJSON = withObject "ArchivistEnginesJobsMark" (\fields -> ArchivistEnginesJobsMark <$> optional fields "highlighting" <*> optional fields "commenting" <*> optional fields "assessing" <*> optional fields "linking" <*> optional fields "tagging")
 
 instance ToJSON ArchivistEnginesJobsMark where toJSON value = Object (KM.fromList (concat [optionalPair "highlighting" (archivistEnginesJobsMarkHighlighting value), optionalPair "commenting" (archivistEnginesJobsMarkCommenting value), optionalPair "assessing" (archivistEnginesJobsMarkAssessing value), optionalPair "linking" (archivistEnginesJobsMarkLinking value), optionalPair "tagging" (archivistEnginesJobsMarkTagging value)]))

@@ -8,7 +8,6 @@ import Data.Aeson (FromJSON (..), FromJSONKey (..), FromJSONKeyFunction (..), To
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (toJSONKeyText)
 import Data.Text (Text)
-import Xynolog.Internal.Codec
 
 data ServiceEnvironmentBootRefusals = ServiceEnvironmentBootRefusals
   { serviceEnvironmentBootRefusalsComment :: Text,
@@ -20,7 +19,7 @@ data ServiceEnvironmentBootRefusals = ServiceEnvironmentBootRefusals
   }
   deriving (Eq, Show)
 
-instance FromJSON ServiceEnvironmentBootRefusals where parseJSON = checked "ServiceEnvironmentBootRefusals" $ withObject "ServiceEnvironmentBootRefusals" (\fields -> ServiceEnvironmentBootRefusals <$> (fields .: "$comment") <*> (fields .: "services") <*> (fields .: "line") <*> (fields .: "exitCode") <*> (fields .: "refusals") <*> (fields .: "members"))
+instance FromJSON ServiceEnvironmentBootRefusals where parseJSON = withObject "ServiceEnvironmentBootRefusals" (\fields -> ServiceEnvironmentBootRefusals <$> (fields .: "$comment") <*> (fields .: "services") <*> (fields .: "line") <*> (fields .: "exitCode") <*> (fields .: "refusals") <*> (fields .: "members"))
 
 instance ToJSON ServiceEnvironmentBootRefusals where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (serviceEnvironmentBootRefusalsComment value))], [("services", toJSON (serviceEnvironmentBootRefusalsServices value))], [("line", toJSON (serviceEnvironmentBootRefusalsLine value))], [("exitCode", toJSON (serviceEnvironmentBootRefusalsExitCode value))], [("refusals", toJSON (serviceEnvironmentBootRefusalsRefusals value))], [("members", toJSON (serviceEnvironmentBootRefusalsMembers value))]]))
 
@@ -31,7 +30,7 @@ data ServiceEnvironmentBootRefusalsMembersItem = ServiceEnvironmentBootRefusalsM
   }
   deriving (Eq, Show)
 
-instance FromJSON ServiceEnvironmentBootRefusalsMembersItem where parseJSON = checked "ServiceEnvironmentBootRefusalsMembersItem" $ withObject "ServiceEnvironmentBootRefusalsMembersItem" (\fields -> ServiceEnvironmentBootRefusalsMembersItem <$> (fields .: "name") <*> (fields .: "situation") <*> (fields .: "line"))
+instance FromJSON ServiceEnvironmentBootRefusalsMembersItem where parseJSON = withObject "ServiceEnvironmentBootRefusalsMembersItem" (\fields -> ServiceEnvironmentBootRefusalsMembersItem <$> (fields .: "name") <*> (fields .: "situation") <*> (fields .: "line"))
 
 instance ToJSON ServiceEnvironmentBootRefusalsMembersItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (serviceEnvironmentBootRefusalsMembersItemName value))], [("situation", toJSON (serviceEnvironmentBootRefusalsMembersItemSituation value))], [("line", toJSON (serviceEnvironmentBootRefusalsMembersItemLine value))]]))
 
@@ -42,13 +41,13 @@ data ServiceEnvironmentBootRefusalsRefusalsItem = ServiceEnvironmentBootRefusals
   }
   deriving (Eq, Show)
 
-instance FromJSON ServiceEnvironmentBootRefusalsRefusalsItem where parseJSON = checked "ServiceEnvironmentBootRefusalsRefusalsItem" $ withObject "ServiceEnvironmentBootRefusalsRefusalsItem" (\fields -> ServiceEnvironmentBootRefusalsRefusalsItem <$> (fields .: "name") <*> (fields .: "situation") <*> (fields .: "refusal"))
+instance FromJSON ServiceEnvironmentBootRefusalsRefusalsItem where parseJSON = withObject "ServiceEnvironmentBootRefusalsRefusalsItem" (\fields -> ServiceEnvironmentBootRefusalsRefusalsItem <$> (fields .: "name") <*> (fields .: "situation") <*> (fields .: "refusal"))
 
 instance ToJSON ServiceEnvironmentBootRefusalsRefusalsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (serviceEnvironmentBootRefusalsRefusalsItemName value))], [("situation", toJSON (serviceEnvironmentBootRefusalsRefusalsItemSituation value))], [("refusal", toJSON (serviceEnvironmentBootRefusalsRefusalsItemRefusal value))]]))
 
 data ServiceTelemetryTelemetrySpansItemServicesItem = ServiceTelemetryTelemetrySpansItemServicesItemArchivist | ServiceTelemetryTelemetrySpansItemServicesItemDispatcher | ServiceTelemetryTelemetrySpansItemServicesItemGateway | ServiceTelemetryTelemetrySpansItemServicesItemLibrarian | ServiceTelemetryTelemetrySpansItemServicesItemSmelter | ServiceTelemetryTelemetrySpansItemServicesItemWeaver | ServiceTelemetryTelemetrySpansItemServicesItemWorker deriving (Eq, Ord, Show)
 
-instance FromJSON ServiceTelemetryTelemetrySpansItemServicesItem where parseJSON = checked "ServiceTelemetryTelemetrySpansItemServicesItem" $ \value -> if value == String "archivist" then pure ServiceTelemetryTelemetrySpansItemServicesItemArchivist else if value == String "dispatcher" then pure ServiceTelemetryTelemetrySpansItemServicesItemDispatcher else if value == String "gateway" then pure ServiceTelemetryTelemetrySpansItemServicesItemGateway else if value == String "librarian" then pure ServiceTelemetryTelemetrySpansItemServicesItemLibrarian else if value == String "smelter" then pure ServiceTelemetryTelemetrySpansItemServicesItemSmelter else if value == String "weaver" then pure ServiceTelemetryTelemetrySpansItemServicesItemWeaver else if value == String "worker" then pure ServiceTelemetryTelemetrySpansItemServicesItemWorker else fail "unknown enumeration member"
+instance FromJSON ServiceTelemetryTelemetrySpansItemServicesItem where parseJSON = \value -> if value == String "archivist" then pure ServiceTelemetryTelemetrySpansItemServicesItemArchivist else if value == String "dispatcher" then pure ServiceTelemetryTelemetrySpansItemServicesItemDispatcher else if value == String "gateway" then pure ServiceTelemetryTelemetrySpansItemServicesItemGateway else if value == String "librarian" then pure ServiceTelemetryTelemetrySpansItemServicesItemLibrarian else if value == String "smelter" then pure ServiceTelemetryTelemetrySpansItemServicesItemSmelter else if value == String "weaver" then pure ServiceTelemetryTelemetrySpansItemServicesItemWeaver else if value == String "worker" then pure ServiceTelemetryTelemetrySpansItemServicesItemWorker else fail "unknown enumeration member"
 
 instance ToJSON ServiceTelemetryTelemetrySpansItemServicesItem where
   toJSON ServiceTelemetryTelemetrySpansItemServicesItemArchivist = String "archivist"

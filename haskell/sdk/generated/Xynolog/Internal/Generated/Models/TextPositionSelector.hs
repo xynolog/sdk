@@ -25,7 +25,7 @@ instance Held TextPositionSelector where heldAs _ = Component "TextPositionSelec
 
 data TextPositionSelectorType = TextPositionSelectorTypeTextPositionSelector deriving (Eq, Show)
 
-instance FromJSON TextPositionSelectorType where parseJSON = checked "TextPositionSelectorType" $ \value -> if value == String "TextPositionSelector" then pure TextPositionSelectorTypeTextPositionSelector else fail "unknown enumeration member"
+instance FromJSON TextPositionSelectorType where parseJSON = \value -> if value == String "TextPositionSelector" then pure TextPositionSelectorTypeTextPositionSelector else fail "unknown enumeration member"
 
 instance ToJSON TextPositionSelectorType where toJSON TextPositionSelectorTypeTextPositionSelector = String "TextPositionSelector"
 
