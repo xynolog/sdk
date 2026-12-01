@@ -429,4 +429,6 @@ run every group of this repository (`xynolog-codegen generate sdk`).
 into the checkout, a TypeScript file as it prints it, and Prettier then lays
 those out, at the version `typescript/package.json` pins. check-generated
 does the same in a copy of the checkout and fails when a file the generator
-names differs from the committed one.
+names differs from the committed one. Each builds the generator, unless
+`scripts/make-target.sh` is handed a directory that holds one, as
+`make codegen` writes it: CI's generated job runs the codegen job's.
