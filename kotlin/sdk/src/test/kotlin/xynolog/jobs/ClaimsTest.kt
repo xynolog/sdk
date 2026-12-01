@@ -446,6 +446,27 @@ class ClaimsTest {
         w.over()
     }
 
+    // As conformance/worker/anchored-job settles one, which only the harness runs against the driver; and as a stop does.
+    @Test
+    fun anAnchoredJobNamesItsAnnotationOnItsFailureAndOnTheFailureAStopSays() = runTest(timeout = LIMIT) {
+        val w = World(this, WORKER)
+        w.desk.offered += listOf(
+            running("job-1", "yield", params = generation(onAnnotation("ann-7"))),
+            running("job-2", "yield", params = generation(onAnnotation("ann-8"))),
+        )
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+        val failing = held(claims)
+        failing.start()
+        failing.fail("the model timed out", JobFailure(failureClass = FailureClass.Transient))
+        held(claims).start()
+        claims.stop()
+        assertEquals(
+            listOf("job-1" to "ann-7", "job-2" to "ann-8"),
+            w.desk.sent("job:fail").map { (it.getValue("jobId") as JsonPrimitive).content to (it.getValue("annotationId") as JsonPrimitive).content },
+        )
+        w.over()
+    }
+
     @Test
     fun aJobWhoseParamsAreNotItsJobTypesIsFailedAtOnceAndNeverHandedOut() = runTest(timeout = LIMIT) {
         val w = World(this, WORKER)
@@ -846,5 +867,30 @@ class ClaimsTest {
         assertEquals(listOf<String?>(null, null), w.desk.claimedIn)
         claims.stop()
         w.over()
+    }
+
+    @Test
+    fun aStopFailsTheJobItHoldsInTheJobsTraceNotInTheTraceOfWhoeverStopped() = runTest(timeout = LIMIT) {
+        GlobalOpenTelemetry.resetForTest()
+        OpenTelemetrySdk.builder().setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance())).buildAndRegisterGlobal()
+        try {
+            // The claim's own answer is lost on the wire, and the test answers it by hand, in a trace.
+            val w = World(this, WORKER, listOf(DropReply))
+            val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+            val reading = async { claims.next() }
+            runCurrent()
+            val claim = w.desk.transport.requestLog.single()
+            val arrivedIn = TraceCarrier("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
+            w.desk.transport.deliver(Frame("job:claimed", obj("response" to running("job-1")), claim.correlationId, trace = arrivedIn))
+            assertEquals(arrivedIn, checkNotNull(reading.await()) { "the claims ended" }.trace)
+            // Stopped from inside a span of another trace, as a host's shutdown may be.
+            inSpan('c') { async(callersTrace()) { claims.stop() } }.await()
+            val failed = w.desk.transport.emitted.filter { it.channel == "job:fail" }
+            assertEquals(listOf("The worker stopped while it held the job"), failed.map { it.payload.getValue("error").jsonPrimitive.content })
+            assertEquals("0af7651916cd43dd8448eb211c80319c", failed.single().trace?.traceparent?.split('-')?.get(1), "the stop's failure continues the job's trace")
+            w.over()
+        } finally {
+            GlobalOpenTelemetry.resetForTest()
+        }
     }
 }

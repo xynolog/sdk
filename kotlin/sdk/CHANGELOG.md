@@ -526,6 +526,19 @@ the coming release's, and gathers its changes as they land.
   generating, its id and its progress held. It now ends as a failed job does,
   its progress cleared, with no `failure`, and the error is thrown on to the
   client's scope.
+- `XynologBrowser.removeKb` revokes the sign-in it forgets at its issuer
+  (RFC 7009, at the stored sign-in's `revocationEndpoint`, where it states
+  one), as `signOut` does: in the background, so the removal waits on no
+  issuer, and an issuer that refuses or does not answer changes nothing the
+  registry holds or keeps. It revoked none, and the refresh token stayed good
+  at the issuer until it expired.
+- An event that carries an annotation a resource's annotation list lacks
+  adds one to the `total` the client holds with the list, and the client
+  keeps that total for the person; one that replaces an annotation keeps it.
+  The appended list kept the total the gateway first answered.
+- A worker's `job:fail` for a job it holds when its claims stop is sent in
+  the job's trace, as every other message of the job is (WORKER-CONTRACT
+  T1). It was sent in the trace of whoever called `stop`.
 
 ## 0.8.1
 

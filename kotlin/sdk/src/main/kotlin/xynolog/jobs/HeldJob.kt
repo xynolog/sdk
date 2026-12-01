@@ -344,13 +344,13 @@ public sealed class HeldJob(
     /**
      * Fail the job for a reason that is not the work's, unless it is settled
      * already: with no class, so the record's budget decides what becomes of
-     * it. One that cannot be said is not said; the dispatcher's sweep
-     * concludes the job.
+     * it. It is said in the job's trace, whoever asks for it (T1). One that
+     * cannot be said is not said; the dispatcher's sweep concludes the job.
      */
     internal suspend fun failFor(reason: String) {
         if (!settlingIfUnsettled()) return
         try {
-            failed(reason, null)
+            withContext(continuing(trace)) { failed(reason, null) }
         } catch (_: XynologError) {
             // Released all the same.
         }

@@ -196,6 +196,37 @@ class SessionFromKeptTest {
         }
     }
 
+    // Who the token is, asked as the session starts, is a read: one that got no answer is sent once more, and the
+    // two are one ask (specs/src/session/cases.json, startup). SessionCasesTest's rows count the session's asks, each
+    // the one the gateway is sent or the pair this makes, and give an unreachable gateway as a 503, which is an answer.
+    // What is counted here is what the session sends: the JDK's client may itself send a GET again on a pooled
+    // connection it finds closed, beneath the session.
+    @Test
+    fun anAskOfWhoTheTokenIsThatGotNoAnswerIsAnsweredWhenSentAgainAndRenewsNothing() = runBlocking {
+        Realm().use { realm ->
+            realm.drop("/api/users/me", 1)
+            realm.script("/api/users/me", Said(200, alice))
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming()).use { opened ->
+                assertEquals("alice@example.org", opened.session.user.value?.email)
+                assertEquals(emptyList<Asked>(), realm.of("/token"))
+            }
+        }
+    }
+
+    @Test
+    fun anAskOfWhoTheTokenIsThatGotNoAnswerTwiceIsNotSentAThirdTime() = runBlocking {
+        Realm().use { realm ->
+            realm.drop("/api/users/me", 10)
+            val kept = MemorySignIn(StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, null))
+            val http = CallersHttp()
+            sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), http = http).use { opened ->
+                assertNull(opened.session.user.value)
+                assertEquals(2, http.made.count { it == "/api/users/me" }, "${http.made}")
+            }
+        }
+    }
+
     @Test
     fun aSessionGivenItsCallersClientAsksTheGatewayAndTheIssuerWithIt() = runBlocking {
         Realm().use { realm ->

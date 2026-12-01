@@ -63,6 +63,18 @@ class BusLogTest {
     }
 
     @Test
+    fun everyOpALineIsAboutIsOneTheLogLinesTableNames() {
+        val ops = Spec.read("service-telemetry/log-lines.json").jsonObject.getValue("bus").jsonObject.getValue("ops").jsonArray.map { it.jsonPrimitive.content }
+        assertTrue(ops.containsAll(Logged.entries.map { it.name }), "$ops")
+    }
+
+    @Test
+    fun aFrameReceivedOnARetiredConnectionIsSaidOnceMoreAsLingeringWithTheTablesNoteInPlaceOfItsParts() {
+        val bus = Spec.read("service-telemetry/log-lines.json").jsonObject.getValue("bus").jsonObject
+        assertEquals("[bus LINGER] mark:added ${bus.getValue("lingerNote").jsonPrimitive.content}", lingerLine("mark:added"))
+    }
+
+    @Test
     fun theNamesWithheldUnderAreTheTables() {
         assertEquals(names.toSet(), CREDENTIAL_NAMES)
     }
