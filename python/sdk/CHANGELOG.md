@@ -8,6 +8,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `xynolog.namespaces._surface`: a protocol per namespace, generated from
+  Protocol's `client/surface.json` (`FrameNamespace`, `BrowseNamespace`, …),
+  a method per row taking the row's parameters and giving what its shape
+  gives. `XynologClient`'s namespaces are annotated with them, so pyright and
+  mypy hold a call to what the surface states, and each class conforms.
 - A type of its own for each closed set of one word that is no union's tag,
   as the other SDKs have one: `ClientSecretFormGrantType`,
   `AnnotationContext`, `BodyOperationAddOp`, `WorkerHealthStatus` and the
@@ -92,6 +97,9 @@ the coming release's, and gathers its changes as they land.
   of one to it: `StoredSession(access=AccessToken(token), ...)`, where
   `access` was a `str`, and `ResourceUpload`'s `file` is a `Binary`, where it
   was `bytes`.
+- `yield_.delegate` and the yield state unit's `generate` take
+  `stall_deadline_ms` by position as well as by keyword, as the surface
+  orders it.
 - A kind of id's rule reads `\S` as the spec's ECMAScript does, every code
   point but ECMA-262's white space, as the table reads it and the other SDKs
   do: a `UserId` holds U+001C to U+001F and U+0085, which Python's `re` reads
@@ -496,6 +504,12 @@ the coming release's, and gathers its changes as they land.
   source's own error, releases what it opened, and stores nothing. It
   raised the source's error as it was, and stored whatever a source gave
   whatever length it stated.
+- The mark and yield state units end a delegated job however its follower
+  ends. A job whose follower raised an error that is none of a follower's,
+  neither a `JobError`, a `BusRequestError` nor a `TransportError`, was left
+  looking under way: still delegating or generating, its id and its progress
+  held. It now ends as a failed job does, its progress cleared, with no
+  `failure`, and the error is raised on from the unit's task.
 
 ## 0.8.1
 

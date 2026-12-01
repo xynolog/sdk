@@ -297,8 +297,9 @@ let run mode env =
       raise (Misuse "the wire driver expects the harness HTTP proxy");
     let net = Eio.Stdenv.net env in
     let http = Cohttp_eio.Client.make ~https:None net in
-    (* cohttp-eio sends a body as it is read: with the Content-Length its
-       headers carry, and chunked when they carry none. *)
+    (* cohttp-eio sends a body with the Content-Length its headers carry,
+       and chunked when they carry none. It copies the body into its write
+       buffer without waiting for the socket. *)
     let call ~sw ~meth ~path ~headers ~body =
       let headers = Cohttp.Header.of_list headers in
       let response, body =

@@ -12,7 +12,7 @@ use xynolog::channels::{
     Request, YieldCreate, YieldCreated,
 };
 use xynolog::client::ClientTiming;
-use xynolog::errors::{TransportErrorCode, XynologError};
+use xynolog::errors::{RequestFailure, TransportErrorCode};
 use xynolog::testing::as_id;
 use xynolog::testing::schema_fault;
 use xynolog::testing::{FaultAction, FaultyTransport};
@@ -189,7 +189,7 @@ async fn a_request_whose_reply_is_refused_fails_at_once_saying_so() {
         "at once, not at its timeout"
     );
     match error {
-        XynologError::Transport(error) => assert_eq!(
+        RequestFailure::Transport(error) => assert_eq!(
             (error.code, error.message.as_str()),
             (
                 TransportErrorCode::Error,
@@ -223,7 +223,7 @@ async fn a_typed_request_resolves_with_its_results_payload() {
         .request::<BrowseEntityTypesRequested>(&BrowseEntityTypesRequest {}, None)
         .await
         .expect_err("it does not decode");
-    assert!(matches!(error, XynologError::Transport(_)), "{error:?}");
+    assert!(matches!(error, RequestFailure::Transport(_)), "{error:?}");
 }
 
 // The wire's request, as protocol/specs/src/client/surface.json states it:

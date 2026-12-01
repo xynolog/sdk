@@ -122,6 +122,10 @@ the coming release's, and gathers its changes as they land.
   `Resource_upload.file` a `Binary.t`, where each was a `string`;
   `Last_event_ids.t` and `Engines_with_limits.t` are each a constructor of
   the list they were.
+- The README says what the cohttp-eio adapter does with an upload: cohttp-eio
+  6.3.0 copies the body into its write buffer without waiting for the socket,
+  so the source is read through and held in memory while a slow gateway reads
+  it. It said the body was sent as it was read, never held whole.
 - `Registry.record_sign_in` lands a sign-in on the first entry at the address
   whose did the knowledge base reported, as the other SDKs do, where it chose
   the entry `kb_id` named among them. What the person named is reported back,

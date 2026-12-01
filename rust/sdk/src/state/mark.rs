@@ -32,7 +32,7 @@
 use super::{Held, Tasks, cancelled, said, signal};
 use crate::channels::{Channel, MarkCreateError, MarkDelegateTimeout, MarkRequested, MarkSubmit};
 use crate::client::XynologClient;
-use crate::errors::XynologError;
+use crate::errors::{DelegationFailure, XynologError};
 use crate::event_bus::BusFrames;
 use crate::state_unit::StateUnit;
 use crate::timing::DELEGATE_SILENCE;
@@ -54,7 +54,7 @@ struct Shared {
     delegating: Held<Option<Motivation>>,
     progress: Held<Option<JobProgress>>,
     progress_motivation: Held<Option<Motivation>>,
-    failure: Held<Option<XynologError>>,
+    failure: Held<Option<DelegationFailure>>,
     job_id: Held<Option<JobId>>,
     tasks: Tasks,
 }
@@ -127,7 +127,7 @@ impl MarkStateUnit {
     /// Why the last delegated job ended without completing: it failed or was
     /// cancelled. None while one runs, after one that completed, and once
     /// dismissed.
-    pub fn failure(&self) -> watch::Receiver<Option<XynologError>> {
+    pub fn failure(&self) -> watch::Receiver<Option<DelegationFailure>> {
         self.shared.failure.read()
     }
 

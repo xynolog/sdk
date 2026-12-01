@@ -339,9 +339,22 @@ let held_kinds_text ~typing named =
         :: body;
     }
 
-(* The tables the SDK carries as values ([Roots.carried_tables]). Each
-   table's schema is a record, named as its file is ([Places.schema_of]). *)
-let text (spec : Spec.t) =
+(* What types.ts declares, by where it declares it: the component schemas;
+   the records and what only they reach, the generic among them apart; the
+   types that are never JSON; and the schemas of the tables the SDK carries
+   as values ([Roots.carried_tables]), each table's schema a record named as
+   its file is ([Places.schema_of]). *)
+type declarations = {
+  typing : Typing.t;
+  components : string list;
+  stated_records : string list;
+  records : string list;
+  generics : string list;
+  unwritten : string list;
+  table_names : string list;
+}
+
+let declarations (spec : Spec.t) =
   let tables = Roots.carried_tables spec in
   let typing = Typing.of_spec spec ~tables in
   let components = typing.gateway in
@@ -369,6 +382,21 @@ let text (spec : Spec.t) =
   in
   let generic name = (typing.find name).parameters <> [] in
   let generics, records = List.partition generic stated_records in
+  {
+    typing;
+    components;
+    stated_records;
+    records;
+    generics;
+    unwritten;
+    table_names;
+  }
+
+(* How types.ts and every module that imports it name a schema: a record by
+   [records], a type that is never JSON by its own name, a table's schema by
+   [tables], and any other as a component. *)
+let naming { typing; records; generics; unwritten; table_names; _ } =
+  let generic name = (typing.find name).parameters <> [] in
   let named name =
     if List.mem name generics || (List.mem name unwritten && generic name) then
       Definitions.refuse "%s is generic, and named with no type arguments" name
@@ -377,8 +405,24 @@ let text (spec : Spec.t) =
     else if List.mem name table_names then table name
     else T.schema name
   in
-  let held_kinds = held_kinds_text ~typing named in
-  let names = names ~typing named in
+  names ~typing named
+
+(* types.ts as written, with the names it met writing it: every alias of a
+   type written in place that it declares is among them. *)
+let written (spec : Spec.t) =
+  let ({
+         typing;
+         components;
+         stated_records;
+         generics;
+         unwritten;
+         table_names;
+         _;
+       } as declarations) =
+    declarations spec
+  in
+  let names = naming declarations in
+  let named = names.named in
   let declare name =
     let d = typing.find name in
     T.type_alias name ~about:(about d.description)
@@ -453,33 +497,40 @@ let text (spec : Spec.t) =
         };
     ]
   in
-  ( T.text
-      {
-        banner =
-          Banner.typescript_lines
-            ~authority:
+  ( names,
+    {
+      T.banner =
+        Banner.typescript_lines
+          ~authority:
+            [
+              "the component schemas of protocol/specs/src/openapi.json";
+              "the records Protocol states in its tables \
+               (codegen/lib/table_records.ml)";
+              "the client types it names, of protocol/specs/src/client/types";
+              "the schemas of the tables it carries as values \
+               (codegen/lib/typescript_types/table_modules.ml)";
+              "protocol/specs/src/identifiers/kinds.json, for the brands";
+            ]
+          __FILE__;
+      body =
+        (match Typing.codes typing with
+          | [] -> []
+          | vocabularies ->
               [
-                "the component schemas of protocol/specs/src/openapi.json";
-                "the records Protocol states in its tables \
-                 (codegen/lib/table_records.ml)";
-                "the client types it names, of protocol/specs/src/client/types";
-                "the schemas of the tables it carries as values \
-                 (codegen/lib/typescript_types/table_modules.ml)";
-                "protocol/specs/src/identifiers/kinds.json, for the brands";
-              ]
-            __FILE__;
-        body =
-          (match Typing.codes typing with
-            | [] -> []
-            | vocabularies ->
-                [
-                  T.import ~type_only:true
-                    (List.map (fun v -> fst (Code_names.named v)) vocabularies)
-                    "./error-codes";
-                ])
-          @ interfaces @ declarations @ aliases names;
-      },
-    held_kinds )
+                T.import ~type_only:true
+                  (List.map (fun v -> fst (Code_names.named v)) vocabularies)
+                  "./error-codes";
+              ])
+        @ interfaces @ declarations @ aliases names;
+    } )
+
+let text spec = T.text (snd (written spec))
+
+(* held-kinds.ts, each type that holds a value of another named as types.ts
+   names it. *)
+let held_kinds spec =
+  let declarations = declarations spec in
+  held_kinds_text ~typing:declarations.typing (naming declarations).named
 
 (* The launcher's control API as the TypeScript SDK reads it
    (typescript/core/src/control-methods.ts, from
@@ -627,8 +678,8 @@ let control_text (spec : Spec.t) =
     }
 
 let files ~root (spec : Spec.t) =
-  match (text spec, control_text spec) with
-  | (text, held_kinds), control ->
+  match (text spec, held_kinds spec, control_text spec) with
+  | text, held_kinds, control ->
       Result.map
         (fun tables ->
           { Output.path; text }

@@ -15,11 +15,11 @@ import {
   JOB_POLL_TIMEOUT_MS,
 } from '@xynolog/core';
 import { ClaimsObservable } from '../claims';
-import type { JobNamespace as IJobNamespace } from './types';
+import type { JobNamespace } from './surface';
 
 type JobStatusResponse = components['schemas']['JobStatusResponse'];
 
-export class JobNamespace implements IJobNamespace {
+export class Job implements JobNamespace {
   constructor(
     private readonly transport: ITransport,
     private readonly wire: Bus,

@@ -1087,21 +1087,17 @@ let surface_method t sdk namespace method_ =
         (block
            ~opening:("export interface " ^ pascal namespace ^ "Namespace")
            ~closing:"\n}"
-           (t.checkout "typescript/sdk/src/namespaces/types.ts"))
-        [
-          ("\n  ", "(");
-          ("\n  ", "<");
-          ("get ", "$()");
-          ("\n  readonly ", ":");
-          ("\n  readonly ", "$:");
-        ]
+           (t.generated Surface.Typescript.path))
+        [ ("\n  ", ":"); ("\n  readonly ", "$:") ]
         method_
   | Python ->
+      (* The generated module's last protocol ends the file: the class
+         after it is the one the search adds. *)
       any
-        (t.checkout
-           ("python/sdk/src/xynolog/namespaces/"
-           ^ Surface.Python.python namespace
-           ^ ".py"))
+        (block
+           ~opening:("\nclass " ^ pascal namespace ^ "Namespace(Protocol):")
+           ~closing:"\nclass "
+           (t.generated Surface.Python_namespaces.path ^ "\nclass "))
         [ ("\n    def ", "("); ("\n    async def ", "(") ]
         (Surface.Python.python method_)
   | Rust ->

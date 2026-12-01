@@ -26,7 +26,7 @@ import type {
   ITransport,
   ResourceId,
 } from '@xynolog/core';
-import { BrowseNamespace } from '../namespaces/browse';
+import { Browse } from '../namespaces/browse';
 import { inMemoryTransport } from './helpers/in-memory-transport';
 
 function inertTransport(): ITransport {
@@ -39,10 +39,10 @@ describe('browse content reads — pure pipe', () => {
     bus?.destroy();
   });
 
-  function makeBrowse(content: IContentTransport): BrowseNamespace {
+  function makeBrowse(content: IContentTransport): Browse {
     bus = new EventBus();
     const transport = inertTransport();
-    return new BrowseNamespace(
+    return new Browse(
       transport,
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       bus,

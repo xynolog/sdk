@@ -16,7 +16,7 @@ import {
   Bus,
 } from '@xynolog/core';
 import type { EventMap } from '@xynolog/core';
-import { GatherNamespace } from '../namespaces/gather';
+import { Gather } from '../namespaces/gather';
 import {
   GATHER_RESOURCE_DEPTH,
   GATHER_RESOURCE_INCLUDE_CONTENT,
@@ -65,7 +65,7 @@ describe('gather.resource', () => {
     bus = new EventBus();
     const t = makeTransport();
     return {
-      gather: new GatherNamespace(
+      gather: new Gather(
         t.transport,
         new Bus(t.transport, DEFAULT_CLIENT_TIMING),
         bus,

@@ -128,6 +128,9 @@ func (o Operation[Q, R, F]) Result() Of[R] { return Of[R]{o.result} }
 // Failure is the channel its failure is answered on.
 func (o Operation[Q, R, F]) Failure() Of[F] { return Of[F]{o.failure} }
 
+// Replies is its replies, as Operations holds them by its request channel.
+func (o Operation[Q, R, F]) Replies() Replies { return Operations[o.request] }
+
 // ReplyChannelsFor is the result and failure channels of every operation among
 // requests, each once: what a client that awaits only those operations names
 // as its stream's channels. A channel that is no operation's request

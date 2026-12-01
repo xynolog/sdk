@@ -167,8 +167,8 @@ export interface TestClientOptions {
    * Gateway operations for the `auth`/`system` namespaces. Omitted = both are
    * `undefined` (a transport-only client). Pass `stubGateway()` when a unit
    * under test touches
-   * `client.auth` and the test scripts it via `AuthNamespace.prototype`
-   * spies (the AuthShell precedent).
+   * `client.auth` and the test scripts it by spying on that client's
+   * `auth` (the AuthShell precedent).
    */
   gateway?: IGatewayOperations;
   /**
@@ -186,10 +186,10 @@ export interface TestClientOptions {
 /**
  * A COMPLETE `IGatewayOperations` whose every method rejects loudly with its
  * own name — so a unit that touches an op the test didn't script fails with
- * "not scripted: <op>" instead of a fabricated success. Script behavior via
- * `AuthNamespace.prototype` / `SystemNamespace.prototype` spies, or spread
- * overrides over this stub. tsc enforces completeness: a new gateway op is a
- * compile error HERE, not a silent gap.
+ * "not scripted: <op>" instead of a fabricated success. Script behavior by
+ * spying on a client's `auth` / `system`, or spread overrides over this
+ * stub. tsc enforces completeness: a new gateway op is a compile error HERE,
+ * not a silent gap.
  */
 export function stubGateway(): IGatewayOperations {
   const notScripted = (name: string) => () =>

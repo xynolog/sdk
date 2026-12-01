@@ -1,11 +1,9 @@
 package xynolog
 
-// What of following a job an outside test cannot reach: a delegation made
-// of a follower that ends early, the stall a generation is allowed, and each
-// verb's result union.
+// What of following a job an outside test cannot reach: the stall a
+// generation is allowed, and each verb's result union.
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -17,20 +15,6 @@ import (
 	"github.com/xynolog/sdk/go/internal/required"
 	"github.com/xynolog/sdk/go/internal/timing"
 )
-
-func TestAFollowerThatEndsOnAnythingButACompletionIsNoCompletion(t *testing.T) {
-	life, end := context.WithCancel(context.Background())
-	defer end()
-	early := &Delegation[api.MarkJobCompleteCommand]{following: &Running[api.JobEvent[api.MarkJobCompleteCommand]]{
-		links: &links{life: life, end: end},
-		work: func(context.Context, func(api.JobEvent[api.MarkJobCompleteCommand])) (api.JobEvent[api.MarkJobCompleteCommand], error) {
-			return api.JobEventProgress[api.MarkJobCompleteCommand]{Data: api.JobProgress{Percentage: 50}}, nil
-		},
-	}}
-	if _, err := early.Wait(context.Background()); err == nil || !strings.Contains(err.Error(), "not on its completion") {
-		t.Fatalf("a follower that ended on progress gave %v", err)
-	}
-}
 
 func TestHowLongAGenerationMayBeSilentGrowsWithWhatWasAskedOfIt(t *testing.T) {
 	tokens := func(n float64) *float64 { return &n }

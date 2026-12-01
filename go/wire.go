@@ -44,7 +44,11 @@ func NewWire(transport Transport, timing ClientTiming) *Wire {
 // stream, it is never sent. For what relays requests it does not read;
 // Request types them.
 func RequestOf(ctx context.Context, transport Transport, request bus.Channel, payload map[string]any, within time.Duration) (json.RawMessage, error) {
-	reply, err := result(ctx, transport, request, payload, within, nil)
+	operation, ok := bus.Operations[request]
+	if !ok {
+		return nil, fmt.Errorf("%s is the request of no operation of the registry", request)
+	}
+	reply, err := result(ctx, transport, request, operation, payload, within, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -57,16 +61,13 @@ func RequestOf(ctx context.Context, transport Transport, request bus.Channel, pa
 	return result.Response, nil
 }
 
-// result is a request, as far as the frame that answers it on its result
-// channel. A failure answered is a *BusRequestError carrying it, and a reply
-// its transport refused, or a failure that is not its channel's, is a
-// *TransportError saying so, at once. asking, when it is not nil, is called
-// as the request is sent.
-func result(ctx context.Context, transport Transport, request bus.Channel, payload map[string]any, within time.Duration, asking func()) (Frame, error) {
-	operation, ok := bus.Operations[request]
-	if !ok {
-		return Frame{}, fmt.Errorf("%s is the request of no operation of the registry", request)
-	}
+// result is a request on request, of the operation answered as operation
+// says, as far as the frame that answers it on its result channel. A failure
+// answered is a *BusRequestError carrying it, and a reply its transport
+// refused, or a failure that is not its channel's, is a *TransportError
+// saying so, at once. Every failure is a RequestFailure but ctx's error, once
+// ctx is done. asking, when it is not nil, is called as the request is sent.
+func result(ctx context.Context, transport Transport, request bus.Channel, operation bus.Replies, payload map[string]any, within time.Duration, asking func()) (Frame, error) {
 	for _, channel := range []bus.Channel{operation.Result, operation.Failure} {
 		if !transport.IsSubscribed(channel) {
 			return Frame{}, &BusRequestError{
@@ -117,7 +118,7 @@ func result(ctx context.Context, transport Transport, request bus.Channel, paylo
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return Frame{}, ended()
 		}
-		return Frame{}, err
+		return Frame{}, emitFailed(err)
 	}
 
 	var reply Frame
@@ -137,6 +138,17 @@ func result(ctx context.Context, transport Transport, request bus.Channel, paylo
 		return reply, nil
 	}
 	return Frame{}, failureOf(reply, operation.FailurePayload)
+}
+
+// emitFailed is the failure of a request whose emit its transport failed
+// with err: err itself when it is a RequestFailure, and otherwise a
+// *TransportError coded error carrying it.
+func emitFailed(err error) RequestFailure {
+	var failure RequestFailure
+	if errors.As(err, &failure) {
+		return failure
+	}
+	return &TransportError{Code: api.TransportErrorCodeError, Message: err.Error(), cause: err}
 }
 
 // failureOf is what a request answered on its operation's failure channel,
@@ -227,17 +239,19 @@ func heardAs[P any](frame Frame, refused error) (api.Delivered[P], error) {
 }
 
 // payloadOf is payload as the JSON object the untyped wire carries, its
-// numbers kept exactly as they were written.
-func payloadOf(payload any) (map[string]any, error) {
+// numbers kept exactly as they were written. A payload that does not encode,
+// or is no object, is refused as a *TransportError coded error, as every SDK
+// refuses one.
+func payloadOf(payload any) (map[string]any, *TransportError) {
 	encoded, err := json.Marshal(payload)
 	if err != nil {
-		return nil, err
+		return nil, transportErrorWithoutResponse(fmt.Sprintf("a payload of %T that does not encode: %v", payload, err), api.TransportErrorCodeError)
 	}
 	decoder := json.NewDecoder(bytes.NewReader(encoded))
 	decoder.UseNumber()
 	var object map[string]any
 	if err := decoder.Decode(&object); err != nil {
-		return nil, fmt.Errorf("a payload of %T is not a JSON object: %w", payload, err)
+		return nil, transportErrorWithoutResponse(fmt.Sprintf("a payload of %T is not a JSON object: %v", payload, err), api.TransportErrorCodeError)
 	}
 	return object, nil
 }
@@ -245,9 +259,9 @@ func payloadOf(payload any) (map[string]any, error) {
 // Emit sends one frame on c: how many subscribers the gateway reached, or
 // counted false when it kept no count.
 func Emit[P any](ctx context.Context, w *Wire, c bus.Emittable[P], payload P, envelope api.Envelope) (subscribers int, counted bool, err error) {
-	object, err := payloadOf(payload)
-	if err != nil {
-		return 0, false, err
+	object, refused := payloadOf(payload)
+	if refused != nil {
+		return 0, false, refused
 	}
 	return w.transport.Emit(ctx, c.Channel(), object, envelope)
 }
@@ -304,11 +318,11 @@ func Request[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q, R, F
 // request is sent.
 func requestAsking[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q, R, F], payload Q, asking func()) (R, error) {
 	var none R
-	object, err := payloadOf(payload)
-	if err != nil {
-		return none, err
+	object, refused := payloadOf(payload)
+	if refused != nil {
+		return none, refused
 	}
-	reply, err := result(ctx, w.transport, op.Request().Channel(), object, w.timing.BusRequestTimeout, asking)
+	reply, err := result(ctx, w.transport, op.Request().Channel(), op.Replies(), object, w.timing.BusRequestTimeout, asking)
 	if err != nil {
 		return none, err
 	}

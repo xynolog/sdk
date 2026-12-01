@@ -3,7 +3,7 @@
  * is generated (codegen/lib/cache_refresh/typescript.ml): `CACHE_VALUES`, each query's component
  * and the members within it, and `CacheValues`, the type each names, which types the namespaces' caches.
  * That it names refresh.json's rows is the generator's to hold, and `make check-generated`'s. Held here, at
- * compile time (`shownCensus`): that what each live query shows, which namespaces/types.ts writes by hand in
+ * compile time (`shownCensus`): that what each live query shows, which namespaces/surface.ts states from client/surface.json in
  * the names consumers read (`ResourceDescriptor`, `ListResourcesResponse`, …), is its cache's value. `annotations`
  * shows its value's annotations. `engines` shows each engine joined with its limits (`EnginesWithLimits`), which
  * is no cache's value, and nothing here holds it.
@@ -16,7 +16,7 @@ import type {
   BrowseNamespace,
   GatherNamespace,
   MatchNamespace,
-} from '../namespaces/types';
+} from '../namespaces/surface';
 
 /** What a live query shows. */
 type Shown<O> = O extends CacheObservable<infer V> ? V : never;

@@ -1,6 +1,6 @@
 /**
  * N distinct-rid loaders on one client — the acceptance shape for concurrent
- * resource scopes on one connection, at the `BrowseNamespace` level,
+ * resource scopes on one connection, at the `Browse` level,
  * mimicking `useResourceLoader` per chat message (one `resource(rid)` + one
  * `annotations(rid)` live query per loader).
  *
@@ -28,7 +28,7 @@ import type {
   StoredEvent,
   UserId,
 } from '@xynolog/core';
-import { BrowseNamespace } from '../namespaces/browse';
+import { Browse } from '../namespaces/browse';
 import {
   inMemoryTransport,
   contentTransportSpies,
@@ -106,7 +106,7 @@ function makeComposingTransport(
 }
 
 /** Mimic one `useResourceLoader(client, rid)`: resource + annotations subscriptions. */
-function mountLoader(browse: BrowseNamespace, rid: ResourceId) {
+function mountLoader(browse: Browse, rid: ResourceId) {
   const state = {
     resource: undefined as unknown,
     annotations: undefined as unknown,
@@ -163,7 +163,7 @@ describe('N concurrent distinct-rid loaders — all scoped, all fully live', () 
   it('all N loaders resolve AND each holds its OWN scope — no contention state, no warns', async () => {
     const bus = new EventBus();
     const { transport, content, heldScopes } = makeComposingTransport();
-    const browse = new BrowseNamespace(
+    const browse = new Browse(
       transport,
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       bus,
@@ -201,7 +201,7 @@ describe('N concurrent distinct-rid loaders — all scoped, all fully live', () 
   it("KEYSTONE: a broadcast invalidation for rid-k refetches loader k's annotation list ONLY", async () => {
     const bus = new EventBus();
     const { transport, content, requests } = makeComposingTransport();
-    const browse = new BrowseNamespace(
+    const browse = new Browse(
       transport,
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       bus,
@@ -230,7 +230,7 @@ describe('N concurrent distinct-rid loaders — all scoped, all fully live', () 
     const { transport, content } = makeComposingTransport({
       failFirstResourceFetchFor: 'res-3',
     });
-    const browse = new BrowseNamespace(
+    const browse = new Browse(
       transport,
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       bus,
@@ -253,7 +253,7 @@ describe('N concurrent distinct-rid loaders — all scoped, all fully live', () 
   it('unmount/remount keeps working: every remounted loader loads', async () => {
     const bus = new EventBus();
     const { transport, content } = makeComposingTransport();
-    const browse = new BrowseNamespace(
+    const browse = new Browse(
       transport,
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       bus,

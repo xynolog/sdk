@@ -6,6 +6,7 @@ use crate::cache::Cache;
 use crate::cached::{Cached, Keyed};
 use crate::channels::{MatchResourcesRequested, MatchSearchRequested};
 use crate::client::Links;
+use crate::errors::XynologError;
 use crate::option_defaults::MATCH_SEARCH_LIMIT;
 use crate::running::Running;
 use crate::state_unit::StateUnit;
@@ -84,7 +85,7 @@ impl MatchNamespace {
         reference_id: &AnnotationId,
         context: GatheredContext,
         options: MatchSearchOptions,
-    ) -> Running<MatchSearchResult> {
+    ) -> Running<MatchSearchResult, XynologError> {
         let links = self.links.clone();
         let request = MatchSearchRequest {
             resource_id: resource_id.clone(),
