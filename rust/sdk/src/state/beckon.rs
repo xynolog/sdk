@@ -10,6 +10,7 @@ use super::{Held, Tasks, said, signal};
 use crate::channels::{BeckonFocus, BeckonHover, BrowseClick, Channel};
 use crate::client::XynologClient;
 use crate::event_bus::BusFrames;
+use crate::prelude::BeckonNamespace;
 use crate::state_unit::StateUnit;
 use crate::types::BeckonFocusEvent;
 use crate::types::Envelope;

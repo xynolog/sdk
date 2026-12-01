@@ -1069,10 +1069,6 @@ let members ~keyword ~stops text names =
       | None -> false)
     (String.split_on_char '\n' text)
 
-let rust_module name =
-  let snake = Text.snake name in
-  if List.mem snake Rust_syntax.keywords then snake ^ "_" else snake
-
 (* A namespace's methods, as public members of the files of the SDK that hold
    them, by the name its language gives each. *)
 let surface_method t sdk namespace method_ =
@@ -1100,10 +1096,13 @@ let surface_method t sdk namespace method_ =
         [ ("\n    def ", "("); ("\n    async def ", "(") ]
         (Surface.Python.python method_)
   | Rust ->
-      members ~keyword:"pub " ~stops:[ '('; '<' ]
-        (t.checkout
-           ("rust/sdk/src/namespaces/" ^ rust_module namespace ^ ".rs"))
-        [ Text.snake method_ ]
+      declares
+        (block
+           ~opening:("\npub trait " ^ pascal namespace ^ "Namespace {")
+           ~closing:"\n}"
+           (t.generated Surface.Rust.path))
+        ("\n    fn ", "(")
+        (Rust_syntax.snake method_)
   | Swift ->
       members ~keyword:"public " ~stops:[ '('; '<'; ':'; '=' ]
         (t.checkout

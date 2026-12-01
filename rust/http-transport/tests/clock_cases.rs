@@ -59,6 +59,7 @@ use xynolog::errors::{BusRequestErrorCode, RequestFailure, XynologError};
 use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_HEALTH, GET_PROTECTED_RESOURCE_METADATA, SUBSCRIBE_TO_BUS,
 };
+use xynolog::prelude::*;
 use xynolog::session::{XynologSession, XynologSessionConfig, kept_in, store_session};
 use xynolog::storage::InMemorySessionStorage;
 use xynolog::testing::{FaultyTransport, TestClientOptions, as_id, create_test_client};
@@ -66,7 +67,7 @@ use xynolog::transport::{BoxFuture, Frame, GatewayOperations, ResourceHold, Tran
 use xynolog::types::{AccessToken, ClaimOptions, StoredSession};
 use xynolog::types::{
     BusFrame, DiscoveredKB, HighlightingJobParams, HttpEndpoint, HttpEndpointProtocol, JobFilter,
-    JobPollOptions, JobProgress, JobStatusResponse, KbTarget, UserResponse,
+    JobProgress, JobStatusResponse, KbTarget, UserResponse,
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
@@ -1325,7 +1326,7 @@ fn job_follower(_: Map<String, Value>) -> LocalBoxFuture<'static, Subject> {
         .client;
         let mut following = client
             .mark
-            .delegate(&as_id("res-1"), HighlightingJobParams::new());
+            .delegate(&as_id("res-1"), HighlightingJobParams::new().into());
         tokio::spawn(async move { while following.next().await.is_some() {} });
         let (counting, delivering) = (transport.clone(), transport);
         Subject {
@@ -1379,7 +1380,7 @@ fn polling() -> (FaultyTransport, Arc<XynologClient>, Polled) {
     tokio::spawn(async move {
         let polled = asking
             .job
-            .poll_until_complete(&as_id("job-1"), JobPollOptions::default(), |_| {})
+            .poll_until_complete(&as_id("job-1"), None, None)
             .await;
         *telling.lock().expect("the outcome") = Some(polled);
     });

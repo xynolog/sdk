@@ -2,19 +2,22 @@
 //! of the protocol and three beside them: `frame`, `browse`, `mark`, `bind`,
 //! `gather`, `match_`, `yield_` and `beckon`; and `job`, `auth` and `system`.
 //!
-//! Every method returns one of nine shapes, and its name, its shape and what
-//! calling it does first are a row of protocol/specs/src/client/surface.json, which
-//! every SDK is held to:
+//! Each is the crate's own type, implementing its namespace's trait of
+//! `crate::prelude`, which protocol/specs/src/client/surface.json states: a
+//! caller reaches a namespace's methods through its trait. Every method
+//! returns one of nine shapes, and its name, its parameters, its shape and
+//! what calling it does first are a row of the table, which every SDK is
+//! held to:
 //!
-//! - an `async fn`: asked once, answered once;
+//! - a `Future` of a `Result`: asked once, answered once;
 //! - a `Running`: a long-running operation, its reports and its final value;
 //! - a `Delegation`: a job another party does, its events and its completion;
 //! - an `Upload`: an upload's progress and the id of what it created;
 //! - a `Cached`: a query, sent when its `fresh` is called;
 //! - a `Claims`: a worker's claims, and each job it comes to hold;
-//! - a plain `fn` that returns nothing: a signal, fire-and-forget;
-//! - an `async fn` giving `Option<u64>`: a drive at the other participants,
-//!   and how many the gateway reached;
+//! - nothing: a signal, fire-and-forget;
+//! - a `Future` of an `Option<u64>`: a drive at the other participants, and
+//!   how many the gateway reached;
 //! - a typed stream: one channel's events, from now on.
 
 mod auth;
@@ -31,16 +34,17 @@ mod refresher;
 mod system;
 mod yield_;
 
-pub use auth::AuthNamespace;
-pub use beckon::BeckonNamespace;
-pub use bind::BindNamespace;
-pub use browse::{BrowseNamespace, WholeKey};
+pub(crate) use auth::Auth;
+pub(crate) use beckon::Beckon;
+pub(crate) use bind::Bind;
+pub(crate) use browse::Browse;
+pub use browse::WholeKey;
 pub use follow::Delegation;
-pub use frame::FrameNamespace;
-pub use gather::GatherNamespace;
-pub use job::JobNamespace;
-pub use mark::MarkNamespace;
-pub use match_::MatchNamespace;
+pub(crate) use frame::Frame;
+pub(crate) use gather::Gather;
+pub(crate) use job::Job;
+pub(crate) use mark::Mark;
+pub(crate) use match_::Match;
 pub(crate) use refresher::Refresher;
-pub use system::SystemNamespace;
-pub use yield_::{YieldNamespace, stall_deadline};
+pub(crate) use system::System;
+pub(crate) use yield_::Yield;

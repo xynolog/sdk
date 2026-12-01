@@ -80,15 +80,15 @@ let paper_id = created.resource_id;
 // Annotate: a model reads it and marks each mention of a concept.
 client
     .mark
-    .delegate(&paper_id, LinkingJobParams::new(vec!["Concept".to_owned()]))
+    .delegate(
+        &paper_id,
+        LinkingJobParams::new(vec!["Concept".to_owned()]).into(),
+    )
     .await?;
 
 // Gather: the paper, its annotations, and what the knowledge base holds
 // around it.
-let context = client
-    .gather
-    .resource(&paper_id, GatherResourceOptions::default())
-    .await?;
+let context = client.gather.resource(&paper_id, None).await?;
 
 // Generate: a new resource, grounded in that context and linked to its
 // source.
@@ -182,7 +182,10 @@ attention. Each is a namespace of the client.
 
 `yield` and `match` are Rust's own words, so those two namespaces take a
 trailing underscore. Beside the eight are `job`, and `auth` and `system`
-when the client has a gateway. What each flow means is in
+when the client has a gateway. A namespace's methods are its trait's
+(`BrowseNamespace`, `MarkNamespace`, …), generated from Protocol's
+`client/surface.json`, and a caller brings them all in with
+`use xynolog::prelude::*;`. What each flow means is in
 [protocol/contract/flows](https://github.com/xynolog/protocol/blob/main/contract/flows/README.md).
 
 ## Three ways to use it
@@ -205,7 +208,7 @@ println!("{}", resource.name);
 // A job another party does, awaited for its completion.
 let done = client
     .mark
-    .delegate(&resource_id, HighlightingJobParams::new())
+    .delegate(&resource_id, HighlightingJobParams::new().into())
     .await?;
 ```
 
@@ -613,7 +616,7 @@ Each module is documented on [docs.rs](https://docs.rs/xynolog).
 | Module | What it holds |
 |---|---|
 | `client` | `XynologClient` and its options |
-| `namespaces` | The methods of each namespace, and the options they take |
+| `prelude`, `namespaces` | The trait of each namespace, its methods as Protocol states them, and what a delegated job's follower gives |
 | `running`, `cached` | `Running<T, E>`, `Upload` and `Cached<T>`: what long-running operations and queries return |
 | `types` | The protocol's types, generated from the spec when the crate is built: the ids, and every request, response and event |
 | `channels` | The bus's channels, one type each, naming its payload. A channel the protocol does not have, or a payload that is not that channel's, does not compile. Each is `Scoped`, carried by a resource's scope, or `Unscoped`. |

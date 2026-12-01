@@ -12,7 +12,8 @@ use tokio::time::Instant;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{BusRequestErrorCode, DelegationFailure};
-use xynolog::namespaces::{Delegation, stall_deadline};
+use xynolog::namespaces::Delegation;
+use xynolog::prelude::*;
 use xynolog::testing::as_id;
 use xynolog::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
 use xynolog::types::ConnectionState;
@@ -75,7 +76,7 @@ async fn ended<T>(following: JoinHandle<T>) -> T {
 fn highlighting(client: &XynologClient) -> Delegation<MarkJobCompleteCommand> {
     client
         .mark
-        .delegate(&as_id("res-1"), HighlightingJobParams::new())
+        .delegate(&as_id("res-1"), HighlightingJobParams::new().into())
 }
 
 fn frame(job_id: &str, more: Value) -> Map<String, Value> {
@@ -201,7 +202,7 @@ async fn awaited_a_job_gives_a_completion_whose_result_is_its_verbs() {
     let following = tokio::spawn(
         client
             .yield_
-            .delegate(generation(None), Some(Duration::from_secs(5)))
+            .delegate(generation(None), Some(5000))
             .into_future(),
     );
     settle().await;
@@ -255,11 +256,7 @@ async fn a_completion_frame_of_another_verb_ends_the_follower_and_not_as_a_faile
 
     // And a yield job's follower is given no mark job's completion.
     let (client, _transport) = world();
-    let following = collected(
-        client
-            .yield_
-            .delegate(generation(None), Some(Duration::from_secs(5))),
-    );
+    let following = collected(client.yield_.delegate(generation(None), Some(5000)));
     settle().await;
     say(
         &client,
@@ -368,7 +365,8 @@ async fn a_delegated_job_is_created_with_the_parameters_it_was_given_its_motivat
                 LinkingJobParams {
                     include_descriptive_references: Some(true),
                     ..LinkingJobParams::new(vec!["Person".to_owned()])
-                },
+                }
+                .into(),
             )
             .into_future(),
     );
@@ -386,7 +384,7 @@ async fn a_delegated_job_is_created_with_the_parameters_it_was_given_its_motivat
             .mark
             .delegate(
                 &as_id("res-2"),
-                TaggingJobParams::new("irac", vec!["Issue".to_owned()]),
+                TaggingJobParams::new("irac", vec!["Issue".to_owned()]).into(),
             )
             .into_future(),
     );
@@ -534,11 +532,7 @@ async fn a_refused_frame_does_not_start_the_silence_again() {
 async fn a_refused_frame_does_not_start_a_stall_deadline_again() {
     let (client, _transport) = world();
     let started = Instant::now();
-    let following = collected(
-        client
-            .yield_
-            .delegate(generation(None), Some(Duration::from_secs(5))),
-    );
+    let following = collected(client.yield_.delegate(generation(None), Some(5000)));
     settle().await;
 
     tokio::time::sleep(Duration::from_secs(3)).await;
@@ -776,11 +770,7 @@ fn generation(max_tokens: Option<u64>) -> xynolog::types::GenerationJobParams {
 async fn a_generation_that_says_nothing_is_cancelled_and_given_up_on() {
     let (client, transport) = world();
     let started = Instant::now();
-    let following = collected(
-        client
-            .yield_
-            .delegate(generation(None), Some(Duration::from_secs(5))),
-    );
+    let following = collected(client.yield_.delegate(generation(None), Some(5000)));
     settle().await;
 
     // A frame of the job starts the wait again.
@@ -834,9 +824,7 @@ async fn a_generation_that_stalls_before_its_job_is_known_has_nothing_to_cancel(
     let client = client_over(&transport);
 
     let seen = ended(collected(
-        client
-            .yield_
-            .delegate(generation(None), Some(Duration::from_secs(5))),
+        client.yield_.delegate(generation(None), Some(5000)),
     ))
     .await;
 
@@ -867,11 +855,7 @@ async fn a_status_of_cancelled_ends_the_follower_as_a_cancelled_job() {
 async fn a_generations_setback_starts_its_stall_deadline_again_and_is_followed_past() {
     let (client, transport) = world();
     let started = Instant::now();
-    let following = collected(
-        client
-            .yield_
-            .delegate(generation(None), Some(Duration::from_secs(5))),
-    );
+    let following = collected(client.yield_.delegate(generation(None), Some(5000)));
     settle().await;
 
     // The attempt dies three seconds in, and the queue will try again.
@@ -907,11 +891,7 @@ async fn a_generations_setback_starts_its_stall_deadline_again_and_is_followed_p
 #[tokio::test(start_paused = true)]
 async fn a_generation_that_ends_in_time_is_not_cancelled() {
     let (client, transport) = world();
-    let following = collected(
-        client
-            .yield_
-            .delegate(generation(None), Some(Duration::from_secs(5))),
-    );
+    let following = collected(client.yield_.delegate(generation(None), Some(5000)));
     settle().await;
     client.bus().emit(
         "job:complete",
@@ -923,17 +903,6 @@ async fn a_generation_that_ends_in_time_is_not_cancelled() {
 
     tokio::time::sleep(Duration::from_secs(60)).await;
     assert_eq!(asked(&transport, "job:cancel-requested"), 0);
-}
-
-#[test]
-fn how_long_a_generation_may_be_silent_grows_with_what_was_asked_of_it() {
-    use xynolog::timing::GENERATION_STALL_FLOOR;
-    // Unstated, and short: the floor decides.
-    assert_eq!(stall_deadline(None), GENERATION_STALL_FLOOR);
-    assert_eq!(stall_deadline(Some(100.0)), GENERATION_STALL_FLOOR);
-    // Long: the length does.
-    assert_eq!(stall_deadline(Some(4000.0)), Duration::from_secs(300));
-    assert_eq!(stall_deadline(Some(16_000.0)), Duration::from_secs(1200));
 }
 
 #[tokio::test(start_paused = true)]
