@@ -30,7 +30,7 @@ instance Held JobRunning where heldAs _ = Component "JobRunning"
 
 data JobRunningStatus = JobRunningStatusRunning deriving (Eq, Show)
 
-instance FromJSON JobRunningStatus where parseJSON = checked "JobRunningStatus" $ \value -> if value == String "running" then pure JobRunningStatusRunning else fail "unknown enumeration member"
+instance FromJSON JobRunningStatus where parseJSON = \value -> if value == String "running" then pure JobRunningStatusRunning else fail "unknown enumeration member"
 
 instance ToJSON JobRunningStatus where toJSON JobRunningStatusRunning = String "running"
 

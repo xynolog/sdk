@@ -31,7 +31,7 @@ instance Held GatheredContext where heldAs _ = Component "GatheredContext"
 
 data GatheredContextFocus = GatheredContextFocusAnnotation GatheredContextFocusAnnotation | GatheredContextFocusResource GatheredContextFocusResource deriving (Eq, Show)
 
-instance FromJSON GatheredContextFocus where parseJSON = checked "GatheredContextFocus" $ \value -> readMember "GatheredContextFocus" [([Signature {signatureKind = ObjectKind, signatureRequired = ["kind", "annotation", "sourceResource"], signatureAllowed = Nothing, signatureFixed = [("kind", [String "annotation"])], signaturePattern = Nothing, signatureValues = Nothing}], GatheredContextFocusAnnotation <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["kind", "resource"], signatureAllowed = Nothing, signatureFixed = [("kind", [String "resource"])], signaturePattern = Nothing, signatureValues = Nothing}], GatheredContextFocusResource <$> parseJSON value)] value
+instance FromJSON GatheredContextFocus where parseJSON = \value -> readMember "GatheredContextFocus" [([Signature {signatureKind = ObjectKind, signatureRequired = ["kind", "annotation", "sourceResource"], signatureAllowed = Nothing, signatureFixed = [("kind", [String "annotation"])], signatureShape = Nothing, signatureValues = Nothing}], GatheredContextFocusAnnotation <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["kind", "resource"], signatureAllowed = Nothing, signatureFixed = [("kind", [String "resource"])], signatureShape = Nothing, signatureValues = Nothing}], GatheredContextFocusResource <$> parseJSON value)] value
 
 instance ToJSON GatheredContextFocus where
   toJSON (GatheredContextFocusAnnotation value) = toJSON value
@@ -48,13 +48,13 @@ data GatheredContextFocusAnnotation = MkGatheredContextFocusAnnotation
   }
   deriving (Eq, Show)
 
-instance FromJSON GatheredContextFocusAnnotation where parseJSON = checked "GatheredContextFocusAnnotation" $ withObject "GatheredContextFocusAnnotation" (\fields -> MkGatheredContextFocusAnnotation <$> (fields .: "kind") <*> (fields .: "annotation") <*> (fields .: "sourceResource") <*> optional fields "selected" <*> optional fields "userHint" <*> optional fields "targetResource" <*> optional fields "targetContext")
+instance FromJSON GatheredContextFocusAnnotation where parseJSON = withObject "GatheredContextFocusAnnotation" (\fields -> MkGatheredContextFocusAnnotation <$> (fields .: "kind") <*> (fields .: "annotation") <*> (fields .: "sourceResource") <*> optional fields "selected" <*> optional fields "userHint" <*> optional fields "targetResource" <*> optional fields "targetContext")
 
 instance ToJSON GatheredContextFocusAnnotation where toJSON value = Object (KM.fromList (concat [[("kind", toJSON (gatheredContextFocusAnnotationKind value))], [("annotation", toJSON (gatheredContextFocusAnnotationAnnotation value))], [("sourceResource", toJSON (gatheredContextFocusAnnotationSourceResource value))], optionalPair "selected" (gatheredContextFocusAnnotationSelected value), optionalPair "userHint" (gatheredContextFocusAnnotationUserHint value), optionalPair "targetResource" (gatheredContextFocusAnnotationTargetResource value), optionalPair "targetContext" (gatheredContextFocusAnnotationTargetContext value)]))
 
 data GatheredContextFocusAnnotationKind = GatheredContextFocusAnnotationKindAnnotation deriving (Eq, Show)
 
-instance FromJSON GatheredContextFocusAnnotationKind where parseJSON = checked "GatheredContextFocusAnnotationKind" $ \value -> if value == String "annotation" then pure GatheredContextFocusAnnotationKindAnnotation else fail "unknown enumeration member"
+instance FromJSON GatheredContextFocusAnnotationKind where parseJSON = \value -> if value == String "annotation" then pure GatheredContextFocusAnnotationKindAnnotation else fail "unknown enumeration member"
 
 instance ToJSON GatheredContextFocusAnnotationKind where toJSON GatheredContextFocusAnnotationKindAnnotation = String "annotation"
 
@@ -68,7 +68,7 @@ data GatheredContextFocusAnnotationSelected = GatheredContextFocusAnnotationSele
   }
   deriving (Eq, Show)
 
-instance FromJSON GatheredContextFocusAnnotationSelected where parseJSON = checked "GatheredContextFocusAnnotationSelected" $ withObject "GatheredContextFocusAnnotationSelected" (\fields -> GatheredContextFocusAnnotationSelected <$> optional fields "before" <*> (fields .: "text") <*> optional fields "after")
+instance FromJSON GatheredContextFocusAnnotationSelected where parseJSON = withObject "GatheredContextFocusAnnotationSelected" (\fields -> GatheredContextFocusAnnotationSelected <$> optional fields "before" <*> (fields .: "text") <*> optional fields "after")
 
 instance ToJSON GatheredContextFocusAnnotationSelected where toJSON value = Object (KM.fromList (concat [optionalPair "before" (gatheredContextFocusAnnotationSelectedBefore value), [("text", toJSON (gatheredContextFocusAnnotationSelectedText value))], optionalPair "after" (gatheredContextFocusAnnotationSelectedAfter value)]))
 
@@ -78,7 +78,7 @@ data GatheredContextFocusAnnotationTargetContext = GatheredContextFocusAnnotatio
   }
   deriving (Eq, Show)
 
-instance FromJSON GatheredContextFocusAnnotationTargetContext where parseJSON = checked "GatheredContextFocusAnnotationTargetContext" $ withObject "GatheredContextFocusAnnotationTargetContext" (\fields -> GatheredContextFocusAnnotationTargetContext <$> (fields .: "content") <*> optional fields "summary")
+instance FromJSON GatheredContextFocusAnnotationTargetContext where parseJSON = withObject "GatheredContextFocusAnnotationTargetContext" (\fields -> GatheredContextFocusAnnotationTargetContext <$> (fields .: "content") <*> optional fields "summary")
 
 instance ToJSON GatheredContextFocusAnnotationTargetContext where toJSON value = Object (KM.fromList (concat [[("content", toJSON (gatheredContextFocusAnnotationTargetContextContent value))], optionalPair "summary" (gatheredContextFocusAnnotationTargetContextSummary value)]))
 
@@ -91,7 +91,7 @@ data GatheredContextFocusResource = MkGatheredContextFocusResource
   }
   deriving (Eq, Show)
 
-instance FromJSON GatheredContextFocusResource where parseJSON = checked "GatheredContextFocusResource" $ withObject "GatheredContextFocusResource" (\fields -> MkGatheredContextFocusResource <$> (fields .: "kind") <*> (fields .: "resource") <*> optional fields "summary" <*> optional fields "suggestedReferences" <*> optional fields "content")
+instance FromJSON GatheredContextFocusResource where parseJSON = withObject "GatheredContextFocusResource" (\fields -> MkGatheredContextFocusResource <$> (fields .: "kind") <*> (fields .: "resource") <*> optional fields "summary" <*> optional fields "suggestedReferences" <*> optional fields "content")
 
 instance ToJSON GatheredContextFocusResource where toJSON value = Object (KM.fromList (concat [[("kind", toJSON (gatheredContextFocusResourceKind value))], [("resource", toJSON (gatheredContextFocusResourceResource value))], optionalPair "summary" (gatheredContextFocusResourceSummary value), optionalPair "suggestedReferences" (gatheredContextFocusResourceSuggestedReferences value), optionalPair "content" (gatheredContextFocusResourceContent value)]))
 
@@ -101,13 +101,13 @@ data GatheredContextFocusResourceContent = GatheredContextFocusResourceContent
   }
   deriving (Eq, Show)
 
-instance FromJSON GatheredContextFocusResourceContent where parseJSON = checked "GatheredContextFocusResourceContent" $ withObject "GatheredContextFocusResourceContent" (\fields -> GatheredContextFocusResourceContent <$> optional fields "main" <*> optional fields "related")
+instance FromJSON GatheredContextFocusResourceContent where parseJSON = withObject "GatheredContextFocusResourceContent" (\fields -> GatheredContextFocusResourceContent <$> optional fields "main" <*> optional fields "related")
 
 instance ToJSON GatheredContextFocusResourceContent where toJSON value = Object (KM.fromList (concat [optionalPair "main" (gatheredContextFocusResourceContentMain value), optionalPair "related" (gatheredContextFocusResourceContentRelated value)]))
 
 data GatheredContextFocusResourceKind = GatheredContextFocusResourceKindResource deriving (Eq, Show)
 
-instance FromJSON GatheredContextFocusResourceKind where parseJSON = checked "GatheredContextFocusResourceKind" $ \value -> if value == String "resource" then pure GatheredContextFocusResourceKindResource else fail "unknown enumeration member"
+instance FromJSON GatheredContextFocusResourceKind where parseJSON = \value -> if value == String "resource" then pure GatheredContextFocusResourceKindResource else fail "unknown enumeration member"
 
 instance ToJSON GatheredContextFocusResourceKind where toJSON GatheredContextFocusResourceKindResource = String "resource"
 
@@ -122,7 +122,7 @@ data GatheredContextMetadata = GatheredContextMetadata
   }
   deriving (Eq, Show)
 
-instance FromJSON GatheredContextMetadata where parseJSON = checked "GatheredContextMetadata" $ withObject "GatheredContextMetadata" (\fields -> GatheredContextMetadata <$> optional fields "resourceType" <*> optional fields "language" <*> optional fields "entityTypes" <*> optional fields "entityTypeFrequencies")
+instance FromJSON GatheredContextMetadata where parseJSON = withObject "GatheredContextMetadata" (\fields -> GatheredContextMetadata <$> optional fields "resourceType" <*> optional fields "language" <*> optional fields "entityTypes" <*> optional fields "entityTypeFrequencies")
 
 instance ToJSON GatheredContextMetadata where toJSON value = Object (KM.fromList (concat [optionalPair "resourceType" (gatheredContextMetadataResourceType value), optionalPair "language" (gatheredContextMetadataLanguage value), optionalPair "entityTypes" (gatheredContextMetadataEntityTypes value), optionalPair "entityTypeFrequencies" (gatheredContextMetadataEntityTypeFrequencies value)]))
 
@@ -132,6 +132,6 @@ data GatheredContextSemanticContext = GatheredContextSemanticContext
   }
   deriving (Eq, Show)
 
-instance FromJSON GatheredContextSemanticContext where parseJSON = checked "GatheredContextSemanticContext" $ withObject "GatheredContextSemanticContext" (\fields -> GatheredContextSemanticContext <$> (fields .: "similar") <*> optional fields "excludedEntityTypes")
+instance FromJSON GatheredContextSemanticContext where parseJSON = withObject "GatheredContextSemanticContext" (\fields -> GatheredContextSemanticContext <$> (fields .: "similar") <*> optional fields "excludedEntityTypes")
 
 instance ToJSON GatheredContextSemanticContext where toJSON value = Object (KM.fromList (concat [[("similar", toJSON (gatheredContextSemanticContextSimilar value))], optionalPair "excludedEntityTypes" (gatheredContextSemanticContextExcludedEntityTypes value)]))

@@ -34,7 +34,7 @@ data ConformanceImplementationsSdksValue = ConformanceImplementationsSdksValue
   }
   deriving (Eq, Show)
 
-instance FromJSON ConformanceImplementationsSdksValue where parseJSON = checked "ConformanceImplementationsSdksValue" $ withObject "ConformanceImplementationsSdksValue" (\fields -> ConformanceImplementationsSdksValue <$> optional fields "wire" <*> optional fields "live" <*> optional fields "worker" <*> optional fields "exempt")
+instance FromJSON ConformanceImplementationsSdksValue where parseJSON = withObject "ConformanceImplementationsSdksValue" (\fields -> ConformanceImplementationsSdksValue <$> optional fields "wire" <*> optional fields "live" <*> optional fields "worker" <*> optional fields "exempt")
 
 instance ToJSON ConformanceImplementationsSdksValue where toJSON value = Object (KM.fromList (concat [optionalPair "wire" (conformanceImplementationsSdksValueWire value), optionalPair "live" (conformanceImplementationsSdksValueLive value), optionalPair "worker" (conformanceImplementationsSdksValueWorker value), optionalPair "exempt" (conformanceImplementationsSdksValueExempt value)]))
 
@@ -44,6 +44,6 @@ data ConformanceImplementationsSdksValueLive = ConformanceImplementationsSdksVal
   }
   deriving (Eq, Show)
 
-instance FromJSON ConformanceImplementationsSdksValueLive where parseJSON = checked "ConformanceImplementationsSdksValueLive" $ withObject "ConformanceImplementationsSdksValueLive" (\fields -> ConformanceImplementationsSdksValueLive <$> (fields .: "command") <*> (fields .: "tier"))
+instance FromJSON ConformanceImplementationsSdksValueLive where parseJSON = withObject "ConformanceImplementationsSdksValueLive" (\fields -> ConformanceImplementationsSdksValueLive <$> (fields .: "command") <*> (fields .: "tier"))
 
 instance ToJSON ConformanceImplementationsSdksValueLive where toJSON value = Object (KM.fromList (concat [[("command", toJSON (conformanceImplementationsSdksValueLiveCommand value))], [("tier", toJSON (conformanceImplementationsSdksValueLiveTier value))]]))

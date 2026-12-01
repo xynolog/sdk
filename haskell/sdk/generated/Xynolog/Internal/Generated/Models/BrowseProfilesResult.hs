@@ -26,6 +26,6 @@ data BrowseProfilesResultResponse = BrowseProfilesResultResponse
   }
   deriving (Eq, Show)
 
-instance FromJSON BrowseProfilesResultResponse where parseJSON = checked "BrowseProfilesResultResponse" $ withObject "BrowseProfilesResultResponse" (\fields -> BrowseProfilesResultResponse <$> (fields .: "profiles"))
+instance FromJSON BrowseProfilesResultResponse where parseJSON = withObject "BrowseProfilesResultResponse" (\fields -> BrowseProfilesResultResponse <$> (fields .: "profiles"))
 
 instance ToJSON BrowseProfilesResultResponse where toJSON value = Object (KM.fromList (concat [[("profiles", toJSON (browseProfilesResultResponseProfiles value))]]))

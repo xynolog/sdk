@@ -327,17 +327,16 @@ unionMemberCases = do
     let indexed = [(map fst signed, pure index) | (index, (_, signed)) <- zip [0 :: Int ..] members]
     forM_ (zip [0 ..] members) $ \(index, (memberName, signed)) -> forM_ signed $ \(signature, value) -> do
       let label = T.unpack name ++ "'s member " ++ T.unpack memberName
-      require (label ++ " does not admit " ++ show value) (admittedBy signature value == Right True)
+      require (label ++ " does not admit " ++ show value) (admittedBy signature value)
       require (label ++ " reads " ++ show value ++ " as another member") (parseEither (readMember name indexed) value == Right index)
   let unstated kind = Signature kind [] Nothing [] Nothing Nothing
   require "a value no member admits was read" (isLeft (parseEither (readMember "Union" [([unstated ObjectKind], pure ())]) Null))
-  require "a pattern that cannot be read was not said" (isLeft (admittedBy (unstated TextKind) {signaturePattern = Just "("} (String "x")))
-  require "a text its pattern refuses was admitted" (admittedBy (unstated TextKind) {signaturePattern = Just "^a$"} (String "b") == Right False)
-  require "a whole number was not admitted as an integer" (admittedBy (unstated IntegerKind) (Number 2.0) == Right True)
-  require "a fraction was admitted as an integer" (admittedBy (unstated IntegerKind) (Number 2.5) == Right False)
+  require "a text its shape refuses was admitted" (not (admittedBy (unstated TextKind) {signatureShape = Just "PersistedEventId"} (String "e-x")))
+  require "a whole number was not admitted as an integer" (admittedBy (unstated IntegerKind) (Number 2.0))
+  require "a fraction was admitted as an integer" (not (admittedBy (unstated IntegerKind) (Number 2.5)))
   forM_ [(BooleanKind, Bool True), (NullKind, Null), (AnyKind, String "x"), (NumberKind, Number 0.5), (ListKind, Array V.empty)] $ \(kind, value) ->
-    require (show kind ++ " did not admit " ++ show value) (admittedBy (unstated kind) value == Right True)
-  require "a boolean was admitted as text" (admittedBy (unstated TextKind) (Bool True) == Right False)
+    require (show kind ++ " did not admit " ++ show value) (admittedBy (unstated kind) value)
+  require "a boolean was admitted as text" (not (admittedBy (unstated TextKind) (Bool True)))
 
 identifierCases :: FilePath -> IO ()
 identifierCases root = do

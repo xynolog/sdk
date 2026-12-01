@@ -29,7 +29,7 @@ instance Held JobCancelled where heldAs _ = Component "JobCancelled"
 
 data JobCancelledStatus = JobCancelledStatusCancelled deriving (Eq, Show)
 
-instance FromJSON JobCancelledStatus where parseJSON = checked "JobCancelledStatus" $ \value -> if value == String "cancelled" then pure JobCancelledStatusCancelled else fail "unknown enumeration member"
+instance FromJSON JobCancelledStatus where parseJSON = \value -> if value == String "cancelled" then pure JobCancelledStatusCancelled else fail "unknown enumeration member"
 
 instance ToJSON JobCancelledStatus where toJSON JobCancelledStatusCancelled = String "cancelled"
 

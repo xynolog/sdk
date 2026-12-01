@@ -27,7 +27,7 @@ instance Held AnnotationTarget where heldAs _ = Component "AnnotationTarget"
 
 data AnnotationTargetType = AnnotationTargetTypeSpecificResource deriving (Eq, Show)
 
-instance FromJSON AnnotationTargetType where parseJSON = checked "AnnotationTargetType" $ \value -> if value == String "SpecificResource" then pure AnnotationTargetTypeSpecificResource else fail "unknown enumeration member"
+instance FromJSON AnnotationTargetType where parseJSON = \value -> if value == String "SpecificResource" then pure AnnotationTargetTypeSpecificResource else fail "unknown enumeration member"
 
 instance ToJSON AnnotationTargetType where toJSON AnnotationTargetTypeSpecificResource = String "SpecificResource"
 

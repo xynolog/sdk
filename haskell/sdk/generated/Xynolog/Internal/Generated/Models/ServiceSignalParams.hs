@@ -31,7 +31,7 @@ instance Held ServiceSignalParams where heldAs _ = Component "ServiceSignalParam
 
 data ServiceSignalParamsSignal = ServiceSignalParamsSignalTerm | ServiceSignalParamsSignalKill deriving (Eq, Show)
 
-instance FromJSON ServiceSignalParamsSignal where parseJSON = checked "ServiceSignalParamsSignal" $ \value -> if value == String "term" then pure ServiceSignalParamsSignalTerm else if value == String "kill" then pure ServiceSignalParamsSignalKill else fail "unknown enumeration member"
+instance FromJSON ServiceSignalParamsSignal where parseJSON = \value -> if value == String "term" then pure ServiceSignalParamsSignalTerm else if value == String "kill" then pure ServiceSignalParamsSignalKill else fail "unknown enumeration member"
 
 instance ToJSON ServiceSignalParamsSignal where
   toJSON ServiceSignalParamsSignalTerm = String "term"

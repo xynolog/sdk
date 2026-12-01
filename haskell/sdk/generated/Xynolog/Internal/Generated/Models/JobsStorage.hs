@@ -7,7 +7,6 @@ module Xynolog.Internal.Generated.Models.JobsStorage (JobsStorage (..), JobsStor
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
-import Xynolog.Internal.Codec
 
 data JobsStorage = JobsStorage
   { jobsStorageComment :: Text,
@@ -17,7 +16,7 @@ data JobsStorage = JobsStorage
   }
   deriving (Eq, Show)
 
-instance FromJSON JobsStorage where parseJSON = checked "JobsStorage" $ withObject "JobsStorage" (\fields -> JobsStorage <$> (fields .: "$comment") <*> (fields .: "stream") <*> (fields .: "consumer") <*> (fields .: "bucket"))
+instance FromJSON JobsStorage where parseJSON = withObject "JobsStorage" (\fields -> JobsStorage <$> (fields .: "$comment") <*> (fields .: "stream") <*> (fields .: "consumer") <*> (fields .: "bucket"))
 
 instance ToJSON JobsStorage where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (jobsStorageComment value))], [("stream", toJSON (jobsStorageStream value))], [("consumer", toJSON (jobsStorageConsumer value))], [("bucket", toJSON (jobsStorageBucket value))]]))
 
@@ -27,7 +26,7 @@ data JobsStorageBucket = JobsStorageBucket
   }
   deriving (Eq, Show)
 
-instance FromJSON JobsStorageBucket where parseJSON = checked "JobsStorageBucket" $ withObject "JobsStorageBucket" (\fields -> JobsStorageBucket <$> (fields .: "name") <*> (fields .: "record"))
+instance FromJSON JobsStorageBucket where parseJSON = withObject "JobsStorageBucket" (\fields -> JobsStorageBucket <$> (fields .: "name") <*> (fields .: "record"))
 
 instance ToJSON JobsStorageBucket where toJSON value = Object (KM.fromList (concat [[("name", toJSON (jobsStorageBucketName value))], [("record", toJSON (jobsStorageBucketRecord value))]]))
 
@@ -36,7 +35,7 @@ data JobsStorageConsumer = JobsStorageConsumer
   }
   deriving (Eq, Show)
 
-instance FromJSON JobsStorageConsumer where parseJSON = checked "JobsStorageConsumer" $ withObject "JobsStorageConsumer" (\fields -> JobsStorageConsumer <$> (fields .: "durableName"))
+instance FromJSON JobsStorageConsumer where parseJSON = withObject "JobsStorageConsumer" (\fields -> JobsStorageConsumer <$> (fields .: "durableName"))
 
 instance ToJSON JobsStorageConsumer where toJSON value = Object (KM.fromList (concat [[("durableName", toJSON (jobsStorageConsumerDurableName value))]]))
 
@@ -46,6 +45,6 @@ data JobsStorageStream = JobsStorageStream
   }
   deriving (Eq, Show)
 
-instance FromJSON JobsStorageStream where parseJSON = checked "JobsStorageStream" $ withObject "JobsStorageStream" (\fields -> JobsStorageStream <$> (fields .: "name") <*> (fields .: "subjectRoot"))
+instance FromJSON JobsStorageStream where parseJSON = withObject "JobsStorageStream" (\fields -> JobsStorageStream <$> (fields .: "name") <*> (fields .: "subjectRoot"))
 
 instance ToJSON JobsStorageStream where toJSON value = Object (KM.fromList (concat [[("name", toJSON (jobsStorageStreamName value))], [("subjectRoot", toJSON (jobsStorageStreamSubjectRoot value))]]))
