@@ -110,7 +110,7 @@ let () =
             \  /// Bytes the host holds, as the file at a file URL: the SDK \
              reads them, from the first\n\
             \  /// byte, each time they are sent. Their length is the file's \
-             size when a sending opens it.\n\
+             size as the upload begins.\n\
             \  case held(URL)\n\
             \  /// Bytes the SDK opens and reads, from the first byte, each \
              time they are sent: `open`\n\

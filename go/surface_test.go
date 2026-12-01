@@ -404,7 +404,7 @@ var calls = map[string]call{
 			StorageURI string `json:"storageUri"`
 		}
 		a.into("data", &data)
-		_, _ = c.Yield.Resource(ctx, api.PutBinaryRequest{Name: data.Name, File: api.BytesSource([]byte(data.File)), Format: data.Format, StorageUri: data.StorageURI}).Wait(ctx)
+		_, _ = c.Yield.Resource(ctx, api.PutBinaryRequest{Name: data.Name, File: api.ByteSourceOf([]byte(data.File)), Format: data.Format, StorageUri: data.StorageURI}).Wait(ctx)
 	},
 	"yield.delegate": func(ctx context.Context, c *xynolog.Client, a args) {
 		var within time.Duration

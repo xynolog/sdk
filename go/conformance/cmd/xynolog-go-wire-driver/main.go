@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -57,6 +59,11 @@ type wire struct {
 	held map[string][]func()
 	// reported is the state last reported.
 	reported api.ConnectionState
+	// heldIn is the directory the files an upload-held writes are kept in,
+	// made by the first of them; heldFiles is each, open for reading, by the
+	// name it was given.
+	heldIn    string
+	heldFiles map[string]*os.File
 	// reporters is what reports what the client observes; stopReporting ends
 	// the ones that do not end with the transport.
 	reporters     sync.WaitGroup
@@ -66,7 +73,7 @@ type wire struct {
 func (w *wire) Operations() []string {
 	return []string{
 		"open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit", "request", "abandon",
-		"put", "upload", "upload-unsized", "get", "get-stream", "graph", "annotations", "anchored-text",
+		"put", "upload", "upload-unsized", "upload-held", "resize-held", "get", "get-stream", "graph", "annotations", "anchored-text",
 		"health", "status", "current-user", "media-token", "protected-resource-metadata", "sync",
 	}
 }
@@ -163,11 +170,15 @@ func (w *wire) Run(ctx context.Context, id uint64, op string, args protocol.Argu
 		}
 		return nil, nil
 	case "put":
-		return w.put(ctx, args, false, true, id)
+		return w.put(ctx, args, false, id, sized)
 	case "upload":
-		return w.put(ctx, args, true, true, id)
+		return w.put(ctx, args, true, id, sized)
 	case "upload-unsized":
-		return w.put(ctx, args, true, false, id)
+		return w.put(ctx, args, true, id, unsized)
+	case "upload-held":
+		return w.put(ctx, args, true, id, w.heldSource)
+	case "resize-held":
+		return w.resizeHeld(args)
 	case "get":
 		return w.get(ctx, args, false)
 	case "get-stream":
@@ -356,10 +367,92 @@ func resource(args protocol.Arguments, name string) (api.ResourceId, error) {
 	return id, nil
 }
 
-// put is an upload. reporting, it reports its progress as it is sent, under
-// the id of its operation. Its bytes are a source opened afresh each time the
-// SDK asks, which states their length when sized.
-func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting, sized bool, id uint64) (any, error) {
+// sourcing is how an upload gives the SDK its bytes, content, as a source.
+type sourcing func(args protocol.Arguments, content []byte) (api.ByteSource, error)
+
+// sized is content as produced bytes, opened afresh each time the SDK asks,
+// which state their length.
+func sized(_ protocol.Arguments, content []byte) (api.ByteSource, error) {
+	return api.ByteSourceOf(content), nil
+}
+
+// unsized is content as produced bytes, opened afresh each time the SDK asks,
+// which state no length.
+func unsized(_ protocol.Arguments, content []byte) (api.ByteSource, error) {
+	source := api.ByteSourceOf(content)
+	source.Length = nil
+	return source, nil
+}
+
+// heldSource writes content to a file under the name args' file gives it, in
+// the driver's own directory, and keeps it open for reading: the SDK's held
+// kind.
+func (w *wire) heldSource(args protocol.Arguments, content []byte) (api.ByteSource, error) {
+	name, err := protocol.Text(args, "file")
+	if err != nil {
+		return nil, err
+	}
+	if !filepath.IsLocal(name) || filepath.Base(name) != name {
+		return nil, protocol.Misused("file %q is no name of a file in a directory", name)
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if _, taken := w.heldFiles[name]; taken {
+		return nil, protocol.Misused("a file named %q is held already", name)
+	}
+	if w.heldIn == "" {
+		if w.heldIn, err = os.MkdirTemp("", "xynolog-go-wire-driver-"); err != nil {
+			return nil, err
+		}
+	}
+	path := filepath.Join(w.heldIn, name)
+	if err := os.WriteFile(path, content, 0o600); err != nil {
+		return nil, err
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	w.heldFiles[name] = file
+	return api.HeldBytes{File: file}, nil
+}
+
+// resizeHeld writes args' bytes in place of what the held file args names
+// holds: the same file, which the SDK holds open, now another size.
+func (w *wire) resizeHeld(args protocol.Arguments) (any, error) {
+	name, err := protocol.Text(args, "file")
+	if err != nil {
+		return nil, err
+	}
+	content, err := base64Bytes(args)
+	if err != nil {
+		return nil, err
+	}
+	w.mu.Lock()
+	file, held := w.heldFiles[name]
+	w.mu.Unlock()
+	if !held {
+		return nil, protocol.Misused("no file named %q is held", name)
+	}
+	return nil, os.WriteFile(file.Name(), content, 0o600)
+}
+
+// base64Bytes is args' bytes, which the suite gives in base64.
+func base64Bytes(args protocol.Arguments) ([]byte, error) {
+	encoded, err := protocol.Text(args, "bytes")
+	if err != nil {
+		return nil, err
+	}
+	content, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, protocol.Misused("bytes is not base64: %v", err)
+	}
+	return content, nil
+}
+
+// put is an upload, its bytes given the SDK as source makes them. reporting,
+// it reports its progress as it is sent, under the id of its operation.
+func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool, id uint64, source sourcing) (any, error) {
 	c, err := w.current()
 	if err != nil {
 		return nil, err
@@ -370,19 +463,13 @@ func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting, size
 			return nil, err
 		}
 	}
-	encoded, err := protocol.Text(args, "bytes")
+	content, err := base64Bytes(args)
 	if err != nil {
 		return nil, err
 	}
-	content, err := base64.StdEncoding.DecodeString(encoded)
-	if err != nil {
-		return nil, protocol.Misused("bytes is not base64: %v", err)
+	if request.File, err = source(args, content); err != nil {
+		return nil, err
 	}
-	source := api.BytesSource(content)
-	if !sized {
-		source.Length = nil
-	}
-	request.File = source
 	for name, field := range map[string]**string{"language": &request.Language, "generationPrompt": &request.GenerationPrompt} {
 		if text, ok, err := protocol.OptionalText(args, name); err != nil {
 			return nil, err
@@ -529,12 +616,20 @@ func (w *wire) Finish() {
 		stop()
 	}
 	w.reporters.Wait()
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for _, file := range w.heldFiles {
+		_ = file.Close()
+	}
+	if w.heldIn != "" {
+		_ = os.RemoveAll(w.heldIn)
+	}
 }
 
 func main() {
 	flush, exporting := protocol.Exporting()
 	protocol.Serve(func(abandoner protocol.Abandoner) protocol.Driver {
-		return &wire{abandoner: abandoner, held: map[string][]func(){}}
+		return &wire{abandoner: abandoner, held: map[string][]func(){}, heldFiles: map[string]*os.File{}}
 	})
 	if exporting {
 		flush()

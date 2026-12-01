@@ -1279,7 +1279,7 @@ let declaration t =
                ~about:
                  "A file the host holds, which the SDK opens and reads from \
                   its first byte each time it is sent. Its length is its size \
-                  when the sending opens it."
+                  as the upload begins."
                ~args:[ O.type_ "Eio.Path.t" ~args:[ O.type_ "Eio.Fs.dir_ty" ] ];
              O.record_constructor "Produced" produced
                ~about:

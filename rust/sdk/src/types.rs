@@ -302,17 +302,17 @@ pub fn none_of(union: &str, members: &[&[Signature]]) -> String {
 
 include!("generated/types.rs");
 
-impl ByteSource {
-    /// A source of `bytes`, held whole: each opening gives all of them at
-    /// once, and their length is stated.
-    pub fn from_bytes(bytes: impl Into<bytes::Bytes>) -> ByteSource {
-        let bytes = bytes.into();
-        ByteSource::Produced {
-            length: Some(bytes.len() as u64),
-            open: std::sync::Arc::new(move || Box::pin(tokio_stream::once(Ok(bytes.clone())))),
-        }
+/// A source of `bytes`, held whole: each opening gives all of them at once,
+/// and their length is stated.
+pub fn byte_source_of(bytes: impl Into<bytes::Bytes>) -> ByteSource {
+    let bytes = bytes.into();
+    ByteSource::Produced {
+        length: Some(bytes.len() as u64),
+        open: std::sync::Arc::new(move || Box::pin(tokio_stream::once(Ok(bytes.clone())))),
     }
+}
 
+impl ByteSource {
     /// Opens it afresh for one sending: a held file is opened and its size
     /// read then, which is the length it states; a produced source states
     /// its own. A file that cannot be opened, or whose size cannot be read,

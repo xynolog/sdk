@@ -190,7 +190,15 @@ let query_key value =
   in
   (name, resource, argument)
 
+(* The files upload-held writes, by the name each is given, are in a directory
+   of the driver's own, removed once all it ran has ended. *)
 let run mode env =
+  let held_directory =
+    Eio.Path.(Eio.Stdenv.fs env / Filename.temp_dir "xynolog-wire-driver" "")
+  in
+  Fun.protect ~finally:(fun () ->
+      Eio.Path.rmtree ~missing_ok:true held_directory)
+  @@ fun () ->
   Switch.run @@ fun sw ->
   let output = Eio.Stdenv.stdout env in
   let input = Eio.Buf_read.of_flow ~max_size:1_048_576 (Eio.Stdenv.stdin env) in
@@ -649,6 +657,16 @@ let run mode env =
     delegation := None;
     flush_telemetry ()
   in
+  let held_files = Hashtbl.create 1 in
+  let write_held path bytes =
+    Eio.Path.save ~create:(`Or_truncate 0o600) path bytes
+  in
+  let hold name bytes =
+    let path = Eio.Path.(held_directory / name) in
+    write_held path bytes;
+    Hashtbl.replace held_files name path;
+    path
+  in
   let perform id input =
     let ok value = Line.Ok { id; ok = raw value } in
     let failed error = Line.Failed { id; error } in
@@ -875,16 +893,18 @@ let run mode env =
                    ("contentType", text content_type);
                    ("bytes", text (Base64.encode_exn (body_text stream)));
                  ]))
-    | ("put" | "upload" | "upload-unsized") as op ->
+    | ("put" | "upload" | "upload-unsized" | "upload-held") as op ->
         let bytes = Base64.decode_exn (string "bytes" input) in
         let file : Xynolog.Records.Byte_source.t =
-          if op = "upload-unsized" then
-            Produced
-              {
-                open_ = (fun () -> Eio.Flow.string_source bytes);
-                length = None;
-              }
-          else Xynolog.Byte_source.of_string bytes
+          match op with
+          | "upload-unsized" ->
+              Produced
+                {
+                  open_ = (fun () -> Eio.Flow.string_source bytes);
+                  length = None;
+                }
+          | "upload-held" -> Held (hold (string "file" input) bytes)
+          | _ -> Xynolog.Byte_source.byte_source_of bytes
         in
         let request = Upload_request.of_json input ~file in
         (* The driver protocol reports the bytes sent: the upload's start and
@@ -899,6 +919,13 @@ let run mode env =
         ok
           (Yojson.Safe.from_string
              (H.put (get_client ()).http request ~on_progress))
+    | "resize-held" ->
+        let name = string "file" input in
+        (match Hashtbl.find_opt held_files name with
+        | Some path ->
+            write_held path (Base64.decode_exn (string "bytes" input))
+        | None -> raise (Misuse ("no held file is named " ^ name)));
+        done_
     | "abandon" ->
         Option.iter
           (fun cancel -> Eio.Cancel.cancel cancel Exit)

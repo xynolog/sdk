@@ -250,7 +250,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
       (Upload.await
          (C.Yield.resource client
             (Upload_request.of_json data
-               ~file:(Byte_source.of_string (string "file" data)))
+               ~file:(Byte_source.byte_source_of (string "file" data)))
             ~on_progress:ignore))
   in
   let invoke () =

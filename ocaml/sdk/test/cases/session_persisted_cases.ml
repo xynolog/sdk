@@ -316,66 +316,67 @@ let table : t =
         with no personKey; `none`, nothing stored. `open` is whether kb-a is \
         active when its sign-in is forgotten, its client kept for jo when the \
         sign-in names jo; a session that expires or is refused is kb-a's \
-        active one, and for `signIn` kb-a is registered, and active when \
-        `open`. For `signOut`, `removal` and `signIn` a runner may stand in \
-        for that client a session whose closing writes a value under jo's \
-        `resource` key, as a client closing with a save pending could \
-        (contract/CACHE-SEMANTICS.md, B17), because the registry closes the \
-        client before it deletes. For `expiry` and `refusal` the client is the \
-        registry's own, over a gateway and an issuer that answer as the row \
-        says: the session ends while its client is open, and that client \
-        writes nothing more, as `crossTab` says, so its closing cannot put \
-        back what was deleted. `removes` is `person` when forgetting deletes \
-        every key of the person the stored sign-in named on kb-a, the stream's \
-        and every persisted query's, whether or not each holds anything, and \
-        `nothing` when it deletes none; every other key of `forgetStorage` \
-        holds what it held. A runner looks once kb-a's client has closed, so \
-        whatever its closing does, no key the row removes holds anything then; \
-        after a `signIn` row, kb-a's stored sign-in is the new one. `startup`: \
-        a session of kb-a made by a registry over storage that holds \
-        `startupStorage`, whose gateway answers who the token is as `gateway` \
-        says (`names`: jo, with `whoAmI`; `unreachable`: no answer). A read of \
-        a resource the gateway is asked for is answered with that resource \
-        named `fresh`. `first` is what the client gives for res-2 when it is \
-        asked before the gateway has answered who the token is, and `then` \
-        what it gives for res-1 when it is asked after, res-1's scope not \
-        having been subscribed to before: `kept`, the value `startupStorage` \
-        keeps (given at once, then revalidated as B18 says), or `fresh`, the \
-        gateway's answer (nothing kept was read). `recorded` is the personKey \
-        the stored sign-in holds once the gateway has answered, null for none. \
-        `place` is the event id the stream resumes res-1's scope from when it \
-        is subscribed to after the gateway has answered, null for none. \
-        `untouched`, where a row states it, is whether, when the client has \
-        closed, every key of `startupStorage` holds what it held and no other \
-        key under either prefix is there. `crossTab`: kb-a is active, its \
-        stored sign-in names jo, and its client, kept for jo, holds a value of \
-        res-1 it has not yet written; then another context writes kb-a's \
-        stored sign-in as `stored` says (null: deleted; otherwise a sign-in \
-        with other tokens whose personKey is the one stated, or which has none \
-        for null), and the client closes. `saved` is whether jo's `resource` \
-        key then holds the value the client held: a session that sees its \
-        stored sign-in deleted, or replaced by a sign-in that does not name \
-        its person, discards what it has not written, and writes nothing more; \
-        a renewal keeps the person, and changes nothing of what is written. \
-        `inProcess`: as `crossTab`, but the change is made in this process, \
-        through what holds the session's sign-in: a memory sign-in, apart from \
-        the storage the client keeps in, where the SDK builds a keeping \
-        session over one; otherwise what holds the registry's sign-in in that \
-        storage. `stored` null is the sign-in forgotten through what holds it; \
-        a `personKey` of null or another person's is a new sign-in kept in its \
-        place, through what holds it; the same person's is the sign-in \
-        renewed, with other tokens. `saved` is as for `crossTab`: whatever \
-        holds a session's sign-in, the session writes only while it names its \
-        person. `resumeFrom`: kb-a is active, its stored sign-in names jo, and \
-        its client, kept for jo, holds res-1 and so its scope; the stream \
-        delivers `frames` on res-1's scope in order, each an event with the id \
-        stated. `resumes` is the event id the stream resumes res-1's scope \
-        from when it is next subscribed to, null for none. Only a \
-        PersistedEventId (specs/src/components/schemas/PersistedEventId.json, \
-        its pattern and not its prefix alone) is a place: an id with the \
-        prefix that the pattern refuses, and an ephemeral id, never become the \
-        scope's place, and leave the place before them. Every runner runs all \
-        six parts and fails on a difference.";
+        active one, and for `signOut`, `removal` and `signIn` kb-a is \
+        registered, and active when `open`. For `signOut`, `removal` and \
+        `signIn` a runner may stand in for that client a session whose closing \
+        writes a value under jo's `resource` key, as a client closing with a \
+        save pending could (contract/CACHE-SEMANTICS.md, B17), because the \
+        registry closes the client before it deletes. For `expiry` and \
+        `refusal` the client is the registry's own, over a gateway and an \
+        issuer that answer as the row says: the session ends while its client \
+        is open, and that client writes nothing more, as `crossTab` says, so \
+        its closing cannot put back what was deleted. `removes` is `person` \
+        when forgetting deletes every key of the person the stored sign-in \
+        named on kb-a, the stream's and every persisted query's, whether or \
+        not each holds anything, and `nothing` when it deletes none; every \
+        other key of `forgetStorage` holds what it held. A runner looks once \
+        kb-a's client has closed, so whatever its closing does, no key the row \
+        removes holds anything then; after a `signIn` row, kb-a's stored \
+        sign-in is the new one. `startup`: a session of kb-a made by a \
+        registry over storage that holds `startupStorage`, whose gateway \
+        answers who the token is as `gateway` says (`names`: jo, with \
+        `whoAmI`; `unreachable`: no answer). A read of a resource the gateway \
+        is asked for is answered with that resource named `fresh`. `first` is \
+        what the client gives for res-2 when it is asked before the gateway \
+        has answered who the token is, and `then` what it gives for res-1 when \
+        it is asked after, res-1's scope not having been subscribed to before: \
+        `kept`, the value `startupStorage` keeps (given at once, then \
+        revalidated as B18 says), or `fresh`, the gateway's answer (nothing \
+        kept was read). `recorded` is the personKey the stored sign-in holds \
+        once the gateway has answered, null for none. `place` is the event id \
+        the stream resumes res-1's scope from when it is subscribed to after \
+        the gateway has answered, null for none. `untouched`, where a row \
+        states it, is whether, when the client has closed, every key of \
+        `startupStorage` holds what it held and no other key under either \
+        prefix is there. `crossTab`: kb-a is active, its stored sign-in names \
+        jo, and its client, kept for jo, holds a value of res-1 it has not yet \
+        written; then another context writes kb-a's stored sign-in as `stored` \
+        says (null: deleted; otherwise a sign-in with other tokens whose \
+        personKey is the one stated, or which has none for null), and the \
+        client closes. `saved` is whether jo's `resource` key then holds the \
+        value the client held: a session that sees its stored sign-in deleted, \
+        or replaced by a sign-in that does not name its person, discards what \
+        it has not written, and writes nothing more; a renewal keeps the \
+        person, and changes nothing of what is written. `inProcess`: as \
+        `crossTab`, but the change is made in this process, through what holds \
+        the session's sign-in: a memory sign-in, apart from the storage the \
+        client keeps in, where the SDK builds a keeping session over one; \
+        otherwise what holds the registry's sign-in in that storage. `stored` \
+        null is the sign-in forgotten through what holds it; a `personKey` of \
+        null or another person's is a new sign-in kept in its place, through \
+        what holds it; the same person's is the sign-in renewed, with other \
+        tokens. `saved` is as for `crossTab`: whatever holds a session's \
+        sign-in, the session writes only while it names its person. \
+        `resumeFrom`: kb-a is active, its stored sign-in names jo, and its \
+        client, kept for jo, holds res-1 and so its scope; the stream delivers \
+        `frames` on res-1's scope in order, each an event with the id stated. \
+        `resumes` is the event id the stream resumes res-1's scope from when \
+        it is next subscribed to, null for none. Only a PersistedEventId \
+        (specs/src/components/schemas/PersistedEventId.json, its pattern and \
+        not its prefix alone) is a place: an id with the prefix that the \
+        pattern refuses, and an ephemeral id, never become the scope's place, \
+        and leave the place before them. Every runner runs all six parts and \
+        fails on a difference.";
      people =
        [
          ( "jo",

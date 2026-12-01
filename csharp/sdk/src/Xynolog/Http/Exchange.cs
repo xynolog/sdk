@@ -64,12 +64,12 @@ public sealed partial class HttpTransport
         {
             using var request = Request(method, path, sent);
             if (key is not null) request.Headers.Add(GatewayHeader.IdempotencyKey, key);
-            request.Content = content?.Invoke();
             using var deadline = new CancellationTokenSource(upload ? Timeout.InfiniteTimeSpan : TimeSpan.FromMilliseconds(timing.HttpRequestTimeoutMs), clock);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, lifetime.Token, cancellation);
             HttpResponseMessage response;
             try
             {
+                request.Content = content?.Invoke();
                 response = await SendAsync(request, linked.Token).ConfigureAwait(Spawning.Captures);
             }
             catch (Exception error) when (SourceFailure.In(error) is { } failed)
