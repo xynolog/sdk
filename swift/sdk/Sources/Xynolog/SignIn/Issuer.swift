@@ -21,6 +21,17 @@ func issuerRequest(
   _ url: String, http: HTTPClient, timing: TransportTiming, clock: any Clock<Duration>,
   form: [(String, String)]? = nil, bearer: String? = nil
 ) async throws -> (HTTPClientResponse, Data) {
+  let request = issuerHTTPRequest(url, form: form, bearer: bearer)
+  return try await within(.milliseconds(timing.httpRequestTimeoutMs), on: clock) { [request] in
+    let response = try await http.execute(request, deadline: .distantFuture)
+    var data = Data()
+    for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+    return (response, data)
+  }
+}
+func issuerHTTPRequest(
+  _ url: String, form: [(String, String)]? = nil, bearer: String? = nil
+) -> HTTPClientRequest {
   var request = HTTPClientRequest(url: url)
   request.headers.add(name: "Accept", value: "application/json")
   if let bearer { request.headers.add(name: "Authorization", value: "Bearer " + bearer) }
@@ -33,12 +44,7 @@ func issuerRequest(
           separator: "&"
         ).utf8))
   }
-  return try await within(.milliseconds(timing.httpRequestTimeoutMs), on: clock) { [request] in
-    let response = try await http.execute(request, deadline: .distantFuture)
-    var data = Data()
-    for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
-    return (response, data)
-  }
+  return request
 }
 func issuerAnswer(
   _ url: String, http: HTTPClient, timing: TransportTiming, clock: any Clock<Duration>,
@@ -252,8 +258,9 @@ public func signOut(
   try await kept.forget()
 }
 /// Who the gateway says `token` is: a session's ask, with no transport or automatic credential
-/// renewal. It is a read: sent once more when it got no answer, and never after an answer, whatever
-/// its status (TRANSPORT-CONTRACT § Failures; session/cases.json `startup`).
+/// renewal. It is a read: sent once more when it got no answer, its connection failed or closed
+/// before any response, and never after a response, whatever its status and whether or not its body
+/// arrived whole (TRANSPORT-CONTRACT § Failures; session/cases.json `startup`).
 public func whoAmI(
   baseUrl: String, token: String, httpClient: HTTPClient, timing: TransportTiming,
   clock: any Clock<Duration> = ContinuousClock()
@@ -268,13 +275,20 @@ func askWhoIs(
   clock: any Clock<Duration>, resend: OneResend?
 ) async throws -> UserResponse {
   var resend = resend
+  let request = issuerHTTPRequest(baseUrl + GatewayRoute.getCurrentUser.path, bearer: token)
   while true {
     let response: HTTPClientResponse
-    let data: Data
+    let read: Result<Data, any Error>
     do {
-      (response, data) = try await issuerRequest(
-        baseUrl + GatewayRoute.getCurrentUser.path, http: httpClient, timing: timing, clock: clock,
-        bearer: token)
+      (response, read) = try await within(.milliseconds(timing.httpRequestTimeoutMs), on: clock) {
+        [request] in
+        let response = try await httpClient.execute(request, deadline: .distantFuture)
+        do {
+          var data = Data()
+          for try await chunk in response.body { data.append(contentsOf: chunk.readableBytesView) }
+          return (response, .success(data))
+        } catch { return (response, .failure(error)) }
+      }
     } catch {
       if Task.isCancelled { throw CancellationError() }
       if !(error is RequestDeadline), try await resend?.afterNoAnswer() == true { continue }
@@ -283,12 +297,20 @@ func askWhoIs(
         "The gateway did not answer who the token is"
           + unanswered(error, within: timing.httpRequestTimeoutMs))
     }
+    if Task.isCancelled { throw CancellationError() }
     let status = Int(response.status.code)
     guard (200..<300).contains(status) else {
-      let body = try? JSONDecoder().decode(ErrorResponse.self, from: data)
+      let body = (try? read.get()).flatMap {
+        try? JSONDecoder().decode(ErrorResponse.self, from: $0)
+      }
       throw TransportError(
         transportErrorCode(for: status, limit: body?.code), "The gateway refused the credential",
         status: status)
+    }
+    let data: Data
+    do { data = try read.get() } catch {
+      throw TransportError(
+        .error, "The gateway's answer of who the token is broke off: \(error)", status: status)
     }
     do { return try JSONDecoder().decode(UserResponse.self, from: data) } catch {
       throw TransportError(.error, "The gateway answered an invalid user", status: status)

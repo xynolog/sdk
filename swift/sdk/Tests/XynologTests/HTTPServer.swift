@@ -43,6 +43,27 @@ private final class AnsweringHandler: ChannelInboundHandler {
     }
   }
 }
+/// Answers each request with a 200 whose head promises a longer body than it sends, then closes the
+/// connection, telling `asked` of each request.
+private final class BreakingOffHandler: ChannelInboundHandler {
+  typealias InboundIn = HTTPServerRequestPart
+  typealias OutboundOut = HTTPServerResponsePart
+  let asked: @Sendable () -> Void
+  init(_ asked: @escaping @Sendable () -> Void) { self.asked = asked }
+  func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+    guard case .end = unwrapInboundIn(data) else { return }
+    asked()
+    let begun = ByteBuffer(string: "{\"did\":")
+    let response = HTTPResponseHead(
+      version: .http1_1, status: .ok,
+      headers: HTTPHeaders([
+        ("Content-Type", "application/json"), ("Content-Length", String(begun.readableBytes * 8)),
+      ]))
+    context.write(wrapOutboundOut(.head(response)), promise: nil)
+    context.writeAndFlush(wrapOutboundOut(.body(.byteBuffer(begun))), promise: nil)
+    context.close(promise: nil)
+  }
+}
 /// `run` with the base URL of an HTTP server in this process that answers each request as
 /// `respond` says (none, the connection closed before any response), and a client of it.
 func httpServer<Value: Sendable>(
@@ -62,6 +83,18 @@ func silentServer<Value: Sendable>(
   run: @Sendable (String, HTTPClient) async throws -> Value
 ) async throws -> Value {
   try await serving({ _ in connected() }, run: run)
+}
+/// `run` with the base URL of an HTTP server in this process whose every response breaks off after
+/// its status, telling `asked` of each request, and a client of it.
+func breakingOffServer<Value: Sendable>(
+  asked: @escaping @Sendable () -> Void,
+  run: @Sendable (String, HTTPClient) async throws -> Value
+) async throws -> Value {
+  try await serving(
+    { channel in
+      try channel.pipeline.syncOperations.configureHTTPServerPipeline()
+      try channel.pipeline.syncOperations.addHandler(BreakingOffHandler(asked))
+    }, run: run)
 }
 /// A posted form's fields, by name.
 func form(_ data: Data) -> [String: String] {

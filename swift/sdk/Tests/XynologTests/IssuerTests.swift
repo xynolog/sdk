@@ -158,6 +158,22 @@ private func askedWhoAmI(closes: [Bool], status: Int) async throws -> (
   }
   #expect(error.status == 503)
 }
+@Test func whoAmIWhoseResponseBrokeOffAfterItsStatusIsNotAskedAgain() async throws {
+  let asks = Mutex(0)
+  let broken = try await breakingOffServer(
+    asked: { asks.withLock { $0 += 1 } },
+    run: { base, http in
+      do {
+        _ = try await whoAmI(
+          baseUrl: base, token: "token", httpClient: http, timing: TransportTiming())
+        return TransportError?.none
+      } catch let error as TransportError { return error }
+    })
+  #expect(asks.withLock { $0 } == 1)
+  let error = try #require(broken, "A response broken off after its status was taken for a user")
+  #expect(error.reason == .error)
+  #expect(error.status == 200)
+}
 @Test func deviceSignInPollsThenKeepsRotatedTokensAndSignOutForgetsThem() async throws {
   let origin = Mutex("")
   let polls = Mutex(0)
