@@ -3,6 +3,6 @@
 # (rust:<channel>-bookworm), which rust/scripts/rust-toolchain.sh prints, so
 # the version is written here and nowhere else.
 [toolchain]
-channel = "1.100.0"
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]
 profile = "minimal"
