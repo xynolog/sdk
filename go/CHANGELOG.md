@@ -67,6 +67,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `registry.XynologBrowser` follows what another context writes to its
+  storage, as protocol#140 states it (`session/registry-cases.json`,
+  `writtenElsewhere`): it holds the knowledge bases the storage holds; when
+  the active one is removed elsewhere it activates the first left, or none;
+  when the active one's sign-in is deleted elsewhere its session ends and it
+  stays active with none; and when a sign-in is stored elsewhere for the
+  active one while it holds no session, it opens one. Another context's
+  `ActiveKey`, and the sign-ins of knowledge bases not active, change nothing
+  it holds. It followed only what is open and last viewed.
 - Every live test states its B19 window, a millisecond where it owes a
   refetch at once. None is raised to a millisecond behind its back, as a
   test that stated none was.
