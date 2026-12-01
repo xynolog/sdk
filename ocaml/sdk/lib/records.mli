@@ -101,8 +101,8 @@ module Byte_source : sig
     | Held of Eio.Fs.dir_ty Eio.Path.t
         [@ocaml.doc
           "A file the host holds, which the SDK opens and reads from its first \
-           byte each time it is sent. Its length is its size when the sending \
-           opens it."]
+           byte each time it is sent. Its length is its size as the upload \
+           begins."]
     | Produced of {
         open_ : unit -> Eio.Flow.source_ty Eio.Resource.t;
         length : int option;

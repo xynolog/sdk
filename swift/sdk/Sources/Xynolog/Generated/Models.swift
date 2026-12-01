@@ -3833,7 +3833,7 @@ public struct BusSubscribeRequestScopedItem: Codable, Sendable, Hashable {
 
 public enum ByteSource: Sendable {
   /// Bytes the host holds, as the file at a file URL: the SDK reads them, from the first
-  /// byte, each time they are sent. Their length is the file's size when a sending opens it.
+  /// byte, each time they are sent. Their length is the file's size as the upload begins.
   case held(URL)
   /// Bytes the SDK opens and reads, from the first byte, each time they are sent: `open`
   /// opens them afresh, and whoever calls it releases what it returns; `length` is how many

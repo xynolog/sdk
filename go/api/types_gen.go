@@ -2393,10 +2393,13 @@ func (v BusSubscribeRequestScopedItem) MarshalJSON() ([]byte, error) {
 // than memory can be sent, which bytes kept whole in memory could not be, and
 // an upload sent again has its bytes again, which a ByteStream, read once,
 // would not. Held bytes are a handle the host holds, such as a file, and
-// their length is their size. Where the host's own network stack sends such a
-// handle with the rest of the body, as a browser's does, no code of the SDK
-// reads it; elsewhere the SDK reads it through the host's own means of
-// reading it, as it reads produced bytes.
+// their length is the size it has when the upload begins: one upload has one
+// length, which every sending of it states, so a sending that finds the
+// handle another size fails the upload as bytes that give other than their
+// length do. Where the host's own network stack sends such a handle with the
+// rest of the body, as a browser's does, no code of the SDK reads it;
+// elsewhere the SDK reads it through the host's own means of reading it, as
+// it reads produced bytes.
 //
 // Its kinds are HeldBytes, ProducedBytes.
 type ByteSource interface {

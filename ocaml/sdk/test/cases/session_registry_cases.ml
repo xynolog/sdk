@@ -65,11 +65,67 @@ let activations_item_json (r : activations_item) =
                r.active_after );
        ])
 
+type by = Sign_out | Removal
+
+let by_value = function
+  | (Sign_out : by) -> "signOut"
+  | (Removal : by) -> "removal"
+
+let by_json v = `String (by_value v)
+
+type forgets_item = {
+  why : string;
+  by : by;
+  registered : string list;
+  stored : string list;
+  active : string option;
+  forgets : string;
+  refused : bool;
+  registered_after : string list;
+  stored_after : string list;
+  active_after : string option;
+}
+
+let forgets_item_json (r : forgets_item) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("why", (fun s -> `String s) r.why);
+         Option.Some ("by", by_json r.by);
+         Option.Some
+           ( "registered",
+             (fun l -> `List (List.map (fun s -> `String s) l)) r.registered );
+         Option.Some
+           ( "stored",
+             (fun l -> `List (List.map (fun s -> `String s) l)) r.stored );
+         Option.Some
+           ( "active",
+             (function
+               | Option.None -> `Null | Option.Some v -> (fun s -> `String s) v)
+               r.active );
+         Option.Some ("forgets", (fun s -> `String s) r.forgets);
+         Option.Some ("refused", (fun b -> `Bool b) r.refused);
+         Option.Some
+           ( "registeredAfter",
+             (fun l -> `List (List.map (fun s -> `String s) l))
+               r.registered_after );
+         Option.Some
+           ( "storedAfter",
+             (fun l -> `List (List.map (fun s -> `String s) l)) r.stored_after
+           );
+         Option.Some
+           ( "activeAfter",
+             (function
+               | Option.None -> `Null | Option.Some v -> (fun s -> `String s) v)
+               r.active_after );
+       ])
+
 type t = {
   comment : string;
   cases : cases_item list;
   open_resource_order : open_resource_order_item list;
   activations : activations_item list;
+  forgets : forgets_item list;
 }
 
 let t_json (r : t) =
@@ -87,6 +143,8 @@ let t_json (r : t) =
            ( "activations",
              (fun l -> `List (List.map activations_item_json l)) r.activations
            );
+         Option.Some
+           ("forgets", (fun l -> `List (List.map forgets_item_json l)) r.forgets);
        ])
 
 let table : t =
@@ -96,15 +154,15 @@ let table : t =
         for one place: the rule its sign-in looks up the entries at an address \
         by, before the did the knowledge base reports decides which of them is \
         signed in; for the order a registry shows the resources open in a \
-        knowledge base in; and for what activating a knowledge base does. \
-        Every SDK runs every case of the three tables against its registry's \
-        own rule, and fails on a difference. A gateway is one place with \
-        another when the two have one origin, as \
-        specs/src/session/gateway-url-cases.json makes it: the same protocol, \
-        the same host once each is put in lowercase, and the same port. An \
-        entry at another origin is another place, though only the protocol \
-        differs: the session would talk to the entry's address, which the \
-        sign-in's read never proved. A knowledge base the host process has \
+        knowledge base in; for what activating a knowledge base does; and for \
+        what signing out of one and removing one do. Every SDK runs every case \
+        of the four tables against its registry's own rule, and fails on a \
+        difference. A gateway is one place with another when the two have one \
+        origin, as specs/src/session/gateway-url-cases.json makes it: the same \
+        protocol, the same host once each is put in lowercase, and the same \
+        port. An entry at another origin is another place, though only the \
+        protocol differs: the session would talk to the entry's address, which \
+        the sign-in's read never proved. A knowledge base the host process has \
         loaded is the place its id names. A gateway and a loaded knowledge \
         base are never one place. READING A CASE. In `cases`, `one` and \
         `other` are each a KbEndpoint (components/schemas/KbEndpoint.json), \
@@ -121,7 +179,24 @@ let table : t =
         activates only a knowledge base it holds an entry of: an id is all it \
         is given, and an entry is an address and a session, which only a \
         sign-in brings. Asked for any other, it refuses, and changes nothing \
-        it holds or keeps.";
+        it holds or keeps. In `forgets`, `by` is how a knowledge base is \
+        forgotten: `signOut`, the registry signing out of it, or `removal`, \
+        the registry removing it. Before each row, storage holds an entry of \
+        each id of `registered` under `knowledgeBasesKey`, a sign-in stored \
+        for each id of `stored` under `sessionKeyPrefix` and the id, and \
+        `active` under `activeKey`, and the registry is made over it; \
+        `forgets` is the id it is asked to forget, `refused` whether it \
+        refuses, with the SDK's own error naming the id, and \
+        `registeredAfter`, `storedAfter` and `activeAfter` what it holds and \
+        keeps after. A registry forgets a knowledge base it holds an entry of, \
+        or one a sign-in is stored for though it holds no entry of it, as \
+        another context's removal or a write cut short can leave one: that \
+        sign-in is forgotten as any is, so no credential stays stored for want \
+        of an entry. A sign-out leaves the entry, and a removal takes it. \
+        Asked to forget an id it holds no entry of and no sign-in is stored \
+        for, it refuses, and changes nothing it holds or keeps: the id names \
+        nothing, so the call is its caller's mistake, as an activation of it \
+        is.";
      cases =
        [
          ({
@@ -400,6 +475,129 @@ let table : t =
             active_after = None;
           }
            : activations_item);
+       ];
+     forgets =
+       [
+         ({
+            why =
+              "an id the registry holds an entry of is signed out of: its \
+               stored sign-in goes, and its entry stays";
+            by = (Sign_out : by);
+            registered = [ "kb-a"; "kb-b" ];
+            stored = [ "kb-a"; "kb-b" ];
+            active = Some "kb-a";
+            forgets = "kb-b";
+            refused = false;
+            registered_after = [ "kb-a"; "kb-b" ];
+            stored_after = [ "kb-a" ];
+            active_after = Some "kb-a";
+          }
+           : forgets_item);
+         ({
+            why =
+              "an entry with no sign-in stored is signed out of without a \
+               refusal: there is nothing to forget, and its entry stays";
+            by = (Sign_out : by);
+            registered = [ "kb-a"; "kb-b" ];
+            stored = [ "kb-a" ];
+            active = Some "kb-a";
+            forgets = "kb-b";
+            refused = false;
+            registered_after = [ "kb-a"; "kb-b" ];
+            stored_after = [ "kb-a" ];
+            active_after = Some "kb-a";
+          }
+           : forgets_item);
+         ({
+            why =
+              "a sign-in stored for an id the registry holds no entry of is \
+               signed out of: no credential stays stored for want of an entry";
+            by = (Sign_out : by);
+            registered = [ "kb-a" ];
+            stored = [ "kb-a"; "kb-gone" ];
+            active = Some "kb-a";
+            forgets = "kb-gone";
+            refused = false;
+            registered_after = [ "kb-a" ];
+            stored_after = [ "kb-a" ];
+            active_after = Some "kb-a";
+          }
+           : forgets_item);
+         ({
+            why =
+              "an id the registry holds no entry of, with no sign-in stored \
+               for it, is refused, and nothing changes";
+            by = (Sign_out : by);
+            registered = [ "kb-a" ];
+            stored = [ "kb-a" ];
+            active = Some "kb-a";
+            forgets = "kb-gone";
+            refused = true;
+            registered_after = [ "kb-a" ];
+            stored_after = [ "kb-a" ];
+            active_after = Some "kb-a";
+          }
+           : forgets_item);
+         ({
+            why =
+              "a registry that holds nothing, over a storage with no sign-in, \
+               refuses every id";
+            by = (Sign_out : by);
+            registered = [];
+            stored = [];
+            active = None;
+            forgets = "kb-a";
+            refused = true;
+            registered_after = [];
+            stored_after = [];
+            active_after = None;
+          }
+           : forgets_item);
+         ({
+            why =
+              "an id the registry holds an entry of is removed: its entry \
+               goes, and its stored sign-in with it";
+            by = (Removal : by);
+            registered = [ "kb-a"; "kb-b" ];
+            stored = [ "kb-a"; "kb-b" ];
+            active = Some "kb-a";
+            forgets = "kb-b";
+            refused = false;
+            registered_after = [ "kb-a" ];
+            stored_after = [ "kb-a" ];
+            active_after = Some "kb-a";
+          }
+           : forgets_item);
+         ({
+            why =
+              "a sign-in stored for an id the registry holds no entry of goes \
+               when that id is removed";
+            by = (Removal : by);
+            registered = [ "kb-a" ];
+            stored = [ "kb-a"; "kb-gone" ];
+            active = Some "kb-a";
+            forgets = "kb-gone";
+            refused = false;
+            registered_after = [ "kb-a" ];
+            stored_after = [ "kb-a" ];
+            active_after = Some "kb-a";
+          }
+           : forgets_item);
+         ({
+            why =
+              "an id the registry holds no entry of, with no sign-in stored \
+               for it, is refused, and nothing changes";
+            by = (Removal : by);
+            registered = [ "kb-a" ];
+            stored = [ "kb-a" ];
+            active = Some "kb-a";
+            forgets = "kb-gone";
+            refused = true;
+            registered_after = [ "kb-a" ];
+            stored_after = [ "kb-a" ];
+            active_after = Some "kb-a";
+          }
+           : forgets_item);
        ];
    }
     : t)
