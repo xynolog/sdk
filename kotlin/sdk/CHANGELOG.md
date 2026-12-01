@@ -55,6 +55,20 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `XynologBrowser` follows what another context writes to its storage, as
+  protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`):
+  it holds the knowledge bases the storage holds, writing none of them back;
+  when the active one is removed elsewhere it activates the first left, or
+  none; when the active one's sign-in is deleted elsewhere its session ends
+  and it stays active with none; and when a sign-in is stored elsewhere for
+  the active one while it holds no session, it brings one up. Another
+  context's `activeKey`, and the sign-ins of knowledge bases not active,
+  change nothing it holds. What is open and what was last viewed, written
+  elsewhere as text that does not read as what the key keeps, leave what it
+  holds as it is, where before they emptied it. It followed only what is
+  open and last viewed. `sessionActivating` is true from the moment the
+  registry is made with an active knowledge base, not from when its first
+  activation begins to run.
 - A kind of id's rule reads `\S` from the table's white space, ECMA-262's,
   generated where it called a hand-written list that leaned on the JVM's
   Unicode version.
@@ -406,16 +420,16 @@ the coming release's, and gathers its changes as they land.
     Protocol's client type: an `open` function that gives the bytes afresh as
     an `InputStream`, and the `length` it states, or null. `PutBinaryRequest.file`
     is a `ByteSource`, and no upload takes a `ByteArray` any more;
-    `ByteSource.of(bytes)` (from Java, `ByteSources.of(ByteSource.Companion,
-    bytes)`) makes one of bytes held whole. Each sending of an upload, a
-    resend after no answer or a renewed credential too, opens the source
-    afresh and closes what it opened, sent, refused or given up. A source
-    that cannot be opened or read, whatever it throws, or that gives other
-    than the length it states (the SDK checks it), ends the upload with a
-    `TransportError` of code `error` whose cause is the source's own error,
-    reported on the failure stream and never sent again. An opening that
-    fails to close is reported there too, the same way, and changes nothing:
-    the upload ends as its sending did. A source
+    `xynolog.types.byteSourceOf(bytes)` (from Java,
+    `ByteSources.byteSourceOf(bytes)`) makes one of bytes held whole. Each
+    sending of an upload, a resend after no answer or a renewed credential
+    too, opens the source afresh and closes what it opened, sent, refused
+    or given up. A source that cannot be opened or read, whatever it
+    throws, or that gives other than the length it states (the SDK checks
+    it), ends the upload with a `TransportError` of code `error` whose cause
+    is the source's own error, reported on the failure stream and never sent
+    again. An opening that fails to close is reported there too, the same
+    way, and changes nothing: the upload ends as its sending did. A source
     that states no length is sent chunked, with no `Content-Length`; its
     upload reports no `totalBytes`, and its span and bus log line state no
     size. Every upload's progress changes, a sized one's too: `totalBytes` is
@@ -432,17 +446,38 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** a `ByteSource` is either of two kinds, a sealed interface.
     `ByteSource.Held(path)` is a file the host holds, a `java.nio.file.Path`.
     `ByteSource.Produced(open, length)` has the form every `ByteSource` had,
-    and Java builds both with `new`. `ByteSource.of(bytes)` gives a
+    and Java builds both with `new`. `byteSourceOf(bytes)` gives a
     `Produced`. The SDK opens a held file afresh for each sending and closes
     what it opened, sent, refused or given up. The file's stated length is
-    its size as the sending begins, so a file that then reads more or fewer
-    bytes fails as a length other than stated. A held file that cannot be
-    found, opened or read ends the upload as a produced source that cannot
-    does: a `TransportError` of code `error`, with its cause, reported and
-    never sent again. Its progress counts its bytes, of its size. Every
-    upload's `started` progress is reported once its upload has begun, not
-    as `putBinary` returns, since a held file's size is measured there. The
-    `InMemoryContent` double reads a held file too.
+    the size it has when the upload begins, so a file that then reads more
+    or fewer bytes fails as a length other than stated. A held file that
+    cannot be found, opened or read ends the upload as a produced source
+    that cannot does: a `TransportError` of code `error`, with its cause,
+    reported and never sent again. Its progress counts its bytes, of its
+    size. Every upload's `started` progress is reported once its upload has
+    begun, not as `putBinary` returns, since a held file's size is measured
+    there. The `InMemoryContent` double reads a held file too.
+- Protocol is pinned at protocol#137:
+  - The bytes constructor is the top-level
+    `xynolog.types.byteSourceOf(bytes)`, Protocol's `byteSource` module's
+    `byteSourceOf`; Java calls it as `ByteSources.byteSourceOf(bytes)`. No
+    release had another name for it.
+  - A held file states one length for the whole upload: the size it has
+    when the upload begins, which `started` reports and every `progress`
+    states as its total. A sending that finds the file another size, a
+    resend after no answer too, sends nothing and ends the upload with a
+    `TransportError` of code `error`, "the upload's source is N bytes, not
+    the M it states", reported on the failure stream and never sent again.
+    A source that failed is not sent again even in part: a resend throws
+    its failure before any request is made. No release sent a held file
+    otherwise.
+  - **Breaking:** `XynologBrowser.signOut` and `removeKb` throw
+    `UnknownKbError`, naming the id, for a knowledge base the registry holds
+    no entry of and no sign-in is stored for, and change nothing it holds or
+    keeps. A sign-in stored for an id it holds no entry of is forgotten, and
+    a sign-out revokes it at its issuer. Before, either accepted any id.
+  - The conformance driver adds `upload-held`, which uploads a file it
+    writes as a held source, and `resize-held`, which rewrites that file.
 
 ### Removed
 
@@ -463,6 +498,12 @@ the coming release's, and gathers its changes as they land.
   or recorded. What it opened is closed however the upload ends. It threw the
   source's error from `putBinary` itself, and kept a source that gave other
   than the length it states.
+- `MarkStateUnit` and `YieldStateUnit` end a delegated job however its
+  follower ends. A follower that threw an error that is no
+  `DelegationFailure` left the job looking under way: still delegating or
+  generating, its id and its progress held. It now ends as a failed job does,
+  its progress cleared, with no `failure`, and the error is thrown on to the
+  client's scope.
 
 ## 0.8.1
 

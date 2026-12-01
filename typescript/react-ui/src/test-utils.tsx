@@ -63,16 +63,19 @@ afterEach(async () => {
 export type TestTiming = Pick<TestSessionOptions, 'timing' | 'transportTiming'>;
 
 /**
+ * A test browser's stack: its timing, and the content transport its client
+ * reads through where a test hands in its own.
+ */
+export type TestStack = TestTiming & Pick<TestSessionOptions, 'content'>;
+
+/**
  * A real `XynologBrowser` for tests, carrying a real `XynologSession` whose
  * client speaks to in-memory transports. Nothing here is impersonated, so a
- * test spying on `BindNamespace.prototype.body` — or reading
+ * test spying on its client's `bind.body` — or reading
  * `browser.activeSession$` — sees the production surface.
  */
 
-function createTestBrowser({
-  timing,
-  transportTiming,
-}: TestTiming): XynologBrowser {
+function createTestBrowser(stack: TestStack): XynologBrowser {
   // A REAL `XynologBrowser` over real in-memory transports — not a
   // look-alike. `XynologBrowserConfig` is only `{storage, sessionFactory}`
   // and the class is transport-agnostic by design ("every HTTP-vs-local
@@ -83,16 +86,15 @@ function createTestBrowser({
   // default — so a unit that reaches something the test never scripted fails
   // saying which one.
   const { session, client, storage } = createTestSession({
-    timing,
-    transportTiming,
+    ...stack,
     gateway: stubGateway(),
   });
   liveTestClients.push(client);
   const browser = new XynologBrowser({
     storage,
     sessionFactory: () => session,
-    clientTiming: timing,
-    transportTiming,
+    clientTiming: stack.timing,
+    transportTiming: stack.transportTiming,
   });
   liveTestBrowsers.push(browser);
   // The browser populates these only by driving a real sign-in; tests want a
@@ -246,7 +248,7 @@ export function renderWithProviders(
  * `eventBus` is the bus backing the session's client — the same
  * instance the client's namespace methods emit on.
  */
-export function createTestXynologWrapper(timing: TestTiming): {
+export function createTestXynologWrapper(stack: TestStack): {
   XynologWrapper: React.ComponentType<{ children: React.ReactNode }>;
   /** Session-scoped bus (from the client). */
   eventBus: EventBus;
@@ -257,7 +259,7 @@ export function createTestXynologWrapper(timing: TestTiming): {
   /** The session — pass as the `session` prop to provider-free components. */
   session: XynologSession;
 } {
-  const testBrowser = createTestBrowser(timing);
+  const testBrowser = createTestBrowser(stack);
   const testSession = testBrowser.activeSession$.getValue()!;
   const client = testSession.client;
   const XynologWrapper = ({ children }: { children: React.ReactNode }) => (

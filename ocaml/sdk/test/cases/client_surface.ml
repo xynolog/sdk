@@ -1042,24 +1042,29 @@ let table : t =
         by its name alone, as for `worker`. What implements a storage is not \
         read here. Add a member here before adding it to any SDK. `modules` is \
         what each SDK has beside its namespaces: the free functions, types and \
-        values of its modules, each module with its members. A member is named \
-        as the table spells it and matched by its `kind`: a `function` is \
-        spelled by each language's convention, a `reader` as a function but \
-        `get` and its name in TypeScript, a `type` as the table spells it, and \
-        a `constant` in capitals with underscores but in Go, as a function, \
-        and in Swift, as the table spells it. `named` gives an SDK's own name \
-        where the rule does not, and is stale once it is not so. `clock` is \
-        what a caller controls of an SDK's time and chance: the clock every \
-        wait keeps, and the random source every jitter draws, one row each. \
-        For every SDK a row says either how a caller controls the source from \
-        outside the SDK (`outside`), or which public makers take it (`takes`): \
-        each maker as its SDK spells it (`Type.member`, or `Type::member` in \
-        Rust, for a type's function), with the types it takes the source as. \
-        Every SDK is to match it both ways, and no check holds one to it yet: \
-        every public way of making a listed maker takes each of its types, or \
-        is handed another maker of the row that takes them already, and keeps \
-        that one's; and no parameter or field of an `outside` SDK has a type \
-        the row's `typeWords` name. When a wait ends under a moved clock is \
+        values of its modules, each module with its members. Every SDK is to \
+        match the list both ways: it has each member, but those its repository \
+        records it lacks, and it has no public free function, type or value \
+        beside its namespaces that the list lacks. Add a member here before \
+        adding it to any SDK. A member is named as the table spells it and \
+        matched by its `kind`: a `function` is spelled by each language's \
+        convention, a `reader` as a function but `get` and its name in \
+        TypeScript, a `type` as the table spells it, and a `constant` in \
+        capitals with underscores, but as a function is in Go and C#, as the \
+        table spells it in Swift and Haskell, and in lowercase with \
+        underscores in OCaml. `named` gives an SDK's own name where the rule \
+        does not, and is stale once it is not so. `clock` is what a caller \
+        controls of an SDK's time and chance: the clock every wait keeps, and \
+        the random source every jitter draws, one row each. For every SDK a \
+        row says either how a caller controls the source from outside the SDK \
+        (`outside`), or which public makers take it (`takes`): each maker as \
+        its SDK spells it (`Type.member`, or `Type::member` in Rust, for a \
+        type's function), with the types it takes the source as. Every SDK is \
+        to match it both ways, and no check holds one to it yet: every public \
+        way of making a listed maker takes each of its types, or is handed \
+        another maker of the row that takes them already, and keeps that \
+        one's; and no parameter or field of an `outside` SDK has a type the \
+        row's `typeWords` name. When a wait ends under a moved clock is \
         specs/src/client/clock-cases.json's.";
      shapes =
        ({
@@ -9474,7 +9479,11 @@ let table : t =
                      : modules_item_members_item_function)
                   : modules_item_members_item);
                 (Function
-                   ({ member = "renewalDelay"; kind = "function"; named = None }
+                   ({
+                      member = "renewalDelay";
+                      kind = "function";
+                      named = Some [ ("typescript", "renewalDelayMs") ];
+                    }
                      : modules_item_members_item_function)
                   : modules_item_members_item);
                 (Function
@@ -9592,10 +9601,23 @@ let table : t =
                base it holds an entry of, and refuses any other id with the \
                SDK's own error, which names it, changing nothing it holds or \
                keeps (session/registry-cases.json's `activations`): only a \
-               sign-in adds an entry. The registry is the one reader of each \
-               session's errors, from the first thing the session said: each \
-               of the session's own it says on its own errors; a refusal for \
-               lack of permission is said through the session's signals; a \
+               sign-in adds an entry. It signs out of, and removes, a \
+               knowledge base it holds an entry of or one a sign-in is stored \
+               for, and refuses any other id in the same way \
+               (session/registry-cases.json's `forgets`): a sign-in whose \
+               entry is gone is forgotten all the same, so no credential stays \
+               stored for want of an entry. What another context writes to its \
+               storage it hears and follows, save the active knowledge base, \
+               which is its own: it holds the knowledge bases storage holds, \
+               ends the active session whose sign-in another context forgot, \
+               opens one over a sign-in another context stored for the active \
+               knowledge base, and shows what is open and was last viewed as \
+               another context leaves it (session/registry-cases.json's \
+               `writtenElsewhere`, `openWrittenElsewhere` and \
+               `viewedWrittenElsewhere`). The registry is the one reader of \
+               each session's errors, from the first thing the session said: \
+               each of the session's own it says on its own errors; a refusal \
+               for lack of permission is said through the session's signals; a \
                refusal for want of a valid token, and a failure of its \
                transport for any other reason, it does nothing with. It renews \
                no session: the transport that met such a refusal renews the \
@@ -9982,7 +10004,7 @@ let table : t =
                    ({
                       member = "BeginAuthorizationOptions";
                       kind = "type";
-                      named = Some [ ("rust", "BeginAuthorization") ];
+                      named = None;
                       fields_named = None;
                       fields = None;
                     }
@@ -10095,24 +10117,14 @@ let table : t =
                    ({
                       member = "System";
                       kind = "type";
-                      named =
-                        Some
-                          [
-                            ("kotlin", "Platform");
-                            ("swift", "Platform");
-                            ("ocaml", "platform");
-                          ];
+                      named = None;
                       fields_named = None;
                       fields = None;
                     }
                      : modules_item_members_item_type)
                   : modules_item_members_item);
                 (Function
-                   ({
-                      member = "thisSystem";
-                      kind = "function";
-                      named = Some [ ("kotlin", "thisPlatform") ];
-                    }
+                   ({ member = "thisSystem"; kind = "function"; named = None }
                      : modules_item_members_item_function)
                   : modules_item_members_item);
                 (Constant
@@ -10224,7 +10236,7 @@ let table : t =
                    ({
                       member = "discoveryInterval";
                       kind = "constant";
-                      named = None;
+                      named = Some [ ("python", "DISCOVERY_INTERVAL_MS") ];
                       names = None;
                       value = None;
                     }
@@ -10234,7 +10246,7 @@ let table : t =
                    ({
                       member = "discoveryUrlPath";
                       kind = "constant";
-                      named = None;
+                      named = Some [ ("go", "DiscoveryURLPath") ];
                       names = None;
                       value = Some (`String "/discovery/kbs.json");
                     }
@@ -10380,7 +10392,7 @@ let table : t =
                    ({
                       member = "LivenessSpec";
                       kind = "type";
-                      named = Some [ ("typescript", "LivenessAxiomSpec") ];
+                      named = None;
                       fields_named = None;
                       fields = None;
                     }
@@ -10551,6 +10563,24 @@ let table : t =
                       fields = None;
                     }
                      : modules_item_members_item_type)
+                  : modules_item_members_item);
+              ];
+          }
+           : modules_item);
+         ({
+            module_ = "byteSource";
+            docs =
+              "An upload's bytes made from bytes the caller holds in memory: a \
+               ByteSource of the produced kind \
+               (specs/src/client/types/ByteSource.json) that states their \
+               length, and gives them all, from the first, each time it is \
+               opened. Held bytes are the host's own handle, which a caller \
+               gives as it is: no member makes them.";
+            members =
+              [
+                (Function
+                   ({ member = "byteSourceOf"; kind = "function"; named = None }
+                     : modules_item_members_item_function)
                   : modules_item_members_item);
               ];
           }

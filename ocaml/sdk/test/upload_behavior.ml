@@ -571,6 +571,48 @@ let held_grows () =
   Alcotest.(check int) "it is not sent again" 1 (List.length sendings);
   Alcotest.(check int) "its opening is closed" 0 (open_files name)
 
+(* A held file that grows after a first sending the gateway leaves
+   unanswered: the resend finds it at another size, so the upload fails as
+   [Error], sent no more, and every total it reported is the first size. *)
+let held_resized () =
+  on_disk @@ fun ~fs ~clock ~session ->
+  let bytes = String.make 10_000 'r' in
+  let name, path = held_file ~fs bytes in
+  let ended, sendings, progress, failures =
+    uploading_with ~clock ~session (Held path) ~answer:(fun _ ->
+        Eio.Path.save ~create:(`Or_truncate 0o600) path (bytes ^ "resized");
+        raise End_of_file)
+  in
+  (match ended with
+  | Ok _ -> Alcotest.fail "an upload whose file was resized resolves"
+  | Error (failure : Http_wire.failure) ->
+      Alcotest.(check bool)
+        "it fails as error" true
+        (failure.code = Error_codes.Transport.Error);
+      Alcotest.(check bool)
+        "it says the file is not the size it states" true
+        (contains failure.message "is 10007 bytes, not the 10000 it states");
+      Alcotest.(check bool) "a mismatch has no cause" true (failure.cause = None));
+  Alcotest.(check int)
+    "it is reported on the error stream" 1 (List.length failures);
+  Alcotest.(check int) "it is not sent again" 1 (List.length sendings);
+  (match progress with
+  | Records.Upload_progress.Started { total_bytes } :: _ ->
+      Alcotest.(check (option int))
+        "the start states the first size" (Some 10_000) total_bytes
+  | _ -> Alcotest.fail "the upload reports no start first");
+  List.iter
+    (fun (_, total_bytes) ->
+      Alcotest.(check (option int))
+        "each report states the first size" (Some 10_000) total_bytes)
+    (sent progress);
+  Alcotest.(check bool)
+    "it reports no end" false
+    (List.exists
+       (function Records.Upload_progress.Finished _ -> true | _ -> false)
+       progress);
+  Alcotest.(check int) "nothing of it is left open" 0 (open_files name)
+
 let held_cancelled () =
   on_disk @@ fun ~fs ~clock ~session ->
   let name, path = held_file ~fs (String.make 10_000 'c') in
@@ -625,6 +667,8 @@ let () =
           Alcotest.test_case "missing" `Quick held_missing;
           Alcotest.test_case "unreadable" `Quick held_unreadable;
           Alcotest.test_case "grows as it is sent" `Quick held_grows;
+          Alcotest.test_case "resized before it is sent again" `Quick
+            held_resized;
           Alcotest.test_case "cancelled mid-body" `Quick held_cancelled;
         ] );
       ( "releasing",

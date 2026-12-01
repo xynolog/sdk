@@ -15,7 +15,7 @@ import (
 func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolog.GatewayOperations, page []byte) (api.ResourceId, error) {
 	entityTypes := []string{"Note"}
 	upload := content.PutBinary(ctx, api.PutBinaryRequest{
-		Name: "A page", File: api.BytesSource(page), Format: "text/markdown", StorageUri: "file://pages/a.md", EntityTypes: &entityTypes,
+		Name: "A page", File: api.ByteSourceOf(page), Format: "text/markdown", StorageUri: "file://pages/a.md", EntityTypes: &entityTypes,
 	})
 	for progress := range upload.Progress() {
 		member, err := progress.Member()

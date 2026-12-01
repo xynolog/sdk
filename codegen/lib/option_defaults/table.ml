@@ -212,7 +212,7 @@ let surface_type typing ~at (m : M.method_) (row : O.defaults_item) =
       | None ->
           D.refuse "%s %s: %s has no option %s" file at row.parameter option)
   | Some { taken = Spread { owner; _ }; _ }, None -> T.Named owner
-  | Some { taken = Callback; _ }, _ ->
+  | Some { taken = Callback _; _ }, _ ->
       D.refuse "%s %s: %s is a callback, which has no default" file at
         row.parameter
 

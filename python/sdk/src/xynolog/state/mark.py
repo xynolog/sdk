@@ -201,6 +201,8 @@ class MarkStateUnit(StateUnit):
         # When, by the loop's clock, the silence is to be said, counted from the last thing the job said.
         # It is said once, and again only after the job has said something: none while it is not to be said again.
         quiet_at: float | None = loop.time() + silence
+        # Whether the job's display stays once it has ended: a completed job's does, and a cancelled one's.
+        kept = False
         try:
             while True:
                 heard, _ = await asyncio.wait({coming}, timeout=None if quiet_at is None else quiet_at - loop.time())
@@ -228,15 +230,19 @@ class MarkStateUnit(StateUnit):
         except (JobError, BusRequestError, TransportError) as error:
             # Why it ended is said before the end itself. A cancelled job's commits stand, and its display stays to say so.
             self._failure.set(error)
-            if not cancelled(error):
-                self._progress.set(None)
-                self._progress_motivation.set(None)
+            kept = cancelled(error)
+        else:
+            kept = True
         finally:
             # Disposed while waiting: the reading stops with the unit, and the delegation is abandoned.
             coming.cancel()
-        self._delegating.set(None)
-        if created is not None and self._job_id.value == created:
-            self._job_id.set(None)
+            # An error that is no follower's is raised on, and the job is ended all the same, as one that failed is.
+            if not kept:
+                self._progress.set(None)
+                self._progress_motivation.set(None)
+            self._delegating.set(None)
+            if created is not None and self._job_id.value == created:
+                self._job_id.set(None)
 
     def _gone_quiet(self, motivation: Motivation) -> None:
         """The job is still running as far as anyone here knows, so its motivation stays; a display with no progress is given one."""

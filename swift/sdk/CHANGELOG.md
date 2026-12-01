@@ -10,6 +10,8 @@ the coming release's, and gathers its changes as they land.
 
 - `ByteStream`, Protocol's bytes read once as they arrive: `Events<Data>`.
 - `JobEventKind`, Protocol's kinds of a delegation's event.
+- The testing kit's `SharedStorage.settled()` waits until each of a
+  context's subscribers has handled every change it heard from another.
 - `OptionDefaults`, what an option the client decides is when its caller
   leaves it out, generated from Protocol's `client/option-defaults.json`.
 - A type for ten of Protocol's tables that no service keeps, each typed by
@@ -70,6 +72,43 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** `XynologBrowser` follows what another context writes to its
+  storage as protocol#140 states it (`session/registry-cases.json`,
+  `writtenElsewhere`), save which knowledge base is active, which is each
+  registry's own: another context's `activeKey` changes nothing it holds,
+  where it activated the knowledge base written there. It holds the
+  knowledge bases storage holds, and activates the first left, or none, when
+  the active one is removed elsewhere; the active one's sign-in deleted
+  elsewhere ends its session, and it stays active with none; one stored
+  elsewhere while it holds no session opens one. What is open and last
+  viewed it holds as another context last wrote them readably: text that
+  does not read as what its key keeps, and a deletion, leave what it shows
+  as it is, where they emptied it.
+- Protocol is pinned at protocol#137:
+  - Produced bytes held whole in memory are made by the free function
+    `byteSourceOf(_:)`, the name `client/surface.json`'s `byteSource` module
+    gives every SDK. No release had another name for it.
+  - A held file states one length for its whole upload: the size it has
+    when the upload begins, which `started` and every `progress` report
+    state. A later sending, a resend or the one after a renewed
+    credential, that opens it and finds another size fails the upload unsent
+    again, as `TransportError` `.error` told to the transport's failure
+    listeners ("is N bytes, not the M it states"). No release sent a held
+    file otherwise.
+  - **Breaking:** `XynologBrowser.signOut` and `removeKb` refuse an id the
+    registry holds no entry of and no sign-in is stored for with
+    `UnknownKbError`, which names it, and change nothing it holds or keeps.
+    A sign-in stored for an id it holds no entry of is forgotten, and a
+    sign-out revokes it, as any other is. Both accepted every id.
+- **Breaking:** a registry's `errors()` is `Events<SessionError>`, as in the
+  other SDKs. A change of its storage it cannot read is said as
+  `session.auth-failed`, as C#'s registry says it, and a sign-in it cannot read
+  as it activates a knowledge base as `session.construct-failed`, as a session
+  it cannot build is; each carries what the storage said. What a session's
+  arrival cannot write is said nowhere, as in every other SDK: `close()` still
+  raises the first of what the registry said or its work failed with.
+- **Breaking:** `SessionError.kbId` is a `String?`: nil for a change of the
+  registry's own storage, which is no knowledge base's.
 - A request to the issuer, or to the gateway for its resource metadata or
   whom a token names, that gets no answer says why: `The issuer did not answer
   within 30000ms`, `OIDC discovery did not answer: …`, as the other SDKs say
@@ -106,10 +145,10 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** Protocol is pinned at protocol#136, and `ByteSource` is an
   enum of two kinds: `.held(URL)`, a file the host holds, at a file URL, and
   `.produced(open:length:)`, the source of 0.8.2's protocol#134 entry below.
-  `ByteSource.bytes(_:)` makes a produced one. Each sending of a held file
+  `byteSourceOf(_:)` makes a produced one. Each sending of a held file
   opens it afresh with `FileHandle`, reads it from the first byte, and closes
-  it however the sending ends. Its stated length is its size when the sending
-  opens it, so a file that grows or shrinks mid-send fails as a length that
+  it however the sending ends. Its stated length is its size when the upload
+  begins, so a file that grows or shrinks mid-send fails as a length that
   is not its stated one. A held URL that is not a file URL, or a file that
   cannot be opened or read, ends the upload unsent again: `TransportError`
   `.error`, with the file's own error as its `cause` where there is one. A
@@ -154,7 +193,7 @@ the coming release's, and gathers its changes as they land.
   - **Breaking:** an upload's bytes are a `ByteSource`, generated from
     Protocol's `client/types/ByteSource.json`: `open`, which opens them afresh
     as a `ByteStream`, and `length`, an `Int64?` stated when it is known.
-    `ByteSource.bytes(_:)` makes one of bytes held whole. `PutBinaryRequest`'s
+    `byteSourceOf(_:)` makes one of bytes held whole. `PutBinaryRequest`'s
     `file` is one, where it was `Data`, so `PutBinaryRequest` is `Sendable`
     alone, no longer `Codable`, `Equatable` or `Hashable`, and `putBinary` and
     `yield.resource` take no bytes but a source. Each sending of an upload

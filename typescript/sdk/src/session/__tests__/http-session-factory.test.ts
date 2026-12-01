@@ -556,7 +556,7 @@ describe('a session over HTTP: the place of an event the refresher has taken, an
 
       // Another kept cache writes its document meanwhile: the fetch in flight holds the place back.
       const resourceWrites = storage.writesOf(resourceKey);
-      browse.invalidateResourceDetail(RID);
+      browse.resource(RID).invalidate();
       await vi.waitFor(() =>
         expect(storage.writesOf(resourceKey)).toBeGreaterThan(resourceWrites),
       );

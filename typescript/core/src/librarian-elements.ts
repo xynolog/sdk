@@ -19,3 +19,17 @@ export const LIBRARIAN_PROMPT_SCORE_SCHEMA = {
   required: ['candidate', 'score'],
   additionalProperties: false,
 } as const;
+
+/** protocol/specs/src/librarian/elements/LibrarianPromptSuggestion.json: the JSON Schema of an element the Librarian asks a model for, as it is sent. */
+export const LIBRARIAN_PROMPT_SUGGESTION_SCHEMA = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  $id: 'https://xynolog.org/protocol/LibrarianPromptSuggestion.json',
+  type: 'object',
+  properties: {
+    suggestion: {
+      type: 'string',
+    },
+  },
+  required: ['suggestion'],
+  additionalProperties: false,
+} as const;

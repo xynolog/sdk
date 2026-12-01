@@ -41,6 +41,7 @@ import type {
 } from '@xynolog/core';
 import { warnRefusedSave, type CachePersister } from './cache';
 import type { XynologClient } from './client';
+import { browseOf } from './namespaces/owned';
 import { XynologSessionError } from './session/errors';
 import type { SessionStorage } from './session/session-storage';
 import type { SignInKept } from './session/sign-in-kept';
@@ -307,7 +308,7 @@ export function coupledLastEventId(
     coupleTo: (client) => {
       if (sealsOf.has(client))
         throw new Error('A client is coupled to the places of one person');
-      atRest = () => client.browse.persistenceSettled();
+      atRest = () => browseOf(client).persistenceSettled();
       sealsOf.set(client, (settled) => {
         if (sealed) return;
         sealed = true;
@@ -442,7 +443,7 @@ export function personKeeping(
       const begun = keepingFor(person);
       keeping = begun;
       begun.places.coupleTo(client);
-      client.browse.attachPersistence(begun.persistence);
+      browseOf(client).attachPersistence(begun.persistence);
       const places = begun.places.loadLastEventIds();
       if (places !== null) transport.restoreLastEventIds(places);
     },

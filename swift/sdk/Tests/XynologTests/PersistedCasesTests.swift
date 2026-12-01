@@ -1285,7 +1285,8 @@ private func owingASave(
 /// ended. When `owingASave`, kb-a's session's client has read res-1 and owes the save of its value,
 /// which on a clock that never moves waits for the client's close; otherwise it owes nothing.
 func closeARegistry(
-  owingASave: Bool, _ heard: @Sendable (_ raised: (any Error)?, _ said: [any Error]) throws -> Void
+  owingASave: Bool,
+  _ heard: @Sendable (_ raised: (any Error)?, _ said: [SessionError]) throws -> Void
 ) async throws {
   let table = try casesTable()
   let jo = try personKeyOf(table, "jo")
@@ -1330,8 +1331,8 @@ func closeARegistry(
       throw error
     }
     let errors = browser.errors()
-    let said = Task { () async throws -> [any Error] in
-      var said: [any Error] = []
+    let said = Task { () async throws -> [SessionError] in
+      var said: [SessionError] = []
       for try await error in errors { said.append(error) }
       return said
     }

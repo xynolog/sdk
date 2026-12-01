@@ -32,8 +32,8 @@ import type {
 } from '@xynolog/core';
 import { isReady } from '../../cache';
 import type { CacheState } from '@xynolog/core';
-import { GatherNamespace } from '../gather';
-import { MatchNamespace } from '../match';
+import { Gather } from '../gather';
+import { Match } from '../match';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
 
 const RID = resourceId('res-1');
@@ -141,7 +141,7 @@ describe('match.resources()', () => {
 
   it('asks the search with its filters, and no page when none is given', async () => {
     const h = harness();
-    const match = new MatchNamespace(
+    const match = new Match(
       h.transport,
       new Bus(h.transport, DEFAULT_CLIENT_TIMING),
       h.bus,
@@ -169,7 +169,7 @@ describe('match.resources()', () => {
 
   it('keeps one answer per search and set of filters', async () => {
     const h = harness();
-    const match = new MatchNamespace(
+    const match = new Match(
       h.transport,
       new Bus(h.transport, DEFAULT_CLIENT_TIMING),
       h.bus,
@@ -189,7 +189,7 @@ describe('match.resources()', () => {
 
   it('the label and the resources it describes arrive as one value', async () => {
     const h = harness('semantic');
-    const match = new MatchNamespace(
+    const match = new Match(
       h.transport,
       new Bus(h.transport, DEFAULT_CLIENT_TIMING),
       h.bus,
@@ -207,7 +207,7 @@ describe('match.resources()', () => {
 
   it('a resource created elsewhere asks every held search again, once per window', async () => {
     const h = harness();
-    const match = new MatchNamespace(
+    const match = new Match(
       h.transport,
       new Bus(h.transport, {
         ...DEFAULT_CLIENT_TIMING,
@@ -232,7 +232,7 @@ describe('match.resources()', () => {
 
   it('the stream open again after a drop asks every held search again', async () => {
     const h = harness();
-    const match = new MatchNamespace(
+    const match = new Match(
       h.transport,
       new Bus(h.transport, {
         ...DEFAULT_CLIENT_TIMING,
@@ -253,7 +253,7 @@ describe('match.resources()', () => {
 
   it('a disposed namespace asks nothing more', async () => {
     const h = harness();
-    const match = new MatchNamespace(
+    const match = new Match(
       h.transport,
       new Bus(h.transport, {
         ...DEFAULT_CLIENT_TIMING,
@@ -278,7 +278,7 @@ describe('gather.referencedBy()', () => {
 
   it('asks the Librarian, once per resource, and gives the same observable per key', async () => {
     const h = harness();
-    const gather = new GatherNamespace(
+    const gather = new Gather(
       h.transport,
       new Bus(h.transport, DEFAULT_CLIENT_TIMING),
       h.bus,
@@ -303,7 +303,7 @@ describe('gather.referencedBy()', () => {
 
   it('subscribing acquires the resource scope and unsubscribing releases it; a one-shot read acquires none', async () => {
     const h = harness();
-    const gather = new GatherNamespace(
+    const gather = new Gather(
       h.transport,
       new Bus(h.transport, DEFAULT_CLIENT_TIMING),
       h.bus,
@@ -322,7 +322,7 @@ describe('gather.referencedBy()', () => {
 
   it('a gap in what the scope replayed asks again for the resource it names, and no other', async () => {
     const h = harness();
-    const gather = new GatherNamespace(
+    const gather = new Gather(
       h.transport,
       new Bus(h.transport, {
         ...DEFAULT_CLIENT_TIMING,

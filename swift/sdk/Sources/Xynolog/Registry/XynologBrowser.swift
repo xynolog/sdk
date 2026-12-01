@@ -36,7 +36,7 @@ public actor XynologBrowser {
   public nonisolated let identityToken = Watched<String?>(nil)
   public nonisolated let bus = EventBus()
 
-  private nonisolated let failures = Broadcast<any Error>(keepingForFirst: true)
+  private nonisolated let failures = Broadcast<SessionError>(keepingForFirst: true)
   nonisolated let clock: any Clock<Duration>
   nonisolated let random: RandomSource
   private let factory: any SessionFactory
@@ -56,6 +56,9 @@ public actor XynologBrowser {
   /// The knowledge bases whose replaced or cleared sign-in's person is being forgotten: none gets a
   /// session until that is done.
   private var forgetting: Set<String> = []
+  /// What is open, and last viewed, in each knowledge base, as storage last kept them readably.
+  private var openByKb: [String: [OpenResource]] = [:]
+  private var viewedByKb: [String: ResourceId] = [:]
 
   init(_ config: XynologBrowserConfig) throws {
     storage = config.storage
@@ -80,17 +83,16 @@ public actor XynologBrowser {
     guard !started, !closed else { return }
     started = true
     try writeActive(activeKbId.value)
-    for key in [knowledgeBasesKey, activeKey, openResourcesByKbKey, lastViewedResourceByKbKey] {
-      watch(key)
-    }
-    try projectResources()
+    for key in [knowledgeBasesKey, openResourcesByKbKey, lastViewedResourceByKbKey] { watch(key) }
+    try readResources()
     activate()
   }
 
-  /// What went wrong: each of its sessions' own errors, and its own. The first listener is given
-  /// first the latest `Timings.errorsKeptForFirstReaderCount` said before it listened; one who
-  /// comes after they have ended, nothing.
-  public nonisolated func errors() -> Events<any Error> { failures.listen() }
+  /// What went wrong: each of its sessions' own errors, each session it could not build, and each
+  /// change of its storage it could not read. The first listener is given first the latest
+  /// `Timings.errorsKeptForFirstReaderCount` said before it listened; one who comes after they have
+  /// ended, nothing.
+  public nonisolated func errors() -> Events<SessionError> { failures.listen() }
   public nonisolated func setIdentityToken(_ value: String?) { identityToken.set(value) }
 
   private func requireOpen() throws {
@@ -129,27 +131,28 @@ public actor XynologBrowser {
     }
   }
 
+  /// Follows what another context writes to `key`, save which knowledge base is active, which is
+  /// this registry's own (protocol/specs/src/session/registry-cases.json, WRITTEN ELSEWHERE). It
+  /// reads storage, not the change heard, so the order the other context wrote its keys in leaves
+  /// the same outcome.
   private func storedChange(_ key: String) {
     guard !closed else { return }
     do {
       switch key {
       case knowledgeBasesKey:
+        // Holds what storage holds, writing nothing back. When the active one is gone, the first
+        // left is activated, or none, as a removal here does; its sign-in and what was open in it
+        // the other context forgot.
         knowledgeBases.set(try loadKnowledgeBases(storage))
         if let id = activeKbId.value, !knowledgeBases.value.contains(where: { $0.id == id }) {
           try chooseActiveKb(knowledgeBases.value.first?.id)
         }
-      case activeKey:
-        let id = try storage.get(activeKey)
-        if id != activeKbId.value {
-          let bases = try loadKnowledgeBases(storage)
-          knowledgeBases.set(bases)
-          let valid = bases.first { $0.id == id }?.id
-          activeKbId.set(valid)
-          try projectResources()
-          activate()
-        }
-      case openResourcesByKbKey, lastViewedResourceByKbKey: try projectResources()
+      case openResourcesByKbKey, lastViewedResourceByKbKey: try readResources()
       default:
+        // The active one's sign-in. Gone, its session ends and it stays active with none, as a
+        // sign-out here leaves it: activating it again opens nothing without one, and watches for
+        // the next. Stored while no session of it is held or being made, a session is opened over
+        // it. Written anew under a session, the session goes on: its client follows its own.
         guard let id = activeKbId.value, key == sessionKey(id) else { return }
         let signedIn = try storedSession(storage, kbId: id) != nil
         if signedIn {
@@ -158,12 +161,22 @@ public actor XynologBrowser {
           activate()
         }
       }
-    } catch { record(error) }
+    } catch {
+      record(
+        SessionError(
+          .sessionAuthFailed, "Could not read a storage change: \(error)",
+          kbId: kbOfSessionKey(key)))
+    }
   }
 
-  private func record(_ error: any Error) {
-    if firstFailure == nil { firstFailure = error }
+  private func record(_ error: SessionError) {
+    workFailed(error)
     failures.yield(error)
+  }
+
+  /// Keeps `error`, which its own work failed with, for its close to raise when it is the first.
+  private func workFailed(_ error: any Error) {
+    if firstFailure == nil { firstFailure = error }
   }
 
   private func writeActive(_ id: String?) throws {
@@ -201,6 +214,7 @@ public actor XynologBrowser {
 
   public func removeKb(_ id: String) async throws {
     try requireOpen()
+    try requireForgettable(id)
     let old = try swapStoredSession(storage, kbId: id, with: nil)
     try forgetResources(id)
     try changeKnowledgeBases { $0.removeAll { $0.id == id } }
@@ -238,7 +252,7 @@ public actor XynologBrowser {
     if activeKbId.value == id, activeSession.value != nil || sessionActivating.value { return }
     try writeActive(id)
     activeKbId.set(id)
-    try projectResources()
+    projectResources()
     activate()
   }
 
@@ -246,6 +260,14 @@ public actor XynologBrowser {
     guard knowledgeBases.value.contains(where: { $0.id == id }) else {
       throw UnknownKbError(kbId: id)
     }
+  }
+
+  /// Refuses an id that names nothing to forget: one it holds no entry of, and no sign-in is stored
+  /// for. A sign-in stored for an id it holds no entry of, as another context's removal or a write
+  /// cut short can leave one, is forgotten all the same.
+  private func requireForgettable(_ id: String) throws {
+    if knowledgeBases.value.contains(where: { $0.id == id }) { return }
+    guard try storage.get(sessionKey(id)) != nil else { throw UnknownKbError(kbId: id) }
   }
 
   public func signIn(_ id: String, session: StoredSession) async throws {
@@ -282,6 +304,7 @@ public actor XynologBrowser {
 
   public func signOut(_ id: String) async throws {
     try requireOpen()
+    try requireForgettable(id)
     let old = try swapStoredSession(storage, kbId: id, with: nil)
     knowledgeBases.set(knowledgeBases.value)
     if let old {
@@ -355,7 +378,7 @@ public actor XynologBrowser {
     do {
       guard try storedSession(storage, kbId: id) != nil else { return }
     } catch {
-      record(error)
+      record(SessionError(.sessionConstructFailed, String(describing: error), kbId: id))
       return
     }
 
@@ -427,8 +450,8 @@ public actor XynologBrowser {
     activeSession.set(opened)
     activeSignals.set(signals)
     sessionActivating.set(false)
+    projectResources()
     do {
-      try projectResources()
       let read = try await readActiveKb()
       guard !closed, !Task.isCancelled, activeSession.value === opened else { return }
       if case .conflict(let conflict) = read,
@@ -441,7 +464,7 @@ public actor XynologBrowser {
         try await checkResources(opened)
       }
     } catch {
-      if !Task.isCancelled { record(error) }
+      if !Task.isCancelled { workFailed(error) }
     }
   }
 
@@ -463,12 +486,26 @@ public actor XynologBrowser {
 
   private var liveKbId: String? { activeSession.value?.session.kb.id }
 
-  private func projectResources() throws {
-    let open = decodedStorage([String: [OpenResource]].self, try storage.get(openResourcesByKbKey))
-    let viewed = decodedStorage(
+  /// Holds what storage keeps of what is open, and last viewed, in each knowledge base, and shows
+  /// the live one's. Text that does not read as what its key keeps, and none, leave what is held as
+  /// it is.
+  private func readResources() throws {
+    if let open = decodedStorage(
+      [String: [OpenResource]].self, try storage.get(openResourcesByKbKey))
+    {
+      openByKb = open
+    }
+    if let viewed = decodedStorage(
       [String: ResourceId].self, try storage.get(lastViewedResourceByKbKey))
-    openResources.set(sortOpenResources(liveKbId.flatMap { open?[$0] } ?? []))
-    lastViewedResource.set(liveKbId.flatMap { viewed?[$0] })
+    {
+      viewedByKb = viewed
+    }
+    projectResources()
+  }
+
+  private func projectResources() {
+    openResources.set(sortOpenResources(liveKbId.flatMap { openByKb[$0] } ?? []))
+    lastViewedResource.set(liveKbId.flatMap { viewedByKb[$0] })
   }
 
   private func mutateResources(_ change: @escaping @Sendable (inout [OpenResource]) -> Void) throws
@@ -480,7 +517,7 @@ public actor XynologBrowser {
       change(&open[id, default: []])
       return try storedText(open)
     }
-    try projectResources()
+    try readResources()
   }
 
   private func setLastViewed(_ resource: ResourceId?, kbId: String) throws {
@@ -489,7 +526,7 @@ public actor XynologBrowser {
       viewed[kbId] = resource
       return try storedText(viewed)
     }
-    try projectResources()
+    try readResources()
   }
 
   private func forgetResources(_ kbId: String) throws {

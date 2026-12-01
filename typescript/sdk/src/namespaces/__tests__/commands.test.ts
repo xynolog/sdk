@@ -16,12 +16,12 @@ import {
   DEFAULT_CLIENT_TIMING,
   Bus,
 } from '@xynolog/core';
-import { MarkNamespace } from '../mark';
-import { BindNamespace } from '../bind';
-import { GatherNamespace } from '../gather';
-import { MatchNamespace } from '../match';
-import { YieldNamespace } from '../yield';
-import { JobNamespace } from '../job';
+import { Mark } from '../mark';
+import { Bind } from '../bind';
+import { Gather } from '../gather';
+import { Match } from '../match';
+import { Yield } from '../yield';
+import { Job } from '../job';
 import { JobFailedError } from '../job-status-poll';
 import type { PutBinaryProgress, UploadProgress } from '@xynolog/core';
 import type { JobEvent } from '@xynolog/core';
@@ -126,9 +126,9 @@ function makeMockContent(): IContentTransport {
 
 // ── Mark ────────────────────────────────────────────────────────────────────
 
-describe('MarkNamespace', () => {
+describe('Mark', () => {
   let eventBus: EventBus;
-  let mark: MarkNamespace;
+  let mark: Mark;
 
   beforeEach(() => {
     eventBus = new EventBus();
@@ -136,7 +136,7 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    mark = new MarkNamespace(
+    mark = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -152,7 +152,7 @@ describe('MarkNamespace', () => {
           response: { annotationId: annotationId('ann-new') },
         }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -174,7 +174,7 @@ describe('MarkNamespace', () => {
       'mark:delete': (reply) =>
         reply('mark:delete-ok', { response: { annotationId: AID } }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -189,7 +189,7 @@ describe('MarkNamespace', () => {
 
   it('delete() REJECTS on mark:delete-failed — a delete failure is not silently dropped', async () => {
     const mock = createMockTransport();
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -209,7 +209,7 @@ describe('MarkNamespace', () => {
     const mock = createMockTransport({
       'mark:archive': (reply) => reply('mark:archive-ok', {}),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -224,7 +224,7 @@ describe('MarkNamespace', () => {
 
   it('archive() REJECTS on mark:archive-failed — an archive failure is not silently dropped', async () => {
     const mock = createMockTransport();
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -244,7 +244,7 @@ describe('MarkNamespace', () => {
     const mock = createMockTransport({
       'mark:unarchive': (reply) => reply('mark:unarchive-ok', {}),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -259,7 +259,7 @@ describe('MarkNamespace', () => {
 
   it('unarchive() REJECTS on mark:unarchive-failed (a failure is never a silent no-op)', async () => {
     const mock = createMockTransport();
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -282,7 +282,7 @@ describe('MarkNamespace', () => {
       'mark:update-entity-types': (reply) =>
         reply('mark:update-entity-types-ok', {}),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -301,7 +301,7 @@ describe('MarkNamespace', () => {
 
   it('updateEntityTypes() REJECTS on mark:update-entity-types-failed — a tag write failure is not silently dropped', async () => {
     const mock = createMockTransport();
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       DEFAULT_CLIENT_TIMING,
@@ -413,7 +413,7 @@ describe('MarkNamespace', () => {
           },
         }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -484,7 +484,7 @@ describe('MarkNamespace', () => {
           },
         }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -545,7 +545,7 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -583,7 +583,7 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -629,7 +629,7 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -697,7 +697,7 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -765,7 +765,7 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -806,7 +806,7 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -842,7 +842,7 @@ describe('MarkNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -878,7 +878,7 @@ describe('MarkNamespace', () => {
           response: { ...J1_STORED, type: 'mark', status: 'cancelled' },
         }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -925,7 +925,7 @@ describe('MarkNamespace', () => {
           },
         }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -959,7 +959,7 @@ describe('MarkNamespace', () => {
           code: 'peer-unavailable',
         }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -998,7 +998,7 @@ describe('MarkNamespace', () => {
       'job:status-requested': (reply) =>
         reply('job:status-failed', { message: 'no such job' }),
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -1033,7 +1033,7 @@ describe('MarkNamespace', () => {
       // Never answered: each ask is settled only by its own deadline.
       'job:status-requested': () => {},
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -1073,7 +1073,7 @@ describe('MarkNamespace', () => {
         throw broken;
       },
     });
-    const m = new MarkNamespace(
+    const m = new Mark(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       DEFAULT_CLIENT_TIMING,
@@ -1102,12 +1102,12 @@ describe('MarkNamespace', () => {
 
 // ── Bind ────────────────────────────────────────────────────────────────────
 
-describe('BindNamespace', () => {
+describe('Bind', () => {
   it('body() emits bind:update-body and resolves on bind:body-updated', async () => {
     const mock = createMockTransport({
       'bind:update-body': (reply) => reply('bind:body-updated', {}),
     });
-    const bind = new BindNamespace(
+    const bind = new Bind(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
     );
@@ -1130,7 +1130,7 @@ describe('BindNamespace', () => {
 
   it('body() REJECTS on bind:body-update-failed — a bind failure is not silently dropped', async () => {
     const mock = createMockTransport();
-    const bind = new BindNamespace(
+    const bind = new Bind(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
     );
@@ -1155,16 +1155,16 @@ describe('BindNamespace', () => {
 
 // ── Gather ──────────────────────────────────────────────────────────────────
 
-describe('GatherNamespace', () => {
+describe('Gather', () => {
   let eventBus: EventBus;
-  let gather: GatherNamespace;
+  let gather: Gather;
   let emitSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     eventBus = new EventBus();
     const mock = createMockTransport();
     emitSpy = mock.emitSpy;
-    gather = new GatherNamespace(
+    gather = new Gather(
       mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
@@ -1199,7 +1199,7 @@ describe('GatherNamespace', () => {
       'gather:requested': (reply) =>
         reply('gather:complete', { annotationId: AID, response: CTX_ANN }),
     }).transport;
-    const answered = new GatherNamespace(
+    const answered = new Gather(
       answeredTransport,
       new Bus(answeredTransport, DEFAULT_CLIENT_TIMING),
       eventBus,
@@ -1220,7 +1220,7 @@ describe('GatherNamespace', () => {
       'gather:requested': (reply) =>
         reply('gather:failed', { annotationId: AID, message: 'boom' }),
     }).transport;
-    const refused = new GatherNamespace(
+    const refused = new Gather(
       refusedTransport,
       new Bus(refusedTransport, DEFAULT_CLIENT_TIMING),
       eventBus,
@@ -1237,16 +1237,16 @@ describe('GatherNamespace', () => {
 
 // ── Match ───────────────────────────────────────────────────────────────────
 
-describe('MatchNamespace', () => {
+describe('Match', () => {
   let eventBus: EventBus;
-  let match: MatchNamespace;
+  let match: Match;
   let emitSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     eventBus = new EventBus();
     const mock = createMockTransport();
     emitSpy = mock.emitSpy;
-    match = new MatchNamespace(
+    match = new Match(
       mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
@@ -1278,7 +1278,7 @@ describe('MatchNamespace', () => {
       'match:search-requested': (reply) =>
         reply('match:search-results', { referenceId: REF, response: [] }),
     }).transport;
-    const answered = new MatchNamespace(
+    const answered = new Match(
       answeredTransport,
       new Bus(answeredTransport, DEFAULT_CLIENT_TIMING),
       eventBus,
@@ -1302,7 +1302,7 @@ describe('MatchNamespace', () => {
           message: 'no results',
         }),
     }).transport;
-    const refused = new MatchNamespace(
+    const refused = new Match(
       refusedTransport,
       new Bus(refusedTransport, DEFAULT_CLIENT_TIMING),
       eventBus,
@@ -1319,7 +1319,7 @@ describe('MatchNamespace', () => {
 
 // ── Yield ───────────────────────────────────────────────────────────────────
 
-describe('JobNamespace', () => {
+describe('Job', () => {
   // A cancellation says WHICH job. Awaited: the caller learns whether the
   // queue acted on it.
   it('cancel(jobId) targets one job and resolves with whether the queue acted on it', async () => {
@@ -1328,7 +1328,7 @@ describe('JobNamespace', () => {
       'job:cancel-requested': (reply) =>
         reply('job:cancel-ok', { response: { cancelled: true } }),
     });
-    const j = new JobNamespace(
+    const j = new Job(
       mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
@@ -1346,7 +1346,7 @@ describe('JobNamespace', () => {
 
   it('cancel(jobId) REJECTS on job:cancel-failed (a queue error is not swallowed)', async () => {
     const mock = createMockTransport();
-    const job = new JobNamespace(
+    const job = new Job(
       mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
@@ -1366,7 +1366,7 @@ describe('JobNamespace', () => {
   });
 });
 
-describe('JobNamespace.pollUntilComplete', () => {
+describe('Job.pollUntilComplete', () => {
   it('a job that does not end within the time allowed fails as a timeout, under its code', async () => {
     vi.useFakeTimers();
     const mock = createMockTransport({
@@ -1375,7 +1375,7 @@ describe('JobNamespace.pollUntilComplete', () => {
           response: { ...J1_STORED, type: 'mark', status: 'running' },
         }),
     });
-    const job = new JobNamespace(
+    const job = new Job(
       mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
@@ -1395,10 +1395,10 @@ describe('JobNamespace.pollUntilComplete', () => {
   });
 });
 
-describe('YieldNamespace', () => {
+describe('Yield', () => {
   let eventBus: EventBus;
   let content: IContentTransport;
-  let yld: YieldNamespace;
+  let yld: Yield;
   let emitSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -1417,7 +1417,7 @@ describe('YieldNamespace', () => {
         reply('job:created', { response: { jobId: JID } }),
     });
     emitSpy = mock.emitSpy;
-    yld = new YieldNamespace(
+    yld = new Yield(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       content,
@@ -1521,7 +1521,7 @@ describe('YieldNamespace', () => {
   });
 
   it('resource() of an empty source over the in-memory content says started, then none of it sent, then finished', async () => {
-    const inMemory = new YieldNamespace(
+    const inMemory = new Yield(
       new Bus(createMockTransport({}).transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       inMemoryContent(),
@@ -1914,7 +1914,7 @@ describe('YieldNamespace', () => {
           },
         }),
     });
-    const y = new YieldNamespace(
+    const y = new Yield(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       makeMockContent(),
@@ -1955,7 +1955,7 @@ describe('YieldNamespace', () => {
       'job:create': (reply) =>
         reply('job:created', { response: { jobId: JID } }),
     });
-    const y = new YieldNamespace(
+    const y = new Yield(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       bus,
       makeMockContent(),
@@ -2059,7 +2059,7 @@ describe('late-rejection guards', () => {
   it('gather.annotation does NOT propagate a rejection after the consumer unsubscribes', async () => {
     const { promise, reject } = makeDeferred<void>();
     const { transport, bus } = makeDeferredEmitTransport(promise);
-    const gather = new GatherNamespace(
+    const gather = new Gather(
       transport,
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
@@ -2083,7 +2083,7 @@ describe('late-rejection guards', () => {
   it('match.search does NOT propagate a rejection after the consumer unsubscribes', async () => {
     const { promise, reject } = makeDeferred<void>();
     const { transport, bus } = makeDeferredEmitTransport(promise);
-    const match = new MatchNamespace(
+    const match = new Match(
       transport,
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
@@ -2111,7 +2111,7 @@ describe('late-rejection guards', () => {
     // cleanup() in the delegation's teardown.
     const { promise, reject } = makeDeferred<void>();
     const { transport, bus } = makeDeferredEmitTransport(promise);
-    const mark = new MarkNamespace(
+    const mark = new Mark(
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
       DEFAULT_CLIENT_TIMING,
@@ -2136,7 +2136,7 @@ describe('late-rejection guards', () => {
   it('yield.delegate does NOT propagate a late Bus.request rejection after the consumer unsubscribes', async () => {
     const { promise, reject } = makeDeferred<void>();
     const { transport, bus } = makeDeferredEmitTransport(promise);
-    const yld = new YieldNamespace(
+    const yld = new Yield(
       new Bus(transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
       makeMockContent(),
@@ -2168,17 +2168,17 @@ describe('late-rejection guards', () => {
  * `yield.resource()` names no Node global: with `globalThis.Buffer`
  * deleted, as in a browser, the upload of a `File` goes through.
  */
-describe('YieldNamespace.resource — runtime fallback when Buffer is unavailable', () => {
+describe('Yield.resource — runtime fallback when Buffer is unavailable', () => {
   let bufferGlobal: PropertyDescriptor | undefined;
   let eventBus: EventBus;
   let content: IContentTransport;
-  let yld: YieldNamespace;
+  let yld: Yield;
 
   beforeEach(() => {
     eventBus = new EventBus();
     content = makeMockContent();
     const mock = createMockTransport();
-    yld = new YieldNamespace(
+    yld = new Yield(
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       eventBus,
       content,

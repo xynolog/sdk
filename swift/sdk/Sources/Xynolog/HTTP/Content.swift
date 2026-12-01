@@ -147,17 +147,20 @@ private final class SourceFailure: Sendable {
   }
 }
 /// One sending's opening of an upload's source: its bytes, released however the sending ends, and
-/// the length it states.
+/// the length it states. A held file states one length for its whole upload: `stated`, the size its
+/// first sending found, or nil when this is that first sending.
 private struct OpenedSource {
   let bytes: Events<Data>
   let length: Int64?
-  init(_ source: ByteSource, failures: Broadcast<TransportError>) throws(TransportError) {
+  init(_ source: ByteSource, stated: Int64?, failures: Broadcast<TransportError>)
+    throws(TransportError)
+  {
     switch source {
     case .produced(let open, let length):
       bytes = open()
       self.length = length
     case .held(let url):
-      let file = try HeldFile(url, failures: failures)
+      let file = try HeldFile(url, stated: stated, failures: failures)
       bytes = Events(
         AsyncThrowingStream(unfolding: { try file.read() }), stop: { file.release() })
       length = file.size
@@ -171,9 +174,11 @@ private final class HeldFile: Sendable {
   private struct Released: Error {}
   private let handle: Mutex<FileHandle?>
   private let failures: Broadcast<TransportError>
-  /// Its size when it was opened, which is the length it states.
+  /// The length it states: the size it had when its upload began.
   let size: Int64
-  init(_ url: URL, failures: Broadcast<TransportError>) throws(TransportError) {
+  /// Opens the file at `url` for a sending of an upload that states `stated`, the size its first
+  /// sending found, or nil when this is that first sending. A file found another size fails.
+  init(_ url: URL, stated: Int64?, failures: Broadcast<TransportError>) throws(TransportError) {
     guard url.isFileURL else { throw sourceFailed("\(url) is not a file URL", cause: nil) }
     self.failures = failures
     let opened: FileHandle
@@ -182,13 +187,19 @@ private final class HeldFile: Sendable {
     } catch {
       throw sourceFailed("\(url.path) could not be opened: \(error)", cause: error)
     }
+    let found: Int64
     do {
-      size = Int64(try opened.seekToEnd())
+      found = Int64(try opened.seekToEnd())
       try opened.seek(toOffset: 0)
     } catch {
       Self.close(opened, failures: failures)
       throw sourceFailed("\(url.path) could not be read: \(error)", cause: error)
     }
+    if let stated, found != stated {
+      Self.close(opened, failures: failures)
+      throw sourceFailed("\(url.path) is \(found) bytes, not the \(stated) it states", cause: nil)
+    }
+    size = found
     handle = Mutex(opened)
   }
   /// Its next bytes, or nil at its end.
@@ -327,6 +338,8 @@ extension HttpTransport: ContentTransport {
     let http = self.http
     let highWater = Mutex(-1)
     var started = false
+    /// The length the upload states, once its first sending has opened its source.
+    var stated: Int64?
     let idempotencyKey = UUID().uuidString
     var credential = token
     var renewed = false
@@ -338,7 +351,7 @@ extension HttpTransport: ContentTransport {
       // Each sending opens the file afresh, and releases what it opened however it ends.
       let file: OpenedSource
       do {
-        file = try OpenedSource(request.file, failures: failureEvents)
+        file = try OpenedSource(request.file, stated: stated, failures: failureEvents)
       } catch {
         failureEvents.yield(error)
         throw error
@@ -347,6 +360,7 @@ extension HttpTransport: ContentTransport {
       let total = file.length.map { Int($0) }
       if !started {
         started = true
+        stated = file.length
         // A held file's size is known once it is opened, so the upload begins here.
         var logged: [String: JSONValue] = [
           "name": .string(request.name), "format": .string(request.format),

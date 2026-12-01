@@ -77,9 +77,23 @@ the coming release's, and gathers its changes as they land.
   `Image`, `KbDid`, `PersistedEventId`, `ReplyEventId`, `RunInstance`) is
   `PartialOrd` and `Ord`, as a kind of id is, so a value of one can key a
   `BTreeMap`.
+- The wire driver's `upload-held`, an upload of `bytes` the driver writes to
+  a file of its own and gives as `ByteSource::Held`, and `resize-held`, which
+  rewrites that file.
 
 ### Changed
 
+- `XynologBrowser` follows what another context writes to its storage, as
+  protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`):
+  it holds the knowledge bases the storage holds; when the active one is
+  removed elsewhere it makes the first left active, or none; when the active
+  one's sign-in is deleted elsewhere its session ends and it stays active
+  with none; and when a sign-in is stored elsewhere for the active one while
+  it holds no session, it opens one. Another context's `activeKey`, and the
+  sign-ins of knowledge bases not active, change nothing it holds. It
+  followed only what is open and last viewed. What it does in answer runs on
+  the runtime the browser was built in, whichever thread the storage tells
+  of a change on.
 - A kind of id's rule reads `\S` as the spec's ECMAScript does, every code
   point but ECMA-262's white space, as the table reads it and the other SDKs
   do: a `UserId` holds U+0085 and refuses U+FEFF, which Rust's
@@ -91,6 +105,26 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** a session's `errors()` is `Events<SessionSaid>`, a new enum
   of `Session(SessionError)` and `Transport(TransportError)`, where it was
   `Events<XynologError>`.
+- **Breaking:** a delegated job's follower fails with a `DelegationFailure`,
+  a new enum of `Job(JobError)`, `Bus(BusRequestError)` and
+  `Transport(TransportError)`, where it failed with a `XynologError`:
+  `Delegation<C>` is `Running<JobEvent<C>, DelegationFailure, C>`, and the
+  mark and yield state units' `failure()` is
+  `watch::Receiver<Option<DelegationFailure>>`. Its `code()` is the
+  `DelegationFailureCode` that `XynologError::delegation_failure_code()`
+  gave, which is gone. It becomes a `XynologError` by `?`.
+- **Breaking:** `Running` names what it fails with: `Running<T, E, F = T>`,
+  where it was `Running<T, F = T>` and failed with a `XynologError`. Gather's
+  `annotation` and match's `search` are `Running<_, XynologError>`.
+- **Breaking:** `Bus::request` and `bus::request` fail with a
+  `RequestFailure`, a new enum of `Bus(BusRequestError)` and
+  `Transport(TransportError)` whose `code()` is its `RequestFailureCode`,
+  where they failed with a `XynologError`. It becomes a `XynologError` by
+  `?`.
+- A test matches every `RequestFailureCode` and `DelegationFailureCode` to
+  the `RequestFailure` and `DelegationFailure` that carries it, one arm for
+  each vocabulary with no other, so a vocabulary Protocol adds to either
+  union fails the build.
 - A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
   `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
   OCaml tests do: every payload a frame states is read as every typed read of
@@ -481,7 +515,7 @@ the coming release's, and gathers its changes as they land.
     gives them from the first byte each time it is called, and `length`,
     stated when it is known. An opening is a `ByteStream`, the stream type a
     resource read as a stream is, so a caller's source reports a failed read
-    as a `TransportError`. `ByteSource::from_bytes` makes one of bytes held
+    as a `TransportError`. `types::byte_source_of` makes one of bytes held
     whole. `PutBinaryRequest.file` is one, with no form that still takes
     `Bytes`, so `PutBinaryRequest` no longer derives `PartialEq`, `Eq`, `Hash`
     or serde's traits. The HTTP content transport opens the source afresh for
@@ -514,12 +548,12 @@ the coming release's, and gathers its changes as they land.
     `ByteSource::Held(std::path::PathBuf)` is a file the host holds, and
     `ByteSource::Produced { open, length }` is what the struct was. A struct
     literal of a source is `ByteSource::Produced { .. }`, and
-    `ByteSource::from_bytes` still makes a produced one. A `wasm32` build
-    will add a variant of its own, for a browser's `Blob`.
-  - **Breaking:** the SDK opens a held file with tokio for each sending,
-    reads its size then, and states that size as its length. A file that
-    gives other than that size, because it grew or shrank while it was sent,
-    fails as any source that gives other than its length does. A file that
+    `types::byte_source_of` makes a produced one. A `wasm32` build will add
+    a variant of its own, for a browser's `Blob`.
+  - **Breaking:** the SDK opens a held file with tokio for each sending, and
+    states the size it has when the upload begins as its length. A file
+    that gives other than that size, because it grew or shrank while it was
+    sent, fails as any source that gives other than its length does. A file that
     cannot be opened, measured or read fails the upload as `error`, with its
     `std::io::Error` as the cause, and it is not sent again. A file that
     cannot be opened fails before anything is sent or reported. What the SDK
@@ -527,13 +561,32 @@ the coming release's, and gathers its changes as they land.
     was cancelled.
   - **Breaking:** `ByteSource::read` is gone. `ByteSource::open` is async, and
     gives an `Opened`: its `length` and its `bytes`, held to that length. The
-    first sending's opening gives the upload's size, so `Started`, the bus
-    log and `content.size_bytes` state a held file's size.
+    opening as the upload begins gives the upload's size, so `Started`, the
+    bus log and `content.size_bytes` state a held file's size.
   - **Breaking:** `TransportError.cause` is an
     `Option<Arc<dyn std::error::Error + Send + Sync>>`. A produced source's
     failure downcasts to `TransportError`, and a held file's to
     `std::io::Error`. Two `TransportError`s are equal when every member is,
     with their causes the same failure (`Arc::ptr_eq`) or both absent.
+- Protocol is pinned at protocol#137:
+  - The bytes constructor is the free function `types::byte_source_of`,
+    Protocol's `byteSource.byteSourceOf`, spelled as every SDK spells a
+    function. It makes a produced source, its length stated. No release had
+    another name for it.
+  - One upload has one length. A held file states the size it has as the
+    upload begins, which `Started` and every `Progress` report as its total.
+    A sending that opens it at another size, as one sent again after a
+    sending that went unanswered can, fails the upload as `error`, "the
+    upload's source failed: it is N bytes, not the M it states", reported on
+    the error stream and not sent again. No release sent a held file
+    otherwise.
+  - **Breaking:** `XynologBrowser::sign_out` and `remove_kb` refuse an id the
+    registry holds no entry of and no sign-in is stored for, with
+    `XynologError::UnknownKb` naming it, as activation does, and change
+    nothing. A sign-in stored for an id with no entry, as another context's
+    removal or a write cut short can leave one, is forgotten as any is: a
+    sign-out deletes it and has the issuer told, and a removal deletes it.
+    Both accepted every id.
 
 ## 0.8.1
 

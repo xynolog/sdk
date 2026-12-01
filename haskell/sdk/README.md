@@ -275,11 +275,13 @@ getters include `Client.browse`, `Client.gather` and `Client.match`.
 HTTP content supports scoped binary streams, buffered binary reads, metadata,
 annotations and anchored text. Uploads take generated `ResourceUploadMetadata`
 and a `ByteSource` of either kind. `Held` is a file's path: the SDK opens the
-file for each sending and closes it however the sending ends, and its length is
-its size when the sending opens it. `Produced` is its length when it is known
+file for each sending and closes it however the sending ends. One upload has
+one length: the file's size when the upload begins, which every progress report
+states, so a sending that finds the file another size fails the upload as a
+source that gives other than its length, and it is not sent again. `Produced` is its length when it is known
 (`byteSourceLength`), and `byteSourceOpen`, which opens the bytes afresh, from
 the first, and releases what it opened when its callback returns.
-`Content.bytesSource` makes a produced one of whole bytes. Each sending opens
+`Content.byteSourceOf` makes a produced one of whole bytes. Each sending opens
 the source again, a retry and the resend after a renewed credential among
 them. Its idempotency key stays the same and
 progress never decreases across replay. A source that states no length is sent

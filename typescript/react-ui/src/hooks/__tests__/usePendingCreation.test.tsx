@@ -47,7 +47,7 @@ function liveSession() {
     bus.emit(channel, payload);
   const client = {
     bus,
-    browse: { click: vi.fn(), invalidateAnnotationList: vi.fn() },
+    browse: { click: vi.fn() },
     beckon: { hover: vi.fn() },
     mark: {
       delete: vi.fn(),
