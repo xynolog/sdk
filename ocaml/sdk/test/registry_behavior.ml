@@ -993,10 +993,11 @@ let stored_session_census () =
       Storage.set storage key (Yojson.Safe.to_string (`Assoc fields));
       R.stored_session storage "kb-1" <> None)
 
+(* A registry reads what is open as it is made. *)
 let open_resource_census () =
   Eio_mock.Backend.run @@ fun () ->
   let storage = hashtable_storage () in
-  let browser =
+  let over storage =
     R.new_xynolog_browser
       {
         storage;
@@ -1010,7 +1011,7 @@ let open_resource_census () =
         factory = (fun _ -> assert false);
       }
   in
-  R.set_open_resources browser ~kb_id:"kb-1"
+  R.set_open_resources (over storage) ~kb_id:"kb-1"
     [
       {
         id = "res-1";
@@ -1034,7 +1035,7 @@ let open_resource_census () =
     Protocol_cases.Session_open_resource_schema.schema written (fun fields ->
       Storage.set storage key
         (Yojson.Safe.to_string (`Assoc [ ("kb-1", `List [ `Assoc fields ]) ]));
-      R.open_resources browser ~kb_id:"kb-1" <> [])
+      R.open_resources (over storage) ~kb_id:"kb-1" <> [])
 
 (* A storage that refuses a write leaves the registry usable: the refusal
    reaches the caller, and the next call that writes is made. *)
@@ -2443,6 +2444,46 @@ let case_kb id =
              ] );
        ])
 
+(* A session of a case's entry, which reports the entry's did; each built is
+   kept in [built]. *)
+let case_factory ~sw ~clock built (options : R.session_factory_options) =
+  let id = (Records.Knowledge_base.of_model options.kb).id in
+  let session = scripted_session ~sw ~clock ~handed:(ref []) options in
+  built := session :: !built;
+  Ok
+    ( session,
+      {
+        errors_identity with
+        did = Result.get_ok (Identifiers.User_id.of_string (case_did id));
+      } )
+
+let case_registry ~clock storage factory =
+  R.new_xynolog_browser
+    {
+      storage;
+      clock;
+      transport_timing = Client_timing.transport_defaults;
+      fresh_id = (fun () -> "kb-fresh");
+      factory;
+    }
+
+(* A sign-in stored for a case's entry, its access token [access]. *)
+let case_sign_in ~access storage id =
+  R.store_session storage id
+    {
+      access = access ^ "-" ^ id;
+      refresh = "refresh";
+      client_id = "script";
+      token_endpoint = "https://issuer.example/token";
+      revocation_endpoint = None;
+      person_key = None;
+    }
+
+let ended built =
+  List.iter
+    (fun session -> Client.await_closed (State_units.Session.client session))
+    !built
+
 (* session/registry-cases.json's activations: an id the registry holds an
    entry of is activated and kept as the active one; any other is refused,
    naming it, and nothing the registry holds or keeps changes. *)
@@ -2457,27 +2498,7 @@ let registry_activation (row : Registry_cases.activations_item) () =
   Option.iter (Storage.set storage R.active_key) row.active;
   let kept = List.sort compare (List.of_seq (Hashtbl.to_seq values)) in
   let built = ref [] in
-  let factory (options : R.session_factory_options) =
-    let id = (Records.Knowledge_base.of_model options.kb).id in
-    let session = scripted_session ~sw ~clock ~handed:(ref []) options in
-    built := session :: !built;
-    Ok
-      ( session,
-        {
-          errors_identity with
-          did = Result.get_ok (Identifiers.User_id.of_string (case_did id));
-        } )
-  in
-  let browser =
-    R.new_xynolog_browser
-      {
-        storage;
-        clock;
-        transport_timing = Client_timing.transport_defaults;
-        fresh_id = (fun () -> "kb-fresh");
-        factory;
-      }
-  in
+  let browser = case_registry ~clock storage (case_factory ~sw ~clock built) in
   (match (R.activate browser row.activates, row.refused) with
   | Ok _, false -> ()
   | Error (R.Unknown_kb { kb_id }), true ->
@@ -2503,9 +2524,7 @@ let registry_activation (row : Registry_cases.activations_item) () =
       true
       (List.sort compare (List.of_seq (Hashtbl.to_seq values)) = kept));
   R.close browser;
-  List.iter
-    (fun session -> Client.await_closed (State_units.Session.client session))
-    !built
+  ended built
 
 (* session/registry-cases.json's forgets: a sign-out or a removal forgets an
    id the registry holds an entry of or a sign-in is stored for, a sign-out
@@ -2519,30 +2538,13 @@ let registry_forget (row : Registry_cases.forgets_item) () =
   let values = Hashtbl.create 4 in
   let storage = Table_storage.make values in
   R.save_knowledge_bases storage (List.map case_kb row.registered);
-  List.iter
-    (fun id ->
-      R.store_session storage id
-        {
-          access = "access-" ^ id;
-          refresh = "refresh";
-          client_id = "script";
-          token_endpoint = "https://issuer.example/token";
-          revocation_endpoint = None;
-          person_key = None;
-        })
-    row.stored;
+  List.iter (case_sign_in ~access:"access" storage) row.stored;
   Option.iter (Storage.set storage R.active_key) row.active;
   let kept () = List.sort compare (List.of_seq (Hashtbl.to_seq values)) in
   let before = kept () in
   let browser =
-    R.new_xynolog_browser
-      {
-        storage;
-        clock;
-        transport_timing = Client_timing.transport_defaults;
-        fresh_id = (fun () -> "kb-fresh");
-        factory = (fun _ -> Alcotest.fail (why ^ ": a session was built"));
-      }
+    case_registry ~clock storage (fun _ ->
+        Alcotest.fail (why ^ ": a session was built"))
   in
   let forget =
     match row.by with Sign_out -> R.sign_out | Removal -> R.remove
@@ -2575,6 +2577,155 @@ let registry_forget (row : Registry_cases.forgets_item) () =
       true
       (kept () = before);
   R.close browser
+
+let ids_of kbs =
+  List.map (fun held -> (Records.Knowledge_base.of_model held).id) kbs
+
+let holds_session browser = Option.is_some (R.active_client browser)
+
+(* session/registry-cases.json's writtenElsewhere: another context's writes of
+   the storage the registry is made over. The shared storage tells a context
+   what another writes in the writer's fiber, and the registry answers there,
+   an activation to its end: once the other context's writes are made, it has
+   answered all of them. *)
+let registry_written_elsewhere (row : Registry_cases.written_elsewhere_item) ()
+    =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let why = row.why in
+  let shared = Testing.shared_storage () in
+  let here = Testing.storage_context shared in
+  let there = Testing.storage_context shared in
+  R.save_knowledge_bases here (List.map case_kb row.registered);
+  List.iter (case_sign_in ~access:"access" here) row.stored;
+  Option.iter (Storage.set here R.active_key) row.active;
+  let built = ref [] in
+  let browser = case_registry ~clock here (case_factory ~sw ~clock built) in
+  (* Its session of [active] is open when a sign-in is stored for it: a
+     registry opens none until it is asked to. *)
+  Option.iter
+    (fun active ->
+      if List.mem active row.stored then
+        match R.activate browser active with
+        | Ok _ -> ()
+        | Error _ -> Alcotest.fail (why ^ ": the active one was not activated"))
+    row.active;
+  Alcotest.(check (option string))
+    (why ^ ": the active id before")
+    row.active (R.active_id browser);
+  Alcotest.(check bool)
+    (why ^ ": a session held before")
+    (Option.fold ~none:false
+       ~some:(fun id -> List.mem id row.stored)
+       row.active)
+    (holds_session browser);
+  List.iter
+    (fun id ->
+      if not (List.mem id row.stored_then) then
+        Storage.delete there (R.session_key id))
+    row.stored;
+  List.iter
+    (fun id ->
+      if not (List.mem id row.stored) then
+        case_sign_in ~access:"elsewhere" there id)
+    row.stored_then;
+  if row.registered_then <> row.registered then
+    R.save_knowledge_bases there (List.map case_kb row.registered_then);
+  (if row.active_then <> row.active then
+     match row.active_then with
+     | Some id -> Storage.set there R.active_key id
+     | None -> Storage.delete there R.active_key);
+  List.iter (case_sign_in ~access:"rewritten" there) row.rewritten;
+  Alcotest.(check (list string))
+    (why ^ ": the knowledge bases held")
+    row.registered_after
+    (ids_of (R.knowledge_bases browser));
+  Alcotest.(check (option string))
+    (why ^ ": the active id after")
+    row.active_after (R.active_id browser);
+  Alcotest.(check bool)
+    (why ^ ": a session held after")
+    row.session_after (holds_session browser);
+  (* It keeps under [active_key] only an activation of its own: another
+     context's write of it stays. *)
+  Alcotest.(check (option string))
+    (why ^ ": the active id kept")
+    (if row.active_after <> row.active then row.active_after
+     else row.active_then)
+    (Storage.get here R.active_key);
+  R.close browser;
+  ended built
+
+(* Storage holding kb-a registered, signed in to and active, and [key] holding
+   [kept] for it; the registry made over it, with kb-a's session open; and
+   another context of the storage. *)
+let signed_in_to ~sw ~clock built key kept =
+  let shared = Testing.shared_storage () in
+  let here = Testing.storage_context shared in
+  R.save_knowledge_bases here [ case_kb "kb-a" ];
+  case_sign_in ~access:"access" here "kb-a";
+  Storage.set here R.active_key "kb-a";
+  Storage.set here key (Yojson.Safe.to_string (`Assoc kept));
+  let browser = case_registry ~clock here (case_factory ~sw ~clock built) in
+  (match R.activate browser "kb-a" with
+  | Ok _ -> ()
+  | Error _ -> Alcotest.fail "kb-a was not activated");
+  (browser, Testing.storage_context shared)
+
+(* Another context writing [written] under [key], or deleting it for none. *)
+let write_elsewhere there key = function
+  | Some written -> Storage.set there key written
+  | None -> Storage.delete there key
+
+let resource_ids = List.map (fun (tab : Records.Open_resource.t) -> tab.id)
+
+(* session/registry-cases.json's openWrittenElsewhere. *)
+let registry_open_written_elsewhere
+    (row : Registry_cases.open_written_elsewhere_item) () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let built = ref [] in
+  let browser, there =
+    signed_in_to ~sw ~clock built R.open_resources_by_kb_key
+      [ ("kb-a", `List row.open_) ]
+  in
+  Alcotest.(check (list string))
+    (row.why ^ ": shown before")
+    (List.map (string "id") row.open_)
+    (resource_ids (R.open_resources browser ~kb_id:"kb-a"));
+  write_elsewhere there R.open_resources_by_kb_key row.written;
+  Alcotest.(check (list string))
+    (row.why ^ ": shown after")
+    row.shown
+    (resource_ids (R.open_resources browser ~kb_id:"kb-a"));
+  R.close browser;
+  ended built
+
+(* session/registry-cases.json's viewedWrittenElsewhere. *)
+let registry_viewed_written_elsewhere
+    (row : Registry_cases.viewed_written_elsewhere_item) () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let built = ref [] in
+  let browser, there =
+    signed_in_to ~sw ~clock built R.last_viewed_resource_by_kb_key
+      (Option.to_list
+         (Option.map (fun viewed -> ("kb-a", text viewed)) row.viewed))
+  in
+  Alcotest.(check (option string))
+    (row.why ^ ": last viewed before")
+    row.viewed
+    (R.last_viewed browser ~kb_id:"kb-a");
+  write_elsewhere there R.last_viewed_resource_by_kb_key row.written;
+  Alcotest.(check (option string))
+    (row.why ^ ": last viewed after")
+    row.viewed_after
+    (R.last_viewed browser ~kb_id:"kb-a");
+  R.close browser;
+  ended built
 
 let refusal index = "refusal " ^ string_of_int index
 
@@ -2937,4 +3088,19 @@ let () =
               (Registry_cases.by_value row.by ^ ": " ^ row.why)
               `Quick (registry_forget row))
           Registry_cases.table.forgets );
+      ( "registry written elsewhere",
+        List.map
+          (fun (row : Registry_cases.written_elsewhere_item) ->
+            Alcotest.test_case row.why `Quick (registry_written_elsewhere row))
+          Registry_cases.table.written_elsewhere
+        @ List.map
+            (fun (row : Registry_cases.open_written_elsewhere_item) ->
+              Alcotest.test_case ("open: " ^ row.why) `Quick
+                (registry_open_written_elsewhere row))
+            Registry_cases.table.open_written_elsewhere
+        @ List.map
+            (fun (row : Registry_cases.viewed_written_elsewhere_item) ->
+              Alcotest.test_case ("viewed: " ^ row.why) `Quick
+                (registry_viewed_written_elsewhere row))
+            Registry_cases.table.viewed_written_elsewhere );
     ]

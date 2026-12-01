@@ -52,6 +52,16 @@ step, so two contexts that each open a resource both keep theirs, and what
 another context writes is shown here. A write the storage refuses raises, and
 changes nothing, there or here.
 
+**Which knowledge base is active is the registry's own;** everything else it
+keeps is every context's, and it follows what another context writes of it
+(protocol/specs/src/session/registry-cases.json, WRITTEN ELSEWHERE). It holds
+the knowledge bases the storage holds, and when the active one is gone from
+them it activates the first left, or none, as its own removal does. When the
+active one's sign-in is deleted, its session ends and it stays active with
+none, as its own sign-out leaves it; when one is stored for it while it holds
+no session, it opens one. Another context's `ACTIVE_KEY`, and the other
+knowledge bases' sign-ins, change nothing it holds.
+
 Held with `async with`: inside it, the active knowledge base's session is
 brought up, and on the way out the registry is closed, as `close` does.
 """
@@ -1069,22 +1079,61 @@ class XynologBrowser:
         self._mutate_viewed(forgotten)
 
     def _written_elsewhere(self, key: str, value: str | None) -> None:
-        """Another context changed what is open, or where the person was."""
-        if self._closing.is_set() or value is None:
+        """Another context wrote what the registry keeps: it follows all of it but `ACTIVE_KEY`.
+
+        Which knowledge base is active is its own. What another context writes
+        under the other keys, the other knowledge bases' sign-ins among them,
+        changes nothing it holds.
+        """
+        if self._closing.is_set():
             return
-        try:
-            if key == OPEN_RESOURCES_BY_KB_KEY:
-                open_by_kb = _open_by_kb_in(value)
-                if open_by_kb is None:
-                    return
-                self._open_by_kb = open_by_kb
-            elif key == LAST_VIEWED_RESOURCE_BY_KB_KEY:
-                self._viewed_by_kb = _VIEWED_BY_KB.validate_json(value)
-            else:
+        active = self._active_kb_id.value
+        if key == KNOWLEDGE_BASES_KEY:
+            self._knowledge_bases_written_elsewhere()
+        elif active is not None and key == session_key(active):
+            self._active_sign_in_written_elsewhere(active, value)
+        elif key in (OPEN_RESOURCES_BY_KB_KEY, LAST_VIEWED_RESOURCE_BY_KB_KEY) and value is not None:
+            # What does not read as what the key keeps leaves what is held as it is.
+            try:
+                if key == OPEN_RESOURCES_BY_KB_KEY:
+                    open_by_kb = _open_by_kb_in(value)
+                    if open_by_kb is None:
+                        return
+                    self._open_by_kb = open_by_kb
+                else:
+                    self._viewed_by_kb = _VIEWED_BY_KB.validate_json(value)
+            except ValidationError:
                 return
-        except ValidationError:
-            return
-        self._project()
+            self._project()
+
+    def _knowledge_bases_written_elsewhere(self) -> None:
+        """Hold the knowledge bases the storage holds, writing nothing back.
+
+        When the active one is gone from them, the first left is activated, or
+        none, as a removal here does; its sign-in, and what was open in it, the
+        other context forgot.
+        """
+        kbs = tuple(load_knowledge_bases(self._storage))
+        self._kbs.raise_(kbs)
+        active = self._active_kb_id.value
+        if active is not None and not any(kb.id == active for kb in kbs):
+            self._spawn(self._set_active_kb(kbs[0].id if kbs else None))
+
+    def _active_sign_in_written_elsewhere(self, kb_id: str, sign_in: str | None) -> None:
+        """The active knowledge base's sign-in, as another context wrote it.
+
+        Deleted, its session ends and it stays active with none, as a sign-out
+        here leaves it; what was kept for its person the other context forgot.
+        Stored while no session of it is held or being made, one is opened over
+        it. Written anew under a session, the session goes on: its client
+        follows its own sign-in.
+        """
+        if sign_in is None:
+            taken = self._take_session()
+            if taken is not None:
+                self._spawn(taken.close())
+        elif self._active_session.value is None and not self._session_activating.value:
+            self._spawn(self._set_active_kb(kb_id))
 
     # ── The checks a session's arrival starts ───────────────────────────
 

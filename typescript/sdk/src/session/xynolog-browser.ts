@@ -35,6 +35,7 @@ import {
   ACTIVE_KEY,
   LAST_VIEWED_RESOURCE_BY_KB_KEY,
   OPEN_RESOURCES_BY_KB_KEY,
+  STORAGE_KEY,
   type ClientTiming,
   type EventMap,
   type KbDescription,
@@ -335,10 +336,17 @@ export class XynologBrowser {
       this.spawn(this.validateOpenResources(session));
     });
 
-    // Sync the per-KB maps from other contexts (cross-tab/cross-process).
+    // Follow what other contexts (cross-tab/cross-process) write, save which
+    // KB is active, which is this registry's own
+    // (protocol/specs/src/session/registry-cases.json, WRITTEN ELSEWHERE).
     this.unsubscribeStorage = this.storage.subscribe((key, newValue) => {
-      // What does not read as what the key keeps leaves what is held as it is.
-      if (key === OPEN_RESOURCES_BY_KB_KEY) {
+      const active = this.activeKbId$.getValue();
+      if (key === STORAGE_KEY) {
+        this.knowledgeBasesWrittenElsewhere();
+      } else if (active !== null && key === sessionKey(active)) {
+        this.activeSignInWrittenElsewhere(active, newValue);
+      } else if (key === OPEN_RESOURCES_BY_KB_KEY) {
+        // What does not read as what the key keeps leaves what is held as it is.
         const open = openResourcesByKbIn(newValue);
         if (open === undefined) return;
         this.openByKb = open;
@@ -752,6 +760,38 @@ export class XynologBrowser {
     }
     if (forgotten !== null && forgotten.personKey !== undefined)
       forgetKept(this.storage, id, forgotten.personKey);
+  }
+
+  /**
+   * Another context wrote the KB list: hold what it holds, writing nothing
+   * back. When the active KB is gone from it, the first left is activated, or
+   * none, as a removal here does; its sign-in and what was open in it the
+   * other context forgot.
+   */
+  private knowledgeBasesWrittenElsewhere(): void {
+    if (this.disposed) return;
+    const kbs = loadKnowledgeBases(this.storage);
+    this.kbs$.next(kbs);
+    const active = this.activeKbId$.getValue();
+    if (active !== null && !kbs.some((kb) => kb.id === active))
+      this.spawn(this.setActiveKb(kbs[0]?.id ?? null));
+  }
+
+  /**
+   * Another context wrote the active KB's sign-in. Deleted, its session ends
+   * and the KB stays active with none, as a sign-out here leaves it; what was
+   * kept for its person the other context forgot. Stored while no session of
+   * it is held or being made, a session is opened over it. Written anew under
+   * a session, the session goes on: its client follows its own sign-in.
+   */
+  private activeSignInWrittenElsewhere(
+    id: string,
+    signIn: string | null,
+  ): void {
+    if (this.disposed) return;
+    if (signIn === null) this.closeThenForget(id, null);
+    else if (this.activeSession$.getValue() === null && !this.activating)
+      this.spawn(this.setActiveKb(id));
   }
 
   // ── Open resources (per-KB; the visible list is a projection) ─────────

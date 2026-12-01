@@ -46,6 +46,12 @@
 // storage refuses changes nothing, there or here; a method that writes returns
 // the refusal, and Close returns one made in the background.
 //
+// What another context writes to the storage it follows, save which knowledge
+// base is active, which is each registry's own: it holds the knowledge bases
+// the storage holds, and activates the first left, or none, when the active
+// one is removed; the active one's sign-in deleted ends its session, and one
+// stored while it has none opens one.
+//
 // Close is the graceful end.
 package registry
 
@@ -1040,14 +1046,25 @@ func (b *XynologBrowser) forgetOpenIn(kbID string) error {
 	return b.mutateLastViewed(func(viewed map[string]api.ResourceId) { delete(viewed, kbID) })
 }
 
-// writtenElsewhere hears another context change what is open, or where the
-// person was.
+// writtenElsewhere hears another context write what the registry keeps, and
+// follows it, save which knowledge base is active, which is the registry's own
+// (protocol/specs/src/session/registry-cases.json, WRITTEN ELSEWHERE): another
+// context's ActiveKey, and its writes of the sign-ins of the knowledge bases
+// not active here, change nothing. It runs on the writer's goroutine, so what
+// waits, an activation, runs in the background.
 func (b *XynologBrowser) writtenElsewhere(key, value string, has bool) {
-	if b.closed.Load() || !has {
+	if b.closed.Load() {
 		return
 	}
-	switch key {
-	case OpenResourcesByKbKey:
+	active := b.activeKbID.Value()
+	switch {
+	case key == KnowledgeBasesKey:
+		b.knowledgeBasesWrittenElsewhere()
+	case active != "" && key == SessionKey(active):
+		b.activeSignInWrittenElsewhere(active, has)
+	case key == OpenResourcesByKbKey && has:
+		// What does not read as what the key keeps, and a deletion, leave what
+		// is held as it is.
 		open, ok := required.ReadAs[map[string][]api.OpenResource]([]byte(value))
 		if !ok {
 			return
@@ -1055,7 +1072,8 @@ func (b *XynologBrowser) writtenElsewhere(key, value string, has bool) {
 		b.mu.Lock()
 		b.openByKb = open
 		b.mu.Unlock()
-	case LastViewedResourceByKbKey:
+		b.project()
+	case key == LastViewedResourceByKbKey && has:
 		viewed, ok := required.ReadAs[map[string]api.ResourceId]([]byte(value))
 		if !ok {
 			return
@@ -1063,10 +1081,47 @@ func (b *XynologBrowser) writtenElsewhere(key, value string, has bool) {
 		b.mu.Lock()
 		b.lastViewedByKb = viewed
 		b.mu.Unlock()
-	default:
+		b.project()
+	}
+}
+
+// knowledgeBasesWrittenElsewhere holds the knowledge bases the storage holds,
+// writing nothing back. When the active one is gone from them, the first left
+// is activated, or none, as a removal here does; its sign-in, and what was
+// open in it, the other context forgot.
+func (b *XynologBrowser) knowledgeBasesWrittenElsewhere() {
+	kbs := LoadKnowledgeBases(b.storage)
+	b.knowledgeBases.raise(kbs)
+	active := b.activeKbID.Value()
+	if active == "" || slices.ContainsFunc(kbs, func(kb api.KnowledgeBase) bool { return kb.Id == active }) {
 		return
 	}
-	b.project()
+	next := ""
+	if len(kbs) > 0 {
+		next = kbs[0].Id
+	}
+	b.spawn(func() error { return b.setActiveKb(next) })
+}
+
+// activeSignInWrittenElsewhere follows another context's write of the active
+// knowledge base's sign-in. Deleted, its session ends and it stays active with
+// none, as a sign-out here leaves it; what was kept of its person the other
+// context forgot. Stored while no session of it is held or being made, one is
+// opened over it. Written anew under a session, the session goes on: its
+// client follows its own sign-in.
+func (b *XynologBrowser) activeSignInWrittenElsewhere(id string, stored bool) {
+	if !stored {
+		if taken := b.takeSession(); taken != nil {
+			taken.close()
+		}
+		return
+	}
+	b.mu.Lock()
+	idle := b.activeSession.Value() == nil && b.activations == 0
+	b.mu.Unlock()
+	if idle {
+		b.spawn(func() error { return b.setActiveKb(id) })
+	}
 }
 
 // ── The checks a session's arrival starts ───────────────────────────────

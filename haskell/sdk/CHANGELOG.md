@@ -72,6 +72,18 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `Xynolog.Registry`'s registry follows what another context writes to its
+  storage, as protocol#140 states it (`session/registry-cases.json`,
+  `writtenElsewhere`): it holds the knowledge bases storage holds; when the
+  active one is removed elsewhere it activates the first left, or none; when
+  the active one's sign-in is deleted elsewhere its session ends and it stays
+  active with none; and when a sign-in is stored elsewhere for the active one
+  while it holds no session, it opens one. Another context's `activeKey`, and
+  the sign-ins of knowledge bases not active, change nothing it holds. A
+  deletion elsewhere of what is open or last viewed leaves what it holds as it
+  is, where it emptied it. It followed only what is open and last viewed.
+- **Breaking:** `Registry.kbs` no longer says its entries again when another
+  context writes a sign-in: it says them when what it holds changes.
 - A decoded value is held to the Required table, as every SDK holds it,
   where the SDK held it to a JSON-Schema validator of its own besides: a
   generated model's `FromJSON` reads its value as the table reads it, so a

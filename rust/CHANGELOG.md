@@ -83,6 +83,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- `XynologBrowser` follows what another context writes to its storage, as
+  protocol#140 states it (`session/registry-cases.json`, `writtenElsewhere`):
+  it holds the knowledge bases the storage holds; when the active one is
+  removed elsewhere it makes the first left active, or none; when the active
+  one's sign-in is deleted elsewhere its session ends and it stays active
+  with none; and when a sign-in is stored elsewhere for the active one while
+  it holds no session, it opens one. Another context's `activeKey`, and the
+  sign-ins of knowledge bases not active, change nothing it holds. It
+  followed only what is open and last viewed. What it does in answer runs on
+  the runtime the browser was built in, whichever thread the storage tells
+  of a change on.
 - A kind of id's rule reads `\S` as the spec's ECMAScript does, every code
   point but ECMA-262's white space, as the table reads it and the other SDKs
   do: a `UserId` holds U+0085 and refuses U+FEFF, which Rust's
