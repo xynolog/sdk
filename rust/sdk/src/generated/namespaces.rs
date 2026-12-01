@@ -190,7 +190,7 @@ pub trait GatherNamespace {
         resource_id: &ResourceId,
         annotation_id: &AnnotationId,
         options: Option<GatherAnnotationOptions>,
-    ) -> Running<GatherAnnotationComplete>;
+    ) -> Running<GatherAnnotationComplete, XynologError>;
     fn resource(
         &self,
         resource_id: &ResourceId,
@@ -210,7 +210,7 @@ pub trait MatchNamespace {
         reference_id: &AnnotationId,
         context: GatheredContext,
         options: Option<MatchSearchOptions>,
-    ) -> Running<MatchSearchResult>;
+    ) -> Running<MatchSearchResult, XynologError>;
     fn request_search(&self, input: MatchSearchRequest, correlation_id: &str);
     fn resources(
         &self,

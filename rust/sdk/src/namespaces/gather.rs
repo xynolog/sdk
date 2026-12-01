@@ -84,7 +84,7 @@ impl GatherNamespace for Gather {
         resource_id: &ResourceId,
         annotation_id: &AnnotationId,
         options: Option<GatherAnnotationOptions>,
-    ) -> Running<GatherAnnotationComplete> {
+    ) -> Running<GatherAnnotationComplete, XynologError> {
         let links = self.links.clone();
         let request = GatherAnnotationRequest {
             annotation_id: annotation_id.clone(),

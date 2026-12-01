@@ -16,6 +16,7 @@ use tokio::task::{AbortHandle, JoinSet};
 use xynolog::cached::Observed;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{CachePersistence, ClientOptions, ClientTiming, XynologClient};
+use xynolog::errors::XynologError;
 use xynolog::namespaces::Delegation;
 use xynolog::prelude::*;
 use xynolog::refresh::CacheQuery;
@@ -388,7 +389,7 @@ impl Live {
             while let Some(reported) = following.next().await {
                 let state = match reported {
                     Ok(event) => ready(&event),
-                    Err(error) => failed_state(&error),
+                    Err(failure) => failed_state(&XynologError::from(failure)),
                 };
                 say(said(&name, state));
             }

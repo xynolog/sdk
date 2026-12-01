@@ -180,66 +180,74 @@ public class MarkStateUnit @JvmExposeBoxed constructor(private val client: Xynol
         pending.set(null)
     }
 
-    private suspend fun follow(run: Delegation<MarkJobCompleteCommand>, motivation: Motivation): Unit = coroutineScope {
-        // The job is read on a task of its own: a silence gives up waiting for its next event, never the reading,
-        // since a delegation whose reader is cancelled is abandoned, and a quiet job is still followed.
-        val heard = Channel<Followed>(Channel.UNLIMITED)
-        launch {
-            val ended: DelegationFailure? = try {
-                run.collect { heard.send(Followed.Event(it)) }
-                null
-            } catch (failure: JobError) {
-                failure
-            } catch (failure: BusRequestError) {
-                failure
-            } catch (failure: TransportError) {
-                failure
-            }
-            heard.send(Followed.Ended(ended))
-        }
+    private suspend fun follow(run: Delegation<MarkJobCompleteCommand>, motivation: Motivation) {
         // This job's id. At the job's end it is let go only while it is still the one held: a job delegated later replaces it.
         var created: JobId? = null
-        val clock = client.links.clock
-        val silence = Timings.DELEGATE_SILENCE_MS.milliseconds
-        // When the silence is to be said, by the client's clock, counted from the last thing the job said. It is said
-        // once, and again only after the job has said something: none while it is not to be said again.
-        var quietAt: TimeMark? = clock.markNow() + silence
-        var ended: Followed.Ended? = null
-        while (ended == null) {
-            val due = quietAt
-            val next = if (due != null) withTimeoutOrNull(-due.elapsedNow()) { heard.receive() } else heard.receive()
-            when (next) {
-                null -> {
-                    quietAt = null
-                    goneQuiet(motivation)
+        // Whether the job's display stays once it has ended: a completed job's does, and a cancelled one's.
+        var kept = false
+        try {
+            coroutineScope {
+                // The job is read on a task of its own: a silence gives up waiting for its next event, never the reading,
+                // since a delegation whose reader is cancelled is abandoned, and a quiet job is still followed.
+                val heard = Channel<Followed>(Channel.UNLIMITED)
+                launch {
+                    val ended: DelegationFailure? = try {
+                        run.collect { heard.send(Followed.Event(it)) }
+                        null
+                    } catch (failure: JobError) {
+                        failure
+                    } catch (failure: BusRequestError) {
+                        failure
+                    } catch (failure: TransportError) {
+                        failure
+                    }
+                    heard.send(Followed.Ended(ended))
                 }
-                is Followed.Ended -> ended = next
-                is Followed.Event -> {
-                    // A frame refused names no job: it is no word of this one, and the silence goes on being counted.
-                    if (next.event !is JobEvent.Refused) quietAt = clock.markNow() + silence
-                    when (val event = next.event) {
-                        is JobEvent.Created -> {
-                            job.set(event.data.jobId)
-                            created = event.data.jobId
+                val clock = client.links.clock
+                val silence = Timings.DELEGATE_SILENCE_MS.milliseconds
+                // When the silence is to be said, by the client's clock, counted from the last thing the job said. It is
+                // said once, and again only after the job has said something: none while it is not to be said again.
+                var quietAt: TimeMark? = clock.markNow() + silence
+                var ended: Followed.Ended? = null
+                while (ended == null) {
+                    val due = quietAt
+                    val next = if (due != null) withTimeoutOrNull(-due.elapsedNow()) { heard.receive() } else heard.receive()
+                    when (next) {
+                        null -> {
+                            quietAt = null
+                            goneQuiet(motivation)
                         }
-                        is JobEvent.Progress -> progressing.set(event.data)
-                        // An attempt that will be tried again, a refused frame, which is no word of the job, or the
-                        // completion, which the end follows.
-                        is JobEvent.Failed, is JobEvent.Refused, is JobEvent.Complete -> Unit
+                        is Followed.Ended -> ended = next
+                        is Followed.Event -> {
+                            // A frame refused names no job: it is no word of this one, and the silence goes on being counted.
+                            if (next.event !is JobEvent.Refused) quietAt = clock.markNow() + silence
+                            when (val event = next.event) {
+                                is JobEvent.Created -> {
+                                    job.set(event.data.jobId)
+                                    created = event.data.jobId
+                                }
+                                is JobEvent.Progress -> progressing.set(event.data)
+                                // An attempt that will be tried again, a refused frame, which is no word of the job, or the
+                                // completion, which the end follows.
+                                is JobEvent.Failed, is JobEvent.Refused, is JobEvent.Complete -> Unit
+                            }
+                        }
                     }
                 }
+                // Why it ended is said before the end itself. A cancelled job's commits stand, and its display stays to say so.
+                val failure = ended.failure
+                if (failure != null) failing.set(failure)
+                kept = failure == null || cancelled(failure)
             }
-        }
-        ended.failure?.let { failure ->
-            // Why it ended is said before the end itself. A cancelled job's commits stand, and its display stays to say so.
-            failing.set(failure)
-            if (!cancelled(failure)) {
+        } finally {
+            // An error that is no follower's is thrown on, and the job is ended all the same, as one that failed is.
+            if (!kept) {
                 progressing.set(null)
                 progressingFor.set(null)
             }
+            delegating.set(null)
+            if (created != null && job.value == created) job.set(null)
         }
-        delegating.set(null)
-        if (created != null && job.value == created) job.set(null)
     }
 
     /** The job is still running as far as anyone here knows, so its motivation stays; a display with no progress is given one. */

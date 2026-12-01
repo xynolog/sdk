@@ -10,7 +10,7 @@
 
 use super::{Held, Tasks, cancelled};
 use crate::client::XynologClient;
-use crate::errors::XynologError;
+use crate::errors::DelegationFailure;
 use crate::prelude::YieldNamespace;
 use crate::state_unit::StateUnit;
 use crate::types::JobEvent;
@@ -24,7 +24,7 @@ struct Shared {
     generating: Held<bool>,
     progress: Held<Option<JobProgress>>,
     outcome: Held<Option<YieldJobDone>>,
-    failure: Held<Option<XynologError>>,
+    failure: Held<Option<DelegationFailure>>,
     job_id: Held<Option<JobId>>,
     tasks: Tasks,
 }
@@ -70,7 +70,7 @@ impl YieldStateUnit {
     /// Why the last run ended without a result: it failed, stalled or was
     /// cancelled. None while one runs, after one that completed, and once
     /// dismissed.
-    pub fn failure(&self) -> watch::Receiver<Option<XynologError>> {
+    pub fn failure(&self) -> watch::Receiver<Option<DelegationFailure>> {
         self.shared.failure.read()
     }
 

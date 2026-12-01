@@ -112,7 +112,7 @@ let file ~kinds ~held (spec : Spec.t) (methods : M.method_ list) =
     | Count, _ -> Some (future (result (generic "Option" [ ty "u64" ])))
     | Signal, _ -> None
     | Cache, _ -> Some (generic "Cached" [ returned m ])
-    | Stream, _ -> Some (generic "Running" [ returned m ])
+    | Stream, _ -> Some (generic "Running" [ returned m; ty "XynologError" ])
     | Delegation, _ -> Some (generic "Delegation" [ returned m ])
     | Upload, _ ->
         (* An upload's wrapper is no generic: it gives what the Archivist

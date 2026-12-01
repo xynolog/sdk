@@ -4,7 +4,7 @@
 module ActorCases (actorCases) where
 
 import Control.Concurrent.STM
-import Control.Exception (SomeException, bracket, finally, fromException, throwIO)
+import Control.Exception (bracket, finally, throwIO)
 import Control.Monad (forM_, unless, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), eitherDecodeStrict', fromJSON, object, toJSON, (.=))
@@ -25,7 +25,7 @@ import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
 import Xynolog.Delegation qualified as Delegation
 import Xynolog.ErrorCodes qualified as Code
-import Xynolog.Errors (BusRequestError (..), TransportError (..))
+import Xynolog.Errors (BusRequestError (..), RequestFailure (..), TransportError (..))
 import Xynolog.Internal.Generated.Schemas (schemas)
 import Xynolog.Internal.Generated.TimingValues (timingValues)
 import Xynolog.Internal.StateTasks qualified as Tasks
@@ -72,23 +72,33 @@ data Unit = Unit (Map.Map Text (STM Value)) (Map.Map Text (IO Bool)) (Text -> Va
 property :: (ToJSON value) => Text -> State.StateValue value -> (Text, STM Value, IO Bool)
 property name value = (name, toJSON <$> State.current value, State.watch value (fmap (const True) . Stream.toList_))
 
-failedProperty :: Text -> State.StateValue (Maybe SomeException) -> (Text, STM Value, IO Bool)
-failedProperty name value = (name, maybe Null errorValue <$> State.current value, State.watch value (fmap (const True) . Stream.toList_))
+requestProperty :: Text -> State.StateValue (Maybe RequestFailure) -> (Text, STM Value, IO Bool)
+requestProperty name value = (name, maybe Null requestValue <$> State.current value, State.watch value (fmap (const True) . Stream.toList_))
 
 delegationProperty :: Text -> State.StateValue (Maybe Delegation.DelegationFailure) -> (Text, STM Value, IO Bool)
 delegationProperty name value = (name, maybe Null delegationValue <$> State.current value, State.watch value (fmap (const True) . Stream.toList_))
 
-errorValue :: SomeException -> Value
-errorValue problem
-  | Just failed <- fromException problem = busRequestValue failed
-  | Just failed <- fromException problem = transportValue failed
-  | Just failed <- fromException problem = jobValue failed
-  | otherwise = error "unexpected actor error type"
+requestValue :: RequestFailure -> Value
+requestValue (RequestFailureBusRequest failed) = requestCarried (RequestFailureCodeBusRequest (busRequestErrorCode failed)) (busRequestValue failed)
+requestValue (RequestFailureTransport failed) = requestCarried (RequestFailureCodeTransport (transportErrorCode failed)) (transportValue failed)
+
+-- Every kind of code Protocol's RequestFailureCode names is one a RequestFailure
+-- arm carries: a kind Protocol adds leaves this match incomplete, which the
+-- build's -Werror refuses until RequestFailure carries it too.
+requestCarried :: RequestFailureCode -> Value -> Value
+requestCarried (RequestFailureCodeBusRequest _) value = value
+requestCarried (RequestFailureCodeTransport _) value = value
 
 delegationValue :: Delegation.DelegationFailure -> Value
-delegationValue (Delegation.DelegationFailureBusRequest failed) = busRequestValue failed
-delegationValue (Delegation.DelegationFailureTransport failed) = transportValue failed
-delegationValue (Delegation.DelegationFailureJob failed) = jobValue failed
+delegationValue (Delegation.DelegationFailureBusRequest failed) = delegationCarried (DelegationFailureCodeBusRequest (busRequestErrorCode failed)) (busRequestValue failed)
+delegationValue (Delegation.DelegationFailureTransport failed) = delegationCarried (DelegationFailureCodeTransport (transportErrorCode failed)) (transportValue failed)
+delegationValue (Delegation.DelegationFailureJob failed) = delegationCarried (DelegationFailureCodeJob (Delegation.jobErrorCode failed)) (jobValue failed)
+
+-- The same of DelegationFailureCode and DelegationFailure.
+delegationCarried :: DelegationFailureCode -> Value -> Value
+delegationCarried (DelegationFailureCodeJob _) value = value
+delegationCarried (DelegationFailureCodeBusRequest _) value = value
+delegationCarried (DelegationFailureCodeTransport _) value = value
 
 busRequestValue :: BusRequestError -> Value
 busRequestValue failed = object ["code" .= Code.busRequestCode (busRequestErrorCode failed), "message" .= busRequestErrorMessage failed]
@@ -125,11 +135,11 @@ makeUnit client time kind inputs = case kind of
       ( unitOf
           [ property "context" (Gather.context unit),
             property "loading" (Gather.loading unit),
-            failedProperty "error" (Gather.error unit),
+            requestProperty "error" (Gather.error unit),
             property "annotationId" (Gather.annotationId unit),
             property "resourceContext" (Gather.resourceContext unit),
             property "resourceLoading" (Gather.resourceLoading unit),
-            failedProperty "resourceError" (Gather.resourceError unit)
+            requestProperty "resourceError" (Gather.resourceError unit)
           ]
           ( \name args -> case name of
               "gatherAnnotation" -> do

@@ -86,7 +86,7 @@ impl Links {
         &self,
         payload: &R::Payload,
     ) -> Result<<R::Result as Channel>::Payload, XynologError> {
-        self.wire.request::<R>(payload, None).await
+        Ok(self.wire.request::<R>(payload, None).await?)
     }
 
     /// A drive at the other participants: one frame over the wire, and how
