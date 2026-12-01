@@ -272,6 +272,40 @@ let cases =
               "variants" [ "Text"; "Integer" ]
               (List.map (fun (b : Typing.branch) -> b.variant) branches)
         | _ -> Alcotest.fail "U is no union");
+    case
+      "a schema holds a value of another where it is a scalar, a list or a \
+       map, of one vocabulary, and JSON" (fun () ->
+        let schemas =
+          [
+            ("Text", {|{"type": "string"}|});
+            ("Numbers", {|{"type": "array", "items": {"type": "integer"}}|});
+            ( "Names",
+              {|{"type": "object", "additionalProperties": {"type": "string"}}|}
+            );
+            ( "Bytes",
+              {|{"type": "string", "format": "binary", "x-xynolog-stream": true}|}
+            );
+            ("Reads", {|{"type": "array", "items": {"$ref": "Bytes.json"}}|});
+            ( "Codes",
+              {|{"type": "string", "x-xynolog-codes": ["busRequest", "transport"]}|}
+            );
+            ("Kind", {|{"type": "string", "enum": ["a", "b"]}|});
+            ("Same", {|{"$ref": "Text.json"}|});
+            ( "Pair",
+              object_ [ "text" ] [ ("text", {|{"$ref": "Text.json"}|}) ] closed
+            );
+          ]
+        in
+        let typing =
+          Typing.make (definitions schemas) ~roots:(List.map fst schemas)
+            ~identifiers:[] ~value_docs:[]
+        in
+        Alcotest.(check (list string))
+          "holders"
+          [ "Names"; "Numbers"; "Text" ]
+          (List.filter
+             (Typing.holds_another typing)
+             (List.sort String.compare typing.names)));
   ]
 
 let () = Alcotest.run "typing" [ ("typing", cases); ("generics", generics) ]

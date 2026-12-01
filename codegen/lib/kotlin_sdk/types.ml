@@ -84,6 +84,9 @@ type spec = {
   find : string -> T.declaration;
   wire : T.ty -> bool;
       (** Whether a value of a type is ever JSON ([Typing.has_wire_form]). *)
+  holds_another : string -> bool;
+      (** Whether a schema holds a value of another type
+          ([Typing.holds_another]). *)
   keys : string list;  (** The types a map's members are named by. *)
 }
 
@@ -116,6 +119,8 @@ let spec typings =
         | T.Named name, _ -> T.has_wire_form (typing name) ty
         | _, first :: _ -> T.has_wire_form first ty
         | _, [] -> refuse "no schemas to write");
+    holds_another =
+      (fun name -> List.exists (fun t -> T.holds_another t name) typings);
     keys = List.concat_map T.keys typings;
   }
 
@@ -401,15 +406,22 @@ and the_empty_object st =
 
 (* The declaration of [name], of [form]. *)
 and declaration st name ~parameters ~wire (form : T.form) about : written =
-  (* A schema whose value is a value of another type is a type of its own
-     that holds it, so a value of it is held to its own schema; one that is
-     never JSON, a read-once stream, states nothing to hold it to, and is the
-     type it names. *)
+  (* A schema whose value is a value of another type
+     ([Typing.holds_another]) is a type of its own that holds it, so a value
+     of it is held to its own schema; one that is never JSON, a read-once
+     stream, states nothing to hold it to, and is the type it names. *)
   let holding ?(bytes = false) type_ =
-    if wire && List.mem name st.spec.keys then
-      refuse "%s holds a value of another type, and keys a map" name
-    else if wire then holder st name ~bytes type_ about
-    else Alias (K.Typealias { about; visibility = K.Public; name; type_ })
+    if st.spec.holds_another name then
+      if List.mem name st.spec.keys then
+        refuse "%s holds a value of another type, and keys a map" name
+      else holder st name ~bytes type_ about
+    else if not wire then
+      Alias (K.Typealias { about; visibility = K.Public; name; type_ })
+    else
+      refuse
+        "%s: a value of another type that is JSON, which Typing gives no type \
+         of its own"
+        name
   in
   match form with
   | T.Record { members; rest } ->
