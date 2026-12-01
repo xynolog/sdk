@@ -15,6 +15,7 @@
 
 import {
   afterAll,
+  afterEach,
   beforeAll,
   describe,
   it,
@@ -1989,8 +1990,15 @@ describe('job.claim — a held job that shows no activity is stalled', () => {
   const QUICK = { heldJobStallMs: 40, heldJobStallCheckMs: 10 };
   let h: ReturnType<typeof fakeBus>;
 
+  // The stall check reads Date and runs on setInterval: both are held, and move
+  // only as a test moves them, so how long a job has been silent is what the
+  // test says, however slowly the machine runs it. The bus's own turns stay real.
   beforeEach(() => {
     h = fakeBus();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('is reported once, with the job and how long it has been silent', async () => {
@@ -2003,7 +2011,7 @@ describe('job.claim — a held job that shows no activity is stalled', () => {
     );
     const { lastActivityAt, activeJob } = claims.vitals();
 
-    await after(150);
+    await vi.advanceTimersByTimeAsync(150);
 
     expect(stalls).toHaveLength(1);
     expect(stalls[0]).toMatchObject({
@@ -2028,7 +2036,7 @@ describe('job.claim — a held job that shows no activity is stalled', () => {
     );
 
     for (let i = 0; i < 8; i++) {
-      await after(15);
+      await vi.advanceTimersByTimeAsync(15);
       await job.progress({ percentage: i });
     }
 
@@ -2039,7 +2047,7 @@ describe('job.claim — a held job that shows no activity is stalled', () => {
   it('an idle worker is never stalled', async () => {
     const r = reading(h, QUICK);
     h.decline(0);
-    await after(120);
+    await vi.advanceTimersByTimeAsync(120);
 
     expect(r.stalls).toEqual([]);
     r.subscription.unsubscribe();
@@ -2056,7 +2064,7 @@ describe('job.claim — a held job that shows no activity is stalled', () => {
     await finish(job);
     h.decline(1);
 
-    await after(120);
+    await vi.advanceTimersByTimeAsync(120);
 
     expect(stalls).toEqual([]);
     subscription.unsubscribe();
@@ -2069,8 +2077,15 @@ describe('job.claim — what refused$ and stalled$ keep for a first reader', () 
   const beyond = 3;
   let h: ReturnType<typeof fakeBus>;
 
+  // The stall check reads Date and runs on setInterval: both are held, and move
+  // only as a test moves them, so how long a job has been silent is what the
+  // test says, however slowly the machine runs it. The bus's own turns stay real.
   beforeEach(() => {
     h = fakeBus();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('refused$ gives its first reader the latest ERRORS_KEPT_FOR_FIRST_READER_COUNT refused before it read, in order, the oldest dropped', async () => {
@@ -2145,7 +2160,7 @@ describe('job.claim — what refused$ and stalled$ keep for a first reader', () 
       const job = held[n];
       if (job === undefined) throw new Error(`the worker does not hold ${id}`);
       // Silent past the threshold, and checked since: the job is reported stalled. Its settle claims the next.
-      await after(15);
+      await vi.advanceTimersByTimeAsync(15);
       await finish(job);
     }
 
@@ -2168,7 +2183,7 @@ describe('job.claim — what refused$ and stalled$ keep for a first reader', () 
     const subscription = claims.subscribe(() => {});
     h.grant(0, 'j1');
     await tick();
-    await after(15);
+    await vi.advanceTimersByTimeAsync(15);
     await claims.stop();
 
     const stalled: string[] = [];
