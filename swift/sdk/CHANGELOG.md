@@ -70,6 +70,15 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a registry's `errors()` is `Events<SessionError>`, as in the
+  other SDKs. A change of its storage it cannot read is said as
+  `session.auth-failed`, as C#'s registry says it, and a sign-in it cannot read
+  as it activates a knowledge base as `session.construct-failed`, as a session
+  it cannot build is; each carries what the storage said. What a session's
+  arrival cannot write is said nowhere, as in every other SDK: `close()` still
+  raises the first of what the registry said or its work failed with.
+- **Breaking:** `SessionError.kbId` is a `String?`: nil for a change of the
+  registry's own storage, which is no knowledge base's.
 - **Breaking:** Protocol is pinned at protocol#136, and `ByteSource` is an
   enum of two kinds: `.held(URL)`, a file the host holds, at a file URL, and
   `.produced(open:length:)`, the source of 0.8.2's protocol#134 entry below.
