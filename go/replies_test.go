@@ -229,3 +229,28 @@ func TestARequestIsToldAtOnceOfAReplyItsTransportRefused(t *testing.T) {
 		t.Fatal("the request was not told of the reply its transport refused")
 	}
 }
+
+// emitFailing is a transport whose every emit fails with err, an error of
+// its own.
+type emitFailing struct {
+	*xynologtest.FaultyTransport
+	err error
+}
+
+func (t emitFailing) Emit(context.Context, bus.Channel, map[string]any, api.Envelope) (int, bool, error) {
+	return 0, false, t.err
+}
+
+// A request whose emit its transport failed with an error that is none of
+// the SDK's fails with a transport error coded error, which carries it: a
+// request fails with a RequestFailure, whatever its transport is.
+func TestARequestWhoseEmitFailedWithAnErrorOfItsTransportsOwnIsATransportError(t *testing.T) {
+	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.ReplyChannelsFor(bus.BrowseResourceRequested.Request().Channel())})
+	defer transport.Close()
+	own := errors.New("the socket refused it")
+	_, err := xynolog.RequestOf(context.Background(), emitFailing{transport, own}, bus.BrowseResourceRequested.Request().Channel(), map[string]any{"resourceId": "res-1"}, xynolog.DefaultClientTiming().BusRequestTimeout)
+	var refused *xynolog.TransportError
+	if !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeError || !errors.Is(err, own) {
+		t.Fatalf("the request failed with %v", err)
+	}
+}

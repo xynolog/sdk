@@ -87,6 +87,26 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** a session's `errors()` is `Events<SessionSaid>`, a new enum
   of `Session(SessionError)` and `Transport(TransportError)`, where it was
   `Events<XynologError>`.
+- **Breaking:** a delegated job's follower fails with a `DelegationFailure`,
+  a new enum of `Job(JobError)`, `Bus(BusRequestError)` and
+  `Transport(TransportError)`, where it failed with a `XynologError`:
+  `Delegation<C>` is `Running<JobEvent<C>, DelegationFailure, C>`, and the
+  mark and yield state units' `failure()` is
+  `watch::Receiver<Option<DelegationFailure>>`. Its `code()` is the
+  `DelegationFailureCode` that `XynologError::delegation_failure_code()`
+  gave, which is gone. It becomes a `XynologError` by `?`.
+- **Breaking:** `Running` names what it fails with: `Running<T, E, F = T>`,
+  where it was `Running<T, F = T>` and failed with a `XynologError`. Gather's
+  `annotation` and match's `search` are `Running<_, XynologError>`.
+- **Breaking:** `Bus::request` and `bus::request` fail with a
+  `RequestFailure`, a new enum of `Bus(BusRequestError)` and
+  `Transport(TransportError)` whose `code()` is its `RequestFailureCode`,
+  where they failed with a `XynologError`. It becomes a `XynologError` by
+  `?`.
+- A test matches every `RequestFailureCode` and `DelegationFailureCode` to
+  the `RequestFailure` and `DelegationFailure` that carries it, one arm for
+  each vocabulary with no other, so a vocabulary Protocol adds to either
+  union fails the build.
 - A test walks Protocol's conformance corpora (`sdk/wire`, `sdk/live` and
   `worker/cases`) with no gateway, as the Haskell, Kotlin, C#, Swift and
   OCaml tests do: every payload a frame states is read as every typed read of
