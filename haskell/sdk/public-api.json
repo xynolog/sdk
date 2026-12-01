@@ -585,6 +585,7 @@
     "generated/Xynolog/Internal/Generated/Models/YieldUpdateCommand.hs": "5309365b005ada3b0725ec266e51a668e38c0755b585a8bb0f24213eb7e6bf02",
     "generated/Xynolog/Internal/Generated/Models/YieldUpdateOk.hs": "714af50c5f9dac7850383f8f470f38379369e20b4c0365eb94461bff35b2154b",
     "generated/Xynolog/Internal/Generated/Models/YieldedResource.hs": "34f3b365fd01ccdb5c6ac88dd8c69f92a0c1bb30c6f40176d7931a34711309ec",
+    "generated/Xynolog/Internal/Generated/Namespaces.hs": "35cc21e60be51a0361ea1be137c033e373bea94de6bec8ab27b65caa62c35a9b",
     "generated/Xynolog/Internal/Generated/OAuth.hs": "d465af47d90148c06df0f2c76fed0818e7a1159cd2f51267d181d0676a285467",
     "generated/Xynolog/Internal/Generated/OperationFailure.hs": "fc77af245bb9ab64745c8c7d75819dea350d374381f8b048a22c6cba90e512c4",
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "4d6950720d47f262b8dd982b6b012b7d0e847b4349341366ab548ccb48e90da2",
@@ -607,8 +608,9 @@
     "internal/Xynolog/Internal/Annotations/Id.hs": "657d5080241e31a0ea7c2f04a1be46d4841137967bf51e7f0b1a17924eb9ea91",
     "internal/Xynolog/Internal/Annotations/Pdf.hs": "5072e39c92ed275d86fb6fe41ec610006b65a8f21364aa50bd42ef09b73fb8b6",
     "internal/Xynolog/Internal/Annotations/Spans.hs": "d048dd396f39b4e623d4178f83797135b3c6d1b5498aad27316885773981d820",
+    "internal/Xynolog/Internal/Auth.hs": "90e5fe64f62067b23e33e8d77669c9e3c1f2b125c665364616cb57bbd60baf06",
     "internal/Xynolog/Internal/Broadcast.hs": "336246ac6d68e996f3a618dc295e2ca88445c7c04c6aa189b8271a763bc19ee8",
-    "internal/Xynolog/Internal/Browse.hs": "9902d82f96b8bbab26e94a4d9fec445c0c02d6ccef0044e8f382dbec99c11c2c",
+    "internal/Xynolog/Internal/Browse.hs": "ef3e8ebc1229edeb59b37528e3d8deed7219a6ec26b0fcc86867ba064008302d",
     "internal/Xynolog/Internal/Bus.hs": "7332009ab5b2ae49051e1f507f2b821799af0672a4587e42f944d55ae418c250",
     "internal/Xynolog/Internal/BusLog.hs": "0ad7baef1b416579ad51a626ce85cbdbc9989418bb74303207b1419833bba32e",
     "internal/Xynolog/Internal/Cache.hs": "855d98e05eadbfbf75ffc6451e76264d182ae33999cdaa5c3c6ed65df8510100",
@@ -620,17 +622,17 @@
     "internal/Xynolog/Internal/Delegation.hs": "05d1e589e5b30afb3b7304db6dfcf8c4df5bfc43744dfdea649245827470f565",
     "internal/Xynolog/Internal/Delivery.hs": "513e7827c6db1b297a160d80cace95e1768aa15db56a9e27e9c515130308b539",
     "internal/Xynolog/Internal/Digest.hs": "3a15236d56a7f9d7522cd60566ba1673653fd541da28f09b879c6df7e104d77f",
-    "internal/Xynolog/Internal/Gather.hs": "677aeef89464eba702fbdfe0963664fb2554a2e9332d4e6cd20cec33105487f6",
+    "internal/Xynolog/Internal/Gather.hs": "ffb135ba56138c4793123dbc713dae895c03640571e8d431680b3469c0b18c3e",
     "internal/Xynolog/Internal/Held.hs": "833b7427e455f7ae49a0b9487f5ee417e709eb855469da7bc305275f182b190b",
     "internal/Xynolog/Internal/Http.hs": "df4cf700bebe81ad32d5fd5f0ab84be9d1060960dbda7b5b91fe67ac58a9ba72",
     "internal/Xynolog/Internal/HttpActor.hs": "c5832b25b5bb62074daff7df5480f27c7072eea9198f5fb8e13a1b04391571b5",
     "internal/Xynolog/Internal/HttpContent.hs": "ded72ffe3795684e03eba876587ef7637b07493b3cffedb1bceace706719f56a",
     "internal/Xynolog/Internal/Issuer.hs": "0284cfe81d703f6027a2792d450d04864f25e833e854b18aa702d6c9d70d82fc",
     "internal/Xynolog/Internal/Kept.hs": "339bd720c2bcc56a0b9b520a64e45e9d6cf689b875b503090fec59dc2e55e274",
-    "internal/Xynolog/Internal/Lifetime.hs": "7683169b7799ad3119f1c2ea849238dddc0dd832dffeacc87b9be86049eba585",
+    "internal/Xynolog/Internal/Lifetime.hs": "8aa05d5f71298716125c02c54846fcbc9dfc34f50f85fc43d6ffafdabca804d9",
     "internal/Xynolog/Internal/Local.hs": "a5b2aeab4a2f7517fd4d33f367c6d53ee1c4d046f5cd1181aea97e4f81ba6b3d",
-    "internal/Xynolog/Internal/Mark.hs": "83e41c7ed2a04e0885e4dae3a3dac2d8615b81724c9d42bfe3a7ed3b4c7562a6",
-    "internal/Xynolog/Internal/Match.hs": "e2fa636a66f30880e513e7d917156c22170c42639cd29182f51749aee54d9998",
+    "internal/Xynolog/Internal/Mark.hs": "368407bfbf52a5c1d4d8f31038acabbd5f396ac47c773b497caaea467e37a856",
+    "internal/Xynolog/Internal/Match.hs": "5219a7583c7d8a9fad17fd5610c841004d2a2ba167e52a49bc36c2533ecc0db0",
     "internal/Xynolog/Internal/NativeStore.c": "4ef2a050d0f6eafd0b87fd949a7fe350aff420148a2df755e4d62852b357d832",
     "internal/Xynolog/Internal/NativeStore.hs": "19177c65653f87b44a48d9c9c7e40de2a2c7993f6a30b0ed99eb4b537df7a9e3",
     "internal/Xynolog/Internal/Persistence.hs": "af6708b7548abb9f27dd078c99e567af05f3702f9f7a804a276cb3665029d416",
@@ -652,14 +654,14 @@
     "internal/Xynolog/Internal/Transport.hs": "4f3eddf49b5d873275af16b7e4d7a54c3b4d481312b3e828669cb7be23944acf",
     "internal/Xynolog/Internal/UnicodeCase.hs": "db22ac7faa38045f0ee0331885d93caae5c7fc41df56d1d825da16e096ef450e",
     "internal/Xynolog/Internal/Utf8.hs": "109a7cb49bc473d5e423a8a63a4e311063c862dc966a98fa5b35bc5943ab79d4",
-    "internal/Xynolog/Internal/Yield.hs": "2b3844c3d5787f256a3f86343cb2f4ae862449f3adbfee9ae5a1065c7dce0635",
+    "internal/Xynolog/Internal/Yield.hs": "252ce04997d6d9d44a17255987ba35cf649cd32c3cac72060d35537d7d6e4cda",
     "public-api.inputs.json": "e88f293799bdd5010b5faeda50a0c66fd97922d3c88c20af310d5e58cfb1fd83",
     "src/Xynolog/Annotations.hs": "6b50360e2bc32db8935897b219a56ead1ab62078c70f59ab41105b48bacef421",
     "src/Xynolog/Archivist/Routes.hs": "03fa200e9b592b0afb2f799caad25404b8e77d893d873f76a961f0ed514fcd1f",
-    "src/Xynolog/Auth.hs": "6e54fb8f0476ddb03a3cbd96d2d6dc78db75273d73de1dc2e9fd12f0b0958ea3",
-    "src/Xynolog/Beckon.hs": "1d34a7bba88d8f86b2769215490cc9888221e6c72db1604036d2611c3b73cdfc",
-    "src/Xynolog/Bind.hs": "2fa0c0ce49f793d1a246ed59c8d546450618ba0cff3cd0acb4d34989f57f52a1",
-    "src/Xynolog/Browse.hs": "90f640f96028ef1efa6ab90954484c7bbf504bbbf3301d21f58cde802b842d5f",
+    "src/Xynolog/Auth.hs": "96236346f28c5e4d1bc238173584474af7a93370e3b09275ea9ae7a7908299c9",
+    "src/Xynolog/Beckon.hs": "a85d03afe665040ec581921450c8d8f6edad9f5c04c4eba5a9937e1b76c1aaca",
+    "src/Xynolog/Bind.hs": "660af71a3e3a51d59fde829d41d0d0f14dd5a4b1bd88ce504ab8f512690703f8",
+    "src/Xynolog/Browse.hs": "5dd062517450e629a5a3d2ac386e45005ab57333b62f6fde5d1cc825178f3cc1",
     "src/Xynolog/Bus.hs": "577b72cf1aecf14ef98065b9430848e236f2027a34c8d5855a083c2cd1d4ee98",
     "src/Xynolog/Cache.hs": "73350831633bee45ccbc25a9f55929d775888a987e6de73e141ff938bd57cbea",
     "src/Xynolog/Channels.hs": "c7219bede690c0bbe4d7383ee06c212993edb6aa66f1fb0bd0a2460a7a233a78",
@@ -673,19 +675,19 @@
     "src/Xynolog/ErrorCodes.hs": "7b4afc948a3ce0ad2d043a9f3a4e78cd57cff46fe46bf063808bd5bda18372ba",
     "src/Xynolog/Errors.hs": "6ae257b12d83e9325fa6f4d22dc48a3c3fe9bca544377019015dd7d763cc977d",
     "src/Xynolog/EventBus.hs": "3bcaf7c024c351ddf744a3bc193052176ce9357437c5775e327ddcec35acd742",
-    "src/Xynolog/Frame.hs": "8f08bdbf8acaac421771a1ceaf406aae11506b2aff7a613ec67b33c0ac53edfa",
+    "src/Xynolog/Frame.hs": "1566c9ba695e5ca9d61b04e68a1f8280660faecc7105de6bb287025119342864",
     "src/Xynolog/Gateway.hs": "5c5069e251d605efbe15de3bd7388717bd9e310a0b45661257cc9770052b40bf",
-    "src/Xynolog/Gather.hs": "41af4e60ad2a67513ffcae7c26d2f395aec3ddc69138bc21064b33ccb126484f",
+    "src/Xynolog/Gather.hs": "8ec50d7b89dc8b82cfd14073e38365e0233e7a2d41bb2b33875b3d70b5080db7",
     "src/Xynolog/HostName.hs": "9d4bb080b49ac459843a2f26c8b049d8a6c0c949bc9faf58ff7376e89fbf8cd1",
     "src/Xynolog/Http.hs": "ab65dddb4b1da402b6923fe5cc5da4115ebff91f1c1c49df5c77c41362589774",
     "src/Xynolog/Http/Discovery.hs": "338a7e6a45b22feb04038e80045725fa038201d4cb6589d411485dbb9449e053",
     "src/Xynolog/Http/Routes.hs": "d402e4264fdd7024ee32e683bdb212687d25e4aaa3b7e7a5fd87b3b580e5d1e0",
     "src/Xynolog/Identity.hs": "6041ca5aa1e0ad1f3f6abe1a9c7349ad9ada943d315f38352adaf8538b779136",
     "src/Xynolog/Issuer.hs": "648b807b27ca923fd21ae5340aa8a0ed6d488cc6558b5b21a0a79475d97354e8",
-    "src/Xynolog/Job.hs": "41f81433c6821379a209f497557b079d0e0e82d3d9a4dc96829f2670ea255c77",
+    "src/Xynolog/Job.hs": "a45a4fd9a981cf5b76e972c3d545dcb6c8a5461ee19983f06b532a3ca88cb974",
     "src/Xynolog/JobFilter.hs": "5af26e07532e306bbd1ef904aad12a861e8afa8f71b10e5ee005a6947a60a072",
-    "src/Xynolog/Mark.hs": "f2cd4de450254a26941f02f53a240125b9af150b6272220dd3bc89f8f861270a",
-    "src/Xynolog/Match.hs": "2948b5d3a433a1f529758a6f6937ced30c64ddc5aa48ee567091df69bf017bab",
+    "src/Xynolog/Mark.hs": "3039d9baa578700b451abe82f447d497c8310b768041f0802a3fe361a31182cb",
+    "src/Xynolog/Match.hs": "ebb1bfd010be43f44e9e766c81dfc76d2afa1a37a295f3719769051c5422e3fb",
     "src/Xynolog/MediaTypes.hs": "5c8d2ee7fba09ff13a885846879d12d765e10a55dee585698dab06b1da7e539a",
     "src/Xynolog/Registry.hs": "afa303339db1f84df8d1f9b37b8fd16a3688b050947535fbf9cad554091cabde",
     "src/Xynolog/Registry/Factory.hs": "8bf3fd9f5bd774c9d4005f3ed9a0c6c3556b92cd4a2d06ea9fca7bba604103e9",
@@ -698,7 +700,7 @@
     "src/Xynolog/ServiceEnvironment.hs": "2158813a54d20b96c5d9c11bee37e38ce5037625ed3b7cf7140493e7ec32fc06",
     "src/Xynolog/ServiceTables.hs": "aebb44d2d2254f466af2f560c214f4fca4c539c1b29988c36c5d14b9fd938f52",
     "src/Xynolog/ServiceToken.hs": "8988d4ca2c986b73958309a8bf5cea376d98ca1c12072f0bd07205c0e3d5dae2",
-    "src/Xynolog/Session.hs": "29b76c85733960b5000d6a42e6cb31fa9b9a135dbef2e637982379e0d2851ec4",
+    "src/Xynolog/Session.hs": "46b57395091bb42b29b7b82c824731a844958958fc46d79dabb68c88ba0c1de8",
     "src/Xynolog/SessionStorage.hs": "df2c1c25c872b501a8ba43f49e4eb00e5626de3e1a9466993aa8a0f01796e404",
     "src/Xynolog/SignIn.hs": "00e99fbbf689da48a389108e82934bdb178633df0a4bb24d376e30a999e8b7e6",
     "src/Xynolog/SignInStore.hs": "1e83a8d1f5f289627323df0e3878f29b6cbb46727826ebb84c9842c3d44fd42f",
@@ -709,10 +711,10 @@
     "src/Xynolog/State/Match.hs": "2f6054c86feb317c2f56e3595cb774df3db3b8b0a59bc7a01c07577139994e87",
     "src/Xynolog/State/Search.hs": "9e04b069ab3a2cc37e0b35d1aa8b2be31c26a25ecef6c0989fc4b9ecea208d0f",
     "src/Xynolog/State/SessionSignals.hs": "75be7d6f0be054a6a4f2859e765fe398f98e6c94f89a16e6b119c89af468cd0f",
-    "src/Xynolog/State/Yield.hs": "77cb2d33c87387990607e0eb317e6f8e19b1e1819c6fafcb5658b4ce703c13dc",
+    "src/Xynolog/State/Yield.hs": "9d38b98f503ed3e5972598a74c70343222982870a349e30d577470004ff14288",
     "src/Xynolog/StateValue.hs": "02b60eb1456875a28f141af392f92472ff11ec56e444bca350deae9773b8d32a",
     "src/Xynolog/StoragePersister.hs": "c59aa26e4a9c58763f8360919386e19305c048c62338445af141e47cf2635069",
-    "src/Xynolog/System.hs": "77a1552d357095689081183f3ec6b60b8254c606643468600390dbf912ba144a",
+    "src/Xynolog/System.hs": "bdeba46c5d84a54dd6f4684a5fde33d8d67a2aebf6a48670fefc3d9fe6b02247",
     "src/Xynolog/Tables.hs": "398565aa09c59c001d2b2dc49b7bccdf5c32ed1d0aeb0f5e8b6ff8c455d1634a",
     "src/Xynolog/Testing.hs": "4e62b2c167784f45b01703ad7a8857997b1141058b857389cb9e487a74e25976",
     "src/Xynolog/Testing/Client.hs": "d4cb51a7bfa3ddf276c588e923a0ea0d0cbe0220c25fd9be7f4e4255db4322f4",
@@ -727,8 +729,8 @@
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
     "src/Xynolog/Types.hs": "46c78c02072a563404d9c108a7d85a78191f8058e17e5707cecc203facc13608",
     "src/Xynolog/Worker.hs": "adce72ccfe3fc4ad28ca177fc483bc2c9ebf9d0f488d5a81e8ebc99d68c7dbc8",
-    "src/Xynolog/Yield.hs": "591b83ed53bf6af381c539738b2d4993d196912f4131bd26d4d7b0624354a562",
-    "xynolog.cabal.in": "3f7c82a7cba3e827b01726f4a30c6b3249f3e30850a1ecf6a7b7b9cda37202af"
+    "src/Xynolog/Yield.hs": "c6b735ced9d17e2e896b6e2656d80bfccdb1e7f924089dbd1a4db1ccb4b0551c",
+    "xynolog.cabal.in": "73a5526b1ada79bf643df3c238afb53793d463eea0d7ac526aae5264cd14c9e6"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -861,15 +863,27 @@
     "Xynolog.Auth": {
       "types": {
         "AuthNamespace": {
-          "definition": "data Xynolog.Auth.AuthNamespace = ...",
+          "definition": "data Xynolog.Internal.Auth.AuthNamespace = ...",
+          "kind": "*"
+        },
+        "AuthNamespaceMe": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.AuthNamespaceMe = IO Xynolog.Internal.Generated.Models.UserResponse.UserResponse",
+          "kind": "*"
+        },
+        "AuthNamespaceMediaToken": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.AuthNamespaceMediaToken = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.MediaTokenResponse.MediaTokenResponse",
+          "kind": "*"
+        },
+        "AuthNamespaceProtectedResourceMetadata": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.AuthNamespaceProtectedResourceMetadata = IO Xynolog.Internal.Generated.Models.ProtectedResourceMetadata.ProtectedResourceMetadata",
           "kind": "*"
         }
       },
       "values": {
-        "me": "Xynolog.Auth.AuthNamespace -> Maybe Data.Text.Internal.Text -> IO Xynolog.Internal.Generated.Models.UserResponse.UserResponse",
-        "mediaToken": "Xynolog.Auth.AuthNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.MediaTokenResponse.MediaTokenResponse",
-        "newAuth": "Xynolog.Gateway.GatewayOperations -> Xynolog.Auth.AuthNamespace",
-        "protectedResourceMetadata": "Xynolog.Auth.AuthNamespace -> IO Xynolog.Internal.Generated.Models.ProtectedResourceMetadata.ProtectedResourceMetadata"
+        "me": "Xynolog.Internal.Auth.AuthNamespace -> Xynolog.Internal.Generated.Namespaces.AuthNamespaceMe",
+        "mediaToken": "Xynolog.Internal.Auth.AuthNamespace -> Xynolog.Internal.Generated.Namespaces.AuthNamespaceMediaToken",
+        "newAuth": "Xynolog.Gateway.GatewayOperations -> Xynolog.Internal.Auth.AuthNamespace",
+        "protectedResourceMetadata": "Xynolog.Internal.Auth.AuthNamespace -> Xynolog.Internal.Generated.Namespaces.AuthNamespaceProtectedResourceMetadata"
       }
     },
     "Xynolog.Beckon": {
@@ -877,16 +891,40 @@
         "BeckonNamespace": {
           "definition": "data Xynolog.Beckon.BeckonNamespace = ...",
           "kind": "*"
+        },
+        "BeckonNamespaceAttention": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BeckonNamespaceAttention = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO (Maybe Integer)",
+          "kind": "*"
+        },
+        "BeckonNamespaceClick": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BeckonNamespaceClick = Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO (Maybe Integer)",
+          "kind": "*"
+        },
+        "BeckonNamespaceHover": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BeckonNamespaceHover = Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
+        },
+        "BeckonNamespaceOpenResource": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BeckonNamespaceOpenResource = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO (Maybe Integer)",
+          "kind": "*"
+        },
+        "BeckonNamespaceSparkle": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BeckonNamespaceSparkle = Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
+        },
+        "BeckonNamespaceSparkleAll": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BeckonNamespaceSparkleAll = Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO (Maybe Integer)",
+          "kind": "*"
         }
       },
       "values": {
-        "attention": "Xynolog.Beckon.BeckonNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO (Maybe Integer)",
-        "click": "Xynolog.Beckon.BeckonNamespace -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO (Maybe Integer)",
-        "hover": "Xynolog.Beckon.BeckonNamespace -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> GHC.Internal.Conc.Sync.STM ()",
+        "attention": "Xynolog.Beckon.BeckonNamespace -> Xynolog.Internal.Generated.Namespaces.BeckonNamespaceAttention",
+        "click": "Xynolog.Beckon.BeckonNamespace -> Xynolog.Internal.Generated.Namespaces.BeckonNamespaceClick",
+        "hover": "Xynolog.Beckon.BeckonNamespace -> Xynolog.Internal.Generated.Namespaces.BeckonNamespaceHover",
         "newBeckon": "Xynolog.Internal.Bus.Bus -> Xynolog.Internal.Transport.EventBus -> Xynolog.Beckon.BeckonNamespace",
-        "openResource": "Xynolog.Beckon.BeckonNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO (Maybe Integer)",
-        "sparkle": "Xynolog.Beckon.BeckonNamespace -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> GHC.Internal.Conc.Sync.STM ()",
-        "sparkleAll": "Xynolog.Beckon.BeckonNamespace -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO (Maybe Integer)"
+        "openResource": "Xynolog.Beckon.BeckonNamespace -> Xynolog.Internal.Generated.Namespaces.BeckonNamespaceOpenResource",
+        "sparkle": "Xynolog.Beckon.BeckonNamespace -> Xynolog.Internal.Generated.Namespaces.BeckonNamespaceSparkle",
+        "sparkleAll": "Xynolog.Beckon.BeckonNamespace -> Xynolog.Internal.Generated.Namespaces.BeckonNamespaceSparkleAll"
       }
     },
     "Xynolog.Bind": {
@@ -894,13 +932,25 @@
         "BindNamespace": {
           "definition": "data Xynolog.Bind.BindNamespace = ...",
           "kind": "*"
+        },
+        "BindNamespaceBody": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BindNamespaceBody = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> [Xynolog.Internal.Generated.Models.BindBodyOperation.BindBodyOperation] -> IO ()",
+          "kind": "*"
+        },
+        "BindNamespaceInitiate": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BindNamespaceInitiate = Xynolog.Internal.Generated.Models.BindInitiateCommand.BindInitiateCommand -> GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
+        },
+        "BindNamespaceReportBodyError": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BindNamespaceReportBodyError = Xynolog.Internal.Generated.Models.ResourceErrorEvent.ResourceErrorEvent -> GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
         }
       },
       "values": {
-        "body": "Xynolog.Bind.BindNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> [Xynolog.Internal.Generated.Models.BindBodyOperation.BindBodyOperation] -> IO Xynolog.Internal.Generated.Models.BindBodyUpdated.BindBodyUpdated",
-        "initiate": "Xynolog.Bind.BindNamespace -> Xynolog.Internal.Generated.Models.BindInitiateCommand.BindInitiateCommand -> GHC.Internal.Conc.Sync.STM ()",
+        "body": "Xynolog.Bind.BindNamespace -> Xynolog.Internal.Generated.Namespaces.BindNamespaceBody",
+        "initiate": "Xynolog.Bind.BindNamespace -> Xynolog.Internal.Generated.Namespaces.BindNamespaceInitiate",
         "newBind": "Xynolog.Internal.Bus.Bus -> Xynolog.Internal.Transport.EventBus -> Xynolog.Bind.BindNamespace",
-        "reportBodyError": "Xynolog.Bind.BindNamespace -> Xynolog.Internal.Generated.Models.ResourceErrorEvent.ResourceErrorEvent -> GHC.Internal.Conc.Sync.STM ()"
+        "reportBodyError": "Xynolog.Bind.BindNamespace -> Xynolog.Internal.Generated.Namespaces.BindNamespaceReportBodyError"
       }
     },
     "Xynolog.Browse": {
@@ -908,29 +958,109 @@
         "BrowseNamespace": {
           "definition": "data Xynolog.Internal.Browse.BrowseNamespace = ...",
           "kind": "*"
+        },
+        "BrowseNamespaceAnnotation": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceAnnotation = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Xynolog.Internal.Cache.Query Xynolog.Internal.Generated.Models.Annotation.Annotation",
+          "kind": "*"
+        },
+        "BrowseNamespaceAnnotationHistory": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceAnnotationHistory = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO Xynolog.Internal.Generated.Models.GetAnnotationHistoryResponse.GetAnnotationHistoryResponse",
+          "kind": "*"
+        },
+        "BrowseNamespaceAnnotations": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceAnnotations = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Cache.Query [Xynolog.Internal.Generated.Models.Annotation.Annotation]",
+          "kind": "*"
+        },
+        "BrowseNamespaceClick": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceClick = Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Maybe Xynolog.Internal.Generated.Models.AnchorRect.AnchorRect -> GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
+        },
+        "BrowseNamespaceEngines": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceEngines = Xynolog.Internal.Cache.Query Xynolog.Internal.Generated.Models.EnginesWithLimits.EnginesWithLimits",
+          "kind": "*"
+        },
+        "BrowseNamespaceEntityTypes": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceEntityTypes = Xynolog.Internal.Cache.Query [Data.Text.Internal.Text]",
+          "kind": "*"
+        },
+        "BrowseNamespaceEvents": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceEvents = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Cache.Query [Xynolog.Internal.Generated.Models.AttributedEvent.AttributedEvent]",
+          "kind": "*"
+        },
+        "BrowseNamespaceFiles": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceFiles = Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.BrowseDirectoryRequest.BrowseDirectoryRequestSort -> IO Xynolog.Internal.Generated.Models.BrowseDirectoryResultResponse.BrowseDirectoryResultResponse",
+          "kind": "*"
+        },
+        "BrowseNamespaceKb": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceKb = IO Xynolog.Internal.Generated.Models.KbDescription.KbDescription",
+          "kind": "*"
+        },
+        "BrowseNamespaceOpenResource": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceOpenResource = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
+        },
+        "BrowseNamespaceResource": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResource = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Cache.Query Xynolog.Internal.Generated.Models.ResourceDescriptor.ResourceDescriptor",
+          "kind": "*"
+        },
+        "BrowseNamespaceResourceAnchoredText": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceAnchoredText = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.AnchoredTextAnswer.AnchoredTextAnswer",
+          "kind": "*"
+        },
+        "BrowseNamespaceResourceContent": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceContent = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Data.Text.Internal.Text",
+          "kind": "*"
+        },
+        "BrowseNamespaceResourceEvents": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceEvents = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO [Xynolog.Internal.Generated.Models.AttributedEvent.AttributedEvent]",
+          "kind": "*"
+        },
+        "BrowseNamespaceResourceGraph": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceGraph = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetResourceResponse.GetResourceResponse",
+          "kind": "*"
+        },
+        "BrowseNamespaceResourceRepresentation": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceRepresentation = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.ResourceRepresentation.ResourceRepresentation",
+          "kind": "*"
+        },
+        "BrowseNamespaceResourceRepresentationStream": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceRepresentationStream result = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> (Xynolog.Internal.Generated.Models.ResourceRepresentationStream.ResourceRepresentationStream -> IO result) -> IO result",
+          "kind": "* -> *"
+        },
+        "BrowseNamespaceResourceViewed": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceViewed = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
+        },
+        "BrowseNamespaceResources": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResources = Maybe Xynolog.Internal.Generated.Models.BrowseResourcesRequest.BrowseResourcesRequest -> Xynolog.Internal.Cache.Query Xynolog.Internal.Generated.Models.ListResourcesResponse.ListResourcesResponse",
+          "kind": "*"
+        },
+        "BrowseNamespaceTagSchemas": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.BrowseNamespaceTagSchemas = Xynolog.Internal.Cache.Query [Xynolog.Internal.Generated.Models.TagSchema.TagSchema]",
+          "kind": "*"
         }
       },
       "values": {
-        "annotation": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Xynolog.Internal.Cache.Query Xynolog.Internal.Generated.Models.Annotation.Annotation",
-        "annotationHistory": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO Xynolog.Internal.Generated.Models.GetAnnotationHistoryResponse.GetAnnotationHistoryResponse",
-        "annotations": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Cache.Query [Xynolog.Internal.Generated.Models.Annotation.Annotation]",
-        "click": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Maybe Xynolog.Internal.Generated.Models.AnchorRect.AnchorRect -> GHC.Internal.Conc.Sync.STM ()",
-        "engines": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Cache.Query Xynolog.Internal.Generated.Models.EnginesWithLimits.EnginesWithLimits",
-        "entityTypes": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Cache.Query [Data.Text.Internal.Text]",
-        "events": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Cache.Query [Xynolog.Internal.Generated.Models.AttributedEvent.AttributedEvent]",
-        "files": "Xynolog.Internal.Browse.BrowseNamespace -> Maybe Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.BrowseDirectoryRequest.BrowseDirectoryRequestSort -> IO Xynolog.Internal.Generated.Models.BrowseDirectoryResultResponse.BrowseDirectoryResultResponse",
-        "kb": "Xynolog.Internal.Browse.BrowseNamespace -> IO Xynolog.Internal.Generated.Models.KbDescription.KbDescription",
-        "openResource": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> GHC.Internal.Conc.Sync.STM ()",
-        "resource": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Cache.Query Xynolog.Internal.Generated.Models.ResourceDescriptor.ResourceDescriptor",
-        "resourceAnchoredText": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.AnchoredTextAnswer.AnchoredTextAnswer",
-        "resourceContent": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Data.Text.Internal.Text",
-        "resourceEvents": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO [Xynolog.Internal.Generated.Models.AttributedEvent.AttributedEvent]",
-        "resourceGraph": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.GetResourceResponse.GetResourceResponse",
-        "resourceRepresentation": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.ResourceRepresentation.ResourceRepresentation",
-        "resourceRepresentationStream": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> (Xynolog.Internal.Generated.Models.ResourceRepresentationStream.ResourceRepresentationStream -> IO result) -> IO result",
-        "resourceViewed": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO ()",
-        "resources": "Xynolog.Internal.Browse.BrowseNamespace -> Maybe Xynolog.Internal.Generated.Models.BrowseResourcesRequest.BrowseResourcesRequest -> Xynolog.Internal.Cache.Query Xynolog.Internal.Generated.Models.ListResourcesResponse.ListResourcesResponse",
-        "tagSchemas": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Cache.Query [Xynolog.Internal.Generated.Models.TagSchema.TagSchema]"
+        "annotation": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceAnnotation",
+        "annotationHistory": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceAnnotationHistory",
+        "annotations": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceAnnotations",
+        "click": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceClick",
+        "engines": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceEngines",
+        "entityTypes": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceEntityTypes",
+        "events": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceEvents",
+        "files": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceFiles",
+        "kb": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceKb",
+        "openResource": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceOpenResource",
+        "resource": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResource",
+        "resourceAnchoredText": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceAnchoredText",
+        "resourceContent": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceContent",
+        "resourceEvents": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceEvents",
+        "resourceGraph": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceGraph",
+        "resourceRepresentation": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceRepresentation",
+        "resourceRepresentationStream": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceRepresentationStream result",
+        "resourceViewed": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResourceViewed",
+        "resources": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceResources",
+        "tagSchemas": "Xynolog.Internal.Browse.BrowseNamespace -> Xynolog.Internal.Generated.Namespaces.BrowseNamespaceTagSchemas"
       }
     },
     "Xynolog.Bus": {
@@ -1351,7 +1481,7 @@
       },
       "values": {
         "CachePersistence": "Xynolog.SessionStorage.SessionStorage -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> IO Data.Scientific.Scientific -> Xynolog.Internal.Persistence.CachePersistence",
-        "auth": "Xynolog.Client.Client -> Maybe Xynolog.Auth.AuthNamespace",
+        "auth": "Xynolog.Client.Client -> Maybe Xynolog.Internal.Auth.AuthNamespace",
         "baseUrl": "Xynolog.Client.Client -> Data.Text.Internal.Text",
         "beckon": "Xynolog.Client.Client -> Xynolog.Beckon.BeckonNamespace",
         "bind": "Xynolog.Client.Client -> Xynolog.Bind.BindNamespace",
@@ -1714,12 +1844,24 @@
         "FrameNamespace": {
           "definition": "newtype Xynolog.Frame.FrameNamespace = ...",
           "kind": "*"
+        },
+        "FrameNamespaceAddEntityType": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.FrameNamespaceAddEntityType = Data.Text.Internal.Text -> IO ()",
+          "kind": "*"
+        },
+        "FrameNamespaceAddEntityTypes": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.FrameNamespaceAddEntityTypes = [Data.Text.Internal.Text] -> IO ()",
+          "kind": "*"
+        },
+        "FrameNamespaceAddTagSchema": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.FrameNamespaceAddTagSchema = Xynolog.Internal.Generated.Models.TagSchema.TagSchema -> IO ()",
+          "kind": "*"
         }
       },
       "values": {
-        "addEntityType": "Xynolog.Frame.FrameNamespace -> Data.Text.Internal.Text -> IO Xynolog.Internal.Generated.Models.EmptyBusPayload.EmptyBusPayload",
-        "addEntityTypes": "Xynolog.Frame.FrameNamespace -> [Data.Text.Internal.Text] -> IO [Xynolog.Internal.Generated.Models.EmptyBusPayload.EmptyBusPayload]",
-        "addTagSchema": "Xynolog.Frame.FrameNamespace -> Xynolog.Internal.Generated.Models.TagSchema.TagSchema -> IO Xynolog.Internal.Generated.Models.EmptyBusPayload.EmptyBusPayload",
+        "addEntityType": "Xynolog.Frame.FrameNamespace -> Xynolog.Internal.Generated.Namespaces.FrameNamespaceAddEntityType",
+        "addEntityTypes": "Xynolog.Frame.FrameNamespace -> Xynolog.Internal.Generated.Namespaces.FrameNamespaceAddEntityTypes",
+        "addTagSchema": "Xynolog.Frame.FrameNamespace -> Xynolog.Internal.Generated.Namespaces.FrameNamespaceAddTagSchema",
         "newFrame": "Xynolog.Internal.Bus.Bus -> Xynolog.Frame.FrameNamespace"
       }
     },
@@ -1745,12 +1887,24 @@
         "GatherNamespace": {
           "definition": "data Xynolog.Internal.Gather.GatherNamespace = ...",
           "kind": "*"
+        },
+        "GatherNamespaceAnnotation": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.GatherNamespaceAnnotation = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Maybe Xynolog.Internal.Generated.Models.GatherAnnotationOptions.GatherAnnotationOptions -> IO (Xynolog.Internal.Running.Running Xynolog.Internal.Generated.Models.GatherAnnotationComplete.GatherAnnotationComplete Xynolog.Internal.Generated.Models.GatherAnnotationComplete.GatherAnnotationComplete)",
+          "kind": "*"
+        },
+        "GatherNamespaceReferencedBy": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.GatherNamespaceReferencedBy = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Cache.Query [Xynolog.Internal.Generated.Models.GetReferencedByResponseReferencedByItem.GetReferencedByResponseReferencedByItem]",
+          "kind": "*"
+        },
+        "GatherNamespaceResource": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.GatherNamespaceResource = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.GatherResourceOptions.GatherResourceOptions -> IO Xynolog.Internal.Generated.Models.GatheredContext.GatheredContext",
+          "kind": "*"
         }
       },
       "values": {
-        "annotation": "Xynolog.Internal.Gather.GatherNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Maybe Xynolog.Internal.Generated.Models.GatherAnnotationOptions.GatherAnnotationOptions -> IO (Xynolog.Internal.Running.Running Xynolog.Internal.Generated.Models.GatherAnnotationComplete.GatherAnnotationComplete Xynolog.Internal.Generated.Models.GatherAnnotationComplete.GatherAnnotationComplete)",
-        "referencedBy": "Xynolog.Internal.Gather.GatherNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Cache.Query [Xynolog.Internal.Generated.Models.GetReferencedByResponseReferencedByItem.GetReferencedByResponseReferencedByItem]",
-        "resource": "Xynolog.Internal.Gather.GatherNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.GatherResourceOptions.GatherResourceOptions -> IO Xynolog.Internal.Generated.Models.GatheredContext.GatheredContext"
+        "annotation": "Xynolog.Internal.Gather.GatherNamespace -> Xynolog.Internal.Generated.Namespaces.GatherNamespaceAnnotation",
+        "referencedBy": "Xynolog.Internal.Gather.GatherNamespace -> Xynolog.Internal.Generated.Namespaces.GatherNamespaceReferencedBy",
+        "resource": "Xynolog.Internal.Gather.GatherNamespace -> Xynolog.Internal.Generated.Namespaces.GatherNamespaceResource"
       }
     },
     "Xynolog.HostName": {
@@ -1890,18 +2044,50 @@
         "JobNamespace": {
           "definition": "data Xynolog.Job.JobNamespace = ...",
           "kind": "*"
+        },
+        "JobNamespaceCancel": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.JobNamespaceCancel = Xynolog.Internal.Generated.Models.JobId.JobId -> IO Bool",
+          "kind": "*"
+        },
+        "JobNamespaceClaim": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.JobNamespaceClaim = Xynolog.Internal.Generated.Models.ClaimOptions.ClaimOptions -> IO Xynolog.Worker.Claims",
+          "kind": "*"
+        },
+        "JobNamespaceComplete": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.JobNamespaceComplete result = (Streaming.Internal.Stream (Data.Functor.Of.Of (Xynolog.Internal.Bus.Heard Xynolog.Internal.Generated.Models.JobCompleteCommand.JobCompleteCommand)) IO () -> IO result) -> IO result",
+          "kind": "* -> *"
+        },
+        "JobNamespaceFail": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.JobNamespaceFail result = (Streaming.Internal.Stream (Data.Functor.Of.Of (Xynolog.Internal.Bus.Heard Xynolog.Internal.Generated.Models.JobFailCommand.JobFailCommand)) IO () -> IO result) -> IO result",
+          "kind": "* -> *"
+        },
+        "JobNamespacePollUntilComplete": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.JobNamespacePollUntilComplete = Xynolog.Internal.Generated.Models.JobId.JobId -> Maybe Xynolog.Internal.Generated.Models.JobPollOptions.JobPollOptions -> Maybe (Xynolog.Internal.Generated.Models.JobStatusResponse.JobStatusResponse -> IO ()) -> IO Xynolog.Internal.Generated.Models.JobStatusResponse.JobStatusResponse",
+          "kind": "*"
+        },
+        "JobNamespaceProgress": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.JobNamespaceProgress result = (Streaming.Internal.Stream (Data.Functor.Of.Of (Xynolog.Internal.Bus.Heard Xynolog.Internal.Generated.Models.JobReportProgressCommand.JobReportProgressCommand)) IO () -> IO result) -> IO result",
+          "kind": "* -> *"
+        },
+        "JobNamespaceQueued": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.JobNamespaceQueued result = (Streaming.Internal.Stream (Data.Functor.Of.Of (Xynolog.Internal.Bus.Heard Xynolog.Internal.Generated.Models.JobQueuedEvent.JobQueuedEvent)) IO () -> IO result) -> IO result",
+          "kind": "* -> *"
+        },
+        "JobNamespaceStatus": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.JobNamespaceStatus = Xynolog.Internal.Generated.Models.JobId.JobId -> IO Xynolog.Internal.Generated.Models.JobStatusResponse.JobStatusResponse",
+          "kind": "*"
         }
       },
       "values": {
-        "cancel": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Models.JobId.JobId -> IO Bool",
-        "claim": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Models.ClaimOptions.ClaimOptions -> IO Xynolog.Worker.Claims",
-        "complete": "Xynolog.Job.JobNamespace -> (Streaming.Internal.Stream (Data.Functor.Of.Of (Xynolog.Internal.Bus.Heard Xynolog.Internal.Generated.Models.JobCompleteCommand.JobCompleteCommand)) IO () -> IO result) -> IO result",
-        "fail": "Xynolog.Job.JobNamespace -> (Streaming.Internal.Stream (Data.Functor.Of.Of (Xynolog.Internal.Bus.Heard Xynolog.Internal.Generated.Models.JobFailCommand.JobFailCommand)) IO () -> IO result) -> IO result",
+        "cancel": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceCancel",
+        "claim": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceClaim",
+        "complete": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceComplete result",
+        "fail": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceFail result",
         "newJob": "Xynolog.Internal.Bus.Bus -> Xynolog.Internal.Transport.EventBus -> Xynolog.Internal.Transport.Transport -> Xynolog.Internal.Bus.BusOptions -> Xynolog.Internal.Generated.ClientTiming.ClientTiming -> Xynolog.Job.JobNamespace",
-        "pollUntilComplete": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Models.JobId.JobId -> Xynolog.Internal.Generated.Models.JobPollOptions.JobPollOptions -> (Xynolog.Internal.Generated.Models.JobStatusResponse.JobStatusResponse -> IO ()) -> IO Xynolog.Internal.Generated.Models.JobStatusResponse.JobStatusResponse",
-        "progress": "Xynolog.Job.JobNamespace -> (Streaming.Internal.Stream (Data.Functor.Of.Of (Xynolog.Internal.Bus.Heard Xynolog.Internal.Generated.Models.JobReportProgressCommand.JobReportProgressCommand)) IO () -> IO result) -> IO result",
-        "queued": "Xynolog.Job.JobNamespace -> (Streaming.Internal.Stream (Data.Functor.Of.Of (Xynolog.Internal.Bus.Heard Xynolog.Internal.Generated.Models.JobQueuedEvent.JobQueuedEvent)) IO () -> IO result) -> IO result",
-        "status": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Models.JobId.JobId -> IO Xynolog.Internal.Generated.Models.JobStatusResponse.JobStatusResponse"
+        "pollUntilComplete": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespacePollUntilComplete",
+        "progress": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceProgress result",
+        "queued": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceQueued result",
+        "status": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceStatus"
       }
     },
     "Xynolog.JobFilter": {
@@ -1915,18 +2101,54 @@
         "MarkNamespace": {
           "definition": "data Xynolog.Internal.Mark.MarkNamespace = ...",
           "kind": "*"
+        },
+        "MarkNamespaceAnnotation": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MarkNamespaceAnnotation = Xynolog.Internal.Generated.Models.CreateAnnotationRequest.CreateAnnotationRequest -> IO Xynolog.Internal.Generated.Models.MarkCreateOkResponse.MarkCreateOkResponse",
+          "kind": "*"
+        },
+        "MarkNamespaceArchive": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MarkNamespaceArchive = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO ()",
+          "kind": "*"
+        },
+        "MarkNamespaceDelegate": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MarkNamespaceDelegate = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.MarkJobParams.MarkJobParams -> IO (Xynolog.Internal.Running.Running (Xynolog.Internal.Generated.Models.JobEvent.JobEvent Xynolog.Internal.Generated.Models.MarkJobCompleteCommand.MarkJobCompleteCommand) Xynolog.Internal.Generated.Models.MarkJobCompleteCommand.MarkJobCompleteCommand)",
+          "kind": "*"
+        },
+        "MarkNamespaceDelete": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MarkNamespaceDelete = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO ()",
+          "kind": "*"
+        },
+        "MarkNamespaceReportDeleteError": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MarkNamespaceReportDeleteError = Xynolog.Internal.Generated.Models.ResourceErrorEvent.ResourceErrorEvent -> GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
+        },
+        "MarkNamespaceRequest": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MarkNamespaceRequest = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationSelector.AnnotationSelector -> Xynolog.Internal.Generated.Models.Motivation.Motivation -> GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
+        },
+        "MarkNamespaceSubmit": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MarkNamespaceSubmit = Xynolog.Internal.Generated.Models.MarkSubmitEvent.MarkSubmitEvent -> GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
+        },
+        "MarkNamespaceUnarchive": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MarkNamespaceUnarchive = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO ()",
+          "kind": "*"
+        },
+        "MarkNamespaceUpdateEntityTypes": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MarkNamespaceUpdateEntityTypes = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> [Data.Text.Internal.Text] -> [Data.Text.Internal.Text] -> IO ()",
+          "kind": "*"
         }
       },
       "values": {
-        "annotation": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Models.CreateAnnotationRequest.CreateAnnotationRequest -> IO Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId",
-        "archive": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.EmptyBusPayload.EmptyBusPayload",
-        "delegate": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.MarkJobParams.MarkJobParams -> IO (Xynolog.Internal.Running.Running (Xynolog.Internal.Generated.Models.JobEvent.JobEvent Xynolog.Internal.Generated.Models.MarkJobCompleteCommand.MarkJobCompleteCommand) Xynolog.Internal.Generated.Models.MarkJobCompleteCommand.MarkJobCompleteCommand)",
-        "delete": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO Xynolog.Internal.Generated.Models.MarkDeleteOk.MarkDeleteOkResponse",
-        "reportDeleteError": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Models.ResourceErrorEvent.ResourceErrorEvent -> GHC.Internal.Conc.Sync.STM ()",
-        "request": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationSelector.AnnotationSelector -> Xynolog.Internal.Generated.Models.Motivation.Motivation -> GHC.Internal.Conc.Sync.STM ()",
-        "submit": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Models.MarkSubmitEvent.MarkSubmitEvent -> GHC.Internal.Conc.Sync.STM ()",
-        "unarchive": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.EmptyBusPayload.EmptyBusPayload",
-        "updateEntityTypes": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> [Data.Text.Internal.Text] -> [Data.Text.Internal.Text] -> IO Xynolog.Internal.Generated.Models.EmptyBusPayload.EmptyBusPayload"
+        "annotation": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Namespaces.MarkNamespaceAnnotation",
+        "archive": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Namespaces.MarkNamespaceArchive",
+        "delegate": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Namespaces.MarkNamespaceDelegate",
+        "delete": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Namespaces.MarkNamespaceDelete",
+        "reportDeleteError": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Namespaces.MarkNamespaceReportDeleteError",
+        "request": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Namespaces.MarkNamespaceRequest",
+        "submit": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Namespaces.MarkNamespaceSubmit",
+        "unarchive": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Namespaces.MarkNamespaceUnarchive",
+        "updateEntityTypes": "Xynolog.Internal.Mark.MarkNamespace -> Xynolog.Internal.Generated.Namespaces.MarkNamespaceUpdateEntityTypes"
       }
     },
     "Xynolog.Match": {
@@ -1934,12 +2156,24 @@
         "MatchNamespace": {
           "definition": "data Xynolog.Internal.Match.MatchNamespace = ...",
           "kind": "*"
+        },
+        "MatchNamespaceRequestSearch": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MatchNamespaceRequestSearch = Xynolog.Internal.Generated.Models.MatchSearchRequest.MatchSearchRequest -> Data.Text.Internal.Text -> GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
+        },
+        "MatchNamespaceResources": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MatchNamespaceResources = Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.ResourceSearchFilters.ResourceSearchFilters -> Xynolog.Internal.Cache.Query Xynolog.Internal.Generated.Models.MatchResourcesResponse.MatchResourcesResponse",
+          "kind": "*"
+        },
+        "MatchNamespaceSearch": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.MatchNamespaceSearch = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Xynolog.Internal.Generated.Models.GatheredContext.GatheredContext -> Maybe Xynolog.Internal.Generated.Models.MatchSearchOptions.MatchSearchOptions -> IO (Xynolog.Internal.Running.Running Xynolog.Internal.Generated.Models.MatchSearchResult.MatchSearchResult Xynolog.Internal.Generated.Models.MatchSearchResult.MatchSearchResult)",
+          "kind": "*"
         }
       },
       "values": {
-        "requestSearch": "Xynolog.Internal.Match.MatchNamespace -> Xynolog.Internal.Generated.Models.MatchSearchRequest.MatchSearchRequest -> Data.Text.Internal.Text -> GHC.Internal.Conc.Sync.STM ()",
-        "resources": "Xynolog.Internal.Match.MatchNamespace -> Data.Text.Internal.Text -> Maybe Xynolog.Internal.Generated.Models.BrowseResourcesRequest.BrowseResourcesRequest -> Xynolog.Internal.Cache.Query Xynolog.Internal.Generated.Models.MatchResourcesResponse.MatchResourcesResponse",
-        "search": "Xynolog.Internal.Match.MatchNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Xynolog.Internal.Generated.Models.GatheredContext.GatheredContext -> Maybe Xynolog.Internal.Generated.Models.MatchSearchOptions.MatchSearchOptions -> IO (Xynolog.Internal.Running.Running Xynolog.Internal.Generated.Models.MatchSearchResult.MatchSearchResult Xynolog.Internal.Generated.Models.MatchSearchResult.MatchSearchResult)"
+        "requestSearch": "Xynolog.Internal.Match.MatchNamespace -> Xynolog.Internal.Generated.Namespaces.MatchNamespaceRequestSearch",
+        "resources": "Xynolog.Internal.Match.MatchNamespace -> Xynolog.Internal.Generated.Namespaces.MatchNamespaceResources",
+        "search": "Xynolog.Internal.Match.MatchNamespace -> Xynolog.Internal.Generated.Namespaces.MatchNamespaceSearch"
       }
     },
     "Xynolog.MediaTypes": {
@@ -2640,7 +2874,7 @@
         "dismissProgress": "Xynolog.State.Yield.YieldStateUnit -> GHC.Internal.Conc.Sync.STM ()",
         "dispose": "Xynolog.State.Yield.YieldStateUnit -> IO ()",
         "failure": "Xynolog.State.Yield.YieldStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Internal.Delegation.DelegationFailure)",
-        "generate": "Xynolog.State.Yield.YieldStateUnit -> Xynolog.Internal.Generated.Models.GenerationJobParams.GenerationJobParams -> Maybe Data.Scientific.Scientific -> IO ()",
+        "generate": "Xynolog.State.Yield.YieldStateUnit -> Xynolog.Internal.Generated.Models.GenerationJobParams.GenerationJobParams -> Maybe Integer -> IO ()",
         "isGenerating": "Xynolog.State.Yield.YieldStateUnit -> Xynolog.Internal.StateValue.StateValue Bool",
         "jobId": "Xynolog.State.Yield.YieldStateUnit -> Xynolog.Internal.StateValue.StateValue (Maybe Xynolog.Internal.Generated.Models.JobId.JobId)",
         "newYieldStateUnit": "Xynolog.Client.Client -> Data.Text.Internal.Text -> IO Xynolog.State.Yield.YieldStateUnit",
@@ -2685,12 +2919,20 @@
         "SystemNamespace": {
           "definition": "data Xynolog.System.SystemNamespace = ...",
           "kind": "*"
+        },
+        "SystemNamespaceHealthCheck": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.SystemNamespaceHealthCheck = IO Xynolog.Internal.Generated.Models.HealthResponse.HealthResponse",
+          "kind": "*"
+        },
+        "SystemNamespaceStatus": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.SystemNamespaceStatus = IO Xynolog.Internal.Generated.Models.StatusResponse.StatusResponse",
+          "kind": "*"
         }
       },
       "values": {
-        "healthCheck": "Xynolog.System.SystemNamespace -> IO Xynolog.Internal.Generated.Models.HealthResponse.HealthResponse",
+        "healthCheck": "Xynolog.System.SystemNamespace -> Xynolog.Internal.Generated.Namespaces.SystemNamespaceHealthCheck",
         "newSystem": "Xynolog.Gateway.GatewayOperations -> Xynolog.System.SystemNamespace",
-        "status": "Xynolog.System.SystemNamespace -> IO Xynolog.Internal.Generated.Models.StatusResponse.StatusResponse"
+        "status": "Xynolog.System.SystemNamespace -> Xynolog.Internal.Generated.Namespaces.SystemNamespaceStatus"
       }
     },
     "Xynolog.Tables": {
@@ -12029,15 +12271,39 @@
         "YieldNamespace": {
           "definition": "data Xynolog.Internal.Yield.YieldNamespace = ...",
           "kind": "*"
+        },
+        "YieldNamespaceClone": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.YieldNamespaceClone = GHC.Internal.Conc.Sync.STM ()",
+          "kind": "*"
+        },
+        "YieldNamespaceCloneToken": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.YieldNamespaceCloneToken = Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.CloneResourceWithTokenResponse.CloneResourceWithTokenResponse",
+          "kind": "*"
+        },
+        "YieldNamespaceCreateFromToken": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.YieldNamespaceCreateFromToken = Xynolog.Internal.Generated.Models.CreateFromTokenOptions.CreateFromTokenOptions -> IO Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse",
+          "kind": "*"
+        },
+        "YieldNamespaceDelegate": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.YieldNamespaceDelegate = Xynolog.Internal.Generated.Models.GenerationJobParams.GenerationJobParams -> Maybe Integer -> IO (Xynolog.Internal.Running.Running (Xynolog.Internal.Generated.Models.JobEvent.JobEvent Xynolog.Internal.Generated.Models.YieldJobCompleteCommand.YieldJobCompleteCommand) Xynolog.Internal.Generated.Models.YieldJobCompleteCommand.YieldJobCompleteCommand)",
+          "kind": "*"
+        },
+        "YieldNamespaceFromToken": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.YieldNamespaceFromToken = Data.Text.Internal.Text -> IO Xynolog.Internal.Generated.Models.ResourceDescriptor.ResourceDescriptor",
+          "kind": "*"
+        },
+        "YieldNamespaceResource": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.YieldNamespaceResource = Xynolog.Internal.Generated.Models.PutBinaryRequest.PutBinaryRequest -> IO (Xynolog.Internal.Running.Running Xynolog.Internal.Generated.Models.UploadProgress.UploadProgress Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse)",
+          "kind": "*"
         }
       },
       "values": {
-        "clone": "Xynolog.Internal.Yield.YieldNamespace -> GHC.Internal.Conc.Sync.STM ()",
-        "cloneToken": "Xynolog.Internal.Yield.YieldNamespace -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.Internal.Generated.Models.CloneResourceWithTokenResponse.CloneResourceWithTokenResponse",
-        "createFromToken": "Xynolog.Internal.Yield.YieldNamespace -> Xynolog.Internal.Generated.Models.CreateFromTokenOptions.CreateFromTokenOptions -> IO Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse",
-        "delegate": "Xynolog.Internal.Yield.YieldNamespace -> Xynolog.Internal.Generated.Models.GenerationJobParams.GenerationJobParams -> Maybe Data.Scientific.Scientific -> IO (Xynolog.Internal.Running.Running (Xynolog.Internal.Generated.Models.JobEvent.JobEvent Xynolog.Internal.Generated.Models.YieldJobCompleteCommand.YieldJobCompleteCommand) Xynolog.Internal.Generated.Models.YieldJobCompleteCommand.YieldJobCompleteCommand)",
-        "fromToken": "Xynolog.Internal.Yield.YieldNamespace -> Data.Text.Internal.Text -> IO Xynolog.Internal.Generated.Models.ResourceDescriptor.ResourceDescriptor",
-        "resource": "Xynolog.Internal.Yield.YieldNamespace -> Xynolog.Internal.Generated.Models.ResourceUploadMetadata.ResourceUploadMetadata -> Xynolog.Internal.Generated.Models.ByteSource.ByteSource -> IO (Xynolog.Internal.Running.Running Xynolog.Internal.Generated.Models.UploadProgress.UploadProgress Xynolog.Internal.Generated.Models.CreateResourceResponse.CreateResourceResponse)"
+        "clone": "Xynolog.Internal.Yield.YieldNamespace -> Xynolog.Internal.Generated.Namespaces.YieldNamespaceClone",
+        "cloneToken": "Xynolog.Internal.Yield.YieldNamespace -> Xynolog.Internal.Generated.Namespaces.YieldNamespaceCloneToken",
+        "createFromToken": "Xynolog.Internal.Yield.YieldNamespace -> Xynolog.Internal.Generated.Namespaces.YieldNamespaceCreateFromToken",
+        "delegate": "Xynolog.Internal.Yield.YieldNamespace -> Xynolog.Internal.Generated.Namespaces.YieldNamespaceDelegate",
+        "fromToken": "Xynolog.Internal.Yield.YieldNamespace -> Xynolog.Internal.Generated.Namespaces.YieldNamespaceFromToken",
+        "resource": "Xynolog.Internal.Yield.YieldNamespace -> Xynolog.Internal.Generated.Namespaces.YieldNamespaceResource"
       }
     }
   }

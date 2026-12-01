@@ -88,6 +88,19 @@ let service_tables ~root (spec : Spec.t) =
       };
     ]
 
+(* The models of [spec]'s schemas, the Required table's [shapes] the
+   schemas it holds a value to. *)
+let models (spec : Spec.t) ~(shapes : (string * _) list) =
+  let bundle = D.bundle spec in
+  Models.create
+    [
+      Typing.of_spec spec ~tables:(Roots.carried_tables spec);
+      Typing.make
+        (D.alone ~ids:spec.ids ~name:"SignIn" (D.sign_in spec))
+        ~roots:[ "SignIn" ] ~identifiers:[] ~value_docs:[];
+    ]
+    ~schema:bundle.definitions.schema ~held:(List.map fst shapes)
+
 (* The two files, as Swift. *)
 let swift_files ~root (spec : Spec.t) =
   let ( let* ) = Result.bind in
@@ -100,18 +113,7 @@ let swift_files ~root (spec : Spec.t) =
   let* user_field = User_stamp.field spec.tables.identifiers_kinds in
   match
     let bundle = D.bundle spec in
-    let sign_in = D.sign_in spec in
-    let models =
-      Models.create
-        [
-          Typing.of_spec spec ~tables:(Roots.carried_tables spec);
-          Typing.make
-            (D.alone ~ids:spec.ids ~name:"SignIn" sign_in)
-            ~roots:[ "SignIn" ] ~identifiers:[] ~value_docs:[];
-        ]
-        ~schema:bundle.definitions.schema
-        ~held:(List.map fst derivation.shapes)
-    in
+    let models = models spec ~shapes:derivation.shapes in
     let identifiers =
       List.sort String.compare
         (List.map

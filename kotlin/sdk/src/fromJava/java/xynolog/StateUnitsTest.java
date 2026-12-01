@@ -259,7 +259,7 @@ final class StateUnitsTest {
         XynologClient client = made.getClient();
         ResourceId resource = new ResourceId("res-1");
         transport.queueReply("gather:requested", List.of(JsonElementKt.getJsonObject(Json.Default.parseToJsonElement(CONTEXT))));
-        GatheredContext context = client.getGather().annotation(resource, new AnnotationId("ann-1")).awaitFuture().get(10, SECONDS).getResponse();
+        GatheredContext context = client.getGather().annotation(resource, new AnnotationId("ann-1"), null).awaitFuture().get(10, SECONDS).getResponse();
         try (GatherStateUnit gather = new GatherStateUnit(client, resource);
                 MarkStateUnit mark = new MarkStateUnit(client, resource);
                 YieldStateUnit yielding = new YieldStateUnit(client, "en")) {

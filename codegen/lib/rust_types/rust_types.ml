@@ -33,6 +33,25 @@ let types (spec : Spec.t) ~held =
         (items spec ~held);
   }
 
+(* The type types.rs gives a value of [view], stated at [at] (the schema and
+   its member) or alone, [what] naming it: an [Option] of one that may be
+   null. A type of its own that types.rs does not declare is refused. *)
+let held (spec : Spec.t) ~held =
+  let typing = Typing.of_spec spec ~tables:(Roots.carried_tables spec) in
+  let st, _ = Generate.run typing ~accessors ~held in
+  fun ~what ?at view ->
+    let declared = Hashtbl.length st.written in
+    let owner, part = Option.value at ~default:("", "") in
+    let ty =
+      match typing.place { owner; part } view with
+      | Typing.Nullable inner ->
+          R.named ~args:[ Generate.type_of st what inner ] "Option"
+      | placed -> Generate.type_of st what placed
+    in
+    if Hashtbl.length st.written <> declared then
+      Definitions.refuse "%s: of a type types.rs does not declare" what;
+    ty
+
 (* The fields of the struct [types] declares of [name], and whether a value
    of a type is copied: a scalar, or a type [types] derives [Copy] of. *)
 let fields (spec : Spec.t) ~held name =

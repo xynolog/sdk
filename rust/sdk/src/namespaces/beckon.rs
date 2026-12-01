@@ -6,6 +6,7 @@
 use crate::channels::{BeckonFocus, BeckonHover, BeckonSparkle, BrowseClick, BrowseResourceOpen};
 use crate::client::Links;
 use crate::errors::XynologError;
+use crate::prelude::BeckonNamespace;
 use crate::types::Envelope;
 use crate::types::{AnnotationId, ResourceId};
 use crate::types::{
@@ -13,18 +14,20 @@ use crate::types::{
     BrowseResourceOpenEvent,
 };
 
-pub struct BeckonNamespace {
+pub struct Beckon {
     links: Links,
 }
 
-impl BeckonNamespace {
-    pub(crate) fn new(links: Links) -> BeckonNamespace {
-        BeckonNamespace { links }
+impl Beckon {
+    pub(crate) fn new(links: Links) -> Beckon {
+        Beckon { links }
     }
+}
 
+impl BeckonNamespace for Beckon {
     /// Point the other participants at an annotation, or, with none, at the
     /// resource as a whole.
-    pub async fn attention(
+    async fn attention(
         &self,
         resource_id: &ResourceId,
         annotation_id: Option<&AnnotationId>,
@@ -38,7 +41,7 @@ impl BeckonNamespace {
     }
 
     /// Open an annotation on the other participants' screens.
-    pub async fn click(&self, annotation_id: &AnnotationId) -> Result<Option<u64>, XynologError> {
+    async fn click(&self, annotation_id: &AnnotationId) -> Result<Option<u64>, XynologError> {
         self.links
             .drive::<BrowseClick>(&BrowseClickEvent {
                 // A viewer's own geometry: another participant's screen
@@ -50,10 +53,7 @@ impl BeckonNamespace {
     }
 
     /// Open a resource on the other participants' screens.
-    pub async fn open_resource(
-        &self,
-        resource_id: &ResourceId,
-    ) -> Result<Option<u64>, XynologError> {
+    async fn open_resource(&self, resource_id: &ResourceId) -> Result<Option<u64>, XynologError> {
         self.links
             .drive::<BrowseResourceOpen>(&BrowseResourceOpenEvent {
                 resource_id: resource_id.clone(),
@@ -62,10 +62,7 @@ impl BeckonNamespace {
     }
 
     /// Sparkle an annotation on every participant's viewer.
-    pub async fn sparkle_all(
-        &self,
-        annotation_id: &AnnotationId,
-    ) -> Result<Option<u64>, XynologError> {
+    async fn sparkle_all(&self, annotation_id: &AnnotationId) -> Result<Option<u64>, XynologError> {
         self.links
             .drive::<BeckonSparkle>(&BeckonSparkleEvent {
                 annotation_id: annotation_id.clone(),
@@ -74,7 +71,7 @@ impl BeckonNamespace {
     }
 
     /// Signal: this viewer hovers an annotation, or none.
-    pub fn hover(&self, annotation_id: Option<&AnnotationId>) {
+    fn hover(&self, annotation_id: Option<&AnnotationId>) {
         self.links.signal::<BeckonHover>(
             &BeckonHoverEvent {
                 annotation_id: annotation_id.cloned(),
@@ -84,7 +81,7 @@ impl BeckonNamespace {
     }
 
     /// Signal: sparkle an annotation on this viewer alone.
-    pub fn sparkle(&self, annotation_id: &AnnotationId) {
+    fn sparkle(&self, annotation_id: &AnnotationId) {
         self.links.signal::<BeckonSparkle>(
             &BeckonSparkleEvent {
                 annotation_id: annotation_id.clone(),

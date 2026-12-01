@@ -3,20 +3,20 @@ package xynolog
 import kotlinx.coroutines.Dispatchers
 import xynolog.bus.Bus
 import xynolog.bus.EventBus
-import xynolog.namespaces.AuthNamespace
-import xynolog.namespaces.BeckonNamespace
-import xynolog.namespaces.BindNamespace
-import xynolog.namespaces.BrowseNamespace
-import xynolog.namespaces.FrameNamespace
-import xynolog.namespaces.GatherNamespace
-import xynolog.namespaces.JobNamespace
+import xynolog.namespaces.AuthNamespaceImpl
+import xynolog.namespaces.BeckonNamespaceImpl
+import xynolog.namespaces.BindNamespaceImpl
+import xynolog.namespaces.BrowseNamespaceImpl
+import xynolog.namespaces.FrameNamespaceImpl
+import xynolog.namespaces.GatherNamespaceImpl
+import xynolog.namespaces.JobNamespaceImpl
 import xynolog.namespaces.Links
 import xynolog.namespaces.Live
-import xynolog.namespaces.MarkNamespace
-import xynolog.namespaces.MatchNamespace
+import xynolog.namespaces.MarkNamespaceImpl
+import xynolog.namespaces.MatchNamespaceImpl
 import xynolog.namespaces.Refresher
-import xynolog.namespaces.SystemNamespace
-import xynolog.namespaces.YieldNamespace
+import xynolog.namespaces.SystemNamespaceImpl
+import xynolog.namespaces.YieldNamespaceImpl
 import xynolog.storage.CachePersistence
 import xynolog.storage.CoupledBookmarks
 import xynolog.transport.ContentTransport
@@ -102,37 +102,37 @@ public class XynologClient @JvmOverloads constructor(
     internal fun attach(persistence: CachePersistence): Unit = live.attach(persistence)
 
     /** The vocabulary: what kinds of things exist. */
-    public val frame: FrameNamespace = FrameNamespace(links)
+    public val frame: FrameNamespaceImpl = FrameNamespaceImpl(links)
 
     /** Reads, and this viewer's own signals. */
-    public val browse: BrowseNamespace = BrowseNamespace(links, content, live)
+    public val browse: BrowseNamespaceImpl = BrowseNamespaceImpl(links, content, live)
 
     /** Annotations, a resource's own metadata, and the annotating of a resource delegated as a job. */
-    public val mark: MarkNamespace = MarkNamespace(links)
+    public val mark: MarkNamespaceImpl = MarkNamespaceImpl(links)
 
     /** Linking a reference to what it refers to. */
-    public val bind: BindNamespace = BindNamespace(links)
+    public val bind: BindNamespaceImpl = BindNamespaceImpl(links)
 
     /** Assembling the context a model is given, and what refers to a resource. */
-    public val gather: GatherNamespace = GatherNamespace(links, live)
+    public val gather: GatherNamespaceImpl = GatherNamespaceImpl(links, live)
 
     /** Searching: for what a reference could refer to, and for resources by text. */
-    public val match: MatchNamespace = MatchNamespace(links, live)
+    public val match: MatchNamespaceImpl = MatchNamespaceImpl(links, live)
 
     /** Creating resources. `yield` is no keyword in Kotlin; Java calls it as a member, which its contextual `yield` does not touch. */
-    public val yield: YieldNamespace = YieldNamespace(links, content)
+    public val yield: YieldNamespaceImpl = YieldNamespaceImpl(links, content)
 
     /** Attention: driving the other participants' viewers. */
-    public val beckon: BeckonNamespace = BeckonNamespace(links)
+    public val beckon: BeckonNamespaceImpl = BeckonNamespaceImpl(links)
 
     /** Jobs: their lifecycle, their status and their cancellation. */
-    public val job: JobNamespace = JobNamespace(links)
+    public val job: JobNamespaceImpl = JobNamespaceImpl(links)
 
     /** The gateway's view of who is signed in. */
-    public val auth: AuthNamespace = AuthNamespace(links, gateway)
+    public val auth: AuthNamespaceImpl = AuthNamespaceImpl(links, gateway)
 
     /** What the knowledge base says about itself. */
-    public val system: SystemNamespace = SystemNamespace(links, gateway)
+    public val system: SystemNamespaceImpl = SystemNamespaceImpl(links, gateway)
 
     /**
      * End the client: its live queries end, so every collector of one does,

@@ -1,0 +1,132 @@
+// Code generated from protocol/specs/src/client/surface.json — DO NOT EDIT.
+//
+// Regenerate: make generate (codegen/lib/surface/go.ml)
+
+package xynolog
+
+import (
+	"context"
+	"iter"
+
+	"github.com/xynolog/sdk/go/api"
+)
+
+// FrameNamespace: The knowledge base's vocabulary: what kinds of things
+// exist.
+type FrameNamespace interface {
+	AddEntityType(ctx context.Context, type_ string) error
+	AddEntityTypes(ctx context.Context, types []string) error
+	AddTagSchema(ctx context.Context, schema api.TagSchema) error
+}
+
+// BrowseNamespace: Reads: live queries, one-shot reads, and this viewer's own
+// signals.
+type BrowseNamespace interface {
+	Resource(resourceId api.ResourceId) *Cached[api.ResourceDescriptor]
+	Resources(filters *api.BrowseResourcesRequest) *Cached[api.ListResourcesResponse]
+	Annotations(resourceId api.ResourceId) *Cached[[]api.Annotation]
+	Annotation(resourceId api.ResourceId, annotationId api.AnnotationId) *Cached[api.Annotation]
+	EntityTypes() *Cached[[]string]
+	TagSchemas() *Cached[[]api.TagSchema]
+	Engines() *Cached[api.EnginesWithLimits]
+	Events(resourceId api.ResourceId) *Cached[[]api.AttributedEvent]
+	ResourceContent(ctx context.Context, resourceId api.ResourceId) (string, error)
+	ResourceGraph(ctx context.Context, resourceId api.ResourceId) (api.GetResourceResponse, error)
+	ResourceAnchoredText(ctx context.Context, resourceId api.ResourceId) (api.AnchoredTextAnswer, error)
+	ResourceRepresentation(ctx context.Context, resourceId api.ResourceId) (api.ResourceRepresentation, error)
+	ResourceRepresentationStream(ctx context.Context, resourceId api.ResourceId) (api.ResourceRepresentationStream, error)
+	ResourceEvents(ctx context.Context, resourceId api.ResourceId) ([]api.AttributedEvent, error)
+	AnnotationHistory(ctx context.Context, resourceId api.ResourceId, annotationId api.AnnotationId) (api.GetAnnotationHistoryResponse, error)
+	Files(ctx context.Context, dirPath *string, sort *api.BrowseDirectoryRequestSort) (api.BrowseDirectoryResultResponse, error)
+	Kb(ctx context.Context) (api.KbDescription, error)
+	Click(annotationId api.AnnotationId, anchorRect *api.AnchorRect)
+	OpenResource(resourceId api.ResourceId)
+	ResourceViewed(resourceId api.ResourceId)
+}
+
+// MarkNamespace: Annotations: their creation and removal, a resource's own
+// metadata, and the annotating of a resource delegated as a job.
+type MarkNamespace interface {
+	Annotation(ctx context.Context, input api.CreateAnnotationRequest) (api.MarkCreateOkResponse, error)
+	Delete(ctx context.Context, resourceId api.ResourceId, annotationId api.AnnotationId) error
+	Archive(ctx context.Context, resourceId api.ResourceId) error
+	Unarchive(ctx context.Context, resourceId api.ResourceId) error
+	UpdateEntityTypes(ctx context.Context, resourceId api.ResourceId, current []string, updated []string) error
+	Delegate(resourceId api.ResourceId, params api.MarkJobParams) *Delegation[api.MarkJobCompleteCommand]
+	Request(source api.ResourceId, selector api.AnnotationSelector, motivation api.Motivation)
+	Submit(input api.MarkSubmitEvent)
+	ReportDeleteError(input api.ResourceErrorEvent)
+}
+
+// BindNamespace: Linking a reference to what it refers to.
+type BindNamespace interface {
+	Body(ctx context.Context, resourceId api.ResourceId, annotationId api.AnnotationId, operations []api.BindBodyOperation) error
+	Initiate(input api.BindInitiateCommand)
+	ReportBodyError(input api.ResourceErrorEvent)
+}
+
+// GatherNamespace: Assembling the context a model is given, and what refers
+// to a resource.
+type GatherNamespace interface {
+	Annotation(resourceId api.ResourceId, annotationId api.AnnotationId, options *api.GatherAnnotationOptions) *Running[api.GatherAnnotationComplete]
+	Resource(ctx context.Context, resourceId api.ResourceId, options *api.GatherResourceOptions) (api.GatheredContext, error)
+	ReferencedBy(resourceId api.ResourceId) *Cached[[]api.GetReferencedByResponseReferencedByItem]
+}
+
+// MatchNamespace: Searching: for what a reference could refer to, and for
+// resources by text.
+type MatchNamespace interface {
+	Search(resourceId api.ResourceId, referenceId api.AnnotationId, context_ api.GatheredContext, options *api.MatchSearchOptions) *Running[api.MatchSearchResult]
+	RequestSearch(input api.MatchSearchRequest, correlationId string)
+	Resources(search string, filters *api.ResourceSearchFilters) *Cached[api.MatchResourcesResponse]
+}
+
+// YieldNamespace: Creating resources: by upload, by a generation delegated as
+// a job, by cloning.
+type YieldNamespace interface {
+	Resource(ctx context.Context, data api.PutBinaryRequest) *Upload
+	Delegate(params api.GenerationJobParams, stallDeadlineMs *int) *Delegation[api.YieldJobCompleteCommand]
+	CloneToken(ctx context.Context, resourceId api.ResourceId) (api.CloneResourceWithTokenResponse, error)
+	FromToken(ctx context.Context, token string) (api.ResourceDescriptor, error)
+	CreateFromToken(ctx context.Context, options api.CreateFromTokenOptions) (api.CreateResourceResponse, error)
+	Clone()
+}
+
+// BeckonNamespace: Attention: driving the other participants' viewers, and
+// this viewer's own signals.
+type BeckonNamespace interface {
+	Attention(ctx context.Context, resourceId api.ResourceId, annotationId *api.AnnotationId) (*int64, error)
+	Click(ctx context.Context, annotationId api.AnnotationId) (*int64, error)
+	OpenResource(ctx context.Context, resourceId api.ResourceId) (*int64, error)
+	SparkleAll(ctx context.Context, annotationId api.AnnotationId) (*int64, error)
+	Hover(annotationId *api.AnnotationId)
+	Sparkle(annotationId api.AnnotationId)
+}
+
+// JobNamespace: Jobs: their lifecycle as it is announced, their status, their
+// cancellation, and, for a worker, the claiming of them.
+type JobNamespace interface {
+	Queued(ctx context.Context) iter.Seq2[api.Delivered[api.JobQueuedEvent], error]
+	Progress(ctx context.Context) iter.Seq2[api.Delivered[api.JobReportProgressCommand], error]
+	Complete(ctx context.Context) iter.Seq2[api.Delivered[api.JobCompleteCommand], error]
+	Fail(ctx context.Context) iter.Seq2[api.Delivered[api.JobFailCommand], error]
+	Status(ctx context.Context, jobId api.JobId) (api.JobStatusResponse, error)
+	PollUntilComplete(ctx context.Context, jobId api.JobId, options *api.JobPollOptions, onStatus func(api.JobStatusResponse)) (api.JobStatusResponse, error)
+	Cancel(ctx context.Context, jobId api.JobId) (bool, error)
+	Claim(options api.ClaimOptions) *Claims
+}
+
+// AuthNamespace: The gateway's view of who is signed in. Present when the
+// client was given a gateway.
+type AuthNamespace interface {
+	Me(ctx context.Context) (api.UserResponse, error)
+	MediaToken(ctx context.Context, resourceId api.ResourceId) (api.MediaTokenResponse, error)
+	ProtectedResourceMetadata(ctx context.Context) (api.ProtectedResourceMetadata, error)
+}
+
+// SystemNamespace: What the knowledge base says about itself. Present when
+// the client was given a gateway.
+type SystemNamespace interface {
+	HealthCheck(ctx context.Context) (api.HealthResponse, error)
+	Status(ctx context.Context) (api.StatusResponse, error)
+}

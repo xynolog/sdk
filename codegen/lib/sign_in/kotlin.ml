@@ -23,7 +23,7 @@ let mode name (m : Owner_only.mode) =
 
 let access_list name (l : Owner_only.access_list) =
   K.function_ ~about:(K.Block l.docs) ~visibility:K.Internal
-    ~params:[ ("owner", K.Type "String") ]
+    ~params:[ K.param "owner" (K.Type "String") ]
     ~returns:(K.Type "String") name
     (K.Same_line
        (K.Binary

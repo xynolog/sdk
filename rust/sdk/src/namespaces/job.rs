@@ -10,6 +10,7 @@ use crate::claims::Claims;
 use crate::client::Links;
 use crate::errors::{BusRequestError, BusRequestErrorCode, XynologError};
 use crate::event_bus::BusFrames;
+use crate::prelude::JobNamespace;
 use crate::timing::{JOB_POLL, JOB_POLL_TIMEOUT};
 use crate::types::JobId;
 use crate::types::{ClaimOptions, JobPollOptions};
@@ -19,38 +20,40 @@ use crate::types::{
 use std::time::Duration;
 use tokio::time::Instant;
 
-pub struct JobNamespace {
+pub struct Job {
     links: Links,
 }
 
-impl JobNamespace {
-    pub(crate) fn new(links: Links) -> JobNamespace {
-        JobNamespace { links }
+impl Job {
+    pub(crate) fn new(links: Links) -> Job {
+        Job { links }
     }
+}
 
+impl JobNamespace for Job {
     /// Every `job:queued` from now on: each pending job, announced with its
     /// description less its input. Whether one is a job a claim would take is
     /// `job_filter::job_matches_filter`'s to say.
-    pub fn queued(&self) -> Typed<JobQueued, BusFrames> {
+    fn queued(&self) -> Typed<JobQueued, BusFrames> {
         self.links.own.stream::<JobQueued>()
     }
 
     /// Every `job:report-progress` from now on, of every job.
-    pub fn progress(&self) -> Typed<JobReportProgress, BusFrames> {
+    fn progress(&self) -> Typed<JobReportProgress, BusFrames> {
         self.links.own.stream::<JobReportProgress>()
     }
 
     /// Every `job:complete` from now on, of every job.
-    pub fn complete(&self) -> Typed<JobComplete, BusFrames> {
+    fn complete(&self) -> Typed<JobComplete, BusFrames> {
         self.links.own.stream::<JobComplete>()
     }
 
     /// Every `job:fail` from now on, of every job.
-    pub fn fail(&self) -> Typed<JobFail, BusFrames> {
+    fn fail(&self) -> Typed<JobFail, BusFrames> {
         self.links.own.stream::<JobFail>()
     }
 
-    pub async fn status(&self, job_id: &JobId) -> Result<JobStatusResponse, XynologError> {
+    async fn status(&self, job_id: &JobId) -> Result<JobStatusResponse, XynologError> {
         let status = self
             .links
             .request::<JobStatusRequested>(&JobStatusRequest {
@@ -62,16 +65,17 @@ impl JobNamespace {
 
     /// Ask for a job's status at once, and then every `options.every_ms`
     /// (`timing::JOB_POLL` when it is `None`), until it has ended, giving
-    /// each answer to `on_status`: the status it ended with. One that has not
+    /// each answer to `on_status`, when given: the status it ended with. One that has not
     /// ended `options.within_ms` (`timing::JOB_POLL_TIMEOUT` when it is
     /// `None`) of the first ask, its asks and the waits between them included,
     /// fails as a timeout at that limit.
-    pub async fn poll_until_complete(
+    async fn poll_until_complete(
         &self,
         job_id: &JobId,
-        options: JobPollOptions,
-        mut on_status: impl FnMut(&JobStatusResponse),
+        options: Option<JobPollOptions>,
+        mut on_status: Option<&mut (dyn FnMut(&JobStatusResponse) + Send)>,
     ) -> Result<JobStatusResponse, XynologError> {
+        let options = options.unwrap_or_default();
         let every = options.every_ms.map_or(JOB_POLL, Duration::from_millis);
         let within = options
             .within_ms
@@ -89,7 +93,9 @@ impl JobNamespace {
                 return Err(timed_out());
             };
             let status = asked?;
-            on_status(&status);
+            if let Some(on_status) = on_status.as_mut() {
+                on_status(&status);
+            }
             match status.status {
                 JobStatusResponseStatus::Complete
                 | JobStatusResponseStatus::Failed
@@ -107,7 +113,7 @@ impl JobNamespace {
     /// cancelled outright; a running one is left to its worker, so true
     /// means accepted, not stopped. False is a job the queue does not know,
     /// or one already over.
-    pub async fn cancel(&self, job_id: &JobId) -> Result<bool, XynologError> {
+    async fn cancel(&self, job_id: &JobId) -> Result<bool, XynologError> {
         let request = JobCancelRequest {
             job_id: job_id.clone(),
         };
@@ -121,7 +127,7 @@ impl JobNamespace {
     /// and settles once (protocol/contract/WORKER-CONTRACT.md). The transport's
     /// stream must name `claims::JOB_CLAIM_CHANNELS`, and
     /// `claims::JOB_COMMIT_CHANNELS` for a worker that commits.
-    pub fn claim(&self, options: ClaimOptions) -> Claims {
+    fn claim(&self, options: ClaimOptions) -> Claims {
         Claims::new(
             self.links.transport.clone(),
             self.links.wire.clone(),

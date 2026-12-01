@@ -1,5 +1,5 @@
-public struct SystemNamespace: Sendable {
+struct SystemNamespace: SystemNamespaceProtocol {
   let gateway: any GatewayOperations
-  public func healthCheck() async throws -> HealthResponse { try await gateway.healthCheck() }
-  public func status() async throws -> StatusResponse { try await gateway.getStatus() }
+  func healthCheck() async throws -> HealthResponse { try await gateway.healthCheck() }
+  func status() async throws -> StatusResponse { try await gateway.getStatus() }
 }

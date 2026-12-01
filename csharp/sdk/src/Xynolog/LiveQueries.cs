@@ -36,7 +36,7 @@ internal sealed class LiveQueries : IDisposable
 
     /// <summary>The engines as the live query shows them: each joined, as it is shown, with the limits last reported for
     /// it.</summary>
-    internal Cached<IReadOnlyList<EngineWithLimits>> EnginesWithLimits { get; }
+    internal Cached<EnginesWithLimits> EnginesWithLimits { get; }
 
     internal LiveQueries(Bus wire, EventBus bus, HttpTransport transport, HttpContentTransport content, CachePersistence? storage, ClientTiming timing)
     {
@@ -68,7 +68,7 @@ internal sealed class LiveQueries : IDisposable
         TagSchemas = tags;
         var engines = Singleton(token => LoadEnginesAsync(wire, token), out var listed);
         Engines = listed;
-        EnginesWithLimits = new CachedPart<IReadOnlyList<EngineEntry>, IReadOnlyList<EngineWithLimits>>(listed, WithLimits);
+        EnginesWithLimits = new CachedPart<IReadOnlyList<EngineEntry>, EnginesWithLimits>(listed, WithLimits);
 
         caches = [ResourcesById, Resources, Annotations, Annotation, Events, ReferencedBy, MatchedResources, entityTypes, tagSchemas, engines];
         queries = new(StringComparer.Ordinal)
@@ -143,11 +143,11 @@ internal sealed class LiveQueries : IDisposable
     }
 
     /// <summary>Each engine with the limits last reported for it; an engine no report names shows none.</summary>
-    private IReadOnlyList<EngineWithLimits> WithLimits(IReadOnlyList<EngineEntry> engines)
+    private EnginesWithLimits WithLimits(IReadOnlyList<EngineEntry> engines)
     {
         var limits = new Dictionary<Engine, InferenceLimits>();
         foreach (var entry in Volatile.Read(ref reportedLimits)) limits[entry.Engine] = entry.Limits;
-        return engines.Select(entry => new EngineWithLimits { Engine = entry.Engine, Jobs = entry.Jobs, Limits = limits.GetValueOrDefault(entry.Engine) }).ToArray();
+        return new(engines.Select(entry => new EngineWithLimits { Engine = entry.Engine, Jobs = entry.Jobs, Limits = limits.GetValueOrDefault(entry.Engine) }).ToArray());
     }
 
     private static bool ResourceMatches(ResourceId resource, Subject subject) => subject.Resource == resource;

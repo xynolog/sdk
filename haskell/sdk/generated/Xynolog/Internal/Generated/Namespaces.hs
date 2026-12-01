@@ -1,0 +1,144 @@
+-- Generated from protocol/specs/src/client/surface.json; do not edit.
+-- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
+module Xynolog.Internal.Generated.Namespaces (FrameNamespaceAddEntityType, FrameNamespaceAddEntityTypes, FrameNamespaceAddTagSchema, BrowseNamespaceResource, BrowseNamespaceResources, BrowseNamespaceAnnotations, BrowseNamespaceAnnotation, BrowseNamespaceEntityTypes, BrowseNamespaceTagSchemas, BrowseNamespaceEngines, BrowseNamespaceEvents, BrowseNamespaceResourceContent, BrowseNamespaceResourceGraph, BrowseNamespaceResourceAnchoredText, BrowseNamespaceResourceRepresentation, BrowseNamespaceResourceRepresentationStream, BrowseNamespaceResourceEvents, BrowseNamespaceAnnotationHistory, BrowseNamespaceFiles, BrowseNamespaceKb, BrowseNamespaceClick, BrowseNamespaceOpenResource, BrowseNamespaceResourceViewed, MarkNamespaceAnnotation, MarkNamespaceDelete, MarkNamespaceArchive, MarkNamespaceUnarchive, MarkNamespaceUpdateEntityTypes, MarkNamespaceDelegate, MarkNamespaceRequest, MarkNamespaceSubmit, MarkNamespaceReportDeleteError, BindNamespaceBody, BindNamespaceInitiate, BindNamespaceReportBodyError, GatherNamespaceAnnotation, GatherNamespaceResource, GatherNamespaceReferencedBy, MatchNamespaceSearch, MatchNamespaceRequestSearch, MatchNamespaceResources, YieldNamespaceResource, YieldNamespaceDelegate, YieldNamespaceCloneToken, YieldNamespaceFromToken, YieldNamespaceCreateFromToken, YieldNamespaceClone, BeckonNamespaceAttention, BeckonNamespaceClick, BeckonNamespaceOpenResource, BeckonNamespaceSparkleAll, BeckonNamespaceHover, BeckonNamespaceSparkle, JobNamespaceQueued, JobNamespaceProgress, JobNamespaceComplete, JobNamespaceFail, JobNamespaceStatus, JobNamespacePollUntilComplete, JobNamespaceCancel, JobNamespaceClaim, AuthNamespaceMe, AuthNamespaceMediaToken, AuthNamespaceProtectedResourceMetadata, SystemNamespaceHealthCheck, SystemNamespaceStatus) where
+
+import Control.Concurrent.STM (STM)
+import Data.Text (Text)
+import Streaming (Of, Stream)
+import Xynolog.Internal.Bus (Heard)
+import Xynolog.Internal.Cache (Query)
+import Xynolog.Internal.Running (Running)
+import Xynolog.Types (AnchorRect, AnchoredTextAnswer, Annotation, AnnotationId, AnnotationSelector, AttributedEvent, BindBodyOperation, BindInitiateCommand, BrowseDirectoryRequestSort, BrowseDirectoryResultResponse, BrowseResourcesRequest, ClaimOptions, CloneResourceWithTokenResponse, CreateAnnotationRequest, CreateFromTokenOptions, CreateResourceResponse, EnginesWithLimits, GatherAnnotationComplete, GatherAnnotationOptions, GatherResourceOptions, GatheredContext, GenerationJobParams, GetAnnotationHistoryResponse, GetReferencedByResponseReferencedByItem, GetResourceResponse, HealthResponse, JobCompleteCommand, JobEvent, JobFailCommand, JobId, JobPollOptions, JobQueuedEvent, JobReportProgressCommand, JobStatusResponse, KbDescription, ListResourcesResponse, MarkCreateOkResponse, MarkJobCompleteCommand, MarkJobParams, MarkSubmitEvent, MatchResourcesResponse, MatchSearchOptions, MatchSearchRequest, MatchSearchResult, MediaTokenResponse, Motivation, ProtectedResourceMetadata, PutBinaryRequest, ResourceDescriptor, ResourceErrorEvent, ResourceId, ResourceRepresentation, ResourceRepresentationStream, ResourceSearchFilters, StatusResponse, TagSchema, UploadProgress, UserResponse, YieldJobCompleteCommand)
+import Xynolog.Worker (Claims)
+
+type FrameNamespaceAddEntityType = Text -> IO ()
+
+type FrameNamespaceAddEntityTypes = [Text] -> IO ()
+
+type FrameNamespaceAddTagSchema = TagSchema -> IO ()
+
+type BrowseNamespaceResource = ResourceId -> Query ResourceDescriptor
+
+type BrowseNamespaceResources = Maybe BrowseResourcesRequest -> Query ListResourcesResponse
+
+type BrowseNamespaceAnnotations = ResourceId -> Query [Annotation]
+
+type BrowseNamespaceAnnotation = ResourceId -> AnnotationId -> Query Annotation
+
+type BrowseNamespaceEntityTypes = Query [Text]
+
+type BrowseNamespaceTagSchemas = Query [TagSchema]
+
+type BrowseNamespaceEngines = Query EnginesWithLimits
+
+type BrowseNamespaceEvents = ResourceId -> Query [AttributedEvent]
+
+type BrowseNamespaceResourceContent = ResourceId -> IO Text
+
+type BrowseNamespaceResourceGraph = ResourceId -> IO GetResourceResponse
+
+type BrowseNamespaceResourceAnchoredText = ResourceId -> IO AnchoredTextAnswer
+
+type BrowseNamespaceResourceRepresentation = ResourceId -> IO ResourceRepresentation
+
+type BrowseNamespaceResourceRepresentationStream result = ResourceId -> (ResourceRepresentationStream -> IO result) -> IO result
+
+type BrowseNamespaceResourceEvents = ResourceId -> IO [AttributedEvent]
+
+type BrowseNamespaceAnnotationHistory = ResourceId -> AnnotationId -> IO GetAnnotationHistoryResponse
+
+type BrowseNamespaceFiles = Maybe Text -> Maybe BrowseDirectoryRequestSort -> IO BrowseDirectoryResultResponse
+
+type BrowseNamespaceKb = IO KbDescription
+
+type BrowseNamespaceClick = AnnotationId -> Maybe AnchorRect -> STM ()
+
+type BrowseNamespaceOpenResource = ResourceId -> STM ()
+
+type BrowseNamespaceResourceViewed = ResourceId -> STM ()
+
+type MarkNamespaceAnnotation = CreateAnnotationRequest -> IO MarkCreateOkResponse
+
+type MarkNamespaceDelete = ResourceId -> AnnotationId -> IO ()
+
+type MarkNamespaceArchive = ResourceId -> IO ()
+
+type MarkNamespaceUnarchive = ResourceId -> IO ()
+
+type MarkNamespaceUpdateEntityTypes = ResourceId -> [Text] -> [Text] -> IO ()
+
+type MarkNamespaceDelegate = ResourceId -> MarkJobParams -> IO (Running (JobEvent MarkJobCompleteCommand) MarkJobCompleteCommand)
+
+type MarkNamespaceRequest = ResourceId -> AnnotationSelector -> Motivation -> STM ()
+
+type MarkNamespaceSubmit = MarkSubmitEvent -> STM ()
+
+type MarkNamespaceReportDeleteError = ResourceErrorEvent -> STM ()
+
+type BindNamespaceBody = ResourceId -> AnnotationId -> [BindBodyOperation] -> IO ()
+
+type BindNamespaceInitiate = BindInitiateCommand -> STM ()
+
+type BindNamespaceReportBodyError = ResourceErrorEvent -> STM ()
+
+type GatherNamespaceAnnotation = ResourceId -> AnnotationId -> Maybe GatherAnnotationOptions -> IO (Running GatherAnnotationComplete GatherAnnotationComplete)
+
+type GatherNamespaceResource = ResourceId -> Maybe GatherResourceOptions -> IO GatheredContext
+
+type GatherNamespaceReferencedBy = ResourceId -> Query [GetReferencedByResponseReferencedByItem]
+
+type MatchNamespaceSearch = ResourceId -> AnnotationId -> GatheredContext -> Maybe MatchSearchOptions -> IO (Running MatchSearchResult MatchSearchResult)
+
+type MatchNamespaceRequestSearch = MatchSearchRequest -> Text -> STM ()
+
+type MatchNamespaceResources = Text -> Maybe ResourceSearchFilters -> Query MatchResourcesResponse
+
+type YieldNamespaceResource = PutBinaryRequest -> IO (Running UploadProgress CreateResourceResponse)
+
+type YieldNamespaceDelegate = GenerationJobParams -> Maybe Integer -> IO (Running (JobEvent YieldJobCompleteCommand) YieldJobCompleteCommand)
+
+type YieldNamespaceCloneToken = ResourceId -> IO CloneResourceWithTokenResponse
+
+type YieldNamespaceFromToken = Text -> IO ResourceDescriptor
+
+type YieldNamespaceCreateFromToken = CreateFromTokenOptions -> IO CreateResourceResponse
+
+type YieldNamespaceClone = STM ()
+
+type BeckonNamespaceAttention = ResourceId -> Maybe AnnotationId -> IO (Maybe Integer)
+
+type BeckonNamespaceClick = AnnotationId -> IO (Maybe Integer)
+
+type BeckonNamespaceOpenResource = ResourceId -> IO (Maybe Integer)
+
+type BeckonNamespaceSparkleAll = AnnotationId -> IO (Maybe Integer)
+
+type BeckonNamespaceHover = Maybe AnnotationId -> STM ()
+
+type BeckonNamespaceSparkle = AnnotationId -> STM ()
+
+type JobNamespaceQueued result = (Stream (Of (Heard JobQueuedEvent)) IO () -> IO result) -> IO result
+
+type JobNamespaceProgress result = (Stream (Of (Heard JobReportProgressCommand)) IO () -> IO result) -> IO result
+
+type JobNamespaceComplete result = (Stream (Of (Heard JobCompleteCommand)) IO () -> IO result) -> IO result
+
+type JobNamespaceFail result = (Stream (Of (Heard JobFailCommand)) IO () -> IO result) -> IO result
+
+type JobNamespaceStatus = JobId -> IO JobStatusResponse
+
+type JobNamespacePollUntilComplete = JobId -> Maybe JobPollOptions -> Maybe (JobStatusResponse -> IO ()) -> IO JobStatusResponse
+
+type JobNamespaceCancel = JobId -> IO Bool
+
+type JobNamespaceClaim = ClaimOptions -> IO Claims
+
+type AuthNamespaceMe = IO UserResponse
+
+type AuthNamespaceMediaToken = ResourceId -> IO MediaTokenResponse
+
+type AuthNamespaceProtectedResourceMetadata = IO ProtectedResourceMetadata
+
+type SystemNamespaceHealthCheck = IO HealthResponse
+
+type SystemNamespaceStatus = IO StatusResponse

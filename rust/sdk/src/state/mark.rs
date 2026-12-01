@@ -34,6 +34,7 @@ use crate::channels::{Channel, MarkCreateError, MarkDelegateTimeout, MarkRequest
 use crate::client::XynologClient;
 use crate::errors::{DelegationFailure, XynologError};
 use crate::event_bus::BusFrames;
+use crate::prelude::MarkNamespace;
 use crate::state_unit::StateUnit;
 use crate::timing::DELEGATE_SILENCE;
 use crate::types::Envelope;

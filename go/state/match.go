@@ -45,7 +45,7 @@ func (u *MatchStateUnit) heard(frame xynolog.Frame, refused error) {
 // request that states no option of the search leaves it to the namespace.
 func (u *MatchStateUnit) search(request api.MatchSearchRequest, correlationID *string) {
 	options := api.MatchSearchOptions{Limit: request.Limit, UseSemanticScoring: request.UseSemanticScoring}
-	found, err := u.client.Match.Search(request.ResourceId, request.ReferenceId, request.Context, options).Wait(u.alive)
+	found, err := u.client.Match.Search(request.ResourceId, request.ReferenceId, request.Context, &options).Wait(u.alive)
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.closed {

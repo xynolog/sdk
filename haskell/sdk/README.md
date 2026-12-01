@@ -195,9 +195,8 @@ is the service's, on its own backoff. The service token
 remains owned by its caller. Each renewal is handed the token it renews: the
 one held, expired or not, at the start the stored one though it has expired,
 and after a renewal that got no answer, the one that renewal was for;
-`Auth.me auth (Just token)` validates an explicit credential in one attempt,
-without renewing or quarantining the inherited token. `Auth.me auth Nothing`
-uses the client's own token and retry policy.
+`Auth.me auth` asks who the client's own token is, under the client's retry
+policy.
 
 `Xynolog.SignInStore` reads the launcher's `tokens.json`, preserving unknown
 members and refusing to overwrite a corrupt document. `stateDirectory` runs the
@@ -304,7 +303,10 @@ The Haskell client implements the
 [client surface](https://github.com/xynolog/protocol/blob/main/specs/src/client/surface.json), with typed
 channel and operation descriptors in `Xynolog.Channels`.
 All methods of Frame, Bind, Beckon, Browse, Gather, Match, Mark, Yield, Job,
-Auth and System are available. See the
+Auth and System are available. Each is declared at the type its namespace's
+module exports beside it, generated from Protocol's client surface:
+`Browse.resource :: BrowseNamespace -> BrowseNamespaceResource`, where
+`BrowseNamespaceResource` is `ResourceId -> Query ResourceDescriptor`. See the
 [builder guide](https://github.com/xynolog/docs/blob/main/builder/README.md) for the shared model.
 
 ## Delegation
@@ -342,7 +344,8 @@ channel, fault path and reason. It neither completes the job nor resets silence 
 Yield's silence guard derives from the requested token budget and the protocol
 floor, or accepts an explicit per-call deadline. Each progress or retryable
 failure restarts it. On expiry it requests cancellation of the known job and
-raises `job.stalled`. `Yield.resource` returns `Running UploadProgress ResourceId`,
+raises `job.stalled`. `Yield.resource` takes a `PutBinaryRequest`, its bytes a
+`ByteSource`, and returns `Running UploadProgress CreateResourceResponse`,
 reporting started, byte progress and finished; abandoning its reader cancels
 the upload.
 

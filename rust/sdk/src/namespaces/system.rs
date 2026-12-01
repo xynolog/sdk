@@ -1,26 +1,29 @@
 //! System: what the knowledge base says about itself.
 
 use crate::errors::XynologError;
+use crate::prelude::SystemNamespace;
 use crate::transport::GatewayOperations;
 use crate::types::{HealthResponse, StatusResponse};
 use std::sync::Arc;
 
-pub struct SystemNamespace {
+pub struct System {
     gateway: Arc<dyn GatewayOperations>,
 }
 
-impl SystemNamespace {
-    pub(crate) fn new(gateway: Arc<dyn GatewayOperations>) -> SystemNamespace {
-        SystemNamespace { gateway }
+impl System {
+    pub(crate) fn new(gateway: Arc<dyn GatewayOperations>) -> System {
+        System { gateway }
     }
+}
 
+impl SystemNamespace for System {
     /// Whether the gateway is up.
-    pub async fn health_check(&self) -> Result<HealthResponse, XynologError> {
+    async fn health_check(&self) -> Result<HealthResponse, XynologError> {
         Ok(self.gateway.health_check().await?)
     }
 
     /// The knowledge base's version and features, and who the caller is to it.
-    pub async fn status(&self) -> Result<StatusResponse, XynologError> {
+    async fn status(&self) -> Result<StatusResponse, XynologError> {
         Ok(self.gateway.get_status().await?)
     }
 }

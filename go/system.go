@@ -8,15 +8,15 @@ import (
 	"github.com/xynolog/sdk/go/api"
 )
 
-// SystemNamespace is what the knowledge base says about itself.
-type SystemNamespace struct {
+// systemNamespace is what the knowledge base says about itself.
+type systemNamespace struct {
 	gateway GatewayOperations
 }
 
 // HealthCheck is whether the gateway is up: its report of itself. A report
 // this client does not read is a failure saying so, as any answer it does
 // not read is.
-func (n *SystemNamespace) HealthCheck(ctx context.Context) (api.HealthResponse, error) {
+func (n *systemNamespace) HealthCheck(ctx context.Context) (api.HealthResponse, error) {
 	report, ok, err := n.gateway.HealthCheck(ctx)
 	if err != nil {
 		return api.HealthResponse{}, err
@@ -28,6 +28,6 @@ func (n *SystemNamespace) HealthCheck(ctx context.Context) (api.HealthResponse, 
 }
 
 // Status is the gateway's status: its version, and what it is connected to.
-func (n *SystemNamespace) Status(ctx context.Context) (api.StatusResponse, error) {
+func (n *systemNamespace) Status(ctx context.Context) (api.StatusResponse, error) {
 	return n.gateway.GetStatus(ctx)
 }

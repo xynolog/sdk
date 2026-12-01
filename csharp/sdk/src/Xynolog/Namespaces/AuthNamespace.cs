@@ -5,7 +5,7 @@ using Xynolog.Types;
 namespace Xynolog.Namespaces;
 
 /// <summary>The gateway's view of who is signed in.</summary>
-public sealed class AuthNamespace
+internal sealed class AuthNamespace : IAuthNamespace
 {
     private readonly HttpTransport transport;
 
